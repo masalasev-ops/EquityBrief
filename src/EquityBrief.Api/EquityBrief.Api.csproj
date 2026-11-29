@@ -11,4 +11,9 @@
     <ProjectReference Include="..\EquityBrief.Web\EquityBrief.Web.csproj" />
   </ItemGroup>
 
+  <!-- The suite fails the browser's socket reader through an internal hook, to prove the browser is stopped all the same. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="EquityBrief.Tests" />
+  </ItemGroup>
+
 </Project>
