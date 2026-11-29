@@ -24190,3 +24190,29 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    migration 180 applied to the store in the merge step; the first night's order changes after it write the first
             rows, so a sale before then reads without its stop's figure.
+
+### 24.19 - correction: the check's settling accepts the table's own report day, its corrected member list and its blank volumes as built   2026-11-28
+
+Ruled:      the operator's ruling of 2026-11-28 on the report of 8:21 pm, kept word for word in `prompts/`. One decision: The
+            every-session check accepts the table's own report day, its corrected member list and its blank volumes as built.
+Found:      the folded build's check on the three indices, after the every-session builds from main at 58b434f1, held 17,870,
+            13,177 and 16,953 of the ledger's setups to the table; 5,094, 1,982 and 2,888 of them differed by 1% or more, nearly
+            all on the weekdays to the next report and, on the S&P 500 from 2019, on the readings that count the index's members.
+            The settling counted none of them as a built fix, since the table's readings it lists as its own were none, so each
+            would have been marked unreliable as not read off its prices.
+Built:      the settling counts as covered by a built fix, written so and never marked, a difference of 1% or more on the weekdays
+            to the next report on any index and year, on the S&P 500's four alpha readings, highs less lows, drop against its
+            sector and two strength readings from 2019, and on a volume reading the table leaves blank where the ledger holds a
+            figure. No source a rule pins moves.
+Tests:      one new: the ruled groups worked by hand on both sides of 2019, of the S&P 500 and of the blank side.
+Mutated:    m68, the property that a ruled difference counts as built: the ruled term taken out of the grouping, the rule stated
+            before the run; the new test went red, a 2% earnings day difference reading "c, not from its prices" where "b" was
+            expected; reverted before the run below.
+Claims:     1815, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4148 of 4148 tests ran with none failed, migrations 0 to 180
+            with none pending, schema version 180, against `data-ci` and never `data`; the phase report 68 tables, 1815 claims,
+            1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    `long-fill --settle --word` runs once this merges, then the rest of the closing plan; the membership proof and each
+            accepted group with its reason go in the 24.19 closing report.
