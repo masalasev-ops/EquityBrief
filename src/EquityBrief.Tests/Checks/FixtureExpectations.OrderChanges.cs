@@ -139,7 +139,7 @@ public partial class FixtureExpectations
         Assert.Equal("set the stop at $47.00; it sells by its time limit, with no take-profit", OrderChanges.Exits(filled));
     }
 
-    // From the 24.47 correction of 2026-11-29, by hand: an order buying 2.87 typical days under the close waits 2.87 moves
+    // By hand: an order buying 2.87 typical days under the close waits 2.87 moves
     // under, read off its entry and never off a zone, as the S&P 500's breakout, drift and pullback buy; one typical day reads
     // 1; a zone's or the average's distance is read where the stock stands; and the next open, which waits for no level,
     // reads none.

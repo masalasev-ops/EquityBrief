@@ -20,9 +20,120 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
         Stores:
         [
             new StoreTouch(Store.PickerVersion, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.PickerVersionEvent, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
+
+    // The index's running version by its newest running event, none where none names one and the first picker runs.
+    const string Running = @"
+        SELECT v.id, v.made, v.rule_line, v.cuts, v.tested FROM picker_version_event e JOIN picker_version v ON v.index_code = e.index_code AND v.made = e.made
+        WHERE e.index_code = $index AND e.standing = 'running' ORDER BY e.id DESC LIMIT 1;";
+
+    const string HeldPastCases = "SELECT COUNT(*) FROM picker_version WHERE index_code = $index AND made_from = 'past cases';";
+
+    const string InsertPastCases = @"
+        INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)
+        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, $tested, $parent, 'past cases', NULL, $made_on, $run, $at)
+        RETURNING made;";
+
+    // Each index's version made from the past cases, once: its running
+    // version, the first picker where no event names another, with each stock's past-case line added to its round-two sheet,
+    // standing on paper from the day it is made. Without the word it states what it would make and makes nothing.
+    // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+    public async Task<IReadOnlyList<(string Index, int Made)>> MakePastCasesAsync(bool word, TextWriter output, CancellationToken cancellation = default)
+    {
+        var made = new List<(string, int)>();
+        var runId = "picker-past-cases-" + clock.UtcNow.UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
+        var day = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var at = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        foreach (var index in JudgeNight.Indices)
+        {
+            await using (var held = connection.CreateCommand())
+            {
+                held.Transaction = transaction;
+                held.CommandText = HeldPastCases;
+                held.Parameters.AddWithValue("$index", index);
+
+                if (Convert.ToInt64(await held.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) > 0)
+                {
+                    output.WriteLine($"{Stage}: the {index} index holds its version made from the past cases already");
+                    continue;
+                }
+            }
+
+            (long? Id, int Made, object Rule, object Cuts, object Tested) running = (null, 0, DBNull.Value, DBNull.Value, DBNull.Value);
+
+            await using (var read = connection.CreateCommand())
+            {
+                read.Transaction = transaction;
+                read.CommandText = Running;
+                read.Parameters.AddWithValue("$index", index);
+
+                await using var row = await read.ExecuteReaderAsync(cancellation);
+
+                if (await row.ReadAsync(cancellation))
+                {
+                    running = (row.GetInt64(0), row.GetInt32(1), row.IsDBNull(2) ? DBNull.Value : row.GetString(2), row.IsDBNull(3) ? DBNull.Value : row.GetString(3), row.IsDBNull(4) ? DBNull.Value : row.GetString(4));
+                }
+            }
+
+            output.WriteLine(FormattableString.Invariant($"{Stage}: the {index} index's running version {running.Made} with the past-case line, {(word ? "made" : "to make")} on paper from {day}"));
+
+            if (!word)
+            {
+                continue;
+            }
+
+            await using var insert = connection.CreateCommand();
+
+            insert.Transaction = transaction;
+            insert.CommandText = InsertPastCases;
+            insert.Parameters.AddWithValue("$index", index);
+            insert.Parameters.AddWithValue("$rule", running.Rule);
+            insert.Parameters.AddWithValue("$cuts", running.Cuts);
+            insert.Parameters.AddWithValue("$tested", running.Tested);
+            insert.Parameters.AddWithValue("$parent", (object?)running.Id ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$made_on", day);
+            insert.Parameters.AddWithValue("$run", runId);
+            insert.Parameters.AddWithValue("$at", at);
+            made.Add((index, (int)(long)(await insert.ExecuteScalarAsync(cancellation))!));
+        }
+
+        if (!word)
+        {
+            output.WriteLine($"{Stage}: nothing written; give '--word' to make them");
+
+            return made;
+        }
+
+        if (made.Count == 0)
+        {
+            return made;
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = InsertRun;
+            command.Parameters.AddWithValue("$run", runId);
+            command.Parameters.AddWithValue("$stage", Stage);
+            command.Parameters.AddWithValue("$started", at);
+            command.Parameters.AddWithValue("$ended", clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$rows", made.Count);
+            command.Parameters.AddWithValue("$detail", string.Join("; ", made.Select(one => FormattableString.Invariant($"{one.Item1} version {one.Item2} made from the past cases"))));
+            await command.ExecuteNonQueryAsync(cancellation);
+        }
+
+        await transaction.CommitAsync(cancellation);
+
+        return made;
+    }
 
     const string InsertVersion = @"
         INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)

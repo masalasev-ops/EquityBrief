@@ -1684,7 +1684,7 @@ static IReadOnlyDictionary<string, double?> Growths(IEnumerable<(string Ticker, 
 static async Task<CardContext> CardContextAsync(ReadApi read, StoreLocation store, bool copying = false) =>
     copying
         ? CardContext.None with { OpenFloor = await read.OpenFloorAsync(), LongRecords = await read.SetupRecordsAsync() }
-        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync()) { LongRecords = await read.SetupRecordsAsync() };
+        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync()) { LongRecords = await read.SetupRecordsAsync(), Reviews = await read.PickReviewsAsync() };
 
 // How a night went, the one view the Run page's headline and tonight's notice are both handed, read off the
 // night's run log rows and the night holding the lock, if one does.

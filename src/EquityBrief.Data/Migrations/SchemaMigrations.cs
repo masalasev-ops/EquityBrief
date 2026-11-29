@@ -803,7 +803,62 @@ public static class SchemaMigrations
         new Migration(180, "create trail_stop", CreateTrailStop),
         new Migration(181, "create picker_rule_ask and picker_rule", CreatePickerRules),
         new Migration(182, "create picker_version, picker_version_event and picker_version_press", CreatePickerVersions),
+        new Migration(183, "rebuild picker_version so a version made from the past cases is admitted, and create picker_past_case", PickerPastCases),
     ];
+
+    // A picker version made from the past cases, the line added to its round-two sheet, admitted among what a
+    // version is made from: the versions rebuilt, their triggers dropped with them, their rows copied across first in the order
+    // written and the triggers made again on the new table. And each past-case line the picker's process worked for a stock on
+    // a night under a plan, the cases matched, those reaching the take-profit and their mean, the readings matched on, taking
+    // inserts alone.
+    // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+    const string PickerPastCases = @"
+        CREATE TABLE picker_version_rebuilt (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            made         INTEGER NOT NULL,
+            rule_line    TEXT,
+            cuts         TEXT,
+            tested       TEXT,
+            parent_id    INTEGER,
+            made_from    TEXT NOT NULL CHECK (made_from IN ('rule', 'lessons', 'past cases')),
+            notebook_id  INTEGER,
+            made_on      TEXT NOT NULL,
+            run_id       TEXT NOT NULL,
+            written_at   TEXT NOT NULL,
+            UNIQUE (index_code, made)
+        ) STRICT;
+
+        INSERT INTO picker_version_rebuilt (id, index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)
+        SELECT id, index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at
+        FROM picker_version ORDER BY id;
+
+        DROP TABLE picker_version;
+        ALTER TABLE picker_version_rebuilt RENAME TO picker_version;
+
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_change BEFORE UPDATE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+
+        CREATE TABLE picker_past_case (
+            session_date  TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            plan          TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            cases         INTEGER,
+            reached       INTEGER,
+            mean          REAL,
+            matched_on    TEXT NOT NULL,
+            run_id        TEXT NOT NULL,
+            PRIMARY KEY (session_date, index_code, plan, ticker)
+        ) STRICT;
+
+        CREATE TRIGGER picker_past_case_takes_inserts_alone_on_change BEFORE UPDATE ON picker_past_case
+        BEGIN SELECT RAISE(ABORT, 'picker_past_case takes inserts alone.'); END;
+        CREATE TRIGGER picker_past_case_takes_inserts_alone_on_removal BEFORE DELETE ON picker_past_case
+        BEGIN SELECT RAISE(ABORT, 'picker_past_case takes inserts alone.'); END;
+    ";
 
     // The AI stock picker's versions for each index: each version made, with the rule it runs on and the cut points its test
     // read; each change of where a version stands; and each press on a version's case, with the monthly run it was judged at,

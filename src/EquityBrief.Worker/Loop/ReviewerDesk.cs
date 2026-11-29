@@ -54,6 +54,15 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
     const string Held = "SELECT COUNT(*) FROM review WHERE night = $night AND index_code = $index;";
 
+    // Every index-night holding a listed pick that no review row holds, oldest first.
+    const string PendingNights = @"
+        SELECT listed.index_code, listed.night FROM (
+            SELECT 'GSPC' AS index_code, session_date AS night FROM family_pick WHERE state = 'listed'
+            UNION SELECT index_code, session_date FROM index_family_pick WHERE state = 'listed'
+            UNION SELECT index_code, session_date FROM dip_pick WHERE state = 'listed') AS listed
+        WHERE NOT EXISTS (SELECT 1 FROM review AS held WHERE held.index_code = listed.index_code AND held.night = listed.night)
+        ORDER BY listed.night, listed.index_code;";
+
     static string Cases(string table, bool standing) =>
         "SELECT ticker, session_date, ended_on, result, \"end\", target, edge, cost, "
         + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
@@ -110,6 +119,41 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         }
 
         return cases;
+    }
+
+    // First in the off-peak run, and by hand: every index-night holding a listed pick that
+    // no review holds, oldest first, each reviewed as one night is; without the word each is printed and nothing written. 0
+    // where every one printed or wrote, 2 where one refused to start.
+    public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default)
+    {
+        var pending = new List<(string Index, DateOnly Night)>();
+
+        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = PendingNights;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                pending.Add((reader.GetString(0), Day(reader.GetString(1))));
+            }
+        }
+
+        output.WriteLine(FormattableString.Invariant($"{Verb}: {pending.Count} index-night(s) holding a listed pick and no review"));
+
+        foreach (var (index, night) in pending)
+        {
+            if (await RunAsync(index, night, word, cancellation) != 0)
+            {
+                return 2;
+            }
+        }
+
+        return 0;
     }
 
     // The night's reviews on an index: without the word, its picks by family and the members a draw would take printed and

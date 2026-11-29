@@ -135,6 +135,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `picker_version` | JudgeVersionDesk | none | none |
 | `picker_version_event` | JudgePicker | none | none |
 | `picker_version_press` | ReadApi | none | none |
+| `picker_past_case` | JudgePicker | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3348,7 +3349,7 @@ Grain: one row per picker version an index's rule made, from 24.33.
 | `cuts` | TEXT | the cut points between each of its rule's readings' tenths its test read over 2005 to 2018, as JSON |
 | `tested` | TEXT | each closed trade's result per $1 risked over its tested years in the order it closed, as JSON |
 | `parent_id` | INTEGER | the row of the index's newest rule version before it, null on the first |
-| `made_from` | TEXT | `rule` or `lessons`, constrained in the table |
+| `made_from` | TEXT | `rule`, `lessons` or, from migration 183, `past cases`, constrained in the table |
 | `notebook_id` | INTEGER | the notebook's row of its rule's test |
 | `made_on` | TEXT | the day it was made, from which it stands on paper |
 | `run_id` | TEXT | the Sunday run that made it |
@@ -3390,6 +3391,25 @@ Grain: one row per press of Promote or Stop on a picker version, from 24.33.
 Primary key: `id`.
 
 **Each written by one component alone, and never updated or deleted** (see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night) (see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules). The version desk inserts a version from the rule that passed best in a Sunday run, and a version no event names stands on paper from the day it was made. The read surface inserts every press, counted or not. The night's picker inserts each switch a counted press makes at the start of its first night, once. Each table's triggers refuse an update and a delete.
+
+### picker_past_case
+Grain: one row per stock the picker's process worked a past-case line for on a night under a plan, from 24.36b, migration 183.
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the night |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `plan` | TEXT | the plan its cases were walked under, in the line's words |
+| `ticker` | TEXT | the stock, which its line does not name |
+| `cases` | INTEGER | the cases like it kept nearest first that held a result, at most 250, null where fewer than 30 did or the night holds none of its readings |
+| `reached` | INTEGER | of them, those that reached the take-profit before the stop, null where `cases` is |
+| `mean` | REAL | their mean result per $1 risked after costs, null where `cases` is |
+| `matched_on` | TEXT | the readings matched on, comma-separated, the trained partner's most important for the index or the sheet's |
+| `run_id` | TEXT | the picker's run that worked it |
+
+Primary key: `session_date`, `index_code`, `plan`, `ticker`.
+
+**Inserted by the judge picker alone, a stock on a night under a plan once, and never updated or deleted, its triggers refusing both** (see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan) (see: The picker's past-case line walks a 2-week plan at 2 times the risk until its index has a version of its own, matched on the partner's ten most important readings). A line already written for a stock on a night under its plan is read back, never worked again. The picker's cards read it; no rule, list, gate or record does.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

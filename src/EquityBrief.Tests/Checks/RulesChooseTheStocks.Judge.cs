@@ -33,6 +33,7 @@ public partial class RulesChooseTheStocks
         (DataStore.PickerVersion, "picker_version"),
         (DataStore.PickerVersionEvent, "picker_version_event"),
         (DataStore.PickerVersionPress, "picker_version_press"),
+        (DataStore.PickerPastCase, "picker_past_case"),
     ];
 
     // The folders the judge's code sits under.

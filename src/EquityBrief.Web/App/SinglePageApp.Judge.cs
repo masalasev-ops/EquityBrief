@@ -35,6 +35,9 @@ public sealed record JudgeCardView(int Rank, int Of, string Ticker, string? Comp
     // From 24.33 the rule that qualified it, where its version picks from the stocks a rule of its own qualified: the
     // version's number and the rule in plain words.
     public (int Made, string Words)? QualifiedBy { get; init; }
+
+    // The past cases the picker's process stored with the pick, its own result beside them once it closed.
+    public EquityBrief.Web.Marks.PickReviewView? PastCases { get; init; }
 }
 
 // What an account did with one of the judge's picks: the session it bought at the open and the price it paid, its stop,
@@ -702,7 +705,19 @@ public sealed partial class SinglePageApp
 
         html.Append($"<input type=\"radio\" class=\"judge-tab\" name=\"{id}-tab\" id=\"{id}-why\" value=\"why\" checked><input type=\"radio\" class=\"judge-tab\" name=\"{id}-tab\" id=\"{id}-plan\" value=\"plan\">");
         html.Append($"<nav class=\"judge-tabs\" aria-label=\"Choose what the card shows\"><label for=\"{id}-why\" data-tab=\"why\">{Escaped(WhyTab)}</label><label for=\"{id}-plan\" data-tab=\"plan\">{Escaped(PlanTab)}</label></nav>");
-        html.Append("<div class=\"judge-panel\" data-tab=\"why\">").Append(WhyPanel(pick, chosen)).Append("</div>");
+        html.Append("<div class=\"judge-panel\" data-tab=\"why\">").Append(WhyPanel(pick, chosen));
+
+        // The one section of setups most like the pick, the past cases its process stored with it and its own
+        // result beside them once it closed.
+        // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
+        if (pick.PastCases is { } cases)
+        {
+            html.Append("<div class=\"card-score\"><h5>Setups most like this one</h5>")
+                .Append(MarkRenderer.ReviewedPart(cases with { Real = pick.Held?.Result, ClosedOn = pick.Held?.Result is null ? null : pick.Held?.Ended }, chosen.Name))
+                .Append("</div>");
+        }
+
+        html.Append("</div>");
         html.Append("<div class=\"judge-panel\" data-tab=\"plan\">").Append(PlanPanel(pick, score, version)).Append("</div>");
         html.Append("</article>");
 

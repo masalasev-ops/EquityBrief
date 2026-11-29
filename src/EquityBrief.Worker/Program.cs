@@ -137,6 +137,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "recipe" => await RecipeVerb(args),
     "partner" => await PartnerVerb(args),
     "review" => await ReviewVerb(args),
+    "picker-past-cases" => await PickerPastCasesVerb(args),
     "long-fill" => await LongFillVerb(args),
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
@@ -261,7 +262,7 @@ static async Task<int> LongFillVerb(string[] args)
     var fill = new EquityBrief.Worker.History.SecondSourceFill(store.DatabaseFile, clock, SecondSourcePriceFeed.Live(key), key is not null);
     var ledger = new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile);
 
-    // From the operator's order of 2026-11-29 every wild close settled from the store alone, asking no source.
+    // Every wild close settled from the store alone, asking no source.
     // see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
     if (args.Contains("--settle", StringComparer.Ordinal) && args.Contains("--store", StringComparer.Ordinal))
     {
@@ -315,7 +316,7 @@ static async Task<int> LongFillVerb(string[] args)
             differences.AddRange(ledger.LastDifferences);
         }
 
-        // With '--unasked', on the operator's answer of 2026-11-29, the differences off their own prices are marked asking no source.
+        // With '--unasked' the differences off their own prices are marked asking no source.
         if (args.Contains("--unasked", StringComparer.Ordinal))
         {
             await fill.MarkUnaskedAsync(differences, word, Console.Out);
@@ -383,17 +384,37 @@ static async Task<int> ReviewVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var desk = new EquityBrief.Worker.Loop.ReviewerDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out);
+    var word = args.Contains("--word", StringComparer.Ordinal);
+
+    // '--pending' reviews every index-night holding a listed pick and no review, as the off-peak run's first step does.
+    if (args.Contains("--pending", StringComparer.Ordinal))
+    {
+        return await desk.PendingAsync(word);
+    }
 
     if (VerbArguments.Value(args, "--index") is not { } index
         || !DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
     {
-        Console.Error.WriteLine("review: name an index with '--index' and a night with '--night yyyy-MM-dd', and '--word' to write");
+        Console.Error.WriteLine("review: name an index with '--index' and a night with '--night yyyy-MM-dd', or '--pending' for every night not yet reviewed, and '--word' to write");
 
         return 2;
     }
 
-    return await new EquityBrief.Worker.Loop.ReviewerDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
-        .RunAsync(index, night, args.Contains("--word", StringComparer.Ordinal));
+    return await desk.RunAsync(index, night, word);
+}
+
+// Each index's picker version made from the past cases, once: what it would make printed, and made only with '--word'.
+// see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+static async Task<int> PickerPastCasesVerb(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    await new EquityBrief.Worker.Judge.JudgeVersionDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile)
+        .MakePastCasesAsync(args.Contains("--word", StringComparer.Ordinal), Console.Out);
+
+    return 0;
 }
 
 // The trained partner on '--index <code>': its rows on each side of 2015 printed, and its trees fitted and its tables written
@@ -1802,7 +1823,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 108 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 109 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2103,7 +2124,8 @@ static int NoVerb()
         "'idea-box --press <id>' reads the idea typed under that press of the Improvement loop page's box into one grammar line through the pinned local model under its lock, writing what it understood, " +
         "'recipe --add <line> --words <words>' enters a reading recipe, refusing a line outside the recipes' grammar and listing for the operator what it lacks, and 'recipe --run --index <code>' prints each recipe not yet run on the index and with '--word' works it over the every-session table, refusing one whose figures read a later session, " +
         "'partner --index <code>' prints the trained partner's rows on the index, a member each month of sessions of 2005 to 2014 to learn on and of 2015 to 2018 to check on, and with '--word' fits its trees and writes its tables, " +
-        "'review --index <code> --night <yyyy-MM-dd>' prints the night's picks on the index and the members its random draw would take, and with '--word' writes what history expected of each, the past cases like it that closed before the night, " +
+        "'review --index <code> --night <yyyy-MM-dd>' prints the night's picks on the index and the members its random draw would take, and with '--word' writes what history expected of each, the past cases like it that closed before the night, and 'review --pending' does so for every night holding a listed pick and no review, " +
+        "'picker-past-cases' prints each index's picker version it would make from the past cases, and with '--word' makes it on paper, " +
         "'long-fill' prints the holes inside each code's own prices on the three indices and what it would ask, and with '--word' asks Yahoo, then Tiingo for them and keeps a source's sessions only where its closes hold one ratio to the store's on each side, with '--again <codes>' those codes alone, their open holes asked once more, and with '--settle --unasked' the check's differences off their own prices listed and, with '--word', marked unreliable asking no source, " +
         "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, " +
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +

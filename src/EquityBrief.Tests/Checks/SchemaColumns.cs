@@ -217,7 +217,7 @@ public class SchemaColumns
     internal static string[] OrderChangesStoreRows => [.. new[] { "Order changes", "Fill checks", "Fill odds", "Trailing stops" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
     // 24.36's reviews of each night's picks and its random draw.
-    internal static string[] ReviewStoreRows => [CheckReach.Key(Scope.StoresTable, "Reviews")];
+    internal static string[] ReviewStoreRows => [CheckReach.Key(Scope.StoresTable, "Reviews"), CheckReach.Key(Scope.StoresTable, "Picker past cases")];
 
     // The ideas that passed, their standing and the picks of those queued.
     internal static string[] SurvivorStoreRows => [.. new[] { "Survivors", "Survivor states", "Survivor picks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];

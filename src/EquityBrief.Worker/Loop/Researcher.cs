@@ -47,6 +47,10 @@ public sealed class Researcher(
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Read),
+            new StoreTouch(Store.Review, Touch.Read),
+            new StoreTouch(Store.FamilyTrade, Touch.Read),
+            new StoreTouch(Store.IndexFamilyTrade, Touch.Read),
+            new StoreTouch(Store.DipTrade, Touch.Read),
             new StoreTouch(Store.ResearchAsk, Touch.Read | Touch.Insert),
             new StoreTouch(Store.ResearchFailure, Touch.Insert),
             new StoreTouch(Store.ResearchIdea, Touch.Read | Touch.Insert),
@@ -393,6 +397,25 @@ public sealed class Researcher(
             }
         }
 
+        // Where the rule falls short of what history expected: its reviewed picks that closed, the past cases' mean
+        // beside what each pick made after its cost.
+        // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
+        var reviewed = new List<(double Expected, double Real)>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = ReviewedSql;
+            command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$family", family);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                reviewed.Add((reader.GetDouble(0), reader.GetDouble(1)));
+            }
+        }
+
         return new ResearchInput(
             family,
             index,
@@ -402,8 +425,22 @@ public sealed class Researcher(
             FailureList.Of(live, cuts),
             live.Count,
             live.Count(pick => pick.Edge <= 0),
-            noted);
+            noted)
+        {
+            Shortfall = reviewed.Count == 0 ? null : (reviewed.Count, reviewed.Average(one => one.Expected), reviewed.Average(one => one.Real)),
+        };
     }
+
+    // A rule's reviewed picks on an index that closed: what history expected of each and what it made after its cost.
+    const string ReviewedSql = @"
+        SELECT r.mean, t.result - COALESCE(t.cost, 0) FROM review r
+        JOIN (
+            SELECT 'GSPC' AS index_code, family, ticker, session_date, result, cost FROM family_trade
+            UNION ALL SELECT index_code, family, ticker, session_date, result, cost FROM index_family_trade
+            UNION ALL SELECT index_code, 'dip', ticker, session_date, result, cost FROM dip_trade) t
+            ON t.index_code = r.index_code AND t.family = r.family AND t.ticker = r.ticker AND t.session_date = r.night
+        WHERE r.kind = 'pick' AND r.index_code = $index AND r.family = $family AND r.mean IS NOT NULL AND t.result IS NOT NULL
+        ORDER BY r.night, r.ticker;";
 
     // Every setup's prompt asked once under the local lock and the pin, each answer that cannot be read asked once more.
     async Task<(LocalRunOutcome Outcome, List<Asked> Asked)> AskAllAsync(IReadOnlyList<ResearchInput> inputs, string runId, int round, CancellationToken cancellation, bool write = true)

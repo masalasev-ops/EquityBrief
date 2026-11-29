@@ -183,4 +183,43 @@ public partial class FixtureExpectations
         Assert.Throws<SqliteException>(() => store.Execute("UPDATE review SET mean = 0;"));
         Assert.Throws<SqliteException>(() => store.Execute("DELETE FROM review;"));
     }
+
+    // Over a constructed store: the S&P 600 pullback listed a pick on one night, which a review holds already, and two on the
+    // night after, which none holds; and a pick under another on the night before, listed on no night. The pending review names
+    // the one index-night, writes nothing without the word and with it reviews that night alone, its two picks written with no
+    // figure since the family stores no learned score; once written no night is pending. The off-peak run reviews first.
+    [Fact]
+    public async Task ThePendingReviewReviewsEachNightHoldingAListedPickAndNoReviewAndTheOffPeakRunRunsItFirst()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute("INSERT INTO index_family_pick (index_code, session_date, ticker, family, state, place, also, held_index, held_family, held_night) VALUES " +
+            "('SML', '2026-11-19', 'P0', 'pullback', 'listed', 1, '[]', NULL, NULL, NULL), ('SML', '2026-11-20', 'P1', 'pullback', 'listed', 1, '[]', NULL, NULL, NULL), " +
+            "('SML', '2026-11-20', 'P2', 'pullback', 'listed', 2, '[]', NULL, NULL, NULL), ('SML', '2026-11-18', 'P3', 'pullback', 'under another', NULL, '[]', NULL, NULL, NULL);");
+        store.Execute("INSERT INTO review (night, index_code, family, kind, ticker, cases, reached, mean, matched_on, run_id) VALUES ('2026-11-19', 'SML', 'pullback', 'pick', 'P0', NULL, NULL, NULL, '', 'earlier');");
+
+        var clock = FixedClock.At(new DateTimeOffset(2026, 11, 21, 4, 10, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+        var output = new StringWriter();
+        var desk = new ReviewerDesk(clock, store.DatabaseFile, store.Root, output);
+
+        Assert.Equal(0, await desk.PendingAsync(word: false));
+        Assert.Contains("review: 1 index-night(s) holding a listed pick and no review", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("the S&P 600's night of 2026-11-20: 2 pick(s)", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["2026-11-19|P0"], Query(store, "SELECT night || '|' || ticker FROM review;"));
+
+        Assert.Equal(0, await desk.PendingAsync(word: true));
+        Assert.Equal(["2026-11-19|P0|earlier", "2026-11-20|P1|", "2026-11-20|P2|"], Query(store, "SELECT night || '|' || ticker || '|' || CASE run_id WHEN 'earlier' THEN 'earlier' ELSE '' END FROM review ORDER BY night, ticker;"));
+
+        var again = new StringWriter();
+
+        Assert.Equal(0, await new ReviewerDesk(clock, store.DatabaseFile, store.Root, again).PendingAsync(word: true));
+        Assert.Contains("review: 0 index-night(s)", again.ToString(), StringComparison.Ordinal);
+
+        var script = File.ReadAllLines(Path.Combine(Repository.Root, "tools", "offpeak"));
+        var reviewed = Array.FindIndex(script, line => line.Contains("dotnet \"$built\" review --pending --word", StringComparison.Ordinal));
+        var worker = Array.FindIndex(script, line => line.TrimStart().StartsWith("dotnet \"$built\"", StringComparison.Ordinal) || line.TrimStart().StartsWith("exec dotnet \"$built\"", StringComparison.Ordinal));
+
+        Assert.True(reviewed >= 0, "the off-peak run does not review the pending nights");
+        Assert.Equal(reviewed, worker);
+    }
 }

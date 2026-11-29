@@ -104,6 +104,10 @@ public sealed record DecisionCardView(
     // The arithmetic the plan's own numbers raise, as information beside it.
     public IReadOnlyList<string>? PlanFlags { get; init; }
 
+    // What the reviewer stored for the pick, the past cases like it that closed before its night, and its own result
+    // once it closed.
+    public PickReviewView? Reviewed { get; init; }
+
     // From the 22.6 correction of 2026-11-09 its setup's record over the long history on its index, drawn beneath its entry
     // check line.
     public SetupLongRecord? LongRecord { get; init; }
@@ -1237,17 +1241,25 @@ public sealed partial class MarkRenderer
 
     static string ScorePart(DecisionCardView card, string setup)
     {
+        var named = new IndexMembers(card.Index, 0).Named;
+
         if (card.Score is not { } score)
         {
-            return string.Empty;
+            return card.Reviewed is { } alone
+                ? Formatted($"<section class=\"card-score\" data-rank=\"none\"><h5>Setups most like this one</h5>") + ReviewedPart(alone, named) + "</section>"
+                : string.Empty;
         }
 
         var similar = score.Similar;
-        var named = new IndexMembers(card.Index, 0).Named;
         var body = new StringBuilder();
 
         body.Append(Invariant, $"<section class=\"card-score\" data-rank=\"{(score.Rank is { } held ? held.ToString(Invariant) : "none")}\">");
         body.Append("<h5>Setups most like this one</h5>");
+
+        if (card.Reviewed is { } reviewed)
+        {
+            body.Append(ReviewedPart(reviewed, named));
+        }
         body.Append(Chance(similar));
 
         if (similar.Unmatched is { } why || similar.Count is not { } count || similar.Mean is not { } mean || similar.Low is not { } low || similar.High is not { } high || similar.RuleMean is not { } ruleMean)

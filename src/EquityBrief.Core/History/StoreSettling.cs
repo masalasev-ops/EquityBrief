@@ -2,7 +2,7 @@ using EquityBrief.Core.Sweep;
 
 namespace EquityBrief.Core.History;
 
-// From the operator's order of 2026-11-29 every wild close settled from the store alone, asking no source: kept where the
+// Every wild close settled from the store alone, asking no source: kept where the
 // close lies within its session's high and low and its volume is at least half its average over the 50 sessions before it,
 // and marked unreliable otherwise; a close a source already confirmed or replaced stays as that source settled it.
 // see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise

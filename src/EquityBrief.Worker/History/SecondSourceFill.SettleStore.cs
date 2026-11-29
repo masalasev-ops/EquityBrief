@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.History;
 
-// From the operator's order of 2026-11-29 every code's wild closes settled from the store alone, asking no source: those a
+// Every code's wild closes settled from the store alone, asking no source: those a
 // source confirmed or replaced in an earlier settling stand as they are; every other, an earlier settling's marks among them,
 // kept where it lies within its session's high and low on half its 50-day volume or more, its standing mark lifted, and
 // otherwise marked unreliable where no mark stands for it. Without the word it states what it would write and writes nothing.
