@@ -90,6 +90,9 @@ public sealed partial class JudgePicker(
 
     public const string Stage = "judge-pick";
 
+    // From 24.33 each switch a counted press makes from its first night, written once by the night's picker.
+    const string InsertEvent = "INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ($index, $made, $standing, $from, $why, $at);";
+
     public const string Picked = "picked";
     public const string NonePicked = "none";
     public const string Missed = "missed";

@@ -53,10 +53,6 @@ public sealed partial class ReadApi
 
     const string PickerRulesTried = "SELECT index_code, COUNT(*) FROM notebook WHERE source = 'the picker' AND index_code IS NOT NULL GROUP BY index_code;";
 
-    const string InsertPickerPress = @"
-        INSERT INTO picker_version_press (index_code, made, kind, monthly_run, first_night, stands, counted, said, pressed_at)
-        VALUES ($index, $made, $kind, $run, $night, $stands, $counted, $said, $at);";
-
     public async Task<PickerVersionsRead> PickerVersionsAsync()
     {
         var versions = new List<PickerVersionStored>();

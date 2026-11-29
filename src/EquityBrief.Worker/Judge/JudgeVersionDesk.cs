@@ -20,6 +20,7 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
         Stores:
         [
             new StoreTouch(Store.PickerVersion, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
 
@@ -29,16 +30,18 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
             (SELECT id FROM picker_version WHERE index_code = $index AND rule_line IS NOT NULL ORDER BY made DESC LIMIT 1), 'rule', $notebook, $made_on, $run, $at)
         RETURNING made;";
 
+    public const string Stage = "picker-versions";
+
+    const string InsertRun = @"
+        INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
+        VALUES ($run, $stage, $started, $ended, 'ok', $rows, 0, 0, '0', $detail);";
+
     // Each index's new version from its rules that passed in the run, none where none passed; the versions made, by index.
     public async Task<IReadOnlyList<(string Index, int Made, string Rule)>> MakeAsync(IReadOnlyList<PickerRuleTested> tested, string runId, CancellationToken cancellation = default)
     {
         var made = new List<(string, int, string)>();
         var passed = tested.Where(one => one.Verdict.Verdict == IdeaTester.Passed).ToArray();
-
-        if (passed.Length == 0)
-        {
-            return made;
-        }
+        var started = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
@@ -74,6 +77,21 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
             }
 
             made.Add((index, (int)version, best));
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = InsertRun;
+            command.Parameters.AddWithValue("$run", runId + "-" + Stage);
+            command.Parameters.AddWithValue("$stage", Stage);
+            command.Parameters.AddWithValue("$started", started);
+            command.Parameters.AddWithValue("$ended", at);
+            command.Parameters.AddWithValue("$rows", made.Count);
+            command.Parameters.AddWithValue("$detail", made.Count == 0
+                ? FormattableString.Invariant($"{tested.Count} rule(s) tested, none passed, no version made")
+                : string.Join("; ", made.Select(one => FormattableString.Invariant($"{one.Item1} version {one.Item2}"))));
+            await command.ExecuteNonQueryAsync(cancellation);
         }
 
         await transaction.CommitAsync(cancellation);

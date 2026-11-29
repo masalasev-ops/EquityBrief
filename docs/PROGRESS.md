@@ -24373,3 +24373,44 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    `fill-odds --word` run again on each index once this merges, the breakout's, drift's and pullback's past orders
             walked for the first time.
+
+### 24.33 - the AI stock picker uses its own rules, for each index   2026-11-29
+
+Ordered:    the operator's order of 2026-11-21, their change of that day and their amendment of 2026-11-22 with its
+            correction and answers, kept word for word as Appendices W, X and Z of the plan's file, built as code proven on
+            constructed inputs on their answer of 2026-11-28. Two decisions stand from the plan: A new picker version's case
+            is judged at each monthly run, and the operator's click before the next night switches the index's version from
+            that night; A running picker version trailing its index's fund and random picks is marked failing, and its
+            index's paper versions are bounded by the survivors' rules.
+Built:      the judge version desk makes each index's version from its rule that passed best on 2005 to 2018 at the end of a
+            Sunday run, with its cut points, its tested trades and its parent, on paper from the day it was made. Each night
+            the picker writes the switches a counted press makes, then runs each index's running version, the one it most
+            recently replaced and every older replaced version not stopped, and its paper versions within the survivors' cap,
+            the rest "queued, not run"; a version on a rule takes the stocks its rule qualifies on the night's ledger readings
+            as its marks and asks no first round. The page keeps a paper or replaced version's picks out of the running
+            record; draws each rule version as a row with five tabs, its tested and live figures over the nights it ran
+            beside the running version's, the fund's and random picks', its case at the newest monthly run, What changed from
+            its parent side by side, and Promote, or Stop on an older replaced version; reads "No rule of its own yet" with
+            the rules tried; names the rule on each card it qualified and in the count line; and marks a failing running
+            version. Each press is written, counted or not, with what the page said. Migration 182, `picker_version`,
+            `picker_version_event` and `picker_version_press`, inserts alone. No source a rule pins moves.
+Amended:    this checkpoint amends its own done condition. The rule's Why each step and Example trades tabs, each step's kept
+            tenths and bar chart and three trades from history, are drawn from its test over the every-session table, which
+            runs at 24.32's run over the store; until then each tab says so. The rest of the done condition stands.
+Read back:  the S&P 600's two rule versions and the S&P 400's line over a constructed store, at 1440 and a true 390 in both
+            palettes, How it chooses, How it did and What changed each opened; no page wider than its window.
+Tests:      eight new: the best rule and its qualified stocks and lines, the failing check, the slots, the case and its window,
+            the night's slots over a constructed store, a rule version's night through recorded answers, the page keeping
+            paper and replaced versions apart with each version's row, and a press counting only in its window.
+Mutated:    m74, the property that a paper or replaced version's picks never enter the running record: the filter taken out,
+            the rule stated before the run; the page's test went red, the paper and replaced picks in the record; reverted
+            before the run below.
+Claims:     1828, seven added: the judge version desk's catalogue and matrix rows, the picker's versions', their events' and
+            their presses' stores, section 17's row of the picker's versions and section 18's row of a press that does not
+            count.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4169 of 4169 tests ran with none failed, migrations 0 to 182
+            with none pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828 claims,
+            1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the two tabs above, drawn at 24.32's run over the store; migration 182 applies in its merge step.

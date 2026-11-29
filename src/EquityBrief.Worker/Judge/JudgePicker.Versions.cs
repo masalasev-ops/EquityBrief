@@ -33,7 +33,6 @@ public sealed partial class JudgePicker
           AND NOT EXISTS (SELECT 1 FROM picker_version_event e WHERE e.why = 'switched on press ' || p.id)
         ORDER BY p.id;";
 
-    const string InsertEvent = "INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ($index, $made, $standing, $from, $why, $at);";
 
     const string NightReadings = "SELECT ticker, readings FROM ledger_reading WHERE index_code = $index AND session_date = $session;";
 

@@ -4296,7 +4296,7 @@ internal static class Scope
             ByExpectations),
         [CheckReach.Key(CatalogueTable, "Judge version desk")] = new Scoped(
             Verdict.Pass,
-            "the class declares the one store it reads and writes, reconciled against the row; the rule that passed ranked best on the early years makes the version by hand, none where none passed; and over a constructed store a rule version's night picks the best quarter of the stocks its rule qualifies through recorded answers",
+            "the class declares the one store it reads and writes and its row on the run log, reconciled against the row; the rule that passed ranked best on the early years makes the version by hand, none where none passed; and over a constructed store a rule version's night picks the best quarter of the stocks its rule qualifies through recorded answers",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Judge version desk")] = new Scoped(
             Verdict.Pass,
