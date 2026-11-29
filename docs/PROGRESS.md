@@ -24243,3 +24243,33 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
             57 checks on the roster run and passed.
 Carried:    none.
+
+### 24.32 - the AI stock picker writes its own rules for each index, each tested by the one tester on its own index   2026-11-28
+
+Ordered:    the operator's order of 2026-11-21 and their amendment of 2026-11-22 with its correction, kept word for word as
+            Appendices W and Z of the plan's file, built as code proven on constructed inputs on their answer of 2026-11-28,
+            the run over the store waiting for the 24.19 correction to close. One decision: The AI stock picker writes up to 3
+            rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019.
+Built:      a rule is a line over a new event, every member of an index each night: at most three bands of a reading's tenths,
+            a ranking and one plan of the picker's menu. The summaries read every member on every night of 2005 to 2018 over
+            the 20 readings the trained partner ranked for the index, each by tenth and the strongest three two by two against
+            the month after's return, with each cell's cases and no name, ticker or date. The picker rule desk runs after the
+            researcher on Sundays, asks the local model for up to 3 rules an index under the pin and lock, refuses a copy of a
+            rule that passed or a variant with one setting changed and holds a notebook line, and enters a reading a rule wants
+            at the recipe desk. The one tester walks each rule over every member each night, buying the best quarter it
+            qualifies, rounded up and at most 5, by its ranking at the next open, judged against random picks in the step-down
+            and against the fund beside it, a pass needing 50 closed trades from 2019; every rule enters the notebook under the
+            picker. Migration 181, `picker_rule_ask` and `picker_rule`, inserts alone. No source a rule pins moves.
+Tests:      nine new: the grammar, a night's picks, the refusals and the cap, a pass, a summary and its prompt, an answer read,
+            a run over a constructed store with recorded answers, the tester taking one index alone, and no pinned source.
+Mutated:    m71, the property that a rule buys at most 5 a night: the cap taken out of the best quarter, the rule stated before
+            the run; the night's picks test went red, 40 qualified buying 10; reverted before the run below.
+Claims:     1821, six added: the picker rule desk's catalogue and matrix rows, the picker's rules' and their asks' stores,
+            section 17's row of the picker's own rules and section 18's row of a rule refused.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4157 of 4157 tests ran with none failed, migrations 0 to 181
+            with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
+            1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the run over the store, which reads the every-session table and the partner's fits, waits for the 24.19 correction
+            to close and the operator's word; migration 181 applies in its merge step.

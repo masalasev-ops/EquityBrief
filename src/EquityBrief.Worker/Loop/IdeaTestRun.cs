@@ -27,11 +27,174 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
         [
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
+            new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.UnreliableMark, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
+
+    // From 24.32 every member of an index on every session the every-session table holds, with the company value its costs are
+    // read by and the readings the rules given read, a stock-session the check marked skipped.
+    const string EveryMember = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index ORDER BY session_date, ticker;";
+
+    // The catalogue's place of each reading, which the every-session table's readings list holds in that order.
+    static readonly IReadOnlyDictionary<string, int> Places = Core.Ledger.LedgerReadings.All.Select((reading, at) => (reading.Column, at)).ToDictionary(one => one.Column, one => one.at, StringComparer.Ordinal);
+
+    // The company value's column, found by the catalogue's own words for it, as the widths test finds it.
+    static readonly string CompanyValue = Core.Ledger.LedgerReadings.All.Single(reading => reading.Definition == Core.Families.RuleWording.LedgerReadingsWords.CompanyValue).Column;
+
+    // From 24.32 the AI stock picker's rules for one index tested together as one run: each walked over every member of the
+    // index on every session, buying each night the best quarter of the stocks it qualifies, rounded up and at most 5, by its
+    // own ranking, at the next open under its plan of the picker's menu; its edge against random picks, the same plan bought on
+    // every member that night, read in the one tester's step-down with the index's other rules of the week, and its edge
+    // against the index's fund beside it; a pass needing 50 closed trades from 2019 and both edges above nothing. Each is
+    // written to the notebook under the picker, failed ones among them, and the rows returned by its line.
+    // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+    public async Task<IReadOnlyList<(PickerRule Rule, long Notebook, IdeaVerdict Verdict, PickerRuleFigures Figures)>> RunPickerAsync(string index, IReadOnlyList<PickerRule> rules, CancellationToken cancellation = default)
+    {
+        if (rules.Count == 0 || rules.Any(rule => rule.Index != index))
+        {
+            throw new ArgumentException("a run of the picker's rules tests one index's own rules alone", nameof(rules));
+        }
+
+        var started = clock.UtcNow;
+        var runId = FormattableString.Invariant($"{Verb}-picker-{index}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
+        var readings = rules.SelectMany(rule => rule.Conditions.Select(condition => condition.Reading).Append(rule.Ranking)).Append(CompanyValue).Distinct(StringComparer.Ordinal).ToArray();
+        var members = await EveryMemberAsync(index, readings, cancellation);
+        var cuts = IdeaTester.CutsOf(members.Select(one => one.Setup), readings);
+        var (walker, through, calendar) = await PlanPointTest.WalkerAsync(databaseFile, index, output.WriteLine, cancellation);
+        var opens = calendar.ToList().FindIndex(session => session.Year >= IdeaTester.LateFrom);
+        int SessionOf(DateOnly day) => calendar.ToList().BinarySearch(day) is var at && at >= 0 ? at - opens : (~at) - opens;
+        var newest = SessionOf(through);
+        var flagged = members.ToDictionary(one => (one.Setup.Ticker, one.Setup.Session), one => one.Flagged);
+        var figures = new IdeaFigures[rules.Count];
+        var own = new PickerRuleFigures[rules.Count];
+
+        for (var at = 0; at < rules.Count; at++)
+        {
+            var rule = rules[at];
+            var bought = PickerRules.Selected(rule, members.Select(one => one.Setup), cuts);
+            var walked = new (double Edge, double? FundEdge)?[bought.Count];
+
+            Parallel.For(0, bought.Count, new ParallelOptions { CancellationToken = cancellation }, one =>
+                walked[one] = walker.PickerTraded(flagged[(bought[one].Ticker, bought[one].Session)], rule.Hold, rule.Shape));
+
+            var picks = bought.Select((pick, one) => new IdeaPick(pick.Session, walked[one]?.Edge)).ToArray();
+            var late = walked.Where((_, one) => bought[one].Session.Year >= IdeaTester.LateFrom).OfType<(double Edge, double? FundEdge)>().ToArray();
+            var lateFund = late.Select(one => one.FundEdge).OfType<double>().ToArray();
+
+            figures[at] = IdeaTester.FiguresOf(picks, SessionOf, newest, Core.Judge.JudgeMenu.HoldOf(rule.Hold)!.Sessions);
+            own[at] = new PickerRuleFigures(figures[at].EarlyPicks, figures[at].EarlyEdge, late.Length, figures[at].LateEdge, lateFund.Length == 0 ? null : lateFund.Average());
+            output.WriteLine(FormattableString.Invariant($"{Verb}: {rule.Canonical}: {bought.Count} bought over {members.Count} member session(s), {own[at].EarlyTrades} closed to 2018 and {own[at].LateTrades} from 2019"));
+        }
+
+        var verdicts = IdeaTester.Verdicts(figures).Select((verdict, at) => PickerRuleVerdict.Of(own[at], verdict)).ToArray();
+        var written = new List<(PickerRule, long, IdeaVerdict, PickerRuleFigures)>();
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+        var entered = Stamp(clock.UtcNow);
+
+        for (var at = 0; at < rules.Count; at++)
+        {
+            var (rule, figure, verdict) = (rules[at], figures[at], verdicts[at]);
+
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = transaction;
+            command.CommandText = Insert;
+            command.Parameters.AddWithValue("$entered_at", entered);
+            command.Parameters.AddWithValue("$source", PickerRules.Source);
+            command.Parameters.AddWithValue("$index_code", rule.Index);
+            command.Parameters.AddWithValue("$family", PickerRules.Family);
+            command.Parameters.AddWithValue("$words", rule.Words);
+            command.Parameters.AddWithValue("$line", rule.Canonical);
+            command.Parameters.AddWithValue("$built_on", BuiltOn);
+            command.Parameters.AddWithValue("$early_picks", figure.EarlyPicks);
+            command.Parameters.AddWithValue("$early_edge", (object?)figure.EarlyEdge ?? DBNull.Value);
+            command.Parameters.AddWithValue("$late_picks", figure.LatePicks);
+            command.Parameters.AddWithValue("$late_edge", (object?)figure.LateEdge ?? DBNull.Value);
+            command.Parameters.AddWithValue("$blocks", figure.Blocks.Count);
+            command.Parameters.AddWithValue("$adjusted", (object?)verdict.Adjusted ?? DBNull.Value);
+            command.Parameters.AddWithValue("$bar", verdict.Bar);
+            command.Parameters.AddWithValue("$verdict", verdict.Verdict);
+            command.Parameters.AddWithValue("$why", verdict.Why);
+            command.Parameters.AddWithValue("$tested_on", through.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$run_id", runId);
+            written.Add((rule, (long)(await command.ExecuteScalarAsync(cancellation))!, verdict, own[at]));
+            output.WriteLine(FormattableString.Invariant($"{Verb}: {verdict.Verdict}: {verdict.Why} {rule.Canonical}"));
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = InsertRun;
+            command.Parameters.AddWithValue("$run_id", runId);
+            command.Parameters.AddWithValue("$stage", Verb);
+            command.Parameters.AddWithValue("$started_at", Stamp(started));
+            command.Parameters.AddWithValue("$ended_at", Stamp(clock.UtcNow));
+            command.Parameters.AddWithValue("$rows", rules.Count);
+            command.Parameters.AddWithValue("$detail", FormattableString.Invariant($"{rules.Count} of the picker's rules for {IdeaGrammar.IndexWords(index)} tested together at the bar of 1 in {Math.Round(1 / IdeaTester.Bar):0}: {verdicts.Count(one => one.Verdict == IdeaTester.Passed)} passed, {verdicts.Count(one => one.Verdict != IdeaTester.Passed)} failed"));
+            await command.ExecuteNonQueryAsync(cancellation);
+        }
+
+        await transaction.CommitAsync(cancellation);
+
+        return written;
+    }
+
+    // Every member of the index on every session the every-session table holds, with the readings named, a stock-session the
+    // check marked unreliable skipped.
+    async Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> EveryMemberAsync(string index, IReadOnlyList<string> readings, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = string.Format(CultureInfo.InvariantCulture, EveryMember, string.Concat(readings.Select((_, at) => FormattableString.Invariant($", json_extract(readings, $place{at})"))));
+        command.Parameters.AddWithValue("$index", index);
+
+        for (var at = 0; at < readings.Count; at++)
+        {
+            command.Parameters.AddWithValue(FormattableString.Invariant($"$place{at}"), FormattableString.Invariant($"$[{Places[readings[at]]}]"));
+        }
+
+        var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
+        var rows = new List<(PlanPointTest.FlaggedSetup, IdeaSetup)>();
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            var (ticker, session) = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            // A stock-session the check marked unreliable or excluded is skipped.
+            // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
+            if (marked.Skips(ticker, session))
+            {
+                continue;
+            }
+
+            var values = new Dictionary<string, double>(StringComparer.Ordinal);
+
+            for (var at = 0; at < readings.Count; at++)
+            {
+                if (!reader.IsDBNull(2 + at))
+                {
+                    values[readings[at]] = reader.GetDouble(2 + at);
+                }
+            }
+
+            rows.Add((
+                new PlanPointTest.FlaggedSetup(PickerRules.Family, ticker, session, 0, 0, null, null, 0, values.TryGetValue(CompanyValue, out var worth) ? worth : null),
+                new IdeaSetup(ticker, session, values)));
+        }
+
+        return rows;
+    }
 
     public const string BuiltOn = "the long history from 2005, its levels chosen on 2005 to 2018 and judged from 2019";
 

@@ -4270,6 +4270,30 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store every ask refused, the week asked once more whole, 24 asks kept over two rounds, nothing tested and its row failed; an answer that is not one object asked once more and read; and eleven answers outside the grammar or holding a digit each refused with its cause",
             ByExpectations),
+        [CheckReach.Key(CatalogueTable, "Picker rule desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the every-session table, the marks, the partner's two tables, the notebook and the pins it reads and its two tables and the run log it writes, each reconciled against the row; over a constructed store with recorded answers an index the partner has not fitted not asked, the S&P 500 asked three times, a variant of a rule that passed refused with why, a notebook line held and the new rule alone handed to the one tester on its own index",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Picker rule desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Picker rules")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a run's rules written refused, tested with the notebook's row and held",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Picker rule asks")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a run's three answered asks written",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The picker's own rules")] = new Scoped(
+            Verdict.Pass,
+            "a night's picks worked by hand as the best quarter rounded up and at most 5 by the rule's ranking; a 4th rule of an index in one run refused past the cap; and a pass worked by hand on both sides of the 50 closed trades, the fund and random picks",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "A rule the picker gives refused")] = new Scoped(
+            Verdict.Pass,
+            "a copy of a rule that passed, a variant with one setting changed and a notebook line each refused or held with why by hand; over a constructed store a variant refused and a notebook line held, neither tested; answers holding a digit, naming none of its readings or outside the grammar each refused with its cause; and an index the partner has not fitted not asked, the run saying so",
+            ByExpectations),
         [CheckReach.Key(LimitsTable, "The AI stock picker within each index")] = new Scoped(
             Verdict.Pass,
             "the best quarter of the marked rounded up and held to 5 worked by hand on both sides of each bound, an index of 12 marked picking 3 and a fixed 5 taking 5 with no question of its own, 40 marked ranked by three questions of 14, 13 and 13 and then one of their best, a label marked twice read once and a ranking longer than asked keeping its first, a constructed index's figures placed in their tenths among its own members alone, and a short night's order with a version past the off-peak run's first slot written not run, each through recorded answers",

@@ -66,6 +66,7 @@ public partial class ArchitectureConformance
         ("24.47", [.. FixtureExpectations.OrderChangeRows], []),
         ("24.48", [.. Reading.ReadSurface.SetupPanelRows], []),
         ("24.49", [.. Reading.ReadSurface.PickerTabRows], []),
+        ("24.32", [.. FixtureExpectations.PickerRuleRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -130,6 +131,9 @@ public partial class ArchitectureConformance
     // The order changes and fill odds, thirteen of thirteen: three components' catalogue and matrix rows, three stores,
     // section 17's three rows and Paper trading's row; and from its corrections of 2026-11-28 three more, the merge guard's
     // catalogue and matrix rows and the trailing stops' store.
+    // The AI stock picker's own rules, six of six: the picker rule desk's catalogue and matrix rows, its two stores, section
+    // 17's row and section 18's, the summaries landing as the desk's own work where the plan counted their rows apart and its
+    // two stores where the plan counted one.
     static readonly (string Checkpoint, int More)[] PhaseTwentyFourMore =
     [
         ("24.0", 0),
@@ -171,6 +175,7 @@ public partial class ArchitectureConformance
         ("24.47", 3),
         ("24.48", 0),
         ("24.49", 0),
+        ("24.32", 0),
     ];
 
     [Fact]
@@ -224,6 +229,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1815), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1821), (before, low, high, actual));
     }
 }

@@ -177,6 +177,10 @@ public enum Store
     ResearchFailure,
     ResearchIdea,
 
+    // From 24.32 the AI stock picker's asks of the local model for its own rules, and each rule it gave with what became of it.
+    PickerRuleAsk,
+    PickerRule,
+
     // The buy range's widths test, each index's figures for each width and the width its early years chose.
     BuyRangeWidth,
 
