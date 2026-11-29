@@ -7,6 +7,27 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-28 - docs/ARCHITECTURE.html - the second source fill's S&P 500 membership proof, at a correction to 24.19
+Decision: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
+Was:
+> <td>long filled bars, long fill holes, second source feed, source asks, ...</td> ... draws corrected ones with each source's close for the operator (see: A difference of 1% or more ... skipped by every reader of the table)</td></tr>
+Now:
+> <td>long filled bars, long fill holes, second source feed, filings archive, source asks, ...</td> ... draws corrected ones with each source's close for the operator (see: A difference of 1% or more ... skipped by every reader of the table); and with <code>--members</code> holds the S&P 500's drawn membership differences to IVV's filings of its holdings in the archive on each side of each session by the value a share at the traded close and writes nothing (see: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session)</td></tr>
+Why: the operator's ruling of 2026-11-28 on the 9:45 pm report, item 2, kept word for word in `prompts/2026-11-28-24.19-ruling-on-the-945pm-report.md`; the catalogue row gains the archive among its reads and a clause.
+
+### 2026-11-28 - docs/RUNBOOK.md - the membership proof's command, at a correction to 24.19
+Decision: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
+Was:
+> dotnet run --project src/EquityBrief.Worker -- long-fill --proof --word
+> ```
+> ... `--proof` draws 20 corrected stock-sessions with the provider's, Tiingo's and Yahoo's closes.
+Now:
+> dotnet run --project src/EquityBrief.Worker -- long-fill --proof --word
+> dotnet run --project src/EquityBrief.Worker -- long-fill --members --draws <file>
+> ```
+> ... `--proof` draws 20 corrected stock-sessions with the provider's, Tiingo's and Yahoo's closes. `--members` holds the S&P 500's drawn membership differences ... to IVV's N-PORT filings on each side of each session under the archive's agent, one request a filing, prints each with what each filing holds and the count disagreeing with every side read, and writes nothing (see: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session).
+Why: the same ruling; a line added to the closing runs' commands and a sentence to their paragraph.
+
 ### 2026-11-28 - docs/ARCHITECTURE.html - every top-level box one style, at a correction to 24.50
 Decision: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do
 Was:

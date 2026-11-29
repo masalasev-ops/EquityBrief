@@ -32,7 +32,7 @@ public sealed partial class SecondSourceFill(string databaseFile, IClock clock, 
             new StoreTouch(Store.CheckSettled, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
-        Feeds: [Feed.SecondSourcePrices]);
+        Feeds: [Feed.SecondSourcePrices, Feed.FilingsArchive]);
 
     readonly Func<TimeSpan, CancellationToken, Task> wait = wait ?? Task.Delay;
 
