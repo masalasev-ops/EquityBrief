@@ -1687,7 +1687,7 @@ tools/localrun.ps1 --research --measure
 tools/localrun.ps1 --research
 ```
 
-A week the model answers nowhere is asked once more whole and then written failed on its row; the next Sunday runs regardless. The Improvement loop page's research card draws the newest week. Its task:
+A week the model answers nowhere is asked once more whole and then written failed on its row; the next Sunday runs regardless. The Improvement loop page's research card draws the newest week. From 24.32 the same run then asks the AI stock picker for up to 3 rules of its own for each index the trained partner has fitted, refuses a copy of a rule that passed, a variant of one with one setting changed and a line past the cap with why, and sends the rest to the one tester as that index's run, each written to the notebook under the picker; `--measure` asks each index once over constructed inputs for these too and writes nothing (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). Its task:
 
 ```powershell
 $root     = 'E:\Stock Analysis  Tool Ideas\EquityBrief'

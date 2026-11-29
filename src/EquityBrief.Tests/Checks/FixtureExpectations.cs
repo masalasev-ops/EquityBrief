@@ -199,6 +199,9 @@ public partial class FixtureExpectations
             // Section 17's row of the trained partner's years and sizes.
             .. PartnerClaims,
 
+            // Section 17's and 18's rows of the AI stock picker's own rules.
+            .. PickerRuleClaims,
+
             // Section 17's row of the second sources' fill's sessions, bands and Tiingo's limits.
             .. SecondSourceClaims,
 

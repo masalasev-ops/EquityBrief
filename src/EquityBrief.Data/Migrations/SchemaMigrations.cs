@@ -801,7 +801,56 @@ public static class SchemaMigrations
         new Migration(178, "create order_change, fill_check and fill_odds", CreateOrderChanges),
         new Migration(179, "create unreliable_mark, price_check and check_settled", CreateCheckSettling),
         new Migration(180, "create trail_stop", CreateTrailStop),
+        new Migration(181, "create picker_rule_ask and picker_rule", CreatePickerRules),
     ];
+
+    // The AI stock picker's own rules, each index's asks of the Sunday run and each rule it gave, refused, held or tested with
+    // the notebook's row of its test. Each takes inserts alone.
+    // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+    const string CreatePickerRules = @"
+        CREATE TABLE picker_rule_ask (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            round       INTEGER NOT NULL,
+            ask         INTEGER NOT NULL,
+            prompt_key  TEXT NOT NULL,
+            pin         INTEGER NOT NULL,
+            version     TEXT NOT NULL,
+            prompt      TEXT NOT NULL,
+            outcome     TEXT NOT NULL CHECK (outcome IN ('answered', 'refused')),
+            cause       TEXT,
+            answer      TEXT,
+            seconds     REAL,
+            asked_at    TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, round, ask)
+        ) STRICT;
+
+        CREATE TABLE picker_rule (
+            id           INTEGER PRIMARY KEY,
+            run_id       TEXT NOT NULL,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            ask          INTEGER NOT NULL,
+            line         TEXT NOT NULL,
+            words        TEXT NOT NULL,
+            reason       TEXT NOT NULL,
+            wants        TEXT,
+            outcome      TEXT NOT NULL CHECK (outcome IN ('tested', 'refused', 'held')),
+            why          TEXT,
+            notebook_id  INTEGER,
+            written_at   TEXT NOT NULL
+        ) STRICT;
+
+        CREATE INDEX picker_rule_by_index ON picker_rule (index_code, outcome, id);
+
+        CREATE TRIGGER picker_rule_ask_takes_inserts_alone_on_change BEFORE UPDATE ON picker_rule_ask
+        BEGIN SELECT RAISE(ABORT, 'picker_rule_ask takes inserts alone.'); END;
+        CREATE TRIGGER picker_rule_ask_takes_inserts_alone_on_removal BEFORE DELETE ON picker_rule_ask
+        BEGIN SELECT RAISE(ABORT, 'picker_rule_ask takes inserts alone.'); END;
+        CREATE TRIGGER picker_rule_takes_inserts_alone_on_change BEFORE UPDATE ON picker_rule
+        BEGIN SELECT RAISE(ABORT, 'picker_rule takes inserts alone.'); END;
+        CREATE TRIGGER picker_rule_takes_inserts_alone_on_removal BEFORE DELETE ON picker_rule
+        BEGIN SELECT RAISE(ABORT, 'picker_rule takes inserts alone.'); END;
+    ";
 
     // Each open trailing trade's stop as each night raised it, written by the night's order changes, inserts alone.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop

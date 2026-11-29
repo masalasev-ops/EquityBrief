@@ -130,6 +130,8 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `research_ask` | Researcher | none | none |
 | `research_failure` | Researcher | none | none |
 | `research_idea` | Researcher | none | none |
+| `picker_rule_ask` | PickerRuleDesk | none | none |
+| `picker_rule` | PickerRuleDesk | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3287,6 +3289,49 @@ Grain: one row per idea a week placed, from 24.28.
 Primary key: `run_id`, `index_code`, `family`, `rank`.
 
 **Inserted by the researcher alone, and never updated or deleted** (see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word). A week's asks are written as each round ends, its failure lists and ideas with its row once its tests have run, an idea left waiting read again by the next week before any new one. Read by the read surface for the Improvement loop page and by the researcher.
+
+### picker_rule
+Grain: one row per rule the AI stock picker gave an index in a run, from 24.32.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the rule's row, in the order written |
+| `run_id` | TEXT | the Sunday run's part that asked |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `ask` | INTEGER | the ask that gave it |
+| `line` | TEXT | its canonical line, every member of its index each night, its bands, its ranking and its plan of the picker's menu |
+| `words` | TEXT | the line in plain words |
+| `reason` | TEXT | the model's one sentence naming the readings it rests on, holding no digit |
+| `wants` | TEXT | the recipe's line of a reading it asked to be built from stored data, null where it asked for none |
+| `outcome` | TEXT | `tested`, `refused` or `held` where the notebook held its line already, constrained in the table |
+| `why` | TEXT | why it was refused or held, null where it was tested |
+| `notebook_id` | INTEGER | the notebook's row of its test, null where it was not tested |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`.
+
+### picker_rule_ask
+Grain: one row per ask of an index for one of the AI stock picker's own rules, from 24.32.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the Sunday run's part that asked |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `round` | INTEGER | the asking, 1 |
+| `ask` | INTEGER | its place among the index's asks of the run, 1 to 3 |
+| `prompt_key` | TEXT | the instruction's version and the prompt, hashed |
+| `pin` | INTEGER | the reading pin it was asked under |
+| `version` | TEXT | the instruction's version |
+| `prompt` | TEXT | the prompt as sent, holding no name, ticker, date or figure of the later years |
+| `outcome` | TEXT | `answered` or `refused`, constrained in the table |
+| `cause` | TEXT | why an answer was refused, null where it was answered |
+| `answer` | TEXT | the answer as the model sent it, null where none came |
+| `seconds` | REAL | the model's time, null where none came |
+| `asked_at` | TEXT | UTC instant it was written |
+
+Primary key: `run_id`, `index_code`, `round`, `ask`.
+
+**Inserted by the picker rule desk alone, and never updated or deleted** (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). A run's asks, its rules and its row on the run log are written in one transaction once its tests have ended; each table's triggers refuse an update and a delete.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.
