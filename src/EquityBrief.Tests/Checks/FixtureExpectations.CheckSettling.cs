@@ -116,6 +116,44 @@ public partial class FixtureExpectations
         Assert.Equal(CheckSettling.Priced, CheckSettling.Group(Of("GSPC", standing, "rsi", 50, 52)));
     }
 
+    // The S&P 500's membership proof by hand: 200 shares valued at $25,000.00 are held at a close of $125.00 and at $125.01, and
+    // not at $125.02; a filing holding 9 of 10 members' closes is the fund and 8 of 10 is not; a code the table holds agrees
+    // with a filing holding it; a code the ledger alone holds agrees with a filing not holding it, or holding it where the table
+    // holds the same instrument under another code; a draw disagrees only with every side read, and 3 disagreeing bring the
+    // index to the operator where 2 do not.
+    [Fact]
+    public void AMembershipDifferenceIsHeldToTheFundsFilingOnEachSideOfItsSessionByItsValueAShare()
+    {
+        FiledHolding[] equity = [new("ACME CORP", null, null, FundSnapshots.CommonEquity, 200m, 25_000m), new("BETA INC", null, null, FundSnapshots.CommonEquity, 100m, 4_000m)];
+        var session = new DateOnly(2021, 8, 20);
+        var period = new DateOnly(2021, 6, 30);
+        MembershipProof.Draw Table(string ticker) => new(ticker, session, TableHolds: true);
+        MembershipProof.Draw Ledger(string ticker) => new(ticker, session, TableHolds: false);
+
+        Assert.Equal("ACME CORP", MembershipProof.Holding(equity, 125m));
+        Assert.Equal("ACME CORP", MembershipProof.Holding(equity, 125.01m));
+        Assert.Null(MembershipProof.Holding(equity, 125.02m));
+        Assert.Null(MembershipProof.Holding(equity, 0m));
+        Assert.True(MembershipProof.IsTheFund(equity, [125m, 40m, 125m, 40m, 125m, 40m, 125m, 40m, 125m, 7m]));
+        Assert.False(MembershipProof.IsTheFund(equity, [125m, 40m, 125m, 40m, 125m, 40m, 125m, 40m, 7m, 7m]));
+
+        Assert.True(MembershipProof.Agrees(Table("AAA"), "ACME CORP", null));
+        Assert.False(MembershipProof.Agrees(Table("AAA"), null, null));
+        Assert.True(MembershipProof.Agrees(Ledger("AAA"), null, null));
+        Assert.False(MembershipProof.Agrees(Ledger("AAA"), "ACME CORP", null));
+        Assert.True(MembershipProof.Agrees(Ledger("AAA"), "ACME CORP", "AAA_old"));
+
+        var both = new MembershipProof.Held(Ledger("AAA"), new(period, "ACME CORP"), new(period.AddMonths(3), "ACME CORP"), null);
+        var oneSide = new MembershipProof.Held(Ledger("AAA"), new(period, "ACME CORP"), new(period.AddMonths(3), null), null);
+        var unread = new MembershipProof.Held(Table("AAA"), null, null, null);
+
+        Assert.True(both.Disagrees);
+        Assert.False(oneSide.Disagrees);
+        Assert.False(unread.Disagrees);
+        Assert.False(MembershipProof.Brought([both, both, oneSide]));
+        Assert.True(MembershipProof.Brought([both, both, both]));
+    }
+
     // A mark covers its stock and sessions on every reading; a later row lifting it ends it; a lift of another reading's mark
     // leaves it; an excluded stretch covers every session in it.
     [Fact]

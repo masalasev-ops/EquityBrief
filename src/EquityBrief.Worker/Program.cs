@@ -261,6 +261,30 @@ static async Task<int> LongFillVerb(string[] args)
     var fill = new EquityBrief.Worker.History.SecondSourceFill(store.DatabaseFile, clock, SecondSourcePriceFeed.Live(key), key is not null);
     var ledger = new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile);
 
+    // The S&P 500's membership proof: each drawn difference named in the file, a line of its code, its session and which side
+    // holds it, "table" or "ledger", held to IVV's N-PORT filings on each side under the archive's agent; it writes nothing.
+    // see: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
+    if (args.Contains("--members", StringComparer.Ordinal))
+    {
+        var drawn = VerbArguments.Value(args, "--draws") is { Length: > 0 } path ? await File.ReadAllLinesAsync(path) : [];
+        var draws = drawn.Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(parts => parts.Length == 3)
+            .Select(parts => new EquityBrief.Core.History.MembershipProof.Draw(parts[0], DateOnly.ParseExact(parts[1], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), parts[2] == "table"))
+            .ToArray();
+
+        if (draws.Length == 0)
+        {
+            Console.WriteLine("long-fill: '--members' reads its draws from '--draws <file>', a line of a code, a session and 'table' or 'ledger' each");
+
+            return 2;
+        }
+
+        var archive = SecEdgarFundSnapshotFeed.Live(new ArchiveAgent(configuration[ArchiveAgent.ContactName] ?? string.Empty));
+
+        await fill.MembersAsync(draws, archive, Console.Out);
+
+        return 0;
+    }
+
     // From the 24.19 closing plan's item 3 the check on the three indices settled, item 4's recheck of the corrected codes, and
     // the addition's draws.
     // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
