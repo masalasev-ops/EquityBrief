@@ -24190,3 +24190,30 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    migration 180 applied to the store in the merge step; the first night's order changes after it write the first
             rows, so a sale before then reads without its stop's figure.
+
+### 24.50 - correction: every top-level box one style, the five tiles' 14 px inset and 3 px top line, and the markets box one card   2026-11-28
+
+Ordered:    the operator's order of 2026-11-28 on Tonight's cards, kept word for word in `prompts/`. One decision: Every top-level
+            box starts its text the same distance in and draws the same top border, as the five tiles do.
+Measured:   before, laid out in the browser over the suite's stores: the cards' first line of text 25 px in from their outer edge
+            under a 4 px top line at 1440 and 17 px at 390; the notices, the night's notice and the markets box 15 to 17 px under
+            1 px; Paper trading's AI tab's tiles 13 px under 3 px and its cards 28 px; Tonight's tiles 15 px under 3 px; the
+            markets box a card with no padding inside a box.
+Built:      every card, notice, tile and the pick bar take the tiles' padding of 12 and 14 px at every width and their 3 px top
+            line, so every top-level box on Home, both Tonight tabs, both Paper trading tabs and a plan starts its text 15 px in;
+            the AI tab's trade cards keep their colour on the top line in place of a left stripe; the markets box is the strip's
+            own card carrying the market check's line, its bar the card's width; the column's ceiling 1680 px, the widest picture
+            with the card's new padding and the gutter around it. The column check also reads each top-level box's inset and
+            top border and names any that differs from its page's others. No source a rule pins moves.
+Tests:      none new: the column check widened to the boxes, and its rule's test given the boxes by hand.
+Mutated:    m69, the property that every top-level box starts its text at one inset: the rule stated before the run, one box
+            given back its old inset, the pick bar's 16 px; the check named div.pick-bar 17 px in where the page's boxes start
+            15 px, at 1440 and 390 in both palettes; reverted before the run below.
+Shown:      every page the check lays out at 1440 and a true 390 in both palettes, read back by eye.
+Claims:     1815, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4148 of 4148 tests ran with none failed, migrations 0 to 180
+            with none pending, schema version 180, against `data-ci` and never `data`; the phase report 68 tables, 1815 claims,
+            1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    none.

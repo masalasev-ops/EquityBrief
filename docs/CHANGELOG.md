@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-28 - docs/ARCHITECTURE.html - every top-level box one style, at a correction to 24.50
+Decision: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do
+Was:
+> ... and names each block that does not (see: Every block sits on its page column or its card's inner edges as a browser lays the pages out at 1440 and 390)</p>
+Now:
+> ... and names each block that does not (see: Every block sits on its page column or its card's inner edges as a browser lays the pages out at 1440 and 390) From the 24.50 correction of 2026-11-28 every top-level box on those pages starts its first line of text the five tiles' 14 pixels inside its border and draws their 3-pixel top line, and the markets box is one card, which the suite reads the same way (see: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do)</p>
+Why: the operator's order of 2026-11-28 on Tonight's cards, kept word for word in `prompts/2026-11-28-24.50-tonights-cards-one-style.md`; a sentence added to the screen width paragraph.
+
 ### 2026-11-28 - docs/ARCHITECTURE.html - the order changes storing each trailing trade's raised stop, at a correction to 24.47
 Decision: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
 Was:

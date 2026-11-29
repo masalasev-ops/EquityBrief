@@ -74,11 +74,12 @@ public partial class ReadSurface
                     var laid = JsonSerializer.Deserialize<PageColumn.Laid>(await browser.EvaluateAsync(url, window, PageColumn.Script, dark))!;
 
                     faults.AddRange(PageColumn.Faults(named, laid));
+                    faults.AddRange(PageColumn.BoxFaults(named, laid));
 
                     if (shots is { Length: > 0 })
                     {
                         Directory.CreateDirectory(shots);
-                        await File.AppendAllTextAsync(Path.Combine(shots, "blocks.txt"), $"{named}: {laid.Blocks.Count} block(s) read, {laid.Blocks.Count(block => block.Within != "the page column")} of them inside a card{Environment.NewLine}");
+                        await File.AppendAllTextAsync(Path.Combine(shots, "blocks.txt"), $"{named}: {laid.Blocks.Count} block(s) read, {laid.Blocks.Count(block => block.Within != "the page column")} of them inside a card; boxes {string.Join(", ", (laid.Boxes ?? []).Select(box => FormattableString.Invariant($"{box.Box} {box.Inset:0.#}/{box.TopBorder:0.#}")))}{Environment.NewLine}");
                         await File.WriteAllBytesAsync(Path.Combine(shots, $"{Slug(page)}-{window.Name}-{(dark ? "dark" : "light")}.png"), await browser.ScreenshotAsync(window));
                     }
                 }
@@ -154,5 +155,15 @@ public partial class ReadSurface
         Assert.Equal(["Tonight: the page runs 1500 px wide in a window of 1440 px"], PageColumn.Faults("Tonight", new(1440, 1500, [Block("section.tonight", 20, 1420)])));
         Assert.Equal(["Tonight: the page runs 1500 px wide in a window of 1440 px, past it span.tag to 1500"], PageColumn.Faults("Tonight", new(1440, 1500, [Block("section.tonight", 20, 1420)], ["span.tag to 1500"])));
         Assert.Equal(["Tonight: the script read no block"], PageColumn.Faults("Tonight", new(1440, 1440, [])));
+
+        // From the 24.50 correction of 2026-11-28 the boxes by hand: three tiles 15 px in under 3 px pass, half a pixel off
+        // passes, a card 25 px in under 4 px is named against the page's 15 and 3, and a page with no box says so.
+        PageColumn.Laid Boxes(params PageColumn.Boxed[] boxes) => new(1440, 1440, [Block("section.tonight", 20, 1420)], Boxes: boxes);
+
+        Assert.Empty(PageColumn.BoxFaults("Tonight", Boxes(new("a.g-tile", 15, 3), new("a.g-tile", 15.5, 3), new("section.card", 15, 3))));
+        Assert.Equal(
+            ["Tonight: section.card starts its text 25 px in under a 4 px top border, where the page's boxes start 15 px in under 3 px"],
+            PageColumn.BoxFaults("Tonight", Boxes(new("a.g-tile", 15, 3), new("a.g-tile", 15, 3), new("section.card", 25, 4))));
+        Assert.Equal(["Tonight: the script read no top-level box"], PageColumn.BoxFaults("Tonight", Boxes()));
     }
 }

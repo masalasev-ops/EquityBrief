@@ -63,7 +63,7 @@ public sealed partial class SinglePageApp
         region.Append("<div class=\"tn\" data-redesigned=\"2026-11-26\">");
         region.Append(marks.Glance(view, newIdeas, entries, (new PaperLink(universe) { Tab = MarkRenderer.RecentTab }).Href));
         region.Append(MarkRenderer.OpenLine(view));
-        region.Append(Invariant($"<section class=\"tn-markets\" id=\"mk\" aria-label=\"The markets\">{extras?.Strip ?? string.Empty}{marks.MarketCheckLine(line)}</section>"));
+        region.Append(MarketsBox(extras?.Strip, marks.MarketCheckLine(line)));
         // A book's holding bought on an earlier night keeps its card at its own address, opened from its row on the book's panel.
         // see: A stock's full card is drawn only in its plan view on Tonight, and every other page shows it as one line that opens the plan
         // One chosen tonight and listed among the new ideas carries its card on that plan.
@@ -142,6 +142,20 @@ public sealed partial class SinglePageApp
         region.Append("</div>");
 
         return region.ToString();
+    }
+
+    // The markets box: the strip's own card carrying the market check's line, one card and not a card inside a box, on the
+    // operator's order of 2026-11-28; a page with no strip draws the line in a card of its own.
+    // see: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do
+    internal static string MarketsBox(string? strip, string check)
+    {
+        const string Opens = "<section class=\"card\"";
+        const string Closes = "</div></section>";
+        const string Named = "<section class=\"card tn-markets\" id=\"mk\" aria-label=\"The markets\"";
+
+        return strip is { } card && card.StartsWith(Opens, StringComparison.Ordinal) && card.EndsWith(Closes, StringComparison.Ordinal)
+            ? Named + card[Opens.Length..^Closes.Length] + check + Closes
+            : Named + "><div class=\"card-b\">" + (strip ?? string.Empty) + check + Closes;
     }
 
     // What a page reading Tonight hands it beyond its cards: the market strip, drawn beneath the tiles; the card each waiting
