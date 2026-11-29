@@ -24297,3 +24297,29 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    the run over the store, which reads the every-session table and the partner's fits, waits for the 24.19 correction
             to close and the operator's word; migration 181 applies in its merge step.
+
+### 24.19 - correction: every wild close settled from the store alone, asking no source   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, kept word for word in `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`:
+            the settling with the word stopped after 127 of 2,802 codes, no more Yahoo or Tiingo requests for 24.19, and every
+            wild close settled from the store alone. One decision: Every wild close is settled from the store alone, kept
+            within its session's range on half its 50-day volume and marked otherwise.
+Built:      `long-fill --settle --store` reads every code's wild closes from 2005 and asks no source. A close an earlier
+            settling found a source agreeing with, or replaced from one, stands; every other is kept where its close lies
+            within its session's high and low on at least half the mean volume of the 50 sessions before it, its standing
+            mark lifted, and marked unreliable otherwise with the test it failed, never twice. Without `--word` it writes
+            nothing. `long-fill --proof --store` draws the 20 corrected stock-sessions with the provider's close and each
+            source's close their settling recorded, asking nothing; the thousand drawn against Tiingo are dropped. No source a
+            rule pins moves.
+Tests:      two new: the rule by hand on both sides of each test, and a run over a constructed store of six codes with the
+            proof drawn from it.
+Mutated:    m72, the property that a close is kept only on half its 50-day volume or more: the volume test taken out, the
+            rule stated before the run; both new tests went red, a close on a fifth of its volume kept; reverted before the
+            run below.
+Claims:     1821, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4160 of 4160 tests ran with none failed, migrations 0 to 181
+            with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
+            1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the run over the store, `long-fill --settle --store --word`, once this merges, then the rest of the closing plan.

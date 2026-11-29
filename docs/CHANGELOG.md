@@ -7,6 +7,28 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html - the wild closes settled from the store alone, at a correction to 24.19
+Decision: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
+Was:
+> ... the requests ordered by the stock-sessions each affects; with <code>--recheck</code> marks each corrected stock-session the recheck still finds apart; ...
+Now:
+> ... the requests ordered by the stock-sessions each affects; with <code>--settle --store</code> asks no source, leaves each wild close a source confirmed or replaced as it stands, keeps every other within its session's high and low on half its 50-session average volume or more, lifting its mark, and marks the rest unreliable, and with <code>--proof --store</code> draws the corrected stock-sessions with the closes their settling recorded (see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise); with <code>--recheck</code> marks each corrected stock-session the recheck still finds apart; ...
+Why: the operator's order of 2026-11-29, kept word for word in `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: no more Yahoo or Tiingo requests for 24.19, every wild close settled from the store alone.
+
+### 2026-11-29 - docs/RUNBOOK.md - the store's settling of the wild closes, at a correction to 24.19
+Decision: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
+Was:
+> dotnet run --project src/EquityBrief.Worker -- long-fill --settle --word
+> dotnet run --project src/EquityBrief.Worker -- ledger-build --codes <code,code> --index <code> --word
+> ... writes each correction, mark and close held, and prints each code's outcomes and the counts. `ledger-build --codes` ...
+Now:
+> dotnet run --project src/EquityBrief.Worker -- long-fill --settle --word
+> dotnet run --project src/EquityBrief.Worker -- long-fill --settle --store --word
+> dotnet run --project src/EquityBrief.Worker -- long-fill --proof --store
+> dotnet run --project src/EquityBrief.Worker -- ledger-build --codes <code,code> --index <code> --word
+> ... writes each correction, mark and close held, and prints each code's outcomes and the counts. `--settle --store` asks no source: it leaves each wild close a source confirmed or replaced as it stands, keeps every other whose close lies within its session's high and low on at least half its 50-session average volume, lifting its mark where one stands, and marks the rest unreliable, printing the counts; without `--word` it writes nothing; and `--proof --store` draws the 20 corrected stock-sessions `--proof` draws, each with the provider's close and each source's close its settling recorded, asking nothing and writing nothing (see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise). `ledger-build --codes` ...
+Why: the same order; two lines added to the closing runs' commands and a sentence to their paragraph, the proof drawn without asking a source again.
+
 ### 2026-11-28 - docs/ARCHITECTURE.html - the AI stock picker's own rules, at 24.32
 Decision: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
 Was:
