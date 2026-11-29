@@ -296,12 +296,17 @@ public static class JudgeScreen
                         overs[key] = over = JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
                     }
 
-                    return (result, over is { } edge ? result - edge : (double?)null, PickerVersions.FundResult(trade.Buy, trade.Stop, fundOf(one.Pick.Session), fundOf(trade.Ended!.Value)), trade.Ended!.Value);
+                    double? random = over is { } edge ? result - edge : null;
+
+                    return (result, random, PickerVersions.FundResult(trade.Buy, trade.Stop, fundOf(one.Pick.Session), fundOf(trade.Ended!.Value)), trade.Ended!.Value);
                 })
                 .OrderBy(one => one.Item4),
         ];
 
         static double? MeanOf(IEnumerable<double?> values) => values.OfType<double>().ToArray() is { Length: > 0 } held ? held.Average() : null;
+
+        static double? MeanOfResults(IReadOnlyList<(double Result, double? Random, double? Fund, DateOnly Ended)> closed) =>
+            closed.Count > 0 ? closed.Average(one => one.Result) : null;
 
         var today = own.Today == DateOnly.MinValue ? shown ?? DateOnly.MinValue : own.Today;
         // A page read with no day, before any night ran, has no monthly run to judge a case at.
@@ -341,7 +346,7 @@ public static class JudgeScreen
             // The case reads the trades closed by the newest monthly run, over the same nights.
             var atRun = closed.Where(one => one.Ended <= monthly).ToArray();
             var runningAtRun = running.Where(one => one.Ended <= monthly).ToArray();
-            var (mean, theirs, fund, random) = (MeanOf(atRun.Select(one => (double?)one.Result)), MeanOf(runningAtRun.Select(one => (double?)one.Result)), MeanOf(atRun.Select(one => one.Fund)), MeanOf(atRun.Select(one => one.Random)));
+            var (mean, theirs, fund, random) = (MeanOfResults(atRun), MeanOfResults(runningAtRun), MeanOf(atRun.Select(one => one.Fund)), MeanOf(atRun.Select(one => one.Random)));
             var stands = PickerVersions.CaseStands(atRun.Length, mean, theirs, fund, random);
             var standing = standingNow.GetValueOrDefault(stored.Made, "paper");
             var parent = stored.ParentMade is { } from && storedOf.TryGetValue(from, out var made) ? made.RuleLine : null;
@@ -357,8 +362,8 @@ public static class JudgeScreen
                 LateEdge = stored.LateEdge,
                 Nights = nights.Count,
                 Closed = closed.Length,
-                Mean = MeanOf(closed.Select(one => (double?)one.Result)),
-                Running = MeanOf(running.Select(one => (double?)one.Result)),
+                Mean = MeanOfResults(closed),
+                Running = MeanOfResults(running),
                 Fund = MeanOf(closed.Select(one => one.Fund)),
                 Random = MeanOf(closed.Select(one => one.Random)),
                 Stands = stands,
