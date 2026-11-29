@@ -24324,6 +24324,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    the run over the store, `long-fill --settle --store --word`, once this merges, then the rest of the closing plan.
 
+### 24.19 - correction: the closing report, each index under 1% of its stock-sessions marked or excluded   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, items 3 and 4, kept word for word in
+            `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: the closing plan finished without outside requests, and
+            24.19 closing in its report where each index is under 1% marked or excluded.
+Measured:   the settling with the word, stopped after 127 of 2,802 codes, left 960 wild closes a source confirmed or replaced.
+            The store's settling of 2026-11-29 read 10,720 wild closes on 3,360 codes: those 960 stood, and of the 9,760 it
+            settled 8,986 were kept and 774 marked, none outside its session's high and low and all 774 under half their
+            50-day volume, 641 earlier marks lifted and 302 written. Of the check's differences 59,835 were accepted under 1%,
+            11,239 counted as covered by a built fix and 21 marked as not read off their prices; the 6 stock-sessions on 6
+            codes differing off their own prices were not settled, since a source would have had to be asked. The recheck
+            found no corrected difference to recheck. The proof drew all 10 corrected stock-sessions, the wild closes replaced
+            from a source in BLFS, CBKCQ, GLAE, KIDBQ and TAT, each with the closes its settling recorded; the thousand drawn
+            against Tiingo were dropped. Of the membership draws the S&P 400's 2 of 20 disagreed with its fund, the S&P 600's
+            were accepted on the operator's ruling, and the S&P 500's were not held to IVV's filings, the archive being an
+            outside request.
+            The standing marks, 792 on 257 codes, cover 3 of the S&P 500's 2,727,918 stock-sessions in the every-session table,
+            23 of the S&P 400's 2,139,314 and 56 of the S&P 600's 3,222,884, each under 0.01%: most of the wild closes lie on
+            sessions the code was in no index.
+Closed:     24.19, each index under 1% marked or excluded.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents alone, the figures below stated before that run:
+            all six steps, 0 warnings, 0 errors, 4160 of 4160 tests ran with none failed, migrations 0 to 181 with none
+            pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims, 1821
+            passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed, the code unchanged since the entry before.
+Carried:    the five corrected codes' rows written again by `ledger-build --codes`, its proof against a full rebuild on a
+            copy of the store run on the operator's word; the S&P 500's membership draws held to IVV's filings on their word,
+            an outside request; and the 6 stock-sessions differing off their own prices, settled only by a source.
+
 ### 24.47 - correction: the fill odds read an order a number of typical days under the close at that distance   2026-11-29
 
 Found:      the first `fill-odds --word` over the store, on 2026-11-29: the S&P 500's dip walked 94,163 past orders and its
