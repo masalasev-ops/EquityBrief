@@ -17,6 +17,9 @@ public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account
 
     // Each pick's review, handed to the cards of a page the operator reads and never to the read-only copy.
     public PickReviews Reviews { get; init; } = PickReviews.None;
+
+    // How each card's plan tends to end, handed to the cards as the reviews are.
+    public PlanOddsHeld Odds { get; init; } = PlanOddsHeld.None;
 }
 
 // The projection from the cards the night stored to the cards a page draws in place beneath each pick. It reads back
@@ -151,6 +154,7 @@ public static class CardScreen
                 ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry }
                 : null,
             Reviewed = given.Reviews.For(row.Index, row.Night, row.Family, row.Ticker),
+            Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker),
         };
     }
 

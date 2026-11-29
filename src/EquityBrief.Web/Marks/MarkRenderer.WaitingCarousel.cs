@@ -247,12 +247,24 @@ public sealed partial class MarkRenderer
         card.Append("<div class=\"home-prices wo-plan\" data-row=\"plan\">");
         card.Append(order.Sale is { } parted ? SalePartsMark(parted) : string.Empty);
 
+        // Each stop and take-profit's distance from the buy price, and beneath the plan how it tends to end, a row on every card.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        var odds = order.Placing?.Odds;
+        var taking = order.Sale?.TakeProfit?.Price ?? order.Sale?.Target;
+
         foreach (var (key, label, value, _) in WaitingPlanRows(order))
         {
-            card.Append(Invariant, $"<div data-plan=\"{key}\"><span>{Escaped(label)}</span><b class=\"{(key == "stop" ? "stop" : key == "buy" ? "buy" : "aim")}\">{Escaped(value)}</b></div>");
+            var away = order.Price is { } from
+                ? key == "stop" && order.Stop is { } under ? PlanOddsMark.Distance(from, under, odds)
+                : key == "target" && taking is { } aim ? PlanOddsMark.Distance(from, aim, odds)
+                : string.Empty
+                : string.Empty;
+
+            card.Append(Invariant, $"<div data-plan=\"{key}\"><span>{Escaped(label)}</span><b class=\"{(key == "stop" ? "stop" : key == "buy" ? "buy" : "aim")}\">{Escaped(value)}</b>{away}</div>");
         }
 
         card.Append("</div>");
+        card.Append(Invariant, $"<div class=\"wo-plan-odds\" data-row=\"plan-odds\">{(odds is { } plan && order.Price is not null ? PlanOddsMark.Block(plan) : string.Empty)}</div>");
         card.Append(Invariant, $"<p class=\"wo-placed\" data-row=\"placed\">{Escaped(PlacedLine(order, setup, night))}</p>");
         // From the operator's correction of 2026-11-25, item 7, a stock met again keeps only its mark here: the sentence saying its
         // order stands and tonight's checks stand on its card among tonight's ideas.

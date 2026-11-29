@@ -19,6 +19,9 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
 
     public DecisionCardView? Card { get; init; }
 
+    // How the plan tends to end, as the plan odds step wrote it for the card's night.
+    public PlanOddsView? Odds { get; init; }
+
     public FamilyPickCell? Pick { get; init; }
 
     public WaitingOrderView? Order { get; init; }
@@ -488,20 +491,26 @@ public sealed partial class MarkRenderer
 
         var trailing = stop is null && (card?.Trail is not null || entry.Pick?.Trailing == true);
 
-        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : entry.Planless is { } book ? "None" : "None", stop is null && entry.Planless is { } sells ? sells.Sells : "sold at the next day's open");
+        // From the plan the buy's distance to each price, as a percentage and in typical daily moves.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        var from = buy ?? entry.Close;
+        var odds = entry.Odds ?? entry.Card?.Odds;
+        string? Distance(decimal price) => from is { } start && odds is { } held ? EquityBrief.Core.Loop.PlanOdds.DistanceWords(start, price, held.TypicalMove) : null;
+
+        Figure("stop", "Sell if it closes below", stop is { } floor ? "$" + Price(floor) : trailing ? "A rising stop" : entry.Planless is { } book ? "None" : "None", stop is null && entry.Planless is { } sells ? sells.Sells : stop is { } placed && Distance(placed) is { } away ? away + "; sold at the next day's open" : "sold at the next day's open");
 
         var multiple = card?.TakeProfit?.Multiple ?? card?.Zone?.Sale?.TakeProfit?.Multiple ?? entry.Order?.Sale?.TakeProfit?.Multiple;
 
         // From the operator's correction of 2026-11-24, item 4, a waiting order's notes on how it takes profit leave its card on
         // Home for its plan here, under its take-profit.
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
-        Figure("target", "Take profit at", take is { } aim ? "$" + Price(aim) : card?.Zone?.Sale is { OnTimeAlone: true } ? "None" : trailing ? "None" : "None", entry.Group == PlanEntryView.Waiting && WaitingTargetNote(entry.Order) is { } said ? said : take is null ? (trailing ? "its stop rises with the price" : card?.Zone?.Sale is { OnTimeAlone: true } ? "it sells on its time limit" : entry.Pick?.Exit is { } exit ? ReaderWords.Plain(exit) : null) : multiple is { } times ? Formatted($"{times:0.##} times the risk") : null);
+        Figure("target", "Take profit at", take is { } aim ? "$" + Price(aim) : card?.Zone?.Sale is { OnTimeAlone: true } ? "None" : trailing ? "None" : "None", entry.Group == PlanEntryView.Waiting && WaitingTargetNote(entry.Order) is { } said ? said : take is null ? (trailing ? "its stop rises with the price" : card?.Zone?.Sale is { OnTimeAlone: true } ? "it sells on its time limit" : entry.Pick?.Exit is { } exit ? ReaderWords.Plain(exit) : null) : string.Join("; ", new[] { take is { } aimed ? Distance(aimed) : null, multiple is { } times ? Formatted($"{times:0.##} times the risk") : null }.OfType<string>()) is { Length: > 0 } notes ? notes : null);
 
         var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap;
 
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
 
-        return html.Append("</dl>").ToString();
+        return html.Append("</dl>").Append(odds is { } plan && entry.Group != PlanEntryView.Held ? PlanOddsMark.Block(plan) : string.Empty).ToString();
     }
 
     // The note a waiting order's take-profit row carries, as its card drew it before the operator's correction of 2026-11-24;

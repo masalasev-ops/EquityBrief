@@ -54,6 +54,32 @@ public static class Reviewer
             : null;
     }
 
+    // The past cases most like a pick on a night, nearest first, matched as its expectation matches them: closed before the
+    // night, holding every reading matched on, the pick's own stock left out, at most the nearest so many and a stock once
+    // within any 21 sessions; every one matched, under the fewest too, none where the pick holds none of the readings.
+    public static IReadOnlyList<ReviewCase> MostLike(IReadOnlyList<ReviewCase> cases, DateOnly night, string ticker, IReadOnlyList<double?> readings, IReadOnlyList<int> matchedOn)
+    {
+        if (matchedOn.Count == 0 || matchedOn.Any(place => readings[place] is null))
+        {
+            return [];
+        }
+
+        ReviewCase[] closed = [.. cases.Where(one => one.ClosedOn < night && matchedOn.All(place => one.Readings[place] is not null))];
+        var places = closed.Select(one => one.Session).Distinct().Order().Select((session, at) => (session, at)).ToDictionary(pair => pair.session, pair => pair.at);
+        var of = new Dictionary<SimilarSetup, ReviewCase>(ReferenceEqualityComparer.Instance);
+        var setups = new List<SimilarSetup>(closed.Length);
+
+        foreach (var one in closed)
+        {
+            var setup = new SimilarSetup(one.Ticker, places[one.Session], [.. matchedOn.Select(place => one.Readings[place]!.Value)], 0, one.Result, one.Won);
+
+            of[setup] = one;
+            setups.Add(setup);
+        }
+
+        return [.. SimilarSetups.MostLike(setups, ticker, [.. matchedOn.Select(place => readings[place]!.Value)]).Select(setup => of[setup])];
+    }
+
     // The night's members drawn for a plan: each ordered by the hash of the index, the night, the plan and its code, the first
     // so many kept, so the same draw is made again from the same night.
     public static IReadOnlyList<string> Draw(IEnumerable<string> members, string index, DateOnly night, string plan, int count = RandomMembers) =>

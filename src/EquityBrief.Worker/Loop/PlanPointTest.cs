@@ -1617,6 +1617,60 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return (result, reached, one.Bars[Math.Min(fill.Bar + outcome.Sessions, one.Bars.Length - 1)].Session);
         }
 
+        // A past case walked under a card's plan scaled to the case's own typical daily move: bought at the next open, its stop
+        // the plan's typical moves under the price paid, its take-profit on the whole the plan's moves above, none for a plan
+        // with no take-profit price, which is walked to its stop and its time limit alone, and held at most the plan's sessions;
+        // how it ended, stopped, sold at the take-profit or out of time, and its result after costs per $1 risked. None where
+        // the stock is not held, no typical move sets its risk, it did not fill or its result lies past the outlying risks.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        public (string End, double Result)? CardCase(string ticker, DateOnly session, double stopMoves, double? takeMoves, int sessions)
+        {
+            var at = Array.BinarySearch(calendar, session);
+
+            if (at < 0 || !(stopMoves > 0) || sessions <= 0 || !names.TryGetValue(ticker, out var held)
+                || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed)
+            {
+                return null;
+            }
+
+            var (closes, opens) = prices[placed.Name].Value;
+            var typical = series[placed.Name].Atr[placed.Bar];
+
+            if (!(typical > 0) || PlanPoints.FillOf(opens, lowsOf[placed.Name].Value, placed.Bar, null, 0) is not { } fill)
+            {
+                return null;
+            }
+
+            var risk = typical * stopMoves;
+            var sale = new PlanSale(takeMoves is { } take ? fill.Price + (typical * take) : null, null, []);
+
+            if (!(fill.Price - risk > 0) || PlanPoints.Walk(closes, opens, fill.Bar, fill.Price, fill.Price - risk, sale, sessions) is not { } outcome)
+            {
+                return null;
+            }
+
+            var trip = Statistic.FromPrice(TradeCost.RoundTrip(null, Statistic.ToPrice(fill.Price), Statistic.ToPrice(outcome.Sold)));
+            var result = (outcome.Sold - fill.Price - trip) / risk;
+
+            return PlanPoints.NoResult(result, null) ? null : (outcome.End, result);
+        }
+
+        // A stock's typical daily move on a session as its walks read it, none where it is not held then or holds none.
+        public double? TypicalOn(string ticker, DateOnly session)
+        {
+            var at = Array.BinarySearch(calendar, session);
+
+            if (at < 0 || !names.TryGetValue(ticker, out var held)
+                || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed)
+            {
+                return null;
+            }
+
+            var typical = series[placed.Name].Atr[placed.Bar];
+
+            return typical > 0 ? typical : null;
+        }
+
         // From 24.32 a stock's return over the month after a session, its close the given sessions on less its close on it; none
         // where the stock is not held on the session or the sessions after it do not reach that far.
         public double? MonthAfter(string ticker, DateOnly session, int sessions)

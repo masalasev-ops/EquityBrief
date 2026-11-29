@@ -193,6 +193,9 @@ public enum Store
     // Each night's picks of the trained partner's account on an index, with the fit that scored them.
     PartnerPick,
 
+    // How each card's plan tends to end: the plan in typical daily moves and the past setups like the pick walked under it.
+    PlanOdds,
+
     // The buy range's widths test, each index's figures for each width and the width its early years chose.
     BuyRangeWidth,
 
