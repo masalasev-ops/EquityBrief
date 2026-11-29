@@ -60,9 +60,25 @@ public static class CheckSettling
         ({ } table, { } other) => Math.Max(Math.Abs(table), Math.Abs(other)) is var larger && larger > 0 ? Math.Abs(table - other) / larger : 0,
     };
 
+    // The S&P 500's readings that count the index's members, which the table reads over the corrected member list from the
+    // standing ledger's first year and the ledger only from its pin move.
+    public static readonly string[] MemberCounted =
+    [
+        "alpha_one", "alpha_two", "alpha_three", "alpha_four", "highs_less_lows", "drop_against_sector", "strength", "strength_twelve_less_one",
+    ];
+
+    // On the operator's ruling of 2026-11-28, a difference the table makes by its own built reading is accepted and never
+    // marked: the weekdays to the results 8-K, the S&P 500's member-counted readings from 2019, and a volume reading the table
+    // leaves blank on a bar that moved with none traded.
+    // see: The every-session check accepts the table's own report day, its corrected member list and its blank volumes as built
+    public static bool Ruled(SessionDifference difference) =>
+        difference.Reading == "earnings_sessions"
+        || (difference.Index == "GSPC" && difference.Session >= LongLedger.StandingFrom && MemberCounted.Contains(difference.Reading, StringComparer.Ordinal))
+        || (difference.Table is null && difference.Other is not null && TableReadings.VolumeColumns.Contains(difference.Reading, StringComparer.Ordinal));
+
     public static string Group(SessionDifference difference) =>
         Size(difference) < Accepted ? Small
-        : difference.Expected ? Built
+        : difference.Expected || Ruled(difference) ? Built
         : FromItsPrices(difference.Reading) ? Priced
         : NotPriced;
 }

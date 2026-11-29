@@ -96,6 +96,26 @@ public partial class FixtureExpectations
         Assert.False(CheckSettling.FromItsPrices("no such reading"));
     }
 
+    // The operator's ruling of 2026-11-28 by hand: the weekdays to the report 30 apart accepted on any index and year; an S&P
+    // 500 member-counted reading 2% apart accepted from 2019 and marked on 2018's last session and on the S&P 400; a volume
+    // reading the table leaves blank accepted, and one the ledger leaves blank settled off its prices still.
+    [Fact]
+    public void TheTablesOwnReportDayItsMemberListFrom2019AndItsBlankVolumesAreAcceptedAsBuilt()
+    {
+        SessionDifference Of(string index, DateOnly session, string reading, double? table, double? other) => new(index, SessionDifference.Setup, "dip", "AAA", session, reading, table, other, false);
+        var standing = new DateOnly(2019, 1, 2);
+        var before = new DateOnly(2018, 12, 31);
+
+        Assert.Equal(CheckSettling.Built, CheckSettling.Group(Of("SML", before, "earnings_sessions", 60, 30)));
+        Assert.Equal(CheckSettling.Built, CheckSettling.Group(Of("GSPC", standing, "alpha_two", 0.50, 0.49)));
+        Assert.Equal(CheckSettling.Built, CheckSettling.Group(Of("GSPC", standing, "highs_less_lows", 0.10, 0.12)));
+        Assert.Equal(CheckSettling.NotPriced, CheckSettling.Group(Of("GSPC", before, "alpha_two", 0.50, 0.49)));
+        Assert.Equal(CheckSettling.NotPriced, CheckSettling.Group(Of("MID", standing, "drop_against_sector", 1.0, 1.2)));
+        Assert.Equal(CheckSettling.Built, CheckSettling.Group(Of("MID", before, "volume_ratio", null, 0.0)));
+        Assert.Equal(CheckSettling.Priced, CheckSettling.Group(Of("MID", before, "volume_ratio", 0.0, null)));
+        Assert.Equal(CheckSettling.Priced, CheckSettling.Group(Of("GSPC", standing, "rsi", 50, 52)));
+    }
+
     // A mark covers its stock and sessions on every reading; a later row lifting it ends it; a lift of another reading's mark
     // leaves it; an excluded stretch covers every session in it.
     [Fact]
