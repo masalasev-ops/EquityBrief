@@ -193,7 +193,29 @@ public sealed class PageBrowser : IAsyncDisposable
         return await done.Task;
     }
 
+    // A message the reader hears, handed here before it is read; the suite fails the reader through it.
+    internal Action<JsonElement>? Heard { get; set; }
+
+    internal int ProcessId => process.Id;
+
+    internal string Profile => profile;
+
     async Task ReadAsync()
+    {
+        try
+        {
+            await ReadMessagesAsync();
+        }
+        finally
+        {
+            foreach (var pending in waiting.Values)
+            {
+                pending.TrySetException(new WebSocketException("the browser's socket closed"));
+            }
+        }
+    }
+
+    async Task ReadMessagesAsync()
     {
         var buffer = new byte[1 << 16];
 
@@ -224,6 +246,8 @@ public sealed class PageBrowser : IAsyncDisposable
             using var document = JsonDocument.Parse(whole.ToArray());
             var root = document.RootElement.Clone();
 
+            Heard?.Invoke(root);
+
             if (root.TryGetProperty("id", out var id) && waiting.TryRemove(id.GetInt32(), out var done))
             {
                 if (root.TryGetProperty("error", out var error))
@@ -247,11 +271,6 @@ public sealed class PageBrowser : IAsyncDisposable
                         break;
                 }
             }
-        }
-
-        foreach (var pending in waiting.Values)
-        {
-            pending.TrySetException(new WebSocketException("the browser's socket closed"));
         }
     }
 
@@ -277,29 +296,36 @@ public sealed class PageBrowser : IAsyncDisposable
         }
     }
 
+    // The browser is stopped and its profile removed whether or not the reader failed, since a browser left running holds the
+    // streams its starter handed it, and a run waiting on those streams never ends; the reader's fault is thrown after.
     public async ValueTask DisposeAsync()
     {
         stopping.Cancel();
 
-        if (reading is not null)
-        {
-            await reading;
-        }
-
-        socket.Dispose();
-        stopping.Dispose();
-
         try
         {
-            process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync();
+            if (reading is not null)
+            {
+                await reading;
+            }
         }
-        catch (InvalidOperationException)
+        finally
         {
-        }
+            socket.Dispose();
+            stopping.Dispose();
 
-        process.Dispose();
-        Removed(profile);
+            try
+            {
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+            }
+            catch (InvalidOperationException)
+            {
+            }
+
+            process.Dispose();
+            Removed(profile);
+        }
     }
 
     // The browser's profile, removed whole once it has stopped, tried again while it still lets go of its files.

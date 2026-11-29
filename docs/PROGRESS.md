@@ -24464,3 +24464,29 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents al
             pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828 claims, 1828
             passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34, 57
             checks on the roster run and passed, the code unchanged since the entry before.
+
+### 24.50 - correction: the browser the pages are laid out in is stopped when its socket reader fails   2026-11-29
+
+Found:      24.33's gates and 823's twice ran on after the suite had finished, a headless browser the suite had started
+            holding the output streams it was handed. Closing the browser waited on its socket reader first and stopped
+            the browser only after it, so a reader that failed left the browser running, and every send waiting on the
+            reader waited out its 60 seconds.
+Ordered:    the operator's answer of 2026-11-29: its own small correction, the browser stopped even when its socket
+            reader fails, with a test that makes the reader fail.
+Built:      the browser is stopped and its profile removed whether or not the reader failed, the reader's fault thrown
+            after; a reader that stops for any cause fails every send waiting on it at once. An internal hook hands the
+            reader each message it hears, through which the suite fails it. No source a rule pins moves.
+Tests:      one new: a reader made to fail, the send waiting on it failing on the socket rather than its wait, the fault
+            thrown from the close, the browser stopped and its profile gone.
+Mutated:    m75, the property that the browser is stopped when its reader fails: the old order put back, the reader
+            awaited before the stop with nothing to stop it after a fault, the rule stated before the run; the new test
+            went red, "the browser was left running after its reader failed", and the run then held its caller's output
+            until the browser was killed by hand. m76, the property that a send waiting on a reader that stopped fails at
+            once: the failing of waiting sends taken out, the rule stated before the run; the new test went red, a
+            TimeoutException after 60 seconds where a WebSocketException was due. Each reverted before the run below.
+Claims:     1828, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4170 of 4170 tests ran with none failed, migrations 0 to 182
+            with none pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828
+            claims, 1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
