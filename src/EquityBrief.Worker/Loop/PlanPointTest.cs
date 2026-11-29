@@ -1509,6 +1509,74 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return worked;
         }
 
+        // From 24.32 a stock a picker's rule bought, walked as the picker trades a pick under one plan of its menu, bought at the
+        // next open: its result after costs in the hold's risk less the same plan's mean over every member that night, which
+        // random picks from the index make on average, and less the index's fund held over the same sessions in that risk;
+        // none where the stock is not held on its session, no typical move sets its risk, it did not fill or its walk has not
+        // ended, or its result lies past the outlying risks.
+        // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+        public (double Edge, double? FundEdge)? PickerTraded(FlaggedSetup setup, string hold, string shape)
+        {
+            var at = Array.BinarySearch(calendar, setup.Session);
+
+            if (at < 0 || !names.TryGetValue(setup.Ticker, out var held) || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed
+                || Core.Judge.JudgeMenu.HoldOf(hold) is not { } menu || PickerBenchmark(at, hold, shape, menu) is not { } benchmark)
+            {
+                return null;
+            }
+
+            var (closes, opens) = prices[placed.Name].Value;
+            var one = series[placed.Name];
+            var typical = one.Atr[placed.Bar];
+
+            if (!(typical > 0) || PlanPoints.FillOf(opens, lowsOf[placed.Name].Value, placed.Bar, null, 0) is not { } fill)
+            {
+                return null;
+            }
+
+            var risk = typical * menu.StopMoves;
+
+            if (!(fill.Price - risk > 0) || Core.Judge.JudgeAccounts.SaleOf(hold, shape, fill.Price, risk) is not { } sale
+                || PlanPoints.Walk(closes, opens, fill.Bar, fill.Price, fill.Price - risk, sale, menu.Sessions) is not { } outcome)
+            {
+                return null;
+            }
+
+            var trip = Statistic.FromPrice(TradeCost.RoundTrip(
+                setup.CompanyValue is { } value && double.IsFinite(value) ? Statistic.ToPrice(value) : null,
+                Statistic.ToPrice(fill.Price),
+                Statistic.ToPrice(outcome.Sold)));
+            var result = (outcome.Sold - fill.Price - trip) / risk;
+            var edge = result - benchmark;
+
+            if (PlanPoints.NoResult(result, edge))
+            {
+                return null;
+            }
+
+            var ended = Math.Min(fill.Bar + outcome.Sessions, one.Bars.Length - 1);
+            var bought = fund.GetValueOrDefault(one.Bars[Math.Max(0, fill.Bar - 1)].Session);
+            var sold = fund.GetValueOrDefault(one.Bars[Math.Max(0, ended - 1)].Session);
+
+            return (edge, FundLine.Edge(result, fill.Price, risk, bought, sold));
+        }
+
+        // From 24.32 a stock's return over the month after a session, its close the given sessions on less its close on it; none
+        // where the stock is not held on the session or the sessions after it do not reach that far.
+        public double? MonthAfter(string ticker, DateOnly session, int sessions)
+        {
+            var at = Array.BinarySearch(calendar, session);
+
+            if (at < 0 || !names.TryGetValue(ticker, out var held) || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed)
+            {
+                return null;
+            }
+
+            var closes = prices[placed.Name].Value.Closes;
+
+            return placed.Bar + sessions < closes.Length && closes[placed.Bar] > 0 ? (closes[placed.Bar + sessions] / closes[placed.Bar]) - 1 : null;
+        }
+
         // A picker plan's mean over every member of a session, each bought at its own next open with its risk the hold's typical
         // moves, as the picker's accounts read a pick against every member that night.
         double? PickerBenchmark(int at, string hold, string shape, Core.Judge.JudgeHold held) =>

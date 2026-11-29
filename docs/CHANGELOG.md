@@ -29,6 +29,22 @@ Now:
 > ... writes each correction, mark and close held, and prints each code's outcomes and the counts. `--settle --store` asks no source: it leaves each wild close a source confirmed or replaced as it stands, keeps every other whose close lies within its session's high and low on at least half its 50-session average volume, lifting its mark where one stands, and marks the rest unreliable, printing the counts; without `--word` it writes nothing; and `--proof --store` draws the 20 corrected stock-sessions `--proof` draws, each with the provider's close and each source's close its settling recorded, asking nothing and writing nothing (see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise). `ledger-build --codes` ...
 Why: the same order; two lines added to the closing runs' commands and a sentence to their paragraph, the proof drawn without asking a source again.
 
+### 2026-11-28 - docs/ARCHITECTURE.html - the AI stock picker's own rules, at 24.32
+Decision: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+Was:
+> <td>by hand, on the operator's command</td><td>long setups, setups, notebook</td><td>notebook, run log</td> ... (see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from)</td></tr>
+Now:
+> <td>by hand, on the operator's command</td><td>long setups, setups, every member's readings on every session, unreliable marks, notebook</td><td>notebook, run log</td> ... (see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from); and from 24.32 tests the AI stock picker's rules of one index together, ... each written to the notebook under the picker (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019)</td></tr>
+Why: the operator's order of 2026-11-21 and their amendment of 2026-11-22, kept word for word as Appendices W and Z of `prompts/2026-11-16-24.0-phase-24-plan-second-version.md`; the one tester's row gains the every-session table and the marks among its reads and a clause, and the picker rule desk's catalogue and matrix rows, the picker's rules' and their asks' stores, section 17's row of the picker's own rules and section 18's row of a rule refused are added lines alone, with SCHEMA.md's two tables.
+
+### 2026-11-28 - docs/RUNBOOK.md - the Sunday run asking the AI stock picker for its own rules, at 24.32
+Decision: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+Was:
+> A week the model answers nowhere is asked once more whole and then written failed on its row; the next Sunday runs regardless. The Improvement loop page's research card draws the newest week. Its task:
+Now:
+> A week the model answers nowhere is asked once more whole and then written failed on its row; the next Sunday runs regardless. The Improvement loop page's research card draws the newest week. From 24.32 the same run then asks the AI stock picker for up to 3 rules of its own for each index the trained partner has fitted, ... and writes nothing (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). Its task:
+Why: the same order; a sentence added to the researcher's week.
+
 ### 2026-11-28 - docs/ARCHITECTURE.html - the second source fill's S&P 500 membership proof, at a correction to 24.19
 Decision: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
 Was:

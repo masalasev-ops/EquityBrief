@@ -389,7 +389,8 @@ public static class IdeaGrammar
             : (new IdeaLine(family!, index!, loose, [.. conditions.OrderBy(one => one.Reading, StringComparer.Ordinal)], entry!, window, stop!.Value, shape!, multiple, sessions, cap, orderBy, highest) { Filter = filter }, null);
     }
 
-    static IdeaCondition? ConditionOf(string[] words)
+    // A condition's words, the "if" first, read into one band of a reading's tenths; none where they name none.
+    public static IdeaCondition? ConditionOf(string[] words)
     {
         if (words.Length < 5 || !Readings.Contains(words[1]) || words[3] != "tenth")
         {

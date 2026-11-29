@@ -4669,7 +4669,12 @@ static async Task<int> LocalRunVerb(string[] args)
         var researcher = new EquityBrief.Worker.Loop.Researcher(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot);
         var asked = measure ? await researcher.MeasureAsync(Console.Out) : await researcher.RunAsync(Console.Out);
 
-        return asked.Outcome is LocalRun.Finished ? 0 : 1;
+        // From 24.32 the AI stock picker's own rules after the researcher, each index on its own.
+        // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+        var picker = new EquityBrief.Worker.Loop.PickerRuleDesk(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot);
+        var rules = measure ? await picker.MeasureAsync(Console.Out) : await picker.RunAsync(Console.Out);
+
+        return asked.Outcome is LocalRun.Finished && rules.Outcome is LocalRun.Finished ? 0 : 1;
     }
 
     // A slot fetches its members' results releases from the SEC before it reads, under the archive's contact.
