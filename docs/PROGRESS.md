@@ -24243,3 +24243,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
             57 checks on the roster run and passed.
 Carried:    none.
+
+### 24.19 - correction: the S&P 500's membership proof held to IVV's N-PORT filings on each side of each session   2026-11-28
+
+Ruled:      the operator's ruling of 2026-11-28 on the 9:45 pm report and their answer that night, kept word for word in
+            `prompts/`: the S&P 600's membership accepted on the table's side; the S&P 500's 20 drawn differences held to IVV's
+            N-PORT filings on each side, through a worker command under the archive's agent. One decision: The S&P 500's
+            membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session.
+Found:      the archive refused a request naming no contact; and most of the S&P 500's draws are codes the provider carries
+            today's name back under, BNY from 1995 and MRSH from 1987, which the fund held under the codes they traded under.
+Built:      `long-fill --members --draws <file>` reads IVV's quarter-end filings and, for each draw, the filing on each side of
+            its session; a code is held where a holding of common stock is valued a share at its traded close to the cent; a
+            filing is IVV's only where it holds the table's members at their closes nine times in ten; a ledger-only code agrees
+            where the table holds the same instrument under another code, its close and volume the same; it writes nothing.
+            The second source fill declares the filings archive among its feeds. No source a rule pins moves.
+Tests:      one new: the value a share, the fund's share, each side's agreement and the count brought, by hand.
+Mutated:    m70, the property that a ledger-only code agrees where the table holds the same instrument: that term taken out,
+            the rule stated before the run; the new test went red; reverted before the run below.
+Claims:     1815, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4149 of 4149 tests ran with none failed, migrations 0 to 180
+            with none pending, schema version 180, against `data-ci` and never `data`; the phase report 68 tables, 1815 claims,
+            1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the proof runs over the store once this merges and no writer runs, its lines into the 24.19 closing report.
