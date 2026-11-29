@@ -1,4 +1,8 @@
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Sweep;
+using EquityBrief.Web.Marks;
+using EquityBrief.Worker.Loop;
+using EquityBrief.Worker.Sweep;
 using Xunit;
 
 namespace EquityBrief.Tests.Checks;
@@ -66,6 +70,99 @@ public partial class FixtureExpectations
 
         Assert.True(month.Stop > month.Take, $"stop {month.Stop}, take {month.Take}");
         Assert.True(month.Stop > 0.3 && month.Stop < 0.6, $"stop {month.Stop}");
+    }
+
+    // A past case walked under a card's plan scaled to its own typical move, by hand: a stock flat at a close of 100 with a high
+    // of 101 and a low of 99, so its typical daily move on the night is 2; bought at the next open of 100, a plan of 1 move under
+    // and 2 above stops at 98 and takes profit at 104. UPP closes at 105 on its second session and sells at the take-profit at
+    // the next open of 105, as the walks sell; DWN closes at 97 and is stopped at the next open of 97; FLT stays at 100 and runs
+    // out of its 3 sessions. Each result is its sale less the buy and the round trip's cost, over the risk of 2.
+    [Fact]
+    public void APastCaseIsWalkedUnderTheCardsPlanScaledToItsOwnTypicalMove()
+    {
+        var calendar = Enumerable.Range(0, 60).Select(at => new DateOnly(2010, 1, 4).AddDays(at)).ToArray();
+        var sessionAt = calendar.Select((session, at) => (session, at)).ToDictionary(pair => pair.session, pair => pair.at);
+        const int Night = 40;
+
+        SweepName Member(string ticker, decimal? second) =>
+            new(ticker, [.. calendar.Select((session, at) => second is { } close && at >= Night + 2
+                ? new SweepBar(session, Math.Max(close, 101m), Math.Min(close, 99m), close, 1_000_000, at == Night + 2 ? 100m : close, close)
+                : new SweepBar(session, 101m, 99m, 100m, 1_000_000, 100m, 100m))], [(null, null)], []);
+
+        var series = new[] { SweepColumns.Series(Member("UPP", 105m), sessionAt), SweepColumns.Series(Member("DWN", 97m), sessionAt), SweepColumns.Series(Member("FLT", null), sessionAt) };
+        var names = series.Select((one, at) => (one.Name.Ticker, at)).ToDictionary(pair => pair.Ticker, pair => new List<int> { pair.at }, StringComparer.Ordinal);
+        var walker = new PlanPointTest.Walker(series, calendar, names, new Dictionary<DateOnly, double>(), new Dictionary<DateOnly, string>());
+
+        Assert.Equal(2, walker.TypicalOn("UPP", calendar[Night]));
+
+        var up = walker.CardCase("UPP", calendar[Night], 1, 2, 3)!.Value;
+        var down = walker.CardCase("DWN", calendar[Night], 1, 2, 3)!.Value;
+        var flat = walker.CardCase("FLT", calendar[Night], 1, 2, 3)!.Value;
+
+        double Trip(decimal sold) => Core.Prices.Statistic.FromPrice(Core.Readings.TradeCost.RoundTrip(null, 100m, sold));
+
+        Assert.Equal(PlanPoints.Reached, up.End);
+        Assert.Equal((105 - 100 - Trip(105m)) / 2, up.Result, 6);
+        Assert.Equal(PlanPoints.Stopped, down.End);
+        Assert.Equal((97 - 100 - Trip(97m)) / 2, down.Result, 6);
+        Assert.Equal(PlanPoints.Timed, flat.End);
+        Assert.Null(walker.CardCase("NONE", calendar[Night], 1, 2, 3));
+        Assert.Null(walker.CardCase("UPP", calendar[Night], 0, 2, 3));
+    }
+
+    // The 250 past cases most like a pick, by hand: 300 closed cases of 300 stocks a reading of 1 to 300 apart, and one of the
+    // pick's own stock nearest of all; the pick at 0 takes the 250 nearest, 1 to 250, its own stock left out, a case closed on
+    // the night left out. Walked, 100 take profit, 90 run out of time and 60 are stopped: out of 10, 4.0, 3.6 and 2.4, floors 4, 3
+    // and 2 and the one left to the time's 0.6, so 4, 4 and 2; their mean result the mean of the 250.
+    [Fact]
+    public void ThePlansPastCasesAreTheTwoHundredAndFiftyNearestWalkedAndTalliedByHand()
+    {
+        var night = new DateOnly(2026, 11, 20);
+        var cases = Enumerable.Range(1, 300)
+            .Select(at => new ReviewCase($"S{at:000}", new DateOnly(2015, 1, 1).AddDays(at * 10), new DateOnly(2015, 3, 1).AddDays(at * 10), [at], 0.1, true))
+            .Append(new ReviewCase("OWN", new DateOnly(2016, 1, 1), new DateOnly(2016, 2, 1), [0.5], 0.1, true))
+            .Append(new ReviewCase("LATE", new DateOnly(2026, 11, 1), night, [0.1], 0.1, true))
+            .ToArray();
+
+        var like = Reviewer.MostLike(cases, night, "OWN", [0], [0]);
+
+        Assert.Equal(250, like.Count);
+        Assert.Equal(Enumerable.Range(1, 250).Select(at => $"S{at:000}"), like.Select(one => one.Ticker));
+
+        (string, double)[] walked = [.. Enumerable.Repeat((PlanPoints.Reached, 1.8), 100), .. Enumerable.Repeat((PlanPoints.Timed, 0.1), 90), .. Enumerable.Repeat((PlanPoints.Stopped, -1.05), 60)];
+        var odds = PlanOdds.Tally(walked);
+
+        Assert.Equal((250, 100, 90, 60), (odds.Cases, odds.Took, odds.Timed, odds.Stopped));
+        Assert.Equal(((100 * 1.8) + (90 * 0.1) - (60 * 1.05)) / 250, odds.Mean!.Value, 9);
+        Assert.Equal((4, 4, 2), PlanOdds.OutOfTen(odds.Chance));
+    }
+
+    // A card's block as Home draws it: two bars, each piece naming itself, the comparing sentence, how long the move takes and
+    // what the setups made; under 30 past setups the past bar says too few and the random bar still shows; a plan with no
+    // take-profit names its own exit; and each price's distance from the buy.
+    [Fact]
+    public void APlanCardDrawsHowItsTradesTendToEndAndEachPricesDistance()
+    {
+        var odds = new PlanOddsView(2, 2, 4, 20, 250, 100, 90, 60, 0.31);
+        var block = PlanOddsMark.Block(odds);
+
+        Assert.Contains("<div class=\"oh\">Out of 10 trades with this plan</div>", block, StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"past\"><span>Past setups like this one</span>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>4 take profit</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>4 out of time</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>2 stopped</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"random\"><span>If prices moved at random</span>", block, StringComparison.Ordinal);
+        Assert.Contains("A move of this size usually takes this stock about 3 weeks.", block, StringComparison.Ordinal);
+        Assert.Contains("On average, setups like it made $0.31 per $1 risked after costs.", block, StringComparison.Ordinal);
+
+        var few = PlanOddsMark.Block(odds with { Cases = 29 });
+
+        Assert.Contains(PlanOdds.TooFew, few, StringComparison.Ordinal);
+        Assert.Contains("data-bar=\"random\"", few, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-mean", few, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.MoreOften, few, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.NoBetter, few, StringComparison.Ordinal);
+        Assert.Contains("sold by its own exit", PlanOddsMark.Block(odds with { TakeMoves = null }), StringComparison.Ordinal);
     }
 
     // A move of 4 typical days usually takes 16 trading days, about 3 weeks; one of 2, 4 days, about 1 week, at least one; none
