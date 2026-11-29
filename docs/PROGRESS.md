@@ -24414,3 +24414,53 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34,
             57 checks on the roster run and passed.
 Carried:    the two tabs above, drawn at 24.32's run over the store; migration 182 applies in its merge step.
+
+### 24.30 - reading recipes, its second part: the run over the store, no recipe entered   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, item 4, kept word for word in
+            `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: once 24.19 closed, the b parts as set.
+Measured:   `recipe --run --index` over each index's every-session table, 5,511 sessions of each from 2005-01-03 to
+            2026-11-27: 0 recipes not yet run on the S&P 500, the S&P 400 and the S&P 600, none having been entered, so the
+            run with the word had nothing to work and wrote nothing.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents alone, the figures below stated before that run:
+            all six steps, 0 warnings, 0 errors, 4169 of 4169 tests ran with none failed, migrations 0 to 182 with none
+            pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828 claims, 1828
+            passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed, the code unchanged since the entry before.
+Carried:    a recipe entered later, worked by the desk's run on the operator's word; and the rules' part, owed at the first
+            pin move it is ready for.
+
+### 24.31 - the trained partner, its second part: fitted on each index's every-session table   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, item 4, kept word for word in
+            `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: once 24.19 closed, the b parts as set.
+Measured:   `partner --index --word` on each index, a member each month of sessions, learned on 2005 to 2014 and checked on
+            2015 to 2018, each under 30 seconds:
+            - the S&P 500: 81,606 rows, 57,650 to learn on and 23,461 to check on; trees 85008f2a6d303afc; the top fifth's
+              month less the bottom's -0.0063; 85 cells written;
+            - the S&P 400: 63,911 rows, 45,124 and 18,402; trees 7879d3793b237445; +0.0056; 85 cells;
+            - the S&P 600: 96,553 rows, 68,465 and 27,507; trees edb3719381c57082; -0.0336; 85 cells.
+            Only the S&P 400's trees ranked its check years' top fifth above its bottom fifth.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents alone, the figures below stated before that run:
+            all six steps, 0 warnings, 0 errors, 4169 of 4169 tests ran with none failed, migrations 0 to 182 with none
+            pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828 claims, 1828
+            passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed, the code unchanged since the entry before.
+
+### 24.47 - correction: the fill odds walked again on each index   2026-11-29
+
+Ordered:    the run 24.47's correction of 2026-11-29 carried, once it merged.
+Measured:   `fill-odds --index --word` over the store on each index at main's 4a4a6ff7, the past orders walked through
+            2026-11-27, each index in 15 to 21 minutes:
+            - the S&P 500: dip 94,163 orders, 715,095 nights waited, 662 cells; breakout 4,548, 76,164, 597; drift 5,556,
+              88,553, 476; pullback 12,279, 133,180, 526;
+            - the S&P 400: dip 66,788, 862,046, 1,533; breakout 3,462, 42,690, 491; drift 4,208, 68,217, 441; pullback
+              1,993, 30,414, 410;
+            - the S&P 600: dip 90,376, 711,960, 350; breakout 3,438, 54,288, 548; drift 1,604, 25,580, 546; pullback 1,544,
+              9,632, 119.
+            Every live rule buying at a level now holds fill odds on its index.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents alone, the figures below stated before that run:
+            all six steps, 0 warnings, 0 errors, 4169 of 4169 tests ran with none failed, migrations 0 to 182 with none
+            pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828 claims, 1828
+            passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed, the code unchanged since the entry before.

@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/BUILD_PLAN.md - 24.30's and 24.31's states after their runs over the store, at 24.30 and 24.31
+Was:
+> **Its state: 24.30a built; 24.30b and the rules' part waiting.** ... The run over the operator's store waits for the 24.19 correction to close and their word; and the rules' ...
+> **Its state: 24.31a built; 24.31b waiting.** ... The fit over each index's every-session table waits for the 24.19 correction to close and the operator's word.
+Now:
+> **Its state: 24.30a built; 24.30b run; the rules' part waiting.** ... The run over the operator's store, after the 24.19 correction closed, found no recipe entered on any index and worked nothing, so a recipe entered later is worked by the desk's run on the operator's word; and the rules' ...
+> **Its state: 24.31a built; 24.31b run.** ... The fit over each index's every-session table ran after the 24.19 correction closed, on the operator's order of 2026-11-29, each index's trees and 85 cells written.
+Why: the operator's order of 2026-11-29, item 4, kept word for word in `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: once 24.19 closed, the b parts as set. Each state line says what its run over the store did.
+
 ### 2026-11-29 - docs/ARCHITECTURE.html - the AI stock picker's versions, at 24.33
 Decision: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
 Was:
