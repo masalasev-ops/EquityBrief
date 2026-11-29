@@ -199,6 +199,9 @@ public partial class FixtureExpectations
             // Section 17's row of the trained partner's years and sizes.
             .. PartnerClaims,
 
+            // What the AI stock picker learns.
+            .. PartnerAccountClaims,
+
             // Section 17's and 18's rows of the AI stock picker's own rules.
             .. PickerRuleClaims,
 

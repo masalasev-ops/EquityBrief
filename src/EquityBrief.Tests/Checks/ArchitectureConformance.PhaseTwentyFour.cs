@@ -68,6 +68,7 @@ public partial class ArchitectureConformance
         ("24.49", [.. Reading.ReadSurface.PickerTabRows], []),
         ("24.32", [.. FixtureExpectations.PickerRuleRows], []),
         ("24.33", [.. FixtureExpectations.PickerVersionRows], []),
+        ("24.51", [.. FixtureExpectations.PartnerAccountRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -182,6 +183,11 @@ public partial class ArchitectureConformance
         // stores, landing where the plan counted the version's store, the card's row and the slots and queue's row, and
         // section 17's and 18's rows, where it counted the failing line's, the case page's and the monthly run's time table.
         ("24.33", 0),
+
+        // The AI stock picker's own menu, what it learns and the trained partner as an account, four of four: the partner
+        // account's catalogue and matrix rows, its store's row and the page of what it learns, the menu's row standing in the
+        // place of the two tabs' row.
+        ("24.51", 0),
     ];
 
     [Fact]
@@ -235,6 +241,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1829), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1833), (before, low, high, actual));
     }
 }

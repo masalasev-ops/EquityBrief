@@ -1777,16 +1777,25 @@ static bool Traded(DateOnly day)
 // `/screens/tonight/<date>` to an earlier one, which is the pair 15.3's routes
 // name. From 22.16 `/screens/home` is Home, drawn from the newest night by the same reads Tonight is drawn from.
 // see: Home is the landing page for a reader new to investing, drawn by code from the newest night's figures in plain words
-// From 24.49 Tonight under its two folder tabs, the rules' picks drawn here and the AI stock picker's on its own tab.
-// see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
+// Tonight draws the rules alone, with one line beneath its tiles saying how many the AI stock picker picked on the index on its
+// newest night and the way to them.
+// see: The AI stock picker has a menu of its own, and Tonight and Paper trading show the rules alone
 app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
 {
     var screen = await TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, false);
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
 
     return screen is Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn
-        ? Results.Content(SinglePageApp.FolderTabs(false, false, Universes.Of(request.Query[Universes.Query].FirstOrDefault())) + drawn.ResponseContent, drawn.ContentType)
+        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code), within)), drawn.ContentType)
         : screen;
 });
+
+// How many the AI stock picker picked on an index on its newest live night: the picks of the newest run of the index's running
+// version, none before it ran.
+static int PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks, string index) =>
+    runs.Where(run => !run.Replayed && run.Index == index && run.Standing is null or "running").MaxBy(run => run.Session) is { } newest
+        ? picks.Count(pick => pick.RunId == newest.RunId && pick.InQuarter)
+        : 0;
 app.MapGet("/screens/home/{night?}", (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
     TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true));
 
@@ -2952,7 +2961,7 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
     };
 
     return Results.Content(
-        SinglePageApp.FolderTabs(true, false, reading) + page.PaperRegion(
+        SinglePageApp.PickerPaperLine(reading) + page.PaperRegion(
             marks,
             reading,
             night,
@@ -3455,7 +3464,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync());
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync());
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4138,12 +4147,14 @@ app.MapGet("/screens/judge/{night?}", async (string? night, HttpRequest request,
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.PickerTabRoute) : string.Empty;
     DateOnly? chosen = DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
-    return Results.Content(SinglePageApp.FolderTabs(false, true, within) + page.JudgeRegion(await JudgeViewAsync(read, store, within, drawnNight: chosen, tiles: true), selector), "text/html; charset=utf-8");
+    return Results.Content(page.JudgeRegion(await JudgeViewAsync(read, store, within, drawnNight: chosen, tiles: true), selector), "text/html; charset=utf-8");
 });
 
-// From 24.49 the AI stock picker's trades, Paper trading's AI tab: the account chosen, its tiles and chart, its open, waiting and
-// closed trades and its past nights, every list a page of ten rows, and the past night the address names open.
+// The AI stock picker's trades under its own menu: the account chosen, the trained partner's among them, its tiles and chart,
+// its open, waiting and closed trades and its past nights beside the partner's, every list a page of ten rows, and the past
+// night the address names open.
 // see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
+// see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
 app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, SinglePageApp page, StoreLocation store) =>
 {
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
@@ -4161,7 +4172,22 @@ app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, Si
         PageAt(JudgeTradesLink.NightsKey),
         DateOnly.TryParseExact(request.Query[JudgeTradesLink.NightKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var opened) ? opened : null);
 
-    return Results.Content(SinglePageApp.FolderTabs(true, true, within) + page.JudgeTradesRegion(await JudgeViewAsync(read, store, within, tiles: true), link, selector), "text/html; charset=utf-8");
+    return Results.Content(page.JudgeTradesRegion(await JudgeViewAsync(read, store, within, tiles: true), link, selector), "text/html; charset=utf-8");
+});
+
+// What the AI stock picker learns, on the index chosen: how the parts connect, how the trained partner's newest fit held up on
+// the years it never saw, the readings that mattered most by their share of its trees' decisions, its grids, the picker's own
+// rules with the partner findings each reads and its test, and the weekly reviews, one section at a time.
+// see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
+// see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line
+app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, SinglePageApp page) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.PickerLearnsRoute) : string.Empty;
+    var part = request.Query[SinglePageApp.LearnsPartKey].FirstOrDefault();
+    var pair = int.TryParse(request.Query[SinglePageApp.LearnsPairKey].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var chosen) && chosen > 0 ? chosen : 1;
+
+    return Results.Content(page.PickerLearnsRegion(await read.PickerLearnsAsync(within.Code), within, part, pair, selector), "text/html; charset=utf-8");
 });
 
 // From 24.17 the case for promotion under the Improvement loop: every running revision on each index against its variants over

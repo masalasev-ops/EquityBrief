@@ -214,9 +214,28 @@ public partial class FixtureExpectations
             return Task.FromResult<IReadOnlyList<PickerRuleTested>>([.. rules.Select(rule => new PickerRuleTested(rule, 77L, new IdeaVerdict(null, IdeaTester.Bar, IdeaTester.Failed, "w"), new PickerRuleFigures(0, null, 0, null, null), new Dictionary<string, double[]>(), new DateOnly(2026, 11, 27)))]);
         }
 
+        // The S&P 500's partner fit: beta ranked 1st of the readings that mattered most, strength 2nd and rsi 5th, and a grid of
+        // strength against rsi; an older fit ranking rsi 1st, which no rule reads against.
+        store.Execute("INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, ran_at, horizon) VALUES ('older', 'GSPC', 1, 1, '2026-11-20T00:00:00Z', NULL), ('newest', 'GSPC', 1, 1, '2026-11-28T00:00:00Z', 10);");
+        store.Execute("INSERT INTO partner_cell (run_id, index_code, kind, reading, fifth, cases) VALUES ('older', 'GSPC', 'importance', 'rsi', 1, 1);");
+
+        foreach (var (reading, rank) in new[] { ("beta", 1), ("strength", 2), ("volume_ratio", 3), ("return_month", 4), ("rsi", 5) })
+        {
+            store.Execute($"INSERT INTO partner_cell (run_id, index_code, kind, reading, fifth, cases) VALUES ('newest', 'GSPC', 'importance', '{reading}', {rank}, 1);");
+        }
+
+        store.Execute("INSERT INTO partner_cell (run_id, index_code, kind, reading, fifth, second, second_fifth, cases) VALUES ('newest', 'GSPC', 'grid', 'strength', 1, 'rsi', 1, 1), ('newest', 'GSPC', 'grid', 'strength', 1, 'rsi', 2, 1);");
+
         var said = new StringWriter();
 
         await new PickerRuleDesk(feed, settings, clock, store.DatabaseFile, store.Root, NoWait, Tester, (index, _) => Task.FromResult(index == "GSPC" ? PickerRuleDesk.Constructed(index) : null)).RunAsync(said);
+
+        // Each rule records the newest fit's findings its line reads: the first and second band rsi and rank by strength, so
+        // strength 2nd, rsi 5th and their grid; the third bands beta and ranks by rsi, so beta 1st and rsi 5th and no grid.
+        // see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line
+        Assert.Equal(
+            ["1|ranked:strength:2;ranked:rsi:5;grid:strength:rsi", "2|ranked:strength:2;ranked:rsi:5;grid:strength:rsi", "3|ranked:beta:1;ranked:rsi:5"],
+            Query(store, "SELECT ask || '|' || COALESCE(findings, 'none') FROM picker_rule ORDER BY ask;"));
 
         Assert.Contains("the trained partner has not fitted the S&P 400 yet, so it is not asked", said.ToString(), StringComparison.Ordinal);
         Assert.Equal(3, feed.Requests);

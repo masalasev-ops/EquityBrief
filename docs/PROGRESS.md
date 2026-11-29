@@ -24550,3 +24550,48 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges and no writer runs, `tools/remedy` over `2026-11-29-24.36-the-reviewer-and-the-past-case-versions.txt`:
             each index's version made from the past cases and the reviewer's nights before the step, on the operator's word.
+
+### 24.51 - the AI stock picker's own menu, what it learns, and the trained partner as an account   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29 and their answers of the same day, kept word for word in
+            `prompts/2026-11-29-24.51-ai-picker-menu-learns-and-partner-account.md`, to the mockup
+            `prompts/2026-11-29-ai-picker-menu-and-partner-mockup.html`; its keeping of the tabs gives way to the order.
+Built:      the masthead's menu "AI stock picker" between Paper trading and the Improvement loop: its picks at `#/picker`, its
+            trades at `#/picker/trades` and what it learns at `#/picker/learns`, the bar on one row at 1440 with the search
+            narrowing, the menu in the panel below 1280. Tonight and Paper trading draw the rules alone, each with its one line;
+            Records holds no entry; `#/tonight/ai`, `#/judge`, `#/paper/ai` and `#/picker/DATE` open the new pages. The
+            partner desk fits on the 2 weeks after, a row a member each 10 sessions, its check the top fifth less the rest
+            against 1,000 shuffled scorings from one seed, its grids the best three readings two by two; migration 184 adds
+            `partner_run`'s horizon, top less rest, shuffles and beaten, `picker_rule.findings` and `partner_pick`. The picker
+            rule desk records each rule's partner findings from its line, and words the partner's cells by their fit's span.
+            What it learns draws the flow, the check, the readings' shares of the trees' decisions worked from the stored
+            trees, the grids, the rules with their findings and tests and the reviews' line. The partner account runs in the
+            picker's process after the picker, storing each index's top 5 before the next open, and its account walks them
+            under the 2-week plan at 2 times the risk, the stop 2 typical daily moves under the price paid; the trades page
+            offers it as an account with its tile, its line, the picker against it and each night's picks side by side, its
+            cards its own. The judge chart keeps each line's colour where an earlier line holds no session. Four decisions. No
+            source a rule pins moves.
+Tests:      six new: the check, shares and grid pairs by hand; a rule's findings by hand; the partner's 5 picks of a constructed
+            night, stored once, none after the open and no rule's trade; what it learns over a constructed fit with no name,
+            ticker or later year; the partner on the trades page; the menu in a browser at 1440 and a true 390 in both palettes
+            with no page scrolling sideways. The partner's store test, the rule desk's run, the old addresses' and the tabs'
+            tests and the alignment check's pages amended.
+Mutated:    m81, no AI tab on Tonight: a tab strip put back before Tonight's page; red, the strip found. m82, the old addresses:
+            `#/paper/ai` sent to the picks; red, its line not found in the script. m83, the check by hand: the top fifth less
+            the bottom fifth; red, 0.2 where 0.125 was due. m84, the shares: each reading an equal share; red, 0.5 and 0.5 where
+            0.75 and 0.25 were due. m85, the grids' pairs: two readings; red, one pair where three were due. m86, the 5 picks:
+            the lowest scores first; red, F where A was due. m87, no rules' trade: the account declaring a write to the rules'
+            trades; red on both checks. m88, no later date: the fit's run id drawn on the check card; it survived, the year
+            pattern missing a compact date, so the check was widened to any year from 2019 not after a digit; then red. m89,
+            the menu in the panel: the panel drawn open on a narrow screen; red at 390. Each rule stated before its run, each
+            reverted before the run below.
+Claims:     1833, four added: the partner account's catalogue and matrix rows, its store's row and what it learns; the menu's
+            row stands where the two tabs' stood.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4182 of 4182 tests ran with none failed, migrations 0 to 184
+            with none pending, schema version 184, against `data-ci` and never `data`; the phase report 68 tables, 1833
+            claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges and no writer runs, `tools/remedy` over `2026-11-29-24.51-the-partner-over-two-weeks.txt`: the
+            partner fitted on each index over 2 weeks with its check, before the picker's first rules over the store; the
+            weekly reviews' part waits for the review of the picker to be built.

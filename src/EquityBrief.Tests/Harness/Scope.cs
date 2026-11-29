@@ -3291,14 +3291,18 @@ internal static class Scope
             Verdict.Pass,
             "the breakout's panel read off the rendered page with no head of its own, its pick and the stock met again one line each opening its plan and its folds closed; and every page the order names over every night of the plans' and the families' constructed stores walked for a full card outside a plan or a panel or fold drawn open, a planted page named on each",
             ByReadSurface),
-        [CheckReach.Key("15.26 The AI stock picker", "Two tabs")] = new Scoped(
+        [CheckReach.Key("15.26 The AI stock picker", "Its own menu")] = new Scoped(
             Verdict.Pass,
-            "Tonight, the picks tab, Paper trading and the trades tab each read off the rendered page under its folder tabs with the one shown marked, and the shell's script read for the old addresses sent on to the picks tab and to that night on the trades tab before the routes are read and Records' link opening the picks tab",
+            "the shell read for the menu between Paper trading and the Improvement loop with its three pages and Records holding no entry of it, and its script for the four old addresses sent on before the routes are read; Tonight and Paper trading read off the rendered page drawing no tab and each its one line, the read-only copy drawing neither; and the bar laid out in the machine's browser on one row in the wide window and in the menu panel in the phone's in both palettes",
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "Its trades")] = new Scoped(
             Verdict.Pass,
-            "the trades tab read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights' newest open alone and a night the address names open on its own page with its cards, and the fixed 5's and an earlier version's cards found on their own accounts; and the reader of a list past a page shown to find a planted one",
+            "the trades page read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights' newest open alone and a night the address names open on its own page with its cards, and the fixed 5's and an earlier version's cards found on their own accounts; the trained partner's account read as a choice with its tile, the picker against it not told apart short of the firm count of closed trades on each side, each night's picks beside the partner's with the stocks both chose outlined, its own trades stopped under the price paid by its own distance, and the chart's line in its own colour; and the reader of a list past a page shown to find a planted one",
             ByReadSurface),
+        [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = new Scoped(
+            Verdict.Pass,
+            "the page read off the rendered page over a constructed partner fit: its stock-days, its check's verdict against its shuffled scorings, its bars led by the reading its trees split on most, every cell of its grid, the earlier fit drawn as written, no rule of its own yet, each part drawn alone, and no partner finding naming a stock or a later year; the check, the shares and the grids' pairs worked by hand",
+            ByExpectations),
         [CheckReach.Key("15.7 Tonight", "Tonight's stocks one gate short")] = new Scoped(
             Verdict.Pass,
             "the card's count read off the rendered page against the market line's and the family cards' own tables on all three indices, the S&P 400 and 600 saying they read none over a night storing only the first part each member failed, and from 20.11 the S&P 400's card, line and breakout expander drawing the four a closed market check alone keeps off over a constructed night with no press and no link to Universe; its rows in the family order each family's as its card orders them; folded by default and open where the link keeps it; its Watch press adding a name, the row then reading Watching and the market line's count moving, refused for a name held, on a twenty-first and without the page's header; a night before the newest drawing no press and no link to Universe; and the shell's script keeping its open state in the link and opening it from a count pressed",
@@ -4310,6 +4314,18 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a candidate's cases and line are worked by hand over constructed cases",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Partner picks")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed night the top 5 by the partner's stored fit are worked by hand, a night stored once and none after its next open",
+            ByMigration),
+        [CheckReach.Key(CatalogueTable, "Partner account")] = new Scoped(
+            Verdict.Pass,
+            "the class declares what it reads and writes, reconciled against the row; over a constructed night its top 5 are worked by hand, an unreliable stock-session skipped and a member missing a reading not scored, a night stored once and none after its next open, and no rule's trade, pick or holding written",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Partner account")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
         [CheckReach.Key(StoresTable, "Picker version events")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a counted press switches its index from its first night once, a second switch leaving the older replaced version on paper until a stop counts",
@@ -8591,8 +8607,10 @@ internal static class Scope
         // 24.48's, Tonight's setup panels.
         [CheckReach.Key("15.7 Tonight", "A setup's panel")] = "24.48",
         // 24.49's, the AI stock picker's two tabs and its trades.
-        [CheckReach.Key("15.26 The AI stock picker", "Two tabs")] = "24.49",
         [CheckReach.Key("15.26 The AI stock picker", "Its trades")] = "24.49",
+        // The AI stock picker's own menu, standing where its two tabs' row stood, and what it learns.
+        [CheckReach.Key("15.26 The AI stock picker", "Its own menu")] = "24.49",
+        [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = "24.51",
         [CheckReach.Key("15.24 Home", "The foot")] = "22.16",
         [CheckReach.Key("15.24 Home", "On the read-only copy")] = "22.16",
 

@@ -206,6 +206,9 @@ public class SchemaColumns
     // 24.31's trained partner's fits and the cells of the tables read off them.
     internal static string[] PartnerStoreRows => [.. new[] { "Partner runs", "Partner tables" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // The trained partner's account's picks.
+    internal static string[] PartnerPickStoreRows => [CheckReach.Key(Scope.StoresTable, "Partner picks")];
+
     // The 24.19 closing plan's sessions kept from second sources, the holes asked and each request made.
     internal static string[] SecondSourceStoreRows => [.. new[] { "Long filled bars", "Long fill holes", "Source asks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -395,6 +398,7 @@ public class SchemaColumns
             .. WaitingVariantStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,
+            .. PartnerPickStoreRows,
             .. SecondSourceStoreRows,
             .. OrderChangesStoreRows,
             .. CheckSettlingStoreRows,

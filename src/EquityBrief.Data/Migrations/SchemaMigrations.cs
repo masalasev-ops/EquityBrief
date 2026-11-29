@@ -804,7 +804,41 @@ public static class SchemaMigrations
         new Migration(181, "create picker_rule_ask and picker_rule", CreatePickerRules),
         new Migration(182, "create picker_version, picker_version_event and picker_version_press", CreatePickerVersions),
         new Migration(183, "rebuild picker_version so a version made from the past cases is admitted, and create picker_past_case", PickerPastCases),
+        new Migration(184, "add partner_run's horizon and shuffled check and picker_rule.findings, and create partner_pick", PartnerAccount),
     ];
+
+    // The trained partner's fit: the sessions its return is read over, null on a fit read over the month after; its best-scored
+    // fifth of the check years less the other four; and the shuffled scorings it was judged against with how many of them did
+    // as well. Each of the picker's own rules gains the partner findings its line reads. And each night's picks of the partner's
+    // account on an index, the fit that scored them, taking inserts alone.
+    // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+    const string PartnerAccount = @"
+        ALTER TABLE partner_run ADD COLUMN horizon INTEGER;
+        ALTER TABLE partner_run ADD COLUMN top_less_rest REAL;
+        ALTER TABLE partner_run ADD COLUMN shuffles INTEGER;
+        ALTER TABLE partner_run ADD COLUMN beaten INTEGER;
+        ALTER TABLE picker_rule ADD COLUMN findings TEXT;
+
+        CREATE TABLE partner_pick (
+            session_date  TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            rank          INTEGER NOT NULL,
+            ticker        TEXT NOT NULL,
+            score         REAL NOT NULL,
+            last_close    TEXT NOT NULL,
+            typical_move  REAL,
+            fit_run       TEXT NOT NULL,
+            run_id        TEXT NOT NULL,
+            written_at    TEXT NOT NULL,
+            PRIMARY KEY (session_date, index_code, rank)
+        ) STRICT;
+
+        CREATE TRIGGER partner_pick_takes_inserts_alone_on_change BEFORE UPDATE ON partner_pick
+        BEGIN SELECT RAISE(ABORT, 'partner_pick takes inserts alone.'); END;
+        CREATE TRIGGER partner_pick_takes_inserts_alone_on_removal BEFORE DELETE ON partner_pick
+        BEGIN SELECT RAISE(ABORT, 'partner_pick takes inserts alone.'); END;
+    ";
 
     // A picker version made from the past cases, the line added to its round-two sheet, admitted among what a
     // version is made from: the versions rebuilt, their triggers dropped with them, their rows copied across first in the order

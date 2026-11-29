@@ -1,0 +1,10 @@
+# The operator's answers of 2026-11-29, word for word in prompts/2026-11-29-24.51-ai-picker-menu-learns-and-partner-account.md,
+# answer 3: the trained partner fitted on each index again over the 2 weeks after each session, in the same run as its check
+# against 1,000 shuffled scorings of the years it never saw, its grids written for the best three readings two by two. Run from
+# main after 24.51's merge, its migration applied, while no night, off-peak run, local run, ledger build or monthly run is
+# writing, and before the picker's first rules over the store. Each index reads the every-session table and the long history's
+# closes and writes a new fit beside the one read over the month after, which stands as it was written. No request and no model
+# call. Nothing goes live.
+partner --index GSPC --word
+partner --index MID --word
+partner --index SML --word

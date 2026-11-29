@@ -45,40 +45,52 @@ public sealed record JudgeTradesLink(string Universe, string? Account = null, in
     }
 }
 
-// From 24.49 Tonight and Paper trading each carry two folder tabs, the rules' and the AI stock picker's, the rules' the default:
-// the picker's page is the AI tab of Tonight, and its trades, every list paged at ten rows and its past nights one row a night,
-// the AI tab of Paper trading.
-// see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
+// The AI stock picker's own menu, its one home: its picks at its own address, its trades, every list paged at ten rows and its
+// past nights one row a night, and what it learns. Tonight and Paper trading draw the rules alone, each with one line to the
+// picker's page; the addresses its tabs on them had open its pages.
+// see: The AI stock picker has a menu of its own, and Tonight and Paper trading show the rules alone
 public sealed partial class SinglePageApp
 {
-    public const string PickerTabRoute = "#/tonight/ai";
+    public const string PickerTabRoute = "#/picker";
 
-    public const string PickerTradesRoute = "#/paper/ai";
+    public const string PickerTradesRoute = "#/picker/trades";
+
+    public const string PickerLearnsRoute = "#/picker/learns";
+
+    public const string OldPickerTabRoute = "#/tonight/ai";
+
+    public const string OldPickerTradesRoute = "#/paper/ai";
+
+    public const string PickerMenu = "AI stock picker";
+
+    public const string PickerPicksEntry = "Tonight's picks";
+
+    public const string PickerTradesEntry = "Its trades";
+
+    public const string PickerLearnsEntry = "What it learns";
 
     // The rows a list of the trades tab draws a page.
     public const int TradesPage = 10;
 
-    public const string RulesPicksTab = "The rules' picks";
+    public const string SeeItsTrades = "See its trades and every past night";
 
-    public const string PickerPicksTab = "The AI stock picker's picks";
+    static string IndexQuery(UniverseChoice reading) => reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word;
 
-    public const string RulesTradesTab = "The rules' trades";
+    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them.
+    public static string PickerTonightLine(int picked, UniverseChoice reading) =>
+        string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{picked}\">The AI stock picker picked {(picked == 0 ? "none" : picked.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
 
-    public const string PickerTradesTab = "The AI stock picker's trades";
+    // Paper trading's one line: where the picker's trades are.
+    public static string PickerPaperLine(UniverseChoice reading) =>
+        $"<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"{PickerTradesRoute}{IndexQuery(reading)}\">its own page</a>.</p>";
 
-    public const string SeeItsTrades = "See its trades and every past night on Paper trading";
-
-    // The two folder tabs atop Tonight or Paper trading, the one shown marked as the page, each keeping the index chosen.
-    public static string FolderTabs(bool paper, bool ai, UniverseChoice reading)
+    // A page's markup with a line set straight after its glance tiles, or at its head where it draws none.
+    public static string AfterGlance(string html, string line)
     {
-        var query = reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word;
-        var (rulesRoute, aiRoute) = paper ? (PaperRoute, PickerTradesRoute) : (TonightRoute, PickerTabRoute);
-        var (rulesWords, aiWords) = paper ? (RulesTradesTab, PickerTradesTab) : (RulesPicksTab, PickerPicksTab);
+        var glance = html.IndexOf("<section class=\"tn-glance\"", StringComparison.Ordinal);
+        var end = glance < 0 ? -1 : html.IndexOf("</section>", glance, StringComparison.Ordinal);
 
-        return $"<nav class=\"folder-tabs\" data-tabs=\"{(paper ? "paper" : "tonight")}\" aria-label=\"Whose {(paper ? "trades" : "picks")}\">"
-            + $"<a class=\"ft ft-rules\" data-tab=\"rules\" href=\"{rulesRoute}{query}\"{(ai ? string.Empty : " aria-current=\"page\"")}>{Escaped(rulesWords)}</a>"
-            + $"<a class=\"ft ft-ai\" data-tab=\"ai\" href=\"{aiRoute}{query}\"{(ai ? " aria-current=\"page\"" : string.Empty)}>{Escaped(aiWords)}</a>"
-            + "</nav>";
+        return end < 0 ? line + html : html.Insert(end + "</section>".Length, line);
     }
 
     // The link from an account's region on the picks tab to its trades and past nights.
@@ -87,6 +99,10 @@ public sealed partial class SinglePageApp
 
     // One account the trades tab offers: its key in the address, its words on the choice, and what it holds.
     public sealed record TradesAccount(string Key, string Words, JudgeVersionView Version, bool Record, bool Across);
+
+    public const string PartnerKey = "partner";
+
+    public const string AgainstThePartnerTile = "AI against the partner";
 
     // The accounts the tab offers, the record first: the record's version, each earlier version, the record's fixed 5 and the
     // earlier version that picked across the three indices.
@@ -104,6 +120,11 @@ public sealed partial class SinglePageApp
         if (view.FixedFive is { } five)
         {
             accounts.Add(new TradesAccount("fixed-five", "A fixed 5, its variant", five, false, false));
+        }
+
+        if (view.Partner is { } partner)
+        {
+            accounts.Add(new TradesAccount(PartnerKey, Core.Judge.PartnerPicks.AccountName, partner, false, false));
         }
 
         if (view.Across is { } across)
@@ -126,7 +147,7 @@ public sealed partial class SinglePageApp
         html.Append(selector);
         html.Append("<div class=\"ap-title\"><div><div class=\"lbl\">AI stock picker</div>");
         html.Append(CultureInfo.InvariantCulture, $"<h1>Its paper trading, {Escaped(chosen.Name)}</h1>");
-        html.Append("<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting, what has closed, and every past night's picks. Nothing here is one of the rules' trades.</p></div>");
+        html.Append("<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting, what has closed, and every past night's picks. The trained partner trades beside it with the same money, sizing and costs, its own top 5 a night by its score: if the picker cannot beat it, the AI adds nothing over plain statistics. Nothing here is one of the rules' trades.</p></div>");
 
         if (accounts.Count > 1)
         {
@@ -151,7 +172,7 @@ public sealed partial class SinglePageApp
 
         var version = account.Version;
 
-        html.Append(TradesTiles(view, version));
+        html.Append(TradesTiles(view, account));
         html.Append(TradesChart(view, account));
         html.Append(OpenTrades(version, link, chosen));
         html.Append(WaitingTrades(version, link));
@@ -170,19 +191,32 @@ public sealed partial class SinglePageApp
     static IReadOnlyList<(DateOnly Session, decimal Value)> SameDays(IReadOnlyList<(DateOnly Session, decimal Value)> line, JudgeVersionView version) =>
         version.Values.Count == 0 ? [] : [.. line.Where(point => point.Session >= version.Values[0].Session)];
 
-    static string TradesTiles(JudgeView view, JudgeVersionView version)
+    // The account chosen and the account it is set against: the trained partner, or the picker's record where the partner is the
+    // account chosen.
+    static (JudgeVersionView? Against, string Words) Opposite(JudgeView view, TradesAccount account) =>
+        account.Key == PartnerKey ? (view.Record, "AI stock picker") : (view.Partner, Core.Judge.PartnerPicks.AccountName);
+
+    // The six tiles: the account chosen, the account it is set against, the rules', random picks', the index's, each over the
+    // chosen account's own sessions, and the picker against the partner on the scoreboard's firm count of closed trades.
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+    static string TradesTiles(JudgeView view, TradesAccount account)
     {
+        var version = account.Version;
+
         IReadOnlyList<(DateOnly Session, decimal Value)> Line(int at) => view.Lines.Count > at ? SameDays(view.Lines[at].Values, version) : [];
 
-        var open = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: null });
         var started = version.Values.Count > 0 ? version.Values[0].Session.ToString("d MMM", CultureInfo.InvariantCulture) : "its first night";
-        var tiles = new StringBuilder("<section class=\"ap-tiles\" data-tiles>");
+        var (against, againstWords) = Opposite(view, account);
+        var (picker, partner) = account.Key == PartnerKey ? (view.Record, version) : (version, view.Partner);
+        var verdict = picker is { } own && partner is { } theirs ? Core.Judge.PartnerPicks.AgainstThePartner(own.Score, theirs.Score) : Core.Judge.JudgeScore.NotToldApart;
+        var tiles = new StringBuilder("<section class=\"ap-tiles six\" data-tiles>");
 
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">Its account</span><b>{ShareOver(version.Values)}</b><span class=\"s\">since {Escaped(started)}</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\">since {Escaped(started)}{(account.Key == PartnerKey ? ", plain statistics, its top 5 a night" : ", your local model")}</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">{Escaped(againstWords)}</span><b>{(against is null ? "None yet" : ShareOver(SameDays(against.Values, version)))}</b><span class=\"s\">{(account.Key == PartnerKey ? "your local model, over the same days" : "plain statistics, its top 5 a night")}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"rules\"><span class=\"k\">The rules' trades</span><b>{ShareOver(Line(1))}</b><span class=\"s\">same days, same sizing</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"random\"><span class=\"k\">Random picks</span><b>{ShareOver(Line(2))}</b><span class=\"s\">the middle of 1,000 random accounts</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"index\"><span class=\"k\">Just holding the index</span><b>{ShareOver(Line(3))}</b><span class=\"s\">over the same days</span></div>");
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"trades\"><span class=\"k\">Trades</span><b>{open} open · {version.Score.Closed} closed</b><span class=\"s\">{version.Score.Closed} of {version.Score.Needed} closed for a firm verdict</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"versus\" data-verdict=\"{Escaped(verdict)}\"><span class=\"k\">{AgainstThePartnerTile}</span><b>{Escaped(verdict)}</b><span class=\"s\">{picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed trades each</span></div>");
         tiles.Append("</section>");
 
         return tiles.ToString();
@@ -191,14 +225,16 @@ public sealed partial class SinglePageApp
     static string TradesChart(JudgeView view, TradesAccount account)
     {
         var version = account.Version;
+        var (against, againstWords) = Opposite(view, account);
         JudgeLineView[] lines =
         [
             new JudgeLineView(account.Record ? JudgeLineNames[0] : account.Words + ", its own account", version.Values),
             .. view.Lines.Skip(1).Select(line => line with { Values = SameDays(line.Values, version) }),
+            new JudgeLineView(againstWords, against is null ? [] : SameDays(against.Values, version)),
         ];
 
-        return "<section class=\"card\" data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the rules, random picks and the index</h2></div></div><div class=\"card-b\">"
-            + JudgeChart(lines, [], "The account against the rules, random picks and the index", AccountLineWaits)
+        return "<section class=\"card\" data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the partner, the rules, random picks and the index</h2></div></div><div class=\"card-b\">"
+            + JudgeChart(lines, [], "The account against the partner, the rules, random picks and the index", AccountLineWaits)
             + "<p class=\"pp-note\">Each line is the same money with the same sizing and costs, from the account's first night. Nights replayed from before the picker started are not drawn here.</p></div></section>";
     }
 
@@ -392,7 +428,8 @@ public sealed partial class SinglePageApp
         var asked = link.Night is { } named && Array.FindIndex(nights, group => group.Key == named) is >= 0 and var at ? (at / TradesPage) + 1 : link.Nights;
         var (page, rows) = PageOf(nights, asked);
         var opened = link.Night is { } chosenNight && rows.Any(group => group.Key == chosenNight) ? chosenNight : rows.Length > 0 && link.Night is null ? rows[0].Key : (DateOnly?)null;
-        var html = new StringBuilder("<section class=\"card\" data-list=\"nights\"><div class=\"card-h\"><div><div class=\"lbl\">Past nights</div><h2>Every night's picks, newest first</h2><p class=\"lede\">One row a night. Open a night to see each pick's reasons and plan, as Tonight shows them.</p></div></div><div class=\"card-b\">");
+        var (against, againstWords) = account.Across ? (null, string.Empty) : Opposite(view, account);
+        var html = new StringBuilder("<section class=\"card\" data-list=\"nights\"><div class=\"card-h\"><div><div class=\"lbl\">Past nights</div><h2>Each night, the picker's picks beside the partner's</h2><p class=\"lede\">One row a night, the stocks both chose outlined. Open a night to see each pick's reasons and plan, as Tonight shows them.</p></div></div><div class=\"card-b\">");
 
         if (nights.Length == 0)
         {
@@ -407,12 +444,23 @@ public sealed partial class SinglePageApp
         {
             var picks = night.OrderBy(pick => pick.Rank).ToArray();
             var bought = picks.Count(pick => pick.Held is { Skipped: null });
-            var marked = view.MarkedOn.TryGetValue((account.Across ? null : view.Index, night.Key), out var count) ? string.Create(CultureInfo.InvariantCulture, $"rated {count} worth buying · ") : string.Empty;
+            var marked = account.Key != PartnerKey && view.MarkedOn.TryGetValue((account.Across ? null : view.Index, night.Key), out var count) ? string.Create(CultureInfo.InvariantCulture, $"rated {count} worth buying · ") : string.Empty;
             var key = night.Key.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var scope = string.Create(CultureInfo.InvariantCulture, $"{account.Key}-{key}");
 
+            // The other account's picks of the night beside these, a stock both chose outlined on each side.
+            string[] beside = against is null ? [] : [.. against.Picks.Where(pick => pick.Night == night.Key).OrderBy(pick => pick.Rank).Select(pick => pick.Ticker)];
+            var both = picks.Select(pick => pick.Ticker).Intersect(beside, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+
+            string Chip(string ticker) => both.Contains(ticker) ? $"<i class=\"both\">{Escaped(ticker)}</i>" : $"<i>{Escaped(ticker)}</i>";
+
+            var side = against is null
+                ? string.Empty
+                : string.Create(CultureInfo.InvariantCulture, $"<span class=\"chips beside\" data-beside=\"{beside.Length}\"><em>{Escaped(againstWords)}</em>{(beside.Length == 0 ? "<span class=\"none\">none that night</span>" : string.Concat(beside.Select(Chip)))}</span>");
+            var common = against is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{both.Count} in common · ");
+
             html.Append(CultureInfo.InvariantCulture, $"<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"{key}\"{(night.Key == opened ? " open" : string.Empty)}>");
-            html.Append(CultureInfo.InvariantCulture, $"<summary><span class=\"d\">{night.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture)}</span><span class=\"chips\">{string.Concat(picks.Select(pick => $"<i>{Escaped(pick.Ticker)}</i>"))}</span><span class=\"r\">{marked}picked {picks.Length} · {bought} bought</span></summary>");
+            html.Append(CultureInfo.InvariantCulture, $"<summary><span class=\"d\">{night.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture)}</span><span class=\"chips\">{string.Concat(picks.Select(pick => Chip(pick.Ticker)))}</span>{side}<span class=\"r\">{common}{marked}picked {picks.Length} · {bought} bought</span></summary>");
             html.Append("<div class=\"judge-ideas\">");
 
             for (var place = 0; place < picks.Length; place++)
@@ -420,7 +468,9 @@ public sealed partial class SinglePageApp
                 var pick = picks[place];
                 var own = pick.Index is { } index ? Universes.ByCode(index) ?? chosen : chosen;
 
-                html.Append(PickCard(pick, version.Score, account.Record ? null : version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{place + 1}"), own));
+                html.Append(account.Key == PartnerKey
+                    ? PartnerCard(pick, picks.Length)
+                    : PickCard(pick, version.Score, account.Record ? null : version, string.Create(CultureInfo.InvariantCulture, $"judge-{scope}-{place + 1}"), own));
             }
 
             html.Append("</div></details>");
@@ -429,6 +479,27 @@ public sealed partial class SinglePageApp
         html.Append("</div></section>");
 
         return html.ToString();
+    }
+
+    // One of the trained partner's picks of a night: its place by the partner's score, which code worked and no model wrote,
+    // its plan from the night's close, and what its account did with it.
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+    static string PartnerCard(JudgeCardView pick, int of)
+    {
+        var held = pick.Held switch
+        {
+            { Skipped: null, Ended: null } open => $"Bought on {DayOf(open.Bought)} at {Dollars(open.Paid)}, its stop {Dollars(open.Stop ?? pick.Stop)} and its take-profit {Dollars(open.Target ?? pick.Target)} from the price paid; still open.",
+            { Skipped: null } sold => $"Bought on {DayOf(sold.Bought)} at {Dollars(sold.Paid)} and sold on {DayOf(sold.Ended)}{(sold.Sold is { } at ? " at " + Dollars(at) : string.Empty)}: {Escaped(WhySold(sold))}.",
+            _ => WhereItStands(pick),
+        };
+
+        return string.Create(CultureInfo.InvariantCulture, $"<article class=\"partner-pick\" data-ticker=\"{Escaped(pick.Ticker)}\" data-rank=\"{pick.Rank}\">")
+            + string.Create(CultureInfo.InvariantCulture, $"<p class=\"lbl\">Pick {pick.Rank} of {of} on the night of {DayOf(pick.Night)} · {Escaped(Core.Judge.PartnerPicks.AccountName)}</p>")
+            + $"<p class=\"pp-name\"><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b></p>"
+            + $"<p>{Escaped(pick.Reason)} Code worked it; no model was asked.</p>"
+            + $"<p class=\"pp-cond\">Buys within its range at the next open, held up to 2 weeks with its stop 2 typical daily moves under the price it pays and a take-profit on the whole at 2 times the risk: from the night's close of {Dollars(pick.LastClose)}, a stop of {Dollars(pick.Stop)} and a take-profit of {Dollars(pick.Target)}.</p>"
+            + $"<p class=\"pp-note\">{held}</p>"
+            + "</article>";
     }
 
     // The lists on the trades tab drawing more rows than a page holds, each named with its count, read off the page as drawn:

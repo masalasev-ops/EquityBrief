@@ -8,16 +8,15 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.49 Tonight and Paper trading each carry the rules' tab and the AI stock picker's, and the picker's trades tab draws every
-// list a page of ten rows with one past night open at a time, read back over a constructed store of twelve nights; and the
-// picker's old addresses open where the operator's order of 2026-11-28 says.
+// The AI stock picker's trades page draws every list a page of ten rows with one past night open at a time, read back over a
+// constructed store of twelve nights; its own menu holds its three pages; and its old addresses open them.
 // see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
 public partial class ReadSurface
 {
-    // The rows 24.49 adds that this check reaches.
+    // The rows this check reaches.
     internal static string[] PickerTabRows =>
     [
-        CheckReach.Key("15.26 The AI stock picker", "Two tabs"),
+        CheckReach.Key("15.26 The AI stock picker", "Its own menu"),
         CheckReach.Key("15.26 The AI stock picker", "Its trades"),
     ];
 
@@ -132,29 +131,87 @@ public partial class ReadSurface
         Assert.Single(Regex.Matches(named, "<details class=\"ap-night\"[^>]* open>"));
         Assert.Equal(2, Regex.Count(Regex.Match(named, "data-night=\"2026-11-02\" open>.*?(?=<details class=\"ap-night\"|</div></section>)", RegexOptions.Singleline).Value, "<article class=\"home-idea judge-card\""));
 
-        // The tab sits under Paper trading's two folder tabs, the picker's marked as the page.
-        Assert.StartsWith(SinglePageApp.FolderTabs(true, true, Universes.Large), page, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"ft ft-ai\" data-tab=\"ai\" href=\"{SinglePageApp.PickerTradesRoute}\" aria-current=\"page\">{SinglePageApp.PickerTradesTab}</a>", page, StringComparison.Ordinal);
+        // The trades page is the picker's own, under no tab strip.
+        Assert.StartsWith("<section class=\"judge-trades\"", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("folder-tabs", page, StringComparison.Ordinal);
 
-        // The picks tab: the picker's page under Tonight's tabs, the fixed 5's card linking to its trades and drawing no card.
+        // The picks page: the picker's own, the fixed 5's card linking to its trades and drawing no card.
         var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge"));
         var five = Regex.Match(picks, "<section class=\"card\" data-card=\"judge-fixed-five\">.*?</section>", RegexOptions.Singleline).Value;
 
-        Assert.StartsWith(SinglePageApp.FolderTabs(false, true, Universes.Large), picks, StringComparison.Ordinal);
+        Assert.DoesNotContain("folder-tabs", picks, StringComparison.Ordinal);
         Assert.Contains($"<a href=\"{SinglePageApp.PickerTradesRoute}?universe=500&account=fixed-five\">{SinglePageApp.SeeItsTrades}</a>", five, StringComparison.Ordinal);
         Assert.DoesNotContain("<article", five, StringComparison.Ordinal);
         Assert.DoesNotContain("<svg", five, StringComparison.Ordinal);
     }
 
-    // From the 24.49 correction of 2026-11-28 the read-only copy, which holds no page of the AI tabs, draws neither tab strip.
+    // The trained partner as an account of its own over the twelve nights: each night its first pick the picker's own first
+    // and its second the night before's second, so one in common a night, outlined on both sides. Its account is a choice on
+    // the trades page, its tile and its line beside the picker's, and the picker against it not told apart before each side
+    // has closed 300 trades. Chosen, its trades are its own: each bought within its range at the next open and stopped 2
+    // typical daily moves under the price paid, its two-week time limit selling it, and none of them a rules' trade.
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
     [Fact]
-    public void TheReadOnlyCopyDrawsNoFolderTabs()
+    public async Task TheTrainedPartnerIsAnAccountOfItsOwnOnThePickersTradesPage()
     {
-        foreach (var paper in new[] { false, true })
-        {
-            var cleaned = EquityBrief.Web.Cloudflare.SiteCopy.Clean(SinglePageApp.FolderTabs(paper, false, Universes.Large) + "<p>the page</p>");
+        using var store = PickerTabsStore();
 
-            Assert.Equal("<p>the page</p>", cleaned);
+        for (var night = 0; night < TabNights.Length; night++)
+        {
+            var on = TabNights[night].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var second = TabTicker(Math.Max(0, night - 1), 2);
+
+            store.Execute($"INSERT INTO partner_pick (session_date, index_code, rank, ticker, score, last_close, typical_move, fit_run, run_id, written_at) VALUES ('{on}', 'GSPC', 1, '{TabTicker(night, 1)}', 2.0, '100', 2.0, 'fit', 'partner-account', '{on}T23:20:00Z'), ('{on}', 'GSPC', 2, '{second}', 1.0, '{(night == 0 ? "100" : "101")}', 2.0, 'fit', 'partner-account', '{on}T23:20:00Z');");
+        }
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades"));
+
+        Assert.Contains("data-account=\"partner\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">The trained partner</span>", page, StringComparison.Ordinal);
+        // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
+        // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
+        Assert.Equal(
+            "<div class=\"t\" data-tile=\"versus\" data-verdict=\"Not told apart yet\"><span class=\"k\">AI against the partner</span><b>Not told apart yet</b><span class=\"s\">18 and 8 of 300 closed trades each</span></div>",
+            Regex.Match(page, "<div class=\"t\" data-tile=\"versus\".*?</div>").Value);
+        // The chart draws the partner's line fifth, in its own colour, whichever lines before it hold no session.
+        (DateOnly, decimal)[] moving = [(TabNights[0], 100m), (TabNights[1], 103m)];
+        var chart = SinglePageApp.JudgeChart([new("AI stock picker", moving), new("The rules' trades", []), new("Random picks", moving), new("The index", []), new("The trained partner", moving)], [], "chart");
+
+        Assert.Equal(
+            ["0 AI stock picker", "2 Random picks", "4 The trained partner"],
+            Regex.Matches(chart, "<li class=\"judge-key-([0-9])\">([^:<]+):").Select(match => match.Groups[1].Value + " " + match.Groups[2].Value));
+        Assert.Contains("<polyline class=\"judge-line judge-line-4\"", chart, StringComparison.Ordinal);
+        Assert.Contains("data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the partner, the rules, random picks and the index</h2>", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"d\">Tue 17 Nov</span><span class=\"chips\"><i class=\"both\">LX</i><i>LY</i></span><span class=\"chips beside\" data-beside=\"2\"><em>The trained partner</em><i class=\"both\">LX</i><i>KY</i></span><span class=\"r\">1 in common · rated 7 worth buying · picked 2 ·", page, StringComparison.Ordinal);
+
+        var partner = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=partner"));
+        var lists = Regex.Matches(partner, "<section class=\"card\" data-list=\"(?<list>[a-z]+)\">(?<body>.*?)</section>", RegexOptions.Singleline).ToDictionary(match => match.Groups["list"].Value, match => match.Groups["body"].Value);
+        string[] its = [.. TabNights.Select((_, night) => TabTicker(night, 1)).Concat(TabNights.Select((_, night) => TabTicker(Math.Max(0, night - 1), 2))).Distinct()];
+
+        Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">The trained partner</span>", partner, StringComparison.Ordinal);
+        Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
+
+        // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it.
+        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td class=\"dn\">$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
+        Assert.DoesNotContain("rated 7 worth buying", lists["nights"], StringComparison.Ordinal);
+
+        // Its night's cards are its own, saying code worked each and no model wrote a word of it.
+        Assert.Contains("<article class=\"partner-pick\" data-ticker=\"LX\" data-rank=\"1\"><p class=\"lbl\">Pick 1 of 2 on the night of 17 Nov · The trained partner</p>", partner, StringComparison.Ordinal);
+        Assert.Contains("Code worked it; no model was asked.", partner, StringComparison.Ordinal);
+        Assert.DoesNotContain("as your local model wrote it", partner, StringComparison.Ordinal);
+    }
+
+    // The read-only copy, which holds no page of the AI stock picker's, draws neither line to its pages.
+    [Fact]
+    public void TheReadOnlyCopyDrawsNoLineToThePickersPages()
+    {
+        foreach (var line in new[] { SinglePageApp.PickerTonightLine(3, Universes.Large), SinglePageApp.PickerPaperLine(Universes.Large) })
+        {
+            Assert.Equal("<p>the page</p>", EquityBrief.Web.Cloudflare.SiteCopy.Clean(line + "<p>the page</p>"));
         }
     }
 
@@ -167,8 +224,13 @@ public partial class ReadSurface
         Assert.Equal([("open", 11)], UnpagedOn($"<section class=\"card\" data-list=\"open\"><table>{rows}</table></section><section class=\"card\" data-list=\"nights\">{nights}</section>"));
     }
 
+    // The AI stock picker's own menu sits between Paper trading and the Improvement loop with its three pages, Records holds no
+    // entry of it, and the four old addresses open the picker's pages: #/tonight/ai and #/judge its
+    // picks, #/paper/ai its trades and #/picker/DATE that night among its trades' past nights, each sent on before the routes
+    // are read; Tonight and Paper trading draw no AI tab, each with its one line to the picker's pages.
+    // see: The AI stock picker has a menu of its own, and Tonight and Paper trading show the rules alone
     [Fact]
-    public async Task ThePickersOldAddressesOpenItsTabsAndRecordsLinksToItsPicksTab()
+    public async Task ThePickersMenuHoldsItsThreePagesAndItsOldAddressesOpenThem()
     {
         using var store = PickerTabsStore();
         using var host = new Host(store.Root);
@@ -177,24 +239,40 @@ public partial class ReadSurface
         var shell = await client.GetStringAsync("/");
         var script = Regex.Replace(shell, @"\s+", " ");
 
-        // #/picker and #/judge open Tonight's AI tab, and #/picker/DATE that night on Paper trading's AI tab, each sent on before
-        // the routes are read.
-        Assert.Contains($"if (path === '{SinglePageApp.JudgeOldRoute}' || path === '{SinglePageApp.JudgeRoute}') {{ path = '{SinglePageApp.PickerTabRoute}'; history.replaceState(null, '', path + (query ? '?' + query : '')); }}", script, StringComparison.Ordinal);
-        Assert.Contains($"}} else if (path.startsWith('{SinglePageApp.JudgeNightRoute}')) {{ query = (query ? query + '&' : '') + '{JudgeTradesLink.NightKey}=' + encodeURIComponent(path.slice('{SinglePageApp.JudgeNightRoute}'.length)); path = '{SinglePageApp.PickerTradesRoute}'; history.replaceState(null, '', path + '?' + query); }}", script, StringComparison.Ordinal);
-        Assert.Contains($"if (path === '{SinglePageApp.PickerTabRoute}') {{ const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
-        Assert.Contains($"}} else if (path === '{SinglePageApp.PickerTradesRoute}') {{ view = 'paper'; const trades = await fetch('/screens/judge-trades' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
-        Assert.True(script.IndexOf($"path = '{SinglePageApp.PickerTradesRoute}';", StringComparison.Ordinal) < script.IndexOf($"if (path === '{SinglePageApp.PickerTabRoute}') {{", StringComparison.Ordinal), "The old addresses are sent on before the routes are read.");
-        Assert.DoesNotContain($"path === '{SinglePageApp.JudgeRoute}' || path.startsWith", script, StringComparison.Ordinal);
+        Assert.Equal(("#/picker", "#/picker/trades", "#/picker/learns"), (SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerLearnsRoute));
+        Assert.Contains(
+            $"<a href=\"{SinglePageApp.PaperRoute}\" data-view=\"paper\">Paper trading</a><div class=\"m-group\" data-group=\"picker\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">AI stock picker</button><div class=\"m-drop\">"
+            + $"<a href=\"#/picker\" data-view=\"picker\">Tonight's picks</a><a href=\"#/picker/trades\" data-view=\"picker-trades\">Its trades</a><a href=\"#/picker/learns\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\">",
+            shell,
+            StringComparison.Ordinal);
 
-        // Records keeps its link, which opens the picks tab.
-        Assert.Contains($"<a href=\"{SinglePageApp.PickerTabRoute}\" data-view=\"judge\">AI stock picker</a>", shell, StringComparison.Ordinal);
+        var records = Regex.Match(shell, "<div class=\"m-group\" data-group=\"records\">.*?</div></div>", RegexOptions.Singleline).Value;
 
-        // Tonight and Paper trading each open under their tabs, the rules' marked as the page.
+        Assert.Contains("Past picks", records, StringComparison.Ordinal);
+        Assert.DoesNotContain("AI stock picker", records, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(shell, ">AI stock picker<"));
+
+        Assert.Contains("if (path === '#/judge' || path === '#/tonight/ai') { path = '#/picker'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", script, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/paper/ai') { path = '#/picker/trades'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", script, StringComparison.Ordinal);
+        Assert.Contains($"}} else if (path.startsWith('#/picker/') && path !== '#/picker/trades' && path !== '#/picker/learns') {{ query = (query ? query + '&' : '') + '{JudgeTradesLink.NightKey}=' + encodeURIComponent(path.slice('#/picker/'.length)); path = '#/picker/trades'; history.replaceState(null, '', path + '?' + query); }}", script, StringComparison.Ordinal);
+        Assert.Contains("if (path === '#/picker') { view = 'picker'; const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/picker/trades') { view = 'picker-trades'; const trades = await fetch('/screens/judge-trades' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/picker/learns') { view = 'picker-learns'; const learns = await fetch('/screens/picker-learns' + (query ? '?' + query : ''));", script, StringComparison.Ordinal);
+        Assert.True(script.IndexOf("path = '#/picker/trades';", StringComparison.Ordinal) < script.IndexOf("if (path === '#/picker') {", StringComparison.Ordinal), "The old addresses are sent on before the routes are read.");
+
+        // Tonight and Paper trading draw no AI tab: Tonight's line says the picker picked the newest night's two, and Paper
+        // trading's says where its trades are.
         var tonight = await client.GetStringAsync("/screens/tonight");
         var paper = await client.GetStringAsync("/screens/paper");
 
-        Assert.StartsWith(SinglePageApp.FolderTabs(false, false, Universes.Large), tonight, StringComparison.Ordinal);
-        Assert.StartsWith(SinglePageApp.FolderTabs(true, false, Universes.Large), paper, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"ft ft-rules\" data-tab=\"rules\" href=\"{SinglePageApp.TonightRoute}\" aria-current=\"page\">{SinglePageApp.RulesPicksTab}</a>", tonight, StringComparison.Ordinal);
+        foreach (var drawn in new[] { tonight, paper })
+        {
+            Assert.DoesNotContain("folder-tabs", drawn, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-tab=\"ai\"", drawn, StringComparison.Ordinal);
+            Assert.DoesNotContain("The AI stock picker's picks", drawn, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"2\">The AI stock picker picked 2 tonight. <a href=\"#/picker\">See its picks</a></p>", tonight, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"#/picker/trades\">its own page</a>.</p>", paper, StringComparison.Ordinal);
     }
 }

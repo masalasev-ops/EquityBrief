@@ -190,6 +190,9 @@ public enum Store
     // Each past-case line the picker's process worked for a stock on a night under a plan.
     PickerPastCase,
 
+    // Each night's picks of the trained partner's account on an index, with the fit that scored them.
+    PartnerPick,
+
     // The buy range's widths test, each index's figures for each width and the width its early years chose.
     BuyRangeWidth,
 
