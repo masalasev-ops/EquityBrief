@@ -289,10 +289,10 @@ public partial class FixtureExpectations
 
     // No night, page, rule or check but the setup ledger's own reads the table: the shipped source naming it is the setup
     // ledger's, the migration's and from the 24.29 correction of 2026-11-24 the widths test's, run by hand, and from 24.30 the
-    // recipe desk's, from 24.31 the partner desk's and from 24.36 the reviewer desk's, each run on the operator's word, alone; no
-    // shipped component but the setup ledger writes it, the widths test and the three desks reading it alone, and only the read
-    // surface reads its years; and no source
-    // the build lives in is one a rule's version pins.
+    // recipe desk's, from 24.31 the partner desk's, from 24.36 the reviewer desk's and from 24.32 the picker rule desk's and
+    // the one tester's run of its rules, each run outside the nights, alone; no shipped component but the setup ledger writes
+    // it, the widths test, the four desks and the tester's run reading it alone, and only the read surface reads its years; and
+    // no source the build lives in is one a rule's version pins.
     [Fact]
     public void NoNightPageOrRuleReadsEveryMembersReadingsOnEverySessionAndNoRulesVersionMoves()
     {
@@ -303,11 +303,13 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["PartnerDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
+        Assert.Equal(["IdeaTestRun.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 
-        Assert.Equal(["PartnerDesk", "RecipeDesk", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name));
+        Assert.Equal(["PartnerDesk", "PickerRuleDesk", "RecipeDesk", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(Core.Components.Touch.Read, Worker.Loop.IdeaTestRun.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
+        Assert.Equal(Core.Components.Touch.Read, Worker.Loop.PickerRuleDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.ReviewerDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RangeWidthTest.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RecipeDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);

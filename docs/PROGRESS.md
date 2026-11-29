@@ -24244,6 +24244,30 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks on the roster run and passed.
 Carried:    none.
 
+### 24.19 - correction: the S&P 500's membership proof held to IVV's N-PORT filings on each side of each session   2026-11-28
+
+Ruled:      the operator's ruling of 2026-11-28 on the 9:45 pm report and their answer that night, kept word for word in
+            `prompts/`: the S&P 600's membership accepted on the table's side; the S&P 500's 20 drawn differences held to IVV's
+            N-PORT filings on each side, through a worker command under the archive's agent. One decision: The S&P 500's
+            membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session.
+Found:      the archive refused a request naming no contact; and most of the S&P 500's draws are codes the provider carries
+            today's name back under, BNY from 1995 and MRSH from 1987, which the fund held under the codes they traded under.
+Built:      `long-fill --members --draws <file>` reads IVV's quarter-end filings and, for each draw, the filing on each side of
+            its session; a code is held where a holding of common stock is valued a share at its traded close to the cent; a
+            filing is IVV's only where it holds the table's members at their closes nine times in ten; a ledger-only code agrees
+            where the table holds the same instrument under another code, its close and volume the same; it writes nothing.
+            The second source fill declares the filings archive among its feeds. No source a rule pins moves.
+Tests:      one new: the value a share, the fund's share, each side's agreement and the count brought, by hand.
+Mutated:    m70, the property that a ledger-only code agrees where the table holds the same instrument: that term taken out,
+            the rule stated before the run; the new test went red; reverted before the run below.
+Claims:     1815, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4149 of 4149 tests ran with none failed, migrations 0 to 180
+            with none pending, schema version 180, against `data-ci` and never `data`; the phase report 68 tables, 1815 claims,
+            1815 passing, none out of scope and none unexamined, 1830 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the proof runs over the store once this merges and no writer runs, its lines into the 24.19 closing report.
+
 ### 24.32 - the AI stock picker writes its own rules for each index, each tested by the one tester on its own index   2026-11-28
 
 Ordered:    the operator's order of 2026-11-21 and their amendment of 2026-11-22 with its correction, kept word for word as
@@ -24267,9 +24291,85 @@ Mutated:    m71, the property that a rule buys at most 5 a night: the cap taken 
 Claims:     1821, six added: the picker rule desk's catalogue and matrix rows, the picker's rules' and their asks' stores,
             section 17's row of the picker's own rules and section 18's row of a rule refused.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all six steps, 0 warnings, 0 errors, 4157 of 4157 tests ran with none failed, migrations 0 to 181
+            before that run: all six steps, 0 warnings, 0 errors, 4158 of 4158 tests ran with none failed, migrations 0 to 181
             with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
             1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
             57 checks on the roster run and passed.
 Carried:    the run over the store, which reads the every-session table and the partner's fits, waits for the 24.19 correction
             to close and the operator's word; migration 181 applies in its merge step.
+
+### 24.19 - correction: every wild close settled from the store alone, asking no source   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, kept word for word in `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`:
+            the settling with the word stopped after 127 of 2,802 codes, no more Yahoo or Tiingo requests for 24.19, and every
+            wild close settled from the store alone. One decision: Every wild close is settled from the store alone, kept
+            within its session's range on half its 50-day volume and marked otherwise.
+Built:      `long-fill --settle --store` reads every code's wild closes from 2005 and asks no source. A close an earlier
+            settling found a source agreeing with, or replaced from one, stands; every other is kept where its close lies
+            within its session's high and low on at least half the mean volume of the 50 sessions before it, its standing
+            mark lifted, and marked unreliable otherwise with the test it failed, never twice. Without `--word` it writes
+            nothing. `long-fill --proof --store` draws the 20 corrected stock-sessions with the provider's close and each
+            source's close their settling recorded, asking nothing; the thousand drawn against Tiingo are dropped. No source a
+            rule pins moves.
+Tests:      two new: the rule by hand on both sides of each test, and a run over a constructed store of six codes with the
+            proof drawn from it.
+Mutated:    m72, the property that a close is kept only on half its 50-day volume or more: the volume test taken out, the
+            rule stated before the run; both new tests went red, a close on a fifth of its volume kept; reverted before the
+            run below.
+Claims:     1821, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4160 of 4160 tests ran with none failed, migrations 0 to 181
+            with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
+            1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    the run over the store, `long-fill --settle --store --word`, once this merges, then the rest of the closing plan.
+
+### 24.19 - correction: the closing report, each index under 1% of its stock-sessions marked or excluded   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, items 3 and 4, kept word for word in
+            `prompts/2026-11-29-24.19-settle-from-the-store-alone.md`: the closing plan finished without outside requests, and
+            24.19 closing in its report where each index is under 1% marked or excluded.
+Measured:   the settling with the word, stopped after 127 of 2,802 codes, left 960 wild closes a source confirmed or replaced.
+            The store's settling of 2026-11-29 read 10,720 wild closes on 3,360 codes: those 960 stood, and of the 9,760 it
+            settled 8,986 were kept and 774 marked, none outside its session's high and low and all 774 under half their
+            50-day volume, 641 earlier marks lifted and 302 written. Of the check's differences 59,835 were accepted under 1%,
+            11,239 counted as covered by a built fix and 21 marked as not read off their prices; the 6 stock-sessions on 6
+            codes differing off their own prices were not settled, since a source would have had to be asked. The recheck
+            found no corrected difference to recheck. The proof drew all 10 corrected stock-sessions, the wild closes replaced
+            from a source in BLFS, CBKCQ, GLAE, KIDBQ and TAT, each with the closes its settling recorded; the thousand drawn
+            against Tiingo were dropped. Of the membership draws the S&P 400's 2 of 20 disagreed with its fund, the S&P 600's
+            were accepted on the operator's ruling, and the S&P 500's were not held to IVV's filings, the archive being an
+            outside request.
+            The standing marks, 792 on 257 codes, cover 3 of the S&P 500's 2,727,918 stock-sessions in the every-session table,
+            23 of the S&P 400's 2,139,314 and 56 of the S&P 600's 3,222,884, each under 0.01%: most of the wild closes lie on
+            sessions the code was in no index.
+Closed:     24.19, each index under 1% marked or excluded.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents alone, the figures below stated before that run:
+            all six steps, 0 warnings, 0 errors, 4160 of 4160 tests ran with none failed, migrations 0 to 181 with none
+            pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims, 1821
+            passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34, 57
+            checks on the roster run and passed, the code unchanged since the entry before.
+Carried:    the five corrected codes' rows written again by `ledger-build --codes`, its proof against a full rebuild on a
+            copy of the store run on the operator's word; the S&P 500's membership draws held to IVV's filings on their word,
+            an outside request; and the 6 stock-sessions differing off their own prices, settled only by a source.
+
+### 24.47 - correction: the fill odds read an order a number of typical days under the close at that distance   2026-11-29
+
+Found:      the first `fill-odds --word` over the store, on 2026-11-29: the S&P 500's dip walked 94,163 past orders and its
+            breakout, drift and pullback none. The walker read an order's distance off a zone or the 20-day average alone, and
+            those three rules buy a number of typical days under the close, so every one of their orders read as none.
+Built:      an order's distance is the entry's own number where it buys a number of typical days under the close, and the
+            distance to its zone or average otherwise, read once in the walker; an order whose stock holds no typical move is
+            none. The plan walk's own reading of a zone's distance is unchanged. No source a rule pins moves.
+Tests:      one new: each kind of entry's distance by hand.
+Mutated:    m73, the property that an order a number of typical days under the close waits that far: the entry's own number
+            taken out, the rule stated before the run; the new test went red, the zone's 9 read where 2.87 was due; reverted
+            before the run below.
+Claims:     1821, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4161 of 4161 tests ran with none failed, migrations 0 to 181
+            with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
+            1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    `fill-odds --word` run again on each index once this merges, the breakout's, drift's and pullback's past orders
+            walked for the first time.
