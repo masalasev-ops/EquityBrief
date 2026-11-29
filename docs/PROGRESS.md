@@ -24595,3 +24595,25 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    once this merges and no writer runs, `tools/remedy` over `2026-11-29-24.51-the-partner-over-two-weeks.txt`: the
             partner fitted on each index over 2 weeks with its check, before the picker's first rules over the store; the
             weekly reviews' part waits for the review of the picker to be built.
+
+### 24.32 - correction: the picker's rule answer holds its sentence last   2026-11-29
+
+Found:      the Sunday run's measure before its first run over the store, `tools/localrun --research --measure` on
+            2026-11-29: the researcher's 35 asks all answered, and the picker's three, one an index, each refused cut off at
+            its 700-token budget. Asked again outside the store with the same prompt and schema, the local model wrote every
+            field to the sentence and then ran on in blank space to the budget, never writing the reading it wants, the
+            schema's last field; with that field before the sentence it ended its object in 222 tokens. So every rule ask of
+            the run over the store would have been refused and no rule written on any index.
+Corrected:  the schema holds the reading wanted before the sentence, the sentence its last field. The instruction, the prompt
+            and the reader stand, so no recorded answer's key moves. No source a rule pins moves.
+Tests:      one new: the schema's last field the sentence, the reading wanted before it, every field required and none added.
+Mutated:    m90, the property that nothing follows the sentence: the old order put back, the rule stated before the run; red,
+            "wants" last where "reason" was due. Reverted before the run below.
+Claims:     1833, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4183 of 4183 tests ran with none failed, migrations 0 to 184
+            with none pending, schema version 184, against `data-ci` and never `data`; the phase report 68 tables, 1833
+            claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, the measure again and then 24.32's run over the store, on the operator's approval of
+            2026-11-29, after the late local slot.

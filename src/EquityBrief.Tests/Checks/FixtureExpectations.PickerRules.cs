@@ -158,6 +158,20 @@ public partial class FixtureExpectations
         Assert.All(new[] { "GSPC", "MID", "SML" }.Select(index => PickerRulePrompt.For(PickerRuleDesk.Constructed(index))), one => Assert.Empty(Regex.Matches(one, @"(?<![0-9])(19|20)[0-9]{2}(?![0-9])")));
     }
 
+    // The schema holds the free sentence last, the reading wanted before it, every field required and none added: a field
+    // after the sentence is one the local model never reaches, running on in blank space to its budget.
+    [Fact]
+    public void ThePickersAnswerHoldsItsSentenceLastWithTheReadingItWantsBeforeIt()
+    {
+        var schema = PickerRulePrompt.Schema();
+        string[] fields = [.. ((System.Text.Json.Nodes.JsonObject)schema["properties"]!).Select(property => property.Key)];
+
+        Assert.Equal("reason", fields[^1]);
+        Assert.Equal("wants", fields[^2]);
+        Assert.Equal(fields, ((System.Text.Json.Nodes.JsonArray)schema["required"]!).Select(field => field!.GetValue<string>()));
+        Assert.False(schema["additionalProperties"]!.GetValue<bool>());
+    }
+
     // An answer read by hand: one of none; one whose sentence holds a digit, names none of its readings, or whose choices write no
     // line refused with its cause; and one read into its rule on its own index with the reading it wants.
     [Fact]
