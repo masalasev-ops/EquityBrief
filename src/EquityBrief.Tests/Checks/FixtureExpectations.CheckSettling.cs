@@ -245,6 +245,42 @@ public partial class FixtureExpectations
         Assert.Throws<SqliteException>(() => store.Execute("DELETE FROM price_check;"));
     }
 
+    // On the operator's answer of 2026-11-29, over a constructed store: ALL's and HOL's differences off their own prices are
+    // marked unreliable with their readings named, asking no source; the VIX's, not read off its prices, is left alone; and HOL's
+    // stock-session a standing mark already skips is left as it stands. Without the word nothing is written.
+    [Fact]
+    public async Task ADifferenceOffAStocksPricesIsMarkedAskingNoSourceAndOneAMarkSkipsIsLeftAsItStands()
+    {
+        using var store = FillStore();
+        var clock = FixedClock.At(new DateTimeOffset(2026, 11, 29, 16, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+        var feed = new KeyedSources(NoBars, NoBars);
+        var fill = new SecondSourceFill(store.DatabaseFile, clock, feed, tiingo: false);
+        var skipped = FillDays[50].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        SessionDifference[] differences =
+        [
+            new("MID", SessionDifference.Setup, "pullback", "ALL", FillDays[50], "return_quarter", 0.10, 0.12, false),
+            new("SML", SessionDifference.Rebuilt, null, "HOL", FillDays[44], "return_quarter", 0.20, 0.25, false),
+            new("MID", SessionDifference.Rebuilt, null, "ALL", FillDays[40], "vix", 20, 25, false),
+            new("MID", SessionDifference.Setup, "pullback", "HOL", FillDays[50], "rsi", 50, 60, false),
+        ];
+
+        store.Execute($"INSERT INTO unreliable_mark (run_id, ticker, first_session, last_session, reading, kind, why, marked_at) VALUES ('earlier', 'HOL', '{skipped}', '{skipped}', 'rsi', 'unreliable', 'an earlier settling', '2026-11-28T00:00:00.000Z');");
+
+        var said = new StringWriter();
+
+        Assert.Empty(await fill.MarkUnaskedAsync(differences, false, said));
+        Assert.Contains("3 difference(s) off their own prices on 3 stock-session(s), 2 to mark unreliable; no source asked", said.ToString(), StringComparison.Ordinal);
+        Assert.Equal(1L, (long)One(store, "SELECT COUNT(*) FROM unreliable_mark;")!);
+
+        var marked = await fill.MarkUnaskedAsync(differences, true, TextWriter.Null);
+
+        Assert.Equal([("ALL", FillDays[50]), ("HOL", FillDays[44])], marked.Select(one => (one.Ticker, one.Session)).Order());
+        Assert.All(marked, one => Assert.Equal(SecondSourceFill.Unasked, one.Outcome));
+        Assert.Equal(["ALL|return_quarter|unreliable", "HOL|return_quarter|unreliable", "HOL|rsi|unreliable"], Query(store, "SELECT ticker || '|' || reading || '|' || kind FROM unreliable_mark ORDER BY ticker, reading;"));
+        Assert.Equal(2L, (long)One(store, "SELECT COUNT(*) FROM check_settled WHERE outcome LIKE 'marked: no source asked, %';")!);
+        Assert.Empty(feed.Asked);
+    }
+
     // A wild close over a constructed store: kept where Yahoo agrees with it; replaced at twice Yahoo's close where Yahoo holds
     // the session and agrees with the closes around it; marked where no source holds the session.
     [Fact]
