@@ -139,6 +139,21 @@ public partial class FixtureExpectations
         Assert.Equal("set the stop at $47.00; it sells by its time limit, with no take-profit", OrderChanges.Exits(filled));
     }
 
+    // From the 24.47 correction of 2026-11-29, by hand: an order buying 2.87 typical days under the close waits 2.87 moves
+    // under, read off its entry and never off a zone, as the S&P 500's breakout, drift and pullback buy; one typical day reads
+    // 1; a zone's or the average's distance is read where the stock stands; and the next open, which waits for no level,
+    // reads none.
+    [Fact]
+    public void AnOrderAFewTypicalDaysUnderTheCloseWaitsThatFarAndAZonesOrderWaitsAtItsZone()
+    {
+        Assert.Equal(2.87, Worker.Loop.PlanPointTest.Walker.MovesUnder(PlanPoints.DistanceEntry(2.87), () => 9.0));
+        Assert.Equal(2.87, Worker.Loop.PlanPointTest.Walker.MovesUnder("2.87 typical days under the close", () => null));
+        Assert.Equal(1.0, Worker.Loop.PlanPointTest.Walker.MovesUnder("1 typical day under the close", () => null));
+        Assert.Equal(1.5, Worker.Loop.PlanPointTest.Walker.MovesUnder(PlanPoints.Zones[1], () => 1.5));
+        Assert.Equal(0.75, Worker.Loop.PlanPointTest.Walker.MovesUnder(PlanPoints.Average, () => 0.75));
+        Assert.Null(Worker.Loop.PlanPointTest.Walker.MovesUnder(PlanPoints.NextOpen, () => null));
+    }
+
     // Worked by hand: a past order waiting at 100 placed with a typical move of 2, its night closing at 101, half a move above
     // and three days left, in band 1; one filling on its second session counts filled from both nights it waited, and one never
     // filling counts unfilled from all three. Twenty that filled and ten that did not put 30 in the cell (1, 3), 20 filled.
