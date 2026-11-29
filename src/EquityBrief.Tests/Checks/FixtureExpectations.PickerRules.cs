@@ -158,6 +158,43 @@ public partial class FixtureExpectations
         Assert.All(new[] { "GSPC", "MID", "SML" }.Select(index => PickerRulePrompt.For(PickerRuleDesk.Constructed(index))), one => Assert.Empty(Regex.Matches(one, @"(?<![0-9])(19|20)[0-9]{2}(?![0-9])")));
     }
 
+    // The partner's check reaches the picker by hand: its verdict and shuffle count stated on every index; where it was not told
+    // apart from luck its findings each handed over labelled as not shown to beat luck; a fit written before its check said so;
+    // and over a store the check read off the newest fit alone, none where the newest holds no check or no fit stands.
+    // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+    [Fact]
+    public async Task ThePickersAskStatesThePartnersVerdictAndShuffleCountAndLabelsFindingsNotShownToBeatLuck()
+    {
+        var input = new PickerRuleInput("MID", [], ["rsi ranked 1 of the readings that mattered most", "beta fifth 5: +0.40% over the 2 weeks after, 900 cases"], []);
+        var luck = PickerRulePrompt.For(input with { Check = new PartnerCheck(Partner.NotToldFromLuck, 1000, 187) });
+        var found = PickerRulePrompt.For(input with { Check = new PartnerCheck(Partner.FoundSomething, 1000, 0) });
+        var none = PickerRulePrompt.For(input);
+        const string Said = "The trained model's check on the early years it never trained on: ";
+
+        Assert.Contains(Said + "Not told apart from luck, 187 of 1000 shuffled scorings of the same years did as well.\n", luck, StringComparison.Ordinal);
+        Assert.Contains("What the trained model found, not shown to beat luck:\n- rsi ranked 1 of the readings that mattered most (not shown to beat luck)\n- beta fifth 5: +0.40% over the 2 weeks after, 900 cases (not shown to beat luck)\n", luck, StringComparison.Ordinal);
+        Assert.Contains(Said + "Found something, 0 of 1000 shuffled scorings of the same years did as well.\n", found, StringComparison.Ordinal);
+        Assert.Contains("What the trained model found:\n- rsi ranked 1 of the readings that mattered most\n- beta fifth 5: +0.40% over the 2 weeks after, 900 cases\n", found, StringComparison.Ordinal);
+        Assert.Contains(Said + "not checked against luck.\n", none, StringComparison.Ordinal);
+        Assert.DoesNotContain(PickerRulePrompt.NotShownToBeatLuck, found, StringComparison.Ordinal);
+        Assert.DoesNotContain(PickerRulePrompt.NotShownToBeatLuck, none, StringComparison.Ordinal);
+
+        // The S&P 400's newest fit, +0.22% with 187 of 1,000 doing as well, is not told apart from luck, and the older fit no
+        // shuffle beat is not read; the S&P 600's fit read over the month after holds no check; the S&P 500 holds no fit.
+        using var store = new TemporaryStore().Migrated();
+        using var models = new ModelsFolder();
+        var settings = ReadingProfile(models.Root);
+        var clock = FixedClock.At(new DateTimeOffset(2026, 11, 29, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+
+        store.Execute("INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, ran_at, horizon, top_less_rest, shuffles, beaten) VALUES ('old', 'MID', 1, 1, '2026-11-20T00:00:00Z', 10, 0.003, 1000, 0), ('new', 'MID', 1, 1, '2026-11-29T00:00:00Z', 10, 0.0022, 1000, 187), ('month', 'SML', 1, 1, '2026-11-22T00:00:00Z', NULL, NULL, NULL, NULL);");
+
+        var desk = new PickerRuleDesk(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => "{}"), settings), settings, clock, store.DatabaseFile, store.Root, NoWait);
+
+        Assert.Equal(new PartnerCheck(Partner.NotToldFromLuck, 1000, 187), await desk.CheckAsync("MID"));
+        Assert.Null(await desk.CheckAsync("SML"));
+        Assert.Null(await desk.CheckAsync("GSPC"));
+    }
+
     // The schema holds the free sentence last, the reading wanted before it, every field required and none added: a field
     // after the sentence is one the local model never reaches, running on in blank space to its budget.
     [Fact]

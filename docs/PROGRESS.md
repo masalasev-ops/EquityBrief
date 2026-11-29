@@ -24617,3 +24617,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, the measure again and then 24.32's run over the store, on the operator's approval of
             2026-11-29, after the late local slot.
+
+### 24.51 - correction: the picker is told the trained partner's verdict   2026-11-29
+
+Found:      the operator's answers of 2026-11-29 to the 4:13 pm report, item 2: 24.51's check card left out the mockup's "and
+            the picker is told so", and the picker's ask handed it the partner's findings with no word of whether they beat
+            luck, the S&P 400's fit not told apart from luck at 187 of 1,000 shuffled scorings.
+Corrected:  the picker rule desk reads the newest fit's check on each index, and the prompt states its verdict and how many of
+            the shuffled scorings did as well before the partner's tables, or that the fit was not checked against luck; where
+            it was not told apart from luck the tables' heading and each line say "not shown to beat luck". What it learns
+            says under the verdict what the picker is told (see: The picker's ask states the trained partner's verdict and
+            shuffle count, and labels findings not shown to beat luck). The instruction stands, so the prompt's version holds;
+            no source a rule pins moves.
+Tests:      one new: the prompt by hand on both verdicts and with no check, and the check read off the newest fit over a store;
+            what the picker learns over a constructed store gains the S&P 400 not told apart from luck and the note on each.
+Mutated:    m91, the label on each finding where the fit was not told apart from luck, the rule stated before the run: the
+            label taken off; red, the labelled lines not found. Reverted before the run below.
+Claims:     1833, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4184 of 4184 tests ran with none failed, migrations 0 to 184
+            with none pending, schema version 184, against `data-ci` and never `data`; the phase report 68 tables, 1833
+            claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, the measure again and then 24.32's run over the store, all three indexes, on the operator's
+            approval of 2026-11-29.

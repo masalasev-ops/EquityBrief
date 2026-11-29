@@ -221,6 +221,19 @@ public partial class FixtureExpectations
         Assert.Contains($"<span class=\"k\">Trained on 2005 to 2014</span><b>{train.Count.ToString("#,##0", CultureInfo.InvariantCulture)}</b>", page, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"k\">Checked on 2015 to 2018</span><b>{check.Count.ToString("#,##0", CultureInfo.InvariantCulture)}</b>", page, StringComparison.Ordinal);
         Assert.Contains("data-verdict=\"found\"><span class=\"k\">Verdict</span><b>Found something</b><span class=\"s\">against 1,000 shuffled scorings of the same years: 0 did as well</span>", page, StringComparison.Ordinal);
+
+        // What the picker is told: on the S&P 600, which beat luck, its verdict and count; on the S&P 400, whose fit 187 of
+        // 1,000 shuffles did as well, its findings handed over labelled as not shown to beat luck.
+        // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+        store.Execute("INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, ran_at, horizon, top_less_rest, shuffles, beaten) VALUES ('partner-MID-weeks', 'MID', 9000, 3000, '2026-11-29T00:00:00Z', 10, 0.0022, 1000, 187);");
+
+        var mid = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/picker-learns?universe={Web.App.Universes.ByCode("MID")!.Word}"));
+
+        Assert.Contains(SinglePageApp.FoundTold, page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-told=\"luck\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-verdict=\"luck\"><span class=\"k\">Verdict</span><b>Not told apart from luck</b><span class=\"s\">against 1,000 shuffled scorings of the same years: 187 did as well</span>", mid, StringComparison.Ordinal);
+        Assert.Contains(SinglePageApp.LuckTold, mid, StringComparison.Ordinal);
+        Assert.Contains("hands over each finding labelled as not shown to beat luck", SinglePageApp.LuckTold, StringComparison.Ordinal);
         Assert.Contains("data-fit=\"earlier\">The earlier fit, read over the month after, stands as it was written: trained on 5,000 stock-days and checked on 2,000, its top fifth's month +2.0% against its bottom fifth's.", page, StringComparison.Ordinal);
         Assert.Matches("<div class=\"imp\"><div data-reading=\"rsi\">", page);
         Assert.Contains("<div class=\"grid5\" data-grid=\"rsi|volume_ratio\">", page, StringComparison.Ordinal);

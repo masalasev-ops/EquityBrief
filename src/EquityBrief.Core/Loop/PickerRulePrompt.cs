@@ -13,9 +13,13 @@ namespace EquityBrief.Core.Loop;
 // over the early years, and the later years as one word.
 public sealed record PickerNoted(string Line, double? EarlyEdge, string Told);
 
-// What one index puts to the picker: its summaries, the trained partner's tables for it in words, and the rules the
-// notebook holds for it.
-public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted);
+// How the trained partner's newest fit held up on the years it never saw: its verdict, the shuffled scorings it was judged
+// against and how many of them did as well.
+public sealed record PartnerCheck(string Verdict, int Shuffles, int Beaten);
+
+// What one index puts to the picker: its summaries, the trained partner's tables for it in words, the rules the notebook
+// holds for it, and the partner's check, none where its newest fit was written before it was checked.
+public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null);
 
 // One rule the picker answered: its rule as code wrote it from the answer's closed choices, its one sentence, and the reading
 // it asked to be built from stored data, none where it asked for none.
@@ -103,9 +107,19 @@ public static class PickerRulePrompt
         };
     }
 
-    // The prompt one index makes: the index in words; each summary; the partner's tables; the rules the notebook holds for the
+    public const string NotShownToBeatLuck = "not shown to beat luck";
+
+    // The partner's check in words: its verdict and how many of its shuffled scorings did as well, or that its fit was not
+    // checked.
+    public static string CheckWords(PartnerCheck? check) => check is { } one
+        ? FormattableString.Invariant($"{one.Verdict}, {one.Beaten} of {one.Shuffles} shuffled scorings of the same years did as well")
+        : "not checked against luck";
+
+    // The prompt one index makes: the index in words; each summary; the partner's check on the years it never saw and its
+    // tables, labelled as not shown to beat luck where it was not told apart from luck; the rules the notebook holds for the
     // index, each with its early edge and the later years' one word; and the rules already given this week. No ticker, no
     // date and no figure of the later years stands in it.
+    // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
     public static string For(PickerRuleInput input, IReadOnlyList<string>? given = null)
     {
         var text = new StringBuilder();
@@ -118,8 +132,11 @@ public static class PickerRulePrompt
             text.Append("- ").Append(PickerSummaries.Words(summary)).Append('\n');
         }
 
-        text.Append("\nWhat the trained model found:\n");
-        text.Append(input.Partner.Count == 0 ? "nothing yet\n" : string.Concat(input.Partner.Select(line => "- " + line + "\n")));
+        text.Append("\nThe trained model's check on the early years it never trained on: ").Append(CheckWords(input.Check)).Append(".\n");
+        text.Append(input.Check is { Verdict: Partner.NotToldFromLuck } ? $"\nWhat the trained model found, {NotShownToBeatLuck}:\n" : "\nWhat the trained model found:\n");
+        var label = input.Check is { Verdict: Partner.NotToldFromLuck } ? $" ({NotShownToBeatLuck})" : string.Empty;
+
+        text.Append(input.Partner.Count == 0 ? "nothing yet\n" : string.Concat(input.Partner.Select(line => "- " + line + label + "\n")));
         text.Append("\nRules already tested for this index, which you must not propose again:\n");
         text.Append(input.Noted.Count == 0 ? "none yet\n" : string.Concat(input.Noted.Select(noted => FormattableString.Invariant($"- {noted.Line} | the early years, per $1 risked against random picks: {(noted.EarlyEdge is { } edge ? edge.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read")} | the later years: {noted.Told}\n"))));
 
