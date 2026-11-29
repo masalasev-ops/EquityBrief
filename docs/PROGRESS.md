@@ -24352,3 +24352,24 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, documents al
 Carried:    the five corrected codes' rows written again by `ledger-build --codes`, its proof against a full rebuild on a
             copy of the store run on the operator's word; the S&P 500's membership draws held to IVV's filings on their word,
             an outside request; and the 6 stock-sessions differing off their own prices, settled only by a source.
+
+### 24.47 - correction: the fill odds read an order a number of typical days under the close at that distance   2026-11-29
+
+Found:      the first `fill-odds --word` over the store, on 2026-11-29: the S&P 500's dip walked 94,163 past orders and its
+            breakout, drift and pullback none. The walker read an order's distance off a zone or the 20-day average alone, and
+            those three rules buy a number of typical days under the close, so every one of their orders read as none.
+Built:      an order's distance is the entry's own number where it buys a number of typical days under the close, and the
+            distance to its zone or average otherwise, read once in the walker; an order whose stock holds no typical move is
+            none. The plan walk's own reading of a zone's distance is unchanged. No source a rule pins moves.
+Tests:      one new: each kind of entry's distance by hand.
+Mutated:    m73, the property that an order a number of typical days under the close waits that far: the entry's own number
+            taken out, the rule stated before the run; the new test went red, the zone's 9 read where 2.87 was due; reverted
+            before the run below.
+Claims:     1821, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4161 of 4161 tests ran with none failed, migrations 0 to 181
+            with none pending, schema version 181, against `data-ci` and never `data`; the phase report 68 tables, 1821 claims,
+            1821 passing, none out of scope and none unexamined, 1836 placements and verdicts reconciled against a floor of 34,
+            57 checks on the roster run and passed.
+Carried:    `fill-odds --word` run again on each index once this merges, the breakout's, drift's and pullback's past orders
+            walked for the first time.
