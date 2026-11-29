@@ -72,7 +72,9 @@ public static class PickerRulePrompt
 
     static readonly Regex Digit = new("[0-9]", RegexOptions.CultureInvariant);
 
-    // The schema the answer is held to: one flat object of closed choices and two lines of words.
+    // The schema the answer is held to: one flat object of closed choices and two lines of words, the sentence last. The
+    // local model held to the schema writes the free sentence and then runs on in blank space to its budget where a field
+    // still follows it, so the reading it wants comes before the sentence and nothing after.
     public static JsonObject Schema()
     {
         static JsonObject Of(IEnumerable<string> values) => new() { ["type"] = "string", ["enum"] = new JsonArray([.. values.Select(value => (JsonNode)value)]) };
@@ -89,8 +91,8 @@ public static class PickerRulePrompt
         properties["ranking_highest"] = new JsonObject { ["type"] = "boolean" };
         properties["hold"] = Of(JudgeMenu.Holds.Select(hold => hold.Words));
         properties["take_profit"] = Of(JudgeMenu.Shapes);
-        properties["reason"] = new JsonObject { ["type"] = "string", ["pattern"] = "^[^0-9]*$" };
         properties["wants"] = new JsonObject { ["type"] = "string" };
+        properties["reason"] = new JsonObject { ["type"] = "string", ["pattern"] = "^[^0-9]*$" };
 
         return new JsonObject
         {
