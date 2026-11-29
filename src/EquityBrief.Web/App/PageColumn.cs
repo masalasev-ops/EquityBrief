@@ -21,9 +21,35 @@ public static class PageColumn
     // scrolled to its start, where it may run wider than the box and never narrower.
     public sealed record Placed(string Block, string Within, double Left, double Right, double InnerLeft, double InnerRight, bool Reading, bool Scrolls = false);
 
-    // A page as the script reads it: the window's width, the page's own width, every block it read, and the innermost elements
-    // running past the window's right edge, each named with where it ends.
-    public sealed record Laid(double Width, double ScrollWidth, IReadOnlyList<Placed> Blocks, IReadOnlyList<string>? Past = null);
+    // A top-level box as the browser placed it: its name, how far its first line of text starts from its own left edge, and its
+    // top border's width.
+    public sealed record Boxed(string Box, double Inset, double TopBorder);
+
+    // A page as the script reads it: the window's width, the page's own width, every block it read, the innermost elements
+    // running past the window's right edge, each named with where it ends, and its top-level boxes.
+    public sealed record Laid(double Width, double ScrollWidth, IReadOnlyList<Placed> Blocks, IReadOnlyList<string>? Past = null, IReadOnlyList<Boxed>? Boxes = null);
+
+    // From the operator's order of 2026-11-28 on Tonight's cards: every top-level box a page draws, the first element below the
+    // screen with a side border or a background of its own, a link or button laid out as a block holding two parts or more, as a
+    // tile holds its label over its figure, among them and a button of one line not, starts its first line of text the same distance in from its own left edge, the
+    // five tiles' 14 px inside their border, and draws the same top border, each within a pixel; each box that does not is named
+    // against the page's own most common inset and border.
+    // see: Every top-level box starts its text the same distance in and draws the same top border, as the five tiles do
+    public static IReadOnlyList<string> BoxFaults(string page, Laid laid)
+    {
+        if (laid.Boxes is not { Count: > 0 } boxes)
+        {
+            return [$"{page}: the script read no top-level box"];
+        }
+
+        static double Most(IEnumerable<double> values) => values.GroupBy(value => Math.Round(value)).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
+
+        var inset = Most(boxes.Select(box => box.Inset));
+        var border = Most(boxes.Select(box => box.TopBorder));
+
+        return [.. boxes.Where(box => Math.Abs(box.Inset - inset) > Pixels || Math.Abs(box.TopBorder - border) > Pixels)
+            .Select(box => Invariant($"{page}: {box.Box} starts its text {box.Inset:0.#} px in under a {box.TopBorder:0.#} px top border, where the page's boxes start {inset:0} px in under {border:0} px"))];
+    }
 
     // Each block of a page off the edges it sits on, naming the block, what it sits in, where it runs and where it should; and a
     // page wider than its window.
@@ -101,7 +127,32 @@ public static class PageColumn
           for (const card of screen.querySelectorAll(cards)) { const style = getComputedStyle(card); if (style.display !== 'none' && style.visibility !== 'hidden' && card.getBoundingClientRect().width > 0) { walk(card, name(card), false); } }
           const beyond = (one) => { const box = one.getBoundingClientRect(); return box.width > 0 && box.right > innerWidth + 1; };
           const past = [...document.body.querySelectorAll('*')].filter((one) => beyond(one) && ![...one.children].some(beyond)).slice(0, 4).map((one) => name(one) + ' to ' + Math.round(one.getBoundingClientRect().right));
-          return JSON.stringify({ Width: innerWidth, ScrollWidth: document.documentElement.scrollWidth, Blocks: blocks, Past: past });
+          const boxed = (one) => { const style = getComputedStyle(one); return px(style.borderLeftWidth) > 0 || !['rgba(0, 0, 0, 0)', 'transparent'].includes(style.backgroundColor) || style.backgroundImage !== 'none'; };
+          const firstText = (box) => {
+            const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, { acceptNode: (text) => /\S/.test(text.textContent) && !text.parentElement.closest('svg') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+            for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+              const at = text.textContent.search(/\S/);
+              const range = document.createRange();
+              range.setStart(text, at);
+              range.setEnd(text, at + 1);
+              const rect = range.getClientRects()[0];
+              if (rect && rect.width > 0) { return rect.left; }
+            }
+            return null;
+          };
+          const boxes = [];
+          const tops = (container) => {
+            for (const one of container.children) {
+              const style = getComputedStyle(one);
+              const control = one.matches('a, button') && !(flows.includes(style.display) && boxed(one) && [...one.children].filter(shown).length >= 2);
+              if (one instanceof SVGElement || control || one.matches('input, select, textarea, label, script, style') || style.display === 'none' || style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed') { continue; }
+              if (!boxed(one) || !shown(one)) { tops(one); continue; }
+              const left = firstText(one);
+              if (left !== null) { boxes.push({ Box: name(one), Inset: left - one.getBoundingClientRect().left, TopBorder: px(getComputedStyle(one).borderTopWidth) }); }
+            }
+          };
+          tops(screen);
+          return JSON.stringify({ Width: innerWidth, ScrollWidth: document.documentElement.scrollWidth, Blocks: blocks, Past: past, Boxes: boxes });
         })()
         """;
 }
