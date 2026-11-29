@@ -24490,3 +24490,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828
             claims, 1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.19 - correction: the check's differences off their own prices marked unreliable asking no source   2026-11-29
+
+Found:      the 24.19 closing left 6 stock-sessions on 6 codes differing by 1% or more off their own prices, which only a
+            source could settle, and the store's settling settles wild closes alone, so nothing could mark them without an
+            outside request.
+Ordered:    the operator's answer of 2026-11-29, item 7, kept word for word in
+            `prompts/2026-11-29-24.36-operator-answers-reviewer-and-carried.md`: no outside requests; mark them unreliable
+            and list them.
+Built:      `long-fill --settle --unasked` runs the check on the three indices as `--settle` does and asks no source: it
+            lists each difference off a stock's own prices with the table's figure and the other side's, and with `--word`
+            marks each stock-session unreliable with its reading named, one a standing mark already skips left as it
+            stands, a settled row written for each it marks. No source a rule pins moves.
+Tests:      one new: two differences off their own prices marked over a constructed store, one not from its prices and one
+            a standing mark skips left alone, no source asked, nothing written without the word.
+Mutated:    m77, the property that a stock-session a standing mark already skips is left as it stands: the skip taken
+            out, the rule stated before the run; the new test went red, its listing counting 3 to mark where 2 were due;
+            reverted before the run below.
+Claims:     1828, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4171 of 4171 tests ran with none failed, migrations 0 to 182
+            with none pending, schema version 182, against `data-ci` and never `data`; the phase report 68 tables, 1828
+            claims, 1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    `long-fill --settle --unasked --word` run over the store once this merges, the six listed in the report.
