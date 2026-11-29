@@ -79,11 +79,18 @@ public sealed partial class JudgePicker
             casesOf[(slot.Index, day, hold)] = index = await IndexCasesAsync(connection, slot.Index, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold, cancellation);
         }
 
-        var worked = new List<(string Ticker, Expectation? Expected)>();
+        var worked = new List<(string Ticker, Expectation? Expected, PastOdds? Ends)>();
+
+        // Each case kept also walked under the plan's card: its stop the hold's typical moves under the price paid and its first
+        // take-profit on the whole, so how the cases ended reads as the cards' do.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        var menu = JudgeMenu.HoldOf(hold);
+        double? takeMoves = menu is { } held ? EquityBrief.Core.Prices.Statistic.FromRatio(JudgeMenu.TargetRisks) * held.StopMoves : null;
 
         foreach (var ticker in asked)
         {
             Expectation? expected = null;
+            var ends = new List<(string End, double Result)>();
 
             if (index.Tonight.TryGetValue(ticker, out var own))
             {
@@ -94,17 +101,22 @@ public sealed partial class JudgePicker
                         index.Walked[(row, plan)] = walked = index.Walker.PickerCase(index.Flagged[row], hold, shape) is { } one ? (one.Result, one.Reached) : null;
                     }
 
+                    if (walked is not null && menu is { } kept && index.Walker.CardCase(index.Flagged[row].Ticker, index.Flagged[row].Session, kept.StopMoves, takeMoves, kept.Sessions) is { } card)
+                    {
+                        ends.Add(card);
+                    }
+
                     return walked;
                 });
             }
 
-            worked.Add((ticker, expected));
+            worked.Add((ticker, expected, expected is null ? null : PlanOdds.Tally(ends)));
             lines[ticker] = PickerCases.Line(expected, plan);
         }
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
-        foreach (var (ticker, expected) in worked)
+        foreach (var (ticker, expected, ended) in worked)
         {
             await using var command = connection.CreateCommand();
 
@@ -118,6 +130,9 @@ public sealed partial class JudgePicker
             command.Parameters.AddWithValue("$reached", (object?)expected?.Reached ?? DBNull.Value);
             command.Parameters.AddWithValue("$mean", (object?)expected?.Mean ?? DBNull.Value);
             command.Parameters.AddWithValue("$matched", string.Join(",", index.Matched));
+            command.Parameters.AddWithValue("$took", (object?)ended?.Took ?? DBNull.Value);
+            command.Parameters.AddWithValue("$timed", (object?)ended?.Timed ?? DBNull.Value);
+            command.Parameters.AddWithValue("$stopped", (object?)ended?.Stopped ?? DBNull.Value);
             command.Parameters.AddWithValue("$run", run);
             await command.ExecuteNonQueryAsync(cancellation);
         }

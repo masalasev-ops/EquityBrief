@@ -588,6 +588,7 @@ public static class JudgeScreen
             Named = pick.Named is { } named ? [.. named.Select(key => Fact(key, pick.Sheet, pick.Tenths))] : null,
             Rest = [.. JudgeFacts.In(JudgeRound.Sheet).Where(field => pick.Named?.Contains(field.Key, StringComparer.Ordinal) != true).Select(field => Fact(field.Key, pick.Sheet, pick.Tenths))],
             PastCases = pick.PastCases,
+            Odds = pick.Odds,
         };
 
     // What an account did with a pick: bought at the open after its night at the price it paid, its stop and take-profit from

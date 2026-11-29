@@ -38,6 +38,9 @@ public sealed record JudgeCardView(int Rank, int Of, string Ticker, string? Comp
 
     // The past cases the picker's process stored with the pick, its own result beside them once it closed.
     public EquityBrief.Web.Marks.PickReviewView? PastCases { get; init; }
+
+    // How its plan tends to end, none on a pick whose cases' ends were not stored.
+    public EquityBrief.Web.Marks.PlanOddsView? Odds { get; init; }
 }
 
 // What an account did with one of the judge's picks: the session it bought at the open and the price it paid, its stop,
@@ -771,17 +774,21 @@ public sealed partial class SinglePageApp
 
         html.Append("<p class=\"facts-h\">The plan</p><div class=\"judge-ladder\">");
         html.Append(BuyRow(pick, held));
-        html.Append($"<div class=\"lad-row\" data-sale=\"target\"><i class=\"dot tp\"></i><span>{(whole ? "Take profit at" : "Take profit on half at")}</span><b class=\"aim\">${Figures.Price(target)}</b><span class=\"sale-note judge-target\">2 times the risk: ${Figures.Price(2 * risk)} up for ${Figures.Price(risk)} down.</span></div>");
+        html.Append($"<div class=\"lad-row\" data-sale=\"target\"><i class=\"dot tp\"></i><span>{(whole ? "Take profit at" : "Take profit on half at")}</span><b class=\"aim\">${Figures.Price(target)}</b><span class=\"sale-note judge-target\">2 times the risk: ${Figures.Price(2 * risk)} up for ${Figures.Price(risk)} down.</span>{Marks.PlanOddsMark.Distance(from, target, pick.Odds)}</div>");
 
         if (!whole)
         {
             html.Append($"<div class=\"lad-row\" data-sale=\"trail\"><i class=\"dot tp\"></i><span>The other half</span><b class=\"aim\">Trails</b><span class=\"sale-note\">Sells on a close under a give-up price that rises behind its highest close, ${Figures.Price(held?.Trail ?? pick.GiveUp ?? risk)} under it. Its stop moves up to the price it paid once the first half sells.</span></div>");
         }
 
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"lad-row\" data-sale=\"stop\"><i class=\"dot sl\"></i><span>Sell if it closes below</span><b class=\"stop\">${Figures.Price(stop)}</b><span class=\"sale-note judge-stop\">{moves:0.##} typical daily move{(moves == 1 ? string.Empty : "s")} under the price it {(held is null ? "pays" : "paid")}.</span></div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"lad-row\" data-sale=\"stop\"><i class=\"dot sl\"></i><span>Sell if it closes below</span><b class=\"stop\">${Figures.Price(stop)}</b><span class=\"sale-note judge-stop\">{moves:0.##} typical daily move{(moves == 1 ? string.Empty : "s")} under the price it {(held is null ? "pays" : "paid")}.</span>{Marks.PlanOddsMark.Distance(from, stop, pick.Odds)}</div>");
         html.Append($"<div class=\"lad-row\" data-sale=\"limit\"><i class=\"dot\"></i><span>Otherwise sell after</span><b class=\"aim judge-hold\">{Escaped(pick.Hold)}</b></div>");
         html.Append($"<div class=\"judge-rr\"><div class=\"home-rr\" role=\"img\" aria-label=\"Risks $1 to make about $2.00\"><div class=\"risk\" style=\"flex:1\"></div><div class=\"reward\" style=\"flex:2\"></div></div><span class=\"home-odds\">Risks $1 to make about $2.00{(whole ? string.Empty : " on the first half")}</span></div>");
         html.Append("</div>");
+
+        // How the plan tends to end, under its ladder.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        html.Append(pick.Odds is { } odds && held is null ? Marks.PlanOddsMark.Block(odds) : string.Empty);
         html.Append($"<p class=\"home-cond\">{(held is null ? "The prices are worked from the last close until it is bought, then again from the price it actually paid." : "The prices are worked from the price it paid.")} {Escaped(JudgeMenuLine)}</p>");
         html.Append(CultureInfo.InvariantCulture, $"<div class=\"setup-record\"><span class=\"rec-h\">{(version is null ? "The AI stock picker's record" : Escaped(VersionWords(version)) + ": its own account")}</span><span>{(score.Closed == 0 ? $"Too early to tell: <b>0</b> of {score.Needed} trades closed." : $"<b>{score.Closed}</b> of {score.Needed} trades closed{(score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked" : string.Empty)}.")} {(version is null ? "It is measured against the rules, 1,000 random picks and holding the index, with the same money, sizing and costs." : "Kept apart from the record, with the same money, sizing and costs.")}</span><span class=\"rec-sub\">{(version is null ? "The picker's record over every pick it made, not this stock's chance." : "This version's record over every pick it made, not this stock's chance.")}</span></div>");
 

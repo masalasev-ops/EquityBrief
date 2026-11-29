@@ -61,6 +61,9 @@ public sealed record JudgePickRow(
 
     // The past cases the picker's process stored with the pick, none where it stored none.
     public EquityBrief.Web.Marks.PickReviewView? PastCases { get; init; }
+
+    // How its plan tends to end, none on a pick whose cases' ends were not stored.
+    public EquityBrief.Web.Marks.PlanOddsView? Odds { get; init; }
 }
 
 // The AI stock picker's page reads its runs, its picks and the members' sessions from its first night, all from the store opened
@@ -85,7 +88,7 @@ public sealed partial class ReadApi
                json_extract(f.fields, '$.sector'),
                json_extract(f.fields, '$.size'),
                p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter,
-               c.cases, c.reached, c.mean, c.matched_on, c.plan
+               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped
         FROM judge_pick p
         LEFT JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -221,11 +224,21 @@ public sealed partial class ReadApi
                     reader.GetString(25),
                     null,
                     null),
+                Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28)),
             });
         }
 
         return rows;
     }
+
+    // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its
+    // sessions, and how the past cases its process kept ended under it; none on a pick whose cases were worked before their ends
+    // were stored, or whose hold the menu holds none of.
+    // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped) =>
+        EquityBrief.Core.Judge.JudgeMenu.HoldOf(hold) is { } menu && typical > 0 && took is { } take && timed is { } time && stopped is { } stop
+            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * menu.StopMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
+            : null;
 
     // A member's stored fields as the judge was shown them, each field's text by its key.
     static IReadOnlyDictionary<string, string> SheetOf(string json)
