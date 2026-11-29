@@ -20,6 +20,10 @@ public sealed record JudgeSlot(string Index, JudgeStanding Standing, int Made)
     public string? Rule { get; init; }
 
     public IReadOnlyDictionary<string, double[]>? Cuts { get; init; }
+
+    // Whether the version's round-two sheet carries each stock's past-case line.
+    // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+    public bool PastCases { get; init; }
 }
 
 // From 24.24 the picker's night, run once for each index on that index's members alone. Each index's running version runs

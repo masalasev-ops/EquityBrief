@@ -58,6 +58,9 @@ public sealed record JudgePickRow(
     // The tenth each of its sheet's figures stood in among its index's members that night, by key, none on a pick made
     // before the picker placed its facts.
     public IReadOnlyDictionary<string, int> Tenths { get; init; } = new Dictionary<string, int>(StringComparer.Ordinal);
+
+    // The past cases the picker's process stored with the pick, none where it stored none.
+    public EquityBrief.Web.Marks.PickReviewView? PastCases { get; init; }
 }
 
 // The AI stock picker's page reads its runs, its picks and the members' sessions from its first night, all from the store opened
@@ -81,11 +84,15 @@ public sealed partial class ReadApi
                         (SELECT m.name FROM membership m WHERE m.ticker = p.ticker AND m.name IS NOT NULL ORDER BY m.joined DESC LIMIT 1)),
                json_extract(f.fields, '$.sector'),
                json_extract(f.fields, '$.size'),
-               p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter
+               p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter,
+               c.cases, c.reached, c.mean, c.matched_on, c.plan
         FROM judge_pick p
         LEFT JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
         LEFT JOIN judge_fact f ON f.ticker = p.ticker AND f.session_date = p.session_date AND f.version = r.fact_version AND f.index_code = p.index_code
+        LEFT JOIN (SELECT session_date, index_code, ticker, MIN(plan) AS plan FROM picker_past_case GROUP BY session_date, index_code, ticker) cp
+            ON cp.session_date = p.session_date AND cp.index_code = p.index_code AND cp.ticker = p.ticker
+        LEFT JOIN picker_past_case c ON c.session_date = cp.session_date AND c.index_code = cp.index_code AND c.ticker = cp.ticker AND c.plan = cp.plan
         ORDER BY p.session_date DESC, p.run_id, p.rank;";
 
     const string JudgeBarsFrom = "SELECT ticker, session_date, open, close, low FROM bar WHERE session_date >= $from ORDER BY ticker, session_date;";
@@ -206,6 +213,14 @@ public sealed partial class ReadApi
                 RunIndex = reader.IsDBNull(19) ? null : reader.GetString(19),
                 InQuarter = reader.GetInt64(20) == 1,
                 Tenths = reader.IsDBNull(18) ? new Dictionary<string, int>(StringComparer.Ordinal) : TenthsOf(reader.GetString(18)),
+                PastCases = reader.IsDBNull(25) ? null : new EquityBrief.Web.Marks.PickReviewView(
+                    reader.IsDBNull(21) ? null : reader.GetInt32(21),
+                    reader.IsDBNull(22) ? null : reader.GetInt32(22),
+                    reader.IsDBNull(23) ? null : reader.GetDouble(23),
+                    [.. reader.GetString(24).Split(',', StringSplitOptions.RemoveEmptyEntries)],
+                    reader.GetString(25),
+                    null,
+                    null),
             });
         }
 

@@ -90,6 +90,12 @@ public partial class ReadSurface
             "INSERT INTO market_reading (session_date, members, counted, above, breadth, counted_context, above_context, breadth_context, volume_counted, median_volume_ratio) " +
             $"VALUES ('{TheSwitch}', 10, 10, 6, 0.6, 10, 5, 0.5, 10, 0.9);");
 
+        // The reviewer's line for the pullback whose plan the page opens: 40 past cases, 22 reaching the take-profit and 31 cents
+        // made on average per $1 risked, matched on two readings; the pick still open.
+        store.Execute(
+            "INSERT INTO review (night, index_code, family, kind, ticker, cases, reached, mean, matched_on, run_id) " +
+            $"VALUES ('{TheSwitch}', 'GSPC', 'pullback', 'pick', 'F3', 40, 22, 0.31, 'rsi,return_quarter', 'review-pages');");
+
         await RedrawTheFamilies(store);
         FillAtTheirOwnBuy(store);
 
@@ -358,11 +364,12 @@ public partial class ReadSurface
         // Every pick's fold draws its plan section open, as it drew before PR 660 folded it, none of them inside a fold of its
         // own: the rule's plan headed as traded, and the entry and exit plan beneath it headed as not traded wherever it
         // draws a plan. F3's stock page draws the plan open beneath the pick's own exit in the order it drew before: the
-        // diagram, the share of each tranche, around the next report, the sizing arithmetic and how to read it.
+        // diagram, the share of each tranche, around the next report, the sizing arithmetic and how to read it. The one fold a
+        // pick's fold holds is the readings its past cases were matched on, beneath the setups most like it.
         // see: A pick's page heads its rule's plan as traded and draws every other way in open beneath it, headed as not traded
         Assert.All(folds, fold =>
         {
-            Assert.DoesNotContain("<details", fold.Body, StringComparison.Ordinal);
+            Assert.DoesNotContain("<details", Regex.Replace(fold.Body, "<details class=\"fold card-push\"><summary>The readings the past cases were matched on</summary>.*?</details>", string.Empty, RegexOptions.Singleline), StringComparison.Ordinal);
             Assert.Contains("<h5>The plan, as traded</h5>", fold.Body, StringComparison.Ordinal);
             Assert.Single(Blocks(fold.Body, "<section class=\"card-levels\".*?</section>"));
         });

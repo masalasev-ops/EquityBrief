@@ -1,0 +1,8 @@
+# The operator's answers of 2026-11-29, word for word in prompts/2026-11-29-24.36-operator-answers-reviewer-and-carried.md,
+# items 3 and 6: each index's picker version made from the past cases, on paper from the day it is made, the picker's process
+# adding each stock's past-case line to its round-two sheet from that night; and the reviewer's backfill over the nights holding
+# a listed pick that no review holds, about two minutes an index-night. Run from main after the merge of the reviewer's second
+# part, its migration applied, while no night, off-peak run, local run, ledger build or monthly run is writing. No request and no
+# model call. Nothing goes live.
+picker-past-cases --word
+review --pending --word

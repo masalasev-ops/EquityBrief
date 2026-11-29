@@ -547,6 +547,7 @@ public static class JudgeScreen
             Range = JudgeAccounts.RangeOf(pick.Session, pick.LastClose, pick.TypicalMove),
             Named = pick.Named is { } named ? [.. named.Select(key => Fact(key, pick.Sheet, pick.Tenths))] : null,
             Rest = [.. JudgeFacts.In(JudgeRound.Sheet).Where(field => pick.Named?.Contains(field.Key, StringComparer.Ordinal) != true).Select(field => Fact(field.Key, pick.Sheet, pick.Tenths))],
+            PastCases = pick.PastCases,
         };
 
     // What an account did with a pick: bought at the open after its night at the price it paid, its stop and take-profit from

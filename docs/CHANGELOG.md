@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the reviewer's second part, at 24.36
+Decision: The reviewer runs first in the off-peak run over every night holding a listed pick and no review; The picker's past-case line walks a 2-week plan at 2 times the risk until its index has a version of its own, matched on the partner's ten most important readings
+Was:
+> <td><b>Reviewer desk</b></td>...<td>by hand and writing only on the operator's word, <code>review --index --night --word</code></td>... and otherwise its stock-session is marked unreliable and skipped by every reader of the table)</td>
+> <td><b>Judge picker</b></td>...<td>... reading pins, judge pins, judge runs, ledger readings, picker versions, picker version events, picker version presses</td><td>judge pins, judge runs, judge questions, judge picks, picker version events, run log</td>... and its index's paper versions are bounded by the survivors' rules)</td>
+> <td><b>Judge version desk</b></td>...<td>each Sunday at the end of the picker rule desk's run</td><td>picker versions</td>... switches the index's version from that night)</td>
+> <td><b>Researcher</b></td>...<td>long setups, setups, notebook, reading pins, research asks, ...</td>... and a part past its cap waits a week by name)</td>
+> <td><b>Picker versions</b></td><td>one row per picker version an index's rule made from 24.33: ... the version it was made from and the notebook's row of its test</td>
+> SCHEMA.md, `picker_version`: | `made_from` | TEXT | `rule` or `lessons`, constrained in the table |
+> RUNBOOK.md, the reviewer: ... and a night reviewed already writes nothing again. Where the step runs each night, the night's last or the off-peak run's first, is set at 24.36b by its time on the operator's store (see: ...).
+> BUILD_PLAN.md, 24.36: **Its state: 24.36a built; 24.36b waiting.** ... Waiting for 24.36b, once the 24.19 correction has closed and on the operator's word: the run over the store; the step's place, ...; and the picker's sheet line, which makes the new picker version.
+Now:
+> the reviewer desk first in the off-peak run, `review --pending --word`, and by hand; the judge picker reading every member's readings on every session, unreliable marks, partner runs, partner tables and picker past cases and writing picker past cases, with the past-case search described; the judge version desk also by hand, `picker-past-cases --word`, reading picker version events and making each index's version from the past cases; the researcher reading reviews and the three trade tables for each failure list's shortfall; the picker versions' row naming the version made from the past cases and a row for the picker past cases; `made_from` admitting `past cases` from migration 183; the runbook naming the pending review and the past-cases versions; 24.36's state as built but the survivors' and the books' picks.
+Why: the operator's answers of 2026-11-29 and their addition of the same morning, kept word for word in `prompts/2026-11-29-24.36-operator-answers-reviewer-and-carried.md`, and the reviewer's measured 135 seconds an index, which put its step first in the off-peak run by the rule 24.36 stated.
+
 ### 2026-11-29 - docs/BUILD_PLAN.md - 24.30's and 24.31's states after their runs over the store, at 24.30 and 24.31
 Was:
 > **Its state: 24.30a built; 24.30b and the rules' part waiting.** ... The run over the operator's store waits for the 24.19 correction to close and their word; and the rules' ...

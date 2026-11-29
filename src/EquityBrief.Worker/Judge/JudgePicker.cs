@@ -84,6 +84,11 @@ public sealed partial class JudgePicker(
             new StoreTouch(Store.PickerVersion, Touch.Read),
             new StoreTouch(Store.PickerVersionEvent, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PickerVersionPress, Touch.Read),
+            new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.UnreliableMark, Touch.Read),
+            new StoreTouch(Store.PartnerRun, Touch.Read),
+            new StoreTouch(Store.PartnerCell, Touch.Read),
+            new StoreTouch(Store.PickerPastCase, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
@@ -140,6 +145,11 @@ public sealed partial class JudgePicker(
     const string InsertAsk = @"
         INSERT INTO judge_ask (run_id, round, batch, attempt, outcome, cause, answer, model, asked_at)
         VALUES ($run, $round, $batch, $attempt, $outcome, $cause, $answer, $model, $at);";
+
+    // Each stock's past-case line, written once a night under a plan.
+    const string InsertCase = @"
+        INSERT OR IGNORE INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, run_id)
+        VALUES ($session, $index, $plan, $ticker, $cases, $reached, $mean, $matched, $run);";
 
     const string InsertPick = @"
         INSERT INTO judge_pick (session_date, rank, run_id, index_code, ticker, hold, take_profit, reason, last_close, typical_move, stop, target, give_up_distance, fields, in_quarter)
@@ -450,6 +460,16 @@ public sealed partial class JudgePicker(
             }
         }
 
+        // A version made from the past cases reads each marked stock's past-case line on its round-two sheet, worked
+        // by code before the sheet is shown.
+        // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+        if (slot.PastCases && stopped is null && marked.Count > 0)
+        {
+            var lines = await PastCaseLinesAsync(connection, slot, day, run, [.. marked.Select(member => member.Ticker)], cancellation);
+
+            marked = [.. marked.Select(member => member with { Sheet = member.Sheet + "\n" + lines[member.Ticker] })];
+        }
+
         var ranking = JudgePrompt.Ranked(marked.Count);
         IReadOnlyList<(Member Member, JudgeChoice Choice)> ranked = [];
 
@@ -581,6 +601,21 @@ public sealed partial class JudgePicker(
         if (unpriced.Count > 0)
         {
             said = (said is null ? string.Empty : said + "; ") + "no price could be worked for " + string.Join(", ", unpriced) + ", so it was not stored";
+        }
+
+        // Every pick's past cases are stored with it, worked under its own version's plan; a search that cannot be
+        // made leaves the picks as they stand and says why.
+        // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
+        if (rows.Count > 0)
+        {
+            try
+            {
+                await PastCaseLinesAsync(connection, slot, day, run, [.. rows.Select(row => row.Ticker)], cancellation);
+            }
+            catch (Exception unworked) when (unworked is SqliteException or InvalidOperationException or IOException)
+            {
+                said = (said is null ? string.Empty : said + "; ") + "its picks' past cases were not worked: " + unworked.Message;
+            }
         }
 
         return await EndAsync(connection, run, slot, day, seed, started, rows.Count > 0 ? Picked : NonePicked, said, pin, members.Count, marked.Count, asked, failed, rows, cancellation, deadline);

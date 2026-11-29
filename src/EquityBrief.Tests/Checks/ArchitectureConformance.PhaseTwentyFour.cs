@@ -172,7 +172,7 @@ public partial class ArchitectureConformance
         ("24.46", 0),
         ("24.30", 2),
         ("24.31", 1),
-        ("24.36", -2),
+        ("24.36", -1),
         ("24.47", 3),
         ("24.48", 0),
         ("24.49", 0),
@@ -235,6 +235,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1828), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1829), (before, low, high, actual));
     }
 }

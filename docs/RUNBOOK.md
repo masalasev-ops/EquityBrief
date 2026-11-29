@@ -2476,7 +2476,21 @@ dotnet run --project src/EquityBrief.Worker -- review --index SML --night 2026-1
 dotnet run --project src/EquityBrief.Worker -- review --index SML --night 2026-11-20 --word
 ```
 
-Without `--word` it prints the night's picks by family and the members holding the night's readings, and writes nothing. With it, each pick is matched among its family's settled setups on the index from both ledgers that closed before the night, on the readings the family's newest learned score weighs most, at most 250 and no figure under 30, and 100 of the night's members drawn by a hash of the index, the night, the family and the stock are matched the same way; each is written once, and a night reviewed already writes nothing again. Where the step runs each night, the night's last or the off-peak run's first, is set at 24.36b by its time on the operator's store (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way).
+Without `--word` it prints the night's picks by family and the members holding the night's readings, and writes nothing. With it, each pick is matched among its family's settled setups on the index from both ledgers that closed before the night, on the readings the family's newest learned score weighs most, at most 250 and no figure under 30, and 100 of the night's members drawn by a hash of the index, the night, the family and the stock are matched the same way; each is written once, and a night reviewed already writes nothing again. From 24.36b the off-peak run's first step reviews every index-night holding a listed pick that no review holds, oldest first, since one night's review measured 135 seconds an index on the operator's store (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way) (see: The reviewer runs first in the off-peak run over every night holding a listed pick and no review). The same command reviews the nights before the step existed, by hand on the operator's word and while no writer runs, about two minutes an index-night:
+
+```
+dotnet run --project src/EquityBrief.Worker -- review --pending
+dotnet run --project src/EquityBrief.Worker -- review --pending --word
+```
+
+**The picker's past-case line, from 24.36b.** Each index's version made from the past cases is made once, on the operator's word, from its running version, and stands on paper from the day it is made, the picker's process adding each stock's past-case line to its round-two sheet from that night (see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan):
+
+```
+dotnet run --project src/EquityBrief.Worker -- picker-past-cases
+dotnet run --project src/EquityBrief.Worker -- picker-past-cases --word
+```
+
+Without `--word` it prints each index's version it would make. The line's cases are the index's members on every session whose walk ends before the night, matched on the trained partner's ten most important readings for the index, each walked under a 2-week plan taking profit at 2 times the risk until the index's version trades a rule of its own, and each line is written to `picker_past_case` with every pick's (see: The picker's past-case line walks a 2-week plan at 2 times the risk until its index has a version of its own, matched on the partner's ten most important readings). The search builds each index's pool and walker once a night inside the picker's own process under the local model's lock; the version with the line is a second local model run each night on each index.
 
 **The buy range's widths, from 24.29.**
 

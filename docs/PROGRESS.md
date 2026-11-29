@@ -24515,3 +24515,38 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1828 passing, none out of scope and none unexamined, 1843 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    `long-fill --settle --unasked --word` run over the store once this merges, the six listed in the report.
+
+### 24.36 - the reviewer, its second part: first in the off-peak run, the card's line, and the picker's past cases   2026-11-29
+
+Ordered:    the operator's answers of 2026-11-29 and their addition of the same morning, kept word for word in
+            `prompts/2026-11-29-24.36-operator-answers-reviewer-and-carried.md`.
+Measured:   one night's review measured 135 seconds an index on the operator's store, about seven minutes over the three,
+            past the five the night's last step allows, so the step runs first in the off-peak run.
+Built:      `review --pending` reviews every index-night holding a listed pick and no review, oldest first, as the off-peak
+            run's first step and by hand for the nights before it. The pick card's one section of setups most like the pick
+            draws the reviewer's stored line, the readings it was matched on under a fold and the pick's own result after its
+            cost once it closed. The picker's process works each stock's past-case line by code: the index's members on every
+            session whose walk ends before the night, matched on the trained partner's ten most important readings, each
+            walked under a 2-week plan taking profit at 2 times the risk until 250 hold a result; it stores the line with every
+            pick in `picker_past_case`, migration 183, and adds it to the round-two sheet of each index's version made from the
+            past cases, which `picker-past-cases --word` makes once on paper, `picker_version` rebuilt to admit it. Each
+            failure list gains where its rule falls short of what history expected. The picker's card draws the same section.
+            Two decisions: the reviewer's place, and the picker's plan and readings. No source a rule pins moves.
+Not built:  the survivors' picks walked under their own lines, no survivor having run on the store, and the books' holdings;
+            both go to the operator.
+Tests:      five new: a candidate's cases and line by hand, its cases closing before the night and its plan's words, the
+            pending review and the off-peak run's order, each index's version made once, and the card's section; the layout
+            check reads the picker's card and the plan page with the new section at 1440 and a true 390 in both palettes.
+Mutated:    m78, the property that a case whose walk ends on or after the night is never counted: the hold's sessions taken
+            out of the newest case's place, the rule stated before the run; red, 99 where 88 was due. m79, the property that a
+            night a review holds is not pending: the check of the review rows taken out; red, 2 index-nights where 1 was due.
+            m80, the property that the card draws the pick's own result once it closed: that part never drawn; red, the
+            closed pick's sentence not found. Each reverted before the run below.
+Claims:     1829, one added: the picker's past cases' store row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4176 of 4176 tests ran with none failed, migrations 0 to 183
+            with none pending, schema version 183, against `data-ci` and never `data`; the phase report 68 tables, 1829
+            claims, 1829 passing, none out of scope and none unexamined, 1844 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges and no writer runs, `tools/remedy` over `2026-11-29-24.36-the-reviewer-and-the-past-case-versions.txt`:
+            each index's version made from the past cases and the reviewer's nights before the step, on the operator's word.

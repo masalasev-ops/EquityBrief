@@ -24,7 +24,13 @@ public sealed record ResearchInput(
     IReadOnlyList<FailureRow> Live,
     int LivePicks,
     int LiveLosers,
-    IReadOnlyList<ResearchNoted> Noted);
+    IReadOnlyList<ResearchNoted> Noted)
+{
+    // Where the rule falls short of what history expected over the nights since the restart: its closed picks the
+    // reviewer read, what the past cases like them made on average per $1 risked and what the picks made, none where none closed.
+    // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
+    public (int Picks, double Expected, double Real)? Shortfall { get; init; }
+}
 
 // One idea the researcher answered: its line as code wrote it from the answer's closed choices, and its one sentence.
 public sealed record ResearchIdea(IdeaLine Line, string Reason);
@@ -148,6 +154,11 @@ public static class ResearchPrompt
 
         List(text, "the early years", input.Early, input.EarlyPicks, input.EarlyLosers);
         List(text, "the nights since the rule restarted", input.Live, input.LivePicks, input.LiveLosers);
+
+        if (input.Shortfall is { } fell)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"Against what history expected over the nights since the rule restarted, of its {fell.Picks} closed picks the reviewer read: the past cases most like them made {Figure(fell.Expected)} per $1 risked on average, and the picks made {Figure(fell.Real)}.\n\n");
+        }
 
         text.Append("Ideas already tested for this rule, which you must not propose again:\n");
 

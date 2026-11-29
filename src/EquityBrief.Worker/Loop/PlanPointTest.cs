@@ -1244,7 +1244,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return level is { } held && held < close ? (close - held) / typical : null;
         }
 
-        // From the 24.47 correction of 2026-11-29 how many typical daily moves under the close an order at a level waits: the
+        // How many typical daily moves under the close an order at a level waits: the
         // entry's own number where it buys a number of typical days under the close, which the breakout, the drift and the
         // pullback do, and otherwise the distance to its zone or average there.
         // see: A waiting order's fill odds are how often the ledger's past orders of its rule this far away with as long left filled before their last day
@@ -1566,6 +1566,55 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             var sold = fund.GetValueOrDefault(one.Bars[Math.Max(0, ended - 1)].Session);
 
             return (edge, FundLine.Edge(result, fill.Price, risk, bought, sold), result, one.Bars[ended].Session);
+        }
+
+        // A past case of a picker's candidate, walked as the picker trades a pick under one plan of its menu bought
+        // at the next open, as a pick is walked above with no benchmark read: its result after costs in the hold's risk, whether
+        // it reached the take-profit before the stop, the half's sale counting where the rest went on to its give-up price, and
+        // the session its walk ended on; none where the stock is not held, no typical move sets its risk, it did not fill or its
+        // result lies past the outlying risks.
+        // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
+        public (double Result, bool Reached, DateOnly Ended)? PickerCase(FlaggedSetup setup, string hold, string shape)
+        {
+            var at = Array.BinarySearch(calendar, setup.Session);
+
+            if (at < 0 || !names.TryGetValue(setup.Ticker, out var held) || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed
+                || Core.Judge.JudgeMenu.HoldOf(hold) is not { } menu)
+            {
+                return null;
+            }
+
+            var (closes, opens) = prices[placed.Name].Value;
+            var one = series[placed.Name];
+            var typical = one.Atr[placed.Bar];
+
+            if (!(typical > 0) || PlanPoints.FillOf(opens, lowsOf[placed.Name].Value, placed.Bar, null, 0) is not { } fill)
+            {
+                return null;
+            }
+
+            var risk = typical * menu.StopMoves;
+
+            if (!(fill.Price - risk > 0) || Core.Judge.JudgeAccounts.SaleOf(hold, shape, fill.Price, risk) is not { } sale
+                || PlanPoints.Walk(closes, opens, fill.Bar, fill.Price, fill.Price - risk, sale, menu.Sessions) is not { } outcome)
+            {
+                return null;
+            }
+
+            var trip = Statistic.FromPrice(TradeCost.RoundTrip(
+                setup.CompanyValue is { } value && double.IsFinite(value) ? Statistic.ToPrice(value) : null,
+                Statistic.ToPrice(fill.Price),
+                Statistic.ToPrice(outcome.Sold)));
+            var result = (outcome.Sold - fill.Price - trip) / risk;
+
+            if (PlanPoints.NoResult(result, null))
+            {
+                return null;
+            }
+
+            var reached = outcome.End == PlanPoints.Reached || (shape == Core.Judge.JudgeMenu.HalfThenGiveUp && outcome.End == PlanPoints.Trailed);
+
+            return (result, reached, one.Bars[Math.Min(fill.Bar + outcome.Sessions, one.Bars.Length - 1)].Session);
         }
 
         // From 24.32 a stock's return over the month after a session, its close the given sessions on less its close on it; none

@@ -59,6 +59,11 @@ public partial class ReadSurface
                     + $"('GSPC', '{on}', '{ticker}', 'v', '{{}}', 'r', 's', '{on}T23:00:00Z', 'f');");
                 store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('{ticker}', '{on}', 'atr14', 2.0, 14);");
 
+                // Each pick's past cases, the first's a line of 48 cases and the second's too few to count.
+                store.Execute(
+                    "INSERT INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, run_id) VALUES "
+                    + $"('{on}', 'GSPC', '{Core.Loop.PickerCases.PlanWords(Core.Loop.PickerCases.Hold, Core.Loop.PickerCases.Shape)}', '{ticker}', {(rank == 1 ? "48, 24, 0.5" : "NULL, NULL, NULL")}, 'rsi,return_quarter', 'judge-tabs-{on}');");
+
                 var bars = TabSessions.Where(session => session >= TabNights[night]).Select(session => session == TabNights[night]
                     ? $"('{ticker}', '{Day(session)}', '100', '100', '100', '100', 1000, 'eod', '{Day(session)}T22:00:00Z')"
                     : $"('{ticker}', '{Day(session)}', '100.5', '101', '100', '101', 1000, 'eod', '{Day(session)}T22:00:00Z')");

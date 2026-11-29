@@ -6,8 +6,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From the 24.50 correction of 2026-11-29, on the operator's answer of that day: the browser the pages are laid out in is stopped,
-// and its profile removed, when its socket reader fails, the reader's fault thrown after; and a send waiting on the reader fails
+// The browser the pages are laid out in is stopped, and its profile removed, when its socket reader fails, the reader's fault thrown after; and a send waiting on the reader fails
 // as the reader stops rather than at the end of its wait.
 public partial class ReadSurface
 {

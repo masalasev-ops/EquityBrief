@@ -187,6 +187,9 @@ public enum Store
     PickerVersionEvent,
     PickerVersionPress,
 
+    // Each past-case line the picker's process worked for a stock on a night under a plan.
+    PickerPastCase,
+
     // The buy range's widths test, each index's figures for each width and the width its early years chose.
     BuyRangeWidth,
 

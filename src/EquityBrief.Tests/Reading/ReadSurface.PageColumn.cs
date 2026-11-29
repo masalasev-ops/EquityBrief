@@ -156,7 +156,7 @@ public partial class ReadSurface
         Assert.Equal(["Tonight: the page runs 1500 px wide in a window of 1440 px, past it span.tag to 1500"], PageColumn.Faults("Tonight", new(1440, 1500, [Block("section.tonight", 20, 1420)], ["span.tag to 1500"])));
         Assert.Equal(["Tonight: the script read no block"], PageColumn.Faults("Tonight", new(1440, 1440, [])));
 
-        // From the 24.50 correction of 2026-11-28 the boxes by hand: three tiles 15 px in under 3 px pass, half a pixel off
+        // The boxes by hand: three tiles 15 px in under 3 px pass, half a pixel off
         // passes, a card 25 px in under 4 px is named against the page's 15 and 3, and a page with no box says so.
         PageColumn.Laid Boxes(params PageColumn.Boxed[] boxes) => new(1440, 1440, [Block("section.tonight", 20, 1420)], Boxes: boxes);
 

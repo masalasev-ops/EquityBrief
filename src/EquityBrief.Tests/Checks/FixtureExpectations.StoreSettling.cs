@@ -8,7 +8,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Checks;
 
-// From the operator's order of 2026-11-29 the wild closes settled from the store alone, each worked by hand.
+// The wild closes settled from the store alone, each worked by hand.
 // see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
 public partial class FixtureExpectations
 {

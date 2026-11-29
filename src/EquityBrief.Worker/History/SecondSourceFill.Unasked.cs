@@ -3,7 +3,7 @@ using EquityBrief.Core.History;
 
 namespace EquityBrief.Worker.History;
 
-// From the operator's answer of 2026-11-29 the differences of 1% or more off a stock's own prices the check still finds, which
+// The differences of 1% or more off a stock's own prices the check still finds, which
 // only a source could settle, settled asking none: each stock-session marked unreliable with its reading named and listed, one
 // a mark already skips left as it stands. Without the word it lists them and writes nothing.
 // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table

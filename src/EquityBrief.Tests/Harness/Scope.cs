@@ -4306,6 +4306,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a version made on Sunday runs on paper from the next night with its rule and cut points",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Picker past cases")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a candidate's cases and line are worked by hand over constructed cases",
+            ByMigration),
         [CheckReach.Key(StoresTable, "Picker version events")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a counted press switches its index from its first night once, a second switch leaving the older replaced version on paper until a stop counts",

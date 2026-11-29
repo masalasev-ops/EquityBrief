@@ -245,7 +245,7 @@ public partial class FixtureExpectations
         Assert.Throws<SqliteException>(() => store.Execute("DELETE FROM price_check;"));
     }
 
-    // On the operator's answer of 2026-11-29, over a constructed store: ALL's and HOL's differences off their own prices are
+    // Over a constructed store: ALL's and HOL's differences off their own prices are
     // marked unreliable with their readings named, asking no source; the VIX's, not read off its prices, is left alone; and HOL's
     // stock-session a standing mark already skips is left as it stands. Without the word nothing is written.
     [Fact]

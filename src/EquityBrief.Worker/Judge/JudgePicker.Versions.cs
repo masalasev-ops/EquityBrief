@@ -16,7 +16,7 @@ namespace EquityBrief.Worker.Judge;
 // see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
 public sealed partial class JudgePicker
 {
-    const string Versions = "SELECT index_code, made, rule_line, cuts FROM picker_version ORDER BY index_code, made;";
+    const string Versions = "SELECT index_code, made, rule_line, cuts, made_from FROM picker_version ORDER BY index_code, made;";
 
     // Every version stands on paper from the day it was made, and then as its events say, in the order written.
     const string Events = @"
@@ -44,11 +44,11 @@ public sealed partial class JudgePicker
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts)>();
+        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts, bool PastCases)>();
 
         await foreach (var row in Read(connection, Versions, [], cancellation))
         {
-            versions[(row.GetString(0), row.GetInt32(1))] = (row.IsDBNull(2) ? null : row.GetString(2), row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)));
+            versions[(row.GetString(0), row.GetInt32(1))] = (row.IsDBNull(2) ? null : row.GetString(2), row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)), row.GetString(4) == PickerVersions.FromPastCases);
         }
 
         var standing = await StandingsAsync(connection, day, cancellation);
@@ -101,7 +101,7 @@ public sealed partial class JudgePicker
         var queued = new List<JudgeSlot>();
 
         JudgeSlot SlotOf(string index, JudgeStanding stands, int made) =>
-            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts } : new JudgeSlot(index, stands, made);
+            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts, PastCases = held.PastCases } : new JudgeSlot(index, stands, made);
 
         foreach (var index in JudgeNight.Indices)
         {
