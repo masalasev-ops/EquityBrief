@@ -195,6 +195,9 @@ public sealed record JudgeView(
     // The three indices' tiles in the selector's order, or the chosen index's alone where the page draws no tiles.
     public IReadOnlyList<JudgeTile> Tiles { get; init; } = [];
 
+    // The trained partner's account on the index, its top 5 a night, none before its first night.
+    public JudgeVersionView? Partner { get; init; }
+
     // The earlier version that picked across the three indices before it picked within each, in its own account, and whether
     // a trade of it is still to be bought or sold.
     public JudgeVersionView? Across { get; init; }
@@ -1057,7 +1060,9 @@ public sealed partial class SinglePageApp
     // buy read by a night, draws no frame and says so in the words given.
     public static string JudgeChart(IReadOnlyList<JudgeLineView> drawn, IReadOnlyList<JudgeBand> drawnBand, string label, string waiting = "No account has a session to draw yet.")
     {
-        var lines = drawn.Where(line => line.Values.Count > 0).ToArray();
+        // Each line keeps its place among the lines given, which its colour is read by, a line with no session left out.
+        var placed = drawn.Select((line, place) => (Line: line, Place: place)).Where(one => one.Line.Values.Count > 0).ToArray();
+        var lines = placed.Select(one => one.Line).ToArray();
 
         if (!lines.Any(line => line.Values.Any(value => value.Value != line.Values[0].Value)))
         {
@@ -1066,7 +1071,7 @@ public sealed partial class SinglePageApp
 
         var sessions = lines.SelectMany(line => line.Values.Select(value => value.Session)).Distinct().Order().ToArray();
         var at = sessions.Select((session, index) => (session, index)).ToDictionary(pair => pair.session, pair => pair.index);
-        var returns = lines.Select(line => (line.Name, Points: line.Values.Select(value => (at[value.Session], ReturnFrom(value.Value, line.Values[0].Value))).ToArray())).ToArray();
+        var returns = placed.Select(one => (one.Line.Name, one.Place, Points: one.Line.Values.Select(value => (at[value.Session], ReturnFrom(value.Value, one.Line.Values[0].Value))).ToArray())).ToArray();
         var band = drawnBand.Where(row => at.ContainsKey(row.Session)).Select(row => (X: at[row.Session], Low: ReturnFrom(row.Low, drawnBand[0].Median), High: ReturnFrom(row.High, drawnBand[0].Median))).ToArray();
         var all = returns.SelectMany(line => line.Points.Select(point => point.Item2)).Concat(band.SelectMany(row => new[] { row.Low, row.High })).Append(0.0).ToArray();
         var (low, high) = (all.Min(), all.Max());
@@ -1094,12 +1099,12 @@ public sealed partial class SinglePageApp
 
         for (var line = 0; line < returns.Length; line++)
         {
-            svg.Append($"<polyline class=\"judge-line judge-line-{line}\" points=\"{string.Join(' ', returns[line].Points.Select(point => $"{X(point.Item1)},{Y(point.Item2)}"))}\"><title>{Escaped(returns[line].Name)}</title></polyline>");
+            svg.Append($"<polyline class=\"judge-line judge-line-{returns[line].Place}\" points=\"{string.Join(' ', returns[line].Points.Select(point => $"{X(point.Item1)},{Y(point.Item2)}"))}\"><title>{Escaped(returns[line].Name)}</title></polyline>");
         }
 
         svg.Append("</svg>");
 
-        var legend = string.Concat(returns.Select((line, index) => string.Create(CultureInfo.InvariantCulture, $"<li class=\"judge-key-{index}\">{Escaped(line.Name)}: {Figures.Share(line.Points[^1].Item2)}</li>")));
+        var legend = string.Concat(returns.Select(line => string.Create(CultureInfo.InvariantCulture, $"<li class=\"judge-key-{line.Place}\">{Escaped(line.Name)}: {Figures.Share(line.Points[^1].Item2)}</li>")));
 
         return $"{svg}<ul class=\"judge-key\">{legend}</ul>";
     }

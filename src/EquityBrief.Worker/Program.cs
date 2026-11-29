@@ -917,6 +917,11 @@ static async Task<int> JudgePickRun(string[] args)
         Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {pick.Rank}. {pick.Ticker} on {pick.Index}, {pick.Hold}, {pick.Shape}: {pick.Reason}"));
     }
 
+    // The trained partner's account, after the picker: each index's top 5 by the partner's score, stored before the next open.
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+    await new EquityBrief.Worker.Judge.PartnerAccount(clock, store.DatabaseFile, store.DataRoot, Console.Out)
+        .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.PartnerAccount.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
     // From 24.47 the night's order changes, once the picks are stored, so the picker's are among them.
     // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
     await OrderChangesAfter(session, word: true);

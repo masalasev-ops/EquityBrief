@@ -98,8 +98,15 @@ public sealed class PickerRuleDesk(
         VALUES ($run_id, $index_code, 1, $ask, $prompt_key, $pin, $version, $prompt, $outcome, $cause, $answer, $seconds, $asked_at);";
 
     const string InsertRule = @"
-        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at)
-        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at);";
+        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings)
+        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings);";
+
+    const string GridPairs = @"
+        SELECT reading, second FROM partner_cell
+        WHERE kind = 'grid' AND index_code = $index AND run_id = (SELECT run_id FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1)
+        GROUP BY reading, second ORDER BY MIN(id);";
+
+    const string Horizon = "SELECT horizon FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1;";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -249,13 +256,17 @@ public sealed class PickerRuleDesk(
             return null;
         }
 
+        // The span the newest fit's cells were read over, the month after on a fit that states none.
+        var horizon = (await Rows(connection, Horizon, index, reader => reader.IsDBNull(0) ? (int?)null : reader.GetInt32(0), cancellation)).FirstOrDefault();
+        var over = horizon == Partner.TwoWeeks ? "over the 2 weeks after" : "over the month after";
+
         var partner = await Rows(connection, PartnerCells, index, reader =>
         {
             var figure = reader.IsDBNull(6) ? "none" : (reader.GetDouble(6) * 100).ToString("+0.00;-0.00;0.00", CultureInfo.InvariantCulture) + "%";
 
             return reader.GetString(0) == "grid"
-                ? FormattableString.Invariant($"{reader.GetString(1)} fifth {reader.GetInt64(2)} with {reader.GetString(3)} fifth {reader.GetInt64(4)}: {figure} over the month after, {reader.GetInt64(5)} cases")
-                : FormattableString.Invariant($"{reader.GetString(1)} fifth {reader.GetInt64(2)}: {figure} over the month after, {reader.GetInt64(5)} cases");
+                ? FormattableString.Invariant($"{reader.GetString(1)} fifth {reader.GetInt64(2)} with {reader.GetString(3)} fifth {reader.GetInt64(4)}: {figure} {over}, {reader.GetInt64(5)} cases")
+                : FormattableString.Invariant($"{reader.GetString(1)} fifth {reader.GetInt64(2)}: {figure} {over}, {reader.GetInt64(5)} cases");
         }, cancellation);
 
         var rows = await EarlyRowsAsync(connection, index, readings, cancellation);
@@ -483,6 +494,17 @@ public sealed class PickerRuleDesk(
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
+
+        // The partner's findings of each index's newest fit, which each rule's line is read against; none where it has none.
+        var partner = new Dictionary<string, (List<string> Ranked, List<(string, string)> Grids)>(StringComparer.Ordinal);
+
+        foreach (var index in placed.Select(one => one.Index).Distinct(StringComparer.Ordinal))
+        {
+            partner[index] = (
+                await Rows(connection, Importances, index, reader => reader.GetString(0), cancellation),
+                await Rows(connection, GridPairs, index, reader => (reader.GetString(0), reader.GetString(1)), cancellation));
+        }
+
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
         var at = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
 
@@ -524,6 +546,7 @@ public sealed class PickerRuleDesk(
             command.Parameters.AddWithValue("$why", (object?)one.Why ?? DBNull.Value);
             command.Parameters.AddWithValue("$notebook_id", tested.TryGetValue((one.Index, one.Answer.Rule.Canonical), out var row) ? row : DBNull.Value);
             command.Parameters.AddWithValue("$written_at", at);
+            command.Parameters.AddWithValue("$findings", partner.TryGetValue(one.Index, out var found) && found.Ranked.Count > 0 ? PickerRules.Findings(one.Answer.Rule, found.Ranked, found.Grids) : DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellation);
         }
 

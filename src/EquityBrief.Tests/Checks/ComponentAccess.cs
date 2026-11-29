@@ -358,6 +358,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Partner desk"),
     ];
 
+    // The trained partner's own account, which stores its top 5 a night.
+    internal static string[] PartnerAccountRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Partner account"),
+        CheckReach.Key(Scope.MatrixTable, "Partner account"),
+    ];
+
     // The 24.19 closing plan's fill of the holes inside a code's own prices from second sources.
     internal static string[] SecondSourceFillRows =>
     [
@@ -530,6 +537,7 @@ public partial class ComponentAccess
             .. IdeaBoxRows,
             .. RecipeDeskRows,
             .. PartnerDeskRows,
+            .. PartnerAccountRows,
             .. PickerRuleDeskRows,
             .. VersionDeskRows,
             .. SecondSourceFillRows,

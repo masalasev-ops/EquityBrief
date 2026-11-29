@@ -89,10 +89,18 @@ public static class JudgeAccounts
     // and typical move set, an open inside it buying at the open, one above it an order at the ceiling for the order's
     // sessions, one under the floor nothing, the stop and take-profit from the price paid and the walk from the session it
     // filled; a pick its range did not buy names its side, and one whose open or order is still to come is neither.
-    public static JudgePlaced Placed(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths = null)
+    // A stop in typical daily moves stated apart takes the place of the hold's own.
+    public static JudgePlaced Placed(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths = null, double? stopMoves = null)
     {
+        double? stated = null;
+
+        if (stopMoves is { } moves && typicalMove is > 0)
+        {
+            stated = typicalMove.Value * moves;
+        }
+
         if (bars.Sessions.Count < 2 || bars.Opens.Length < 2 || !(bars.Opens[1] > 0)
-            || RiskOf(hold, typicalMove) is not { } risk || JudgeMenu.HoldOf(hold) is not { } held)
+            || (stopMoves is null ? RiskOf(hold, typicalMove) : stated) is not { } risk || JudgeMenu.HoldOf(hold) is not { } held)
         {
             return new JudgePlaced(null, null);
         }

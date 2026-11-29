@@ -22,8 +22,27 @@ public static class Partner
     public const int CheckFrom = 2015;
     public const int CheckThrough = 2018;
 
-    // The sessions a row's return is read over: the month after its session.
+    // The sessions a row's return is read over on the earlier fit: the month after its session.
     public const int LabelSessions = 21;
+
+    // The sessions a row's return is read over: the 2 weeks after its session, a row each so many sessions.
+    // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
+    public const int TwoWeeks = 10;
+
+    // The shuffled scorings of the check years the partner is judged against, the seed they are drawn from, and the share of
+    // them doing as well as it at or under which it found something.
+    public const int Shuffles = 1000;
+
+    public const int ShuffleSeed = 20261129;
+
+    public const double Level = 0.05;
+
+    public const string FoundSomething = "Found something";
+
+    public const string NotToldFromLuck = "Not told apart from luck";
+
+    // The readings whose grids a fit writes, two by two: the three that mattered most.
+    public const int GridReadings = 3;
 
     // The parts a reading's range is cut into for the grid, its cut points read off the years the partner learned on.
     public const int Parts = 5;
@@ -70,6 +89,108 @@ public static class Partner
         var fifth = scored.Length / Parts;
 
         return fifth == 0 ? null : scored.TakeLast(fifth).Average(one => one.Label) - scored.Take(fifth).Average(one => one.Label);
+    }
+
+    // The check rows the partner scored, in the order of their scores, lowest first, with their returns.
+    static double[] LabelsByScore(IScoreModel model, IReadOnlyList<PartnerRow> rows, IReadOnlyList<int> check) =>
+    [
+        .. check
+            .Select(at => (Score: model.Score(rows[at].Readings), rows[at].Label))
+            .Where(one => one.Score is not null)
+            .OrderBy(one => one.Score!.Value)
+            .Select(one => one.Label),
+    ];
+
+    // The mean return of the best-scored fifth of the returns given in score order less the mean of the other four fifths,
+    // none where a fifth's worth or the rest holds none.
+    static double? TopLessRest(IReadOnlyList<double> labels)
+    {
+        var fifth = labels.Count / Parts;
+
+        if (fifth == 0 || labels.Count - fifth == 0)
+        {
+            return null;
+        }
+
+        double top = 0, rest = 0;
+
+        for (var at = 0; at < labels.Count; at++)
+        {
+            if (at >= labels.Count - fifth)
+            {
+                top += labels[at];
+            }
+            else
+            {
+                rest += labels[at];
+            }
+        }
+
+        return (top / fifth) - (rest / (labels.Count - fifth));
+    }
+
+    // How the partner held up on the check years: its best-scored fifth's mean return less the other fifths', and of so many
+    // scorings of the same rows with the scores shuffled among them, drawn from the one seed, how many did as well or better.
+    public static (double? TopLessRest, int Beaten) Checked(IScoreModel model, IReadOnlyList<PartnerRow> rows, IReadOnlyList<int> check, int shuffles = Shuffles, int seed = ShuffleSeed)
+    {
+        var labels = LabelsByScore(model, rows, check);
+
+        if (TopLessRest(labels) is not { } real)
+        {
+            return (null, 0);
+        }
+
+        var random = new Random(seed);
+        var shuffled = labels.ToArray();
+        var beaten = 0;
+
+        for (var draw = 0; draw < shuffles; draw++)
+        {
+            for (var at = shuffled.Length - 1; at > 0; at--)
+            {
+                var other = random.Next(at + 1);
+
+                (shuffled[at], shuffled[other]) = (shuffled[other], shuffled[at]);
+            }
+
+            if (TopLessRest(shuffled) >= real)
+            {
+                beaten++;
+            }
+        }
+
+        return (real, beaten);
+    }
+
+    // The verdict on a check: found something where the shuffled scorings doing as well, counted with the fit's own, are at
+    // most the level's share of them; not told apart from luck otherwise or where nothing was checked.
+    public static string Verdict(double? topLessRest, int? shuffles, int? beaten) =>
+        topLessRest is not null && shuffles is > 0 && beaten is { } count && (count + 1.0) / (shuffles.Value + 1) <= Level ? FoundSomething : NotToldFromLuck;
+
+    // Each reading's share of the trees' decisions, its splits over all the splits, the most first and at most so many.
+    public static IReadOnlyList<(int Reading, double Share)> Shares(TreeModel model)
+    {
+        var splits = model.Importances;
+        var total = splits.Sum(one => one.Splits);
+
+        return total == 0 ? [] : [.. splits.Take(MostImportant).Select(one => (one.Reading, 1.0 * one.Splits / total))];
+    }
+
+    // The pairs of readings a fit writes a grid for: the readings that mattered most, at most three, two by two in their order.
+    public static IReadOnlyList<(int First, int Second)> GridPairs(IReadOnlyList<int> ranked)
+    {
+        var top = ranked.Take(GridReadings).ToArray();
+        var pairs = new List<(int, int)>();
+
+        for (var first = 0; first < top.Length; first++)
+        {
+            for (var second = first + 1; second < top.Length; second++)
+            {
+                pairs.Add((top[first], top[second]));
+            }
+        }
+
+        return pairs;
     }
 
     // Which readings mattered most: for each reading the partner weighs, the mean over the check rows of how far its score

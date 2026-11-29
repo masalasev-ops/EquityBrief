@@ -62,6 +62,27 @@ public static class PickerRules
     // How many of the stocks a rule qualifies on a night it buys: the best quarter, rounded up, at most 5.
     public static int Picks(int qualified) => qualified <= 0 ? 0 : Math.Min(MostPicks, (qualified + 3) / 4);
 
+    public const string RankedFinding = "ranked";
+
+    public const string GridFinding = "grid";
+
+    // The partner's findings a rule's line reads, worked by code from the line: each reading it bands or ranks by that the
+    // partner ranked among the readings that mattered most, with its rank, and each grid the partner wrote whose two readings the
+    // line both reads; each finding "ranked:reading:rank" or "grid:reading:reading", in the partner's order, joined by a
+    // semicolon, and empty where it reads none of them.
+    // see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line
+    public static string Findings(PickerRule rule, IReadOnlyList<string> ranked, IReadOnlyList<(string First, string Second)> grids)
+    {
+        var reads = rule.Conditions.Select(condition => condition.Reading).Append(rule.Ranking).ToHashSet(StringComparer.Ordinal);
+
+        return string.Join(
+            ";",
+            [
+                .. ranked.Select((reading, at) => (reading, at)).Where(one => reads.Contains(one.reading)).Select(one => FormattableString.Invariant($"{RankedFinding}:{one.reading}:{one.at + 1}")),
+                .. grids.Where(grid => reads.Contains(grid.First) && reads.Contains(grid.Second)).Select(grid => $"{GridFinding}:{grid.First}:{grid.Second}"),
+            ]);
+    }
+
     // A line read into a rule, or the reason it is refused. Its parts may come in any order, separated by the middle dot or a
     // semicolon, in any case and spacing.
     public static (PickerRule? Rule, string? Refused) Parse(string text)

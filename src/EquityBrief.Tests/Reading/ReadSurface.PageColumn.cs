@@ -8,8 +8,8 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From 24.50, on the operator's order of 2026-11-28: Home, both of Tonight's tabs, both of Paper trading's and a plan, laid out in
-// the machine's browser at 1440 and at a true 390 in both palettes over constructed stores, every block on its page column or its
+// Home, Tonight and the picker's picks, Paper trading and the picker's trades, what the picker learns and a plan, laid out in the
+// machine's browser at 1440 and at a true 390 in both palettes over constructed stores, every block on its page column or its
 // card's inner edges within a pixel, a running paragraph held to a reading width excepted; each block that is not is named. Where
 // EQUITYBRIEF_LAYOUT_SHOTS names a folder, each page laid out is saved there as a screenshot.
 // see: Every block sits on its page column or its card's inner edges as a browser lays the pages out at 1440 and 390
@@ -26,7 +26,7 @@ public partial class ReadSurface
 
         await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), plans.DatabaseFile).RunAsync("cards");
 
-        using var picker = PickerTabsStore();
+        using var picker = PickerLearnsStore();
         using var plansHost = new Host(plans.Root);
         using var plansClient = plansHost.CreateClient();
         using var pickerHost = new Host(picker.Root);
@@ -52,9 +52,10 @@ public partial class ReadSurface
         {
             ("Home", PlansOrigin + "/" + SinglePageApp.HomeRoute),
             ("Tonight", PlansOrigin + "/#/tonight"),
-            ("Tonight's AI tab", PickerOrigin + "/" + SinglePageApp.PickerTabRoute),
+            ("The picker's picks", PickerOrigin + "/" + SinglePageApp.PickerTabRoute),
             ("Paper trading", PlansOrigin + "/#/paper"),
-            ("Paper trading's AI tab", PickerOrigin + "/" + SinglePageApp.PickerTradesRoute),
+            ("The picker's trades", PickerOrigin + "/" + SinglePageApp.PickerTradesRoute),
+            ("What the picker learns", PickerOrigin + "/" + SinglePageApp.PickerLearnsRoute),
             ("F3's plan", PlansOrigin + "/#/tonight/plan/F3"),
         };
         var shots = Environment.GetEnvironmentVariable("EQUITYBRIEF_LAYOUT_SHOTS");

@@ -136,6 +136,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `picker_version_event` | JudgePicker | none | none |
 | `picker_version_press` | ReadApi | none | none |
 | `picker_past_case` | JudgePicker | none | none |
+| `partner_pick` | PartnerAccount | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3190,10 +3191,14 @@ Grain: one row per fit of the trained partner on an index, from 24.31.
 | `model_hash` | TEXT | its trees' hash, null where too few rows learned for the trees to fit |
 | `model` | TEXT | its trees whole in the learned score's canonical form, null where none fitted |
 | `ran_at` | TEXT | UTC instant it was written |
+| `horizon` | INTEGER | from 24.51, migration 184, the sessions each row's return was read over, 10; null on a fit read over the month after, whose `spread` and cells are over the 21 sessions after |
+| `top_less_rest` | REAL | the mean 2-week move of the check rows it scored in its best fifth less the mean of the other four fifths, null where too few hold a score or on a fit read over the month after |
+| `shuffles` | INTEGER | the scorings of the check rows with the scores shuffled it was judged against, 1,000, null where `top_less_rest` is |
+| `beaten` | INTEGER | of them, those doing as well as it or better, null where `top_less_rest` is |
 
 Primary key: `run_id`.
 
-**Inserted by the partner desk alone, and never updated or deleted** (see: The trained partner learns each index's members over 2005 to 2014 and is checked on 2015 to 2018, and its tables name no stock and read nothing from 2019). Read by no rule.
+**Inserted by the partner desk alone, and never updated or deleted** (see: The trained partner learns each index's members over 2005 to 2014 and is checked on 2015 to 2018, and its tables name no stock and read nothing from 2019) (see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw). Read by no rule.
 
 ### partner_cell
 Grain: one row per cell of a table a fit of the trained partner wrote, from 24.31.
@@ -3209,7 +3214,7 @@ Grain: one row per cell of a table a fit of the trained partner wrote, from 24.3
 | `second` | TEXT | on a grid the second reading's column, null otherwise |
 | `second_fifth` | INTEGER | on a grid the fifth of `second`, null otherwise |
 | `cases` | INTEGER | on an importance the check rows it was read over, otherwise the rows of 2005 to 2018 in the cell |
-| `figure` | REAL | on an importance how far the score moves when the reading alone is set to its median, otherwise the cell's mean return over the month after, null where it holds none |
+| `figure` | REAL | on an importance how far the score moves when the reading alone is set to its median, otherwise the cell's mean return over the sessions its fit's `horizon` names, the month after where it names none, null where it holds none |
 
 Primary key: `id`.
 
@@ -3311,6 +3316,7 @@ Grain: one row per rule the AI stock picker gave an index in a run, from 24.32.
 | `why` | TEXT | why it was refused or held, null where it was tested |
 | `notebook_id` | INTEGER | the notebook's row of its test, null where it was not tested |
 | `written_at` | TEXT | UTC instant it was written |
+| `findings` | TEXT | from 24.51, migration 184, the newest partner fit's findings its line reads, each `ranked:reading:rank` or `grid:reading:reading` in the partner's order joined by a semicolon, empty where it reads none and null where the index had no fit or the rule was written before (see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line) |
 
 Primary key: `id`.
 
@@ -3410,6 +3416,26 @@ Grain: one row per stock the picker's process worked a past-case line for on a n
 Primary key: `session_date`, `index_code`, `plan`, `ticker`.
 
 **Inserted by the judge picker alone, a stock on a night under a plan once, and never updated or deleted, its triggers refusing both** (see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan) (see: The picker's past-case line walks a 2-week plan at 2 times the risk until its index has a version of its own, matched on the partner's ten most important readings). A line already written for a stock on a night under its plan is read back, never worked again. The picker's cards read it; no rule, list, gate or record does.
+
+### partner_pick
+Grain: one row per pick of the trained partner's account on an index on a night, from 24.51, migration 184.
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the night |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `rank` | INTEGER | its place among the index's members by the partner's score, 1 to 5 |
+| `ticker` | TEXT | the stock |
+| `score` | REAL | the partner's score of its readings that night |
+| `last_close` | TEXT | the night's close, at the store's scale |
+| `typical_move` | REAL | the night's typical daily move, null where none was read |
+| `fit_run` | TEXT | the partner fit that scored it, a `partner_run` row |
+| `run_id` | TEXT | the partner account's run that stored it |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `session_date`, `index_code`, `rank`.
+
+**Inserted by the partner account alone, an index's night once before the next open and never updated or deleted, its triggers refusing both** (see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade). The AI stock picker's trades page walks it in an account of its own; no rule, list, gate or record reads it.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

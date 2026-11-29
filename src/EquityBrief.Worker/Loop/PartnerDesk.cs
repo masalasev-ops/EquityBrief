@@ -12,11 +12,12 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Loop;
 
-// From 24.31 the trained partner's desk: on an index, a row a member each month of sessions from 2005 to 2018 off the
-// every-session table, its readings on the session and its return over the month after off the long history's closes; the
-// learned score's trees fitted on 2005 to 2014 alone and checked on 2015 to 2018; and the tables read off them written, which
-// readings mattered most, each one's fifths and the best two's grid, each cell with its cases and never a name, a ticker, a
-// date or anything from 2019 on. It reads only the index's own members, fits only on the operator's word, and moves no rule.
+// The trained partner's desk: on an index, a row a member each 10 sessions from 2005 to 2018 off the every-session table, its
+// readings on the session and its return over the 2 weeks after off the long history's closes; the learned score's trees
+// fitted on 2005 to 2014 alone and checked on 2015 to 2018 against shuffled scorings of the same rows; and the tables read off
+// them written, which readings mattered most, each one's fifths and the grids of the best three two by two, each cell with its
+// cases and never a name, a ticker, a date or anything from 2019 on. It reads only the index's own members, fits only on the
+// operator's word, and moves no rule. A fit read over the month after stays as it was written.
 // see: The trained partner learns each index's members over 2005 to 2014 and is checked on 2015 to 2018, and its tables name no stock and read nothing from 2019
 public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRoot, TextWriter output, Func<TimeSpan, CancellationToken, Task>? pause = null) : IComponent
 {
@@ -49,8 +50,8 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
         WHERE session_date <= '{Through}' AND ticker IN (SELECT DISTINCT ticker FROM session_reading WHERE index_code = $index AND session_date <= '{Through}');";
 
     const string InsertRun = @"
-        INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, spread, model_hash, model, ran_at)
-        VALUES ($run, $index, $trained, $checked, $spread, $hash, $model, $at);";
+        INSERT INTO partner_run (run_id, index_code, trained_rows, checked_rows, spread, model_hash, model, ran_at, horizon, top_less_rest, shuffles, beaten)
+        VALUES ($run, $index, $trained, $checked, $spread, $hash, $model, $at, $horizon, $top_less_rest, $shuffles, $beaten);";
 
     const string InsertCell = @"
         INSERT INTO partner_cell (run_id, index_code, kind, reading, fifth, second, second_fifth, cases, figure)
@@ -60,10 +61,11 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, 0, '0', $detail);";
 
-    // The rows of an index the partner reads: on every month of sessions from the index's first in the every-session table,
-    // each member standing there with a close on the session and on the session a month after, both by 2018, its readings
-    // and its return between them. No other index's members and nothing after 2018 are read.
-    public async Task<IReadOnlyList<PartnerRow>> RowsAsync(string index, CancellationToken cancellation = default)
+    // The rows of an index the partner reads: on every so many sessions from the index's first in the every-session table, each
+    // member standing there with a close on the session and on the session that many after, both by 2018, its readings and its
+    // return between them. No other index's members and nothing after 2018 are read.
+    // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
+    public async Task<IReadOnlyList<PartnerRow>> RowsAsync(string index, int sessions = Partner.TwoWeeks, CancellationToken cancellation = default)
     {
         var calendar = new List<DateOnly>();
 
@@ -128,12 +130,12 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
                     continue;
                 }
 
-                if (!place.TryGetValue(Day(reader.GetString(1)), out var at) || at % Partner.LabelSessions != 0 || at + Partner.LabelSessions >= calendar.Count)
+                if (!place.TryGetValue(Day(reader.GetString(1)), out var at) || at % sessions != 0 || at + sessions >= calendar.Count)
                 {
                     continue;
                 }
 
-                if (!closes.TryGetValue(reader.GetString(0), out var series) || series[at] is not { } now || now <= 0 || series[at + Partner.LabelSessions] is not { } then)
+                if (!closes.TryGetValue(reader.GetString(0), out var series) || series[at] is not { } now || now <= 0 || series[at + sessions] is not { } then)
                 {
                     continue;
                 }
@@ -145,7 +147,7 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
                     continue;
                 }
 
-                rows.Add(new PartnerRow(calendar[at], calendar[at + Partner.LabelSessions], readings, (then / now) - 1));
+                rows.Add(new PartnerRow(calendar[at], calendar[at + sessions], readings, (then / now) - 1));
             }
         }
 
@@ -175,11 +177,11 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
 
         var started = clock.UtcNow;
         var runId = FormattableString.Invariant($"{Verb}-{index}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
-        var rows = await RowsAsync(index, cancellation);
+        var rows = await RowsAsync(index, Partner.TwoWeeks, cancellation);
         var (train, check) = Partner.Split(rows);
         var name = DecisionCards.NameOf(index);
 
-        output.WriteLine(FormattableString.Invariant($"{Verb}: the {name}'s {rows.Count} row(s), a member each month of sessions: {train.Count} of {Partner.TrainFrom} to {Partner.TrainThrough} to learn on and {check.Count} of {Partner.CheckFrom} to {Partner.CheckThrough} to check on"));
+        output.WriteLine(FormattableString.Invariant($"{Verb}: the {name}'s {rows.Count} row(s), a member each {Partner.TwoWeeks} sessions with its return over the {Partner.TwoWeeks} after: {train.Count} of {Partner.TrainFrom} to {Partner.TrainThrough} to learn on and {check.Count} of {Partner.CheckFrom} to {Partner.CheckThrough} to check on"));
 
         if (!word)
         {
@@ -198,19 +200,21 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
         var model = TreeFit.Fit(scoreRows, train);
         var cells = new List<(string Kind, PartnerCell Cell, double? Figure)>();
         double? spread = null;
+        (double? TopLessRest, int Beaten) checkedYears = (null, 0);
 
         if (model is not null)
         {
             spread = Partner.Spread(model, rows, check);
+            checkedYears = Partner.Checked(model, rows, check);
 
             var importances = Partner.Importances(model, rows, train, check);
 
             cells.AddRange(importances.Select((one, rank) => CellOf("importance", new PartnerCell(one.Reading, rank + 1, null, null, check.Count, null), one.Importance)));
             cells.AddRange(importances.SelectMany(one => Partner.Table(rows, train, check, one.Reading)).Select(cell => CellOf("table", cell, cell.Mean)));
 
-            if (importances.Count >= 2)
+            foreach (var (first, second) in Partner.GridPairs([.. importances.Select(one => one.Reading)]))
             {
-                cells.AddRange(Partner.Grid(rows, train, check, importances[0].Reading, importances[1].Reading).Select(cell => CellOf("grid", cell, cell.Mean)));
+                cells.AddRange(Partner.Grid(rows, train, check, first, second).Select(cell => CellOf("grid", cell, cell.Mean)));
             }
         }
 
@@ -232,6 +236,10 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
                 insert.Parameters.AddWithValue("$hash", (object?)model?.Hash ?? DBNull.Value);
                 insert.Parameters.AddWithValue("$model", (object?)model?.Canonical() ?? DBNull.Value);
                 insert.Parameters.AddWithValue("$at", Instant(clock.UtcNow));
+                insert.Parameters.AddWithValue("$horizon", Partner.TwoWeeks);
+                insert.Parameters.AddWithValue("$top_less_rest", (object?)checkedYears.TopLessRest ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$shuffles", checkedYears.TopLessRest is null ? DBNull.Value : Partner.Shuffles);
+                insert.Parameters.AddWithValue("$beaten", checkedYears.TopLessRest is null ? DBNull.Value : checkedYears.Beaten);
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
 
@@ -255,7 +263,7 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
 
             var detail = model is null
                 ? FormattableString.Invariant($"the {name}'s rows of {Partner.TrainFrom} to {Partner.TrainThrough} are too few for the trees to learn on: {train.Count}")
-                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's month less the bottom's {spread?.ToString("+0.0000;-0.0000", CultureInfo.InvariantCulture) ?? "none"}, {cells.Count} cell(s) written");
+                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's {Partner.TwoWeeks} sessions less the other fifths' {checkedYears.TopLessRest?.ToString("+0.0000;-0.0000", CultureInfo.InvariantCulture) ?? "none"}, {checkedYears.Beaten} of {Partner.Shuffles} shuffled scorings as good: {Partner.Verdict(checkedYears.TopLessRest, Partner.Shuffles, checkedYears.Beaten)}; {cells.Count} cell(s) written");
 
             await using (var log = connection.CreateCommand())
             {

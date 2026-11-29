@@ -169,10 +169,11 @@ public partial class ReadSurface
 
         Assert.Equal("#/picker", SinglePageApp.JudgeRoute);
         Assert.Equal("#/judge", SinglePageApp.JudgeOldRoute);
-        // From 24.49 Records' link and both old addresses open Tonight's AI tab, sent on before the routes are read.
-        Assert.Contains("<a href=\"#/tonight/ai\" data-view=\"judge\">AI stock picker</a>", shell, StringComparison.Ordinal);
-        Assert.Contains("if (path === '#/judge' || path === '#/picker') { path = '#/tonight/ai'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", System.Text.RegularExpressions.Regex.Replace(shell, @"\s+", " "), StringComparison.Ordinal);
-        Assert.True(shell.IndexOf("path = '#/tonight/ai';", StringComparison.Ordinal) < shell.IndexOf("if (path === '#/tonight/ai') {", StringComparison.Ordinal), "The old address is sent on before the routes are read.");
+        // The picker's own menu links its picks at its address, and the router sends the oldest address there before the routes
+        // are read.
+        Assert.Contains("<a href=\"#/picker\" data-view=\"picker\">Tonight's picks</a>", shell, StringComparison.Ordinal);
+        Assert.Contains("if (path === '#/judge' || path === '#/tonight/ai') { path = '#/picker'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", System.Text.RegularExpressions.Regex.Replace(shell, @"\s+", " "), StringComparison.Ordinal);
+        Assert.True(shell.IndexOf("path = '#/picker';", StringComparison.Ordinal) < shell.IndexOf("if (path === '#/picker') {", StringComparison.Ordinal), "The old address is sent on before the routes are read.");
 
         // The picker's store tables stand under their names.
         foreach (var table in new[] { "judge_pin", "judge_run", "judge_ask", "judge_pick", "judge_fact", "judge_naming" })

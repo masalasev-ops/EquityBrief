@@ -38,7 +38,8 @@ public static class JudgeScreen
         Func<string, DateOnly, decimal, decimal?> roundTrip,
         int draws = JudgeAccounts.RandomDraws,
         DateOnly? drawnNight = null,
-        PickerVersionsRead? own = null)
+        PickerVersionsRead? own = null,
+        IReadOnlyList<PartnerPickRow>? partner = null)
     {
         own ??= PickerVersionsRead.None;
         var everyPick = picks;
@@ -429,6 +430,40 @@ public static class JudgeScreen
             ? null
             : new JudgeVersionView(recordNumber ?? 1, live.Min(pick => pick.Session), live.Max(pick => pick.Session), recordCards, score, judgeWalk.Values);
 
+        // The trained partner's account on the index: each night's top 5 by its score, bought within the picker's range and walked
+        // under the 2-week plan taking profit on the whole at 2 times the risk, its stop 2 typical daily moves under the price
+        // paid, with the same money, sizing and costs, from its first night alone.
+        // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+        JudgeVersionView? partnerView = null;
+        PartnerPickRow[] partnerPicks = [.. (partner ?? []).Where(pick => pick.Index == within).OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank)];
+
+        if (partnerPicks.Length > 0)
+        {
+            var placed = partnerPicks.Select(pick => BarsFrom(pick.Ticker, pick.Session) is { } held
+                ? JudgeAccounts.Placed(pick.Ticker, pick.Rank, PartnerPicks.Hold, PartnerPicks.Shape, pick.TypicalMove, held, buy => roundTrip(pick.Ticker, pick.Session, buy), JudgeAccounts.WidthsOn(pick.Session), PartnerPicks.StopMoves)
+                : new JudgePlaced(null, null)).ToArray();
+            var partnerFirst = partnerPicks[0].Session;
+            var partnerWalk = PaperAccount.Walk(settings, [.. placed.Select(one => one.Trade).OfType<PaperTrade>()], [.. allSessions.Where(session => session >= partnerFirst)], Close);
+            var partnerCards = partnerPicks.Select((pick, at) =>
+            {
+                var risk = pick.TypicalMove is { } move ? Statistic.ToPrice(move * PartnerPicks.StopMoves) : 0m;
+                var card = new JudgeCardView(pick.Rank, partnerPicks.Count(other => other.Session == pick.Session), pick.Ticker, null, null, null, PartnerReason(pick.Rank), pick.LastClose, pick.LastClose - risk, pick.LastClose + (JudgeMenu.TargetRisks * risk), null, PartnerPicks.Hold, PartnerPicks.Shape)
+                {
+                    Night = pick.Session,
+                    Range = JudgeAccounts.RangeOf(pick.Session, pick.LastClose, pick.TypicalMove),
+                    Held = placed[at].NotBought is { } side
+                        ? new JudgeHeld(OpenAfter(pick.Session), pick.LastClose, null, null, null, null, null, null, NotBoughtWords(side))
+                        : HeldOf(placed[at].Trade, partnerWalk),
+                };
+
+                return WithNow(card);
+            }).ToArray();
+            double? partnerOver = null;
+            (double? Result, double? OverSamePlan)[] partnerResults = [.. placed.Select(one => (one.Trade is { } held ? JudgeAccounts.ResultOf(held) : null, partnerOver))];
+
+            partnerView = new JudgeVersionView(0, partnerFirst, partnerPicks[^1].Session, partnerCards, JudgeScore.Of(partnerResults), partnerWalk.Values) { Variant = PartnerPicks.AccountName };
+        }
+
         var tile = new JudgeTile(
             within,
             judgeWalk.Trades.Any(one => one.Skipped is null) && judgeWalk.Values.Count > 1 && judgeWalk.Values[0].Value > 0m ? Statistic.FromRatio((judgeWalk.Values[^1].Value / judgeWalk.Values[0].Value) - 1m) : null,
@@ -481,6 +516,7 @@ public static class JudgeScreen
             AcrossTonight = acrossView is null || shown is not { } on ? [] : [.. acrossView.Picks.Where(card => card.Night == on)],
             AcrossStillOpen = AcrossOpenOn(acrossView, shown, ranNights.Length > 0 && shown < ranNights[0]),
             Record = recordAccount,
+            Partner = partnerView,
             MarkedOn = markedOn,
             OwnVersions = ownVersions,
             NoOwnRuleLine = ownVersions.Length == 0 && own.Tried.TryGetValue(within, out var tried) && tried > 0 ? PickerVersions.NoRuleWords(indexName, tried) : null,
@@ -515,6 +551,10 @@ public static class JudgeScreen
 
     // Why a pick its account's walk did not take is not bought there.
     public const string NotTaken = "its account's walk did not take it";
+
+    // A partner's pick's reason, which code writes: its place among the index's members by the partner's score.
+    public static string PartnerReason(int rank) =>
+        string.Create(CultureInfo.InvariantCulture, $"The trained partner scored it {rank switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => rank + "th" }} of the index's members that night, by its fit on the index's own history.");
 
     // Why a pick its range did not buy is not bought, by the side of the range it opened on.
     static string NotBoughtWords(string side) => side == Core.Loop.BuyRanges.Above ? JudgeAccounts.OpenedAbove : JudgeAccounts.OpenedBelow;

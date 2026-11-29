@@ -135,19 +135,19 @@ public partial class FixtureExpectations
 
         reading.Parameters["$pin"].Value = LedgerReadings.Version;
 
-        // Each S&P 600 member's month of sessions from each 21st: its rsi set on the month's first session, and its close
-        // rising a twentieth over the month where that rsi stands over 50 and falling a twentieth where it does not. The
-        // S&P 400's one member reads an rsi of 99, which no S&P 600 row holds.
+        // Each S&P 600 member's 2 weeks of sessions from each 10th: its rsi set on the first session of the 10, and its close
+        // rising a twentieth over them where that rsi stands over 50 and falling a twentieth where it does not. The S&P 400's
+        // one member reads an rsi of 99, which no S&P 600 row holds.
         foreach (var (index, ticker, at) in Enumerable.Range(0, tickers).Select(at => ("SML", $"S{at}", at)).Append(("MID", "M0", 99)))
         {
             var close = 100m;
 
             for (var session = 0; session < calendar.Length; session++)
             {
-                var month = session / Partner.LabelSessions;
+                var month = session / Partner.TwoWeeks;
                 var rsi = at == 99 ? 99 : 30 + (((month * 7) + (at * 13)) % 41);
 
-                if (session > 0 && session % Partner.LabelSessions == 0)
+                if (session > 0 && session % Partner.TwoWeeks == 0)
                 {
                     var before = 30 + ((((month - 1) * 7) + (at * 13)) % 41);
 
@@ -178,9 +178,10 @@ public partial class FixtureExpectations
     }
 
     // Over a constructed store of twelve S&P 600 members and one S&P 400 member from 2005 into 2019: the rows are the S&P 600's
-    // alone, a member each 21 sessions by 2018, each month's return worked by hand; without the word nothing is fitted; with it
-    // the trees learn on 2005 to 2014 alone and are checked on 2015 to 2018, rsi mattering most and the top fifth's month
-    // above the bottom's; the tables name only the catalogue's readings; and the stores refuse an update and a delete.
+    // alone, a member each 10 sessions by 2018, each 2 weeks' return worked by hand; without the word nothing is fitted; with it
+    // the trees learn on 2005 to 2014 alone and are checked on 2015 to 2018, rsi mattering most, the top fifth above the
+    // bottom's and above the other fifths', no shuffled scoring of the same rows doing as well, so it found something; the
+    // tables name only the catalogue's readings; and the stores refuse an update and a delete.
     [Fact]
     public async Task ThePartnerLearnsAnIndexsOwnMembersOver2005To2014AndIsCheckedOn2015To2018()
     {
@@ -194,14 +195,17 @@ public partial class FixtureExpectations
         var desk = new PartnerDesk(clock, store.DatabaseFile, store.Root, output);
         var rows = await desk.RowsAsync("SML");
         var last = Array.FindLastIndex(calendar, day => day.Year <= Partner.CheckThrough);
-        var perMember = Enumerable.Range(0, last + 1).Count(at => at % Partner.LabelSessions == 0 && at + Partner.LabelSessions <= last);
+        var perMember = Enumerable.Range(0, last + 1).Count(at => at % Partner.TwoWeeks == 0 && at + Partner.TwoWeeks <= last);
 
         Assert.Equal(12 * perMember, rows.Count);
         Assert.All(rows, row => Assert.True(row.Ended.Year <= Partner.CheckThrough));
         Assert.DoesNotContain(rows, row => row.Readings[PartnerRsi] == 99);
 
-        // Member S0's first month: rsi 30 on 2005-01-03, so its close falls a twentieth by the 21st session after.
-        Assert.Equal(-0.05, rows.First(row => row.Session == calendar[0] && row.Readings[PartnerRsi] == 30).Label, 9);
+        // Member S0's first 2 weeks: rsi 30 on 2005-01-03, so its close falls a twentieth by the 10th session after.
+        var first = rows.First(row => row.Session == calendar[0] && row.Readings[PartnerRsi] == 30);
+
+        Assert.Equal(-0.05, first.Label, 9);
+        Assert.Equal(calendar[Partner.TwoWeeks], first.Ended);
 
         Assert.Equal(0, await desk.RunAsync("SML", word: false));
         Assert.Contains("nothing fitted", output.ToString(), StringComparison.Ordinal);
@@ -213,15 +217,20 @@ public partial class FixtureExpectations
         using var connection = store.Open();
         using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT trained_rows, checked_rows, spread, model FROM partner_run WHERE index_code = 'SML';";
+        command.CommandText = "SELECT trained_rows, checked_rows, spread, model, horizon, top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = 'SML';";
 
         using (var reader = command.ExecuteReader())
         {
             Assert.True(reader.Read());
             Assert.Equal(train.Count, reader.GetInt32(0));
             Assert.Equal(check.Count, reader.GetInt32(1));
-            Assert.True(reader.GetDouble(2) > 0, "the top fifth's month stands over the bottom's");
+            Assert.True(reader.GetDouble(2) > 0, "the top fifth's 2 weeks stand over the bottom's");
             Assert.Equal(train.Count, TreeModel.Parse(reader.GetString(3)).Rows);
+            Assert.Equal(Partner.TwoWeeks, reader.GetInt32(4));
+            Assert.True(reader.GetDouble(5) > 0, "the top fifth's 2 weeks stand over the other fifths'");
+            Assert.Equal(Partner.Shuffles, reader.GetInt32(6));
+            Assert.Equal(0, reader.GetInt32(7));
+            Assert.Equal(Partner.FoundSomething, Partner.Verdict(reader.GetDouble(5), reader.GetInt32(6), reader.GetInt32(7)));
             Assert.False(reader.Read());
         }
 
