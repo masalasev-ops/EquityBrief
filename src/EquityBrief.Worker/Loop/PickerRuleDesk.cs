@@ -28,7 +28,7 @@ public sealed class PickerRuleDesk(
     string databaseFile,
     string dataRoot,
     Func<TimeSpan, CancellationToken, Task>? pause = null,
-    Func<string, IReadOnlyList<PickerRule>, CancellationToken, Task<IReadOnlyList<(PickerRule Rule, long Notebook, IdeaVerdict Verdict, PickerRuleFigures Figures)>>>? tester = null,
+    Func<string, IReadOnlyList<PickerRule>, CancellationToken, Task<IReadOnlyList<PickerRuleTested>>>? tester = null,
     Func<string, CancellationToken, Task<PickerRuleInput?>>? readInput = null) : IComponent
 {
     public static ComponentAccess Access => new(
@@ -136,17 +136,21 @@ public sealed class PickerRuleDesk(
         var placed = Place(asked, await RunningAsync(cancellation), await HeldAsync(cancellation));
         var tested = new Dictionary<(string Index, string Line), long>();
         var verdicts = new List<string>();
+        var every = new List<PickerRuleTested>();
 
         foreach (var index in placed.Where(one => one.Outcome == Tested).Select(one => one.Index).Distinct(StringComparer.Ordinal))
         {
             var rules = placed.Where(one => one.Index == index && one.Outcome == Tested).Select(one => one.Answer.Rule).ToArray();
             var run = tester ?? ((code, given, token) => new IdeaTestRun(clock, databaseFile, dataRoot, output).RunPickerAsync(code, given, token));
+            var results = await run(index, rules, cancellation);
 
-            foreach (var (rule, notebook, verdict, _) in await run(index, rules, cancellation))
+            foreach (var one in results)
             {
-                tested[(index, rule.Canonical)] = notebook;
-                verdicts.Add(verdict.Verdict);
+                tested[(index, one.Rule.Canonical)] = one.Notebook;
+                verdicts.Add(one.Verdict.Verdict);
             }
+
+            every.AddRange(results);
         }
 
         foreach (var wanted in placed.Where(one => one.Answer.Wants is not null).Select(one => one.Answer).DistinctBy(one => one.Wants))
@@ -158,6 +162,12 @@ public sealed class PickerRuleDesk(
 
         await WriteAsync(runId, started, asked, placed, tested, outcome, detail, cancellation);
         await output.WriteLineAsync($"{Kind}: {detail}");
+
+        // From 24.33 each index's rule that passed ranked best on 2005 to 2018 makes its new version, by the picker's own desk.
+        foreach (var (index, version, rule) in await new Judge.JudgeVersionDesk(clock, databaseFile).MakeAsync(every, runId, cancellation))
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: version {version} for the {IdeaGrammar.IndexWords(index)} on its rule, on paper from the next night: {rule}"));
+        }
 
         return outcome;
     }

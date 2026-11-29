@@ -57,7 +57,7 @@ public sealed record JudgeNightOutcome(string Run, DateOnly Session, IReadOnlyLi
 // no pick and never filled in later.
 // see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed
 // see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5
-public sealed class JudgePicker(
+public sealed partial class JudgePicker(
     IReadingModelFeed feed,
     LocalModelSettings settings,
     IClock clock,
@@ -80,11 +80,18 @@ public sealed class JudgePicker(
             new StoreTouch(Store.JudgeRun, Touch.Read | Touch.Insert),
             new StoreTouch(Store.JudgeAsk, Touch.Insert),
             new StoreTouch(Store.JudgePick, Touch.Insert),
+            new StoreTouch(Store.LedgerReading, Touch.Read),
+            new StoreTouch(Store.PickerVersion, Touch.Read),
+            new StoreTouch(Store.PickerVersionEvent, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.PickerVersionPress, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
 
     public const string Stage = "judge-pick";
+
+    // From 24.33 each switch a counted press makes from its first night, written once by the night's picker.
+    const string InsertEvent = "INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ($index, $made, $standing, $from, $why, $at);";
 
     public const string Picked = "picked";
     public const string NonePicked = "none";
@@ -213,8 +220,30 @@ public sealed class JudgePicker(
         _ => "paper",
     };
 
-    public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, CancellationToken cancellation = default) =>
-        await RunAsync(session, deadline, runId, JudgeNight.RunningOnly, JudgeNight.HoldsUntil(session), cancellation);
+    // From 24.33 a night's versions read off the version store, its presses that count switching their index from this night.
+    public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, CancellationToken cancellation = default)
+    {
+        var (slots, queued) = await NightSlotsAsync(session, cancellation);
+        var night = await RunAsync(session, deadline, runId, slots, JudgeNight.HoldsUntil(session), cancellation);
+
+        if (queued.Count == 0)
+        {
+            return night;
+        }
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var written = new List<JudgeRunOutcome>(night.Indices);
+        var day = session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        foreach (var slot in queued)
+        {
+            written.Add(await EndAsync(connection, RunOf(runId, slot), slot, day, SeedOf(session), clock.UtcNow, NotRun, Core.Judge.PickerVersions.QueuedNotRun + FormattableString.Invariant($": past the cap of {Core.Loop.Survivors.Room} versions waiting on paper in the {NameOf(slot)}"), null, 0, 0, [], 0, [], cancellation));
+        }
+
+        return night with { Indices = written };
+    }
 
     public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, IReadOnlyList<JudgeSlot> slots, DateTimeOffset holdsUntil, CancellationToken cancellation = default)
     {
@@ -370,6 +399,17 @@ public sealed class JudgePicker(
         string? stopped = null;
 
         var batches = Batches(members, seed);
+
+        // From 24.33 a version running on a rule asks no first round: the stocks its rule qualifies on the night's readings take
+        // the place of the marks.
+        // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
+        if (slot.Rule is { } line && Core.Loop.PickerRules.Parse(line).Rule is { } rule)
+        {
+            var qualified = (await QualifiedAsync(connection, slot, rule, day, cancellation)).ToHashSet(StringComparer.Ordinal);
+
+            marked.AddRange(members.Where(member => qualified.Contains(member.Ticker)));
+            batches = [];
+        }
 
         for (var batch = 0; batch < batches.Count && stopped is null; batch++)
         {

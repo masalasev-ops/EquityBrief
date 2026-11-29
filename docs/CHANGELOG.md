@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html - the AI stock picker's versions, at 24.33
+Decision: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
+Was:
+> <td><b>Judge picker</b></td>...<td>local model, judge facts, judge naming tests, listed names, membership, bar store, indicators, reading pins, judge pins, judge runs</td><td>judge pins, judge runs, judge questions, judge picks, run log</td>... (see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5)</td></tr>
+> <tr><td>Judge picker</td>...<td></td><td><span class="w">W</span></td></tr>
+> <td><b>Read API</b></td>...<td>run log, research requests, quote requests, analyst requests, watch list, taken trades, loop decisions, promotion presses, session marks, marks ruled, ideas typed, ideas confirmed</td>
+Now:
+> <td><b>Judge picker</b></td>...<td>local model, judge facts, judge naming tests, listed names, membership, bar store, indicators, reading pins, judge pins, judge runs, ledger readings, picker versions, picker version events, picker version presses</td><td>judge pins, judge runs, judge questions, judge picks, picker version events, run log</td>... (see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5); from 24.33 first writes each switch a press that counted makes from this night, once, then runs each index's running version, the one it most recently replaced and every older replaced version not yet stopped, and its versions on paper ... (see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules)</td></tr>
+> <tr><td>Judge picker</td>...<td><span class="r">R</span></td><td></td><td><span class="r">R</span></td>...<td><span class="r">R</span></td><td><span class="w">W</span></td></tr>
+> <td><b>Read API</b></td>...<td>run log, research requests, quote requests, analyst requests, watch list, taken trades, loop decisions, promotion presses, session marks, marks ruled, ideas typed, ideas confirmed, picker version presses</td>
+Why: the operator's order of 2026-11-21 and their amendment of 2026-11-22, kept word for word as Appendices W and Z of the plan's file: the night's picker runs each index's versions and switches on a counted press, and the read surface writes each press. The judge version desk's rows, the three stores' rows and section 17's and 18's rows are new.
+
 ### 2026-11-29 - docs/ARCHITECTURE.html - the wild closes settled from the store alone, at a correction to 24.19
 Decision: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
 Was:

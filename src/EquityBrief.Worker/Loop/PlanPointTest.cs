@@ -1522,7 +1522,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
         // none where the stock is not held on its session, no typical move sets its risk, it did not fill or its walk has not
         // ended, or its result lies past the outlying risks.
         // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
-        public (double Edge, double? FundEdge)? PickerTraded(FlaggedSetup setup, string hold, string shape)
+        public (double Edge, double? FundEdge, double Result, DateOnly Ended)? PickerTraded(FlaggedSetup setup, string hold, string shape)
         {
             var at = Array.BinarySearch(calendar, setup.Session);
 
@@ -1565,7 +1565,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             var bought = fund.GetValueOrDefault(one.Bars[Math.Max(0, fill.Bar - 1)].Session);
             var sold = fund.GetValueOrDefault(one.Bars[Math.Max(0, ended - 1)].Session);
 
-            return (edge, FundLine.Edge(result, fill.Price, risk, bought, sold));
+            return (edge, FundLine.Edge(result, fill.Price, risk, bought, sold), result, one.Bars[ended].Session);
         }
 
         // From 24.32 a stock's return over the month after a session, its close the given sessions on less its close on it; none

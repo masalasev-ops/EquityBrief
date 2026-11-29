@@ -244,6 +244,11 @@ public class PriceStorageForm
         // `SinglePageApp.ReturnFrom` joined it at 24.6: an account's value and the value it started at in, its return out as
         // the judge's chart draws it, through `Statistic.FromRatio`. It is the chart of the four accounts' one crossing.
         // see: The AI stock picker's picks set none of Tonight's buys before the monthly run of 2027-02-06, and nothing else of the picker waits for that run
+        //
+        // `PickerVersions.FundResult` joined it at 24.33: a trade's buy and stop and the index's fund's closes on the sessions it
+        // bought and sold on in, the fund's return over those sessions in the trade's own risk out, through `Statistic.FromRatio`.
+        // It is what a running picker version is held against when it is marked failing.
+        // see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -261,6 +266,7 @@ public class PriceStorageForm
                 "PaperAccount.cs: RoundTripOf",
                 "PaperAccount.cs: SaleOf",
                 "Percents.cs: FromFraction",
+                "PickerVersions.cs: FundResult",
                 "SinglePageApp.Judge.cs: ReturnFrom",
                 "Statistic.cs: FromPrice",
                 "Statistic.cs: FromRatio",

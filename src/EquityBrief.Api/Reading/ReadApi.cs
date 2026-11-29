@@ -868,6 +868,9 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.ReleaseAnswerEdge, Touch.Read),
             new StoreTouch(Store.LoopDecision, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PromotionPress, Touch.Insert),
+            new StoreTouch(Store.PickerVersion, Touch.Read),
+            new StoreTouch(Store.PickerVersionEvent, Touch.Read),
+            new StoreTouch(Store.PickerVersionPress, Touch.Insert),
             new StoreTouch(Store.IdeaBox, Touch.Read | Touch.Insert),
             new StoreTouch(Store.IdeaBoxAnswer, Touch.Read),
             new StoreTouch(Store.IdeaBoxConfirm, Touch.Read | Touch.Insert),
@@ -964,6 +967,11 @@ public sealed partial class ReadApi : IComponent
     // What the spend cap writes for a call that cost nothing, which is money as the
     // invariant culture writes a zero.
     public const string NothingSpent = "0";
+
+    // From 24.33 a press of Promote or Stop on one of the picker's versions, written whether it counted or not.
+    const string InsertPickerPress = @"
+        INSERT INTO picker_version_press (index_code, made, kind, monthly_run, first_night, stands, counted, said, pressed_at)
+        VALUES ($index, $made, $kind, $run, $night, $stands, $counted, $said, $at);";
 
     // What the run log says was spent between two instants, as stored.
     const string SpentBetween = @"

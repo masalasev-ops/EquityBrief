@@ -1,3 +1,4 @@
+using System.Globalization;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Judge;
 using EquityBrief.Core.Prices;
@@ -36,13 +37,25 @@ public static class JudgeScreen
         AccountSettings settings,
         Func<string, DateOnly, decimal, decimal?> roundTrip,
         int draws = JudgeAccounts.RandomDraws,
-        DateOnly? drawnNight = null)
+        DateOnly? drawnNight = null,
+        PickerVersionsRead? own = null)
     {
+        own ??= PickerVersionsRead.None;
+        var everyPick = picks;
+        var indexRuns = runs.Where(run => !run.Replayed && Within(run.Index, within)).ToArray();
+
         // From 24.14 the record counts the live picks of the newest judge version alone, from its first night; and from the
         // 24.14 correction of 2026-11-21 each version's picks are bought and walked to their exits in an account of their own,
         // numbered in the order the versions first ran, an earlier version's drawn apart under its number.
         // see: Each of the picker's picks names the three to five facts that decided it, and a pick naming none or one its sheet lacks is refused
         // see: Each picker version's picks are bought and walked in an account of its own, and the record counts the newest version's
+        // From 24.33 a pick of a version standing past the index's running one, replaced or on paper, is kept out of the record
+        // and read in its own version's figures.
+        // see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules
+        var apartRuns = runs.Where(run => run.Standing is not (null or "running")).Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);
+
+        picks = [.. picks.Where(pick => !apartRuns.Contains(pick.RunId))];
+
         // The night an index's version that has not run picks first: the session after the newest night any version ran.
         var startsOn = runs.Where(run => !run.Replayed).Select(run => (DateOnly?)run.Session).Max() is { } newestRan ? OpenAfter(newestRan) : (DateOnly?)null;
 
@@ -248,11 +261,146 @@ public static class JudgeScreen
         // From 24.15 Home drawn for a past night an earlier version picked on names that version's account.
         var picksFrom = tonight.Length == 0 ? null : numbered.Where(pair => pair.One.Key == KeyOf(tonight[0]) && pair.One.Key != version).Select(pair => apart.Single(one => one.Number == pair.Number)).FirstOrDefault();
 
+        // From 24.33 the index's own rule versions, each over the nights it ran, its case at the newest monthly run and the
+        // running version's failing check, read off its closed picks.
+        // see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
+        // see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules
+        var indexName = Universes.ByCode(within)?.Name ?? within;
+        Func<DateOnly, decimal?> fundOf = funds.Count > 0 ? funds[0] : _ => null;
+
+        int MadeOf(JudgeRunRow run) =>
+            run.Standing is "paper" or "replaced" && int.TryParse(run.RunId[(run.RunId.LastIndexOf('-') + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var made)
+                ? made
+                : own.RunningOn(within, run.Session);
+
+        var runMade = indexRuns.ToDictionary(run => run.RunId, MadeOf, StringComparer.Ordinal);
+        var storedOf = own.Versions.Where(one => one.Index == within).ToDictionary(one => one.Made);
+        var overs = new Dictionary<(string, DateOnly, string, string, int), double?>();
+
+        // Each closed pick of those given in the order it closed: its result per $1 risked, random picks' under the same plan
+        // that night, the fund's over its sessions in its risk, and the session it closed.
+        (double Result, double? Random, double? Fund, DateOnly Ended)[] ClosedOf(IEnumerable<JudgePickRow> those) =>
+        [
+            .. those.Where(pick => !pick.Replayed && pick.InQuarter)
+                .Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)))
+                .Where(one => one.Trade is { Ended: not null } && JudgeAccounts.ResultOf(one.Trade) is not null)
+                .Select(one =>
+                {
+                    var trade = one.Trade!;
+                    var result = JudgeAccounts.ResultOf(trade)!.Value;
+                    var key = (one.Pick.Ticker, one.Pick.Session, one.Pick.Hold, one.Pick.Shape, one.Pick.Rank);
+
+                    if (!overs.TryGetValue(key, out var over))
+                    {
+                        var offered = members.TryGetValue(one.Pick.Session, out var those) ? those : [];
+                        overs[key] = over = JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
+                    }
+
+                    double? random = over is { } edge ? result - edge : null;
+
+                    return (result, random, PickerVersions.FundResult(trade.Buy, trade.Stop, fundOf(one.Pick.Session), fundOf(trade.Ended!.Value)), trade.Ended!.Value);
+                })
+                .OrderBy(one => one.Item4),
+        ];
+
+        static double? MeanOf(IEnumerable<double?> values) => values.OfType<double>().ToArray() is { Length: > 0 } held ? held.Average() : null;
+
+        static double? MeanOfResults(IReadOnlyList<(double Result, double? Random, double? Fund, DateOnly Ended)> closed) =>
+            closed.Count > 0 ? closed.Average(one => one.Result) : null;
+
+        var today = own.Today == DateOnly.MinValue ? shown ?? DateOnly.MinValue : own.Today;
+        // A page read with no day, before any night ran, has no monthly run to judge a case at.
+        var dated = today > DateOnly.MinValue.AddMonths(1);
+        var monthly = dated ? PickerVersions.NewestMonthlyRun(today) : DateOnly.MinValue;
+        var firstAfter = dated ? PickerVersions.FirstNightAfter(monthly) : DateOnly.MinValue;
+        var newestIndexNight = indexRuns.Select(run => (DateOnly?)run.Session).Max();
+        var windowOpen = dated && PickerVersions.ClickCounts(monthly, firstAfter, today, newestIndexNight is not { } ranLast || ranLast < firstAfter);
+        var standingNow = own.On(within, today);
+        var newestReplaced = own.Standings.Where(one => one.Index == within && one.From <= today && one.Standing == "replaced" && standingNow.GetValueOrDefault(one.Made) == "replaced")
+            .OrderByDescending(one => one.Order).Select(one => (int?)one.Made).FirstOrDefault();
+        var runningNow = own.RunningOn(within, today);
+        var runningPicks = everyPick.Where(pick => !apartRuns.Contains(pick.RunId) && Within(pick.RunIndex, within)).ToArray();
+
+        string? FailingOf(IEnumerable<JudgePickRow> those, int made)
+        {
+            var closed = ClosedOf(those);
+
+            return PickerVersions.Failing(indexName, [.. closed.Select(one => one.Result)], MeanOf(closed.Select(one => one.Fund)), MeanOf(closed.Select(one => one.Random)), storedOf.TryGetValue(made, out var stored) && stored.Tested.Count > 0 ? stored.Tested : null);
+        }
+
+        var failingLine = FailingOf(runningPicks, runningNow);
+
+        PickerVersionView? ViewOf(PickerVersionStored stored)
+        {
+            if (stored.RuleLine is not { } line || Core.Loop.PickerRules.Parse(line).Rule is not { } rule)
+            {
+                return null;
+            }
+
+            var itsRuns = indexRuns.Where(run => runMade[run.RunId] == stored.Made).ToArray();
+            var ids = itsRuns.Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);
+            var nights = itsRuns.Select(run => run.Session).ToHashSet();
+            var closed = ClosedOf(everyPick.Where(pick => ids.Contains(pick.RunId)));
+            var running = ClosedOf(runningPicks.Where(pick => nights.Contains(pick.Session) && runMade.GetValueOrDefault(pick.RunId, -1) != stored.Made));
+
+            // The case reads the trades closed by the newest monthly run, over the same nights.
+            var atRun = closed.Where(one => one.Ended <= monthly).ToArray();
+            var runningAtRun = running.Where(one => one.Ended <= monthly).ToArray();
+            var (mean, theirs, fund, random) = (MeanOfResults(atRun), MeanOfResults(runningAtRun), MeanOf(atRun.Select(one => one.Fund)), MeanOf(atRun.Select(one => one.Random)));
+            var stands = PickerVersions.CaseStands(atRun.Length, mean, theirs, fund, random);
+            var standing = standingNow.GetValueOrDefault(stored.Made, "paper");
+            var parent = stored.ParentMade is { } from && storedOf.TryGetValue(from, out var made) ? made.RuleLine : null;
+            var parentRule = parent is null ? null : Core.Loop.PickerRules.Parse(parent).Rule;
+            string[] mine = [.. rule.Parts().Skip(1)];
+            string[] theirParts = parentRule is null ? [] : [.. parentRule.Parts().Skip(1)];
+
+            return new PickerVersionView(stored.Made, standing, rule.Words, line, stored.ParentMade, parent, stored.MadeOn)
+            {
+                EarlyTrades = stored.EarlyTrades,
+                EarlyEdge = stored.EarlyEdge,
+                LateTrades = stored.LateTrades,
+                LateEdge = stored.LateEdge,
+                Nights = nights.Count,
+                Closed = closed.Length,
+                Mean = MeanOfResults(closed),
+                Running = MeanOfResults(running),
+                Fund = MeanOf(closed.Select(one => one.Fund)),
+                Random = MeanOf(closed.Select(one => one.Random)),
+                Stands = stands,
+                CaseLine = standing switch
+                {
+                    "running" => string.Create(CultureInfo.InvariantCulture, $"The {indexName}'s running version."),
+                    "replaced" => "Replaced, and still run on paper beside the running version, its record kept.",
+                    "stopped" => "Stopped, its record kept.",
+                    _ => stands
+                        ? windowOpen ? PickerVersions.WindowWords(firstAfter) : PickerVersions.ClosedWords(PickerVersions.NextMonthlyRun(today))
+                        : PickerVersions.ShortWords(indexName, monthly, atRun.Length, mean, theirs, fund, random),
+                },
+                CanPromote = standing == "paper" && stands && windowOpen,
+                CanStop = standing == "replaced" && newestReplaced != stored.Made,
+                Failing = standing == "running" ? failingLine : null,
+                Added = [.. mine.Where(part => !theirParts.Contains(part, StringComparer.Ordinal))],
+                Removed = parentRule is null ? [] : [.. theirParts.Where(part => !mine.Contains(part, StringComparer.Ordinal))],
+            };
+        }
+
+        PickerVersionView[] ownVersions = [.. own.Versions.Where(one => one.Index == within).Select(ViewOf).OfType<PickerVersionView>()];
+
+        // A card names the rule that qualified it where its run's version picks from a rule of its own.
+        (int, string)? QualifiedOf(JudgePickRow pick) =>
+            runMade.TryGetValue(pick.RunId, out var made) && storedOf.TryGetValue(made, out var stored) && stored.RuleLine is { } line && Core.Loop.PickerRules.Parse(line).Rule is { } rule
+                ? (made, rule.Words)
+                : null;
+
+        var ruleCount = newest is not null && runMade.TryGetValue(newest.RunId, out var newestMade) && storedOf.TryGetValue(newestMade, out var newestStored) && newestStored.RuleLine is not null
+            ? PickerVersions.RuleWords(indexName, newest.Kept, tonight.Length, shown is { } at && ranNights.Length > 0 && at < ranNights[0])
+            : null;
+
         // From 24.24 a card of the record's its account had no cash for says it was not bought, and from the operator's answers
         // of 2026-11-24 one its range did not buy says which side of it the stock opened on.
         JudgeCardView Tonight(JudgePickRow pick)
         {
-            var card = Card(pick, tonight.Length);
+            var card = Card(pick, tonight.Length) with { QualifiedBy = QualifiedOf(pick) };
 
             if (KeyOf(pick) != version)
             {
@@ -334,6 +482,10 @@ public static class JudgeScreen
             AcrossStillOpen = AcrossOpenOn(acrossView, shown, ranNights.Length > 0 && shown < ranNights[0]),
             Record = recordAccount,
             MarkedOn = markedOn,
+            OwnVersions = ownVersions,
+            NoOwnRuleLine = ownVersions.Length == 0 && own.Tried.TryGetValue(within, out var tried) && tried > 0 ? PickerVersions.NoRuleWords(indexName, tried) : null,
+            FailingLine = failingLine,
+            RuleCountLine = ruleCount,
         };
     }
 

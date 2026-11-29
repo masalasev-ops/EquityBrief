@@ -181,6 +181,12 @@ public enum Store
     PickerRuleAsk,
     PickerRule,
 
+    // From 24.33 the AI stock picker's versions for each index, each change of where one stands and each press on a version's
+    // case.
+    PickerVersion,
+    PickerVersionEvent,
+    PickerVersionPress,
+
     // The buy range's widths test, each index's figures for each width and the width its early years chose.
     BuyRangeWidth,
 

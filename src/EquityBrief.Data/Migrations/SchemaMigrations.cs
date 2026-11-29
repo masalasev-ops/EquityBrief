@@ -802,7 +802,68 @@ public static class SchemaMigrations
         new Migration(179, "create unreliable_mark, price_check and check_settled", CreateCheckSettling),
         new Migration(180, "create trail_stop", CreateTrailStop),
         new Migration(181, "create picker_rule_ask and picker_rule", CreatePickerRules),
+        new Migration(182, "create picker_version, picker_version_event and picker_version_press", CreatePickerVersions),
     ];
+
+    // The AI stock picker's versions for each index: each version made, with the rule it runs on and the cut points its test
+    // read; each change of where a version stands; and each press on a version's case, with the monthly run it was judged at,
+    // the first night after it, whether the case stood and whether the press counted. Each takes inserts alone.
+    // see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
+    const string CreatePickerVersions = @"
+        CREATE TABLE picker_version (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            made         INTEGER NOT NULL,
+            rule_line    TEXT,
+            cuts         TEXT,
+            tested       TEXT,
+            parent_id    INTEGER,
+            made_from    TEXT NOT NULL CHECK (made_from IN ('rule', 'lessons')),
+            notebook_id  INTEGER,
+            made_on      TEXT NOT NULL,
+            run_id       TEXT NOT NULL,
+            written_at   TEXT NOT NULL,
+            UNIQUE (index_code, made)
+        ) STRICT;
+
+        CREATE TABLE picker_version_event (
+            id            INTEGER PRIMARY KEY,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            made          INTEGER NOT NULL,
+            standing      TEXT NOT NULL CHECK (standing IN ('running', 'replaced', 'paper', 'stopped')),
+            from_session  TEXT NOT NULL,
+            why           TEXT NOT NULL,
+            written_at    TEXT NOT NULL
+        ) STRICT;
+
+        CREATE INDEX picker_version_event_by_version ON picker_version_event (index_code, made, id);
+
+        CREATE TABLE picker_version_press (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            made         INTEGER NOT NULL,
+            kind         TEXT NOT NULL CHECK (kind IN ('promote', 'stop')),
+            monthly_run  TEXT NOT NULL,
+            first_night  TEXT NOT NULL,
+            stands       INTEGER NOT NULL CHECK (stands IN (0, 1)),
+            counted      INTEGER NOT NULL CHECK (counted IN (0, 1)),
+            said         TEXT NOT NULL,
+            pressed_at   TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_change BEFORE UPDATE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_event_takes_inserts_alone_on_change BEFORE UPDATE ON picker_version_event
+        BEGIN SELECT RAISE(ABORT, 'picker_version_event takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_event_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version_event
+        BEGIN SELECT RAISE(ABORT, 'picker_version_event takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_press_takes_inserts_alone_on_change BEFORE UPDATE ON picker_version_press
+        BEGIN SELECT RAISE(ABORT, 'picker_version_press takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_press_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version_press
+        BEGIN SELECT RAISE(ABORT, 'picker_version_press takes inserts alone.'); END;
+    ";
 
     // The AI stock picker's own rules, each index's asks of the Sunday run and each rule it gave, refused, held or tested with
     // the notebook's row of its test. Each takes inserts alone.

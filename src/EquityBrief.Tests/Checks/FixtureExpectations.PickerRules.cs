@@ -207,11 +207,11 @@ public partial class FixtureExpectations
         var feed = new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("the answers are the test's own")), settings), _ => Reply(answers.Dequeue()));
         var tested = new List<(string Index, IReadOnlyList<PickerRule> Rules)>();
 
-        Task<IReadOnlyList<(PickerRule, long, IdeaVerdict, PickerRuleFigures)>> Tester(string index, IReadOnlyList<PickerRule> rules, CancellationToken _)
+        Task<IReadOnlyList<PickerRuleTested>> Tester(string index, IReadOnlyList<PickerRule> rules, CancellationToken _)
         {
             tested.Add((index, rules));
 
-            return Task.FromResult<IReadOnlyList<(PickerRule, long, IdeaVerdict, PickerRuleFigures)>>([.. rules.Select(rule => (rule, 77L, new IdeaVerdict(null, IdeaTester.Bar, IdeaTester.Failed, "w"), new PickerRuleFigures(0, null, 0, null, null)))]);
+            return Task.FromResult<IReadOnlyList<PickerRuleTested>>([.. rules.Select(rule => new PickerRuleTested(rule, 77L, new IdeaVerdict(null, IdeaTester.Bar, IdeaTester.Failed, "w"), new PickerRuleFigures(0, null, 0, null, null), new Dictionary<string, double[]>(), new DateOnly(2026, 11, 27)))]);
         }
 
         var said = new StringWriter();

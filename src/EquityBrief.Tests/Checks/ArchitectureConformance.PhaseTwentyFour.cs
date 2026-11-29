@@ -67,6 +67,7 @@ public partial class ArchitectureConformance
         ("24.48", [.. Reading.ReadSurface.SetupPanelRows], []),
         ("24.49", [.. Reading.ReadSurface.PickerTabRows], []),
         ("24.32", [.. FixtureExpectations.PickerRuleRows], []),
+        ("24.33", [.. FixtureExpectations.PickerVersionRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -176,6 +177,11 @@ public partial class ArchitectureConformance
         ("24.48", 0),
         ("24.49", 0),
         ("24.32", 0),
+
+        // The AI stock picker's versions, seven of seven: the judge version desk's catalogue and matrix rows and its three
+        // stores, landing where the plan counted the version's store, the card's row and the slots and queue's row, and
+        // section 17's and 18's rows, where it counted the failing line's, the case page's and the monthly run's time table.
+        ("24.33", 0),
     ];
 
     [Fact]
@@ -229,6 +235,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1821), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1828), (before, low, high, actual));
     }
 }

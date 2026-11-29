@@ -1274,6 +1274,19 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .tenth i.on{height:14px;background:var(--research)}
 .tenth-cap{margin:2px 0 0;font-size:11.5px;color:var(--soft)}
 .judge-panel .grp{font:600 12px var(--sans);color:var(--ink-2);margin:12px 0 2px}
+/* From 24.33 the picker's own rules: each version a row that unfolds into five tabs, radio inputs and their labels */
+.own-rules{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.own-rule>details{border:1px solid var(--hair-2);border-radius:8px;padding:8px 12px;background:var(--surface)}
+.own-rule summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0}
+.own-rule-h{font:600 14px var(--sans)} .own-rule-w{font-size:13.5px;color:var(--soft);overflow-wrap:anywhere;min-width:0}
+.rule-tabs-box{margin-top:10px}
+.rule-tabs-box>.rule-tab{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.rule-panel{display:none;padding-top:8px;font-size:14px;overflow-wrap:anywhere}
+.rule-tab[value=choose]:checked~.rule-panel[data-tab=choose],.rule-tab[value=why]:checked~.rule-panel[data-tab=why],.rule-tab[value=did]:checked~.rule-panel[data-tab=did],.rule-tab[value=examples]:checked~.rule-panel[data-tab=examples],.rule-tab[value=changed]:checked~.rule-panel[data-tab=changed]{display:block}
+.rule-tab[value=choose]:checked~.rule-tabs label[data-tab=choose],.rule-tab[value=why]:checked~.rule-tabs label[data-tab=why],.rule-tab[value=did]:checked~.rule-tabs label[data-tab=did],.rule-tab[value=examples]:checked~.rule-tabs label[data-tab=examples],.rule-tab[value=changed]:checked~.rule-tabs label[data-tab=changed]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rule-line code{font-size:12.5px;overflow-wrap:anywhere;white-space:normal}
+.rule-did{width:100%;border-collapse:collapse;font-size:13.5px} .rule-did th,.rule-did td{padding:6px;border-top:1px solid var(--hair);text-align:left;vertical-align:top} .rule-did td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.judge-rule{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
 details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;font-weight:600;font-size:14px}
 .judge-ladder{border:1px solid var(--hair-2);border-radius:8px;padding:6px 12px;background:var(--page)}
 .lad-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--hair);font-size:14px}
