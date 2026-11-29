@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html - the picker told the trained partner's verdict, at 24.51's correction
+Decision: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+Was:
+> <td><b>Picker rule desk</b></td>...against the month after's return with each cell's cases and no name, ticker or date, and the partner's tables in words; asks the local model ...</td>
+> 15.26, What it learns: ... its best-scored fifth's 2-week move less the other fifths' and its verdict against 1,000 shuffled scorings; the fit read over the month after drawn as the earlier fit as it was written; ...
+Now:
+> the picker rule desk's prompt stating the newest fit's verdict and its count, its tables labelled where the fit was not told apart from luck; what it learns saying what the picker is told.
+Why: the operator's answers of 2026-11-29 to the 4:13 pm report, item 2, kept word for word in `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`.
+
 ### 2026-11-29 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the AI stock picker's own menu, what it learns and the trained partner as an account, at 24.51
 Decision: The AI stock picker has a menu of its own, and Tonight and Paper trading show the rules alone; The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw; The trained partner trades its top 5 a night in an account of its own and places no rules' trade; Each of the picker's own rules records the partner findings its line reads, worked by code from the line
 Was:

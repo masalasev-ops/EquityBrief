@@ -108,6 +108,8 @@ public sealed class PickerRuleDesk(
 
     const string Horizon = "SELECT horizon FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1;";
 
+    const string Check = "SELECT top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1;";
+
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows_written, $model_calls, 0, '0', $detail);";
@@ -199,7 +201,7 @@ public sealed class PickerRuleDesk(
     }
 
     // A constructed index's input as the store's full summaries would give it: the most readings and their pairs, every cell
-    // held, ten readings the partner ranked and ten rules the notebook holds.
+    // held, ten readings the partner ranked labelled as not shown to beat luck, the longer form, and ten rules the notebook holds.
     public static PickerRuleInput Constructed(string index)
     {
         var readings = IdeaGrammar.Readings.Take(PickerSummaries.MostReadings).ToArray();
@@ -210,7 +212,8 @@ public sealed class PickerRuleDesk(
             index,
             [.. readings.Select(One), Two(readings[0], readings[1]), Two(readings[0], readings[2]), Two(readings[1], readings[2])],
             [.. readings.Take(10).Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most"))],
-            [.. Enumerable.Range(1, 10).Select(at => new PickerNoted(new PickerRule(index, [new IdeaCondition(IdeaGrammar.Readings[at], 4, 10)], IdeaGrammar.Readings[0], true, Core.Judge.JudgeMenu.Holds[at % Core.Judge.JudgeMenu.Holds.Count].Words, Core.Judge.JudgeMenu.Shapes[at % 2]).Canonical, 0.01 * at, IdeaTester.Failed))]);
+            [.. Enumerable.Range(1, 10).Select(at => new PickerNoted(new PickerRule(index, [new IdeaCondition(IdeaGrammar.Readings[at], 4, 10)], IdeaGrammar.Readings[0], true, Core.Judge.JudgeMenu.Holds[at % Core.Judge.JudgeMenu.Holds.Count].Words, Core.Judge.JudgeMenu.Shapes[at % 2]).Canonical, 0.01 * at, IdeaTester.Failed))],
+            new PartnerCheck(Partner.NotToldFromLuck, Partner.Shuffles, Partner.Shuffles));
     }
 
     // Each answered rule placed in the order asked: past the cap of 3 an index refused; a copy of a rule running on paper or one
@@ -269,10 +272,23 @@ public sealed class PickerRuleDesk(
                 : FormattableString.Invariant($"{reader.GetString(1)} fifth {reader.GetInt64(2)}: {figure} {over}, {reader.GetInt64(5)} cases");
         }, cancellation);
 
+        var check = await CheckAsync(index, cancellation);
         var rows = await EarlyRowsAsync(connection, index, readings, cancellation);
         var noted = await Rows(connection, Noted, index, reader => new PickerNoted(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDouble(1), PickerRules.Told(reader.GetString(2))), cancellation);
 
-        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted);
+        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check);
+    }
+
+    // The newest fit's check on the index as the picker is told it, none where no fit stands or the newest was written before
+    // it was checked against shuffled scorings.
+    // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+    public async Task<PartnerCheck?> CheckAsync(string index, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        return (await Rows<PartnerCheck?>(connection, Check, index, reader => reader.IsDBNull(1) || reader.IsDBNull(2) ? null
+            : new PartnerCheck(Partner.Verdict(reader.IsDBNull(0) ? null : reader.GetDouble(0), reader.GetInt32(1), reader.GetInt32(2)), reader.GetInt32(1), reader.GetInt32(2)), cancellation)).FirstOrDefault();
     }
 
     // Every member of the index on every night to 2018 with the readings named and its return over the month after, a

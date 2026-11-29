@@ -56,6 +56,11 @@ public sealed partial class SinglePageApp
         ("reviews", "Weekly reviews"),
     ];
 
+    // What the picker is told of the partner's check, on an index where it beat luck and on one where it did not.
+    public const string FoundTold = "<p class=\"pp-note\" data-told=\"found\">If it cannot beat luck on the years it never saw, its findings are noise, and the picker is told so. Here it did, and the picker's ask states this verdict and how many shuffled scorings did as well.</p>";
+
+    public const string LuckTold = "<p class=\"pp-note\" data-told=\"luck\">It did not beat luck on the years it never saw, so its findings may be noise, and the picker is told so: its ask states this verdict and how many shuffled scorings did as well, and hands over each finding labelled as not shown to beat luck.</p>";
+
     public const string NoReviewsYet = "The weekly reviews of the picker's live picks are drawn here once they are built. None has run yet.";
 
     static string LearnsHref(UniverseChoice chosen, string part, int pair = 1) =>
@@ -139,7 +144,8 @@ public sealed partial class SinglePageApp
             body.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"checked\"><span class=\"k\">Checked on {Partner.CheckFrom} to {Partner.CheckThrough}</span><b>{Whole(fit.Checked)}</b><span class=\"s\">stock-days it never trained on</span></div>");
             body.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"top\"><span class=\"k\">Its top fifth against the rest</span><b>{(fit.TopLessRest is { } top ? SignedShare(top) : "None")}</b><span class=\"s\">average 2-week move, its best-scored fifth minus the others, {Partner.CheckFrom} to {Partner.CheckThrough}</span></div>");
             body.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"verdict\" data-verdict=\"{(verdict == Partner.FoundSomething ? "found" : "luck")}\"><span class=\"k\">Verdict</span><b>{Escaped(verdict)}</b><span class=\"s\">against {Whole(fit.Shuffles ?? Partner.Shuffles)} shuffled scorings of the same years: {Whole(fit.Beaten ?? 0)} did as well</span></div>");
-            body.Append("</div><p class=\"pp-note\">If it cannot beat luck on the years it never saw, its findings are noise.</p>");
+            // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+            body.Append("</div>").Append(verdict == Partner.FoundSomething ? FoundTold : LuckTold);
         }
         else
         {
