@@ -261,6 +261,23 @@ static async Task<int> LongFillVerb(string[] args)
     var fill = new EquityBrief.Worker.History.SecondSourceFill(store.DatabaseFile, clock, SecondSourcePriceFeed.Live(key), key is not null);
     var ledger = new EquityBrief.Worker.Ledger.SetupLedger(clock, store.DatabaseFile);
 
+    // From the operator's order of 2026-11-29 every wild close settled from the store alone, asking no source.
+    // see: Every wild close is settled from the store alone, kept within its session's range on half its 50-day volume and marked otherwise
+    if (args.Contains("--settle", StringComparer.Ordinal) && args.Contains("--store", StringComparer.Ordinal))
+    {
+        await fill.SettleFromStoreAsync(word, Console.Out);
+
+        return 0;
+    }
+
+    // And the 20 corrected stock-sessions drawn for the operator with the closes their settling recorded, asking no source.
+    if (args.Contains("--proof", StringComparer.Ordinal) && args.Contains("--store", StringComparer.Ordinal))
+    {
+        await fill.ProofFromStoreAsync(20, VerbArguments.Value(args, "--seed") ?? "24.19", Console.Out);
+
+        return 0;
+    }
+
     // The S&P 500's membership proof: each drawn difference named in the file, a line of its code, its session and which side
     // holds it, "table" or "ledger", held to IVV's N-PORT filings on each side under the archive's agent; it writes nothing.
     // see: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
