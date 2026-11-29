@@ -19,9 +19,9 @@ public static class MembershipProof
     // How far a holding's value a share may stand from a code's traded close and still be that code: one cent.
     public const decimal Cent = 0.01m;
 
-    // The share of the table's members on a quarter's last session a filing must hold to the cent to be read as the index's
+    // The tenths of the table's members on a quarter's last session a filing must hold to the cent to be read as the index's
     // fund, so a series that is not IVV is refused rather than read.
-    public const double FundShare = 0.9;
+    public const int FundTenths = 9;
 
     // How many of the drawn may disagree with every side before the index is brought to the operator.
     public const int Allowed = 2;
@@ -61,7 +61,7 @@ public static class MembershipProof
 
     // Whether a filing is the index's fund: the share of the closes given that a holding is valued at to the cent.
     public static bool IsTheFund(IReadOnlyList<FiledHolding> equity, IReadOnlyList<decimal> memberCloses) =>
-        memberCloses.Count > 0 && (double)memberCloses.Count(close => Holding(equity, close) is not null) / memberCloses.Count >= FundShare;
+        memberCloses.Count > 0 && memberCloses.Count(close => Holding(equity, close) is not null) * 10 >= memberCloses.Count * FundTenths;
 
     // Whether the index goes to the operator: more than 2 of the drawn disagreeing with every side read.
     public static bool Brought(IReadOnlyList<Held> held) => held.Count(one => one.Disagrees) > Allowed;
