@@ -89,7 +89,7 @@ public sealed partial class MarkRenderer
     static string SetupLabel(string family) => EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family;
 
     // The rows every waiting card draws, in this order, so the cards stand one height with their rows lined up.
-    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "bar", "odds", "plan", "placed", "checks", "see-plan"];
+    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "bar", "odds", "plan", "plan-odds", "placed", "checks", "see-plan"];
 
     // The card of tonight's whose stock met its setup's rules again while this order waits: the same stock, the setup that
     // placed the order and the night it placed it.

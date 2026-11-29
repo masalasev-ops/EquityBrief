@@ -22,11 +22,12 @@ public partial class ReadSurface
         var zone = new ZoneBuy(49.20m, 20, 51.30m);
 
         // Home's card, as the mockup's state after the restart draws it: the four prices in its words and the line beneath them,
-        // before the entry check line.
+        // before the entry check line; from 24.52 each stop and take-profit with its distance from the price it waits for, $1.70
+        // of $49.20 down, 3.5%, and $8.80 up, 17.9%, a card holding no odds stating no typical moves.
         var home = new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Ideas = [new HomeIdea(SetupFamilies.Pullback, "BMY", null, "A dip.", 49.20m, 47.50m, 58m, false, null, EntryCheck: EntryFlagged(), Zone: zone)], IdeasCount = 1 }, string.Empty);
         var card = Regex.Match(home, "<article class=\"home-idea.*?</article>", RegexOptions.Singleline).Value;
 
-        Assert.Contains("Buy if it dips to about$49.20Sell if it closes below$47.50Take profit at$58.00", Read(card), StringComparison.Ordinal);
+        Assert.Contains("Buy if it dips to about$49.20Sell if it closes below$47.503.5% downTake profit at$58.0017.9% up", Read(card), StringComparison.Ordinal);
 
         // From the operator's order of 2026-11-24, item 7, a new idea's card says tonight's close and the wait once, in its box
         // above the prices, and not again beneath them.

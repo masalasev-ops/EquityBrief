@@ -923,7 +923,7 @@ public sealed partial class SinglePageApp
         // sells only on a night before its card held one.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         card.Append(Planless(idea.Family) && idea.Stop is { } placed
-            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\">{Dollars(placed)}</b>{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
+            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\">{Dollars(placed)}</b>{(idea.Buy is { } chosenAt ? PlanOddsMark.Distance(chosenAt, placed, idea.Odds) : string.Empty)}{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
             : idea.Family == ImprovingRule.Name
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{FilingsWeaken}</b></div>")
             : Planless(idea.Family)
