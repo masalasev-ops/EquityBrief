@@ -154,6 +154,29 @@ public partial class FixtureExpectations
         Assert.True(MembershipProof.Brought([both, both, both]));
     }
 
+    // The proof's two sides and the store's renames by hand: two holdings valued at one close to the cent are both read; one
+    // difference's sides read as the name both hold where they share one, a price another company shares on one side not read
+    // as the code; each side's own first where they share none; and the table holds a renamed company under its other code,
+    // read through the filer both codes are filed under, while a code of another filer is not read as it.
+    // see: The S&P 500's membership proof holds each drawn difference to IVV's N-PORT filings on each side of its session
+    [Fact]
+    public void AMembershipDifferencesTwoSidesReadAsOneHoldingAndTheTableHoldsARenamedCompanyUnderItsOtherCode()
+    {
+        FiledHolding[] equity = [new("KEYS CO", null, null, FundSnapshots.CommonEquity, 100m, 15_441m), new("PERKIN CO", null, null, FundSnapshots.CommonEquity, 200m, 30_882m), new("OTHER CO", null, null, FundSnapshots.CommonEquity, 10m, 500m)];
+
+        Assert.Equal(["KEYS CO", "PERKIN CO"], MembershipProof.Holdings(equity, 154.41m));
+        Assert.Empty(MembershipProof.Holdings(equity, 0m));
+        Assert.Equal(("PERKIN CO", "PERKIN CO"), MembershipProof.Paired(["KEYS CO", "PERKIN CO"], ["PERKIN CO"]));
+        Assert.Equal(("KEYS CO", "PERKIN CO"), MembershipProof.Paired(["KEYS CO"], ["PERKIN CO"]));
+        Assert.Equal(((string?)null, "PERKIN CO"), MembershipProof.Paired([], ["PERKIN CO"]));
+
+        var companies = LongCompanies.Of(new Dictionary<string, IEnumerable<string>>(StringComparer.Ordinal) { ["906107"] = ["EQR", "VMRK"], ["1"] = ["ZZZ"] }, ["EQR", "VMRK", "ZZZ"]);
+
+        Assert.Equal("EQR", MembershipProof.RenamedAs("VMRK", ["AAA", "EQR", "ZZZ"], companies));
+        Assert.Null(MembershipProof.RenamedAs("VMRK", ["AAA", "ZZZ"], companies));
+        Assert.Null(MembershipProof.RenamedAs("ZZZ", ["EQR", "VMRK"], companies));
+    }
+
     // A mark covers its stock and sessions on every reading; a later row lifting it ends it; a lift of another reading's mark
     // leaves it; an excluded stretch covers every session in it.
     [Fact]

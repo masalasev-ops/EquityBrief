@@ -24641,3 +24641,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, the measure again and then 24.32's run over the store, all three indexes, on the operator's
             approval of 2026-11-29.
+
+### 24.19 - correction: the membership proof reads renames and one holding across both sides   2026-11-29
+
+Found:      the S&P 500's membership proof of 2026-11-29, `long-fill --members` over the 20 drawn: 17 disagreeing, each the
+            ledger's members holding a company under its code today and the table under its code then, at another adjustment,
+            so the proof's test of the same close and volume missed it; RVTY's side before read Keysight's holding, which a
+            price matched to the cent. VMRK held to EQR's bars on the same night, read-only: Equity Residential's own under its
+            new name, the same filer and a steady ratio of adjustment, so nothing was owed under the fix of SUPN.
+Corrected:  each side reads every holding valued at the code's close to the cent and the two sides read as the name both hold
+            where they share one; where the ledger's members alone hold a code, the table agrees where it holds that session
+            another code the long history's reader links to the same company (see: The membership proof reads one difference's
+            two sides as one holding and the table's side through the store's renames). The proof still writes nothing; no
+            source a rule pins moves.
+Tests:      one new: both holdings at one close, the two sides paired and unpaired, and a renamed company found under its
+            other code while another filer's code is not.
+Mutated:    m92, the table read through the renames, the rule stated before the run: the link taken out; red, EQR not found.
+            Reverted before the run below.
+Claims:     1833, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4185 of 4185 tests ran with none failed, migrations 0 to 184
+            with none pending, schema version 184, against `data-ci` and never `data`; the phase report 68 tables, 1833
+            claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, the proof again over the same 20 on the operator's word of 2026-11-29, its count to the operator.
