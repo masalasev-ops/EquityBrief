@@ -31,6 +31,10 @@ public sealed record JudgeCardView(int Rank, int Of, string Ticker, string? Comp
 
     // From 24.49 whether the store holds a session after the pick's night, so a pick its range has not bought opened above it.
     public bool Opened { get; init; }
+
+    // From 24.33 the rule that qualified it, where its version picks from the stocks a rule of its own qualified: the
+    // version's number and the rule in plain words.
+    public (int Made, string Words)? QualifiedBy { get; init; }
 }
 
 // What an account did with one of the judge's picks: the session it bought at the open and the price it paid, its stop,
@@ -224,9 +228,61 @@ public sealed record JudgeView(
     public JudgeVersionView? Record { get; init; }
 
     public IReadOnlyDictionary<(string? Index, DateOnly Night), int> MarkedOn { get; init; } = new Dictionary<(string? Index, DateOnly Night), int>();
+
+    // From 24.33 the index's own rule versions, the line where none has passed, the running version's failing line, and the
+    // count line of a night its running version's rule qualified the stocks.
+    public IReadOnlyList<PickerVersionView> OwnVersions { get; init; } = [];
+
+    public string? NoOwnRuleLine { get; init; }
+
+    public string? FailingLine { get; init; }
+
+    public string? RuleCountLine { get; init; }
 }
 
-// The AI stock picker's page: the four accounts' chart, the scoreboard of its live record, each pick's card in the words of the rule
+// From 24.33 one of an index's own picker versions as its page draws it: the order it was made in, where it stands, its rule
+// in plain words and as its line, the version it was made from with that version's line, and the day it was made; its test's
+// figures; over the nights it ran, its closed trades and their mean result per $1 risked beside the running version's, the
+// index's fund's and random picks' over the same nights; its case at the newest monthly run and whether Promote or Stop
+// counts now; and what changed from the version it was made from.
+public sealed record PickerVersionView(int Made, string Standing, string Words, string Line, int? ParentMade, string? ParentLine, DateOnly MadeOn)
+{
+    public int? EarlyTrades { get; init; }
+
+    public double? EarlyEdge { get; init; }
+
+    public int? LateTrades { get; init; }
+
+    public double? LateEdge { get; init; }
+
+    public int Nights { get; init; }
+
+    public int Closed { get; init; }
+
+    public double? Mean { get; init; }
+
+    public double? Running { get; init; }
+
+    public double? Fund { get; init; }
+
+    public double? Random { get; init; }
+
+    public bool Stands { get; init; }
+
+    public string CaseLine { get; init; } = string.Empty;
+
+    public bool CanPromote { get; init; }
+
+    public bool CanStop { get; init; }
+
+    public string? Failing { get; init; }
+
+    public IReadOnlyList<string> Added { get; init; } = [];
+
+    public IReadOnlyList<string> Removed { get; init; } = [];
+}
+
+// The AI stock picker's page:the four accounts' chart, the scoreboard of its live record, each pick's card in the words of the rule
 // on the open, where it looked, and one line on Home. A replayed figure stands apart from the live record, which alone counts.
 // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
 // see: The AI stock picker's picks set none of Tonight's buys before the monthly run of 2027-02-06, and nothing else of the picker waits for that run
@@ -291,7 +347,7 @@ public sealed partial class SinglePageApp
             region.Append(Cards.Computed((view.Past ? "That night, " : "Tonight, ") + chosen.Name, tonight, title: $"The AI stock picker's {Escaped(CapWord(chosen))} picks {when} ({view.Picks.Count})", stamp: view.Shown is { } on ? "<span class=\"stamp computed\">" + (view.Past ? "Night of " : "Computed for ") + on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "</span>" : null, region: "judge-picks"));
         }
 
-        region.Append(Cards.Computed("Its own rules, " + chosen.Name, OwnRules(chosen), title: $"The picker's own {Escaped(CapWord(chosen))} rules", lede: Escaped(OwnRulesLede(chosen)), region: "judge-rules"));
+        region.Append(Cards.Computed("Its own rules, " + chosen.Name, OwnRules(view, chosen), title: $"The picker's own {Escaped(CapWord(chosen))} rules", lede: Escaped(OwnRulesLede(chosen)), region: "judge-rules"));
         // From the operator's order of 2026-11-24, item 14, the night the first picks buy said once, under the four accounts.
         region.Append(Cards.Computed("Scoreboard", ((view.RecordTile ?? view.Own) is { Started: false } ? EmptyRecord(view) : Scoreboard(view, tiles: EmptyRecord(view) is null)) + AcrossRecord(view), title: "How its live record stands", region: "judge-score"));
         region.Append(Cards.Computed("Four accounts", (EmptyRecord(view) ?? $"<p data-summary>The picker's account beside the rules', random picks' and the index's, each from {(view.RecordNumber is { } number ? $"version {number}'s" : "the picker's")} first night.</p>" + JudgeChart(view.Lines, view.Band, "The four accounts' returns since the picker started")) + ApartCharts(view), title: "Four accounts, same money, same sizing, same costs", lede: Escaped(JudgeReplayedLine), region: "judge-chart"));
@@ -358,7 +414,8 @@ public sealed partial class SinglePageApp
     // From 24.24 what Tonight's card says of the night: each index's count of marks and its best quarter, or before then the
     // count it chose.
     public static string TonightWords(JudgeView view, UniverseChoice chosen) =>
-        view.Marked is { } marked ? JudgeNight.MarkedWords(chosen.Name, marked, view.Picks.Count, view.Past)
+        view.RuleCountLine is { } rule ? rule
+        : view.Marked is { } marked ?JudgeNight.MarkedWords(chosen.Name, marked, view.Picks.Count, view.Past)
         : view.Picks.Count == 0 ? $"The AI stock picker chose no stock {(view.Past ? "that night" : "tonight")}."
         : string.Create(CultureInfo.InvariantCulture, $"The AI stock picker chose {view.Picks.Count} stock{(view.Picks.Count == 1 ? string.Empty : "s")} {(view.Past ? "that night" : "tonight")}, best first.");
 
@@ -624,6 +681,11 @@ public sealed partial class SinglePageApp
         html.Append($"<article class=\"home-idea judge-card\" data-ticker=\"{Escaped(pick.Ticker)}\">");
         html.Append($"<div class=\"home-idea-h\"><div><div class=\"judge-rank\">{Escaped(place)}</div><div class=\"home-ticker\"><a href=\"{MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></div><div class=\"home-co\">{Escaped(pick.Company ?? string.Empty)}</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span></div>");
         html.Append($"<p class=\"judge-saw\">It saw: {Escaped(pick.Sector is null or JudgeFacts.NotOnFile ? "no sector on file" : pick.Sector)}, {Escaped(SizeWords(pick.Size))}. No name, ticker or date.</p>");
+
+        if (pick.QualifiedBy is { } rule)
+        {
+            html.Append($"<p class=\"judge-rule\" data-qualified=\"{rule.Made.ToString(CultureInfo.InvariantCulture)}\">{Escaped(QualifiedWords(rule.Made, rule.Words))}</p>");
+        }
 
         if (version is not null)
         {
@@ -907,9 +969,6 @@ public sealed partial class SinglePageApp
 
     public static string OwnRulesLede(UniverseChoice chosen) =>
         $"Rules the AI stock picker writes from the {chosen.Possessive} 2005 to 2018, each tested by code and kept only if it held up. Each index keeps its own rules.";
-
-    static string OwnRules(UniverseChoice chosen) =>
-        $"<p class=\"empty\" data-rules=\"none\" data-summary>{Escaped(NoOwnRule)} Each rule code keeps for the {Escaped(chosen.Name)} will show here as a row that unfolds into five tabs: How it chooses, Why each step, How it did, Example trades and What changed.</p>";
 
     // The size of company an index holds as a word before a noun.
     static string CapWord(UniverseChoice chosen) => chosen.Cap.Replace(' ', '-');

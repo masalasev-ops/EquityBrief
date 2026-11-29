@@ -12,6 +12,14 @@ namespace EquityBrief.Tests.Checks;
 // see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules
 public partial class FixtureExpectations
 {
+    internal static readonly string[] PickerVersionClaims =
+    [
+        CheckReach.Key(Scope.LimitsTable, "The picker's versions"),
+        CheckReach.Key(Scope.FailureTable, "A press on a picker version that does not count"),
+    ];
+
+    internal static string[] PickerVersionRows => [.. ComponentAccess.VersionDeskRows, .. SchemaColumns.PickerVersionStoreRows, .. PickerVersionClaims];
+
     // The passed rule ranked best on the early years makes the version; the stocks it qualifies on a night are every member in
     // its bands, by ticker; and the card's line says what it qualified and picked, or the page that none has passed.
     [Fact]

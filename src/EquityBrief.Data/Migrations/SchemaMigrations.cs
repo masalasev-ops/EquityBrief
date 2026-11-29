@@ -816,6 +816,7 @@ public static class SchemaMigrations
             made         INTEGER NOT NULL,
             rule_line    TEXT,
             cuts         TEXT,
+            tested       TEXT,
             parent_id    INTEGER,
             made_from    TEXT NOT NULL CHECK (made_from IN ('rule', 'lessons')),
             notebook_id  INTEGER,

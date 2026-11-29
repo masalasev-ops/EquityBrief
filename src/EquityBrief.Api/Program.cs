@@ -3455,7 +3455,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync());
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4213,6 +4213,31 @@ app.MapPost(SinglePageApp.CasePostRoute + "{index}/{family}", async (string inde
     };
     var undoes = long.TryParse(form?["undoes"].ToString(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var id) ? id : (long?)null;
     var written = await read.PromoteAsync(index, family, form?["variant"].ToString() ?? string.Empty, press, undoes);
+
+    return Said(written.Written, written.Line);
+});
+
+// From 24.33 a press of Promote or Stop on one of the picker's own versions, worked against its case as the page reads it
+// and always written as the operator's word, with whether it counted; the next night that runs answers one that counted.
+// see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
+app.MapPost(SinglePageApp.PickerPressRoute + "{index}/{made:int}", async (string index, int made, HttpRequest request, ReadApi read, StoreLocation store) =>
+{
+    if (!FromAPage(request) || Universes.ByCode(index) is not { } within)
+    {
+        return Refused("nothing was switched");
+    }
+
+    var form = request.HasFormContentType ? await request.ReadFormAsync() : null;
+    var kind = form?["press"].ToString() == "stop" ? "stop" : "promote";
+    var view = await JudgeViewAsync(read, store, within);
+
+    if (view.OwnVersions.FirstOrDefault(one => one.Made == made) is not { } version)
+    {
+        return Said(false, "Nothing was switched: the index holds no such version of the picker.");
+    }
+
+    var next = EquityBrief.Core.Paper.PromotionSwaps.NextNight(await read.NewestNightAsync() ?? DateOnly.MinValue);
+    var written = await read.PickerPressAsync(within.Code, made, kind, version.Stands && version.Standing == "paper", version.CanStop, next);
 
     return Said(written.Written, written.Line);
 });

@@ -18,7 +18,13 @@ public sealed partial class JudgePicker
 {
     const string Versions = "SELECT index_code, made, rule_line, cuts FROM picker_version ORDER BY index_code, made;";
 
-    const string Events = "SELECT index_code, made, standing FROM picker_version_event WHERE from_session <= $session ORDER BY id;";
+    // Every version stands on paper from the day it was made, and then as its events say, in the order written.
+    const string Events = @"
+        SELECT index_code, made, standing FROM (
+            SELECT index_code, made, 'paper' AS standing, 0 AS id FROM picker_version WHERE made_on <= $session
+            UNION ALL
+            SELECT index_code, made, standing, id FROM picker_version_event WHERE from_session <= $session)
+        ORDER BY id, index_code, made;";
 
     // The presses that counted on a standing case whose first night is this one, each once.
     const string Counted = @"

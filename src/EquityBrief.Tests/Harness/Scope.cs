@@ -4294,6 +4294,34 @@ internal static class Scope
             Verdict.Pass,
             "a copy of a rule that passed, a variant with one setting changed and a notebook line each refused or held with why by hand; over a constructed store a variant refused and a notebook line held, neither tested; answers holding a digit, naming none of its readings or outside the grammar each refused with its cause; and an index the partner has not fitted not asked, the run saying so",
             ByExpectations),
+        [CheckReach.Key(CatalogueTable, "Judge version desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the one store it reads and writes, reconciled against the row; the rule that passed ranked best on the early years makes the version by hand, none where none passed; and over a constructed store a rule version's night picks the best quarter of the stocks its rule qualifies through recorded answers",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Judge version desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Picker versions")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a version made on Sunday runs on paper from the next night with its rule and cut points",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Picker version events")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a counted press switches its index from its first night once, a second switch leaving the older replaced version on paper until a stop counts",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Picker version presses")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store each press written whether it counted: inside the window on a standing case it counts, after it or on a case that does not stand it does not, and a stop counts only on an older replaced version",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The picker's versions")] = new Scoped(
+            Verdict.Pass,
+            "a case worked by hand on both sides of the fifty closed trades and of each mean, the running version's, the fund's and random picks'; the failing check on both sides of the thirty closed picks and of each condition; and the slots past the survivors' cap of nine queued, each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "A press on a picker version that does not count")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store a press after the window, one on a case that does not stand and a stop on a version that is not an older replaced one each written as not counted with its line, and the night's slots switching nothing on a press that did not count",
+            ByExpectations),
         [CheckReach.Key(LimitsTable, "The AI stock picker within each index")] = new Scoped(
             Verdict.Pass,
             "the best quarter of the marked rounded up and held to 5 worked by hand on both sides of each bound, an index of 12 marked picking 3 and a fixed 5 taking 5 with no question of its own, 40 marked ranked by three questions of 14, 13 and 13 and then one of their best, a label marked twice read once and a ranking longer than asked keeping its first, a constructed index's figures placed in their tenths among its own members alone, and a short night's order with a version past the off-peak run's first slot written not run, each through recorded answers",

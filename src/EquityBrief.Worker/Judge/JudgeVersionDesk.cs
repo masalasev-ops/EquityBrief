@@ -11,7 +11,8 @@ namespace EquityBrief.Worker.Judge;
 
 // From 24.33 the AI stock picker's new versions, one of the picker's own components: of the rules the one tester tested for an
 // index in a Sunday run, the one that passed ranked best on 2005 to 2018 makes the index's new picker version, with its rule,
-// the cut points its test read and the index's newest rule version as its parent, standing on paper from the next night.
+// the cut points its test read and the index's newest rule version as its parent. A version no event names stands on paper
+// from the day it was made, so the night's picker writes every event and the desk none.
 // see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
 public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : IComponent
 {
@@ -19,17 +20,14 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
         Stores:
         [
             new StoreTouch(Store.PickerVersion, Touch.Read | Touch.Insert),
-            new StoreTouch(Store.PickerVersionEvent, Touch.Insert),
         ],
         Feeds: []);
 
     const string InsertVersion = @"
-        INSERT INTO picker_version (index_code, made, rule_line, cuts, parent_id, made_from, notebook_id, made_on, run_id, written_at)
-        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts,
+        INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)
+        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, $tested,
             (SELECT id FROM picker_version WHERE index_code = $index AND rule_line IS NOT NULL ORDER BY made DESC LIMIT 1), 'rule', $notebook, $made_on, $run, $at)
         RETURNING made;";
-
-    const string InsertPaper = "INSERT INTO picker_version_event (index_code, made, standing, from_session, why, written_at) VALUES ($index, $made, 'paper', $from, $why, $at);";
 
     // Each index's new version from its rules that passed in the run, none where none passed; the versions made, by index.
     public async Task<IReadOnlyList<(string Index, int Made, string Rule)>> MakeAsync(IReadOnlyList<PickerRuleTested> tested, string runId, CancellationToken cancellation = default)
@@ -67,23 +65,12 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
                 command.Parameters.AddWithValue("$index", index);
                 command.Parameters.AddWithValue("$rule", chosen.Rule.Canonical);
                 command.Parameters.AddWithValue("$cuts", JsonSerializer.Serialize(chosen.Cuts));
+                command.Parameters.AddWithValue("$tested", JsonSerializer.Serialize(chosen.Tested));
                 command.Parameters.AddWithValue("$notebook", chosen.Notebook);
                 command.Parameters.AddWithValue("$made_on", day);
                 command.Parameters.AddWithValue("$run", runId);
                 command.Parameters.AddWithValue("$at", at);
                 version = (long)(await command.ExecuteScalarAsync(cancellation))!;
-            }
-
-            await using (var command = connection.CreateCommand())
-            {
-                command.Transaction = transaction;
-                command.CommandText = InsertPaper;
-                command.Parameters.AddWithValue("$index", index);
-                command.Parameters.AddWithValue("$made", version);
-                command.Parameters.AddWithValue("$from", day);
-                command.Parameters.AddWithValue("$why", "made from its rule that passed, on paper from the next night");
-                command.Parameters.AddWithValue("$at", at);
-                await command.ExecuteNonQueryAsync(cancellation);
             }
 
             made.Add((index, (int)version, best));

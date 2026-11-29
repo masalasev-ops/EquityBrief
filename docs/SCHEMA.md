@@ -132,6 +132,9 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `research_idea` | Researcher | none | none |
 | `picker_rule_ask` | PickerRuleDesk | none | none |
 | `picker_rule` | PickerRuleDesk | none | none |
+| `picker_version` | JudgeVersionDesk | none | none |
+| `picker_version_event` | JudgePicker | none | none |
+| `picker_version_press` | ReadApi | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3332,6 +3335,61 @@ Grain: one row per ask of an index for one of the AI stock picker's own rules, f
 Primary key: `run_id`, `index_code`, `round`, `ask`.
 
 **Inserted by the picker rule desk alone, and never updated or deleted** (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). A run's asks, its rules and its row on the run log are written in one transaction once its tests have ended; each table's triggers refuse an update and a delete.
+
+### picker_version
+Grain: one row per picker version an index's rule made, from 24.33.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the version's row, in the order written |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `made` | INTEGER | its number on its index, the first picker being 0 and holding no row |
+| `rule_line` | TEXT | the line of the rule it picks from, null on a version made from lessons |
+| `cuts` | TEXT | the cut points between each of its rule's readings' tenths its test read over 2005 to 2018, as JSON |
+| `tested` | TEXT | each closed trade's result per $1 risked over its tested years in the order it closed, as JSON |
+| `parent_id` | INTEGER | the row of the index's newest rule version before it, null on the first |
+| `made_from` | TEXT | `rule` or `lessons`, constrained in the table |
+| `notebook_id` | INTEGER | the notebook's row of its rule's test |
+| `made_on` | TEXT | the day it was made, from which it stands on paper |
+| `run_id` | TEXT | the Sunday run that made it |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`. Unique: `index_code`, `made`.
+
+### picker_version_event
+Grain: one row per change in where a picker version stands, from 24.33.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the order written |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `made` | INTEGER | the version's number on its index |
+| `standing` | TEXT | `running`, `replaced`, `paper` or `stopped`, constrained in the table |
+| `from_session` | TEXT | the night it stands so from |
+| `why` | TEXT | the press it was switched on, `switched on press <id>` |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`.
+
+### picker_version_press
+Grain: one row per press of Promote or Stop on a picker version, from 24.33.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the order pressed |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `made` | INTEGER | the version pressed on |
+| `kind` | TEXT | `promote` or `stop`, constrained in the table |
+| `monthly_run` | TEXT | the newest monthly run when it was pressed |
+| `first_night` | TEXT | the night it switches from: the first after that run for a promotion, the next night for a stop |
+| `stands` | INTEGER | 1 where the version's case stood at that run, or a stop was allowed |
+| `counted` | INTEGER | 1 where the press counted and the night switches on it |
+| `said` | TEXT | what the page said of it |
+| `pressed_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`.
+
+**Each written by one component alone, and never updated or deleted** (see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night) (see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules). The version desk inserts a version from the rule that passed best in a Sunday run, and a version no event names stands on paper from the day it was made. The read surface inserts every press, counted or not. The night's picker inserts each switch a counted press makes at the start of its first night, once. Each table's triggers refuse an update and a delete.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

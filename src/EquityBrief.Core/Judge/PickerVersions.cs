@@ -99,6 +99,13 @@ public static class PickerVersions
         };
     }
 
+    // The index's fund held over a trade's own sessions, in the risk the trade put up: its return from the session the trade
+    // bought on to the one it sold on, over the trade's risk as a share of its buy; none without both closes.
+    public static double? FundResult(decimal buy, decimal? stop, decimal? fundBought, decimal? fundSold) =>
+        stop is { } floor && buy > floor && fundBought is { } from && from > 0m && fundSold is { } to
+            ? Prices.Statistic.FromRatio(((to / from) - 1m) * buy / (buy - floor))
+            : null;
+
     // The worst mean of any stretch of trades in a row of the length given; none where fewer trades stand.
     public static double? WorstStretch(IReadOnlyList<double> trades, int length)
     {
@@ -144,6 +151,66 @@ public static class PickerVersions
     public static string WindowWords(DateOnly firstNightAfter) =>
         string.Create(CultureInfo.InvariantCulture, $"Press Promote before the night of {firstNightAfter:d MMM} to switch from that night.");
 
+    // What a case reads at a monthly run where it does not stand: what it was short of, over the nights the version ran.
+    public static string ShortWords(string indexName, DateOnly monthlyRun, int closed, double? mean, double? running, double? fund, double? random)
+    {
+        var at = string.Create(CultureInfo.InvariantCulture, $"Its case does not stand at the monthly run of {monthlyRun:d MMM}: ");
+
+        return closed < PromotionRule.Trades ? at + string.Create(CultureInfo.InvariantCulture, $"{closed} closed trades over the nights it ran, under the {PromotionRule.Trades} a case needs.")
+            : mean is not { } own ? at + "no result over the nights it ran."
+            : running is { } theirs && own <= theirs ? at + "it did not beat the running version over the same nights."
+            : fund is { } held && own <= held ? at + $"it did not beat the {indexName} fund over the same nights."
+            : random is { } drawn && own <= drawn ? at + $"it did not beat random picks from the {indexName} over the same nights."
+            : at + "the running version, the fund or random picks have no result over the same nights.";
+    }
+
+    // What a press reads where it does not count: after the window, or on a case that does not stand, nothing switches.
+    public static string LateWords(DateOnly firstNightAfter, DateOnly nextMonthlyRun) =>
+        string.Create(CultureInfo.InvariantCulture, $"Nothing was switched: a press counts only from a monthly run until the night of {firstNightAfter:d MMM}. ") + ClosedWords(nextMonthlyRun);
+
+    public const string NoCaseWords = "Nothing was switched: this version's case does not stand at the newest monthly run.";
+
+    public static string SwitchWords(int made, DateOnly firstNightAfter) =>
+        string.Create(CultureInfo.InvariantCulture, $"Version {made} runs from the night of {firstNightAfter:d MMM}, the version it replaces kept running on paper beside it.");
+
+    public static string StopWords(int made, DateOnly night) =>
+        string.Create(CultureInfo.InvariantCulture, $"Version {made} stops from the night of {night:d MMM}, its record kept.");
+
+    public const string NotStoppable = "Nothing was stopped: only a replaced version older than the most recent stops on a press.";
+
     public static string ClosedWords(DateOnly nextMonthlyRun) =>
         string.Create(CultureInfo.InvariantCulture, $"Goes live only at a monthly run: the next is {nextMonthlyRun:d MMM}.");
+
+    // A month's monthly run, on its first Saturday.
+    public static DateOnly MonthlyRunOf(int year, int month)
+    {
+        var day = new DateOnly(year, month, 1);
+
+        while (day.DayOfWeek != DayOfWeek.Saturday)
+        {
+            day = day.AddDays(1);
+        }
+
+        return day;
+    }
+
+    // The newest monthly run on or before a day, and the next after it.
+    public static DateOnly NewestMonthlyRun(DateOnly day) =>
+        MonthlyRunOf(day.Year, day.Month) is var run && run <= day ? run : MonthlyRunOf(day.AddMonths(-1).Year, day.AddMonths(-1).Month);
+
+    public static DateOnly NextMonthlyRun(DateOnly day) =>
+        MonthlyRunOf(day.Year, day.Month) is var run && run > day ? run : MonthlyRunOf(day.AddMonths(1).Year, day.AddMonths(1).Month);
+
+    // The first night after a monthly run: the first session the exchange opens after it.
+    public static DateOnly FirstNightAfter(DateOnly monthlyRun)
+    {
+        var day = monthlyRun.AddDays(1);
+
+        while (!Bars.ExchangeClosures.IsSession(day))
+        {
+            day = day.AddDays(1);
+        }
+
+        return day;
+    }
 }

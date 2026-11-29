@@ -287,6 +287,10 @@ public partial class ArchitectureConformance
         // And the AI stock picker's own rules: the picker rule desk's catalogue and matrix rows, its two stores and section
         // 17's and 18's rows.
         .. FixtureExpectations.PickerRuleRows,
+
+        // And the AI stock picker's versions: the judge version desk's catalogue and matrix rows, its three stores and section
+        // 17's and 18's rows.
+        .. FixtureExpectations.PickerVersionRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

@@ -344,6 +344,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Picker rule desk"),
     ];
 
+    // 24.33's desk that makes the AI stock picker's versions from its rules that passed.
+    internal static string[] VersionDeskRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Judge version desk"),
+        CheckReach.Key(Scope.MatrixTable, "Judge version desk"),
+    ];
+
     // 24.31's desk that fits the trained partner and writes its tables.
     internal static string[] PartnerDeskRows =>
     [
@@ -524,6 +531,7 @@ public partial class ComponentAccess
             .. RecipeDeskRows,
             .. PartnerDeskRows,
             .. PickerRuleDeskRows,
+            .. VersionDeskRows,
             .. SecondSourceFillRows,
             .. OrderChangesRows,
             .. ReviewerDeskRows,

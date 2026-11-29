@@ -219,7 +219,12 @@ public static class PickerRules
 
 // A rule the one tester tested: the rule, the notebook's row of its test, its verdict and figures, the cut points between its
 // readings' tenths its test read over 2005 to 2018, and the newest session its test read.
-public sealed record PickerRuleTested(PickerRule Rule, long Notebook, IdeaVerdict Verdict, PickerRuleFigures Figures, IReadOnlyDictionary<string, double[]> Cuts, DateOnly Through);
+public sealed record PickerRuleTested(PickerRule Rule, long Notebook, IdeaVerdict Verdict, PickerRuleFigures Figures, IReadOnlyDictionary<string, double[]> Cuts, DateOnly Through)
+{
+    // From 24.33 each closed trade's result per $1 risked over the years it was tested, in the order it closed, which a version's
+    // failing check reads its worst stretch from.
+    public IReadOnlyList<double> Tested { get; init; } = [];
+}
 
 // A rule's figures over the early years and from 2019: its closed trades, their mean edge after costs per $1 risked against
 // the same plan bought on every member of the index that night, which random picks from the index make on average, and
