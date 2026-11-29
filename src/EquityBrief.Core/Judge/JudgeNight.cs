@@ -12,8 +12,15 @@ public enum JudgeStanding
     Paper = 3,
 }
 
-// One picker version a night may run: its index, where it stands there, and the order it was made in.
-public sealed record JudgeSlot(string Index, JudgeStanding Standing, int Made);
+// One picker version a night may run: its index, where it stands there, and the order it was made in; from 24.33 the rule it
+// runs on, whose qualified stocks take the place of round one's marks, and the cut points its test read, none where it runs on
+// none.
+public sealed record JudgeSlot(string Index, JudgeStanding Standing, int Made)
+{
+    public string? Rule { get; init; }
+
+    public IReadOnlyDictionary<string, double[]>? Cuts { get; init; }
+}
 
 // From 24.24 the picker's night, run once for each index on that index's members alone. Each index's running version runs
 // first, then the one it most recently replaced, then the rest in the order they were made; a version past its index's

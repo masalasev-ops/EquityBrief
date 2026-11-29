@@ -52,7 +52,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
     // against the index's fund beside it; a pass needing 50 closed trades from 2019 and both edges above nothing. Each is
     // written to the notebook under the picker, failed ones among them, and the rows returned by its line.
     // see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019
-    public async Task<IReadOnlyList<(PickerRule Rule, long Notebook, IdeaVerdict Verdict, PickerRuleFigures Figures)>> RunPickerAsync(string index, IReadOnlyList<PickerRule> rules, CancellationToken cancellation = default)
+    public async Task<IReadOnlyList<PickerRuleTested>> RunPickerAsync(string index, IReadOnlyList<PickerRule> rules, CancellationToken cancellation = default)
     {
         if (rules.Count == 0 || rules.Any(rule => rule.Index != index))
         {
@@ -91,7 +91,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
         }
 
         var verdicts = IdeaTester.Verdicts(figures).Select((verdict, at) => PickerRuleVerdict.Of(own[at], verdict)).ToArray();
-        var written = new List<(PickerRule, long, IdeaVerdict, PickerRuleFigures)>();
+        var written = new List<PickerRuleTested>();
 
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
@@ -124,7 +124,9 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
             command.Parameters.AddWithValue("$why", verdict.Why);
             command.Parameters.AddWithValue("$tested_on", through.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             command.Parameters.AddWithValue("$run_id", runId);
-            written.Add((rule, (long)(await command.ExecuteScalarAsync(cancellation))!, verdict, own[at]));
+            var itsOwn = rule.Conditions.Select(condition => condition.Reading).Append(rule.Ranking).ToHashSet(StringComparer.Ordinal);
+
+            written.Add(new PickerRuleTested(rule, (long)(await command.ExecuteScalarAsync(cancellation))!, verdict, own[at], cuts.Where(one => itsOwn.Contains(one.Key)).ToDictionary(one => one.Key, one => one.Value, StringComparer.Ordinal), through));
             output.WriteLine(FormattableString.Invariant($"{Verb}: {verdict.Verdict}: {verdict.Why} {rule.Canonical}"));
         }
 

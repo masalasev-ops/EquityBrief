@@ -18,6 +18,7 @@ public partial class RulesChooseTheStocks
         (nameof(JudgeFactWriter), JudgeFactWriter.Access),
         (nameof(JudgeNamingTest), JudgeNamingTest.Access),
         (nameof(JudgePicker), JudgePicker.Access),
+        (nameof(JudgeVersionDesk), JudgeVersionDesk.Access),
     ];
 
     // The judge's tables, by the store a declaration names and by the table a query names.
@@ -29,6 +30,9 @@ public partial class RulesChooseTheStocks
         (DataStore.JudgeRun, "judge_run"),
         (DataStore.JudgeAsk, "judge_ask"),
         (DataStore.JudgePick, "judge_pick"),
+        (DataStore.PickerVersion, "picker_version"),
+        (DataStore.PickerVersionEvent, "picker_version_event"),
+        (DataStore.PickerVersionPress, "picker_version_press"),
     ];
 
     // The folders the judge's code sits under.
@@ -59,7 +63,7 @@ public partial class RulesChooseTheStocks
     {
         // The exception, by name: the judge's components are none of the deciding ones, and their folders none of the
         // deciding folders.
-        Assert.Equal(3, Judge.Length);
+        Assert.Equal(4, Judge.Length);
         Assert.Empty(Judge.Select(one => one.Name).Intersect(Deciding.Select(one => one.Name), StringComparer.Ordinal));
         Assert.Empty(JudgeFolders.Intersect(Folders, StringComparer.Ordinal));
         Assert.All(JudgeFolders, folder => Assert.True(Directory.Exists(Path.Combine(Repository.Root, folder)), folder));
