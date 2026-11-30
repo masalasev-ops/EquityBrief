@@ -318,21 +318,22 @@ public partial class FixtureExpectations
 
         foreach (var (ticker, at) in new[] { ("ALL", 45), ("ALL", 30), ("WLD", 20) })
         {
-            store.Execute($"INSERT INTO long_fill_bar (ticker, session_date, open, high, low, close, raw_close, volume, source, ratio, volume_proportion, kind, run_id) VALUES ('{ticker}', '{FillDays[at]:yyyy-MM-dd}', '10', '10', '10', '10', '10', 100, 'yahoo', '1', '1', 'correction', 'r');");
+            store.Execute(FormattableString.Invariant($"INSERT INTO long_fill_bar (ticker, session_date, open, high, low, close, raw_close, volume, source, ratio, volume_proportion, kind, run_id) VALUES ('{ticker}', '{FillDays[at]:yyyy-MM-dd}', '10', '10', '10', '10', '10', 100, 'yahoo', '1', '1', 'correction', 'r');"));
         }
 
         var through = await new LongHistoryReader(store.DatabaseFile).NewestStoredSessionAsync();
+        var (first, last) = (FillDays[30].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), through.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         var said = new StringWriter();
 
         Assert.Empty(await fill.MarkCodesAsync(new HashSet<string>(["ALL", "HOL"], StringComparer.Ordinal), false, said));
-        Assert.Contains($"ALL: 2 corrected session(s), marked unreliable from {FillDays[30]:yyyy-MM-dd} through {through:yyyy-MM-dd}", said.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ALL: 2 corrected session(s), marked unreliable from " + first + " through " + last, said.ToString(), StringComparison.Ordinal);
         Assert.Contains("HOL: no corrected session, left as it stands", said.ToString(), StringComparison.Ordinal);
         Assert.Equal(0L, (long)One(store, "SELECT COUNT(*) FROM unreliable_mark;")!);
 
         var marked = await fill.MarkCodesAsync(new HashSet<string>(["ALL", "HOL"], StringComparer.Ordinal), true, TextWriter.Null);
 
         Assert.Equal([("ALL", FillDays[30])], marked.Select(one => (one.Ticker, one.Session)));
-        Assert.Equal([$"ALL|{FillDays[30]:yyyy-MM-dd}|{through:yyyy-MM-dd}|unreliable"], Query(store, "SELECT ticker || '|' || first_session || '|' || last_session || '|' || kind FROM unreliable_mark;"));
+        Assert.Equal(["ALL|" + first + "|" + last + "|unreliable"], Query(store, "SELECT ticker || '|' || first_session || '|' || last_session || '|' || kind FROM unreliable_mark;"));
 
         await using var connection = new SqliteConnection(StoreConnection.For(store.DatabaseFile));
         await connection.OpenAsync();
