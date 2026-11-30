@@ -3461,10 +3461,13 @@ Grain: one row per card a night stored with a plan, by its index, family and sto
 | `mean` | REAL | their mean result per $1 risked after costs, null where none was walked |
 | `run_id` | TEXT | the plan odds step's run that wrote it |
 | `written_at` | TEXT | UTC instant it was written |
+| `end_median` | REAL | from migration 186, the median last close of the past cases walked over the time limit with no stop and no take-profit, from the price each paid in its own typical daily move; null where none was walked and on a row written before |
+| `end_low` | REAL | from migration 186, their last closes' 25th percentile, in the same moves; null as `end_median` is |
+| `end_high` | REAL | from migration 186, their last closes' 75th percentile, in the same moves; null as `end_median` is |
 
 Primary key: `session_date`, `index_code`, `family`, `ticker`.
 
-**Inserted by the plan odds desk alone, an index's night once and never updated or deleted, its triggers refusing both** (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random). The cards draw it; no rule, list, gate or record reads it.
+**Inserted by the plan odds desk alone, an index's night once and never updated or deleted, its triggers refusing both** (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random) (see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random). The cards draw it; no rule, list, gate or record reads it.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

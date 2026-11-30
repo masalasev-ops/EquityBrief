@@ -174,7 +174,11 @@ public sealed record PlanSaleView(string Kind, decimal Buy, decimal? Stop, decim
 }
 
 // One line of a plan's sale as a card draws it: its key, its label, its value, and a note beneath where it has one.
-public sealed record PlanSaleLine(string Key, string Label, string Value, string? Note = null);
+public sealed record PlanSaleLine(string Key, string Label, string Value, string? Note = null)
+{
+    // The price the line sells at, where it names one, from which a card draws its distance from the buy.
+    public decimal? Price { get; init; }
+}
 
 // One part of a holding as its plan sells it on a rise: what sells it, the price a close at or above sells it after, none for
 // what is left, and its share of the whole as units of a count, with the share in words.
@@ -298,8 +302,8 @@ public sealed partial class MarkRenderer
             {
                 lines.Add(part.Kind switch
                 {
-                    SalePart.Stage => new PlanSaleLine("stage", "Sell " + part.Words + " at", SaleDollars(part.Price!.Value)),
-                    SalePart.HalfOfTheRest => new PlanSaleLine("target", "Take profit on " + part.Words + " at", SaleDollars(part.Price!.Value), (part == parts[0] ? string.Empty : "Half of what is left. ") + halving.Line),
+                    SalePart.Stage => new PlanSaleLine("stage", "Sell " + part.Words + " at", SaleDollars(part.Price!.Value)) { Price = part.Price },
+                    SalePart.HalfOfTheRest => new PlanSaleLine("target", "Take profit on " + part.Words + " at", SaleDollars(part.Price!.Value), (part == parts[0] ? string.Empty : "Half of what is left. ") + halving.Line) { Price = part.Price },
                     _ => new PlanSaleLine("last", "Sell " + part.LastWords, "after " + after, "Its stop moves up to the buy, " + SaleDollars(sale.Buy) + ", once the " + halfPart.Noun + " at " + SaleDollars(halfPart.Price!.Value) + " sells."),
                 });
             }
@@ -317,8 +321,8 @@ public sealed partial class MarkRenderer
 
             return
             [
-                .. sale.Kind == PlanPoints.StagedSales ? sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + PlanSaleView.SharesOf(sale.Stages.Count).Each + " at", SaleDollars(stage))) : [],
-                new PlanSaleLine("target", TakeProfitView.HalfLabel, SaleDollars(half.Price), half.Line),
+                .. sale.Kind == PlanPoints.StagedSales ? sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + PlanSaleView.SharesOf(sale.Stages.Count).Each + " at", SaleDollars(stage)) { Price = stage }) : [],
+                new PlanSaleLine("target", TakeProfitView.HalfLabel, SaleDollars(half.Price), half.Line) { Price = half.Price },
                 new PlanSaleLine("other-half", TakeProfitView.OtherHalfLabel, other, trails ? TakeProfitView.TrailingHalfLine : half.OtherHalfLine),
                 .. sale.RsiAbove is { } level ? [new PlanSaleLine("bounce", "Or sell", "When it bounces back", FormattableString.Invariant($"A close whose {EquityBrief.Core.Families.DipRule.RsiSessions}-session RSI stands above {level:0} sells it at the next day's open."))] : Array.Empty<PlanSaleLine>(),
                 .. other.StartsWith("after ", StringComparison.Ordinal) ? Array.Empty<PlanSaleLine>() : [backstop],
@@ -327,7 +331,7 @@ public sealed partial class MarkRenderer
 
         if (sale.TakeProfit is { } taking)
         {
-            var take = new PlanSaleLine("target", taking.LabelText, SaleDollars(taking.Price), taking.Line ?? (sale.Kind == PlanPoints.FirstBand ? FirstBandWords : null));
+            var take = new PlanSaleLine("target", taking.LabelText, SaleDollars(taking.Price), taking.Line ?? (sale.Kind == PlanPoints.FirstBand ? FirstBandWords : null)) { Price = taking.Price };
 
             if (sale.Kind == PlanPoints.StagedSales && sale.Stages.Count > 0)
             {
@@ -335,7 +339,7 @@ public sealed partial class MarkRenderer
 
                 return
                 [
-                    .. sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + each + " at", SaleDollars(stage))),
+                    .. sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + each + " at", SaleDollars(stage)) { Price = stage }),
                     take with { Note = "On " + last + (taking.Line is { } said ? ". " + said : ".") },
                     backstop,
                 ];
@@ -366,7 +370,7 @@ public sealed partial class MarkRenderer
 
             return
             [
-                .. sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + each + " at", SaleDollars(stage))),
+                .. sale.Stages.Select(stage => new PlanSaleLine("stage", "Sell " + each + " at", SaleDollars(stage)) { Price = stage }),
                 new PlanSaleLine("keep", "Keep " + last, "until a close below the stop"),
                 backstop,
             ];
@@ -375,11 +379,11 @@ public sealed partial class MarkRenderer
         if (sale.Kind == PlanPoints.FirstBand)
         {
             return sale.Target is { } band
-                ? [new PlanSaleLine("target", TakeProfitView.Label, SaleDollars(band), FirstBandWords), backstop]
+                ? [new PlanSaleLine("target", TakeProfitView.Label, SaleDollars(band), FirstBandWords) { Price = band }, backstop]
                 : [new PlanSaleLine("limit", NoBandAbove, "it holds for " + after + " unless the stop sells it first.")];
         }
 
-        return sale.Target is { } target ? [new PlanSaleLine("target", TakeProfitView.Label, SaleDollars(target)), backstop]
+        return sale.Target is { } target ? [new PlanSaleLine("target", TakeProfitView.Label, SaleDollars(target)) { Price = target }, backstop]
             : sale.Trail is { } trail ? [new PlanSaleLine("trail", TrailLabel, TrailValue, FormattableString.Invariant($"{SaleDollars(trail)} behind its highest close.")), backstop]
             : sale.RsiAbove is { } bounce ? [new PlanSaleLine("target", "Aim to sell", "When it bounces back", FormattableString.Invariant($"A close whose {EquityBrief.Core.Families.DipRule.RsiSessions}-session RSI stands above {bounce:0} sells it at the next day's open.")), backstop]
             : [backstop];

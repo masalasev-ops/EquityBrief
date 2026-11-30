@@ -24753,3 +24753,45 @@ Carried:    once this merges, in one sitting before a night: migration 185 by th
             replay's record and then the plan sized to the stock beside the nine live rules, the pullback, breakout and drift
             on each index, each in the background or entered to wait; and `plan-points --sized --print` on each index, read
             only, its figures to the operator.
+
+### 24.52 - correction: every plan card's parts drawn before its past setups are worked, and the probable price   2026-11-30
+
+Found:      on the operator's site after #837 merged, Home's waiting cards drew no block, their stop only its percentage and
+            their take-profit no distance: the block and each distance took the plan odds row alone, which no off-peak run had
+            written yet; a waiting card's placing card was handed no odds at all, so it drew none even once a row was stored;
+            and a zone's sale rows carried no price to measure from.
+Ordered:    the operator's correction of 2026-11-30 and its two additions, the second replacing the first's line, kept word
+            for word in `prompts/2026-11-30-24.52-correction-volatility-parts-on-every-card.md`,
+            `prompts/2026-11-30-24.52-correction-where-the-stock-gets-to.md` and
+            `prompts/2026-11-30-24.52-correction-probable-price-row.md`, to the approved mockup
+            `prompts/2026-11-30-realistic-plan-card-mockup.html`; the colour and the separator confirmed by the operator: green
+            up, red down, the comma. Two new decisions, the first narrowing the block's.
+Corrected:  a card the step has not reached works its plan in typical moves on the page from its night's own rows, the plan its
+            rule stored or the card's prices with the entry check's typical move, so its distances, a sale row's among them,
+            its random bar and its weeks line draw at once and its past bar reads "worked after tonight's off-peak run" (see: A
+            plan card draws its distances and random bar from the night's own rows before its past setups are worked); the
+            waiting card's placing card is handed the odds; the card's plan and its moves are worked in the core, read by the
+            desk and the page alike.
+Built:      under the take-profit on every plan card, "Probable price in x days" at the median last close of the past cases
+            walked over the time limit with no stop and no take-profit, red under the buy and green at or above, its small
+            line the distance and the middle half; under 30 cases or before they are stored, too few with the range at random;
+            and under the two bars the line saying what the random bar is (see: A plan card states the probable price at its
+            time limit under its take-profit, by the past cases like it or at random). Migration 186 adds `plan_odds`'
+            `end_median`, `end_low` and `end_high`, written by the desk. No source a rule pins moves.
+Tests:      5 new: a card the step has not reached, by hand; the probable price above and below the buy and its too-few form,
+            to the cent; the random range against seeded walks; a past case's last close walked by hand; and every plan card of
+            Home's idea and waiting cards, Tonight's plan view and the picker's plan read back over the frozen stores, half with
+            their past cases stored and half without. 1 widened: the layout check's stored rows carry the last closes.
+Mutated:    the rule, stated before each run: each property's one deciding place broken. m99 the random bar drawn only where
+            the past setups are worked, the rule being that a card the step has not reached draws it; m100 the probable price
+            read at the mean of the last closes in place of their median. Filtered to their tests and reverted before the run
+            below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4200 of 4200 tests ran with none failed, migrations 0 to 186
+            with none pending, schema version 186, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, migration 186 by the merge; Home's waiting cards, Tonight's plan view and the picker's plan read
+            back on the operator's store at 1440 and a true 390 in both palettes; `review --pending --word` once no other
+            writer runs, its time to the operator; and the same pages read back after it.

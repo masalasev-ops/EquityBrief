@@ -232,13 +232,23 @@ public sealed partial class ReadApi
     }
 
     // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its
-    // sessions, and how the past cases its process kept ended under it; none on a pick whose cases were worked before their ends
-    // were stored, or whose hold the menu holds none of.
+    // sessions, and how the past cases its process kept ended under it; on a pick whose cases' ends are not stored, the plan alone
+    // with its past setups still to be worked; none on a pick whose hold the menu holds none of.
     // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
-    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped) =>
-        EquityBrief.Core.Judge.JudgeMenu.HoldOf(hold) is { } menu && typical > 0 && took is { } take && timed is { } time && stopped is { } stop
-            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * menu.StopMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
-            : null;
+    // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped)
+    {
+        if (EquityBrief.Core.Judge.JudgeMenu.HoldOf(hold) is not { } menu || !(typical > 0))
+        {
+            return null;
+        }
+
+        var takeMoves = EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * menu.StopMoves;
+
+        return took is { } take && timed is { } time && stopped is { } stop
+            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, takeMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
+            : EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, takeMoves, menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
+    }
 
     // A member's stored fields as the judge was shown them, each field's text by its key.
     static IReadOnlyDictionary<string, string> SheetOf(string json)

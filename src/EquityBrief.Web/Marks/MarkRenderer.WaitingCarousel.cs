@@ -251,6 +251,7 @@ public sealed partial class MarkRenderer
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
         var odds = order.Placing?.Odds;
         var taking = order.Sale?.TakeProfit?.Price ?? order.Sale?.Target;
+        var probable = order.Price is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, odds, " data-plan=\"probable\"") : string.Empty;
 
         foreach (var (key, label, value, _) in WaitingPlanRows(order))
         {
@@ -260,8 +261,22 @@ public sealed partial class MarkRenderer
                 : string.Empty
                 : string.Empty;
 
+            // The probable price stands right under the take-profit, or where the plan takes none before its time limit.
+            // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+            if (key == "limit" && probable.Length > 0)
+            {
+                (card, probable) = (card.Append(probable), string.Empty);
+            }
+
             card.Append(Invariant, $"<div data-plan=\"{key}\"><span>{Escaped(label)}</span><b class=\"{(key == "stop" ? "stop" : key == "buy" ? "buy" : "aim")}\">{Escaped(value)}</b>{away}</div>");
+
+            if (key == "target" && probable.Length > 0)
+            {
+                (card, probable) = (card.Append(probable), string.Empty);
+            }
         }
+
+        card.Append(probable);
 
         card.Append("</div>");
         card.Append(Invariant, $"<div class=\"wo-plan-odds\" data-row=\"plan-odds\">{(odds is { } plan && order.Price is not null ? PlanOddsMark.Block(plan) : string.Empty)}</div>");

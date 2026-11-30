@@ -506,6 +506,13 @@ public sealed partial class MarkRenderer
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
         Figure("target", "Take profit at", take is { } aim ? "$" + Price(aim) : card?.Zone?.Sale is { OnTimeAlone: true } ? "None" : trailing ? "None" : "None", entry.Group == PlanEntryView.Waiting && WaitingTargetNote(entry.Order) is { } said ? said : take is null ? (trailing ? "its stop rises with the price" : card?.Zone?.Sale is { OnTimeAlone: true } ? "it sells on its time limit" : entry.Pick?.Exit is { } exit ? ReaderWords.Plain(exit) : null) : string.Join("; ", new[] { take is { } aimed ? Distance(aimed) : null, multiple is { } times ? Formatted($"{times:0.##} times the risk") : null }.OfType<string>()) is { Length: > 0 } notes ? notes : null);
 
+        // The probable price at the time limit, right under the take-profit, its value in the take-profit's or the stop's colour.
+        // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+        if (entry.Group != PlanEntryView.Held && from is { } probableFrom && PlanOddsMark.Probable(probableFrom, odds) is { } probable)
+        {
+            html.Append(Invariant, $"<div data-figure=\"probable\" data-probable=\"{(probable.Past ? "past" : "too-few")}\"><dt>{Escaped(probable.Label)}</dt><dd class=\"{(probable.Kind == "aim" ? "target" : probable.Kind)}\">{Escaped(probable.Value)}</dd><small data-probable-line>{Escaped(probable.Line)}</small></div>");
+        }
+
         var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap;
 
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);

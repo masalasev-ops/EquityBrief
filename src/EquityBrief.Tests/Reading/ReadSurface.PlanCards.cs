@@ -1,0 +1,96 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using EquityBrief.Worker.Cards;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// Every plan card the frozen stores draw, on Home's idea and waiting cards, Tonight's plan view and the AI stock picker's plan,
+// read back whole: the probable price row, the two bars, the line saying what the random bar is and the stop's and the
+// take-profit's distances in percent and typical days' moves; half the cards with their past cases stored and half without, the
+// latter drawing the too-few form and the past bar's waiting words.
+// see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+// see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+public partial class ReadSurface
+{
+    [Fact]
+    public async Task EveryPlanCardDrawsTheProbablePriceTheTwoBarsTheRandomLineAndBothDistances()
+    {
+        using var plans = await FamilyPagesStore();
+
+        await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), plans.DatabaseFile).RunAsync("cards");
+
+        // The entry check's typical move on every card's night, and the past cases stored for every other card.
+        plans.Execute("INSERT OR IGNORE INTO entry_reading (ticker, session_date, close, typical_day, run_id) SELECT DISTINCT ticker, session_date, entry, 2.0, 'cards' FROM decision_card WHERE entry IS NOT NULL;");
+        plans.Execute("UPDATE entry_reading SET typical_day = 2.0 WHERE typical_day IS NULL;");
+        plans.Execute("INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at) SELECT session_date, index_code, family, ticker, 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, 0.31, -0.5, -1.75, 0.75, 'cards', '2026-10-03T00:00:00.000Z' FROM decision_card WHERE rowid % 2 = 0;");
+
+        // M2's order of 30 Sep on the S&P 400's breakout, waiting on the night of 2 Oct, and the card that night stored for it.
+        using var waiting = PlanTradesStore();
+
+        waiting.Execute(
+            "INSERT OR REPLACE INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan, held_again) VALUES " +
+            "('MID', '2026-09-30', 'breakout', 'M2', 0, '50', '47', '56', 'The breakout on the S&P 400', '{}', '[]', NULL, 63, NULL, NULL, NULL);");
+        waiting.Execute("INSERT OR IGNORE INTO entry_reading (ticker, session_date, close, typical_day, run_id) SELECT DISTINCT ticker, session_date, entry, 2.0, 'cards' FROM decision_card WHERE entry IS NOT NULL;");
+        waiting.Execute("UPDATE entry_reading SET typical_day = 2.0 WHERE typical_day IS NULL;");
+
+        using var waitingHost = new Host(waiting.Root);
+        using var waitingClient = waitingHost.CreateClient();
+        using var picker = PickerLearnsStore();
+        using var plansHost = new Host(plans.Root);
+        using var plansClient = plansHost.CreateClient();
+        using var pickerHost = new Host(picker.Root);
+        using var pickerClient = pickerHost.CreateClient();
+
+        var home = WebUtility.HtmlDecode(await plansClient.GetStringAsync("/screens/home"));
+        var tonight = WebUtility.HtmlDecode(await plansClient.GetStringAsync($"/screens/tonight/{TheSwitch}?name=F3"));
+        var judge = WebUtility.HtmlDecode(await pickerClient.GetStringAsync("/screens/judge"));
+
+        var cards = new List<(string Where, string Card)>();
+
+        cards.AddRange(Blocks(home, "<article class=\"home-idea fam-edge\".*?</article>").Select(card => ("Home's idea card", card)));
+        cards.AddRange(Blocks(home, "<article class=\"wo-card.*?</article>").Select(card => ("Home's waiting card", card)));
+        cards.AddRange(Blocks(WebUtility.HtmlDecode(await waitingClient.GetStringAsync("/screens/home?universe=400")), "<article class=\"wo-card.*?</article>").Select(card => ("Home's waiting card", card)));
+        cards.AddRange(Blocks(tonight, "<article class=\"pl-plan.*?</article>").Select(card => ("Tonight's plan view", card)));
+        cards.AddRange(Blocks(judge, "<article class=\"home-idea judge-card\".*?</article>").Select(card => ("The picker's plan", card)));
+
+        var faults = new List<string>();
+
+        foreach (var (where, card) in cards)
+        {
+            var ticker = Regex.Match(card, "data-(?:ticker|plan)=\"([^\"]+)\"").Groups[1].Value;
+            var missing = new List<string>();
+
+            void Needs(string part, bool drawn)
+            {
+                if (!drawn)
+                {
+                    missing.Add(part);
+                }
+            }
+
+            Needs("the probable price row", Regex.IsMatch(card, "data-probable=\"(past|too-few)\""));
+            Needs("the past bar", card.Contains("data-bar=\"past\"", StringComparison.Ordinal));
+            Needs("the random bar", card.Contains("data-bar=\"random\"", StringComparison.Ordinal));
+            Needs("the random line", card.Contains("data-random-note>" + Core.Loop.PlanOdds.RandomNote, StringComparison.Ordinal));
+            Needs("the stop's distance", Regex.IsMatch(card, "% down, [0-9.]+ typical (days' moves|day's move)"));
+            // A plan selling on a rising give-up price or its time limit alone draws no take-profit price and no distance for one.
+            Needs("the take-profit's distance", !Regex.IsMatch(card, "Take profit[^<]*</(span|dt)><(b|dd) class=\"(aim|target)\">\\$") || Regex.IsMatch(card, "% up, [0-9.]+ typical (days' moves|day's move)"));
+
+            if (missing.Count > 0)
+            {
+                faults.Add($"{where} {ticker}: no {string.Join(", no ", missing)}");
+            }
+        }
+
+        Assert.True(cards.Count > 0, "no plan card was drawn");
+        Assert.Contains(cards, one => one.Where == "Home's waiting card");
+        Assert.Contains(cards, one => one.Where == "The picker's plan");
+        Assert.True(faults.Count == 0, $"{cards.Count} card(s) read; " + string.Join(Environment.NewLine, faults));
+
+        // Both forms read back: a card with its past cases stored draws its probable price in red under the buy, and one without
+        // draws the too-few form and the past bar's waiting words.
+        Assert.Contains(cards, one => one.Card.Contains("data-probable=\"past\"", StringComparison.Ordinal) && one.Card.Contains("% down · most setups like it ended between", StringComparison.Ordinal));
+        Assert.Contains(cards, one => one.Card.Contains("too few past setups like this one", StringComparison.Ordinal) && one.Card.Contains("at random it would usually end between", StringComparison.Ordinal) && one.Card.Contains("data-waiting>", StringComparison.Ordinal));
+    }
+}

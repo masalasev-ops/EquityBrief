@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - every plan card's parts drawn before its past setups are worked, and the probable price, at the 24.52 correction
+Decision: A plan card draws its distances and random bar from the night's own rows before its past setups are worked; A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+Was:
+> section 15.24's row "How a plan tends to end" ending "... and each stop and take-profit price stating its distance from the buy as a percentage and in typical daily moves (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random)"
+> `plan_odds` ending at `written_at`, its ownership paragraph citing the one decision.
+> the runbook's paragraph "How a plan tends to end, from 24.52.": "... with their mean result per $1 risked after costs, an index's night written once. The random bar is worked by the read surface from the stored plan and needs no run. Without `--word` nothing is written (see: ...)."
+Now:
+> the row adds a card the step has not reached, worked from its night's own rows with its past bar reading "worked after tonight's off-peak run", the line under the two bars saying what the random bar is, and the probable price row under the take-profit or its too-few form, citing both new decisions.
+> `plan_odds` adds `end_median`, `end_low` and `end_high` from migration 186, and the paragraph cites the second new decision.
+> the runbook's paragraph adds the walk with no stop and no take-profit and its three stored figures, what the read surface works before a row is stored, and the command that fills the cards by hand.
+Why: the operator's correction of 2026-11-30 and its two additions, the second replacing the first's line, kept word for word in `prompts/2026-11-30-24.52-correction-volatility-parts-on-every-card.md`, `prompts/2026-11-30-24.52-correction-where-the-stock-gets-to.md` and `prompts/2026-11-30-24.52-correction-probable-price-row.md`, to the approved mockup `prompts/2026-11-30-realistic-plan-card-mockup.html`.
+
 ### 2026-11-29 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - how each plan tends to end, at 24.52
 Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random; The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
 Was:

@@ -168,6 +168,146 @@ public partial class FixtureExpectations
         Assert.Contains("sold by its own exit", PlanOddsMark.Block(odds with { TakeMoves = null }), StringComparison.Ordinal);
     }
 
+    // A card the step has not reached, by hand: a card on the night of 27 Nov buying at its close of $100 with a stop at $96, a
+    // target at $108 and 20 trading days, the entry check's typical move that night $2, works its plan as 2 moves under and 4
+    // above over 20 days with no past setups: both distances in percent and moves, the random bar, the weeks line, about 3, and
+    // the past bar's waiting words, with no comparing sentence, no line per $1 risked and no word of too few. The step's own row
+    // wins where it wrote one; a night storing no typical move, and the odds handed to the read-only copy, work none.
+    // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+    [Fact]
+    public void ACardTheStepHasNotReachedDrawsItsDistancesTheRandomBarTheWeeksLineAndThePastBarsWaitingWords()
+    {
+        var night = new DateOnly(2026, 11, 27);
+        var stored = new PlanOddsView(2, 2, 4, 20, 250, 100, 90, 60, 0.31);
+        var held = new Api.Reading.PlanOddsHeld(new Dictionary<(string, DateOnly, string, string), PlanOddsView> { [("GSPC", night, "pullback", "KEPT")] = stored })
+        {
+            Typical = new Dictionary<(DateOnly, string), double> { [(night, "HAND")] = 2, [(night, "KEPT")] = 3 },
+            Works = true,
+        };
+
+        var odds = held.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, 20)!;
+
+        Assert.False(odds.Worked);
+        Assert.Equal((2.0, 2.0, (double?)4.0, 20), (odds.TypicalMove, odds.StopMoves, odds.TakeMoves, odds.Sessions));
+        Assert.Contains("4.0% down, 2 typical days&#39; moves", PlanOddsMark.Distance(100m, 96m, odds), StringComparison.Ordinal);
+        Assert.Contains("8.0% up, 4 typical days&#39; moves", PlanOddsMark.Distance(100m, 108m, odds), StringComparison.Ordinal);
+
+        var block = PlanOddsMark.Block(odds);
+
+        Assert.Contains("<div data-bar=\"past\"><span>Past setups like this one</span><span class=\"mbar-none\" data-waiting>worked after tonight&#39;s off-peak run</span></div>", block, StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"random\"><span>If prices moved at random</span>", block, StringComparison.Ordinal);
+        Assert.Contains("data-random-note>At random: each day the stock moves up or down by its usual amount, with no lean either way, like a coin toss. It is the yardstick: if past setups do no better, the setup adds nothing on this stock.</p>", block, StringComparison.Ordinal);
+        Assert.Contains("A move of this size usually takes this stock about 3 weeks.", block, StringComparison.Ordinal);
+        Assert.Equal(
+            "<div data-probable=\"too-few\"><span>Probable price in 20 days:</span><b class=\"probable-none\">too few past setups like this one</b><small class=\"dist\" data-probable-line>at random it would usually end between $93.97 and $106.03</small></div>",
+            PlanOddsMark.ProbableRow(100m, odds));
+        Assert.DoesNotContain("data-mean", block, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.MoreOften, block, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.NoBetter, block, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.TooFew, block, StringComparison.Ordinal);
+
+        Assert.Same(stored, held.For("GSPC", night, "pullback", "KEPT", null, 100m, 96m, 108m, 20));
+        Assert.Null(held.For("GSPC", night, "pullback", "NONE", null, 100m, 96m, 108m, 20));
+        Assert.Null(held.For("GSPC", night, "pullback", "HAND", null, 100m, null, 108m, 20));
+        Assert.Null((held with { Works = false }).For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, 20));
+        Assert.Null(Api.Reading.PlanOddsHeld.None.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, 20));
+        Assert.Contains("data-waiting>not worked for this pick<", PlanOddsMark.Block(PlanOddsView.Unworked(2, 2, 4, 20, PlanOdds.NotWorked)), StringComparison.Ordinal);
+    }
+
+    // The probable price row by hand. Six cases ending -2, -1, 0, 1, 2 and 4 typical moves from their buys: the median between
+    // the third and fourth, 0.5; the 25th percentile a quarter of the way from -1 to 0 at the place 1.25, -0.75; the 75th three
+    // quarters of the way from 1 to 2 at 3.75, 1.75. From a buy of $171.54 with a typical move of $2.40: $172.74, 1.20 up and
+    // 0.7% of the buy, in green, between $169.74 and $175.74; their mean, 0.667, would read $173.14. Six ending -4 to 1: the
+    // median -1.5, the 25th -2.75 and the 75th -0.25; from $100 with a move of $2, $97.00, 3.0% down, in red, between $94.50
+    // and $99.50. At random over 20 days from $100 with a move of $2: the quartiles 0.6744898 times the root of 20, 3.0164,
+    // either side, so $93.97 and $106.03. Under 30 cases, or with none stored, the too-few form.
+    // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+    [Fact]
+    public void TheProbablePriceIsTheMedianLastCloseWithTheMiddleHalfWorkedToTheCentInGreenUpAndRedDown()
+    {
+        var up = PlanOdds.PastEnds([1, -2, 4, -1, 2, 0])!.Value;
+
+        Assert.Equal((0.5, -0.75, 1.75), (Math.Round(up.Median, 9), Math.Round(up.Low, 9), Math.Round(up.High, 9)));
+        Assert.Null(PlanOdds.PastEnds([]));
+
+        var rising = new PlanOddsView(2.4, 2, 4, 20, 250, 100, 90, 60, 0.31) { Ends = up };
+        var drawn = PlanOddsMark.Probable(171.54m, rising)!;
+
+        Assert.Equal(new ProbableRowView("Probable price in 20 days", "$172.74", "aim", "0.7% up · most setups like it ended between $169.74 and $175.74", true), drawn);
+        Assert.Equal(
+            "<div data-probable=\"past\"><span>Probable price in 20 days</span><b class=\"aim\">$172.74</b><small class=\"dist\" data-probable-line>0.7% up &#183; most setups like it ended between $169.74 and $175.74</small></div>",
+            PlanOddsMark.ProbableRow(171.54m, rising));
+
+        var falling = rising with { TypicalMove = 2, Ends = PlanOdds.PastEnds([-4, 1, -2, -3, 0, -1]) };
+
+        Assert.Equal(new ProbableRowView("Probable price in 20 days", "$97.00", "stop", "3.0% down · most setups like it ended between $94.50 and $99.50", true), PlanOddsMark.Probable(100m, falling));
+        Assert.Equal("aim", PlanOddsMark.Probable(100m, falling with { Ends = (0, -1, 1) })!.Kind);
+
+        var random = PlanOdds.RandomEnds(20)!.Value;
+
+        Assert.Equal(-3.0164, random.Low, 4);
+        Assert.Equal(3.0164, random.High, 4);
+        Assert.Null(PlanOdds.RandomEnds(0));
+
+        var tooFew = new ProbableRowView("Probable price in 20 days:", "too few past setups like this one", "probable-none", "at random it would usually end between $93.97 and $106.03", false);
+
+        Assert.Equal(tooFew, PlanOddsMark.Probable(100m, falling with { Cases = 29 }));
+        Assert.Equal(tooFew, PlanOddsMark.Probable(100m, falling with { Ends = null }));
+        Assert.Equal(tooFew, PlanOddsMark.Probable(100m, PlanOddsView.Unworked(2, 2, 4, 20)));
+        Assert.Null(PlanOddsMark.Probable(100m, null));
+        Assert.Equal(string.Empty, PlanOddsMark.ProbableRow(0m, rising));
+    }
+
+    // The random form against walks drawn apart from it: 20,000 walks of 20 normal daily steps from a seed, their last closes'
+    // median and quartiles, each within a tenth of a typical move of the worked form, its median the buy.
+    [Fact]
+    public void WhereTheStockWouldUsuallyEndAtRandomAgreesWithSeededWalks()
+    {
+        var draw = new Random(7);
+        var lasts = new double[20_000];
+
+        for (var walk = 0; walk < lasts.Length; walk++)
+        {
+            for (var day = 0; day < 20; day++)
+            {
+                lasts[walk] += Math.Sqrt(-2 * Math.Log(1 - draw.NextDouble())) * Math.Cos(2 * Math.PI * draw.NextDouble());
+            }
+        }
+
+        var walked = PlanOdds.PastEnds(lasts)!.Value;
+        var worked = PlanOdds.RandomEnds(20)!.Value;
+
+        Assert.Equal(0, walked.Median, 0.1);
+        Assert.Equal(worked.Low, walked.Low, 0.1);
+        Assert.Equal(worked.High, walked.High, 0.1);
+    }
+
+    // A past case walked over 3 sessions with no stop and no take-profit, by hand, on the flat stocks above: bought at the next
+    // open of 100 with a typical move of 2, UPP closes 100, 105 and 105, its last 2.5 moves up; DWN 100, 97 and 97, its last
+    // 1.5 moves down; FLT none either way. A walk past the stored sessions is none.
+    [Fact]
+    public void APastCaseWalkedOverTheTimeLimitWithNoStopAndNoTakeProfitStatesItsLastClose()
+    {
+        var calendar = Enumerable.Range(0, 60).Select(at => new DateOnly(2010, 1, 4).AddDays(at)).ToArray();
+        var sessionAt = calendar.Select((session, at) => (session, at)).ToDictionary(pair => pair.session, pair => pair.at);
+        const int Night = 40;
+
+        SweepName Member(string ticker, decimal? second) =>
+            new(ticker, [.. calendar.Select((session, at) => second is { } close && at >= Night + 2
+                ? new SweepBar(session, Math.Max(close, 101m), Math.Min(close, 99m), close, 1_000_000, at == Night + 2 ? 100m : close, close)
+                : new SweepBar(session, 101m, 99m, 100m, 1_000_000, 100m, 100m))], [(null, null)], []);
+
+        var series = new[] { SweepColumns.Series(Member("UPP", 105m), sessionAt), SweepColumns.Series(Member("DWN", 97m), sessionAt), SweepColumns.Series(Member("FLT", null), sessionAt) };
+        var names = series.Select((one, at) => (one.Name.Ticker, at)).ToDictionary(pair => pair.Ticker, pair => new List<int> { pair.at }, StringComparer.Ordinal);
+        var walker = new PlanPointTest.Walker(series, calendar, names, new Dictionary<DateOnly, double>(), new Dictionary<DateOnly, string>());
+
+        Assert.Equal(2.5, walker.CardEnd("UPP", calendar[Night], 3));
+        Assert.Equal(-1.5, walker.CardEnd("DWN", calendar[Night], 3));
+        Assert.Equal(0.0, walker.CardEnd("FLT", calendar[Night], 3));
+        Assert.Null(walker.CardEnd("UPP", calendar[Night], 100));
+        Assert.Null(walker.CardEnd("NONE", calendar[Night], 3));
+    }
+
     // A move of 4 typical days usually takes 16 trading days, about 3 weeks; one of 2, 4 days, about 1 week, at least one; none
     // with no take-profit. The distances: from a buy of $100 with a typical move of $2, a stop at $96 is 4.0% down and 2 typical
     // days' moves, a take-profit at $108 8.0% up and 4; with a move of $4 the stop is 1 typical day's move; with none, the

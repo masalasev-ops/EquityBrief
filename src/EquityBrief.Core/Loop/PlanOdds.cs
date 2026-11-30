@@ -42,6 +42,12 @@ public static class PlanOdds
 
     public const string TooFew = "Too few past setups like this one to count";
 
+    // The past bar of a card whose past setups the plan odds step has not walked yet.
+    public const string Waiting = "worked after tonight's off-peak run";
+
+    // The past bar of a picker's pick made before its past cases' ends were kept, which no later run works.
+    public const string NotWorked = "not worked for this pick";
+
     public const string MoreOften = "Past setups like it reached the take-profit more often than chance.";
 
     public const string NoBetter = "Past setups like it did no better than chance.";
@@ -186,6 +192,112 @@ public static class PlanOdds
     // What the past setups made per $1 risked after costs, a loss with its sign before the dollar.
     public static string MeanLine(double mean) =>
         string.Create(CultureInfo.InvariantCulture, $"On average, setups like it made {(mean < 0 ? "-" : string.Empty)}${Math.Abs(mean):0.00} per $1 risked after costs.");
+
+    // The standard normal's upper quartile: half of a normal's draws fall within this many deviations of its middle.
+    public const double Quartile = 0.6744897501960817;
+
+    // The line under the two bars saying what the random bar is.
+    public const string RandomNote = "At random: each day the stock moves up or down by its usual amount, with no lean either way, like a coin toss. It is the yardstick: if past setups do no better, the setup adds nothing on this stock.";
+
+    // A value at a share of the sorted values, read between the two nearest by their distance, the first at 0 and the last at 1.
+    public static double Percentile(IReadOnlyList<double> sorted, double share)
+    {
+        var place = share * (sorted.Count - 1);
+        var below = (int)Math.Floor(place);
+        var above = Math.Min(below + 1, sorted.Count - 1);
+
+        return sorted[below] + ((place - below) * (sorted[above] - sorted[below]));
+    }
+
+    // Where the past cases walked over the time limit with no stop and no take-profit ended, each in its own typical daily moves
+    // from its buy: the median last close and the last closes' 25th and 75th percentiles. None where none was walked.
+    public static (double Median, double Low, double High)? PastEnds(IEnumerable<double> lasts)
+    {
+        double[] sorted = [.. lasts.Order()];
+
+        return sorted.Length == 0 ? null : (Percentile(sorted, 0.5), Percentile(sorted, 0.25), Percentile(sorted, 0.75));
+    }
+
+    // The same were each day's close to move from the last by a normal step the size of the typical daily move with no drift: the
+    // last close a normal of the days' square root, its quartiles that many deviations either side of the buy. None where no day
+    // is given.
+    public static (double Low, double High)? RandomEnds(int days) =>
+        days <= 0 ? null : (-Quartile * Math.Sqrt(days), Quartile * Math.Sqrt(days));
+
+    // A distance in typical daily moves from the buy as this stock's price, to the cent.
+    public static decimal PriceAt(decimal buy, double moves, double typical) =>
+        Math.Round(buy + Statistic.ToPrice(moves * typical), 2, MidpointRounding.AwayFromZero);
+
+    // The row under the take-profit: its label, the probable price where the past cases are counted and whether it stands under
+    // the buy, and its small line, the median's distance from the buy and the past cases' middle half, or under the fewest past
+    // cases and before they are stored where the stock would usually end at random.
+    public static (string Label, decimal? Price, bool Under, string Line)? ProbableRow(int days, decimal buy, double typical, (double Median, double Low, double High)? past)
+    {
+        if (!(buy > 0) || !(typical > 0) || days <= 0)
+        {
+            return null;
+        }
+
+        var label = string.Create(CultureInfo.InvariantCulture, $"Probable price in {days} days");
+
+        if (past is not { } ends)
+        {
+            var (low, high) = RandomEnds(days)!.Value;
+
+            return (label + ":", null, false, string.Create(CultureInfo.InvariantCulture, $"at random it would usually end between ${PriceAt(buy, low, typical):0.00} and ${PriceAt(buy, high, typical):0.00}"));
+        }
+
+        var probable = PriceAt(buy, ends.Median, typical);
+        var percent = Statistic.FromPrice(probable - buy) / Statistic.FromPrice(buy) * 100;
+        var under = probable < buy;
+
+        return (label, probable, under, string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(percent):0.0}% {(under ? "down" : "up")} · most setups like it ended between ${PriceAt(buy, ends.Low, typical):0.00} and ${PriceAt(buy, ends.High, typical):0.00}"));
+    }
+
+    // The words the row's value reads under the fewest past cases or before they are stored.
+    public const string ProbableTooFew = "too few past setups like this one";
+
+    // A card's plan as the card draws it: where the order its rule placed is stored, its buy at its level or tonight's close, its
+    // stop placed from that buy, its first take-profit price and its time limit, with the typical move it was placed by and else
+    // the one given; else the card's own buy, stop, target and time limit with the typical move given. None where it sets no
+    // stop or time limit.
+    public static (double Buy, double Stop, double? Take, double? Typical, int Cap)? PlanOf(string? plan, decimal close, decimal? stop, decimal? target, int? cap, double? typical)
+    {
+        if (PlanOrder.FromJson(plan) is { } order)
+        {
+            var buy = order.Level ?? Statistic.FromPrice(close);
+
+            if (PlanPoints.StopOf(order.Stop, buy, order.RuleStop, order.ZoneStop, order.TypicalDay) is not { } placed || order.Cap <= 0)
+            {
+                return null;
+            }
+
+            double? take = order.Half && TradeExit.Of(order, buy, placed) is { Half: null, Whole: { } whole } ? whole
+                : order.TakeProfitFrom(buy, placed) is { } from ? from.Price
+                : order.Target is { } aim && aim > buy ? aim
+                : null;
+
+            return (buy, placed, take, order.TypicalDay > 0 ? order.TypicalDay : typical, order.Cap);
+        }
+
+        return stop is { } under && cap is { } days && days > 0
+            ? (Statistic.FromPrice(close), Statistic.FromPrice(under), target is { } aim2 ? Statistic.FromPrice(aim2) : null, typical, days)
+            : null;
+    }
+
+    // A plan in its stock's typical daily moves: the stop's distance under the buy, the take-profit's above it, none where it sets
+    // none; none where the buy, the stop or the typical move set no distance.
+    public static (double Stop, double? Take)? MovesOf(double buy, double stop, double? take, double? typical)
+    {
+        if (typical is not { } move || !(move > 0) || !(buy > stop) || !(stop > 0))
+        {
+            return null;
+        }
+
+        double? above = take is { } aim && aim > buy ? (aim - buy) / move : null;
+
+        return ((buy - stop) / move, above);
+    }
 
     // A price's distance from the buy, as a percentage and in the stock's typical daily moves, down for a stop and up for a
     // take-profit; none where the buy is not a price.

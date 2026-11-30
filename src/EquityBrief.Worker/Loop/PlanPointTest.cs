@@ -1679,6 +1679,31 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return PlanPoints.NoResult(result, null) ? null : (outcome.End, result);
         }
 
+        // A past case walked over a card's time limit with no stop and no take-profit: bought at the next open, its last close of
+        // the sessions held measured from the price paid in the case's own typical daily move. None where the stock is not held,
+        // no typical move is stored, it did not fill or the sessions after it do not reach the limit.
+        // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+        public double? CardEnd(string ticker, DateOnly session, int sessions)
+        {
+            var at = Array.BinarySearch(calendar, session);
+
+            if (at < 0 || sessions <= 0 || !names.TryGetValue(ticker, out var held)
+                || held.Select(name => (Name: name, Bar: IndexNightRead.BarOf(series[name], at))).Where(one => one.Bar >= 0).Select(one => ((int Name, int Bar)?)one).FirstOrDefault() is not { } placed)
+            {
+                return null;
+            }
+
+            var (closes, opens) = prices[placed.Name].Value;
+            var typical = series[placed.Name].Atr[placed.Bar];
+
+            if (!(typical > 0) || PlanPoints.FillOf(opens, lowsOf[placed.Name].Value, placed.Bar, null, 0) is not { } fill || fill.Bar + sessions > closes.Length)
+            {
+                return null;
+            }
+
+            return (closes[fill.Bar + sessions - 1] - fill.Price) / typical;
+        }
+
         // A stock's typical daily move on a session as its walks read it, none where it is not held then or holds none.
         public double? TypicalOn(string ticker, DateOnly session)
         {

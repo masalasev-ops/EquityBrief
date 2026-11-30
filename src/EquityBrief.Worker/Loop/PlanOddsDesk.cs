@@ -61,56 +61,16 @@ public sealed class PlanOddsDesk(
         ORDER BY card.session_date, card.index_code;";
 
     const string Insert = @"
-        INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, run_id, written_at)
-        VALUES ($night, $index, $family, $ticker, $typical, $stop_moves, $take_moves, $sessions, $cases, $took, $timed, $stopped, $mean, $run, $at);";
+        INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at)
+        VALUES ($night, $index, $family, $ticker, $typical, $stop_moves, $take_moves, $sessions, $cases, $took, $timed, $stopped, $mean, $end_median, $end_low, $end_high, $run, $at);";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, 0, '0', $detail);";
 
-    // One card's plan in the stock's typical daily moves that night and how its past setups ended under it.
-    public sealed record Row(string Family, string Ticker, double Typical, double StopMoves, double? TakeMoves, int Sessions, PastOdds Odds);
-
-    // A card's plan as the card draws it: where the order its rule placed is stored, its buy at its level or tonight's close, its
-    // stop placed from that buy, its first take-profit price and its time limit, with the typical move it was placed by; else the
-    // card's own buy, stop, target and time limit with the typical move given. None where it sets no stop or time limit.
-    public static (double Buy, double Stop, double? Take, double? Typical, int Cap)? PlanOf(string? plan, decimal close, decimal? stop, decimal? target, int? cap, double? typical)
-    {
-        if (PlanOrder.FromJson(plan) is { } order)
-        {
-            var buy = order.Level ?? Statistic.FromPrice(close);
-
-            if (PlanPoints.StopOf(order.Stop, buy, order.RuleStop, order.ZoneStop, order.TypicalDay) is not { } placed || order.Cap <= 0)
-            {
-                return null;
-            }
-
-            double? take = order.Half && TradeExit.Of(order, buy, placed) is { Half: null, Whole: { } whole } ? whole
-                : order.TakeProfitFrom(buy, placed) is { } from ? from.Price
-                : order.Target is { } aim && aim > buy ? aim
-                : null;
-
-            return (buy, placed, take, order.TypicalDay > 0 ? order.TypicalDay : typical, order.Cap);
-        }
-
-        return stop is { } under && cap is { } days && days > 0
-            ? (Statistic.FromPrice(close), Statistic.FromPrice(under), target is { } aim2 ? Statistic.FromPrice(aim2) : null, typical, days)
-            : null;
-    }
-
-    // A plan in its stock's typical daily moves: the stop's distance under the buy, the take-profit's above it, none where it sets
-    // none; none where the buy, the stop or the typical move set no distance.
-    public static (double Stop, double? Take)? MovesOf(double buy, double stop, double? take, double? typical)
-    {
-        if (typical is not { } move || !(move > 0) || !(buy > stop) || !(stop > 0))
-        {
-            return null;
-        }
-
-        double? above = take is { } aim && aim > buy ? (aim - buy) / move : null;
-
-        return ((buy - stop) / move, above);
-    }
+    // One card's plan in the stock's typical daily moves that night, how its past setups ended under it and where they ended at
+    // its time limit with no stop and no take-profit.
+    public sealed record Row(string Family, string Ticker, double Typical, double StopMoves, double? TakeMoves, int Sessions, PastOdds Odds, (double Median, double Low, double High)? Ends = null);
 
     // Every index-night of the newest nights whose cards hold no odds yet, oldest first; without the word each is printed and
     // nothing written.
@@ -233,8 +193,8 @@ public sealed class PlanOddsDesk(
 
                 foreach (var card in cards.Where(one => one.Family == family))
                 {
-                    if (PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker.TypicalOn(card.Ticker, night)) is not { Typical: { } typical } plan
-                        || MovesOf(plan.Buy, plan.Stop, plan.Take, typical) is not { } moves)
+                    if (PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker.TypicalOn(card.Ticker, night)) is not { Typical: { } typical } plan
+                        || PlanOdds.MovesOf(plan.Buy, plan.Stop, plan.Take, typical) is not { } moves)
                     {
                         continue;
                     }
@@ -242,7 +202,10 @@ public sealed class PlanOddsDesk(
                     var like = readings.TryGetValue(card.Ticker, out var held) && held.Length == LedgerReadings.Count ? Reviewer.MostLike(cases, night, card.Ticker, held, matched) : [];
                     var walked = like.Select(one => walker.CardCase(one.Ticker, one.Session, moves.Stop, moves.Take, plan.Cap)).OfType<(string End, double Result)>();
 
-                    rows.Add(new Row(family, card.Ticker, typical, moves.Stop, moves.Take, plan.Cap, PlanOdds.Tally(walked)));
+                    // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+                    var ended = PlanOdds.PastEnds(like.Select(one => walker.CardEnd(one.Ticker, one.Session, plan.Cap)).OfType<double>());
+
+                    rows.Add(new Row(family, card.Ticker, typical, moves.Stop, moves.Take, plan.Cap, PlanOdds.Tally(walked), ended));
                 }
             }
         }
@@ -273,6 +236,9 @@ public sealed class PlanOddsDesk(
                 insert.Parameters.AddWithValue("$timed", row.Odds.Timed);
                 insert.Parameters.AddWithValue("$stopped", row.Odds.Stopped);
                 insert.Parameters.AddWithValue("$mean", (object?)row.Odds.Mean ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$end_median", (object?)row.Ends?.Median ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$end_low", (object?)row.Ends?.Low ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$end_high", (object?)row.Ends?.High ?? DBNull.Value);
                 insert.Parameters.AddWithValue("$run", runId);
                 insert.Parameters.AddWithValue("$at", at);
                 await insert.ExecuteNonQueryAsync(cancellation);
