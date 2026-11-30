@@ -24963,5 +24963,10 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1850
             claims, 1850 passing, none out of scope and none unexamined, 1865 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+Replayed:   before the merge, on the operator's word, `tools/replay --old b9c85ec8 --new 37e414f4 --from 2026-11-27`: over
+            two copies of the store through 2026-11-27, no moved rule to register again, the night of 2026-11-27 run under
+            both builds, 279 of 279 rule and book tables the same, in 18 minutes; the record kept at
+            `data/replays/20261130T185604Z-b9c85ec8f1df-37e414f467f1.txt`. No night stored is ranged yet, so the books' tables
+            are the same as well.
 Carried:    once this merges, migration 189 by the merge; the scheduler's two new starts of `fill-check --word` at 14:00 and
-            19:00 UTC on weekdays; the replay over two copies on the operator's word.
+            19:00 UTC on weekdays.
