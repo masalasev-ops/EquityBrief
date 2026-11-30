@@ -805,7 +805,43 @@ public static class SchemaMigrations
         new Migration(182, "create picker_version, picker_version_event and picker_version_press", CreatePickerVersions),
         new Migration(183, "rebuild picker_version so a version made from the past cases is admitted, and create picker_past_case", PickerPastCases),
         new Migration(184, "add partner_run's horizon and shuffled check and picker_rule.findings, and create partner_pick", PartnerAccount),
+        new Migration(185, "create plan_odds, and add picker_past_case's ends", CreatePlanOdds),
     ];
+
+    // How each card's plan tends to end: the plan in the stock's typical daily moves as the card placed it, and the past setups
+    // like the pick walked under it, how many ended at the take-profit or the plan's own exit, out of time and at the stop, and
+    // their mean result per $1 risked after costs, taking inserts alone. Each of the picker's past-case lines gains how its
+    // cases ended under its plan, null on a line worked before.
+    // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+    const string CreatePlanOdds = @"
+        CREATE TABLE plan_odds (
+            session_date  TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family        TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            typical_move  REAL NOT NULL,
+            stop_moves    REAL NOT NULL,
+            take_moves    REAL,
+            sessions      INTEGER NOT NULL,
+            cases         INTEGER NOT NULL,
+            took          INTEGER NOT NULL,
+            timed         INTEGER NOT NULL,
+            stopped       INTEGER NOT NULL,
+            mean          REAL,
+            run_id        TEXT NOT NULL,
+            written_at    TEXT NOT NULL,
+            PRIMARY KEY (session_date, index_code, family, ticker)
+        ) STRICT;
+
+        CREATE TRIGGER plan_odds_takes_inserts_alone_on_change BEFORE UPDATE ON plan_odds
+        BEGIN SELECT RAISE(ABORT, 'plan_odds takes inserts alone.'); END;
+        CREATE TRIGGER plan_odds_takes_inserts_alone_on_removal BEFORE DELETE ON plan_odds
+        BEGIN SELECT RAISE(ABORT, 'plan_odds takes inserts alone.'); END;
+
+        ALTER TABLE picker_past_case ADD COLUMN took INTEGER;
+        ALTER TABLE picker_past_case ADD COLUMN timed INTEGER;
+        ALTER TABLE picker_past_case ADD COLUMN stopped INTEGER;
+    ";
 
     // The trained partner's fit: the sessions its return is read over, null on a fit read over the month after; its best-scored
     // fifth of the check years less the other four; and the shuffled scorings it was judged against with how many of them did

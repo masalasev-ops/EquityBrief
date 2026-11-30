@@ -153,7 +153,9 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             }
         }
 
-        return 0;
+        // Then how each card's plan tends to end, over the same past setups.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        return await new PlanOddsDesk(clock, databaseFile, dataRoot, output, pause).PendingAsync(word, cancellation);
     }
 
     // The night's reviews on an index: without the word, its picks by family and the members a draw would take printed and

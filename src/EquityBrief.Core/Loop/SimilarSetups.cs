@@ -128,6 +128,51 @@ public static class SimilarSetups
             setups.Count == 0 ? null : MatchAmong(setups, columns, places, ticker, pick, readings, form);
     }
 
+    // The setups most like a pick, nearest first: at most the nearest so many, a stock taken once within any span of sessions,
+    // its own stock left out; every one, under the fewest too, so a caller states that too few were matched.
+    public static IReadOnlyList<SimilarSetup> MostLike(IReadOnlyList<SimilarSetup> setups, string ticker, IReadOnlyList<double> pick)
+    {
+        if (setups.Count == 0)
+        {
+            return [];
+        }
+
+        var columns = Enumerable.Range(0, pick.Count).Select(at => setups.Select(setup => setup.Readings[at]).Order().ToArray()).ToArray();
+        var places = setups.Select(setup => Enumerable.Range(0, pick.Count).Select(at => Place(columns[at], setup.Readings[at])).ToArray()).ToArray();
+        double[] own = [.. Enumerable.Range(0, pick.Count).Select(at => Place(columns[at], pick[at]))];
+
+        double Distance(int row) => Math.Sqrt(Enumerable.Range(0, own.Length).Sum(at => (places[row][at] - own[at]) * (places[row][at] - own[at])));
+
+        return [.. Nearer(setups, ByDistance(setups, ticker, Distance)).Select(one => setups[one.Row])];
+    }
+
+    // The nearest rows taken in order up to the nearest so many, a stock taken once within any span of sessions.
+    static List<(int Row, double Distance)> Nearer(IReadOnlyList<SimilarSetup> setups, IEnumerable<(int Row, double Distance)> ordered)
+    {
+        var matched = new List<(int Row, double Distance)>();
+        var taken = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+
+        foreach (var (row, distance) in ordered)
+        {
+            if (matched.Count == Nearest)
+            {
+                break;
+            }
+
+            var setup = setups[row];
+
+            if (taken.TryGetValue(setup.Ticker, out var sessions) && sessions.Any(session => Math.Abs(session - setup.Session) < TickerSessions))
+            {
+                continue;
+            }
+
+            (taken.TryGetValue(setup.Ticker, out var held) ? held : taken[setup.Ticker] = []).Add(setup.Session);
+            matched.Add((row, distance));
+        }
+
+        return matched;
+    }
+
     static SimilarPart? MatchAmong(IReadOnlyList<SimilarSetup> setups, double[][] columns, double[][] places, string ticker, IReadOnlyList<double> pick, IReadOnlyList<string> readings, ChanceForm? form)
     {
         double[] own = [.. Enumerable.Range(0, pick.Count).Select(at => Place(columns[at], pick[at]))];
@@ -146,26 +191,7 @@ public static class SimilarSetups
             return Math.Sqrt(sum);
         }
 
-        var matched = new List<(int Row, double Distance)>();
-        var taken = new Dictionary<string, List<int>>(StringComparer.Ordinal);
-
-        foreach (var (row, distance) in ByDistance(setups, ticker, Distance))
-        {
-            if (matched.Count == Nearest)
-            {
-                break;
-            }
-
-            var setup = setups[row];
-
-            if (taken.TryGetValue(setup.Ticker, out var sessions) && sessions.Any(session => Math.Abs(session - setup.Session) < TickerSessions))
-            {
-                continue;
-            }
-
-            (taken.TryGetValue(setup.Ticker, out var held) ? held : taken[setup.Ticker] = []).Add(setup.Session);
-            matched.Add((row, distance));
-        }
+        var matched = Nearer(setups, ByDistance(setups, ticker, Distance));
 
         if (matched.Count < Fewest)
         {

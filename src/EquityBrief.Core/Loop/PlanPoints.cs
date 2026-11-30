@@ -27,14 +27,23 @@ public sealed record PlanCombination(string Entry, int Window, string Stop, stri
     // an open under; none for a plan filling at any open under its level.
     public double? LevelFloor { get; init; }
 
-    // What a plan's words carry after its own where it buys in a range, or at a level above its floor.
+    // The sessions it is held at most in place of its rule's own; none for a plan held as long as its rule holds.
+    public int? Sessions { get; init; }
+
+    // What a plan's words carry after its own where it buys in a range, at a level above its floor, or is held its own sessions.
     public const string InItsRange = "; bought in its range: ";
 
     public const string AboveItsFloor = "; bought above its floor: ";
 
+    public const string SoldAfter = "; sold after ";
+
     public string Words => WordsBeforeRange
         + (Range is { } widths ? InItsRange + widths.Words : string.Empty)
-        + (LevelFloor is { } floor ? AboveItsFloor + EquityBrief.Core.Families.RuleWording.BuyRanges.UnderItsPrice(floor) : string.Empty);
+        + (LevelFloor is { } floor ? AboveItsFloor + EquityBrief.Core.Families.RuleWording.BuyRanges.UnderItsPrice(floor) : string.Empty)
+        + (Sessions is { } held ? FormattableString.Invariant($"{SoldAfter}{held} sessions") : string.Empty);
+
+    // The sessions a walk of it holds a fill at most: its own where it names them, its rule's otherwise.
+    public int CapOf(int ruleCap) => Sessions ?? ruleCap;
 
     string WordsBeforeRange => (Window > 0
         ? FormattableString.Invariant($"{Entry} within {Window} sessions, {Stop}, {Exit}")
@@ -370,7 +379,46 @@ public static class PlanPoints
     public static IReadOnlyList<string> StopsFor(string entry) =>
         [RuleStop, .. Zones.Contains(entry) ? [ZoneStop] : Array.Empty<string>(), .. TypicalDays.Select(TypicalStop)];
 
-    // The stop a combination sets: the rule's own price, the zone's own, or the typical days under the fill's price.
+    // The plan sized to the stock's stop: the first support zone's own stop under the buy or this many typical days under it,
+    // whichever stands nearer the buy.
+    // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+    public const double NearerDays = 2;
+
+    public static string NearerStop { get; } = FormattableString.Invariant($"the nearer of the band's stop and {NearerDays:0.##} typical days under the buy");
+
+    // The zone a combination reads its stop from: its entry's own zone, or for the nearer stop the first zone whose stop stands
+    // under the price it buys at; none for every other stop.
+    public static (double Top, double? Stop)? ZoneRead(PlanCombination combination, IReadOnlyList<(double Top, double? Stop)> zones, double price)
+    {
+        var zone = Zones.ToList().IndexOf(combination.Entry);
+
+        if (zone >= 0)
+        {
+            return zone < zones.Count ? zones[zone] : null;
+        }
+
+        return combination.Stop == NearerStop ? ZoneUnder(zones, price) : null;
+    }
+
+    // The plan sized to the stock's take-profit, on the whole at this multiple of its risk, and the sessions it is held at most.
+    public const double SizedMultiple = 2;
+
+    public const int SizedSessions = 20;
+
+    // What a background variant moving its live rule to the plan sized to the stock is named by.
+    public const string SizedWords = "the plan sized to the stock";
+
+    // A live plan sized to the stock: its own buy, its stop at the nearer of the band's and the typical days under the buy, its
+    // whole sold at the multiple of that risk and otherwise at the close of its last session.
+    public static PlanCombination Sized(PlanCombination live) =>
+        (live with { Stop = NearerStop, Exit = TimeLimit, Sessions = SizedSessions }).TakingAtRisk(SizedMultiple);
+
+    // The first zone whose own stop stands under a price.
+    public static (double Top, double? Stop)? ZoneUnder(IReadOnlyList<(double Top, double? Stop)> zones, double price) =>
+        zones.Where(one => one.Stop is { } stop && stop < price).Cast<(double Top, double? Stop)?>().FirstOrDefault();
+
+    // The stop a combination sets: the rule's own price, the zone's own, the typical days under the fill's price, or the
+    // nearer of the zone's own and the typical days under the fill's price.
     public static double? StopOf(string stop, double fill, double ruleStop, double? zoneStop, double typicalDay)
     {
         if (stop == RuleStop)
@@ -381,6 +429,13 @@ public static class PlanPoints
         if (stop == ZoneStop)
         {
             return zoneStop;
+        }
+
+        if (stop == NearerStop)
+        {
+            double? moves = typicalDay > 0 ? fill - (NearerDays * typicalDay) : null;
+
+            return zoneStop is { } band && band < fill ? (moves is { } under ? Math.Max(band, under) : band) : moves;
         }
 
         var days = TypicalDays.Concat(WiderDays).FirstOrDefault(one => NamesStop(stop, one));

@@ -108,6 +108,9 @@ public sealed record DecisionCardView(
     // once it closed.
     public PickReviewView? Reviewed { get; init; }
 
+    // How the card's plan tends to end, as the plan odds step wrote it.
+    public PlanOddsView? Odds { get; init; }
+
     // From the 22.6 correction of 2026-11-09 its setup's record over the long history on its index, drawn beneath its entry
     // check line.
     public SetupLongRecord? LongRecord { get; init; }

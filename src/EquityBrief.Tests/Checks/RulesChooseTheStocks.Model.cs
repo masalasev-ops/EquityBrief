@@ -36,7 +36,7 @@ public partial class RulesChooseTheStocks
         // see: The learned score's challenger is a tree ensemble fitted by FastTree and scored by code from its stored trees, put only where it passes and earns more than the ridge score
         // see: A read-only check changes no rule, and an exit's pricing changes only by a fill step on the operator's word
         Assert.Equal(
-            ["DecisionCards", "FamilyEvaluator", "FamilyLister", "FamilyRecorder", "IndexFamilies", ReadSurface, "ReviewerDesk", "ScoreAudit", "WalkForwardTester"],
+            ["DecisionCards", "FamilyEvaluator", "FamilyLister", "FamilyRecorder", "IndexFamilies", "PlanOddsDesk", ReadSurface, "ReviewerDesk", "ScoreAudit", "WalkForwardTester"],
             touching.Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(["WalkForwardTester"], writing.Select(component => component.Name));
         Assert.Empty(touching.SelectMany(component => TouchesTheModelAndReadsWhatItMayNot(component.Name, component.Access)));

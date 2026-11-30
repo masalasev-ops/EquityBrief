@@ -4,6 +4,7 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Candidates;
@@ -69,6 +70,71 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
     public static bool FloorAlone(IReadOnlyDictionary<string, double> moves) =>
         moves.TryGetValue(PlanHook.RangeFloorParameter, out var floor) && floor > 0
         && moves.Keys.All(key => key is PlanHook.RangeFloorParameter || (key is PlanHook.RangeCeilingParameter && moves[key] == 0));
+
+    // The moves that make a live rule's plan the plan sized to the stock: its stop at the nearer of the band's and the typical
+    // days, its whole sold at the multiple of that risk and otherwise at the close of its last session.
+    // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+    public static IReadOnlyDictionary<string, double> SizedMoves { get; } = new Dictionary<string, double>(StringComparer.Ordinal)
+    {
+        [PlanHook.StopParameter] = PlanHook.NearerStop,
+        [PlanHook.SaleParameter] = PlanPoints.Sales.ToList().IndexOf(PlanPoints.TimeLimit),
+        [PlanHook.TakeProfitParameter] = PlanPoints.SizedMultiple,
+        [PlanHook.TakeProfitShapeParameter] = PlanHook.AtTheRisk,
+        [PlanHook.SessionsParameter] = PlanPoints.SizedSessions,
+    };
+
+    // Whether a variant's moves are those of the plan sized to the stock and nothing else.
+    public static bool Sized(IReadOnlyDictionary<string, double> moves) =>
+        moves.Count == SizedMoves.Count && SizedMoves.All(pair => moves.TryGetValue(pair.Key, out var value) && value == pair.Value);
+
+    // A live order as the plan sized to the stock places it from the same buy: its stop at the nearer of the band's stop under
+    // the buy and the typical days, its whole sold at the multiple of that risk and otherwise at the close of its last session.
+    public static PlanOrder Resized(PlanOrder order, double? bandStop) =>
+        order with
+        {
+            Words = (PlanPrices.Named(order.Words) is { } live ? PlanPoints.Sized(live with { Sessions = null }).Words : order.Words),
+            Stop = PlanPoints.NearerStop,
+            ZoneStop = bandStop,
+            Target = null,
+            Staged = [],
+            Trail = null,
+            RsiAbove = null,
+            Cap = PlanPoints.SizedSessions,
+            TakeProfit = PlanPoints.SizedMultiple,
+            Placing = TakeProfitPlacing.Risk,
+            Half = false,
+            TurnedDown = [],
+            TakeProfitAddedOn = null,
+        };
+
+    // The stop of the first support zone under a price on a stock's night, read from its stored bars as the night reads its
+    // levels; none where the night holds no bar or no zone stands under the price.
+    public static double? BandStopOf(string ticker, IReadOnlyList<SweepBar> stored, DateOnly night, double price)
+    {
+        var sessionAt = stored.Select((bar, at) => (bar.Session, at)).ToDictionary(pair => pair.Session, pair => pair.at);
+
+        if (!sessionAt.TryGetValue(night, out var bar))
+        {
+            return null;
+        }
+
+        var series = Sweep.SweepColumns.Series(new Sweep.SweepName(ticker, [.. stored], [], []), sessionAt);
+        var levels = PlanTrades.LevelsAt(series, bar);
+
+        return PlanPoints.ZoneUnder([.. levels.Zones.Select(zone => (zone.Top, zone.Stop))], price)?.Stop;
+    }
+
+    // A live order's end under the plan sized to the stock beside its own: none while either still waits or is held where the
+    // variant's has not ended.
+    public static (PlanEnd End, double? LiveResult, bool UnderFloor)? SizedEndOf(PlanOrder order, double? bandStop, decimal entry, decimal stop, DateOnly session, PlanBars bars)
+    {
+        if (PlanTrades.Where(Resized(order, bandStop), entry, stop, session, bars) is not { End: { } end })
+        {
+            return null;
+        }
+
+        return (end, PlanTrades.Where(order, entry, stop, session, bars)?.End?.Result, false);
+    }
 
     // A live order with the variant's floor under its level, as the order its plan places with that floor would hold it: its
     // level less the floor's typical days, where the order buys at a level with no range and that price stands above nought.
@@ -169,7 +235,10 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
     // it has ended.
     async Task<int> WalkOneAsync(WaitingVariant variant, CandidateEvaluator evaluator, string runId, CancellationToken cancellation)
     {
-        if (OrdersOf(evaluator) is not { } query || !variant.Moves.TryGetValue(PlanHook.RangeFloorParameter, out var floor))
+        var sized = Sized(variant.Moves);
+        var floor = variant.Moves.GetValueOrDefault(PlanHook.RangeFloorParameter);
+
+        if (OrdersOf(evaluator) is not { } query || !sized && !(floor > 0))
         {
             return 0;
         }
@@ -229,9 +298,10 @@ public sealed class WaitingVariants(IClock clock, string databaseFile) : ICompon
 
         foreach (var (ticker, session, entry, stop, order) in orders)
         {
-            var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, null, ticker, night, cancellation));
+            var stored = await PlanTrades.BarsAsync(connection, null, ticker, night, cancellation);
+            var bars = PlanBars.Of(stored);
 
-            if (EndOf(order, floor, entry, stop, Day(session), bars) is not { } ended)
+            if ((sized ? SizedEndOf(order, BandStopOf(ticker, stored, Day(session), order.Level ?? Statistic.FromPrice(entry)), entry, stop, Day(session), bars) : EndOf(order, floor, entry, stop, Day(session), bars)) is not { } ended)
             {
                 continue;
             }

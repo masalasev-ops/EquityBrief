@@ -7,6 +7,24 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - how each plan tends to end, at 24.52
+Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random; The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+Was:
+> - about 3 at 24.52, the plan odds desk's catalogue and matrix rows and its store's row.
+> section 14's waiting variants step: "... each walked again with its floor under its level and written once it has ended; ..."
+> the catalogue, the matrix and section 16 with no plan odds desk and no plan odds; section 15.24's table with no row of how a plan tends to end before "How past ideas have done"; `picker_past_case` ending at `run_id`; the runbook's reviewer paragraph followed straight by "The picker's past-case line, from 24.36b."
+Now:
+> the plan odds desk's catalogue and matrix rows, the plan odds' store row and `SCHEMA.md` section with its ownership row; section 15.24's row "How a plan tends to end"; `picker_past_case`'s `took`, `timed` and `stopped`; and the runbook's paragraph "How a plan tends to end, from 24.52."; the predicted count about 4 at 24.52, Home's row of the block added; the waiting variants step walking a variant under the plan sized to the stock as well; and the runbook's paragraph and two commands for the plan sized to the stock.
+Why: the operator's order of 2026-11-29, item 5, kept word for word in `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`.
+
+### 2026-11-29 - docs/BUILD_PLAN.md - the plan sized to the stock and how each plan tends to end, at 24.52
+Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+Was:
+> BUILD_PLAN.md, the predicted claims: - about 4 at 24.51, the partner account's catalogue and matrix rows, its store's row and section 15.26's row of what the picker learns, the menu's row standing in the place of the two tabs'.
+Now:
+> the predicted claims' count of about 3 at 24.52 after 24.51's.
+Why: the operator's order of 2026-11-29, item 5, kept word for word in `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`.
+
 ### 2026-11-29 - docs/RUNBOOK.md - the five corrected codes marked instead of written again, at the 24.19 correction
 Decision: A corrected code whose rows are not written again is marked unreliable from its first corrected session on
 Was:

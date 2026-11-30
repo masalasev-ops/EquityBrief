@@ -4326,6 +4326,18 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        [CheckReach.Key(StoresTable, "Plan odds")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a constructed plan's nearest past cases are walked under it and tallied by hand",
+            ByMigration),
+        [CheckReach.Key(CatalogueTable, "Plan odds desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares what it reads and writes, reconciled against the row; a past case is walked under a card's plan scaled to its own typical move by hand, and the nearest cases of a constructed pick are matched and tallied by hand",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Plan odds desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
         [CheckReach.Key(StoresTable, "Picker version events")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a counted press switches its index from its first night once, a second switch leaving the older replaced version on paper until a stop counts",
@@ -5300,6 +5312,10 @@ internal static class Scope
         [CheckReach.Key("15.24 Home", "A past night's picks")] = new Scoped(
             Verdict.Pass,
             "over a constructed store holding the S&P 400's night of 2 Oct and a night after it, Home for 2 Oct read back with its banner and its way back, the night picker on the night drawn, the order still waiting as it stood that night and none of the notes of the night after, and the judge's line naming that night's one pick; and tonight's Home with no banner and no line, and on the store as it stood before the later night as before",
+            ByReadSurface),
+        [CheckReach.Key("15.24 Home", "How a plan tends to end")] = new Scoped(
+            Verdict.Pass,
+            "Home's idea card read back with each stop and take-profit price's distance from the buy in percent and typical moves and the block of 10 trades under its plan, and without it where no odds are stored; the random odds of a one-day plan worked as the normal curve's tails and of a two-day plan against the integral worked apart; a past case walked under the card's plan by hand; the 250 nearest tallied by hand; fewer than 30 reading its line; and how long a move takes worked by hand",
             ByReadSurface),
         [CheckReach.Key("15.24 Home", "What has happened since")] = new Scoped(
             Verdict.Pass,
@@ -8578,6 +8594,7 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
+        [CheckReach.Key("15.24 Home", "How a plan tends to end")] = "24.52",
         [CheckReach.Key("15.24 Home", "The AI stock picker's line")] = "24.6",
         [CheckReach.Key(LoopPage, "All three indexes together")] = "23.2",
         [CheckReach.Key(LoopPage, "The passes luck alone would bring")] = "23.2",

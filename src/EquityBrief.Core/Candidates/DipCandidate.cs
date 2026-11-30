@@ -26,7 +26,7 @@ public sealed class DipCandidate(string index) : OwnStepCandidate(index)
 
     public const string SellParameterBefore = "exit";
 
-    public override string Version => "3e4de0f8e632";
+    public override string Version => "5b8ba4a8de0f";
 
     public override string SetupFamily => DipRule.Name;
 

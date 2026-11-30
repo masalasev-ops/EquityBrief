@@ -137,6 +137,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `picker_version_press` | ReadApi | none | none |
 | `picker_past_case` | JudgePicker | none | none |
 | `partner_pick` | PartnerAccount | none | none |
+| `plan_odds` | PlanOddsDesk | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3412,6 +3413,9 @@ Grain: one row per stock the picker's process worked a past-case line for on a n
 | `mean` | REAL | their mean result per $1 risked after costs, null where `cases` is |
 | `matched_on` | TEXT | the readings matched on, comma-separated, the trained partner's most important for the index or the sheet's |
 | `run_id` | TEXT | the picker's run that worked it |
+| `took` | INTEGER | from 24.52, migration 185, of the cases kept, those that reached the plan's first take-profit price before its stop walked under the plan's card, null on a line worked before or where `cases` is |
+| `timed` | INTEGER | from 24.52, those out of time, null as `took` is |
+| `stopped` | INTEGER | from 24.52, those stopped, null as `took` is |
 
 Primary key: `session_date`, `index_code`, `plan`, `ticker`.
 
@@ -3436,6 +3440,31 @@ Grain: one row per pick of the trained partner's account on an index on a night,
 Primary key: `session_date`, `index_code`, `rank`.
 
 **Inserted by the partner account alone, an index's night once before the next open and never updated or deleted, its triggers refusing both** (see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade). The AI stock picker's trades page walks it in an account of its own; no rule, list, gate or record reads it.
+
+### plan_odds
+Grain: one row per card a night stored with a plan, by its index, family and stock, from 24.52, migration 185.
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the card's night |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `family` | TEXT | the family that listed it, by the word it is stored under |
+| `ticker` | TEXT | the stock |
+| `typical_move` | REAL | the typical daily move its plan was placed by that night |
+| `stop_moves` | REAL | the stop's distance under the buy, in that typical move |
+| `take_moves` | REAL | the first take-profit price's distance above the buy, in that move; null for a plan setting no take-profit price |
+| `sessions` | INTEGER | the plan's time limit in trading days |
+| `cases` | INTEGER | the past cases most like the pick walked under the plan, at most 250 |
+| `took` | INTEGER | of them, those that reached the first take-profit price before the stop, or for a plan with none sold by its own exit |
+| `timed` | INTEGER | those out of time |
+| `stopped` | INTEGER | those stopped |
+| `mean` | REAL | their mean result per $1 risked after costs, null where none was walked |
+| `run_id` | TEXT | the plan odds step's run that wrote it |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `session_date`, `index_code`, `family`, `ticker`.
+
+**Inserted by the plan odds desk alone, an index's night once and never updated or deleted, its triggers refusing both** (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random). The cards draw it; no rule, list, gate or record reads it.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

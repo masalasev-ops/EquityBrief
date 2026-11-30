@@ -235,6 +235,9 @@ public partial class ReadSurface
             // 24.15, Home's past nights and each card's line on what has happened since.
             .. HomePastNightRows,
 
+            // 24.52, how a plan tends to end on every plan card.
+            .. PlanOddsScreenRows,
+
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 

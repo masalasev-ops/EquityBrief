@@ -416,7 +416,7 @@ public sealed partial class MarkRenderer
 
     // A plan's row as the pages draw it, a card's row or tile: its label, and the note beneath where it has one.
     static readonly System.Text.RegularExpressions.Regex SaleRow = new(
-        "<div (?:data-(?:plan|sale)=\"[^\"]+\"|class=\"plan-tile\" data-tile=\"[^\"]+\")[^>]*><span(?: class=\"tile-label\")?>([^<]*)</span><b[^>]*>[^<]*</b>(?:<span class=\"(?:sale-note|tile-under)\">([^<]*)</span>)?</div>",
+        "<div (?:data-(?:plan|sale)=\"[^\"]+\"|class=\"plan-tile\" data-tile=\"[^\"]+\")[^>]*><span(?: class=\"tile-label\")?>([^<]*)</span><b[^>]*>[^<]*</b>(?:<small class=\"dist\"[^>]*>[^<]*</small>)?(?:<span class=\"(?:sale-note|tile-under)\">([^<]*)</span>)?</div>",
         System.Text.RegularExpressions.RegexOptions.Singleline);
 
     static readonly System.Text.RegularExpressions.Regex TickerMark = new("data-ticker=\"([^\"]+)\"");

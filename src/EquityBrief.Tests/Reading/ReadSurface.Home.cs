@@ -163,7 +163,7 @@ public partial class ReadSurface
 
         // From 22.18 the close past which the breakout can no longer lose, 50 and its distance of 4, and its rule's record below
         // the count it needs.
-        Assert.Contains("<b class=\"stop\">$46.00</b></div>", page, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"stop\">$46.00</b><small class=\"dist\" data-distance>8.0% down</small></div>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"home-odds home-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</div>", page, StringComparison.Ordinal);
         Assert.Contains("The breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
         Assert.Contains("<div><span>Sell when</span><b class=\"stop\">its filings weaken</b></div>", page, StringComparison.Ordinal);

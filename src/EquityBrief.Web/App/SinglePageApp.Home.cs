@@ -12,7 +12,7 @@ namespace EquityBrief.Web.App;
 // target, the distance it rises behind the highest close at and its rule's winning trades; whether an exit changed on the
 // Loop page moves its give-up price; for the Fundamentals family the setting its index's rule stands at; and from the 22.6
 // correction of 2026-11-09 its setup's record over the long history.
-public sealed record HomeIdea(string Family, string Ticker, string? Company, string Why, decimal? Buy, decimal? Stop, decimal? Target, bool Rises, decimal? RewardPerRisk, decimal? Trail = null, EquityBrief.Core.Cards.PaperWinners? Record = null, EquityBrief.Core.EntryCheck.EntryReading? EntryCheck = null, bool StopMoves = false, ImprovingSweepSetting? Setting = null, SetupLongRecord? LongRecord = null, ZoneBuy? Zone = null, AlternativePlan? Alternative = null)
+public sealed record HomeIdea(string Family, string Ticker, string? Company, string Why, decimal? Buy, decimal? Stop, decimal? Target, bool Rises, decimal? RewardPerRisk, decimal? Trail = null, EquityBrief.Core.Cards.PaperWinners? Record = null, EquityBrief.Core.EntryCheck.EntryReading? EntryCheck = null, bool StopMoves = false, ImprovingSweepSetting? Setting = null, SetupLongRecord? LongRecord = null, ZoneBuy? Zone = null, AlternativePlan? Alternative = null, PlanOddsView? Odds = null)
 {
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
@@ -871,7 +871,7 @@ public sealed partial class SinglePageApp
             card.Append(zone.Sale is { } parted ? MarkRenderer.SalePartsMark(parted) : string.Empty);
             card.Append("<div class=\"home-prices\">");
             card.Append(Invariant($"<div><span>{buying} if it dips to about</span><b>{Dollars(zone.Price)}</b></div>"));
-            card.Append(Invariant($"<div><span>Sell if it closes below</span><b class=\"stop\">{(idea.Stop is { } below ? Dollars(below) : NoFigure)}</b></div>"));
+            card.Append(Invariant($"<div><span>Sell if it closes below</span><b class=\"stop\">{(idea.Stop is { } below ? Dollars(below) : NoFigure)}</b>{(idea.Stop is { } under ? PlanOddsMark.Distance(zone.Price, under, idea.Odds) : string.Empty)}</div>"));
 
             // From the 23.10 correction of 2026-11-13 the sale the plan was registered with, worked from the price it waits for.
             // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
@@ -885,7 +885,7 @@ public sealed partial class SinglePageApp
             else
             {
                 card.Append(idea.Target is { } aimed
-                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(aimed)}</b></div>")
+                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(aimed)}</b>{PlanOddsMark.Distance(zone.Price, aimed, idea.Odds)}</div>")
                     : Invariant($"<div><span>Otherwise sell after</span><b class=\"aim\">{(zone.Sessions is { } sessions ? Invariant($"{sessions} trading days") : NoFigure)}</b></div>"));
             }
 
@@ -901,6 +901,9 @@ public sealed partial class SinglePageApp
             card.Append(PricesOf(idea, buying));
         }
 
+        // How the plan tends to end, under its prices.
+        // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+        card.Append(idea.Odds is { } odds && idea.Zone is not { NoBuy: true } ? PlanOddsMark.Block(odds) : string.Empty);
         card.Append(MarkRenderer.HomeEntryCheckLine(idea.EntryCheck, idea.Ticker));
         card.Append(MarkRenderer.SetupRecordShort(idea.LongRecord, header));
 
@@ -920,21 +923,21 @@ public sealed partial class SinglePageApp
         // sells only on a night before its card held one.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         card.Append(Planless(idea.Family) && idea.Stop is { } placed
-            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\">{Dollars(placed)}</b>{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
+            ? Invariant($"<div><span>{TakeProfitView.AddedStopLabel}</span><b class=\"stop\">{Dollars(placed)}</b>{(idea.Buy is { } chosenAt ? PlanOddsMark.Distance(chosenAt, placed, idea.Odds) : string.Empty)}{(idea.TakeProfit?.AddedStopLine is { } under ? Invariant($"<span class=\"aim-from\">{Escaped(under)}</span>") : string.Empty)}</div>")
             : idea.Family == ImprovingRule.Name
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{FilingsWeaken}</b></div>")
             : Planless(idea.Family)
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{ReshuffleDrops}</b></div>")
-            : Invariant($"<div><span>Sell if it falls to</span><b class=\"stop\">{(idea.Stop is { } stop ? Dollars(stop) : NoFigure)}</b></div>"));
+            : Invariant($"<div><span>Sell if it falls to</span><b class=\"stop\">{(idea.Stop is { } stop ? Dollars(stop) : NoFigure)}</b>{(idea.Buy is { } from && idea.Stop is { } gives ? PlanOddsMark.Distance(from, gives, idea.Odds) : string.Empty)}</div>"));
 
         // From the operator's order of 2026-11-14 the price it takes profit at, and the line saying where it came from.
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
         card.Append(idea.TakeProfit is { } taking
-            ? Invariant($"<div><span>{taking.LabelText}</span><b class=\"aim\">{Dollars(taking.Price)}</b>{(taking.Line is { } said ? Invariant($"<span class=\"aim-from\">{Escaped(said)}</span>") : string.Empty)}</div>")
+            ? Invariant($"<div><span>{taking.LabelText}</span><b class=\"aim\">{Dollars(taking.Price)}</b>{(idea.Buy is { } paid ? PlanOddsMark.Distance(paid, taking.Price, idea.Odds) : string.Empty)}{(taking.Line is { } said ? Invariant($"<span class=\"aim-from\">{Escaped(said)}</span>") : string.Empty)}</div>")
                 + (taking is { Half: true, OtherHalf: { } other } ? Invariant($"<div><span>{TakeProfitView.OtherHalfLabel}</span><b class=\"aim\">{Escaped(other)}</b>{(taking.OtherHalfLine is { } moves ? Invariant($"<span class=\"aim-from\">{Escaped(moves)}</span>") : string.Empty)}</div>") : string.Empty)
             : idea.Rises
                 ? Invariant($"<div><span>{MarkRenderer.TrailLabel}</span><b class=\"aim\">{MarkRenderer.TrailValue}</b></div>")
-                : idea.Target is { } target ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(target)}</b></div>") : string.Empty);
+                : idea.Target is { } target ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(target)}</b>{(idea.Buy is { } bought ? PlanOddsMark.Distance(bought, target, idea.Odds) : string.Empty)}</div>") : string.Empty);
         card.Append("</div>");
 
         return card.ToString();
