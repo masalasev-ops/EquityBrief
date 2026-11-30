@@ -807,7 +807,17 @@ public static class SchemaMigrations
         new Migration(184, "add partner_run's horizon and shuffled check and picker_rule.findings, and create partner_pick", PartnerAccount),
         new Migration(185, "create plan_odds, and add picker_past_case's ends", CreatePlanOdds),
         new Migration(186, "add plan_odds' last closes at the time limit", AddPlanOddsEnds),
+        new Migration(187, "add picker_past_case's last closes at the time limit", AddPickerCaseEnds),
     ];
+
+    // Where each picker line's past cases ended at its plan's time limit with no stop and no take-profit, in typical daily
+    // moves from the buy: the median last close and the 25th and 75th percentiles, null on a line worked before.
+    // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+    const string AddPickerCaseEnds = @"
+        ALTER TABLE picker_past_case ADD COLUMN end_median REAL;
+        ALTER TABLE picker_past_case ADD COLUMN end_low REAL;
+        ALTER TABLE picker_past_case ADD COLUMN end_high REAL;
+    ";
 
     // Where each card's past cases ended at its time limit with no stop and no take-profit, in typical daily moves from the buy:
     // the median last close and the 25th and 75th percentiles, null on a row written before.

@@ -49,11 +49,15 @@ public static class PlanOddsMark
 
         html.Append("<div class=\"odds\" data-odds>");
         html.Append(CultureInfo.InvariantCulture, $"<div class=\"oh\">{PlanOdds.Heading}</div><div class=\"glance\">");
-        html.Append(CultureInfo.InvariantCulture, $"<div data-bar=\"past\"><span>{PlanOdds.PastLabel}</span>{pastBar}</div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div data-bar=\"past\"><span data-past-label>{(counted ? PlanOdds.PastLabelOf(odds.Cases) : PlanOdds.PastLabel)}</span>{pastBar}</div>");
         html.Append(random is { } chance
             ? string.Create(CultureInfo.InvariantCulture, $"<div data-bar=\"random\"><span>{PlanOdds.RandomLabel}</span>{Bar(PlanOdds.OutOfTen(chance), odds.TakeMoves is not null, soft: true)}</div>")
             : string.Empty);
         html.Append("</div>");
+
+        // What running out of time means on this plan, under the bars.
+        // see: Each bar of a plan card names its pieces as so many in 10 and what running out of time means
+        html.Append(random is null && !counted ? string.Empty : $"<p class=\"rnote\" data-timed-note>{WebUtility.HtmlEncode(PlanOdds.TimedLine(odds.Sessions, odds.TakeMoves is not null))}</p>");
 
         // What the random bar is, under the two bars.
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
@@ -77,24 +81,26 @@ public static class PlanOddsMark
         return html.Append("</div>").ToString();
     }
 
-    // One bar of 10 trades, each piece as wide as its count and naming itself, a piece of none left out; beneath it the same
-    // pieces in words, which a narrow screen reads in place of the words inside them.
+    // One bar of 10 trades, each piece as wide as its count and naming itself as so many in 10, a piece of none left out;
+    // beneath it the same pieces in words, which a narrow screen reads in place of the words inside them.
     static string Bar((int Take, int Time, int Stop) counts, bool takesProfit, bool soft)
     {
         var html = new StringBuilder($"<span class=\"mbar-wrap\"><span class=\"mbar{(soft ? " soft" : string.Empty)}\">");
         var caption = new List<string>();
 
-        foreach (var (count, kind, words) in new[]
+        foreach (var (count, kind, ended) in new[]
         {
-            (counts.Take, "bw", takesProfit ? "take profit" : OwnExit),
-            (counts.Time, "bt", "out of time"),
-            (counts.Stop, "bl", "stopped"),
+            (counts.Take, "bw", takesProfit ? PlanOdds.TookProfit : OwnExit),
+            (counts.Time, "bt", PlanOdds.RanOutOfTime),
+            (counts.Stop, "bl", PlanOdds.Stopped),
         })
         {
             if (count > 0)
             {
-                html.Append(CultureInfo.InvariantCulture, $"<i class=\"{kind}\" style=\"width:{count * 10}%\" data-piece=\"{kind}\"><b>{count} {words}</b></i>");
-                caption.Add(string.Create(CultureInfo.InvariantCulture, $"<span class=\"{kind}\">{count} {words}</span>"));
+                var words = PlanOdds.PieceWords(count, ended);
+
+                html.Append(CultureInfo.InvariantCulture, $"<i class=\"{kind}\" style=\"width:{count * 10}%\" data-piece=\"{kind}\"><b>{words}</b></i>");
+                caption.Add(string.Create(CultureInfo.InvariantCulture, $"<span class=\"{kind}\">{words}</span>"));
             }
         }
 

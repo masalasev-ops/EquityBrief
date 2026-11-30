@@ -79,7 +79,7 @@ public sealed partial class JudgePicker
             casesOf[(slot.Index, day, hold)] = index = await IndexCasesAsync(connection, slot.Index, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold, cancellation);
         }
 
-        var worked = new List<(string Ticker, Expectation? Expected, PastOdds? Ends)>();
+        var worked = new List<(string Ticker, Expectation? Expected, PastOdds? Ends, (double Median, double Low, double High)? Lasts)>();
 
         // Each case kept also walked under the plan's card: its stop the hold's typical moves under the price paid and its first
         // take-profit on the whole, so how the cases ended reads as the cards' do.
@@ -91,6 +91,7 @@ public sealed partial class JudgePicker
         {
             Expectation? expected = null;
             var ends = new List<(string End, double Result)>();
+            var lasts = new List<double>();
 
             if (index.Tonight.TryGetValue(ticker, out var own))
             {
@@ -104,19 +105,26 @@ public sealed partial class JudgePicker
                     if (walked is not null && menu is { } kept && index.Walker.CardCase(index.Flagged[row].Ticker, index.Flagged[row].Session, kept.StopMoves, takeMoves, kept.Sessions) is { } card)
                     {
                         ends.Add(card);
+
+                        // Where the case ended at the plan's time limit with no stop and no take-profit.
+                        // see: The picker's past-case run keeps its cases' last closes at the time limit
+                        if (index.Walker.CardEnd(index.Flagged[row].Ticker, index.Flagged[row].Session, kept.Sessions) is { } last)
+                        {
+                            lasts.Add(last);
+                        }
                     }
 
                     return walked;
                 });
             }
 
-            worked.Add((ticker, expected, expected is null ? null : PlanOdds.Tally(ends)));
+            worked.Add((ticker, expected, expected is null ? null : PlanOdds.Tally(ends), expected is null ? null : PlanOdds.PastEnds(lasts)));
             lines[ticker] = PickerCases.Line(expected, plan);
         }
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
-        foreach (var (ticker, expected, ended) in worked)
+        foreach (var (ticker, expected, ended, lasts) in worked)
         {
             await using var command = connection.CreateCommand();
 
@@ -133,6 +141,9 @@ public sealed partial class JudgePicker
             command.Parameters.AddWithValue("$took", (object?)ended?.Took ?? DBNull.Value);
             command.Parameters.AddWithValue("$timed", (object?)ended?.Timed ?? DBNull.Value);
             command.Parameters.AddWithValue("$stopped", (object?)ended?.Stopped ?? DBNull.Value);
+            command.Parameters.AddWithValue("$end_median", (object?)lasts?.Median ?? DBNull.Value);
+            command.Parameters.AddWithValue("$end_low", (object?)lasts?.Low ?? DBNull.Value);
+            command.Parameters.AddWithValue("$end_high", (object?)lasts?.High ?? DBNull.Value);
             command.Parameters.AddWithValue("$run", run);
             await command.ExecuteNonQueryAsync(cancellation);
         }

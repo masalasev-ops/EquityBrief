@@ -37,6 +37,13 @@ public partial class ReadSurface
         using var waitingHost = new Host(waiting.Root);
         using var waitingClient = waitingHost.CreateClient();
         using var picker = PickerLearnsStore();
+
+        // Each first pick's past cases stored again with their last closes at the time limit, under a plan the page reads first;
+        // the second picks' left as worked before.
+        picker.Execute(
+            "INSERT INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, took, timed, stopped, end_median, end_low, end_high, run_id) " +
+            "SELECT session_date, index_code, '(the card''s plan)', ticker, 250, 100, 0.31, 'rsi', 100, 90, 60, 0.5, -0.25, 1.25, 'cards' FROM judge_pick WHERE rank = 1;");
+
         using var plansHost = new Host(plans.Root);
         using var plansClient = plansHost.CreateClient();
         using var pickerHost = new Host(picker.Root);
@@ -77,6 +84,13 @@ public partial class ReadSurface
             // A plan selling on a rising give-up price or its time limit alone draws no take-profit price and no distance for one.
             Needs("the take-profit's distance", !Regex.IsMatch(card, "Take profit[^<]*</(span|dt)><(b|dd) class=\"(aim|target)\">\\$") || Regex.IsMatch(card, "% up, [0-9.]+ typical (days' moves|day's move)"));
 
+            // Each bar says what it is made of: its pieces as so many in 10, the past bar naming how many setups it is drawn
+            // from, and the line saying what running out of time means.
+            Needs("the pieces in 10", Regex.IsMatch(card, "<span class=\"b[wtl]\">[0-9]+ in 10 (took profit|ran out of time|stopped|sold by its own exit)</span>"));
+            Needs("the past bar's count", !card.Contains("data-bar=\"past\"><span data-past-label>Past setups like this one</span><span class=\"mbar-wrap", StringComparison.Ordinal));
+            Needs("the time line", Regex.IsMatch(card, "data-timed-note>Ran out of time means still open after [0-9]+ days, above the stop( and below the take-profit)?\\.</p>"));
+            Needs("no old piece words", !Regex.IsMatch(card, ">[0-9]+ (take profit|out of time)<"));
+
             if (missing.Count > 0)
             {
                 faults.Add($"{where} {ticker}: no {string.Join(", no ", missing)}");
@@ -92,6 +106,14 @@ public partial class ReadSurface
         // draws the too-few form and the past bar's waiting words.
         Assert.Contains(cards, one => one.Card.Contains("data-probable=\"past\"", StringComparison.Ordinal) && one.Card.Contains("% down · most setups like it ended between", StringComparison.Ordinal));
         Assert.Contains(cards, one => one.Card.Contains("too few past setups like this one", StringComparison.Ordinal) && one.Card.Contains("at random it would usually end between", StringComparison.Ordinal) && one.Card.Contains("data-waiting>", StringComparison.Ordinal));
+        Assert.Contains(cards, one => one.Card.Contains("Past setups like this one (the 250 most like it, shown per 10)", StringComparison.Ordinal));
+
+        // The picker's plan draws the past form where its cases' last closes are stored, 0.5 moves over the buy, and the random
+        // form where they are not.
+        var pickers = string.Join(" | ", cards.Where(one => one.Where == "The picker's plan").Select(one => Regex.Match(one.Card, "data-probable=\"[^\"]+\".{0,300}").Value));
+
+        Assert.True(cards.Any(one => one.Where == "The picker's plan" && one.Card.Contains("data-probable=\"past\"", StringComparison.Ordinal) && one.Card.Contains("% up · most setups like it ended between", StringComparison.Ordinal)), pickers);
+        Assert.True(cards.Any(one => one.Where == "The picker's plan" && one.Card.Contains("data-probable=\"too-few\"", StringComparison.Ordinal)), pickers);
     }
 
     // Each distance and the probable price's line stand beneath their price as the approved mockup draws them: on a list of a

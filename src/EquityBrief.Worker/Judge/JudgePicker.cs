@@ -148,8 +148,8 @@ public sealed partial class JudgePicker(
 
     // Each stock's past-case line, written once a night under a plan.
     const string InsertCase = @"
-        INSERT OR IGNORE INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, took, timed, stopped, run_id)
-        VALUES ($session, $index, $plan, $ticker, $cases, $reached, $mean, $matched, $took, $timed, $stopped, $run);";
+        INSERT OR IGNORE INTO picker_past_case (session_date, index_code, plan, ticker, cases, reached, mean, matched_on, took, timed, stopped, end_median, end_low, end_high, run_id)
+        VALUES ($session, $index, $plan, $ticker, $cases, $reached, $mean, $matched, $took, $timed, $stopped, $end_median, $end_low, $end_high, $run);";
 
     const string InsertPick = @"
         INSERT INTO judge_pick (session_date, rank, run_id, index_code, ticker, hold, take_profit, reason, last_close, typical_move, stop, target, give_up_distance, fields, in_quarter)

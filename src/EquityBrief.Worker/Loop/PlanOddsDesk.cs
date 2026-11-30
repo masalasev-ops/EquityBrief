@@ -57,8 +57,13 @@ public sealed class PlanOddsDesk(
         SELECT DISTINCT card.index_code, card.session_date FROM decision_card AS card
         WHERE card.entry IS NOT NULL AND (card.stop IS NOT NULL OR card.plan IS NOT NULL)
           AND card.session_date >= (SELECT MIN(night) FROM (SELECT DISTINCT session_date AS night FROM decision_card ORDER BY night DESC LIMIT $back))
-          AND NOT EXISTS (SELECT 1 FROM plan_odds AS held WHERE held.index_code = card.index_code AND held.session_date = card.session_date)
+          AND (NOT EXISTS (SELECT 1 FROM plan_odds AS held WHERE held.index_code = card.index_code AND held.session_date = card.session_date)
+               OR (card.family = $timed_family AND card.stop IS NOT NULL AND card.cap IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM plan_odds AS held WHERE held.index_code = card.index_code AND held.session_date = card.session_date
+                                     AND held.family = card.family AND held.ticker = card.ticker)))
         ORDER BY card.session_date, card.index_code;";
+
+    const string Written = "SELECT family, ticker FROM plan_odds WHERE index_code = $index AND session_date = $night;";
 
     const string Insert = @"
         INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at)
@@ -85,6 +90,7 @@ public sealed class PlanOddsDesk(
 
             command.CommandText = PendingNights;
             command.Parameters.AddWithValue("$back", BackNights);
+            command.Parameters.AddWithValue("$timed_family", EquityBrief.Core.Families.ImprovingRule.Name);
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 
@@ -124,6 +130,7 @@ public sealed class PlanOddsDesk(
         var cards = new List<(string Family, string Ticker, decimal Close, decimal? Stop, decimal? Target, int? Cap, string? Plan)>();
         var readings = new Dictionary<string, double?[]>(StringComparer.Ordinal);
         var rows = new List<Row>();
+        var written = new HashSet<(string Family, string Ticker)>();
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -164,6 +171,21 @@ public sealed class PlanOddsDesk(
 
             var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
 
+            // A card already holding its odds is never walked again, so a night worked before works only a card it could not.
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = Written;
+                command.Parameters.AddWithValue("$index", index);
+                command.Parameters.AddWithValue("$night", day);
+
+                await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+                while (await reader.ReadAsync(cancellation))
+                {
+                    written.Add((reader.GetString(0), reader.GetString(1)));
+                }
+            }
+
             await using (var command = connection.CreateCommand())
             {
                 command.CommandText = NightReadings;
@@ -193,7 +215,8 @@ public sealed class PlanOddsDesk(
 
                 foreach (var card in cards.Where(one => one.Family == family))
                 {
-                    if (PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker.TypicalOn(card.Ticker, night)) is not { Typical: { } typical } plan
+                    if (written.Contains((family, card.Ticker))
+                        || PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker.TypicalOn(card.Ticker, night), PlanOdds.CardTimeLimit(family)) is not { Typical: { } typical } plan
                         || PlanOdds.MovesOf(plan.Buy, plan.Stop, plan.Take, typical) is not { } moves)
                     {
                         continue;

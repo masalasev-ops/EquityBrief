@@ -24844,3 +24844,34 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, the picker's plan read back again before the plan odds run, then the run and the after
             read-back.
+
+### 24.52 - correction: each bar's words, the Fundamentals card's time limit and the picker's last closes   2026-11-30
+
+Ordered:    the operator's answers of 2026-11-30, items 1, 2 and 5, kept word for word in
+            `prompts/2026-11-30-24.52-correction-answers-of-30-nov.md`. Three new decisions, each narrowing one before it.
+Built:      each bar's pieces read "x in 10 took profit", "x in 10 ran out of time" and "x in 10 stopped", the past bar's label
+            names the cases it is drawn from, "(the 250 most like it, shown per 10)", and a small line under the bars says
+            what running out of time means (see: Each bar of a plan card names its pieces as so many in 10 and what running
+            out of time means); a Fundamentals card setting no time limit reads its block, probable price and past setups over
+            the rule's 126 sessions, for the card alone, and the plan odds step works such a card on a night it worked before,
+            never writing a card's row twice (see: The Fundamentals card reads its plan over the rule's most sessions held,
+            for the card alone); the picker's past-case run keeps its cases' median and 25th and 75th percentile last closes,
+            migration 187 adding `picker_past_case`'s `end_median`, `end_low` and `end_high`, and the picker's plan reads the
+            past form from them (see: The picker's past-case run keeps its cases' last closes at the time limit). No source a
+            rule pins moves.
+Screens:    the layout check over the constructed stores at 1440 and a true 390 in both palettes, every block on its column,
+            its screenshots read: Home's cards and the plan view with the new words.
+Tests:      1 new: the step over a constructed store works a Fundamentals card on a night worked before over 126 sessions,
+            writes the other card's row once, and pends nothing after. 2 widened: the block's words, the count under 250 and the
+            time line, by hand, with the Fundamentals card's 126 days; and every plan card read back over the frozen stores
+            carries the pieces in 10, the label's count and the time line, the picker's plan drawing both forms.
+Mutated:    m103, the rule stated before the run: the one place the step's behaviour changes broken, the pending branch for a
+            card with no time limit taken out; red. Reverted before the run below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4202 of 4202 tests ran with none failed, migrations 0 to 187
+            with none pending, schema version 187, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, migration 187 by the merge; every plan card on Home, Tonight and the picker read back on the
+            operator's store at 1440 and a true 390 in both palettes; TGT's card worked by the next off-peak run.
