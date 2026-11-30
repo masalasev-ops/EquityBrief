@@ -271,6 +271,15 @@ static async Task<int> LongFillVerb(string[] args)
         return 0;
     }
 
+    // The named corrected codes whose rows are not written again, marked unreliable from their first corrected session on.
+    // see: A corrected code whose rows are not written again is marked unreliable from its first corrected session on
+    if (VerbArguments.Value(args, "--mark-codes") is { } marking)
+    {
+        await fill.MarkCodesAsync(marking.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal), word, Console.Out);
+
+        return 0;
+    }
+
     // And the 20 corrected stock-sessions drawn for the operator with the closes their settling recorded, asking no source.
     if (args.Contains("--proof", StringComparer.Ordinal) && args.Contains("--store", StringComparer.Ordinal))
     {

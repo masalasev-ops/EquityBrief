@@ -24665,3 +24665,34 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, the proof again over the same 20 on the operator's word of 2026-11-29, its count to the operator.
+
+### 24.19 - correction: the five corrected codes marked unreliable from their first corrected session, not written again   2026-11-29
+
+Ruled:      the operator's answer of 2026-11-29, kept word for word in
+            `prompts/2026-11-29-24.19-five-codes-marked-not-rewritten.md`: no rewrite, no copies, no proof and no rebuild.
+            One new decision, narrowing the code-by-code rewrite's.
+Measured:   `long-fill --settle --unasked --word` over the operator's store, 7:30 to 10:10 pm ET: 8 differences off their own
+            prices on 6 stock-sessions, 4 marked unreliable, BBWI 2022-06-23, CNXN 2025-11-20, CRI 2025-04-16 and WT
+            2024-12-17, and HNI 2023-05-16 and HSTM 2024-12-17 left, a standing mark already skipping them; no source asked.
+            The check's differences by index stood as the closing's: 50,534 on the S&P 500, 9,836 on the S&P 400 and
+            13,448 on the S&P 600.
+Built:      `long-fill --mark-codes <codes> --word` marks each named code unreliable from its first session `long_fill_bar`
+            holds a correction of through the newest stored session, one mark and one settled row a code, a named code holding
+            no correction listed and left; without the word it lists them and writes nothing (see: A corrected code whose rows
+            are not written again is marked unreliable from its first corrected session on). No source a rule pins moves.
+Listed:     the five, BLFS, CBKCQ, GLAE, KIDBQ and TAT, holding the ten corrected stock-sessions of the 24.19 closing: small
+            delisted codes whose rewrite would work every member of an index over every session and whose proof would need two
+            copies of the store, about 57 GB and 7 to 13 hours of the machine. Their every-session rows from each one's first
+            corrected session on are skipped by every reader of the table; their long and standing setups stand as written.
+Tests:      one new: a code corrected on two sessions marked from the earlier through the newest stored session, the session
+            before it left; a named code with no correction and an unnamed corrected one left; nothing written without the word.
+Mutated:    m93, the property that the mark starts at the code's first corrected session, the rule stated before the run: the
+            last corrected session read instead; red. Reverted before the run below.
+Claims:     1833, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4186 of 4186 tests ran with none failed, migrations 0 to 184
+            with none pending, schema version 184, against `data-ci` and never `data`; the phase report 68 tables, 1833
+            claims, 1833 passing, none out of scope and none unexamined, 1848 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, `long-fill --mark-codes BLFS,CBKCQ,GLAE,KIDBQ,TAT --word` over the store, on the operator's
+            answer of 2026-11-29.
