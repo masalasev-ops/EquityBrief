@@ -405,6 +405,9 @@ public static class PlanPoints
 
     public const int SizedSessions = 20;
 
+    // What a background variant moving its live rule to the plan sized to the stock is named by.
+    public const string SizedWords = "the plan sized to the stock";
+
     // A live plan sized to the stock: its own buy, its stop at the nearer of the band's and the typical days under the buy, its
     // whole sold at the multiple of that risk and otherwise at the close of its last session.
     public static PlanCombination Sized(PlanCombination live) =>

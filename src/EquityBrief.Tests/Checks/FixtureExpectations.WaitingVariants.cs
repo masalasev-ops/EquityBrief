@@ -19,7 +19,7 @@ public partial class FixtureExpectations
     internal const string WaitingVariantStep =
         "From the 24.19 correction of 2026-11-27, register each background variant waiting for a slot where its family holds fewer than nine, the " +
         "first entered first and retiring nothing, and walk every other one from its live rule's own orders the families wrote earlier in the night, " +
-        "each walked again with its floor under its level and written once it has ended; arithmetic over the night's stored rows, calling no model and " +
+        "each walked again with its floor under its level, or from 24.52 under the plan sized to the stock from the same buy, and written once it has ended; arithmetic over the night's stored rows, calling no model and " +
         "asking nothing of a network (see: A background variant a full family has no room for is walked each night from its live rule's own orders and " +
         "registers in the first slot that frees).";
 
@@ -67,6 +67,36 @@ public partial class FixtureExpectations
         Assert.True(WaitingVariants.FloorAlone(FloorAtTwo));
         Assert.False(WaitingVariants.FloorAlone(new Dictionary<string, double> { [RuleHooks.RewardTradedParameter] = 1.5 }));
         Assert.False(WaitingVariants.FloorAlone(new Dictionary<string, double> { [PlanHook.RangeFloorParameter] = 2, [PlanHook.RangeCeilingParameter] = 0.5 }));
+    }
+
+    // The plan sized to the stock walked from the same live order by hand: bought at the open of 99 under its level of 100, its
+    // stop the band's 97, nearer than 2 typical days of 2 under the buy at 95, and its whole sold at 2 times its risk of 2, at
+    // 103, which the close of 104 reaches, so it sells at the next open of 105; with no band its stop stands at 95. It holds 20
+    // sessions in place of the live order's own, and its moves are the sized set alone and named so.
+    // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+    [Fact]
+    public void AWaitingVariantSizedToTheStockIsTheLiveOrderWithTheNearerStopAndTheWholeSoldAtTwiceItsRisk()
+    {
+        var resized = WaitingVariants.Resized(AtAHundred, 97);
+
+        Assert.Equal(97, PlanPoints.StopOf(resized.Stop, 99, resized.RuleStop, resized.ZoneStop, resized.TypicalDay)!.Value, 9);
+        Assert.Equal(95, PlanPoints.StopOf(WaitingVariants.Resized(AtAHundred, null).Stop, 99, 90, null, 2)!.Value, 9);
+        Assert.Equal(103, resized.TakeProfitFrom(99, 97)!.Price, 9);
+        Assert.Equal(PlanPoints.SizedSessions, resized.Cap);
+
+        var ended = WaitingVariants.SizedEndOf(AtAHundred, 97, 102m, 90m, new DateOnly(2026, 11, 11), Bars(("2026-11-11", 102, 101, 102), ("2026-11-12", 99, 98, 99), ("2026-11-13", 100, 99, 104), ("2026-11-16", 105, 104, 105)));
+
+        Assert.NotNull(ended);
+        Assert.Equal(99, ended.Value.End.Fill);
+        Assert.Equal(new DateOnly(2026, 11, 13), ended.Value.End.On);
+        Assert.Equal(new DateOnly(2026, 11, 16), ended.Value.End.SoldOn);
+        Assert.Equal(105, ended.Value.End.Sold);
+        Assert.False(ended.Value.UnderFloor);
+
+        Assert.True(WaitingVariants.Sized(WaitingVariants.SizedMoves));
+        Assert.False(WaitingVariants.Sized(FloorAtTwo));
+        Assert.False(WaitingVariants.Sized(new Dictionary<string, double>(WaitingVariants.SizedMoves) { [PlanHook.SessionsParameter] = 10 }));
+        Assert.Equal(PlanPoints.SizedWords, CandidateRegistrar.BackgroundWords(WaitingVariants.SizedMoves));
     }
 
     static string FloorVariantName => CandidateRegistrar.VariantOf(PlanLive, CandidateRegistrar.BackgroundWords(FloorAtTwo));

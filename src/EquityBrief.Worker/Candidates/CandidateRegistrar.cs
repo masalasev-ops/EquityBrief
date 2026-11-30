@@ -989,6 +989,11 @@ public sealed class CandidateRegistrar : IComponent
     {
         var words = new List<string>();
 
+        if (Loop.WaitingVariants.Sized(moves))
+        {
+            return PlanPoints.SizedWords;
+        }
+
         if (moves.TryGetValue(PlanHook.RangeFloorParameter, out var floor))
         {
             words.Add(Core.Families.RuleWording.BuyRanges.UnderItsPrice(floor));
@@ -1049,9 +1054,9 @@ public sealed class CandidateRegistrar : IComponent
             return await RefuseAsync($"'{live}' is no live rule standing registered, so no background variant was registered and nothing was written.");
         }
 
-        if (moves.Count == 0 || moves.Keys.Any(key => !BackgroundMoves.Contains(key)))
+        if (moves.Count == 0 || !Loop.WaitingVariants.Sized(moves) && moves.Keys.Any(key => !BackgroundMoves.Contains(key)))
         {
-            return await RefuseAsync($"a background variant moves {string.Join(", ", BackgroundMoves)} alone, so nothing was written.");
+            return await RefuseAsync($"a background variant moves {string.Join(", ", BackgroundMoves)} alone or its plan to the one sized to the stock, so nothing was written.");
         }
 
         if (CandidateEvaluators.Find(row.Evaluator) is not { } carried)
@@ -1105,18 +1110,22 @@ public sealed class CandidateRegistrar : IComponent
             return new RegistrationOutcome(Refused, null, FormattableString.Invariant($"'{variant}' waits on: the {family} family keeps {CandidateFamily.Maximum}"));
         }
 
-        if (!Loop.WaitingVariants.FloorAlone(moves) || Loop.WaitingVariants.OrdersOf(carried) is null)
+        var sized = Loop.WaitingVariants.Sized(moves);
+
+        if (!sized && !Loop.WaitingVariants.FloorAlone(moves) || Loop.WaitingVariants.OrdersOf(carried) is null)
         {
-            return await RefuseAsync(FormattableString.Invariant($"the {family} family keeps {CandidateFamily.Maximum} and '{variant}' moves more than the floor under an order at a level, which no walk of its live rule's own orders reads, so nothing was written."));
+            return await RefuseAsync(FormattableString.Invariant($"the {family} family keeps {CandidateFamily.Maximum} and '{variant}' moves more than the floor under an order at a level or its plan to the one sized to the stock, which no walk of its live rule's own orders reads, so nothing was written."));
         }
 
         // Its full check runs when a slot frees and it registers; entered, its plan is read now so a floor no plan reads waits for
         // nothing.
         try
         {
-            if (PlanHook.Of(moved) is not { LevelFloor: not null })
+            if (sized ? PlanHook.Of(moved) is not { Sessions: not null } : PlanHook.Of(moved) is not { LevelFloor: not null })
             {
-                return await RefuseAsync($"'{live}' states no plan buying at a level, which the floor sits under, so nothing was written.");
+                return await RefuseAsync(sized
+                    ? $"'{live}' with the plan sized to the stock states no plan of its own sessions, so nothing was written."
+                    : $"'{live}' states no plan buying at a level, which the floor sits under, so nothing was written.");
             }
         }
         catch (ArgumentException unread)

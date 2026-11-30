@@ -1980,6 +1980,13 @@ dotnet run --project src/EquityBrief.Worker -- register --background "<the live 
 dotnet run --project src/EquityBrief.Worker -- register --background "<the S&P 600 pullback's live rule>" --moves "reward_traded=1.5,rewardToRisk=0.5" --evidence "the ruling it is registered on"
 ```
 
+From 24.52 the plan sized to the stock is a background variant of each index's live pullback rule and each price family's live rule setting a stop and a take-profit, its moves the set below and nothing else: its stop at the nearer of the band's and 2 typical days under the buy, its sale at its time limit alone, its whole taken at 2 times the risk, and 20 sessions in place of its rule's own. Where the family holds nine it is entered to wait as the floor is, the night's waiting variants step walking each of its live rule's orders again under it from the same buy, the band read from the stock's stored bars on the order's night. Its test over the long history runs first, printing each family's live plan beside it before 2019 and from 2019 and writing nothing (see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions):
+
+```
+dotnet run --project src/EquityBrief.Worker -- plan-points --index GSPC --sized --print
+dotnet run --project src/EquityBrief.Worker -- register --background "<the live rule's name>" --moves "plan_stop=-2,plan_sale=3,plan_take_profit=2,plan_take_profit_shape=1,plan_sessions=20" --evidence "the operator's order of 2026-11-29, item 5c"
+```
+
 It is refused for a name that is no live rule standing, a move outside those, moves leaving the rule at its own settings, a variant standing or waiting already, and any move but the floor alone into a full family, writing nothing; the registration's own checks run as any registration's. The variants of 2026-11-27 are registered and entered by the remedy `tools/remedies/2026-11-27-24.19-the-background-variants.txt`, run from `main` after the merge while no writer runs. The Run page lists every variant entered to wait, with its record so far beside its live rule's over the same orders.
 
 **The Fundamentals family's live rule without its flag** is registered on one index by one command, from 21.17 on the operator's ruling of 2026-10-31: the live rule and the version standing at its setting without the flag are retired and registered again as each other at one instant, the unflagged setting the live rule and the flagged one a version, the family keeping its nine rules (see: The Fundamentals family's live rule on the S&P 400 and 600 asks no flag, the flagged rule standing beside it as a version).
