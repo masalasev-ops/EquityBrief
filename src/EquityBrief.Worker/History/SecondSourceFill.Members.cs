@@ -21,6 +21,7 @@ public sealed partial class SecondSourceFill
         var reader = new LongHistoryReader(databaseFile);
         var through = await reader.NewestStoredSessionAsync(cancellation);
         var inputs = await reader.ReadAsync(MembershipProof.Index, through, null, cancellation);
+        var companies = await reader.LinkedCompaniesAsync(cancellation);
         var filings = (await archive.FilingsAsync(MembershipProof.Series, cancellation)).Where(filing => filing.Form == FundSnapshots.Form).OrderBy(filing => filing.Filed).ToArray();
         var read = new Dictionary<string, FundSnapshot?>(StringComparer.Ordinal);
         var named = inputs.Names.GroupBy(name => name.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.Ordinal);
@@ -78,22 +79,32 @@ public sealed partial class SecondSourceFill
                 }
             }
 
-            async Task<MembershipProof.Side?> SideAsync(FundSnapshot? snapshot) =>
+            async Task<(DateOnly Period, IReadOnlyList<string> Names)?> SideAsync(FundSnapshot? snapshot) =>
                 snapshot is null || LastSession(snapshot.Period) is not { } last
                     ? null
-                    : new MembershipProof.Side(snapshot.Period, MembershipProof.Holding(snapshot.Equity, await TradedAsync(draw.Ticker, last)));
+                    : (snapshot.Period, MembershipProof.Holdings(snapshot.Equity, await TradedAsync(draw.Ticker, last)));
 
-            var before = await SideAsync(around.Where(one => one.Period <= draw.Session).MaxBy(one => one.Period));
-            var after = await SideAsync(around.Where(one => one.Period > draw.Session).MinBy(one => one.Period));
+            // The two sides read as one holding where both hold it at the code's close.
+            var earlier = await SideAsync(around.Where(one => one.Period <= draw.Session).MaxBy(one => one.Period));
+            var later = await SideAsync(around.Where(one => one.Period > draw.Session).MinBy(one => one.Period));
+            var (beforeName, afterName) = MembershipProof.Paired(earlier?.Names ?? [], later?.Names ?? []);
+            var before = earlier is { } first ? new MembershipProof.Side(first.Period, beforeName) : null;
+            var after = later is { } second ? new MembershipProof.Side(second.Period, afterName) : null;
+
+            // The table holding the same instrument under another code, or another code of the same company through the store's
+            // renames.
             var own = BarOf(draw.Ticker, draw.Session);
-            var sameAs = draw.TableHolds || own is not { } bar
+            var tableMembers = inputs.Names.Where(name => name.Ticker != draw.Ticker && name.MemberOn(draw.Session)).ToArray();
+            var sameAs = draw.TableHolds
                 ? null
-                : inputs.Names.Where(name => name.Ticker != draw.Ticker && name.MemberOn(draw.Session) && name.Bars.Any(other => other.Session == draw.Session && other.Close == bar.Close && other.Volume == bar.Volume))
-                    .Select(name => name.Ticker).Order(StringComparer.Ordinal).FirstOrDefault();
+                : (own is { } bar
+                    ? tableMembers.Where(name => name.Bars.Any(other => other.Session == draw.Session && other.Close == bar.Close && other.Volume == bar.Volume)).Select(name => name.Ticker).Order(StringComparer.Ordinal).FirstOrDefault()
+                    : null)
+                  ?? MembershipProof.RenamedAs(draw.Ticker, tableMembers.Select(name => name.Ticker), companies);
             var one = new MembershipProof.Held(draw, before, after, sameAs);
 
             held.Add(one);
-            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"members-proof: {draw.Ticker} {draw.Session:yyyy-MM-dd}, {(draw.TableHolds ? "the table holds it and the ledger's members do not" : "the ledger's members hold it and the table does not")}; before: {Said(before)}; after: {Said(after)}{(sameAs is null ? string.Empty : $"; the table holds the same instrument as {sameAs}")}: {(one.Disagrees ? "disagrees with the table" : "agrees with the table")}"));
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"members-proof: {draw.Ticker} {draw.Session:yyyy-MM-dd}, {(draw.TableHolds ? "the table holds it and the ledger's members do not" : "the ledger's members hold it and the table does not")}; before: {Said(before)}; after: {Said(after)}{(sameAs is null ? string.Empty : $"; the table holds it as {sameAs}")}: {(one.Disagrees ? "disagrees with the table" : "agrees with the table")}"));
         }
 
         output.WriteLine(FormattableString.Invariant($"members-proof: {held.Count(one => one.Disagrees)} of {held.Count} disagree with every side read; {(MembershipProof.Brought(held) ? "more than 2, so the index goes to the operator" : "accepted on the table's side")}; {archive.Requests} request(s) to the archive"));

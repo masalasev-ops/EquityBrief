@@ -610,6 +610,14 @@ public sealed class LongHistoryReader : IComponent
         return [.. sessions];
     }
 
+    // Each code's company as the reader links them, for a reader holding one company's codes as one through its renames.
+    public async Task<LongCompanies> LinkedCompaniesAsync(CancellationToken cancellation = default)
+    {
+        await using var connection = await OpenAsync(cancellation);
+
+        return await CompaniesAsync(connection, cancellation);
+    }
+
     // Each code's company: the codes the store files under one filer, and a code with its delisted spellings, linked as one.
     static async Task<LongCompanies> CompaniesAsync(SqliteConnection connection, CancellationToken cancellation)
     {
