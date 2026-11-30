@@ -1308,10 +1308,11 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 /* the one line on Tonight and Paper trading to the AI stock picker's own pages */
 .picker-line{max-width:var(--column);margin:12px auto 0;padding:10px 14px;border:1px solid var(--hair);border-top:3px solid var(--research);border-radius:8px;background:var(--surface);font-size:14px;color:var(--ink-2);box-sizing:border-box}
 .picker-line a{font-weight:600}
-.odds{border:1px solid var(--hair);border-radius:8px;padding:10px 12px;margin:10px 0 0;background:var(--panel);display:flex;flex-direction:column;gap:7px}
+.odds{border:1px solid var(--hair);border-radius:8px;padding:10px 12px;margin:10px 0 0;background:var(--panel);display:flex;flex-direction:column;gap:7px;container-type:inline-size;min-width:0}
 .odds .oh{font:600 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
 .odds .glance{display:flex;flex-direction:column;gap:6px}
-.odds .glance>div{display:grid;grid-template-columns:170px 1fr;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.odds .glance>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.odds .glance>div>*{min-width:0}
 .odds .mbar{display:flex;min-height:18px;border-radius:4px;overflow:hidden;border:1px solid var(--hair)}
 .odds .mbar i{display:flex;align-items:center;justify-content:center;overflow:hidden;font-style:normal}
 .odds .mbar b{font:600 11px var(--sans);white-space:nowrap;padding:0 4px}
@@ -1326,7 +1327,7 @@ small.dist{display:block;font-size:11.5px;color:var(--soft);font-weight:400}
 .odds .mcap{display:none;font-size:12px}
 .odds .mcap .bw{color:var(--up)}
 .odds .mcap .bl{color:var(--down)}
-@media (max-width:560px){.odds .glance>div{grid-template-columns:1fr;gap:3px}.odds .mbar b{display:none}.odds .mcap{display:block}}
+@container (max-width:520px){.odds .glance>div{grid-template-columns:minmax(0,1fr);gap:3px}.odds .mbar b{display:none}.odds .mcap{display:block}}
 .judge-trades .ap-title,.picker-learns .ap-title{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:16px 0 14px}
 .judge-trades h1,.picker-learns h1{font:700 26px/1.2 var(--sans);margin:2px 0 0} .judge-trades .card h2,.picker-learns .card h2{font:700 19px/1.3 var(--sans);margin:0}
 .picker-learns .card{margin-bottom:14px;border-top-color:var(--research)}

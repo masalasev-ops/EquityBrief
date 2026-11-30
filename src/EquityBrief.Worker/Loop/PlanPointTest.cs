@@ -209,6 +209,28 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return await DriftReportAsync(index, setups, walker, cancellation);
         }
 
+        // With the sized walk alone, each family's live plan beside the same plan sized to the stock, each per $1 risked against
+        // the benchmark over the years before 2019 and from 2019, printed and nothing written.
+        // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+        if (sized)
+        {
+            var plans = LivePlans(await RegisterAsync(cancellation), clock.UtcNow, index);
+            var asTraded = PlanPoints.Combinations.First(PlanPrices.Traded);
+
+            foreach (var family in PlanPoints.Families.Where(one => only is null || one == only))
+            {
+                var live = plans.GetValueOrDefault(family) ?? asTraded;
+                var variant = PlanPoints.Sized(live);
+                var walkedSized = Tallied(walker, [.. setups.Where(one => one.Family == family)], [live, variant], cancellation);
+                var (liveBefore, liveFrom) = walkedSized[live.Words];
+                var (sizedBefore, sizedFrom) = walkedSized[variant.Words];
+
+                output.WriteLine(FormattableString.Invariant($"{Verb}: sized: {family} | live {live.Words}: {Shown(liveBefore?.EdgePerPick)} over {liveBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(liveFrom?.EdgePerPick)} over {liveFrom?.Fills ?? 0} from it | sized {variant.Words}: {Shown(sizedBefore?.EdgePerPick)} over {sizedBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(sizedFrom?.EdgePerPick)} over {sizedFrom?.Fills ?? 0} from it"));
+            }
+
+            return 0;
+        }
+
         var tallies = new Dictionary<(string Family, int Combination, string Group), PlanTally>();
         var unread = 0;
         var done = 0;
@@ -373,25 +395,6 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             tradedSince[family] = liveSince;
             picked[at] = (family, combination, chosen, liveUnseen, count);
             refinements.Add($"The {family} trades {live.Words} from its live rule's registration, which its figures here are read against.");
-        }
-
-        // With the sized walk alone, each family's live plan beside the same plan sized to the stock, each per $1 risked against
-        // the benchmark over the years before 2019 and from 2019, printed and nothing written.
-        // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
-        if (sized)
-        {
-            foreach (var (family, _, _, _, _) in picked)
-            {
-                var live = livePlans.GetValueOrDefault(family) ?? PlanPoints.Combinations[traded];
-                var variant = PlanPoints.Sized(live);
-                var walkedSized = Tallied(walker, [.. setups.Where(one => one.Family == family)], [live, variant], cancellation);
-                var (liveBefore, liveFrom) = walkedSized[live.Words];
-                var (sizedBefore, sizedFrom) = walkedSized[variant.Words];
-
-                output.WriteLine(FormattableString.Invariant($"{Verb}: sized: {family} | live {live.Words}: {Shown(liveBefore?.EdgePerPick)} over {liveBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(liveFrom?.EdgePerPick)} over {liveFrom?.Fills ?? 0} from it | sized {variant.Words}: {Shown(sizedBefore?.EdgePerPick)} over {sizedBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(sizedFrom?.EdgePerPick)} over {sizedFrom?.Fills ?? 0} from it"));
-            }
-
-            return 0;
         }
 
         // From the operator's order of 2026-11-14, item 4: each family's plan as it trades today walked again taking profit at
