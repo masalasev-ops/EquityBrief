@@ -463,9 +463,9 @@ public partial class ArchitectureConformance
         // 24.47's order changes and fill odds' thirteen, and 1809 with the 24.19 check's settling's four, and 1810 with 24.48's
         // setup panel, and 1812 with 24.49's AI stock picker's two tabs and its trades, 1814 with 24.47's correction's merge
         // guard and 1815 with its trailing stops, 1821 with 24.32's AI stock picker's own rules, 1828 with 24.33's versions, 1829 with
-        // the picker's past cases and 1833 with the partner's account and what the picker learns, and 1836 with 24.52's plan odds.
+        // the picker's past cases and 1833 with the partner's account and what the picker learns, and 1837 with 24.52's plan odds.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1836),
+            (789, 853, 6, 4, 855, 876, 1837),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

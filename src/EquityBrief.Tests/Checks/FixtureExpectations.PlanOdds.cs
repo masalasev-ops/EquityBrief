@@ -12,8 +12,8 @@ namespace EquityBrief.Tests.Checks;
 // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
 public partial class FixtureExpectations
 {
-    // The rows the plan odds add: the desk's catalogue and matrix rows and its store's row.
-    internal static string[] PlanOddsRows => [.. ComponentAccess.PlanOddsDeskRows, .. SchemaColumns.PlanOddsStoreRows];
+    // The rows the plan odds add: the desk's catalogue and matrix rows, its store's row and Home's row of the block.
+    internal static string[] PlanOddsRows => [.. ComponentAccess.PlanOddsDeskRows, .. SchemaColumns.PlanOddsStoreRows, .. Reading.ReadSurface.PlanOddsScreenRows];
 
     // One day, a stop and a take-profit each one typical move from the buy: the day's close falls a move or more with the normal
     // curve's tail beyond one, 0.1586553, rises a move or more as often, and stays between the rest, 0.6826895. Out of 10: 1.59,

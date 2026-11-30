@@ -2732,7 +2732,7 @@ Every screen the phase touched at 1440 pixels and a true 390 in both palettes, r
 - about 1 at 24.48, section 15.7's row of a setup's panel, the setups' table's row and a plan's row standing as clauses;
 - about 2 at 24.49, section 15.26's rows of the two tabs and the picker's trades;
 - about 4 at 24.51, the partner account's catalogue and matrix rows, its store's row and section 15.26's row of what the picker learns, the menu's row standing in the place of the two tabs';
-- about 3 at 24.52, the plan odds desk's catalogue and matrix rows and its store's row.
+- about 4 at 24.52, the plan odds desk's catalogue and matrix rows, its store's row and Home's row of the block.
 
 Restated on the operator's word of 2026-11-22, kept word for word as Appendix Z of the plan's file, from the count on main at 8b18a85a: 1,683 claims and 1,683 PASS there, the checkpoints landed by then having added 51 where they counted 60, and the stages still to come counting about 108, so about 1,791 after 24.44, the range above leaving room for the rest to land anywhere from about a third of their count to about 60 more than it.
 

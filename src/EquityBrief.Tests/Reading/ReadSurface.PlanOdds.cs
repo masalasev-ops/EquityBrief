@@ -1,4 +1,5 @@
 using EquityBrief.Core.Families;
+using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 using Xunit;
@@ -10,6 +11,8 @@ namespace EquityBrief.Tests.Reading;
 // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
 public partial class ReadSurface
 {
+    internal static string[] PlanOddsScreenRows => [CheckReach.Key("15.24 Home", "How a plan tends to end")];
+
     [Fact]
     public void HomesIdeaCardSaysEachPricesDistanceAndHowItsPlanTendsToEnd()
     {

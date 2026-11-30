@@ -5313,6 +5313,10 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store holding the S&P 400's night of 2 Oct and a night after it, Home for 2 Oct read back with its banner and its way back, the night picker on the night drawn, the order still waiting as it stood that night and none of the notes of the night after, and the judge's line naming that night's one pick; and tonight's Home with no banner and no line, and on the store as it stood before the later night as before",
             ByReadSurface),
+        [CheckReach.Key("15.24 Home", "How a plan tends to end")] = new Scoped(
+            Verdict.Pass,
+            "Home's idea card read back with each stop and take-profit price's distance from the buy in percent and typical moves and the block of 10 trades under its plan, and without it where no odds are stored; the random odds of a one-day plan worked as the normal curve's tails and of a two-day plan against the integral worked apart; a past case walked under the card's plan by hand; the 250 nearest tallied by hand; fewer than 30 reading its line; and how long a move takes worked by hand",
+            ByReadSurface),
         [CheckReach.Key("15.24 Home", "What has happened since")] = new Scoped(
             Verdict.Pass,
             "each line worked by hand over a constructed trade open, sold at its take-profit and under its stop from the price it paid, sold between them, never filled and still waiting; and over a constructed store a past night's card reading its fill on the night after and its return to the newest close",
@@ -8590,6 +8594,7 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
+        [CheckReach.Key("15.24 Home", "How a plan tends to end")] = "24.52",
         [CheckReach.Key("15.24 Home", "The AI stock picker's line")] = "24.6",
         [CheckReach.Key(LoopPage, "All three indexes together")] = "23.2",
         [CheckReach.Key(LoopPage, "The passes luck alone would bring")] = "23.2",
