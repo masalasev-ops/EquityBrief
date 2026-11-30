@@ -143,7 +143,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
         return bases;
     }
 
-    public async Task<int> RunAsync(string index, bool print, CancellationToken cancellation = default, bool driftChecks = false, string? only = null, bool driftReport = false, bool everyTakeProfit = false)
+    public async Task<int> RunAsync(string index, bool print, CancellationToken cancellation = default, bool driftChecks = false, string? only = null, bool driftReport = false, bool everyTakeProfit = false, bool sized = false)
     {
         if (!Funds.TryGetValue(index, out var fund))
         {
@@ -373,6 +373,25 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             tradedSince[family] = liveSince;
             picked[at] = (family, combination, chosen, liveUnseen, count);
             refinements.Add($"The {family} trades {live.Words} from its live rule's registration, which its figures here are read against.");
+        }
+
+        // With the sized walk alone, each family's live plan beside the same plan sized to the stock, each per $1 risked against
+        // the benchmark over the years before 2019 and from 2019, printed and nothing written.
+        // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+        if (sized)
+        {
+            foreach (var (family, _, _, _, _) in picked)
+            {
+                var live = livePlans.GetValueOrDefault(family) ?? PlanPoints.Combinations[traded];
+                var variant = PlanPoints.Sized(live);
+                var walkedSized = Tallied(walker, [.. setups.Where(one => one.Family == family)], [live, variant], cancellation);
+                var (liveBefore, liveFrom) = walkedSized[live.Words];
+                var (sizedBefore, sizedFrom) = walkedSized[variant.Words];
+
+                output.WriteLine(FormattableString.Invariant($"{Verb}: sized: {family} | live {live.Words}: {Shown(liveBefore?.EdgePerPick)} over {liveBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(liveFrom?.EdgePerPick)} over {liveFrom?.Fills ?? 0} from it | sized {variant.Words}: {Shown(sizedBefore?.EdgePerPick)} over {sizedBefore?.Fills ?? 0} fill(s) before {LongLedger.StandingFrom.Year}, {Shown(sizedFrom?.EdgePerPick)} over {sizedFrom?.Fills ?? 0} from it"));
+            }
+
+            return 0;
         }
 
         // From the operator's order of 2026-11-14, item 4: each family's plan as it trades today walked again taking profit at
@@ -1141,7 +1160,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
         {
             var zone = combination.Stop == PlanPoints.ZoneStop ? PlanPoints.Zones.ToList().IndexOf(combination.Entry) : -1;
 
-            return benchmarks.GetOrAdd((at, plan.StopMoves, plan.RewardToRisk, plan.TrailMoves, plan.Cap, zone, combination.Stop, combination.Exit, combination.TakeProfit, combination.Half, combination.Placing), key =>
+            return benchmarks.GetOrAdd((at, plan.StopMoves, plan.RewardToRisk, plan.TrailMoves, combination.CapOf(plan.Cap), zone, combination.Stop, combination.Exit, combination.TakeProfit, combination.Half, combination.Placing), key =>
                 PlanPoints.BenchmarkOf(members.Value[key.At].Select(member =>
                 {
                     var (closes, opens) = prices[member.Name].Value;
@@ -1154,13 +1173,13 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
 
                     var close = closes[member.Bar];
                     var risk = plan.StopMoves * typical;
-                    var levels = key.Zone >= 0 || key.Sale is PlanPoints.FirstBand or PlanPoints.StagedSales
+                    var levels = key.Zone >= 0 || key.Stop == PlanPoints.NearerStop || key.Sale is PlanPoints.FirstBand or PlanPoints.StagedSales
                         ? memberLevels.GetOrAdd((member.Name, member.Bar), place => LevelsAt(series[place.Name], place.Bar))
                         : null;
 
                     double? StopAt(double fill) => key.Stop == PlanPoints.RuleStop ? close - risk
                         : key.Zone >= 0 ? (levels!.Zones.Count > key.Zone ? levels.Zones[key.Zone].Stop : null)
-                        : PlanPoints.StopOf(key.Stop, fill, close - risk, null, typical);
+                        : PlanPoints.StopOf(key.Stop, fill, close - risk, key.Stop == PlanPoints.NearerStop ? PlanPoints.ZoneUnder(levels!.Zones, close)?.Stop : null, typical);
 
                     PlanSale? Own(double fill) => key.Sale switch
                     {
@@ -1180,7 +1199,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                             ? TakeProfit.Shaped(sale, fill, placed, turnedDown, multiple, key.Placing, key.Half)
                             : Own(fill);
 
-                    return PlanPoints.MemberResult(closes, opens, member.Bar, risk, StopAt, SaleAt, plan.Cap, rsis[member.Name].Value);
+                    return PlanPoints.MemberResult(closes, opens, member.Bar, risk, StopAt, SaleAt, key.Cap, rsis[member.Name].Value);
                 })));
         }
 
@@ -1303,12 +1322,14 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             foreach (var combination in combinations ?? PlanPoints.Combinations)
             {
                 var zone = PlanPoints.Zones.ToList().IndexOf(combination.Entry);
-                (double Top, double? Stop)? zoneRead = zone >= 0 && zone < levels.Zones.Count ? levels.Zones[zone] : null;
+                var zoneRead = zone >= 0 ? PlanPoints.ZoneRead(combination, levels.Zones, closes[bar]) : null;
                 double? level = combination.Entry == PlanPoints.NextOpen ? null
                     : combination.Entry == PlanPoints.Average ? (one.Sma20[bar] > 0 ? one.Sma20[bar] : null)
                     : PlanPoints.DistanceOf(combination.Entry) is { } days ? (typical > 0 ? closes[bar] - (days * typical) : null)
                     : zoneRead?.Top;
                 var pullback = combination.Entry == PlanPoints.FirstPullback;
+
+                zoneRead ??= PlanPoints.ZoneRead(combination, levels.Zones, level ?? closes[bar]);
 
                 Worked NotTaken(string why, double? fill = null, double? stop = null) =>
                     new(combination, level, fill, stop, combination.Exit, new PlanPick(setup.Session.Year, era, side, false, null, null, 0, null, 0, null), why);
@@ -1333,8 +1354,8 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                     return (sale, sale.Target is { } target ? FormattableString.Invariant($"at {target:0.00}")
                         : sale.Trail is { } trail ? FormattableString.Invariant($"trailing {trail:0.00} under the highest close")
                         : sale.Staged.Any(edge => edge > price) ? "at " + string.Join(", ", sale.Staged.Where(edge => edge > price).Order().Select(edge => edge.ToString("0.00", CultureInfo.InvariantCulture)))
-                        : sale.RsiAbove is { } above ? FormattableString.Invariant($"at the next open after its {Core.Families.DipRule.RsiSessions}-session RSI closes above {above:0}, or at session {setup.Cap}")
-                        : FormattableString.Invariant($"at the close of session {setup.Cap}"));
+                        : sale.RsiAbove is { } above ? FormattableString.Invariant($"at the next open after its {Core.Families.DipRule.RsiSessions}-session RSI closes above {above:0}, or at session {combination.CapOf(setup.Cap)}")
+                        : FormattableString.Invariant($"at the close of session {combination.CapOf(setup.Cap)}"));
                 }
 
                 // A next-open buy walked in a range fills as the range fills it, and a pick it does not buy names its side; a night
@@ -1399,7 +1420,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                         : saleWords;
                 }
 
-                if (PlanPoints.Walk(closes, opens, fill.Bar, fill.Price, stop, sale, setup.Cap, rsi) is not { } outcome)
+                if (PlanPoints.Walk(closes, opens, fill.Bar, fill.Price, stop, sale, combination.CapOf(setup.Cap), rsi) is not { } outcome)
                 {
                     worked.Add(new Worked(combination, level, fill.Price, stop, saleWords, null, "open: the history ends before its sale"));
 

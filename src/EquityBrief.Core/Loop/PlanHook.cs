@@ -363,12 +363,14 @@ public static class PlanHook
     // off the stock's levels plan or the rule's own; none where the level is not read.
     public static PlanOrder? OrderOf(PlanCombination combination, double close, PlanLevels levels, double? average20, double typicalDay, double ruleStop, PlanSale ruleSale, int cap, IReadOnlyList<TurnedDown>? turnedDown = null)
     {
-        var zone = PlanPoints.Zones.ToList().IndexOf(combination.Entry);
-        (double Top, double? Stop)? zoneRead = zone >= 0 && zone < levels.Zones.Count ? levels.Zones[zone] : null;
+        var zoneRead = PlanPoints.Zones.Contains(combination.Entry) ? PlanPoints.ZoneRead(combination, levels.Zones, close) : null;
         double? level = combination.Entry == PlanPoints.NextOpen || combination.Entry == PlanPoints.FirstPullback ? null
             : combination.Entry == PlanPoints.Average ? (average20 is { } average && average > 0 ? average : null)
             : PlanPoints.DistanceOf(combination.Entry) is { } days ? (typicalDay > 0 ? close - (days * typicalDay) : null)
             : zoneRead?.Top;
+
+        zoneRead ??= PlanPoints.ZoneRead(combination, levels.Zones, level ?? close);
+        cap = combination.CapOf(cap);
 
         if (level is null && combination.Entry != PlanPoints.NextOpen && combination.Entry != PlanPoints.FirstPullback || cap <= 0)
         {

@@ -451,7 +451,7 @@ public static class PlanTrades
 
     // An order holding no level, which never fills and ends with no result once its window has passed.
     public static PlanOrder Unplaced(PlanCombination combination, double ruleStop, int cap) =>
-        new(combination.Words, combination.Entry, null, combination.Window, combination.Stop, ruleStop, null, 0, null, [], null, null, cap);
+        new(combination.Words, combination.Entry, null, combination.Window, combination.Stop, ruleStop, null, 0, null, [], null, null, combination.CapOf(cap));
 
     // Where a plan trade stands over its stock's bars: ended, with its result in the rule's risk at its night's close; ended
     // with none on its window's last session where it never filled; and none while it waits or is held. The order is read at
@@ -562,11 +562,11 @@ public static class PlanTrades
             var opens = series.Bars.Select(one => Statistic.FromPrice(one.Open)).ToArray();
             var close = closes[bar];
             var risk = stopMoves * typical;
-            var levels = zone >= 0 || combination.Exit == PlanPoints.FirstBand || combination.Exit == PlanPoints.StagedSales ? LevelsAt(series, bar) : null;
+            var levels = zone >= 0 || combination.Stop == PlanPoints.NearerStop || combination.Exit == PlanPoints.FirstBand || combination.Exit == PlanPoints.StagedSales ? LevelsAt(series, bar) : null;
 
             double? StopAt(double fill) => combination.Stop == PlanPoints.RuleStop ? close - risk
                 : zone >= 0 ? (levels!.Zones.Count > zone ? levels.Zones[zone].Stop : null)
-                : PlanPoints.StopOf(combination.Stop, fill, close - risk, null, typical);
+                : PlanPoints.StopOf(combination.Stop, fill, close - risk, combination.Stop == PlanPoints.NearerStop ? PlanPoints.ZoneUnder(levels!.Zones, close)?.Stop : null, typical);
 
             PlanSale? Own(double fill) => combination.Exit switch
             {
@@ -590,7 +590,7 @@ public static class PlanTrades
                     ? TakeProfit.Shaped(sale, fill, stop, turnedDown, multiple, combination.Placing, combination.Half)
                     : Own(fill);
 
-            results.Add(PlanPoints.MemberResult(closes, opens, bar, risk, StopAt, SaleAt, cap, PlanPoints.RsiOf(closes)));
+            results.Add(PlanPoints.MemberResult(closes, opens, bar, risk, StopAt, SaleAt, combination.CapOf(cap), PlanPoints.RsiOf(closes)));
         }
 
         var mean = PlanPoints.BenchmarkOf(results);

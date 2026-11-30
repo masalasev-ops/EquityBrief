@@ -17,8 +17,7 @@ public static class PlanPrices
 {
     public static PlanPrice? Of(PlanCombination combination, double close, PlanLevels levels, double? average20, double typicalDay, double ruleStop, PlanSale ruleSale, int cap)
     {
-        var zone = PlanPoints.Zones.ToList().IndexOf(combination.Entry);
-        (double Top, double? Stop)? zoneRead = zone >= 0 && zone < levels.Zones.Count ? levels.Zones[zone] : null;
+        var zoneRead = PlanPoints.Zones.Contains(combination.Entry) ? PlanPoints.ZoneRead(combination, levels.Zones, close) : null;
         double? level = combination.Entry == PlanPoints.NextOpen ? null
             : combination.Entry == PlanPoints.Average ? (average20 is { } average && average > 0 ? average : null)
             : PlanPoints.DistanceOf(combination.Entry) is { } days ? (typicalDay > 0 ? close - (days * typicalDay) : null)
@@ -30,6 +29,9 @@ public static class PlanPrices
         }
 
         var price = level ?? close;
+
+        zoneRead ??= PlanPoints.ZoneRead(combination, levels.Zones, price);
+        cap = combination.CapOf(cap);
 
         if (PlanPoints.StopOf(combination.Stop, price, ruleStop, zoneRead?.Stop, typicalDay) is not { } stop || !(price > stop) || cap <= 0)
         {
@@ -54,6 +56,19 @@ public static class PlanPrices
         if (words is null)
         {
             return null;
+        }
+
+        // A plan held its own sessions names them after everything else.
+        if (words.LastIndexOf(PlanCombination.SoldAfter, StringComparison.Ordinal) is var soldAfter and > 0)
+        {
+            var held = words[(soldAfter + PlanCombination.SoldAfter.Length)..];
+
+            return held.EndsWith(" sessions", StringComparison.Ordinal)
+                && int.TryParse(held[..^" sessions".Length], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var heldFor) && heldFor > 0
+                && Named(words[..soldAfter]) is { Sessions: null } unheld
+                && (unheld with { Sessions = heldFor }).Words == words
+                    ? unheld with { Sessions = heldFor }
+                    : null;
         }
 
         // On the operator's answers of 2026-11-27, item 2, a plan at a level with a floor names it after everything else.
@@ -107,7 +122,7 @@ public static class PlanPrices
 
         var read = new PlanCombination(entry, window, parts[1], parts[2]);
         var entered = entry == PlanPoints.NextOpen || entry == PlanPoints.Average || entry == PlanPoints.FirstPullback || PlanPoints.Zones.Contains(entry) || PlanPoints.DistanceOf(entry) is not null;
-        var stopped = parts[1] is PlanPoints.RuleStop or PlanPoints.ZoneStop || PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays).Any(days => PlanPoints.NamesStop(parts[1], days));
+        var stopped = parts[1] is PlanPoints.RuleStop or PlanPoints.ZoneStop || parts[1] == PlanPoints.NearerStop || PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays).Any(days => PlanPoints.NamesStop(parts[1], days));
         var named = PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays).FirstOrDefault(one => PlanPoints.NamesStop(parts[1], one)) is var stopDays and > 0 ? read with { Stop = PlanPoints.TypicalStop(stopDays) } : read;
 
         return entered && stopped && PlanPoints.Sales.Contains(parts[2]) && read.Words == words ? named : null;

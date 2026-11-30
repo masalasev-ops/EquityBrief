@@ -192,4 +192,32 @@ public partial class FixtureExpectations
         Assert.Equal(PlanOdds.MoreOften, PlanOdds.Compared(PlanOdds.Of(5, 3, 2), new PlanChance(0.3, 0.4, 0.3)));
         Assert.Equal(PlanOdds.NoBetter, PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.4, 0.3)));
     }
+
+    // The plan sized to the stock by hand: a buy at 100 with a typical move of 2 stops 2 moves under it at 96, or at the band's
+    // stop where that stands nearer, 97 over 96, and at 96 where the band's stop stands lower at 94, none above the buy and none
+    // read; the order on a close of 100 over zones whose stops are 101, 95.5 and 88 reads the first under the buy, 95.5, and so
+    // stops at 96, takes profit on the whole at 2 times its risk of 4, at 108, and holds 20 sessions where its rule holds 10;
+    // and its words read back as the same plan.
+    // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+    [Fact]
+    public void ThePlanSizedToTheStockStopsAtTheNearerOfTheBandAndTwoMovesAndTakesTheWholeAtTwiceItsRisk()
+    {
+        Assert.Equal(96, PlanPoints.StopOf(PlanPoints.NearerStop, 100, 90, null, 2)!.Value, 9);
+        Assert.Equal(97, PlanPoints.StopOf(PlanPoints.NearerStop, 100, 90, 97, 2)!.Value, 9);
+        Assert.Equal(96, PlanPoints.StopOf(PlanPoints.NearerStop, 100, 90, 94, 2)!.Value, 9);
+        Assert.Equal(96, PlanPoints.StopOf(PlanPoints.NearerStop, 100, 90, 101, 2)!.Value, 9);
+
+        var live = new PlanCombination(PlanPoints.NextOpen, 0, PlanPoints.RuleStop, PlanPoints.RuleSale);
+        var sized = PlanPoints.Sized(live);
+        var levels = new PlanLevels([(102, 101), (97, 95.5), (89, 88)], [], []);
+        var order = PlanHook.OrderOf(sized, 100, levels, null, 2, 90, new PlanSale(110, null, []), 10)!;
+        var stop = PlanPoints.StopOf(order.Stop, 100, order.RuleStop, order.ZoneStop, order.TypicalDay)!.Value;
+
+        Assert.Equal(95.5, order.ZoneStop);
+        Assert.Equal(96, stop, 9);
+        Assert.Equal(20, order.Cap);
+        Assert.Equal(108, order.TakeProfitFrom(100, stop)!.Price, 9);
+        Assert.Equal(sized, PlanPrices.Named(sized.Words));
+        Assert.EndsWith("; sold after 20 sessions", sized.Words, StringComparison.Ordinal);
+    }
 }
