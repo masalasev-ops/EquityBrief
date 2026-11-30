@@ -19,7 +19,7 @@ public sealed class IndexPullbackCandidate(string index) : IndexRuleCandidate(in
     public const string MarketParameter = "market";
     public const string BandParameter = "band";
 
-    public override string Version => "9a850debd19c";
+    public override string Version => "0feab75022b9";
 
     public override string SetupFamily => SetupFamilies.Pullback;
 

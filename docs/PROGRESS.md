@@ -24696,3 +24696,53 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, `long-fill --mark-codes BLFS,CBKCQ,GLAE,KIDBQ,TAT --word` over the store, on the operator's
             answer of 2026-11-29.
+
+### 24.52 - the plan sized to the stock, and how each plan tends to end   2026-11-29
+
+Ordered:    the operator's order of 2026-11-29, item 5, kept word for word in
+            `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`, with their answers
+            of `prompts/2026-11-29-24.52-answers-to-the-5-05-pm-report.md`, to the approved mockup
+            `prompts/2026-11-29-plan-sized-to-the-stock-mockup.html`. Two new decisions.
+Done:       the five corrected codes' marks of the 24.19 correction ran over the store after its merge: BLFS from
+            2008-08-26, CBKCQ from 2023-02-27, GLAE from 2019-04-25, KIDBQ from 2017-05-25 and TAT from 2014-03-06, each
+            through 2026-11-27, ten corrected stock-sessions among them.
+Checked:    part d, read-only over the store: no live pullback trade since 16 Nov holds its stop above its rule's own bound
+            from the price it paid; on the S&P 600 pullback, whose bound is 0.5 to 2.5 typical moves, QTWO of 17 Nov at
+            0.44 and DXC of 24 Nov at 0.37 on the index's list fall under its floor, and the rule's own list holds RHI, MD,
+            QTWO, DXC and EVTC bought under their own stops, its paid prices apart from the index list's for the same four
+            trades; reported to the operator, nothing live changed.
+Built:      every plan card, Home's idea and waiting cards, Tonight's plan view and the AI stock picker's plan, draws how 10
+            trades with its plan tend to end: the past bar walking the reviewer's nearest past cases under the card's plan
+            in their own typical moves, written by a plan odds desk straight after the reviewer in the off-peak run and by
+            the picker's process for its candidates; the random bar worked by code with no drift; the comparing sentence,
+            the weeks a move takes and the mean per $1 risked; and each stop and take-profit price's distance from the buy
+            (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices
+            moving at random). Migration 185 creates `plan_odds` and adds `picker_past_case`'s ends. The plan sized to the
+            stock: a stop at the nearer of the band's and 2 typical days under the buy, the whole taken at 2 times that
+            risk, 20 sessions in place of the rule's own, stated on a rule as two new parameter values, walked over the
+            long history by `plan-points --sized`, registered in the background by `register --background` and entered to
+            wait where its family holds nine, the waiting variants step walking each live order again under it with the
+            band read from the stock's stored bars (see: The plan sized to the stock stops at the nearer of the support
+            band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions).
+Screens:    every page holding a plan card read back by the layout check at 1440 and a true 390 in both palettes over a
+            constructed store with the block on every card; its first read found the bars spilling out of Home's narrow
+            cards, their labels clipped, so the block now lays itself out by its own width, read back after.
+Tests:      9 new: the one-day odds as the normal curve's tails and the two-day against the integral worked apart; a past
+            case walked by hand; the 250 nearest tallied by hand; the block and its line under 30; the weeks and the
+            distances; the plan sized to the stock by hand, its nearer stop and its parameters both ways; its waiting walk
+            by hand; and Home's card read back. 1 widened: the layout check reading every card with its block.
+Mutated:    the rule, stated before each run: each property's one deciding place broken. m94 the first day's stop share
+            halved: red; m95 a past case's stop placed at twice its moves: red; m96 the floor of 30 cases taken out: red;
+            m97 the weeks read from the distance unsquared: red; m98 the farther of the two stops taken: red. Filtered to
+            their tests and reverted before the run below.
+Pins:       the plan's stop, its sessions and their reads are new paths in the files every planned rule pins, so each
+            planned rule's version moves; every plan placed before keeps its own path.
+Claims:     1837, four added: the desk's catalogue and matrix rows, its store's row and Home's row of the block.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4195 of 4195 tests ran with none failed, migrations 0 to 185
+            with none pending, schema version 185, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, migration 185; `register --moved --replayed` with the replay's record; `plan-points --sized
+            --print` on each index, read only; then the remedy registering the plan sized to the stock beside the nine live
+            rules, the pullback, breakout and drift on each index, each in the background or entered to wait.
