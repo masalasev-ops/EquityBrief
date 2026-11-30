@@ -32,6 +32,12 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
             && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
                 ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
                 : null);
+
+    // A book's buy on its night, by the stop and take-profit its card placed from the close it was chosen at; none where its
+    // family sets no time limit, as a book selling at its reshuffle.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public PlanOddsView? For(string index, DateOnly night, PlanlessBuyView buy) =>
+        For(index, night, buy.Family, buy.Ticker, null, buy.Close, buy.Stop, buy.TakeProfit?.Price, null);
 }
 
 public sealed partial class ReadApi

@@ -50,7 +50,7 @@ public sealed partial class SinglePageApp
         region.Append("</p>");
 
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
-        var planless = PlanlessBuys(universe, improving, heavyweights, quality, longRecords);
+        IReadOnlyList<PlanlessBuyView> planless = [.. PlanlessBuys(universe, improving, heavyweights, quality, longRecords).Select(buy => extras?.OddsOf is { } oddsOf ? buy with { Odds = oddsOf(buy) } : buy)];
 
         // From the operator's order of 2026-11-26 Tonight redesigned: five tiles at a glance, the markets in one strip, every plan
         // in one list beside the plan chosen, the setups one table row each with one opened beneath its row, and the page's
@@ -162,6 +162,9 @@ public sealed partial class SinglePageApp
     // order's night stored for it, by its setup, stock and night; the plan its address names; and the setup its link opens.
     public sealed record TonightExtras(string Strip, IReadOnlyDictionary<string, DecisionCardView> Placed, string? Plan = null, string? Setup = null)
     {
+        // A book's buy's odds, where its stop and a time limit set one; none handed to the read-only copy or an export.
+        public Func<PlanlessBuyView, PlanOddsView?>? OddsOf { get; init; }
+
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
     }
@@ -190,7 +193,7 @@ public sealed partial class SinglePageApp
             }
             else if (book is { } bought)
             {
-                entries.Add(new PlanEntryView(PlanEntryView.New, bought.Family, bought.Ticker) { Company = bought.Company, Planless = bought, Close = bought.Close });
+                entries.Add(new PlanEntryView(PlanEntryView.New, bought.Family, bought.Ticker) { Company = bought.Company, Planless = bought, Close = bought.Close, Odds = bought.Odds });
             }
         }
 

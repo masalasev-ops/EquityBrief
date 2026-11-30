@@ -24,6 +24,11 @@ public sealed record PlanlessBuyView(string Family, string Label, string Ticker,
     public decimal? Stop { get; init; }
 
     public TakeProfitView? TakeProfit { get; init; }
+
+    // How its plan tends to end, where its stop and a time limit set one: the Fundamentals family's over the rule's most
+    // sessions held; none for a book selling at its reshuffle.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public PlanOddsView? Odds { get; init; }
 }
 
 // The parts tomorrow's buys shares with a setup's card: each row's fold and the control opening it, and the reward

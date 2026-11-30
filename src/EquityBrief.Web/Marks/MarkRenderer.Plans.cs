@@ -513,7 +513,9 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<div data-figure=\"probable\" data-probable=\"{(probable.Past ? "past" : "too-few")}\"><dt>{Escaped(probable.Label)}</dt><dd class=\"{(probable.Kind == "aim" ? "target" : probable.Kind)}\">{Escaped(probable.Value)}</dd><small data-probable-line>{Escaped(probable.Line)}</small></div>");
         }
 
-        var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap;
+        // A Fundamentals buy sells after the rule's most sessions held, never at a reshuffle.
+        // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+        var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap ?? (entry.Planless is not null ? EquityBrief.Core.Loop.PlanOdds.CardTimeLimit(entry.Family) : null);
 
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
 

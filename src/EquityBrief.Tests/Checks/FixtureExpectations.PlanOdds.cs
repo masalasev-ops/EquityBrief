@@ -232,6 +232,23 @@ public partial class FixtureExpectations
         Assert.StartsWith("Probable price in 126 days", PlanOddsMark.Probable(100m, improving)!.Label, StringComparison.Ordinal);
         Assert.Null(held.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, null));
         Assert.Equal(20, held.For("GSPC", night, Core.Families.ImprovingRule.Name, "HAND", null, 100m, 96m, 108m, 20)!.Sessions);
+
+        // A Fundamentals buy as a book's buy, with the stop and take-profit its card placed, draws the same plan on Tonight's
+        // plan view: its probable price, its block and its limit over 126 trading days. A book selling at its reshuffle draws
+        // none.
+        var buy = new PlanlessBuyView(Core.Families.ImprovingRule.Name, Core.Families.ImprovingRule.Label, "HAND", null, "Bought.", "9 of 9", 100m, "on its filings", "#/tonight") { Stop = 96m, TakeProfit = new TakeProfitView(108m, TakeProfitSource.Risk) };
+        var bought = held.For("GSPC", night, buy)!;
+
+        Assert.Equal((126, 2.0, (double?)4.0), (bought.Sessions, bought.StopMoves, bought.TakeMoves));
+        Assert.Null(held.For("GSPC", night, buy with { Family = Core.Families.QualityRule.Name }));
+
+        var entry = Web.App.SinglePageApp.PlanEntries([], [], [buy with { Odds = bought }], null, null).Single();
+        var article = new MarkRenderer().PlanArticle(entry, night, shown: true);
+
+        Assert.Contains("Probable price in 126 days", article, StringComparison.Ordinal);
+        Assert.Contains("data-timed-note>Ran out of time means still open after 126 days, above the stop and below the take-profit.", article, StringComparison.Ordinal);
+        Assert.Contains("126 trading days", article, StringComparison.Ordinal);
+        Assert.DoesNotContain("Its next reshuffle", article, StringComparison.Ordinal);
     }
 
     // The step over a constructed store, by hand: the night of 13 Feb 2010 holds a pullback card already worked and a
