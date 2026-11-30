@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/RUNBOOK.md - the five corrected codes marked instead of written again, at the 24.19 correction
+Decision: A corrected code whose rows are not written again is marked unreliable from its first corrected session on
+Was:
+> dotnet run --project src/EquityBrief.Worker -- long-fill --settle --unasked --word
+> ```
+> `--settle --unasked`, on the operator's answer of 2026-11-29, ... and writes a settled row for each it marks.
+Now:
+> the same, with `long-fill --mark-codes BLFS,CBKCQ,GLAE,KIDBQ,TAT --word` after the last line of the block and a paragraph saying what it marks and that it stands in for `ledger-build --codes` for those five.
+Why: the operator's answer of 2026-11-29, kept word for word in `prompts/2026-11-29-24.19-five-codes-marked-not-rewritten.md`.
+
 ### 2026-11-29 - docs/ARCHITECTURE.html - the picker told the trained partner's verdict, at 24.51's correction
 Decision: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
 Was:

@@ -4,6 +4,7 @@ using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
+using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.History;
 using EquityBrief.Worker.Ledger;
@@ -301,6 +302,47 @@ public partial class FixtureExpectations
         Assert.All(marked, one => Assert.Equal(SecondSourceFill.Unasked, one.Outcome));
         Assert.Equal(["ALL|return_quarter|unreliable", "HOL|return_quarter|unreliable", "HOL|rsi|unreliable"], Query(store, "SELECT ticker || '|' || reading || '|' || kind FROM unreliable_mark ORDER BY ticker, reading;"));
         Assert.Equal(2L, (long)One(store, "SELECT COUNT(*) FROM check_settled WHERE outcome LIKE 'marked: no source asked, %';")!);
+        Assert.Empty(feed.Asked);
+    }
+
+    // Over a constructed store: ALL, corrected on two sessions, is marked unreliable from the earlier of them through the newest
+    // stored session, so the sessions before it stand and every one from it on is skipped; HOL, named and never corrected, is
+    // left; and WLD, corrected and not named, is left. Without the word nothing is written.
+    [Fact]
+    public async Task ANamedCorrectedCodeIsMarkedFromItsFirstCorrectedSessionOnAndAnUncorrectedOrUnnamedOneIsLeft()
+    {
+        using var store = FillStore();
+        var clock = FixedClock.At(new DateTimeOffset(2026, 11, 29, 16, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+        var feed = new KeyedSources(NoBars, NoBars);
+        var fill = new SecondSourceFill(store.DatabaseFile, clock, feed, tiingo: false);
+
+        foreach (var (ticker, at) in new[] { ("ALL", 45), ("ALL", 30), ("WLD", 20) })
+        {
+            store.Execute($"INSERT INTO long_fill_bar (ticker, session_date, open, high, low, close, raw_close, volume, source, ratio, volume_proportion, kind, run_id) VALUES ('{ticker}', '{FillDays[at]:yyyy-MM-dd}', '10', '10', '10', '10', '10', 100, 'yahoo', '1', '1', 'correction', 'r');");
+        }
+
+        var through = await new LongHistoryReader(store.DatabaseFile).NewestStoredSessionAsync();
+        var said = new StringWriter();
+
+        Assert.Empty(await fill.MarkCodesAsync(new HashSet<string>(["ALL", "HOL"], StringComparer.Ordinal), false, said));
+        Assert.Contains($"ALL: 2 corrected session(s), marked unreliable from {FillDays[30]:yyyy-MM-dd} through {through:yyyy-MM-dd}", said.ToString(), StringComparison.Ordinal);
+        Assert.Contains("HOL: no corrected session, left as it stands", said.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0L, (long)One(store, "SELECT COUNT(*) FROM unreliable_mark;")!);
+
+        var marked = await fill.MarkCodesAsync(new HashSet<string>(["ALL", "HOL"], StringComparer.Ordinal), true, TextWriter.Null);
+
+        Assert.Equal([("ALL", FillDays[30])], marked.Select(one => (one.Ticker, one.Session)));
+        Assert.Equal([$"ALL|{FillDays[30]:yyyy-MM-dd}|{through:yyyy-MM-dd}|unreliable"], Query(store, "SELECT ticker || '|' || first_session || '|' || last_session || '|' || kind FROM unreliable_mark;"));
+
+        await using var connection = new SqliteConnection(StoreConnection.For(store.DatabaseFile));
+        await connection.OpenAsync();
+        var skips = await UnreliableMarkRows.ReadAsync(connection);
+
+        Assert.False(skips.Skips("ALL", FillDays[29]));
+        Assert.True(skips.Skips("ALL", FillDays[30]));
+        Assert.True(skips.Skips("ALL", through));
+        Assert.False(skips.Skips("WLD", FillDays[20]));
+        Assert.Equal(1L, (long)One(store, "SELECT COUNT(*) FROM check_settled WHERE outcome LIKE 'marked: corrected and its rows not written again, %';")!);
         Assert.Empty(feed.Asked);
     }
 
