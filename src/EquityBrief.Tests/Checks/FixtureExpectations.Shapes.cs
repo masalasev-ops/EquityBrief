@@ -252,7 +252,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(
             [
-                new PlanSaleLine("target", "Take profit on half at", "$106.00", "1.5 times the risk: $6.00 up for $4.00 down."),
+                new PlanSaleLine("target", "Take profit on half at", "$106.00", "1.5 times the risk: $6.00 up for $4.00 down.") { Price = 106m },
                 new PlanSaleLine("other-half", "Sell the other half", "after 10 trading days", "Its stop moves up to the buy, $100.00, once the first half sells."),
             ],
             lines);

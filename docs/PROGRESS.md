@@ -24781,7 +24781,9 @@ Built:      under the take-profit on every plan card, "Probable price in x days"
 Tests:      5 new: a card the step has not reached, by hand; the probable price above and below the buy and its too-few form,
             to the cent; the random range against seeded walks; a past case's last close walked by hand; and every plan card of
             Home's idea and waiting cards, Tonight's plan view and the picker's plan read back over the frozen stores, half with
-            their past cases stored and half without. 1 widened: the layout check's stored rows carry the last closes.
+            their past cases stored and half without. 4 widened: the layout check's stored rows carry the last closes; each
+            sale row's distance from the buy on Home, by hand; a take-profit on half's line carries its price; and the
+            probable price's one crossing between prices and statistics stated.
 Mutated:    the rule, stated before each run: each property's one deciding place broken. m99 the random bar drawn only where
             the past setups are worked, the rule being that a card the step has not reached draws it; m100 the probable price
             read at the mean of the last closes in place of their median. Filtered to their tests and reverted before the run
