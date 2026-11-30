@@ -1246,11 +1246,18 @@ public sealed partial class MarkRenderer
     {
         var named = new IndexMembers(card.Index, 0).Named;
 
+        // The sector heavyweights' past holdings are stored nowhere a holding could be matched among, so their card says so
+        // where the reviewer's line would be, never a blank.
+        // see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks
+        var noHoldings = card.Family == EquityBrief.Core.Families.HeavyweightRule.Name
+            ? Formatted($"<p class=\"card-review\" data-cases=\"none\" data-book=\"none\">{Escaped(EquityBrief.Core.Loop.Reviewer.NoHoldings)}</p>")
+            : string.Empty;
+
         if (card.Score is not { } score)
         {
             return card.Reviewed is { } alone
                 ? Formatted($"<section class=\"card-score\" data-rank=\"none\"><h5>Setups most like this one</h5>") + ReviewedPart(alone, named) + "</section>"
-                : string.Empty;
+                : noHoldings.Length > 0 ? "<section class=\"card-score\" data-rank=\"none\"><h5>Setups most like this one</h5>" + noHoldings + "</section>" : string.Empty;
         }
 
         var similar = score.Similar;
@@ -1262,6 +1269,10 @@ public sealed partial class MarkRenderer
         if (card.Reviewed is { } reviewed)
         {
             body.Append(ReviewedPart(reviewed, named));
+        }
+        else
+        {
+            body.Append(noHoldings);
         }
         body.Append(Chance(similar));
 

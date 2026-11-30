@@ -1,9 +1,11 @@
 using System.Globalization;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Configuration;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Cards;
@@ -31,6 +33,10 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.LoopModel, Touch.Read),
+            new StoreTouch(Store.QualityHolding, Touch.Read),
+            new StoreTouch(Store.ImprovingTrade, Touch.Read),
+            new StoreTouch(Store.Survivor, Touch.Read),
+            new StoreTouch(Store.SurvivorPick, Touch.Read),
             new StoreTouch(Store.Review, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
@@ -50,9 +56,27 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
     const string DipPicks = "SELECT ticker, 'dip' FROM dip_pick WHERE index_code = $index AND session_date = $night AND state = 'listed' ORDER BY place, ticker;";
 
+    // A book's holdings chosen on the night: Quality's at its reshuffle and the Fundamentals family's at a filing, whichever
+    // rule chose them.
+    const string BookPicks = $@"
+        SELECT DISTINCT ticker, '{QualityRule.Name}' FROM quality_holding WHERE index_code = $index AND chosen_on = $night
+        UNION SELECT DISTINCT ticker, '{ImprovingRule.Name}' FROM improving_trade WHERE index_code = $index AND chosen_on = $night
+        ORDER BY 2, 1;";
+
+    // Each queued survivor's picks on the night, with its line and the cut points it is walked by.
+    const string SurvivorPicks = @"
+        SELECT p.survivor_id, s.family, s.line, s.cuts, p.ticker
+        FROM survivor_pick p JOIN survivor s ON s.id = p.survivor_id
+        WHERE s.index_code = $index AND p.session_date = $night
+        ORDER BY p.survivor_id, p.ticker;";
+
     const string NightReadings = "SELECT ticker, readings FROM session_reading WHERE index_code = $index AND session_date = $night;";
 
-    const string Held = "SELECT COUNT(*) FROM review WHERE night = $night AND index_code = $index AND pass = $pass;";
+    const string Held = "SELECT DISTINCT family FROM review WHERE night = $night AND index_code = $index AND pass = $pass;";
+
+    // The first night the pending review reads a book's holdings and a survivor's picks on, the night after they joined it;
+    // an earlier night is reviewed by hand with '--from'.
+    public static DateOnly BooksAndSurvivorsFrom { get; } = new(2026, 12, 1);
 
     // Every index-night reviewed once from stored readings shorter than the list and not again, oldest first.
     const string ShortNights = @"
@@ -62,13 +86,18 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
           AND EXISTS (SELECT 1 FROM session_reading AS stored WHERE stored.index_code = held.index_code AND stored.session_date = held.night AND json_array_length(stored.readings) < $listed)
         ORDER BY held.night, held.index_code;";
 
-    // Every index-night holding a listed pick that no review row holds, oldest first.
-    const string PendingNights = @"
-        SELECT listed.index_code, listed.night FROM (
-            SELECT 'GSPC' AS index_code, session_date AS night FROM family_pick WHERE state = 'listed'
-            UNION SELECT index_code, session_date FROM index_family_pick WHERE state = 'listed'
-            UNION SELECT index_code, session_date FROM dip_pick WHERE state = 'listed') AS listed
-        WHERE NOT EXISTS (SELECT 1 FROM review AS held WHERE held.index_code = listed.index_code AND held.night = listed.night)
+    // Every index-night holding a listed pick whose family no review row holds, and from the night given a book's holding or
+    // a survivor's pick whose book or survivor none holds, oldest first.
+    const string PendingNights = $@"
+        SELECT DISTINCT listed.index_code, listed.night FROM (
+            SELECT 'GSPC' AS index_code, session_date AS night, family FROM family_pick WHERE state = 'listed'
+            UNION SELECT index_code, session_date, family FROM index_family_pick WHERE state = 'listed'
+            UNION SELECT index_code, session_date, 'dip' FROM dip_pick WHERE state = 'listed'
+            UNION SELECT index_code, chosen_on, '{QualityRule.Name}' FROM quality_holding WHERE chosen_on >= $from
+            UNION SELECT index_code, chosen_on, '{ImprovingRule.Name}' FROM improving_trade WHERE chosen_on >= $from
+            UNION SELECT s.index_code, p.session_date, 'the ' || s.family || ' survivor ' || s.id
+                FROM survivor_pick p JOIN survivor s ON s.id = p.survivor_id WHERE p.session_date >= $from) AS listed
+        WHERE NOT EXISTS (SELECT 1 FROM review AS held WHERE held.index_code = listed.index_code AND held.night = listed.night AND held.family = listed.family)
         ORDER BY listed.night, listed.index_code;";
 
     static string Cases(string table, bool standing) =>
@@ -87,8 +116,11 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, 0, '0', $detail);";
 
     // A family's settled setups on the index that closed before the night, from the long ledger to 2018 and the standing ledger
-    // from 2019, each with its readings, its result after its stored cost and whether it reached its take-profit.
-    public static async Task<IReadOnlyList<ReviewCase>> CasesAsync(SqliteConnection connection, string index, string family, DateOnly night, CancellationToken cancellation = default)
+    // from 2019, each with its readings, its result after its stored cost and whether it reached its take-profit; or, read in
+    // points a month, a book's past holdings, each its edge over the index's stocks over the hold a month and whether it beat
+    // them.
+    // see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks
+    public static async Task<IReadOnlyList<ReviewCase>> CasesAsync(SqliteConnection connection, string index, string family, DateOnly night, CancellationToken cancellation = default, bool pointsAMonth = false)
     {
         var cases = new List<ReviewCase>();
 
@@ -116,6 +148,16 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                     readings[at] = reader.IsDBNull(CasesFrom + at) ? null : reader.GetDouble(CasesFrom + at);
                 }
 
+                if (pointsAMonth)
+                {
+                    var (bought, sold) = (Day(reader.GetString(1)), Day(reader.GetString(2)));
+                    double? edge = reader.IsDBNull(6) ? null : reader.GetDouble(6);
+
+                    cases.Add(new ReviewCase(reader.GetString(0), bought, sold, readings, edge is { } over ? Reviewer.PointsAMonth(over, bought, sold) : null, edge is { } beat ? beat > 0 : null));
+
+                    continue;
+                }
+
                 cases.Add(new ReviewCase(
                     reader.GetString(0),
                     Day(reader.GetString(1)),
@@ -129,10 +171,84 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         return cases;
     }
 
-    // First in the off-peak run, and by hand: every index-night holding a listed pick that
-    // no review holds, oldest first, each reviewed as one night is; without the word each is printed and nothing written. 0
-    // where every one printed or wrote, 2 where one refused to start.
-    public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default)
+    // A queued survivor's past cases: the setups its line keeps from both ledgers at its own cut points, each walked under its
+    // own plan for its own time limit through the one tester's walk, kept where the walk filled and gave a result, each with
+    // the readings the cards match on, the session it closed on and whether it reached its sale.
+    // see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
+    public static async Task<IReadOnlyList<ReviewCase>> SurvivorCasesAsync(SqliteConnection connection, IdeaLine line, IReadOnlyDictionary<string, double[]> cuts, Func<PlanPointTest.FlaggedSetup, PlanPick?> walk, IReadOnlyList<DateOnly> calendar, CancellationToken cancellation = default)
+    {
+        string[] columns = [.. LedgerReadings.All.Select(reading => reading.Column)];
+        var places = columns.Select((column, at) => (column, at)).ToDictionary(one => one.column, one => one.at, StringComparer.Ordinal);
+        var read = IdeaTestRun.ReadingsOf(line);
+        var rows = new List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup, double?[] Readings)>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = string.Join(" UNION ALL ", new[] { ("long_setup", string.Empty), ("setup", " AND session_date >= $standing") }.Select(table =>
+                    $"SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value, {string.Join(", ", columns)} "
+                    + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{(line.Loose ? string.Empty : " AND live_pass = 1")}{table.Item2}"))
+                + " ORDER BY session_date, ticker;";
+            command.Parameters.AddWithValue("$index", line.Index);
+            command.Parameters.AddWithValue("$family", line.Family);
+            command.Parameters.AddWithValue("$standing", Core.History.LongLedger.StandingFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                double? Price(int column) => reader.IsDBNull(column) ? null : Statistic.FromPrice(Money.FromStorage(reader.GetString(column)));
+
+                var readings = new double?[columns.Length];
+
+                for (var at = 0; at < columns.Length; at++)
+                {
+                    readings[at] = reader.IsDBNull(9 + at) ? null : reader.GetDouble(9 + at);
+                }
+
+                var values = new Dictionary<string, double>(StringComparer.Ordinal);
+
+                foreach (var reading in read)
+                {
+                    if (places.TryGetValue(reading, out var place) && readings[place] is { } value)
+                    {
+                        values[reading] = value;
+                    }
+                }
+
+                // The stop's distance a filter reads, in the setup's typical moves at its entry, as the one tester reads it.
+                if (line.Filter is not null && Price(3) is { } entry && Price(4) is { } stopAt && values.TryGetValue(IdeaFilter.MoveShare, out var share) && share > 0 && entry > 0)
+                {
+                    values[IdeaFilter.StopMoves] = (entry - stopAt) / (share * entry);
+                }
+
+                var session = Day(reader.GetString(2));
+
+                rows.Add((
+                    new PlanPointTest.FlaggedSetup(reader.GetString(0), reader.GetString(1), session, Price(3) ?? 0, Price(4) ?? 0, Price(5), Price(6), reader.GetInt32(7), reader.IsDBNull(8) ? null : reader.GetDouble(8)),
+                    new IdeaSetup(reader.GetString(1), session, values),
+                    readings));
+            }
+        }
+
+        var kept = IdeaTester.Selected(line, rows.Select(row => row.Setup), cuts).ToHashSet();
+        var chosen = rows.Where(row => kept.Contains(row.Setup)).ToArray();
+        var cases = new ReviewCase?[chosen.Length];
+
+        Parallel.For(0, chosen.Length, new ParallelOptions { CancellationToken = cancellation }, at =>
+        {
+            if (walk(chosen[at].Flagged with { Cap = line.Sessions }) is { Filled: true, Result: { } result } pick && pick.EndedOn >= 0 && pick.EndedOn < calendar.Count)
+            {
+                cases[at] = new ReviewCase(chosen[at].Setup.Ticker, chosen[at].Setup.Session, calendar[pick.EndedOn], chosen[at].Readings, result, pick.Hit);
+            }
+        });
+
+        return [.. cases.OfType<ReviewCase>()];
+    }
+
+    // First in the off-peak run, and by hand: every index-night holding a listed pick, or from the night given a book's holding
+    // or a survivor's pick, that no review holds, oldest first, each reviewed as one night is; without the word each is printed
+    // and nothing written. 0 where every one printed or wrote, 2 where one refused to start.
+    public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default, DateOnly? from = null)
     {
         var pending = new List<(string Index, DateOnly Night)>();
 
@@ -142,6 +258,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             await using var command = connection.CreateCommand();
 
             command.CommandText = PendingNights;
+            command.Parameters.AddWithValue("$from", (from ?? BooksAndSurvivorsFrom).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 
@@ -226,6 +343,8 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         var runId = FormattableString.Invariant($"{Verb}-{index}-{night:yyyyMMdd}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
         var day = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var picks = new List<(string Ticker, string Family)>();
+        var survivors = new List<(long Id, string Family, string Line, string Cuts, string Ticker)>();
+        var reviewed = new HashSet<string>(StringComparer.Ordinal);
         var readings = new Dictionary<string, double?[]>(StringComparer.Ordinal);
         var rows = new List<(string Family, string Kind, string Ticker, Expectation? Expected, string Matched)>();
 
@@ -240,15 +359,15 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 command.Parameters.AddWithValue("$index", index);
                 command.Parameters.AddWithValue("$pass", pass);
 
-                if (Convert.ToInt64(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) > 0)
-                {
-                    output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day} is reviewed already; nothing written"));
+                await using var reader = await command.ExecuteReaderAsync(cancellation);
 
-                    return 0;
+                while (await reader.ReadAsync(cancellation))
+                {
+                    reviewed.Add(reader.GetString(0));
                 }
             }
 
-            foreach (var sql in index == WalkForwardTester.LargeIndex ? new[] { LargePicks } : [IndexPicks, DipPicks])
+            foreach (var sql in index == WalkForwardTester.LargeIndex ? new[] { LargePicks, BookPicks } : [IndexPicks, DipPicks, BookPicks])
             {
                 await using var command = connection.CreateCommand();
 
@@ -262,6 +381,32 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 {
                     picks.Add((reader.GetString(0), reader.GetString(1)));
                 }
+            }
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = SurvivorPicks;
+                command.Parameters.AddWithValue("$night", day);
+                command.Parameters.AddWithValue("$index", index);
+
+                await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+                while (await reader.ReadAsync(cancellation))
+                {
+                    survivors.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+                }
+            }
+
+            // A family, book or survivor a review of the night already holds is not written again, so a night reviewed before
+            // its books or survivors were is reviewed for them alone.
+            picks.RemoveAll(pick => reviewed.Contains(pick.Family));
+            survivors.RemoveAll(pick => reviewed.Contains(SurvivorDesk.NameOf(pick.Family, (int)pick.Id)));
+
+            if (reviewed.Count > 0 && picks.Count == 0 && survivors.Count == 0)
+            {
+                output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day} is reviewed already; nothing written"));
+
+                return 0;
             }
 
             var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
@@ -288,7 +433,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 }
             }
 
-            output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day}: {picks.Count} pick(s) across {picks.Select(one => one.Family).Distinct().Count()} family(ies), {readings.Count} member(s) holding the night's readings"));
+            output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day}: {picks.Count} pick(s) across {picks.Select(one => one.Family).Distinct().Count()} family(ies), {readings.Count} member(s) holding the night's readings{(survivors.Count == 0 ? string.Empty : $", {survivors.Count} queued survivor pick(s)")}"));
 
             if (!word)
             {
@@ -308,8 +453,9 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
                 var matched = SimilarSetups.Readings(model);
                 string[] columns = [.. matched.Select(reading => LedgerReadings.All[reading].Column)];
-                var cases = await CasesAsync(connection, index, family, night, cancellation);
-                var form = SetupChance.FormOf(LikeSetups.IsBook(family), hasTarget: true);
+                var book = LikeSetups.IsBook(family);
+                var cases = await CasesAsync(connection, index, family, night, cancellation, pointsAMonth: book);
+                var form = SetupChance.FormOf(book, hasTarget: true);
                 var named = string.Join(",", columns);
 
                 Expectation? ExpectOf(string ticker) =>
@@ -317,6 +463,46 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
                 rows.AddRange(picks.Where(one => one.Family == family).Select(one => (family, Pick, one.Ticker, ExpectOf(one.Ticker), named)));
                 rows.AddRange(Reviewer.Draw(readings.Keys, index, night, family).Select(ticker => (family, Random, ticker, ExpectOf(ticker), named)));
+            }
+
+            // Each queued survivor's picks matched among the setups its own line keeps, walked under its own plan, on the
+            // readings its setup's newest learned score weighs most, and the night's draw the same way; the index's walk read
+            // once a night and only where a survivor picked.
+            // see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
+            (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walking = null;
+
+            foreach (var survivor in survivors.GroupBy(one => one.Id))
+            {
+                var (id, family, text, cuts) = (survivor.Key, survivor.First().Family, survivor.First().Line, survivor.First().Cuts);
+                var name = SurvivorDesk.NameOf(family, (int)id);
+
+                if (IdeaGrammar.Parse(text).Line is not { } line || await StoredRidge.NewestAsync(connection, null, index, family, cancellation) is not { } model)
+                {
+                    rows.AddRange(survivor.Select(one => (name, Pick, one.Ticker, (Expectation?)null, string.Empty)));
+
+                    continue;
+                }
+
+                walking ??= await PlanPointTest.WalkerAsync(databaseFile, index, output.WriteLine, cancellation);
+
+                var walker = walking.Value.Walker;
+                var matched = SimilarSetups.Readings(model);
+                string[] columns = [.. matched.Select(reading => LedgerReadings.All[reading].Column)];
+                var combination = IdeaTestRun.CombinationOf(line);
+                var cases = await SurvivorCasesAsync(
+                    connection,
+                    line,
+                    System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double[]>>(cuts) ?? [],
+                    flagged => walker.PicksUnder(flagged, [combination]) is { Length: > 0 } walked ? walked[0] : null,
+                    walking.Value.Calendar,
+                    cancellation);
+                var named = string.Join(",", columns);
+
+                Expectation? ExpectOf(string ticker) =>
+                    readings.TryGetValue(ticker, out var held) ? Reviewer.Expect(cases, night, ticker, held, matched, columns, ChanceForm.Target) : null;
+
+                rows.AddRange(survivor.Select(one => (name, Pick, one.Ticker, ExpectOf(one.Ticker), named)));
+                rows.AddRange(Reviewer.Draw(readings.Keys, index, night, name).Select(ticker => (name, Random, ticker, ExpectOf(ticker), named)));
             }
         }
 

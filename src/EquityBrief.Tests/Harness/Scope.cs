@@ -5770,7 +5770,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, "Survivors and the queue")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store of four survivors on two indices, the S&P 600's page read back with its counts, its two queued in the order they passed with the nights each was walked, a record so far worked by hand from the stored bars at +$2.50 per $1 and one still open, why each waits and the rule for making room, and its retired one with why, the S&P 500's absent; and an empty store saying none has passed",
+            "over a constructed store of four survivors on two indices, the S&P 600's page read back with its counts, its two queued in the order they passed with the nights each was walked, a record so far worked by hand from the stored bars at +$2.50 per $1 and one still open, what history expected of each one's picks read from the newest of two stored passes at +$0.75 per $1 and none reviewed, why each waits and the rule for making room, and its retired one with why, the S&P 500's absent; and an empty store saying none has passed",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "This week's research")] = new Scoped(
             Verdict.Pass,

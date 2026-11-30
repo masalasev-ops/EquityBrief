@@ -24994,3 +24994,39 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1850
             claims, 1850 passing, none out of scope and none unexamined, 1865 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.36 - correction: the books' holdings and the survivors' picks reviewed   2026-11-30
+
+Ordered:    the operator's answers of 2026-11-30, item 1 of `prompts/2026-11-30-24.52-correction-answers-of-30-nov-1038.md`
+            for the books, and their order of the same day to build the survivors' and books' past-case lines after the
+            rework. Two new decisions, each narrowing the reviewer's.
+Built:      each holding Quality at a fair price or the Fundamentals family chose on a night is matched among its book's
+            past holdings that closed before it, judged on its edge over the index's stocks in points a month and on
+            whether it beat them, its card reading the book's line and the heavyweights' card saying no past holdings are
+            stored to compare with (see: A book's holdings are matched among its past holdings like a pick and judged in
+            points a month against the index's stocks); each pick a queued survivor took is matched among the setups its own
+            line keeps, walked under its own plan, under its own name, its row on the Improvement loop page saying what
+            history expected of its picks (see: A queued survivor's picks are matched among the setups its own line keeps,
+            walked under its own plan); a night is reviewed for each family, book or survivor none of its rows holds, the
+            books and survivors from the night of 2026-12-01 and earlier by hand with `review --pending --from`. No source a
+            rule pins moves; no migration.
+Tests:      4 new: points a month and the book's line worked by hand, its card part, and the heavyweights' sentence; a
+            book's holding on a night reviewed before its books were, over a constructed store, its forty past holdings'
+            mean worked by hand and the five closed on the night never counted; a survivor's cases from fifty setups, the
+            forty its line keeps walked at its own time limit and its pick matched among the thirty-five closed before the
+            night; a survivor's pick written under its own name and pending only from its first night. 2 widened: the
+            Loop page's queued survivors read what history expected from the newest of two stored passes; the readers of the
+            survivors' picks name the reviewer.
+Mutated:    m109, the rule stated before the run: a survivor's pick is matched only among the setups its own line keeps;
+            the filter dropped, red in the survivors' test, 50 cases for 40. m110, the rule stated before the run: a book's
+            past holding is judged per month of the days it was held; the division by months dropped, red in both book
+            tests. Each reverted before the run below.
+Claims:     1850, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4216 of 4216 tests ran with none failed, migrations 0 to 189
+            with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1850
+            claims, 1850 passing, none out of scope and none unexamined, 1865 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the books' and survivors' nights before 2026-12-01 by hand on the operator's word, `review --pending --from
+            <night> --word`, its count of index-nights printed first without the word; a book card's line read back at 1440
+            and a true 390 once a reviewed book's card is on a night.

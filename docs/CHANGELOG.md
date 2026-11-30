@@ -7,6 +7,24 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the books' holdings and the survivors' picks reviewed, at the 24.36 correction
+Decision: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks; A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
+Was:
+> ARCHITECTURE section 14, the reviewer desk's reads "family picks, index family picks, dip picks, every member's readings on every session, unreliable marks, setups, long setups, loop models, reviews", its last sentence ending "(see: The reviewer runs first in the off-peak run over every night holding a listed pick and no review)".
+> ARCHITECTURE section 15, a pick's card's part 7 ending "and the learned score's rank only where it passed the tester on the index."
+> ARCHITECTURE section 15, the Improvement loop page's survivors row reading "... the queue in the order it passed; each queued one's record so far; why it waits; ...".
+> ARCHITECTURE section 16, the Reviews store's grain "... their mean result per $1 risked and the readings matched on" and its keeping "forever, inserted by the reviewer desk alone, a night on an index once, and never updated or deleted; ...".
+> SCHEMA `review`: `family` "the family that listed the pick, or whose plan the drawn member is matched under"; `reached` "of them, those that reached the take-profit before the stop, null where `cases` is"; `mean` "their mean result per $1 risked after costs, null where `cases` is"; its paragraph opening "Inserted by the reviewer desk alone, a night on an index once a pass, and never updated or deleted" and ending "... whose `ended_on` falls before the night. Read by no rule."
+> RUNBOOK, the reviewer's section: the pending review's commands followed by the paragraph on a night stored before readings joined the list.
+> BUILD_PLAN, 24.36's state "24.36a built; 24.36b built but the survivors' and the books' picks", ending "The survivors' picks, each to be walked under its own line over the every-session table, and the books' holdings are not reviewed by this part: no survivor has run on the store, and the operator's word on the books' cases is asked."
+Now:
+> The reviewer desk reads the quality holdings, the improving trades, the survivors and the survivor picks, reviews each book's holding in points a month against the index's stocks and each queued survivor's pick under its own line and plan, a night for each family, book or survivor no review of it holds, the books and survivors from the night of 2026-12-01 and earlier by hand with `review --pending --from`.
+> Part 7 adds a book's line in points a month and the heavyweights' sentence; the survivors row adds what history expected of each queued one's picks; the Reviews store names a book's holding and a survivor's pick and keeps a family, book or survivor on a night once.
+> SCHEMA's `review` names a book's and a survivor's rows in `family`, `reached` and `mean`, and its paragraph says how each is matched and that the read surface reads a survivor's rows.
+> RUNBOOK adds the books' and survivors' paragraph with `review --pending --from`.
+> BUILD_PLAN's 24.36 state names the correction.
+Why: the operator's answers of 2026-11-30, item 1, kept word for word in `prompts/2026-11-30-24.52-correction-answers-of-30-nov-1038.md`, and their order of the same day to build the survivors' and books' past-case lines after the rework.
+
 ### 2026-11-30 - docs/ARCHITECTURE.html - Plans' list of every plan named from the latest night, at 24.53
 Was:
 > section 15.7's row "Every plan tonight".

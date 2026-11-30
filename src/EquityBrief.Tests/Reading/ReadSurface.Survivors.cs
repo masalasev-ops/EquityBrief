@@ -44,6 +44,11 @@ public partial class ReadSurface
         // (106 - 101) / 2 = 2.5 risks. The second's pick has one session after it and is still open.
         store.Execute("INSERT INTO survivor_pick (survivor_id, session_date, ticker, last_close, typical_move, run_id) VALUES (1, '2026-11-16', 'AAA', '100', 1.0, 'r'), (2, '2026-11-19', 'BBB', '50', 1.0, 'r');");
 
+        // What the reviewer stored for the first survivor's pick under its own name, twice: the page reads the newest pass, +$0.75.
+        store.Execute("INSERT INTO review (night, index_code, family, kind, ticker, pass, cases, reached, mean, matched_on, run_id) VALUES "
+            + "('2026-11-16', 'SML', 'the breakout survivor 1', 'pick', 'AAA', 1, 40, 20, 0.5, 'rsi', 'r'), ('2026-11-16', 'SML', 'the breakout survivor 1', 'pick', 'AAA', 2, 40, 24, 0.75, 'rsi', 'r'), "
+            + "('2026-11-16', 'SML', 'the breakout survivor 1', 'random', 'ZZZ', 1, 40, 10, -0.5, 'rsi', 'r');");
+
         foreach (var (ticker, session, open, close) in new[]
         {
             ("AAA", "2026-11-16", "100", "100"), ("AAA", "2026-11-17", "101", "102"), ("AAA", "2026-11-18", "103", "104"), ("AAA", "2026-11-19", "104", "106"), ("AAA", "2026-11-20", "106", "106"),
@@ -69,8 +74,9 @@ public partial class ReadSurface
         // five nights for the first and four for the second.
         Assert.Equal(["queued", "queued", "retired"], [.. Regex.Matches(survivors, "<tr data-survivor=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains($"<td data-h=\"#\">1</td><td data-h=\"Survivor\">", survivors, StringComparison.Ordinal);
-        Assert.Contains($"<code class=\"idea-line\">{WaitingLine}</code></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"Passed\">17 Nov 2026</td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"Why it waits\">All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains($"<code class=\"idea-line\">{WaitingLine}</code></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Passed\">17 Nov 2026</td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"What history expected\">no pick reviewed yet</td><td data-h=\"Why it waits\">All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains(SinglePageApp.ExpectedNote, survivors, StringComparison.Ordinal);
         Assert.True(survivors.IndexOf("16 Nov 2026", StringComparison.Ordinal) < survivors.IndexOf("17 Nov 2026", StringComparison.Ordinal));
 
         // The retired one under the name it ran by, with its record and why.
