@@ -24899,3 +24899,32 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, TGT's card read back on Home and Tonight; its past setups worked by the next off-peak run.
+
+### 24.52 - correction: a night's short stored readings read as its first readings, and the second pass   2026-11-30
+
+Found:      a read-only query on the operator's store of 2026-11-30, on their word: every card before 13 Nov held no past
+            case. Each night stores its members' readings as the list stood that night, 94 on 29 Oct, 100 from 30 Oct to 12
+            Nov and 109 from 13 Nov, and the plan odds step and the reviewer matched only a row exactly as long as the list.
+            Each older list is the first part of today's, read off the catalogue's history.
+Ordered:    the operator's answers of 2026-11-30, item 2, kept word for word in
+            `prompts/2026-11-30-24.52-correction-answers-of-30-nov-1038.md`. One new decision, narrowing the reviewer's.
+Corrected:  the plan odds step and the reviewer read a stored row shorter than the list as its first readings with the rest
+            unknown, now and whenever readings join the list (see: A night's stored readings shorter than the list are read
+            as its first readings, and its cards and reviews are worked a second time beside the first). Migration 188
+            rebuilds `plan_odds` and `review` with a pass in their keys, every row copied as the first; `review --rework
+            --word` writes the second pass for each night reviewed from short rows and each card of the newest 21 nights
+            worked from them, and the page, the cards and the researcher read the newest pass. No stored row changes.
+Tests:      2 new: a short stored row finds the same 40 cases as a whole one, and so do both with the list lengthened by
+            five constructed readings, by hand; a night reviewed from short rows over a constructed store is reviewed again
+            as the second pass, its first pass standing, the page reading the second, and nothing pending after. 1 widened:
+            the dropped tables' stated rebuilds name the two.
+Mutated:    m105, the rule stated before the run: the exact-length check restored in the one place a stored row is read,
+            a row whose length differs from the list reading none; red in both new tests. Reverted before the run below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4204 of 4204 tests ran with none failed, migrations 0 to 188
+            with none pending, schema version 188, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, migration 188 by the merge; `review --rework --word` when no other writer runs, its time and the
+            cards with 30 or more past cases to the operator.

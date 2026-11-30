@@ -52,7 +52,15 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
     const string NightReadings = "SELECT ticker, readings FROM session_reading WHERE index_code = $index AND session_date = $night;";
 
-    const string Held = "SELECT COUNT(*) FROM review WHERE night = $night AND index_code = $index;";
+    const string Held = "SELECT COUNT(*) FROM review WHERE night = $night AND index_code = $index AND pass = $pass;";
+
+    // Every index-night reviewed once from stored readings shorter than the list and not again, oldest first.
+    const string ShortNights = @"
+        SELECT DISTINCT held.index_code, held.night FROM review AS held
+        WHERE held.pass = 1
+          AND NOT EXISTS (SELECT 1 FROM review AS again WHERE again.index_code = held.index_code AND again.night = held.night AND again.pass = 2)
+          AND EXISTS (SELECT 1 FROM session_reading AS stored WHERE stored.index_code = held.index_code AND stored.session_date = held.night AND json_array_length(stored.readings) < $listed)
+        ORDER BY held.night, held.index_code;";
 
     // Every index-night holding a listed pick that no review row holds, oldest first.
     const string PendingNights = @"
@@ -71,8 +79,8 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
     const int CasesFrom = 8;
 
     const string InsertReview = @"
-        INSERT INTO review (night, index_code, family, kind, ticker, cases, reached, mean, matched_on, run_id)
-        VALUES ($night, $index, $family, $kind, $ticker, $cases, $reached, $mean, $matched, $run);";
+        INSERT INTO review (night, index_code, family, kind, ticker, pass, cases, reached, mean, matched_on, run_id)
+        VALUES ($night, $index, $family, $kind, $ticker, $pass, $cases, $reached, $mean, $matched, $run);";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -158,10 +166,47 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         return await new PlanOddsDesk(clock, databaseFile, dataRoot, output, pause).PendingAsync(word, cancellation);
     }
 
+    // Every index-night reviewed once from stored readings shorter than the list, reviewed again as the second pass beside the
+    // first, oldest first, and then the cards' odds of the newest nights worked again the same way; without the word each is
+    // printed and nothing written.
+    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+    public async Task<int> ReworkAsync(bool word, CancellationToken cancellation = default)
+    {
+        var pending = new List<(string Index, DateOnly Night)>();
+
+        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = ShortNights;
+            command.Parameters.AddWithValue("$listed", LedgerReadings.Count);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                pending.Add((reader.GetString(0), Day(reader.GetString(1))));
+            }
+        }
+
+        output.WriteLine(FormattableString.Invariant($"{Verb}: {pending.Count} index-night(s) reviewed from readings shorter than the list"));
+
+        foreach (var (index, night) in pending)
+        {
+            if (await RunAsync(index, night, word, cancellation, PlanOddsDesk.Again) != 0)
+            {
+                return 2;
+            }
+        }
+
+        return await new PlanOddsDesk(clock, databaseFile, dataRoot, output, pause).ReworkAsync(word, cancellation);
+    }
+
     // The night's reviews on an index: without the word, its picks by family and the members a draw would take printed and
-    // nothing written; with it, each pick's expectation and each drawn member's written once. 0 where it printed or wrote, 2
-    // where it refused to start.
-    public async Task<int> RunAsync(string index, DateOnly night, bool word, CancellationToken cancellation = default)
+    // nothing written; with it, each pick's expectation and each drawn member's written once a pass. 0 where it printed or
+    // wrote, 2 where it refused to start.
+    public async Task<int> RunAsync(string index, DateOnly night, bool word, CancellationToken cancellation = default, int pass = 1)
     {
         if (!WalkForwardTester.Indices.Contains(index, StringComparer.Ordinal))
         {
@@ -193,6 +238,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 command.CommandText = Held;
                 command.Parameters.AddWithValue("$night", day);
                 command.Parameters.AddWithValue("$index", index);
+                command.Parameters.AddWithValue("$pass", pass);
 
                 if (Convert.ToInt64(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) > 0)
                 {
@@ -232,9 +278,12 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 {
                     // A stock-session the check marked unreliable or excluded is skipped.
                     // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
-                    if (!marked.Skips(reader.GetString(0), night))
+                    // A row stored before readings joined the list is read as its first readings, the rest unknown.
+                    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+                    if (!marked.Skips(reader.GetString(0), night)
+                        && Reviewer.AsListed(System.Text.Json.JsonSerializer.Deserialize<double?[]>(reader.GetString(1)) ?? [], LedgerReadings.Count) is { } listed)
                     {
-                        readings[reader.GetString(0)] = [.. System.Text.Json.JsonSerializer.Deserialize<double?[]>(reader.GetString(1)) ?? []];
+                        readings[reader.GetString(0)] = listed;
                     }
                 }
             }
@@ -264,7 +313,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 var named = string.Join(",", columns);
 
                 Expectation? ExpectOf(string ticker) =>
-                    readings.TryGetValue(ticker, out var held) && held.Length == LedgerReadings.Count ? Reviewer.Expect(cases, night, ticker, held, matched, columns, form) : null;
+                    readings.TryGetValue(ticker, out var held) ? Reviewer.Expect(cases, night, ticker, held, matched, columns, form) : null;
 
                 rows.AddRange(picks.Where(one => one.Family == family).Select(one => (family, Pick, one.Ticker, ExpectOf(one.Ticker), named)));
                 rows.AddRange(Reviewer.Draw(readings.Keys, index, night, family).Select(ticker => (family, Random, ticker, ExpectOf(ticker), named)));
@@ -287,6 +336,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 insert.Parameters.AddWithValue("$index", index);
                 insert.Parameters.AddWithValue("$family", family);
                 insert.Parameters.AddWithValue("$kind", kind);
+                insert.Parameters.AddWithValue("$pass", pass);
                 insert.Parameters.AddWithValue("$ticker", ticker);
                 insert.Parameters.AddWithValue("$cases", (object?)expected?.Cases ?? DBNull.Value);
                 insert.Parameters.AddWithValue("$reached", (object?)expected?.Reached ?? DBNull.Value);

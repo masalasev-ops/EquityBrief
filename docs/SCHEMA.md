@@ -3231,15 +3231,16 @@ Grain: one row per night, index, family and pick it listed or member the night's
 | `family` | TEXT | the family that listed the pick, or whose plan the drawn member is matched under |
 | `kind` | TEXT | `pick` or `random`, constrained in the table |
 | `ticker` | TEXT | the pick or the drawn member |
+| `pass` | INTEGER | from migration 188, 1 for the night's first review and 2 for a night reviewed again because its stored readings were shorter than the list, constrained to the two; every row before it copied as 1 |
 | `cases` | INTEGER | the cases like it matched that closed before the night, null where fewer than the fewest did or the night holds none of its readings |
 | `reached` | INTEGER | of them, those that reached the take-profit before the stop, null where `cases` is |
 | `mean` | REAL | their mean result per $1 risked after costs, null where `cases` is |
 | `matched_on` | TEXT | the readings matched on, comma-separated, empty where the family stores no learned score on the index |
 | `run_id` | TEXT | the review that wrote it |
 
-Primary key: `night`, `index_code`, `family`, `kind`, `ticker`.
+Primary key: `night`, `index_code`, `family`, `kind`, `ticker`, `pass`.
 
-**Inserted by the reviewer desk alone, a night on an index once, and never updated or deleted** (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way). Each pick is matched among the family's settled setups on the index from `long_setup` to 2018 and `setup` from 2019 whose `ended_on` falls before the night. Read by no rule.
+**Inserted by the reviewer desk alone, a night on an index once a pass, and never updated or deleted** (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way) (see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first). Every reader takes a pick's newest pass. Each pick is matched among the family's settled setups on the index from `long_setup` to 2018 and `setup` from 2019 whose `ended_on` falls before the night. Read by no rule.
 
 ### research_ask
 Grain: one row per ask of the researcher's week, from 24.28.
@@ -3453,6 +3454,7 @@ Grain: one row per card a night stored with a plan, by its index, family and sto
 | `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
 | `family` | TEXT | the family that listed it, by the word it is stored under |
 | `ticker` | TEXT | the stock |
+| `pass` | INTEGER | from migration 188, 1 for the card's first odds and 2 for a card worked again because its night's stored readings were shorter than the list, constrained to the two; every row before it copied as 1 |
 | `typical_move` | REAL | the typical daily move its plan was placed by that night |
 | `stop_moves` | REAL | the stop's distance under the buy, in that typical move |
 | `take_moves` | REAL | the first take-profit price's distance above the buy, in that move; null for a plan setting no take-profit price |
@@ -3468,9 +3470,9 @@ Grain: one row per card a night stored with a plan, by its index, family and sto
 | `end_low` | REAL | from migration 186, their last closes' 25th percentile, in the same moves; null as `end_median` is |
 | `end_high` | REAL | from migration 186, their last closes' 75th percentile, in the same moves; null as `end_median` is |
 
-Primary key: `session_date`, `index_code`, `family`, `ticker`.
+Primary key: `session_date`, `index_code`, `family`, `ticker`, `pass`.
 
-**Inserted by the plan odds desk alone, an index's night once and never updated or deleted, its triggers refusing both** (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random) (see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random). The cards draw it; no rule, list, gate or record reads it.
+**Inserted by the plan odds desk alone, an index's night once a pass and never updated or deleted, its triggers refusing both** (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random) (see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random) (see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first). The cards draw a card's newest pass; no rule, list, gate or record reads it.
 
 ### buy_range_width
 Grain: one row per index, setup, width and years of a widths test run, from 24.29.

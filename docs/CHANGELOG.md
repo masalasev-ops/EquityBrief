@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/SCHEMA.md and docs/RUNBOOK.md - a night's short stored readings read as its first readings, and the second pass, at the 24.52 correction
+Decision: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+Was:
+> `review`'s primary key `night`, `index_code`, `family`, `kind`, `ticker`, and its paragraph opening "Inserted by the reviewer desk alone, a night on an index once, and never updated or deleted" citing the reviewer's decision alone.
+> `plan_odds`'s primary key `session_date`, `index_code`, `family`, `ticker`, and its paragraph opening "Inserted by the plan odds desk alone, an index's night once and never updated or deleted" with "The cards draw it".
+Now:
+> each table adds `pass` from migration 188 after `ticker`, its primary key ends with `pass`, and its paragraph says once a pass, cites the new decision and says every reader takes the newest pass.
+> the runbook adds the paragraph on a night stored before readings joined the list and the `review --rework` commands.
+Why: the operator's answers of 2026-11-30, item 2, kept word for word in `prompts/2026-11-30-24.52-correction-answers-of-30-nov-1038.md`.
+
 ### 2026-11-30 - docs/ARCHITECTURE.html and docs/SCHEMA.md - each bar's words, the Fundamentals card's time limit and the picker's last closes, at the 24.52 correction
 Decision: Each bar of a plan card names its pieces as so many in 10 and what running out of time means; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; The picker's past-case run keeps its cases' last closes at the time limit
 Was:

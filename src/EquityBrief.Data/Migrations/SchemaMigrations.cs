@@ -808,7 +808,74 @@ public static class SchemaMigrations
         new Migration(185, "create plan_odds, and add picker_past_case's ends", CreatePlanOdds),
         new Migration(186, "add plan_odds' last closes at the time limit", AddPlanOddsEnds),
         new Migration(187, "add picker_past_case's last closes at the time limit", AddPickerCaseEnds),
+        new Migration(188, "rebuild plan_odds and review with a pass in their keys, every row copied as the first", PassedAgain),
     ];
+
+    // Each card's odds and each review written a second time for a night whose stored readings were shorter than the list,
+    // beside the first and never in its place: both tables rebuilt so a pass joins their keys, every row copied across as
+    // the first pass, and their triggers set again so each takes inserts alone.
+    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+    const string PassedAgain = @"
+        CREATE TABLE plan_odds_rebuilt (
+            session_date  TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family        TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            pass          INTEGER NOT NULL DEFAULT 1 CHECK (pass IN (1, 2)),
+            typical_move  REAL NOT NULL,
+            stop_moves    REAL NOT NULL,
+            take_moves    REAL,
+            sessions      INTEGER NOT NULL,
+            cases         INTEGER NOT NULL,
+            took          INTEGER NOT NULL,
+            timed         INTEGER NOT NULL,
+            stopped       INTEGER NOT NULL,
+            mean          REAL,
+            run_id        TEXT NOT NULL,
+            written_at    TEXT NOT NULL,
+            end_median    REAL,
+            end_low       REAL,
+            end_high      REAL,
+            PRIMARY KEY (session_date, index_code, family, ticker, pass)
+        ) STRICT;
+
+        INSERT INTO plan_odds_rebuilt (session_date, index_code, family, ticker, pass, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, run_id, written_at, end_median, end_low, end_high)
+            SELECT session_date, index_code, family, ticker, 1, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, run_id, written_at, end_median, end_low, end_high FROM plan_odds;
+
+        DROP TABLE plan_odds;
+        ALTER TABLE plan_odds_rebuilt RENAME TO plan_odds;
+
+        CREATE TRIGGER plan_odds_takes_inserts_alone_on_change BEFORE UPDATE ON plan_odds
+        BEGIN SELECT RAISE(ABORT, 'plan_odds takes inserts alone.'); END;
+        CREATE TRIGGER plan_odds_takes_inserts_alone_on_removal BEFORE DELETE ON plan_odds
+        BEGIN SELECT RAISE(ABORT, 'plan_odds takes inserts alone.'); END;
+
+        CREATE TABLE review_rebuilt (
+            night       TEXT NOT NULL,
+            index_code  TEXT NOT NULL,
+            family      TEXT NOT NULL,
+            kind        TEXT NOT NULL CHECK (kind IN ('pick', 'random')),
+            ticker      TEXT NOT NULL,
+            pass        INTEGER NOT NULL DEFAULT 1 CHECK (pass IN (1, 2)),
+            cases       INTEGER,
+            reached     INTEGER,
+            mean        REAL,
+            matched_on  TEXT NOT NULL,
+            run_id      TEXT NOT NULL,
+            PRIMARY KEY (night, index_code, family, kind, ticker, pass)
+        ) STRICT;
+
+        INSERT INTO review_rebuilt (night, index_code, family, kind, ticker, pass, cases, reached, mean, matched_on, run_id)
+            SELECT night, index_code, family, kind, ticker, 1, cases, reached, mean, matched_on, run_id FROM review;
+
+        DROP TABLE review;
+        ALTER TABLE review_rebuilt RENAME TO review;
+
+        CREATE TRIGGER review_takes_inserts_alone_on_change BEFORE UPDATE ON review
+        BEGIN SELECT RAISE(ABORT, 'review takes inserts alone.'); END;
+        CREATE TRIGGER review_takes_inserts_alone_on_removal BEFORE DELETE ON review
+        BEGIN SELECT RAISE(ABORT, 'review takes inserts alone.'); END;
+    ";
 
     // Where each picker line's past cases ended at its plan's time limit with no stop and no take-profit, in typical daily
     // moves from the buy: the median last close and the 25th and 75th percentiles, null on a line worked before.

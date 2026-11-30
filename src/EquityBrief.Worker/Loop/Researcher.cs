@@ -431,7 +431,8 @@ public sealed class Researcher(
         };
     }
 
-    // A rule's reviewed picks on an index that closed: what history expected of each and what it made after its cost.
+    // A rule's reviewed picks on an index that closed: what history expected of each, by its newest pass, and what it made
+    // after its cost.
     const string ReviewedSql = @"
         SELECT r.mean, t.result - COALESCE(t.cost, 0) FROM review r
         JOIN (
@@ -440,6 +441,7 @@ public sealed class Researcher(
             UNION ALL SELECT index_code, 'dip', ticker, session_date, result, cost FROM dip_trade) t
             ON t.index_code = r.index_code AND t.family = r.family AND t.ticker = r.ticker AND t.session_date = r.night
         WHERE r.kind = 'pick' AND r.index_code = $index AND r.family = $family AND r.mean IS NOT NULL AND t.result IS NOT NULL
+          AND r.pass = (SELECT MAX(newest.pass) FROM review newest WHERE newest.night = r.night AND newest.index_code = r.index_code AND newest.family = r.family AND newest.kind = r.kind AND newest.ticker = r.ticker)
         ORDER BY r.night, r.ticker;";
 
     // Every setup's prompt asked once under the local lock and the pin, each answer that cannot be read asked once more.
