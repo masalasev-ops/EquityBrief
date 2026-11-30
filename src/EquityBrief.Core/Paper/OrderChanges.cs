@@ -30,11 +30,27 @@ public sealed record IndexOrders(
     IReadOnlyList<AccountOrders> Accounts,
     IReadOnlyList<PickerOrder> Picker,
     IReadOnlyDictionary<string, decimal> Closes,
-    IReadOnlyList<TrailStopRow>? Raised = null);
+    IReadOnlyList<TrailStopRow>? Raised = null)
+{
+    // Each stock's typical daily move on the night, which a live book's buy in its range reads its range from.
+    public IReadOnlyDictionary<string, double> Moves { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
+
+    // A live book's buy kept on the night as its range from the night's close, none before the first ranged night or with no
+    // close or move read.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public BuyRange? RangeOf(string? family, string ticker, DateOnly night) =>
+        family is not null && BookRanges.RangedFamily(family, night) && Closes.TryGetValue(ticker, out var close) && Moves.TryGetValue(ticker, out var move)
+            ? BookRanges.Of(Statistic.FromPrice(close), move)
+            : null;
+}
 
 // One order the 4:30 pm check read as filled: the index, who placed it, the stock, the night it was placed, its buy price and
 // the day's low the live quote read.
 public sealed record FillCheckRow(string Index, string Who, string Ticker, DateOnly Listed, decimal Price, decimal Low);
+
+// One order or trade a check of the session first read as reached: the index, what it watched, who placed it, the stock,
+// the night that picked it, its price, the low or high that reached it and the check that first saw it.
+public sealed record ReachedRow(string Index, string Kind, string Who, string Ticker, DateOnly Listed, decimal Price, decimal Seen, TimeOnly Slot);
 
 // A night's order changes over the three indices, list by list.
 public sealed record OrderSummary(DateOnly Night, IReadOnlyList<OrderChange> Changes, bool Checked)
@@ -84,7 +100,22 @@ public static class OrderChanges
 
     public const string Picker = "the AI stock picker";
 
-    public static OrderSummary Of(DateOnly night, DateOnly previous, IReadOnlyList<IndexOrders> indices, IReadOnlyList<FillCheckRow>? checks = null)
+    // A buy no night's order changes told the operator to place before the open it was bought at is marked on Paper trading,
+    // from the first night the order changes were owed; a buy listed before that night is never marked, since no list was
+    // owed for it.
+    // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
+    public const string Untold = "Not in the order changes before the open";
+
+    public static DateOnly FirstOwed { get; } = new(2026, 11, 27);
+
+    // Whether a buy was told: a new order for its stock on its index in a list of the night that listed it, written before
+    // the open of the session it was bought at. `told` holds each night's new orders by index and stock with the first instant
+    // one was written. A buy listed before the first night owed counts as told.
+    public static bool WasTold(string index, string ticker, DateOnly listed, DateTimeOffset boughtOpen, IReadOnlyDictionary<(string Index, string Ticker, DateOnly Night), DateTimeOffset> told) =>
+        listed < FirstOwed
+        || (told.TryGetValue((index, ticker, listed), out var written) && written < boughtOpen);
+
+    public static OrderSummary Of(DateOnly night, DateOnly previous, IReadOnlyList<IndexOrders> indices, IReadOnlyList<FillCheckRow>? checks = null, IReadOnlyList<ReachedRow>? reached = null)
     {
         var changes = new List<OrderChange>();
 
@@ -96,6 +127,11 @@ public static class OrderChanges
         if (checks is not null)
         {
             changes.AddRange(Compared(night, indices, checks));
+        }
+
+        if (reached is not null)
+        {
+            changes.AddRange(Unsold(night, indices, reached));
         }
 
         return new OrderSummary(night, changes, checks is not null);
@@ -119,7 +155,12 @@ public static class OrderChanges
         {
             foreach (var (ticker, _, _) in account.Unfilled.Where(one => one.Listed == night && one.Why == PaperAccount.Waiting && !planned.Contains((one.Ticker, one.Listed))))
             {
-                yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: buy at the next open");
+                // A live book's buy in its range names its price.
+                var buy = account.Book && index.RangeOf(account.Family, ticker, night) is { } range
+                    ? BookRanges.OrderWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null)
+                    : "buy at the next open";
+
+                yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {buy}");
             }
         }
 
@@ -241,6 +282,26 @@ public static class OrderChanges
                 var who = SetupNames.WhoOf(row.Family, index.Name);
 
                 yield return new OrderChange(Differs, index.Index, who, row.Ticker, $"{row.Ticker}, {who}: filled tonight at ${Price(row.Fill!.Value)}, which the 4:30 pm check did not read");
+            }
+        }
+    }
+
+    // Each take-profit a check of the session read as reached whose trade tonight's bars did not sell, by name; the night's
+    // run stays the record, and the page's reading of it is named where the two differ.
+    // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+    static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
+    {
+        foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
+        {
+            var sold = indices
+                .Where(index => index.Index == row.Index)
+                .SelectMany(index => index.Accounts.SelectMany(account => account.Taken))
+                .Any(trade => trade.Ticker == row.Ticker && trade.Ended == night && trade.Sale is not null);
+
+            if (!sold)
+            {
+                yield return new OrderChange(Differs, row.Index, row.Who, row.Ticker,
+                    $"{row.Ticker}, {row.Who}: the {Quotes.ReachChecks.Words(row.Slot)} check read its day's high at ${Price(row.Seen)}, at or over its take-profit at ${Price(row.Price)}, and tonight's bars did not sell it");
             }
         }
     }

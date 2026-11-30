@@ -29,6 +29,38 @@ public sealed record PlanlessBuyView(string Family, string Label, string Ticker,
     // sessions held; none for a book selling at its reshuffle.
     // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
     public PlanOddsView? Odds { get; init; }
+
+    // From a live book's first ranged night the range it buys in from its close: the most it pays and the open under which it
+    // buys nothing, its stop and take-profit then drawn from the most it pays, the same distances its card placed them at.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public decimal? Ceiling { get; init; }
+
+    public decimal? Floor { get; init; }
+
+    // The price its plan is worked from: the most it pays where it buys in a range, its close otherwise.
+    public decimal? Buy => Ceiling ?? Close;
+
+    // The buy kept on a night with its range from its typical daily move that night, its stop and take-profit moved up to the
+    // most it pays by the same distance; unchanged before the first ranged night or with no move or close read.
+    public PlanlessBuyView Ranged(DateOnly night, double? typicalMove)
+    {
+        if (!EquityBrief.Core.Loop.BookRanges.RangedFamily(Family, night) || Close is not { } close || typicalMove is not { } move
+            || EquityBrief.Core.Loop.BookRanges.Of(EquityBrief.Core.Prices.Statistic.FromPrice(close), move) is not { } range)
+        {
+            return this;
+        }
+
+        var ceiling = EquityBrief.Core.Prices.Statistic.ToPrice(range.Ceiling);
+        var shift = ceiling - close;
+
+        return this with
+        {
+            Ceiling = ceiling,
+            Floor = range.Floor is { } floor ? EquityBrief.Core.Prices.Statistic.ToPrice(floor) : null,
+            Stop = Stop + shift,
+            TakeProfit = TakeProfit is { } take ? take with { Price = take.Price + shift } : null,
+        };
+    }
 }
 
 // The parts tomorrow's buys shares with a setup's card: each row's fold and the control opening it, and the reward

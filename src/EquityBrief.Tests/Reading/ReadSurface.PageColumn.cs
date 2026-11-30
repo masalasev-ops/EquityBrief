@@ -1,5 +1,6 @@
 using System.Text.Json;
 using EquityBrief.Api.Cloudflare;
+using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
@@ -19,6 +20,29 @@ public partial class ReadSurface
 
     const string PickerOrigin = "http://picker.equitybrief.invalid";
 
+    const string ReachedOrigin = "http://reached.equitybrief.invalid";
+
+    // Reached today at 11 am in New York on a constructed trading day, its 10 am check having read a buy reached, a take-profit
+    // reached, a trade under its stop and an order not reached, the night before the newest the store holds.
+    static readonly DateTimeOffset ReachedNow = new(2026, 12, 2, 16, 0, 0, TimeSpan.Zero);
+
+    internal static TemporaryStore ReachedStore()
+    {
+        var store = new TemporaryStore().Migrated();
+
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '2026-12-01', '50', '51', '49', '50.5', 1000000, 'constructed', '2026-12-01T21:00:00Z', '50.5');");
+        store.Execute(
+            "INSERT INTO reach_check (run_id, session_date, slot, index_code, kind, who, ticker, listed, held_since, price, floor_price, open, low, high, last, quoted_at, state, asked, checked_at) VALUES "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'buy', 'Bounce in an uptrend on the S&P 500', 'AAA', '2026-12-01', NULL, '50', NULL, '51', '49.5', '52', '50.5', '2026-12-02T14:45:00Z', 'reached', 1, '2026-12-02T15:00:00Z'), "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'buy', 'the AI stock picker on the S&P 500', 'DDD', '2026-12-01', NULL, '30', '28', '32', '31', '33', '31.5', '2026-12-02T14:45:00Z', 'not-yet', 1, '2026-12-02T15:00:00Z'), "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'take-profit', 'New high on the S&P 500', 'BBB', '2026-11-25', '2026-11-26', '80', NULL, '78.5', '78', '81', '80.2', '2026-12-02T14:45:00Z', 'reached', 1, '2026-12-02T15:00:00Z'), "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'stop', 'New high on the S&P 500', 'BBB', '2026-11-25', '2026-11-26', '70', NULL, '78.5', '78', '81', '80.2', '2026-12-02T14:45:00Z', 'not-yet', 1, '2026-12-02T15:00:00Z'), "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'stop', 'Short-term dip on the S&P 500', 'CCC', '2026-11-27', '2026-11-30', '40', NULL, '41', '38.5', '41.5', '39', '2026-12-02T14:45:00Z', 'below', 1, '2026-12-02T15:00:00Z'), "
+            + "('fill-check-1', '2026-12-02', '10:00', 'GSPC', 'take-profit', 'Short-term dip on the S&P 500', 'CCC', '2026-11-27', '2026-11-30', '48', NULL, '41', '38.5', '41.5', '39', '2026-12-02T14:45:00Z', 'not-yet', 1, '2026-12-02T15:00:00Z');");
+
+        return store;
+    }
+
     [Fact]
     public async Task EveryBlockOfHomeTonightPaperTradingAndAPlanSitsOnItsColumnInBothWindowsAndBothPalettes()
     {
@@ -30,15 +54,19 @@ public partial class ReadSurface
         plans.Execute("INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at) SELECT session_date, index_code, family, ticker, 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, 0.31, 0.5, -0.75, 1.75, 'layout', '2026-10-03T00:00:00.000Z' FROM decision_card;");
 
         using var picker = PickerLearnsStore();
+        using var reached = ReachedStore();
         using var plansHost = new Host(plans.Root);
         using var plansClient = plansHost.CreateClient();
         using var pickerHost = new Host(picker.Root);
         using var pickerClient = pickerHost.CreateClient();
+        using var reachedHost = new Host(reached.Root, FixedClock.At(ReachedNow, SessionZones.UnitedStates));
+        using var reachedClient = reachedHost.CreateClient();
 
         async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
         {
             var client = url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal) ? plansClient
                 : url.StartsWith(PickerOrigin + "/", StringComparison.Ordinal) ? pickerClient
+                : url.StartsWith(ReachedOrigin + "/", StringComparison.Ordinal) ? reachedClient
                 : null;
 
             if (client is null)
@@ -54,12 +82,13 @@ public partial class ReadSurface
         var pages = new (string Page, string Url)[]
         {
             ("Home", PlansOrigin + "/" + SinglePageApp.HomeRoute),
-            ("Tonight", PlansOrigin + "/#/tonight"),
+            ("Plans", PlansOrigin + "/" + SinglePageApp.TonightRoute),
             ("The picker's picks", PickerOrigin + "/" + SinglePageApp.PickerTabRoute),
             ("Paper trading", PlansOrigin + "/#/paper"),
             ("The picker's trades", PickerOrigin + "/" + SinglePageApp.PickerTradesRoute),
             ("What the picker learns", PickerOrigin + "/" + SinglePageApp.PickerLearnsRoute),
-            ("F3's plan", PlansOrigin + "/#/tonight/plan/F3"),
+            ("F3's plan", PlansOrigin + "/" + Web.Marks.MarkRenderer.PlanRoute + "F3"),
+            ("Reached today", ReachedOrigin + "/" + SinglePageApp.ReachedRoute),
         };
         var shots = Environment.GetEnvironmentVariable("EQUITYBRIEF_LAYOUT_SHOTS");
         var faults = new List<string>();

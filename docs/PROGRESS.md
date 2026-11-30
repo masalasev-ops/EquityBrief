@@ -24928,3 +24928,40 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, migration 188 by the merge; `review --rework --word` when no other writer runs, its time and the
             cards with 30 or more past cases to the operator.
+
+### 24.53 - every buy a price, the order changes every night, the latest ideas and Reached today   2026-11-30
+
+Ordered:    the operator's order of 2026-11-30, kept word for word in
+            `prompts/2026-11-30-24.53-every-buy-a-price-and-reached-today-brief.md`, built before item 2's rework, to the
+            approved mockup `prompts/2026-11-30-reached-today-mockup.html`. Seven new decisions, each narrowing what it names.
+Found:      the live rules buying at the next open with no range are the nine books, the sector heavyweights, Quality at a
+            fair price and the Fundamentals family on each index; every price family buys at a level. Friday's order changes
+            were never written because that night ran from a build made before the order changes merged; 27 Nov's were
+            written by hand on the operator's word from the stored rows, with no message.
+Built:      each live book buys in a range from its night's close at the provisional widths from its first ranged night, 1
+            Dec, a code revision of each, its card saying its price and its plan worked from the ceiling; the order changes
+            written in a final step of the picker's process and by the off-peak run where no run wrote them, and Paper
+            trading's mark of a buy not in them before its open; the latest ideas, Plans and Reached today, the old
+            addresses opening Plans and the words calling the picks tonight's reading latest; the fill check at 10 am, 3 pm
+            and 4:30 pm reading every waiting order and open trade under the day's cap, one message a stock, Reached today,
+            Home's line and the read-only copy's page published again after each check. Migration 189 creates
+            `reach_check`. No source a rule pins moves.
+Tests:      8 new: a book's buy worked by hand inside, above on the first and the second session and under its range, its
+            card's words; the fill step over a constructed store buying five ranged buys and an earlier one at its open; the
+            checks reading at the three times over every minute of a winter and a summer day and at no other, the runbook's
+            three starts, a holiday reading nothing; three checks over 50 orders and 50 trades under the cap; Reached today
+            from constructed quotes in each state before and after the night writes the day, one message a stock; the menu
+            and the old addresses; the order changes' mark; the off-peak guard and the picker's final step. Widened: the
+            layout check lays out Plans, a plan at its new address and Reached today with screenshots.
+Mutated:    m106, the rule stated before the run: a live book's buy is never bought above its ceiling; the ceiling removed,
+            red in the two range tests. m107, the rule stated before the run: a stop the checks read under its price is never
+            a sale; the stop read as reached in its place, red in Reached today's test. Each reverted before the run below.
+Claims:     1850, thirteen added: the reach checks' store, section 17's two rows, Reached today's eight, Home's line and
+            Paper trading's mark.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4212 of 4212 tests ran with none failed, migrations 0 to 189
+            with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1850
+            claims, 1850 passing, none out of scope and none unexamined, 1865 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, migration 189 by the merge; the scheduler's two new starts of `fill-check --word` at 14:00 and
+            19:00 UTC on weekdays; the replay over two copies on the operator's word.

@@ -139,7 +139,22 @@ public sealed partial class SinglePageApp : IComponent
     // From 24.15 Home drawn for a past night, its date after the route.
     public const string HomeNightRoute = "#/home/";
 
-    public const string TonightRoute = "#/tonight";
+    // The night's plans, under the menu of the latest ideas beside Reached today; the old Tonight address opens them.
+    // see: The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans
+    public const string TonightRoute = "#/plans";
+
+    public const string OldTonightRoute = "#/tonight";
+
+    public const string ReachedRoute = "#/reached";
+
+    public const string LatestMenu = "Latest ideas";
+
+    public const string PlansEntry = "Plans";
+
+    public const string ReachedEntry = "Reached today";
+
+    // How often an open Reached today asks for new rows, in milliseconds: five minutes.
+    public const int ReachedEvery = 5 * 60 * 1000;
 
     public const string NameRoute = "#/name/";
 
@@ -440,7 +455,7 @@ public sealed partial class SinglePageApp : IComponent
     string Nav(string lane) =>
         "<nav class=\"m-nav\" aria-label=\"Screens\">"
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
-        + $"<a href=\"{TonightRoute}\" data-view=\"tonight\">Tonight</a>"
+        + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
         + $"<a href=\"{PaperRoute}\" data-view=\"paper\">Paper trading</a>"
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
@@ -501,9 +516,20 @@ public sealed partial class SinglePageApp : IComponent
             query = (query ? query + '&' : '') + '{{{JudgeTradesLink.NightKey}}}=' + encodeURIComponent(path.slice('{{{JudgeNightRoute}}}'.length));
             path = '{{{PickerTradesRoute}}}';
             history.replaceState(null, '', path + '?' + query);
+          } else if (path === '{{{OldTonightRoute}}}') {
+            // Tonight's old addresses open Plans, its own page and a plan of its own.
+            path = '{{{TonightRoute}}}';
+            history.replaceState(null, '', path + (query ? '?' + query : ''));
+          } else if (path.startsWith('{{{MarkRenderer.OldPlanRoute}}}')) {
+            path = '{{{MarkRenderer.PlanRoute}}}' + path.slice('{{{MarkRenderer.OldPlanRoute}}}'.length);
+            history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
           let view = 'tonight';
-          if (path === '{{{PickerTabRoute}}}') {
+          if (path === '{{{ReachedRoute}}}') {
+            view = 'reached';
+            const reached = await fetch('/screens/reached' + (query ? '?' + query : ''));
+            screen.innerHTML = await reached.text();
+          } else if (path === '{{{PickerTabRoute}}}') {
             view = 'picker';
             const judge = await fetch('/screens/judge' + (query ? '?' + query : ''));
             screen.innerHTML = await judge.text();
@@ -603,10 +629,47 @@ public sealed partial class SinglePageApp : IComponent
             line.className = 'notice';
             line.setAttribute('role', 'status');
             line.setAttribute('data-unknown-route', hash);
-            line.textContent = 'Nothing is drawn at ' + hash + ', so this is Tonight.';
+            line.textContent = 'Nothing is drawn at ' + hash + ', so these are the latest plans.';
             screen.prepend(line);
           }
           settle(view, hash, new URLSearchParams(query));
+          watchReached(view, query);
+        }
+        // Reached today: each row's light glows the first time this browser draws it lit that day, and the open page asks for
+        // new rows every five minutes, putting them in without a full reload.
+        let reachedTimer = null;
+        let reachedShown = '';
+        function lightReached() {
+          const section = screen.querySelector('section.reached');
+          if (!section) { return; }
+          const kept = 'eb-reached-' + section.getAttribute('data-day');
+          let seen = [];
+          try { seen = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
+          const fresh = [];
+          for (const row of section.querySelectorAll('tr[data-key]')) {
+            const key = row.getAttribute('data-key');
+            if (seen.includes(key)) { continue; }
+            fresh.push(key);
+            for (const lamp of row.querySelectorAll('.lamp')) { lamp.classList.add('pulse'); }
+            const head = row.closest('.grp') ? row.closest('.grp').querySelector('.gh .lamp') : null;
+            if (head) { head.classList.add('pulse'); }
+          }
+          try { localStorage.setItem(kept, JSON.stringify(seen.concat(fresh))); } catch (error) { }
+        }
+        function watchReached(view, query) {
+          clearInterval(reachedTimer);
+          if (view !== 'reached') { return; }
+          const section = screen.querySelector('section.reached');
+          reachedShown = section ? section.outerHTML : '';
+          lightReached();
+          reachedTimer = setInterval(async () => {
+            if (!location.hash.startsWith('{{{ReachedRoute}}}')) { clearInterval(reachedTimer); return; }
+            try {
+              const text = await (await fetch('/screens/reached' + (query ? '?' + query : ''))).text();
+              const now = screen.querySelector('section.reached');
+              if (now && text !== reachedShown) { reachedShown = text; now.outerHTML = text; lightReached(); }
+            } catch (error) { }
+          }, {{{ReachedEvery}}});
         }
         // The screen's title and date line beneath the bar, the screen's own markers and the scroll, once a screen is in.
         function settle(view, hash, query) {
@@ -3139,7 +3202,7 @@ public sealed partial class SinglePageApp : IComponent
         using var tags = RevisionTags.Use(Universes.Large.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
         var region = new StringBuilder();
         var byFilter = rule is { Rule: EquityBrief.Core.Shortlist.ListRules.Filter };
-        var heading = "Tonight: " + Universes.Large.Titled;
+        var heading = PlansEntry + ": " + Universes.Large.Titled;
 
         // A night whose readings of the reported quarters are stored draws its names state first, and one
         // before them in the filter's own order, so the card says which it drew.
@@ -3332,7 +3395,7 @@ public sealed partial class SinglePageApp : IComponent
     {
         using var tags = RevisionTags.Use(universe.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : line?.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
         var region = new StringBuilder();
-        var heading = "Tonight: " + universe.Titled;
+        var heading = PlansEntry + ": " + universe.Titled;
         var query = "?" + Universes.Query + "=" + universe.Word;
 
         region.Append(Invariant($"<section class=\"tonight\" data-night=\"{night:yyyy-MM-dd}\" data-universe=\"{universe.Word}\" data-index-code=\"{Escaped(universe.Code)}\" data-selected=\"{Escaped(selectedTicker ?? "none")}\">"));

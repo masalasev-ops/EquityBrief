@@ -51,7 +51,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-wo-step", panels[1].Body, StringComparison.Ordinal);
 
         // The way to tonight's full plans stays beneath the chosen setup's cards, once.
-        Assert.Single(Regex.Matches(WebUtility.HtmlDecode(region), "See all 4 of tonight's ideas with their full plans"));
+        Assert.Single(Regex.Matches(WebUtility.HtmlDecode(region), "See all 4 of the latest ideas with their full plans"));
         Assert.Equal("1 idea tonight in 1 setup", SinglePageApp.SwitcherHint(1, 1, 0, 0));
         Assert.Equal("2 ideas tonight in 1 setup, 3 picks watched in 2 setups", SinglePageApp.SwitcherHint(2, 1, 3, 2));
     }

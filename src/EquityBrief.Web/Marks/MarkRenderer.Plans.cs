@@ -61,8 +61,14 @@ public sealed partial class MarkRenderer
 
     public static string ShortOf(string family) => SetupShort.GetValueOrDefault(family) ?? Capitalised(SetupOf(family));
 
-    // The address of one plan on Tonight, on the index shown.
-    public const string PlanRoute = "#/tonight/plan/";
+    // The address of one plan on Plans, on the index shown, and its old address on Tonight, which opens it.
+    // see: The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans
+    public const string PlanRoute = "#/plans/";
+
+    public const string OldPlanRoute = "#/tonight/plan/";
+
+    // A plan the newest night picked, which its header follows with the night it was picked.
+    public const string NewWords = "New";
 
     public static string PlanHref(string ticker, string universeWord) =>
         PlanRoute + Uri.EscapeDataString(ticker) + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord));
@@ -70,7 +76,7 @@ public sealed partial class MarkRenderer
     // The groups' headings and filter words, in the list's order.
     static readonly (string Group, string Filter, string Heading)[] PlanGroups =
     [
-        (PlanEntryView.New, "New tonight", "New tonight"),
+        (PlanEntryView.New, NewWords, NewWords),
         (PlanEntryView.Waiting, "Waiting to buy", "Waiting to buy, nearest its buy price first"),
         (PlanEntryView.Held, "Already held", "Already held, met the rules again"),
     ];
@@ -194,6 +200,13 @@ public sealed partial class MarkRenderer
 
         var last = entry.Close ?? entry.Card?.Entry ?? entry.Planless?.Close;
 
+        // A live book's buy in its range says the most it pays.
+        // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+        if (entry.Planless?.Ceiling is { } ceiling)
+        {
+            return Formatted($"{EquityBrief.Core.Loop.BookRanges.ListWords(ceiling)}<br><small>{(last is { } closed ? "last close $" + Price(closed) : string.Empty)}</small>");
+        }
+
         return Formatted($"Buys at the next open<br><small>{(last is { } close ? "last close $" + Price(close) : "at whatever price it opens")}</small>");
     }
 
@@ -242,7 +255,7 @@ public sealed partial class MarkRenderer
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
         var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>")));
 
-        body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
+        body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
         body.Append(Invariant, $"</div><div class=\"pp-links\"><a href=\"{ChartRoute}{Uri.EscapeDataString(entry.Ticker)}\">Chart</a><a href=\"#/name/{Uri.EscapeDataString(entry.Ticker)}\">The stock's full page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
 
         if (entry.Group == PlanEntryView.Waiting && card is null)
@@ -331,15 +344,16 @@ public sealed partial class MarkRenderer
             .Replace(" tonight", " that night", StringComparison.Ordinal)
             .Replace("Tonight ", "That night ", StringComparison.Ordinal);
 
-    // The plan's state on its header: new tonight, waiting since the night its order was placed, held since it was bought, and
+    // The plan's state on its header: new with the night that picked it, waiting since the night its order was placed, held since it was bought, and
     // that its setup's rules met it again tonight where they did.
-    static string StateWords(PlanEntryView entry)
+    // see: The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans
+    static string StateWords(PlanEntryView entry, DateOnly night)
     {
         var state = entry.Group switch
         {
             PlanEntryView.Waiting => entry.Since is { } placed ? "Waiting since " + placed.ToString("d MMM", Invariant) : "Waiting",
             PlanEntryView.Held => entry.Since is { } bought ? "Held since " + bought.ToString("d MMM", Invariant) : "Bought on an earlier night",
-            _ => "New tonight",
+            _ => NewWords + " · picked " + night.ToString("d MMM", Invariant),
         };
 
         return entry.MetAgain || entry.Group == PlanEntryView.Held && !entry.Holding ? state + " · met the rules again tonight" : state;
@@ -390,6 +404,13 @@ public sealed partial class MarkRenderer
 
         var last = entry.Close ?? entry.Card?.Entry ?? entry.Pick?.Buy ?? entry.Planless?.Close;
 
+        // A live book's buy in its range states its price in the operator's words.
+        // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+        if (entry.Planless is { Ceiling: { } ceiling } ranged)
+        {
+            return EquityBrief.Core.Loop.BookRanges.CardWords(ceiling, ranged.Floor) + (last is { } closed ? Formatted($" Tonight's close was ${Price(closed)}.") : string.Empty);
+        }
+
         return "Buys at the next open, at whatever price it opens." + (last is { } at ? Formatted($" Tonight's close was ${Price(at)}.") : string.Empty);
     }
 
@@ -410,7 +431,7 @@ public sealed partial class MarkRenderer
 
         if (entry.Planless is { } book)
         {
-            return (book.Stop, null, book.Close, book.TakeProfit?.Price);
+            return (book.Stop, book.Ceiling, book.Close, book.TakeProfit?.Price);
         }
 
         var sale = card?.Zone?.Sale;
@@ -483,6 +504,10 @@ public sealed partial class MarkRenderer
         else if (card?.Zone is { NoBuy: false } zone)
         {
             Figure("buy", "Buy if it dips to", "$" + Price(zone.Price), Formatted($"within {zone.Within} trading days, by ") + PlanOrderWords.LastDay(card.Night, zone.Within).ToString("d MMM", Invariant));
+        }
+        else if (entry.Planless is { Ceiling: { } ceiling } ranged)
+        {
+            Figure("buy", "Buy at up to", "$" + Price(ceiling), ranged.Floor is { } under ? Formatted($"at the next open, or within {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days; none under ${Price(under)}") : Formatted($"at the next open, or within {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days"));
         }
         else
         {

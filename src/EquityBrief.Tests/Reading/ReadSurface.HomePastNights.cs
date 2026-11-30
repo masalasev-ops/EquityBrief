@@ -85,7 +85,7 @@ public partial class ReadSurface
         var past = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/home/{IndexNight}?universe=400"));
 
         // The banner with its way back, and the night picker on the night drawn.
-        Assert.Contains($"<p class=\"home-past-night\" data-past-night=\"{IndexNight}\">Showing the picks of the night of 2 Oct 2026, not tonight's. <a href=\"{SinglePageApp.HomeRoute}\">Back to tonight</a></p>", past, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"home-past-night\" data-past-night=\"{IndexNight}\">Showing the picks of the night of 2 Oct 2026, not the latest. <a href=\"{SinglePageApp.HomeRoute}\">Back to tonight</a></p>", past, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"night-picker\" data-route=\"{SinglePageApp.HomeNightRoute}\" data-night=\"{IndexNight}\">", past, StringComparison.Ordinal);
 
         // M1's card as it was listed, with what happened since.
@@ -123,6 +123,6 @@ public partial class ReadSurface
         Assert.Contains($"<section class=\"home\" data-universe=\"400\" data-night=\"{IndexNight}\"", asBefore, StringComparison.Ordinal);
         Assert.DoesNotContain("data-past-night", asBefore, StringComparison.Ordinal);
         Assert.DoesNotContain("data-since", asBefore, StringComparison.Ordinal);
-        Assert.Contains("<h2>Tonight's ideas: 1 new, each bought only if its price dips to the buy price</h2>", asBefore, StringComparison.Ordinal);
+        Assert.Contains("<h2>Latest ideas: 1 new, each bought only if its price dips to the buy price</h2>", asBefore, StringComparison.Ordinal);
     }
 }

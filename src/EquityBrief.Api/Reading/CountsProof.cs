@@ -38,7 +38,7 @@ public static partial class CountsProof
         [
             Same("Home's ideas bought and sold are the system's closed", Read(onHome, @"All versions since [^:]+: (\d+) ideas? bought and sold"), groups.System.Closed),
             Same("Home's ideas that made money are the system's", Read(onHome, @"bought and sold on paper, (\d+) made money"), groups.System.MadeMoney),
-            Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Tonight's ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
+            Same("Home's ideas to buy and picks watched are the new picks", HomeIdeas(onHome) is { } ideas && Read(onHome, @"Watching, not buying: (\d+) picks?", "Latest ideas:") is { } watched ? ideas + watched : null, groups.NewPicks),
             Same("Tonight's open trades are the system's", Read(onTonight, TonightOpen), groups.System.Open),
             Same("Tonight's open trades bought under the current rules are this version's", Read(onTonight, @"(\d+) of them " + TradeGroupsView.CurrentWords), groups.ThisVersion.Open),
             Same("Tonight's open trades selling at the next open are the system's", Sum(onTonight, @"(\d+) (?:reached|hit|ran|ended|sells?)[^.:]*? at " + NextOpen + " open", TonightOpen), groups.System.Selling),
@@ -58,7 +58,7 @@ public static partial class CountsProof
             // From the 23.10 correction of 2026-11-13 the orders earlier nights placed still waiting for their price, a group
             // of their own on Home beneath its heading and on Tonight beneath the open trades.
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-            Same("Home's orders still waiting are those earlier nights placed", Read(onHome, StillWaitingCount, "Tonight's ideas:"), groups.StillWaiting),
+            Same("Home's orders still waiting are those earlier nights placed", Read(onHome, StillWaitingCount, "Latest ideas:"), groups.StillWaiting),
             Same("Tonight's orders still waiting are those earlier nights placed", Read(onTonight, @"(\d+) waiting to buy and", NoPlans), groups.StillWaiting),
         ];
     }
@@ -136,7 +136,7 @@ public static partial class CountsProof
             : none is not null && Regex.IsMatch(text, none) ? 0 : null;
 
     // The heading on Home in each of its four forms as the proof reads it: the ideas it counts, both kinds added.
-    public static int? HomeIdeas(string text) => Split(Text(text), @"Tonight's ideas: (\d+)" + MoreOnADip);
+    public static int? HomeIdeas(string text) => Split(Text(text), @"Latest ideas: (\d+)" + MoreOnADip);
 
     // A page's words as a reader reads them.
     static string Text(string page) =>

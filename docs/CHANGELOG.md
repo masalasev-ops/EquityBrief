@@ -7,6 +7,44 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - CLAUDE.md, docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - every buy a price, the order changes every night, the latest ideas and Reached today, at 24.53
+Decision: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone; The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap; The night's order changes are written whatever the picker's process meets, and the off-peak run writes a night no run wrote; A buy no night's order changes listed before the open it was bought at is marked so on Paper trading; The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans; Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day; The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+Was:
+> CLAUDE.md, the nightly run's hard rule: "... and from 24.47 the fill check, a process of its own on each trading day after the close, which asks the provider's live quote for the stocks of the live rules' orders still waiting, a page of symbols a request, so it follows the waiting orders rather than the index, its requests on its own run and never on the night's, on the operator's order of 2026-11-28. (see: The nightly run is arithmetic only) (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols) ..."
+> ARCHITECTURE section 14, the order changes run's row: its when "each night in the AI stock picker's process once its picks are stored, and by hand with `order-changes --night <day> --word`" and its reads "bar store, judge picks, judge runs, judge pins, fill checks, trailing stops, phone messages", its last sentence ending at its two decisions.
+> ARCHITECTURE section 14, the fill check's row: its when ending "(see: The fill check is scheduled at 21:30 UTC on trading days, after the close all year)", its writes "fill checks, run log", and its last sentence ending "(see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols)".
+> ARCHITECTURE section 14, the trade filler's row ending "(see: An order its revision placed and never filled is cancelled when the revision is replaced, and every page says so)".
+> ARCHITECTURE section 15.4: the bar's paragraph ending "(see: The bar's index menu chooses the index every page reads, each choice naming its cap and its members)."
+> ARCHITECTURE section 15.7, Tonight's route ending "(see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design)."
+> ARCHITECTURE section 16's matrix: the fill check writing its store group alone; its stores ending at Fill checks.
+> ARCHITECTURE section 17: the fill check's row the last of its group.
+> SCHEMA's writer table holding no `reach_check`; `fill_check`'s paragraph ending "and no fill is written from it."; `trade_fill`'s `filled_on` "the session after that night, whose open it is bought at, null where it holds no fill" and its `reason` ending "which no later night fills; null where it holds one".
+> RUNBOOK, the order changes' section: the 4:30 pm check's paragraph followed by `fill-odds`'s.
+> BUILD_PLAN, phase 24's predicted claims ending at 24.52's line, and its checkpoints ending at 24.52.
+Now:
+> CLAUDE.md's carve-out adds "and from the operator's ruling of 2026-11-30 at 10 am and 3 pm in New York as well, for the stocks of every order still waiting and every trade still open, under the day's 500 asks" and cites the session's checks' decision.
+> The order changes run's row names its final step and the off-peak run's guard with `order-changes --missing`, reads the indicators, the partner's picks and the reach checks, and adds a book's ranged new order and a take-profit the checks read reached that the night did not sell.
+> The fill check's row adds the 14:00 and 19:00 UTC starts, writes the reach checks, and adds what each of its three checks reads, writes and sends and that it draws the copy's Reached today again.
+> The trade filler's row adds each live book's buy priced in its range from its first ranged night.
+> 15.4's bar adds the menu named Latest ideas holding Plans and Reached today; 15.7 adds Plans' title and addresses, the old ones opening them, and "New" with the night picked; 15.21 adds the row of a buy not in the order changes; 15.24 adds Reached today's line; a new 15.28 describes Reached today.
+> Section 16 adds the reach checks' row, the matrix's fill check reading and writing its group; section 17 adds the session's checks and the books' buy range.
+> SCHEMA adds `reach_check`, the paragraph of `fill_check` naming it, and `trade_fill`'s ranged fill and its two not-bought reasons.
+> RUNBOOK adds the session's checks' paragraph with their three scheduled starts, `publish-site --reached --upload`, and the off-peak run's `order-changes --missing`.
+> BUILD_PLAN adds 24.53's predicted claims and its checkpoint.
+Every phrase changed that calls the night's picks tonight's, on the operator's order of 2026-11-30, item 9:
+> the bar's link "Tonight" became the menu "Latest ideas" with "Plans" and "Reached today";
+> the page's title "Tonight: <index>" became "Plans: <index>";
+> Home's label "Tonight's ideas" became "Latest ideas", and its heading "Tonight's ideas: n stocks to buy ..." became "Latest ideas: n stocks to buy ...";
+> Home's link "See all n of tonight's ideas with their full plans" became "See all n of the latest ideas with their full plans";
+> Home's foot "Open the full Tonight page" became "Open the full Plans page";
+> Home's past-night line "Showing the picks of the night of x, not tonight's." became "..., not the latest.";
+> a plan's state "New tonight" became "New · picked x Nov", and the plans list's filter and heading "New tonight" became "New";
+> Past picks' heading "New tonight, waiting to buy" became "New, waiting to buy";
+> Plans' tile "New ideas tonight" became "New ideas";
+> an unknown address's line "Nothing is drawn at x, so this is Tonight." became "..., so these are the latest plans."
+Words about the evening run itself keep theirs.
+Why: the operator's order of 2026-11-30, kept word for word in `prompts/2026-11-30-24.53-every-buy-a-price-and-reached-today-brief.md`.
+
 ### 2026-11-30 - docs/SCHEMA.md and docs/RUNBOOK.md - a night's short stored readings read as its first readings, and the second pass, at the 24.52 correction
 Decision: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
 Was:

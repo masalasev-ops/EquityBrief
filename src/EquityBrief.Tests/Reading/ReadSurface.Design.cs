@@ -588,7 +588,7 @@ public partial class ReadSurface
         // Home, the four screens read most in the bar, the AI stock picker's own menu, then the menus with their links, in that
         // order.
         Assert.Contains(
-            $"<nav class=\"m-nav\" aria-label=\"Screens\"><a href=\"#/\" data-view=\"home\">Home</a><a href=\"{SinglePageApp.TonightRoute}\" data-view=\"tonight\">Tonight</a><a href=\"{SinglePageApp.UniverseRoute}\" data-view=\"universe\">Universe</a><a href=\"{SinglePageApp.PaperRoute}\" data-view=\"paper\">Paper trading</a><div class=\"m-group\" data-group=\"picker\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">AI stock picker</button><div class=\"m-drop\"><a href=\"{SinglePageApp.PickerTabRoute}\" data-view=\"picker\">Tonight's picks</a><a href=\"{SinglePageApp.PickerTradesRoute}\" data-view=\"picker-trades\">Its trades</a><a href=\"{SinglePageApp.PickerLearnsRoute}\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Improvement loop</button><div class=\"m-drop\"><a href=\"{SinglePageApp.LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{SinglePageApp.CaseRoute}\" data-view=\"case\">The case for promotion</a></div></div>"
+            $"<nav class=\"m-nav\" aria-label=\"Screens\"><a href=\"#/\" data-view=\"home\">Home</a><div class=\"m-group\" data-group=\"latest\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Latest ideas</button><div class=\"m-drop\"><a href=\"{SinglePageApp.TonightRoute}\" data-view=\"tonight\">Plans</a><a href=\"{SinglePageApp.ReachedRoute}\" data-view=\"reached\">Reached today</a></div></div><a href=\"{SinglePageApp.UniverseRoute}\" data-view=\"universe\">Universe</a><a href=\"{SinglePageApp.PaperRoute}\" data-view=\"paper\">Paper trading</a><div class=\"m-group\" data-group=\"picker\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">AI stock picker</button><div class=\"m-drop\"><a href=\"{SinglePageApp.PickerTabRoute}\" data-view=\"picker\">Tonight's picks</a><a href=\"{SinglePageApp.PickerTradesRoute}\" data-view=\"picker-trades\">Its trades</a><a href=\"{SinglePageApp.PickerLearnsRoute}\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Improvement loop</button><div class=\"m-drop\"><a href=\"{SinglePageApp.LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{SinglePageApp.CaseRoute}\" data-view=\"case\">The case for promotion</a></div></div>"
                 + $"<div class=\"m-group\" data-group=\"research\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Research</button><div class=\"m-drop\"><a href=\"{SinglePageApp.ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{SinglePageApp.QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{SinglePageApp.WatchRoute}\" data-view=\"watch\">Watch list</a><div class=\"lane\" id=\"lane\"",
             shell,
             StringComparison.Ordinal);
@@ -766,7 +766,7 @@ public partial class ReadSurface
         var page = await client.GetStringAsync($"/screens/name/{name}");
 
         // Each screen opens with the line the masthead carries, naming what it is and the index it reads.
-        Assert.Contains("<div class=\"screen-mast\" data-title=\"Tonight: S&amp;P 500 large cap\">", tonight, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&amp;P 500 large cap\">", tonight, StringComparison.Ordinal);
         Assert.Contains("<div class=\"screen-mast\" data-title=\"The universe: S&amp;P 500 large cap\">", universe, StringComparison.Ordinal);
         Assert.Contains("<div class=\"screen-mast\" data-title=\"Run evidence: S&amp;P 500 large cap\">", run, StringComparison.Ordinal);
         Assert.Contains($"<div class=\"screen-mast\" data-title=\"{name}\"><span class=\"m-tk\">{name}</span>", page, StringComparison.Ordinal);
@@ -874,7 +874,7 @@ public partial class ReadSurface
 
         // An unknown route draws tonight with a line naming what was asked for.
         Assert.Contains("const tonight = await fetch('/screens/tonight');", shell, StringComparison.Ordinal);
-        Assert.Contains("line.textContent = 'Nothing is drawn at ' + hash + ', so this is Tonight.';", shell, StringComparison.Ordinal);
+        Assert.Contains("line.textContent = 'Nothing is drawn at ' + hash + ', so these are the latest plans.';", shell, StringComparison.Ordinal);
 
         // Back and forward return to where the reader was, and a new place starts at its top.
         Assert.Contains("if (!fresh && scrolls[hash] != null) { scrollTo(0, scrolls[hash]); }", shell, StringComparison.Ordinal);

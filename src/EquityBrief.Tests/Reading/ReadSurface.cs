@@ -238,6 +238,9 @@ public partial class ReadSurface
             // 24.52, how a plan tends to end on every plan card.
             .. PlanOddsScreenRows,
 
+            // Reached today, Home's line and Paper trading's mark of a buy not in the order changes.
+            .. ReachedScreenRows,
+
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 

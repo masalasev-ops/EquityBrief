@@ -36,7 +36,8 @@ public static partial class SiteCopy
     public static readonly IReadOnlyList<(string Route, string Words, string View, string? Menu)> Menu =
     [
         (SinglePageApp.HomeRoute, "Home", "home", null),
-        (SinglePageApp.TonightRoute, "Tonight", "tonight", null),
+        (SinglePageApp.TonightRoute, SinglePageApp.PlansEntry, "tonight", SinglePageApp.LatestMenu),
+        (SinglePageApp.ReachedRoute, SinglePageApp.ReachedEntry, "reached", SinglePageApp.LatestMenu),
         (SinglePageApp.UniverseRoute, "Universe", "universe", null),
         (SinglePageApp.PaperRoute, "Paper trading", "paper", null),
         (SinglePageApp.ResearchedRoute, "Reports", "researched", null),
@@ -176,6 +177,13 @@ public static partial class SiteCopy
         if (path == SinglePageApp.TonightRoute)
         {
             return "/screens/tonight" + query;
+        }
+
+        // The stocks that reached their price today, published again after each check.
+        // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+        if (path == SinglePageApp.ReachedRoute)
+        {
+            return "/screens/reached" + query;
         }
 
         // One of tonight's plans at its own address, read as the live shell reads it: tonight's page with the plan named.
@@ -487,13 +495,19 @@ public static partial class SiteCopy
     {
         var bar = new StringBuilder("<nav class=\"m-nav\" aria-label=\"Screens\">");
 
-        foreach (var group in Menu.GroupBy(entry => entry.Menu))
+        // Each run of entries sharing a menu drawn together where the first of them stands, so a menu keeps its place in the bar.
+        var at = 0;
+
+        while (at < Menu.Count)
         {
+            var key = Menu[at].Menu;
+            var group = Menu.Skip(at).TakeWhile(entry => entry.Menu == key).ToArray();
             var links = string.Concat(group.Select(entry => $"<a href=\"{entry.Route}\" data-view=\"{entry.View}\">{entry.Words}</a>"));
 
-            bar.Append(group.Key is { } menu
-                ? $"<div class=\"m-group\" data-group=\"{menu.ToLowerInvariant()}\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">{menu}</button><div class=\"m-drop\">{links}</div></div>"
+            bar.Append(key is { } menu
+                ? $"<div class=\"m-group\" data-group=\"{menu.Split(' ')[0].ToLowerInvariant()}\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">{menu}</button><div class=\"m-drop\">{links}</div></div>"
                 : links);
+            at += group.Length;
         }
 
         bar.Append("</nav>");
@@ -543,14 +557,18 @@ public static partial class SiteCopy
               pairs.sort((left, right) => left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0);
               return path + (pairs.length ? '?' + pairs.map((pair) => encodeURIComponent(pair[0]) + '=' + encodeURIComponent(pair[1])).join('&') : '');
             }
+            async function read(file) {
+              try { const answer = await fetch(file); return answer.ok ? await answer.text() : null; } catch (error) { return null; }
+            }
             async function show() {
               const route = canonical(location.hash);
               const file = held[route];
               let markup = null;
               if (file) {
-                try { const answer = await fetch(file); markup = answer.ok ? await answer.text() : null; } catch (error) { markup = null; }
+                markup = await read(file);
               }
               screen.innerHTML = markup !== null ? markup : '<p class="notice copy-missing" role="status">{{{NotHeld}}}. <a href="#/">Home</a></p>';
+              watchReached(route, file);
               const head = screen.querySelector('.screen-mast');
               identity.innerHTML = head ? head.innerHTML : '';
               const view = route === '#/' || route.startsWith('#/?') ? 'home' : route.slice(2).split(/[/?]/)[0];
@@ -570,6 +588,19 @@ public static partial class SiteCopy
               if (route.startsWith('{{{MarkRenderer.PlanRoute}}}') && document.getElementById('plans')) { document.getElementById('plans').scrollIntoView({ block: 'start' }); }
               carousels();
               paintTheme();
+            }
+            // Reached today, published again after each check: the open page asks for its file every five minutes and puts a
+            // newer one in without a full reload.
+            let reachedTimer = null;
+            function watchReached(route, file) {
+              clearInterval(reachedTimer);
+              if (!file || !route.startsWith('{{{SinglePageApp.ReachedRoute}}}')) { return; }
+              let shown = '';
+              reachedTimer = setInterval(async () => {
+                if (canonical(location.hash) !== route) { clearInterval(reachedTimer); return; }
+                const text = await read(file);
+                if (text !== null && text !== shown && screen.querySelector('section.reached')) { shown = text; screen.innerHTML = text; }
+              }, {{{SinglePageApp.ReachedEvery}}});
             }
             {{{SinglePageApp.WaitingScript}}}
             {{{SinglePageApp.PlansScript}}}

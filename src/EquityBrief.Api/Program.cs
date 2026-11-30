@@ -2084,9 +2084,11 @@ async Task<IResult> TonightScreenAsync(
         // From the operator's order of 2026-11-26 the strip beneath the tiles, each waiting order's plan read off the card the night
         // it was placed stored, the plan the address names and the setup the link opens.
         // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
+        var indexMoves = await read.TypicalMovesAsync(dated);
         var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
+            TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
         };
 
         return Results.Content(
@@ -2512,11 +2514,13 @@ async Task<IResult> TonightScreenAsync(
     // waiting order's plan read off the card the night it was placed stored.
     // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
     var largeGroups = line is null ? null : (await PaperAccountsAsync(read, reading, dated, null)).Groups;
+    var largeMoves = await read.TypicalMovesAsync(dated);
     var largeExtras = cards is null || line is null
         ? null
         : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
+            TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
         };
 
     return Results.Content(
@@ -2837,7 +2841,7 @@ app.MapGet("/screens/account", (SinglePageApp page, StoreLocation store) =>
 // core's one function as the page is read, and every figure each part draws beside the walk worked in the core with it,
 // each part's choice kept in the link.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) =>
+app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var night = await read.NewestNightAsync();
@@ -2899,6 +2903,17 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
     {
         drawn = drawn with { OrderChanges = await read.OrderChangesAsync(changedOn) };
     }
+
+    // Each buy no night's order changes told the operator to place before the open it was bought at, marked so.
+    // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
+    var told = await read.ToldAsync(reading.Code);
+    PaperBoughtView Marked(PaperBoughtView trade) =>
+        RegularSession.On(trade.Bought, clock.SessionZone) is { } session
+            && !EquityBrief.Core.Paper.OrderChanges.WasTold(reading.Code, trade.Ticker, trade.Listed, session.Open, told)
+            ? trade with { Untold = true }
+            : trade;
+
+    drawn = drawn with { Open = [.. drawn.Open.Select(Marked)], Closed = [.. drawn.Closed.Select(Marked)] };
 
     // Each rule's and variant's waiting orders and those that left its list.
     if (paper is { } ordered && night is { } orderedOn)
@@ -3220,13 +3235,19 @@ async Task<IResult> HomeAsync(
         };
     }
 
-    // A buy no plan sells, the Fundamentals family's or a monthly book's, as Tonight's buys draw it.
-    HomeIdea PlanlessIdeaOf(PlanlessBuyView buy) => new(
+    // A buy no plan sells, the Fundamentals family's or a monthly book's, as Tonight's buys draw it; from a live book's first
+    // ranged night its range from its close, its buy the most it pays.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    var homeMoves = await read.TypicalMovesAsync(dated);
+
+    HomeIdea PlanlessIdeaOf(PlanlessBuyView chosen) => PlanlessRangedOf(chosen.Ranged(dated, homeMoves.TryGetValue(chosen.Ticker, out var move) ? move : null));
+
+    HomeIdea PlanlessRangedOf(PlanlessBuyView buy) => new(
         buy.Family,
         buy.Ticker,
         buy.Company ?? cells.GetValueOrDefault(buy.Ticker)?.Name,
         buy.Why,
-        buy.Close ?? cells.GetValueOrDefault(buy.Ticker)?.Close,
+        buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close,
         buy.Stop,
         null,
         false,
@@ -3239,6 +3260,8 @@ async Task<IResult> HomeAsync(
         // On the operator's ruling of 2026-11-15 on the review of PR 699 the take-profit its book's card placed.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         TakeProfit = buy.TakeProfit,
+        Ranged = buy.Ceiling is not null,
+        Floor = buy.Floor,
     };
 
     // Every buy in Tonight's order, read by the one function Tonight's buys draw them in; each is an idea to buy unless its
@@ -3375,6 +3398,11 @@ async Task<IResult> HomeAsync(
         Newest = pastNight,
         Held = copying ? [] : await read.NightsAsync(),
         Since = since,
+
+        // What the session's checks saw reach its price today, on the app's newest Home alone and never the copy's, whose
+        // own Reached today is published again after each check.
+        // see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+        Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone),
 
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
         HeldAgain = heldAgain,
@@ -4193,6 +4221,16 @@ app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, Si
 // rules with the partner findings each reads and its test, and the weekly reviews, one section at a time.
 // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
 // see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line
+// Reached today on the index chosen: every order and trade the session's checks saw reach its price.
+// see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SinglePageApp page, IClock clock) =>
+{
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.ReachedRoute) : string.Empty;
+
+    return Results.Content(page.ReachedRegion(await read.ReachedAsync(within.Code, clock.UtcNow, clock.SessionZone), within, selector), "text/html; charset=utf-8");
+});
+
 app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, SinglePageApp page) =>
 {
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
@@ -4969,13 +5007,20 @@ if (copyServer is not null && copying)
 
     await app.StartAsync();
 
-    var copied = await SiteCopyCommand.WriteAsync(copyServer.AskAsync, app.Services.GetRequiredService<ReadApi>(), Path.GetFullPath(args[1]), line => Console.WriteLine($"{PublishedSite.Verb}: {line}"));
+    // After each of the session's checks Reached today alone is drawn again into the copy a whole publish wrote.
+    // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+    var reachedOnly = args.Length > 2 && args[2] == SiteCopyCommand.ReachedOnly;
+    var copied = reachedOnly
+        ? await SiteCopyCommand.WriteReachedAsync(copyServer.AskAsync, app.Services.GetRequiredService<ReadApi>(), Path.GetFullPath(args[1]), line => Console.WriteLine($"{PublishedSite.Verb}: {line}"))
+        : await SiteCopyCommand.WriteAsync(copyServer.AskAsync, app.Services.GetRequiredService<ReadApi>(), Path.GetFullPath(args[1]), line => Console.WriteLine($"{PublishedSite.Verb}: {line}"));
 
     // From the operator's correction of 2026-11-26 Home and Tonight laid out in a browser beside the app's on every index,
     // each fault the ending the worker refuses the upload on.
     // see: The read-only copy draws each page as the app draws it, and a link it does not hold keeps its element
     IReadOnlyList<string> unlike = copied.Files.Count == 0
         ? []
+        : reachedOnly
+        ? [.. copied.Faults ?? []]
         : [.. copied.Faults ?? [], .. await CopyLayout.FaultsAsync(copyServer.AskAsync, copied.AppPages ?? new Dictionary<string, string>(), Path.GetFullPath(args[1]), line => Console.WriteLine($"{PublishedSite.Verb}: {line}"))];
 
     await app.StopAsync();

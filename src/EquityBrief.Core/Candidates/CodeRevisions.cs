@@ -17,6 +17,10 @@ public static class CodeRevisions
 {
     public const string BooksOwnExit = "Gains a stop and a take-profit of its own, the exit its long test chose, beside how it sold before";
 
+    // On the operator's ruling lifting the freeze for this change alone, each live book buys in a range from its night's close.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public const string BooksRanged = "Buys in a range from its night's close: at the open inside it, at its ceiling within 2 sessions where it opens above, and nothing under its floor";
+
     static readonly DateOnly SecondRestart = new(2026, 11, 16);
 
     // The plan every price family's registration states at the second restart, walked by the code as it stands since: the
@@ -49,6 +53,15 @@ public static class CodeRevisions
         new("improving-500", SecondRestart, BooksOwnExit, "7593ab119b1760d8"),
         new("improving-400", SecondRestart, BooksOwnExit, "50fcc6ea367d4950"),
         new("improving-600", SecondRestart, BooksOwnExit, "7593ab119b1760d8"),
+        new("heavyweight", BookRanges.From, BooksRanged, "36ea4b1ab02e651a"),
+        new("heavyweight-400", BookRanges.From, BooksRanged, "604e644fc0c55c50"),
+        new("heavyweight-600", BookRanges.From, BooksRanged, "59d995b14c59b34f"),
+        new("quality-500", BookRanges.From, BooksRanged, "b73060181d752379"),
+        new("quality-400", BookRanges.From, BooksRanged, "74bf256cc33ec4a3"),
+        new("quality-600", BookRanges.From, BooksRanged, "e9e5c7da798ede9d"),
+        new("improving-500", BookRanges.From, BooksRanged, "a603db310f1f3bb5"),
+        new("improving-400", BookRanges.From, BooksRanged, "604e644fc0c55c50"),
+        new("improving-600", BookRanges.From, BooksRanged, "a603db310f1f3bb5"),
     ];
 
     // The code revisions of an evaluator that start a revision, in the order they ran.
@@ -81,7 +94,12 @@ public static class CodeRevisions
         var exit = BookExits.Of(family, index);
         var placed = TakeProfit.ForBook(100, 2, Turned, exit);
 
-        return Invariant($"{exit.Moves}|{exit.Multiple}|{exit.Placing}|{exit.Half}|{placed?.Stop}|{placed?.TakeProfit?.Price}|{placed?.TakeProfit?.Source}");
+        // The buy range the book buys in from its first ranged night, on fixed prices: its ceiling and floor from a close of 100
+        // and a typical move of 2, and where a constructed open above it fills.
+        var range = BookRanges.Of(100, 2);
+        var filled = range is { } bought ? BuyRanges.FillOf([100, 101.5, 100.8], [99, 100.6, 100.2], 0, bought) : null;
+
+        return Invariant($"{exit.Moves}|{exit.Multiple}|{exit.Placing}|{exit.Half}|{placed?.Stop}|{placed?.TakeProfit?.Price}|{placed?.TakeProfit?.Source}|{range?.Ceiling}|{range?.Floor}|{filled?.Fill?.Bar}|{filled?.Fill?.Price}|{filled?.NotBought}");
     }
 
     static string PlanWords()

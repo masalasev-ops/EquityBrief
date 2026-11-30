@@ -319,7 +319,7 @@ public partial class ReadSurface
         // Each row of the list names its plan, the plan's address its link.
         Assert.Equal(
             folds.Select(fold => fold.Id),
-            Regex.Matches(page, "<a class=\"pl-row[^\"]*\" href=\"#/tonight/plan/[^\"]+\" data-plan-id=\"([^\"]+)\" data-g=\"new\"").Select(match => match.Groups[1].Value));
+            Regex.Matches(page, "<a class=\"pl-row[^\"]*\" href=\"#/plans/[^\"]+\" data-plan-id=\"([^\"]+)\" data-g=\"new\"").Select(match => match.Groups[1].Value));
         Assert.Equal("plan-new-pullback-f2", folds[1].Id);
 
         // From the 22.6 correction of 2026-10-25 a pick's fold draws the stock's entry and exit plan beneath its setup's own
@@ -399,7 +399,7 @@ public partial class ReadSurface
         var named = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}?name=F2"));
 
         Assert.Equal(["F2"], Plans(named).Where(fold => !fold.Hidden).Select(fold => fold.Ticker));
-        Assert.Matches("<a class=\"pl-row on\" href=\"#/tonight/plan/F2\" data-plan-id=\"plan-new-pullback-f2\"", named);
+        Assert.Matches("<a class=\"pl-row on\" href=\"#/plans/F2\" data-plan-id=\"plan-new-pullback-f2\"", named);
         Assert.Single(Regex.Matches(named, "<a class=\"pl-row on\""));
         Assert.Contains("data-selected=\"F2\"", named, StringComparison.Ordinal);
         Assert.DoesNotContain("data-card=\"selected\"", named, StringComparison.Ordinal);

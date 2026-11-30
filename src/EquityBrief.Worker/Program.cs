@@ -165,9 +165,29 @@ static NtfyMessages PhoneOf(Microsoft.Extensions.Configuration.IConfiguration co
 // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
 static async Task<int> OrderChangesVerb(string[] args)
 {
+    // The off-peak run's guard: the newest night's lists written where no run wrote them, so a night whose picker never
+    // reached its end still has them before the next open.
+    if (args.Contains("--missing", StringComparer.Ordinal))
+    {
+        var configuration = Configuration();
+        var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+        var unwritten = await EquityBrief.Worker.Paper.OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile);
+
+        if (unwritten is not { } missing)
+        {
+            Console.Out.WriteLine("order-changes: the newest night's order changes are written already");
+
+            return 0;
+        }
+
+        Console.Out.WriteLine(FormattableString.Invariant($"order-changes: no run wrote the order changes of {missing:yyyy-MM-dd}, so they are written now"));
+
+        return await OrderChangesAfter(missing, word: true);
+    }
+
     if (!DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
     {
-        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message.");
+        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message, or '--missing' to write the newest night's where no run wrote them.");
 
         return 2;
     }
@@ -195,32 +215,43 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word)
     }
 }
 
-// The 4:30 pm check, a process of its own outside the night: it waits until half past four in New York, reads every waiting
-// order's day low from the provider's live quote a page of symbols a request, and with '--word' writes them and sends the
-// message; '--now' reads at once, by hand.
-// see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols
+// The session's checks, a process of its own outside the night: a run waits for the first of the day's checks at 10 am, 3 pm
+// and 4:30 pm in New York not yet passed, or reads as the 4:30 pm check where all have, so it reads at those times and none
+// other; it reads every waiting order and open trade from the provider's live quote a page of symbols a request, and with
+// '--word' writes them, sends the messages and publishes the read-only copy's Reached today again where a copy is held;
+// '--now' reads at once, by hand, as the newest check passed.
+// see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
 static async Task<int> FillCheckVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     EquityBrief.Core.Time.IClock clock = SystemClock.ForUnitedStatesSessions();
-    var day = clock.SessionDateAt(clock.UtcNow);
     var word = args.Contains("--word", StringComparer.Ordinal);
-    var at = EquityBrief.Worker.Paper.FillCheck.ReadingAt(day, clock.SessionZone);
+    var now = args.Contains("--now", StringComparer.Ordinal);
 
-    if (word && !args.Contains("--now", StringComparer.Ordinal) && at > clock.UtcNow)
+    if (EquityBrief.Core.Quotes.ReachChecks.CheckFor(clock.UtcNow, clock.SessionZone) is not { } check)
     {
-        Console.WriteLine(FormattableString.Invariant($"fill-check: waiting until {at:yyyy-MM-ddTHH:mm}Z, half past four in New York"));
-        await Task.Delay(at - clock.UtcNow);
+        Console.WriteLine(FormattableString.Invariant($"fill-check: {clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd} is no trading day, so nothing is asked"));
+
+        return 0;
     }
 
-    var waiting = await EquityBrief.Worker.Paper.FillCheck.WaitingAsync(store.DatabaseFile, day);
+    var slot = now ? EquityBrief.Core.Quotes.ReachChecks.Passed(clock.UtcNow, clock.SessionZone) : check.Slot;
+
+    if (word && !now && check.ReadsAt > clock.UtcNow)
+    {
+        Console.WriteLine(FormattableString.Invariant($"fill-check: waiting until {check.ReadsAt:yyyy-MM-ddTHH:mm}Z, the {EquityBrief.Core.Quotes.ReachChecks.Words(check.Slot)} check in New York"));
+        await Task.Delay(check.ReadsAt - clock.UtcNow);
+    }
+
+    var watched = await EquityBrief.Worker.Paper.FillCheck.WatchedAsync(clock, store.DatabaseFile, store.DataRoot, check.Day);
     var feed = EodhdDayLowFeed.Live(configuration[EodhdBulkPriceFeed.BaseAddressKey], new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty));
+    int ran;
 
     try
     {
-        return await new EquityBrief.Worker.Paper.FillCheck(clock, store.DatabaseFile, feed, PhoneOf(configuration, EquityBrief.Worker.Paper.FillCheck.Stage))
-            .RunAsync(day, waiting, word, Console.Out);
+        ran = await new EquityBrief.Worker.Paper.FillCheck(clock, store.DatabaseFile, feed, PhoneOf(configuration, EquityBrief.Worker.Paper.FillCheck.Stage))
+            .RunAsync(check.Day, slot, watched, word, Console.Out);
     }
     catch (ProviderRefusal refusal)
     {
@@ -228,6 +259,15 @@ static async Task<int> FillCheckVerb(string[] args)
 
         return 1;
     }
+
+    // The read-only copy's Reached today drawn again and uploaded, where a copy is held to draw it into.
+    // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+    if (word && ran == 0)
+    {
+        await PublishSiteVerb([EquityBrief.Core.Cloudflare.PublishedSite.Verb, EquityBrief.Core.Cloudflare.PublishedSite.ReachedOnly, EquityBrief.Core.Cloudflare.PublishedSite.Upload]);
+    }
+
+    return ran;
 }
 
 // The fill odds of an index's live rules from the ledger's past orders, by hand: the orders printed, and with '--word' walked
@@ -919,31 +959,37 @@ static async Task<int> JudgePickRun(string[] args)
         return 1;
     }
 
-    var written = await new EquityBrief.Worker.Judge.JudgeFactWriter(clock, store.DatabaseFile)
-        .WriteAsync(session, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgeFactWriter.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-    Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {written} member(s) of {session:yyyy-MM-dd} written under field list {EquityBrief.Core.Judge.JudgeFacts.Version}"));
-
-    var outcome = await new EquityBrief.Worker.Judge.JudgePicker(LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot)
-        .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgePicker.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-    Console.Out.WriteLine("judge-pick: " + EquityBrief.Worker.Judge.JudgePicker.Words(outcome));
-
-    foreach (var pick in outcome.Picks)
-    {
-        Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {pick.Rank}. {pick.Ticker} on {pick.Index}, {pick.Hold}, {pick.Shape}: {pick.Reason}"));
-    }
-
-    // The trained partner's account, after the picker: each index's top 5 by the partner's score, stored before the next open.
-    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
-    await new EquityBrief.Worker.Judge.PartnerAccount(clock, store.DatabaseFile, store.DataRoot, Console.Out)
-        .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.PartnerAccount.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-    // From 24.47 the night's order changes, once the picks are stored, so the picker's are among them.
+    // The night's order changes are written once the picks are stored, so the picker's are among them, and are written even
+    // where the facts, the picker or the partner fail, since the rules' and the books' orders do not wait on either.
     // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
-    await OrderChangesAfter(session, word: true);
+    try
+    {
+        var written = await new EquityBrief.Worker.Judge.JudgeFactWriter(clock, store.DatabaseFile)
+            .WriteAsync(session, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgeFactWriter.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
 
-    return outcome.Outcome is EquityBrief.Worker.Judge.JudgePicker.Picked or EquityBrief.Worker.Judge.JudgePicker.NonePicked ? 0 : 1;
+        Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {written} member(s) of {session:yyyy-MM-dd} written under field list {EquityBrief.Core.Judge.JudgeFacts.Version}"));
+
+        var outcome = await new EquityBrief.Worker.Judge.JudgePicker(LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot)
+            .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgePicker.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
+        Console.Out.WriteLine("judge-pick: " + EquityBrief.Worker.Judge.JudgePicker.Words(outcome));
+
+        foreach (var pick in outcome.Picks)
+        {
+            Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {pick.Rank}. {pick.Ticker} on {pick.Index}, {pick.Hold}, {pick.Shape}: {pick.Reason}"));
+        }
+
+        // The trained partner's account, after the picker: each index's top 5 by the partner's score, stored before the next open.
+        // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+        await new EquityBrief.Worker.Judge.PartnerAccount(clock, store.DatabaseFile, store.DataRoot, Console.Out)
+            .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.PartnerAccount.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
+        return outcome.Outcome is EquityBrief.Worker.Judge.JudgePicker.Picked or EquityBrief.Worker.Judge.JudgePicker.NonePicked ? 0 : 1;
+    }
+    finally
+    {
+        await OrderChangesAfter(session, word: true);
+    }
 }
 
 // The AI stock picker's facts of a stored night: with '--write' the night's rows written under the field list's version, a night
@@ -5194,9 +5240,9 @@ static async Task<int> PublishSiteVerb(string[] args)
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
 
-    if (args.Skip(1).FirstOrDefault(flag => flag != EquityBrief.Core.Cloudflare.PublishedSite.Upload) is { } unknown)
+    if (args.Skip(1).FirstOrDefault(flag => flag != EquityBrief.Core.Cloudflare.PublishedSite.Upload && flag != EquityBrief.Core.Cloudflare.PublishedSite.ReachedOnly) is { } unknown)
     {
-        Console.Error.WriteLine($"publish-site: '{unknown}' is not a flag this verb takes; it takes '{EquityBrief.Core.Cloudflare.PublishedSite.Upload}' alone.");
+        Console.Error.WriteLine($"publish-site: '{unknown}' is not a flag this verb takes; it takes '{EquityBrief.Core.Cloudflare.PublishedSite.Upload}' and '{EquityBrief.Core.Cloudflare.PublishedSite.ReachedOnly}' alone.");
 
         return 1;
     }
@@ -5213,7 +5259,8 @@ static async Task<int> PublishSiteVerb(string[] args)
             args.Contains(EquityBrief.Core.Cloudflare.PublishedSite.Upload),
             configuration[EquityBrief.Core.Cloudflare.PublishedSite.TokenKey],
             configuration[EquityBrief.Core.Cloudflare.PublishedSite.AccountKey],
-            line => Console.WriteLine("publish-site: " + line));
+            line => Console.WriteLine("publish-site: " + line),
+            args.Contains(EquityBrief.Core.Cloudflare.PublishedSite.ReachedOnly));
 }
 
 // The articles of the last days stored at once, one dated query a day, for the names the index holds, run by hand on

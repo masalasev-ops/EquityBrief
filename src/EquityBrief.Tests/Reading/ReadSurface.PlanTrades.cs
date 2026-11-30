@@ -182,9 +182,9 @@ public partial class ReadSurface
         // Home: the heading counts tonight's one new pick, and the order still waiting is a card under tonight's ideas.
         var home = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home?universe=400"));
 
-        Assert.Contains("<h2>Tonight's ideas: 1 new, each bought only if its price dips to the buy price</h2>", home, StringComparison.Ordinal);
+        Assert.Contains("<h2>Latest ideas: 1 new, each bought only if its price dips to the buy price</h2>", home, StringComparison.Ordinal);
         Assert.Contains("data-at-open=\"0\" data-on-dip=\"1\"", home, StringComparison.Ordinal);
-        Assert.True(home.IndexOf("<div class=\"waiting-orders wo\"", StringComparison.Ordinal) > home.IndexOf("<h2>Tonight's ideas:", StringComparison.Ordinal));
+        Assert.True(home.IndexOf("<div class=\"waiting-orders wo\"", StringComparison.Ordinal) > home.IndexOf("<h2>Latest ideas:", StringComparison.Ordinal));
         StillWaitingCardOnce(home);
 
         // Tonight: one new pick, and from 24.46 the order still waiting a plan of its own in the waiting group, once, its buy
@@ -192,7 +192,7 @@ public partial class ReadSurface
         var tonight = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=400"));
 
         Assert.Contains("1 new pick, each bought only if its price dips to the buy price", tonight, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"pl-g\" data-g=\"new\">New tonight, bought only on a dip</div>", tonight, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"pl-g\" data-g=\"new\">New, bought only on a dip</div>", tonight, StringComparison.Ordinal);
         Assert.Contains("data-new=\"1\" data-waiting=\"1\"", tonight, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(tonight, "data-g=\"waiting\" data-ticker=\"M2\""));
 
@@ -275,7 +275,7 @@ public partial class ReadSurface
 
         var counts = WebUtility.HtmlDecode(new MarkRenderer().PicksCounts(summary));
 
-        Assert.Contains("<dt>New tonight, waiting to buy</dt><dd>1</dd>", counts, StringComparison.Ordinal);
+        Assert.Contains("<dt>New, waiting to buy</dt><dd>1</dd>", counts, StringComparison.Ordinal);
         Assert.Contains("<dt>From earlier nights, waiting to buy</dt><dd>1</dd>", counts, StringComparison.Ordinal);
         Assert.Contains("<dt>Not filled, no trade</dt><dd>1</dd>", counts, StringComparison.Ordinal);
         Assert.Contains("<dt>To buy at tomorrow's open</dt><dd>0</dd>", counts, StringComparison.Ordinal);

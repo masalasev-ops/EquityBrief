@@ -60,7 +60,9 @@ public sealed class SitePublisher(
         return null;
     }
 
-    public async Task<int> RunAsync(bool upload, string? token, string? account, Action<string> say)
+    // With `reachedOnly`, after each of the session's checks, the folder is kept and Reached today alone is drawn into it again.
+    // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+    public async Task<int> RunAsync(bool upload, string? token, string? account, Action<string> say, bool reachedOnly = false)
     {
         var report = new List<string>();
 
@@ -80,7 +82,7 @@ public sealed class SitePublisher(
         }
 
         // The folder's own rewrite: removed whole and written again, under the data root and never the store.
-        if (Directory.Exists(folder))
+        if (!reachedOnly && Directory.Exists(folder))
         {
             Directory.Delete(folder, recursive: true);
         }
@@ -96,6 +98,12 @@ public sealed class SitePublisher(
         start.ArgumentList.Add(Path.Combine(surfaceBuild, SurfaceAssembly));
         start.ArgumentList.Add(PublishedSite.Verb);
         start.ArgumentList.Add(folder);
+
+        if (reachedOnly)
+        {
+            start.ArgumentList.Add(PublishedSite.ReachedOnly);
+        }
+
         start.Environment[EquityBrief.Core.Configuration.StoreLocation.DataRootKey.Replace(":", "__", StringComparison.Ordinal)] = dataRoot;
 
         var started = Stopwatch.StartNew();

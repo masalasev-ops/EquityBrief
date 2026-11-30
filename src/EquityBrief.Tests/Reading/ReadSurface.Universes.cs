@@ -89,7 +89,7 @@ public partial class ReadSurface
 
         // The heading with the index's size of company, and the selector: the three indices each with its size of company
         // and its members on the night, the S&P 400 chosen.
-        Assert.Contains("<div class=\"screen-mast\" data-title=\"Tonight: S&P 400 mid cap\"><span class=\"m-screen\">Tonight: S&P 400 mid cap</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&P 400 mid cap\"><span class=\"m-screen\">Plans: S&P 400 mid cap</span>", page, StringComparison.Ordinal);
         Assert.Equal(
             [("500", "2", "S&P 500 · large cap · 2 members", false), ("400", "3", "S&P 400 · mid cap · 3 members", true), ("600", "2", "S&P 600 · small cap · 2 members", false)],
             Regex.Matches(Assert.Single(Blocks(page, "<label class=\"universe-pick\" data-universe=\"400\">.*?</label>")), "<option value=\"([^\"]+)\" data-members=\"([^\"]+)\"( selected)?>([^<]+)</option>")
@@ -159,7 +159,7 @@ public partial class ReadSurface
         // The S&P 600's families read no night, and its page says so under its own heading.
         var small = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{IndexNight}?universe=600"));
 
-        Assert.Contains("data-title=\"Tonight: S&P 600 small cap\"", small, StringComparison.Ordinal);
+        Assert.Contains("data-title=\"Plans: S&P 600 small cap\"", small, StringComparison.Ordinal);
         Assert.Contains($"The S&P 600's families read nothing for {IndexNight}: no night of theirs is stored for it.", small, StringComparison.Ordinal);
         Assert.Contains("<option value=\"600\" data-members=\"2\" selected>S&P 600 · small cap · 2 members</option>", small, StringComparison.Ordinal);
     }
@@ -380,7 +380,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}"));
 
         Assert.Contains("on the S&P 400's picks is still open, so it is not bought again; its card is under Met the rules again.", FamilyCardOf(page, "pullback"), StringComparison.Ordinal);
-        Assert.Contains("<div class=\"screen-mast\" data-title=\"Tonight: S&P 500 large cap\">", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"screen-mast\" data-title=\"Plans: S&P 500 large cap\">", page, StringComparison.Ordinal);
         Assert.Contains("<option value=\"500\" data-members=\"", page, StringComparison.Ordinal);
     }
 

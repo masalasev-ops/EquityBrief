@@ -46,7 +46,7 @@ public partial class ReadSurface
         Assert.Equal(2, Regex.Matches(buys, "<td class=\"r plan-sells\" colspan=\"2\" data-sells>Sells when its filings weaken</td>").Count);
         Assert.Contains("data-buy=\"21.50\"", buys, StringComparison.Ordinal);
         Assert.Contains("<td class=\"business-cell\">7 of 7 apply</td>", buys, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"how-sells\" href=\"#/tonight?universe=600&setup=improving&name=HCC\">How it sells</a>", buys, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"how-sells\" href=\"#/plans?universe=600&setup=improving&name=HCC\">How it sells</a>", buys, StringComparison.Ordinal);
 
         // One buy alone is counted as one.
         Assert.Contains("1 stock to buy at tomorrow's open", WebUtility.HtmlDecode(new MarkRenderer().TomorrowsBuys([points[0]], null, night: FixNight)), StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public partial class ReadSurface
         var home = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Ideas = nine, IdeasCount = 9 }, string.Empty));
 
         Assert.Equal(order, Regex.Matches(home, "<article class=\"home-idea fam-edge\" data-family=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("Tonight's ideas: 9 stocks to buy", home, StringComparison.Ordinal);
+        Assert.Contains("Latest ideas: 9 stocks to buy", home, StringComparison.Ordinal);
         Assert.DoesNotContain("more on Tonight", home, StringComparison.Ordinal);
         Assert.DoesNotContain("not drawn here", home, StringComparison.Ordinal);
     }
@@ -98,9 +98,9 @@ public partial class ReadSurface
         // From the operator's order of 2026-11-26 a plan's idea opens its plan on Tonight at its own address; a buy no plan sells
         // still opens its row on its own card.
         // see: See the plan opens the stock's plan on Tonight at its own address
-        Assert.Contains("<a class=\"home-plan\" href=\"#/tonight/plan/HL?universe=400\">See the plan</a>", home, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"home-how\" href=\"#/tonight?universe=400&amp;setup=improving&amp;name=AVNT\">How it sells</a>", home, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"home-how\" href=\"#/tonight?universe=400&amp;setup=quality&amp;name=QQ\">How it sells</a>", home, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"home-plan\" href=\"#/plans/HL?universe=400\">See the plan</a>", home, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"home-how\" href=\"#/plans?universe=400&amp;setup=improving&amp;name=AVNT\">How it sells</a>", home, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"home-how\" href=\"#/plans?universe=400&amp;setup=quality&amp;name=QQ\">How it sells</a>", home, StringComparison.Ordinal);
         Assert.DoesNotContain("name=HL\">See the plan", home, StringComparison.Ordinal);
 
         var buys = new MarkRenderer().TomorrowsBuys([Point("drift", "Earnings drift", "HL", 50m, 45m, 60m)], null, night: FixNight);

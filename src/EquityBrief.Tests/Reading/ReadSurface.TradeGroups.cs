@@ -134,7 +134,7 @@ public partial class ReadSurface
         Assert.Empty(TradeGroups.EarlierHoldings(RestartSources(), "NEW1", RestartNight));
     }
 
-    const string HomeAfterTheRestart = "<h2>Tonight's ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
+    const string HomeAfterTheRestart = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
     const string TonightAfterTheRestart = "<p>1 new pick to buy at tomorrow's open, all from the earnings drift.</p><p>2 trades are open on the S&P 500, 1 of them bought under the current rules since 3 Nov.</p><p>1 plan tonight: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>";
     const string PaperAfterTheRestart = "<p>This version's trades: 1 open and 0 have closed, the newest bought on 4 Nov.</p><p>The system has bought 4 trades since 2 Oct: 2 open, 1 reached their target, 1 hit their stop, +8.8% overall.</p><details><summary>Earlier versions: 3 trades a rule's earlier versions listed</summary></details>";
 
@@ -346,7 +346,7 @@ public partial class ReadSurface
             ],
             "GSPC");
 
-    const string HomeWithTheSame = "<h2>Tonight's ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 3 ideas bought and sold on paper, 1 made money.</p>";
+    const string HomeWithTheSame = "<h2>Latest ideas: 1 stock to buy Thursday morning</h2><p>All versions since 2 Oct: 3 ideas bought and sold on paper, 1 made money.</p>";
 
     static string TonightWithTheSame(TradeGroupsView groups) =>
         $"<p>1 new pick to buy at Thursday's open, all from the earnings drift.</p><p>{groups.OpenLine("S&P 500")} None ended tonight.</p><p>1 plan tonight: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>";
@@ -457,7 +457,7 @@ public partial class ReadSurface
     public void TheProofHoldsHomesIdeasAndWatchedPicksTogetherToTheNewPicks()
     {
         var watched = new HomeIdea(DriftRule.Name, "WTCH", "Watched Co", "A drift.", 100m, 95m, 110m, false, null);
-        var home = $"<h2>Tonight's ideas: 0 stocks to buy Thursday morning</h2>{SinglePageApp.WatchingLine([watched], Universes.Of("500"))}<p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
+        var home = $"<h2>Latest ideas: 0 stocks to buy Thursday morning</h2>{SinglePageApp.WatchingLine([watched], Universes.Of("500"))}<p>All versions since 2 Oct: 2 ideas bought and sold on paper, 1 made money.</p>";
         var rule = "Home's ideas to buy and picks watched are the new picks";
 
         Assert.Equal("pass", CountsProof.Check(RestartGroups(), home, TonightAfterTheRestart, PaperAfterTheRestart).Single(verdict => verdict.Rule == rule).Verdict);

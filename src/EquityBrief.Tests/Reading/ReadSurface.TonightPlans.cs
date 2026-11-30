@@ -77,7 +77,7 @@ public partial class ReadSurface
                 Assert.Single(Regex.Matches(page, "<article class=\"pl-plan[^\"]* on\""));
                 Assert.Equal(Regex.Matches(page, "<article class=\"pl-plan").Count - 1, Regex.Matches(page, "<article class=\"pl-plan[^>]* hidden>").Count);
                 Assert.Contains($"<a href=\"#/chart/{ticker}\">Chart</a>", article, StringComparison.Ordinal);
-                Assert.Contains(group == "new" ? "data-state=\"new\">New tonight" : "data-state=\"waiting\">Waiting since 30 Sep · met the rules again tonight", article, StringComparison.Ordinal);
+                Assert.Contains(group == "new" ? "data-state=\"new\">New · picked " : "data-state=\"waiting\">Waiting since 30 Sep · met the rules again tonight", article, StringComparison.Ordinal);
             }
 
             Assert.DoesNotContain("tn-plans sheet", plain, StringComparison.Ordinal);

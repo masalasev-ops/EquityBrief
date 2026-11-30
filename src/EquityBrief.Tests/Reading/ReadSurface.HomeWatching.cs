@@ -55,9 +55,9 @@ public partial class ReadSurface
         Assert.DoesNotContain("more on Tonight", text, StringComparison.Ordinal);
 
         // The heading counts the ideas to buy; the line above the cards says what splits them; the link counts all five.
-        Assert.Matches("Tonight's ideas: 2 stocks to buy at [A-Z][a-z]+day's open", text);
+        Assert.Matches("Latest ideas: 2 stocks to buy at [A-Z][a-z]+day's open", text);
         Assert.Contains("We test every kind of pick against simply buying other S&P 500 stocks on the same days. Kinds that beat it, or are too new to test, are ideas to buy. Kinds that lost to it are shown below as watched, followed on paper only.", text, StringComparison.Ordinal);
-        Assert.Contains("See all 5 of tonight's ideas with their full plans", text, StringComparison.Ordinal);
+        Assert.Contains("See all 5 of the latest ideas with their full plans", text, StringComparison.Ordinal);
 
         // The picks watched under a heading saying why, between the last idea to buy and the first watched card.
         Assert.Contains(
@@ -159,11 +159,11 @@ public partial class ReadSurface
 
         Assert.Equal(["improving"], Regex.Matches(lost, "<article class=\"home-idea fam-edge\" data-family=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Equal(["breakout"], Regex.Matches(lost, "<article class=\"home-idea fam-edge watched\" data-family=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("Tonight's ideas: 1 stock to buy", text, StringComparison.Ordinal);
+        Assert.Contains("Latest ideas: 1 stock to buy", text, StringComparison.Ordinal);
         Assert.Contains("Watching, not buying: 1 pick tonight. The rules picked it, but this kind of pick has done worse than simply buying other S&P 400 stocks since 2019.", text, StringComparison.Ordinal);
         Assert.Contains("<p class=\"home-verdict\" data-verdict=\"watch\"><b>Watching, not buying.</b></p><p class=\"home-why-not\">", lost, StringComparison.Ordinal);
         Assert.Contains("<p class=\"home-why\" data-shared><b>Why the rule picked it:</b> ", lost, StringComparison.Ordinal);
         Assert.Contains("Why we're not buying it: We tested this kind of pick on S&P 400 stocks from 2019 to 2026. It did worse than simply buying other S&P 400 stocks on the same days with the same sell rules: about 20 cents worse for every $1 put at risk. So we follow it on paper instead of suggesting it.", text, StringComparison.Ordinal);
-        Assert.Contains("See all 2 of tonight's ideas with their full plans", text, StringComparison.Ordinal);
+        Assert.Contains("See all 2 of the latest ideas with their full plans", text, StringComparison.Ordinal);
     }
 }

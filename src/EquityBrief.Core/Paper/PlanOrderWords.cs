@@ -19,7 +19,7 @@ public static class PlanOrderWords
     public const string StillWaiting = "waiting to buy";
 
     // Past picks' count headings for the three groups.
-    public const string NewTonightHeading = "New tonight, waiting to buy";
+    public const string NewTonightHeading = "New, waiting to buy";
 
     public const string StillWaitingHeading = "From earlier nights, waiting to buy";
 

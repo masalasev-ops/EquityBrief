@@ -4,8 +4,18 @@ using System.Text.Json;
 
 namespace EquityBrief.Core.Providers;
 
-// One stock's day so far as the provider's live quote states it: the stock, the instant it is as of and the day's low.
-public sealed record DayLow(string Ticker, DateTimeOffset At, decimal Low);
+// One stock's day so far as the provider's live quote states it: the stock, the instant it is as of and the day's low, with
+// the day's open, its high and the last price where the quote states them, which the session's checks read a trade by.
+public sealed record DayLow(string Ticker, DateTimeOffset At, decimal Low)
+{
+    public decimal? Open { get; init; }
+
+    public decimal? High { get; init; }
+
+    public decimal? Last { get; init; }
+
+    public Quotes.DayQuote Quote => new(Ticker, At, Open, Low, High, Last);
+}
 
 // The day's lows of many stocks, a page of symbols a request.
 public interface IDayLowFeed
@@ -74,7 +84,8 @@ public sealed class EodhdDayLowFeed(HttpClient client, ProviderCredentials crede
     }
 
     // The answer as the provider sends it: one object for one symbol, an array for several, each naming its listing under
-    // `code`, its instant in seconds under `timestamp` and the day's low under `low`, "NA" or none where it states none.
+    // `code`, its instant in seconds under `timestamp` and the day's low under `low`, "NA" or none where it states none, and
+    // the day's open, high and last price under `open`, `high` and `close`.
     public static IReadOnlyList<DayLow> Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
@@ -92,11 +103,20 @@ public sealed class EodhdDayLowFeed(HttpClient client, ProviderCredentials crede
 
             var ticker = listing.EndsWith(EodhdQuoteFeed.ExchangeSuffix, StringComparison.Ordinal) ? listing[..^EodhdQuoteFeed.ExchangeSuffix.Length] : listing;
 
-            lows.Add(new DayLow(ticker, DateTimeOffset.FromUnixTimeSeconds(stamp.GetInt64()), price));
+            lows.Add(new DayLow(ticker, DateTimeOffset.FromUnixTimeSeconds(stamp.GetInt64()), price)
+            {
+                Open = Positive(row, "open"),
+                High = Positive(row, "high"),
+                Last = Positive(row, "close"),
+            });
         }
 
         return lows;
     }
+
+    // A figure the quote states above nought under a name, none where it states none.
+    static decimal? Positive(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && Number(value) is { } figure && figure > 0 ? figure : null;
 
     static decimal? Number(JsonElement value) => value.ValueKind switch
     {

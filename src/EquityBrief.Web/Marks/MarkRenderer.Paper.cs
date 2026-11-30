@@ -43,6 +43,10 @@ public sealed record PaperBoughtView(
     // From the 19.4 correction of 2026-11-07 how a holding with no price stop sells, by its own setup's rule, which its row
     // draws in its stop's and target's place; none for a trade with a stop.
     public string? Sells { get; init; }
+
+    // Whether no night's order changes told the operator to place this buy before the open it was bought at.
+    // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
+    public bool Untold { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -723,7 +727,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">");
             html.Append(StockCell(trade.Ticker, trade.Company, Copying ? null : AlsoHeld(trade.AlsoHeld)));
             html.Append(FamilyCell(trade.Family));
-            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
+            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
             // A holding with no price stop draws how its rule sells it across its stop's and target's cells.
             // see: A holding with no price stop draws how its rule sells it and whether it still qualifies tonight by its own rule
             html.Append(book
@@ -770,6 +774,11 @@ public sealed partial class MarkRenderer
 
     // The closed trades: the stock and its company, its setup, its buy and its sale with their sessions, how it ended with
     // the sessions it was held, its result, and its edge over the same plan on every stock, a holding's over its size cut.
+    // The mark of a buy no night's order changes told the operator to place before its open, none on one they did.
+    // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
+    static string UntoldMark(PaperBoughtView trade) =>
+        trade.Untold ? $"<span class=\"pill pb-untold\" data-untold>{Escaped(EquityBrief.Core.Paper.OrderChanges.Untold)}</span>" : string.Empty;
+
     string ClosedTrades(IReadOnlyList<PaperBoughtView> trades)
     {
         if (trades.Count == 0)
@@ -797,7 +806,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-ended=\"{(trade.Ended is { } end ? DayOf(end) : "none")}\" data-edge=\"{(closed?.Edge is { } held ? held.ToString("R", Invariant) : "none")}\">");
             html.Append(StockCell(trade.Ticker, trade.Company, null));
             html.Append(FamilyCell(trade.Family));
-            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span></td>");
+            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{(closed?.Sale is { } sale ? Figures.Price(sale) : "<span class=\"degraded\">not read</span>")}<span class=\"pb-day\">{(trade.Ended is { } on ? DayOf(on) : string.Empty)}</span></td>");
             html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"held {kept} {(kept == 1 ? "session" : "sessions")}") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");

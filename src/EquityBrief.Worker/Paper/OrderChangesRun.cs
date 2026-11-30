@@ -30,9 +30,12 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             new StoreTouch(Store.JudgePick, Touch.Read),
             new StoreTouch(Store.JudgeRun, Touch.Read),
             new StoreTouch(Store.JudgePin, Touch.Read),
+            new StoreTouch(Store.PartnerPick, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.Indicator, Touch.Read),
             new StoreTouch(Store.FillCheck, Touch.Read),
-            new StoreTouch(Store.OrderChange, Touch.Insert),
+            new StoreTouch(Store.ReachCheck, Touch.Read),
+            new StoreTouch(Store.OrderChange, Touch.Read | Touch.Insert),
             new StoreTouch(Store.TrailStop, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
@@ -47,6 +50,17 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         var started = clock.UtcNow;
         var sessions = await SessionsAsync(night.AddDays(-PickerDays), cancellation);
         var previous = sessions.Where(session => session < night).DefaultIfEmpty(night).Max();
+        var (indices, raisedTonight) = await IndicesAsync(night, cancellation);
+        var summary = OrderChanges.Of(night, previous, indices, await ChecksAsync(night, cancellation), await ReachedAsync(night, cancellation));
+
+        return await FinishAsync(summary, night, raisedTonight, started, word, output, cancellation);
+    }
+
+    // Each index's orders on a night as the paper accounts hold them: the live rules' orders at a price, each live account's
+    // trades and the stocks it kept, the picker's picks and the trailing stops; with each open trailing trade's stop as the
+    // night raised it. The session's checks read the same, so they watch what the night's order changes name.
+    public async Task<(IReadOnlyList<IndexOrders> Indices, IReadOnlyList<(string Index, TrailStopRow Row)> Raised)> IndicesAsync(DateOnly night, CancellationToken cancellation = default)
+    {
         var indices = new List<IndexOrders>();
         var raisedTonight = new List<(string Index, TrailStopRow Row)>();
 
@@ -76,11 +90,17 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                 raisedTonight.AddRange(TrailStops.Of(account.Family!, account.Taken, night, calendar, worked.Close).Select(row => (index, row)));
             }
 
-            indices.Add(new IndexOrders(index, name, worked.Read.Planned, accounts, await PickerAsync(index, night, cancellation), closes, await RaisedAsync(index, night, cancellation)));
+            indices.Add(new IndexOrders(index, name, worked.Read.Planned, accounts, await PickerAsync(index, night, cancellation), closes, await RaisedAsync(index, night, cancellation))
+            {
+                Moves = await MovesAsync(night, cancellation),
+            });
         }
 
-        var summary = OrderChanges.Of(night, previous, indices, await ChecksAsync(night, cancellation));
+        return (indices, raisedTonight);
+    }
 
+    async Task<OrderSummary> FinishAsync(OrderSummary summary, DateOnly night, IReadOnlyList<(string Index, TrailStopRow Row)> raisedTonight, DateTimeOffset started, bool word, TextWriter output, CancellationToken cancellation)
+    {
         foreach (var (heading, lines) in OrderChanges.Sections(summary))
         {
             output.WriteLine($"{Stage}: {heading}");
@@ -124,8 +144,10 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         return summary;
     }
 
-    // The picker's picks on the index of its live version, the newest run's, each as its account trades it.
-    async Task<IReadOnlyList<PickerOrder>> PickerAsync(string index, DateOnly night, CancellationToken cancellation)
+    // The picker's picks on the index of its live version, the newest run's, each as its account trades it; or with `partner`
+    // the trained partner's picks, each as its own account trades it, at its own hold, shape and stop.
+    // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+    public async Task<IReadOnlyList<PickerOrder>> PickerAsync(string index, DateOnly night, CancellationToken cancellation, bool partner = false)
     {
         var picks = new List<(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key)>();
 
@@ -133,7 +155,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         await using (var select = connection.CreateCommand())
         {
-            select.CommandText = PickerPicks;
+            select.CommandText = partner ? PartnerPicksRead : PickerPicks;
             select.Parameters.AddWithValue("$index", index);
             select.Parameters.AddWithValue("$from", Text(night.AddDays(-PickerDays)));
             select.Parameters.AddWithValue("$night", Text(night));
@@ -142,6 +164,11 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
             while (await rows.ReadAsync(cancellation))
             {
+                if (rows.IsDBNull(6))
+                {
+                    continue;
+                }
+
                 picks.Add((Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7)));
             }
         }
@@ -192,7 +219,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
             var after = rows.Skip(at).ToArray();
             var held = new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]);
-            var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, _ => null, JudgeAccounts.WidthsOn(pick.Night));
+            var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, _ => null, JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
             DateOnly? decided = placed.NotBought switch
             {
                 BuyRanges.Below when held.Sessions.Count > 1 => held.Sessions[1],
@@ -328,6 +355,71 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         await insert.ExecuteNonQueryAsync(cancellation);
     }
 
+    // Each order and trade a check of the session first read as reached, with the low or high that reached it and that check.
+    async Task<IReadOnlyList<ReachedRow>> ReachedAsync(DateOnly night, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = @"
+            SELECT index_code, kind, who, ticker, listed, price, CASE kind WHEN 'take-profit' THEN high ELSE low END, slot
+            FROM reach_check
+            WHERE session_date = $night AND state = 'reached'
+            ORDER BY slot, run_id;";
+        select.Parameters.AddWithValue("$night", Text(night));
+
+        var rows = new List<ReachedRow>();
+        var seen = new HashSet<(string, string, string, string, string)>();
+
+        await using var read = await select.ExecuteReaderAsync(cancellation);
+
+        while (await read.ReadAsync(cancellation))
+        {
+            if (read.IsDBNull(6) || !seen.Add((read.GetString(0), read.GetString(1), read.GetString(2), read.GetString(3), read.GetString(4))))
+            {
+                continue;
+            }
+
+            rows.Add(new ReachedRow(read.GetString(0), read.GetString(1), read.GetString(2), read.GetString(3), Day(read.GetString(4)), Money.FromStorage(read.GetString(5)), Money.FromStorage(read.GetString(6)), Core.Quotes.ReachChecks.SlotOf(read.GetString(7))));
+        }
+
+        return rows;
+    }
+
+    // Every stock's typical daily move on the night, as the fill step reads it.
+    async Task<IReadOnlyDictionary<string, double>> MovesAsync(DateOnly night, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT ticker, value FROM indicator WHERE name = $name AND session_date = $night AND value > 0;";
+        select.Parameters.AddWithValue("$name", Core.Indicators.IndicatorSeries.Atr14);
+        select.Parameters.AddWithValue("$night", Text(night));
+
+        var moves = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        await using var read = await select.ExecuteReaderAsync(cancellation);
+
+        while (await read.ReadAsync(cancellation))
+        {
+            moves[read.GetString(0)] = read.GetDouble(1);
+        }
+
+        return moves;
+    }
+
+    // The newest stored night where no run wrote its order changes, none where one did.
+    public static async Task<DateOnly?> NewestUnwrittenAsync(string databaseFile, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT MAX(session_date) FROM bar WHERE NOT EXISTS (SELECT 1 FROM order_change WHERE order_change.session_date = (SELECT MAX(session_date) FROM bar));";
+
+        return await select.ExecuteScalarAsync(cancellation) is string newest ? Day(newest) : null;
+    }
+
     async Task<SqliteConnection> OpenAsync(CancellationToken cancellation)
     {
         var connection = new SqliteConnection(StoreConnection.For(databaseFile));
@@ -344,6 +436,12 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         LEFT JOIN judge_pin n ON n.id = r.pin_id
         WHERE r.index_code = $index AND p.session_date >= $from AND p.session_date <= $night AND p.run_id NOT LIKE 'judge-replay-%' AND p.in_quarter = 1
         ORDER BY p.session_date, p.rank;";
+
+    static readonly string PartnerPicksRead = $@"
+        SELECT session_date, rank, ticker, '{PartnerPicks.Hold}', '{PartnerPicks.Shape}', last_close, typical_move, ''
+        FROM partner_pick
+        WHERE index_code = $index AND session_date >= $from AND session_date <= $night
+        ORDER BY session_date, rank;";
 
     const string PickerBars = @"
         SELECT ticker, session_date, open, close, low FROM bar
