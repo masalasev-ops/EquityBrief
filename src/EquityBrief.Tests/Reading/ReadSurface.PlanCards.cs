@@ -104,5 +104,9 @@ public partial class ReadSurface
 
         Assert.Contains(".home-prices div:has(>small.dist){flex-wrap:wrap;row-gap:0}.home-prices div>small.dist{flex-basis:100%;text-align:right}", css, StringComparison.Ordinal);
         Assert.Contains(".lad-row small.dist{grid-column:2 / -1}", css, StringComparison.Ordinal);
+
+        // On the ladder the too-few words stand on a line of their own under the label, which at 390 they squeezed until
+        // "Probable price" broke inside its word.
+        Assert.Contains(".lad-row b.probable-none{grid-column:2 / -1;justify-self:start;", css, StringComparison.Ordinal);
     }
 }
