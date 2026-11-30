@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html - Plans' list of every plan named from the latest night, at 24.53
+Was:
+> section 15.7's row "Every plan tonight".
+Now:
+> the row "Every plan from the latest night".
+Every phrase changed, on the operator's answers of 2026-11-30, item 1, adding to 24.53's list below:
+> Plans' heading "Every plan tonight" became "Every plan from the latest night";
+> Plans' count "n plans tonight: ..." became "n plans: ...".
+Nothing else on the page moves.
+Why: the operator's answers of 2026-11-30, item 1, kept word for word in `prompts/2026-11-30-24.53-answers-on-the-report.md`.
+
 ### 2026-11-30 - CLAUDE.md, docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - every buy a price, the order changes every night, the latest ideas and Reached today, at 24.53
 Decision: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone; The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap; The night's order changes are written whatever the picker's process meets, and the off-peak run writes a night no run wrote; A buy no night's order changes listed before the open it was bought at is marked so on Paper trading; The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans; Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day; The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
 Was:

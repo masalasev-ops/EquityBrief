@@ -59,7 +59,7 @@ public partial class ReadSurface
         Assert.True(page.IndexOf("<p class=\"tonight-links\">", StringComparison.Ordinal) < page.IndexOf("data-card=\"one-minute\"", StringComparison.Ordinal));
 
         // The night drew buy points, so from 24.46 the list of every plan holds them beneath the sentence counting them.
-        Assert.Matches("<p class=\"card-summary\" data-summary>[0-9]+ plans tonight: 7 new,", page);
+        Assert.Matches("<p class=\"card-summary\" data-summary>[0-9]+ plans: 7 new,", page);
         Assert.Contains("data-g=\"new\" data-ticker=\"F1\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("No stock holds a plan tonight", page, StringComparison.Ordinal);
     }

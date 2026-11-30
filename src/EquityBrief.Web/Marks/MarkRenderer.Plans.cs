@@ -88,7 +88,7 @@ public sealed partial class MarkRenderer
     public static PlanEntryView? Chosen(IReadOnlyList<PlanEntryView> entries, string? ticker) =>
         entries.FirstOrDefault(entry => string.Equals(entry.Ticker, ticker, StringComparison.OrdinalIgnoreCase)) ?? entries.FirstOrDefault();
 
-    // Every plan tonight: the filter with each group's count, the list in its three groups, and beside it the plan chosen,
+    // Every plan from the latest night: the filter with each group's count, the list in its three groups, and beside it the plan chosen,
     // each other plan drawn and hidden until its row is chosen; full screen on a phone where the address names one.
     public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null)
     {
@@ -102,7 +102,7 @@ public sealed partial class MarkRenderer
         var counts = PlanGroups.ToDictionary(group => group.Group, group => entries.Count(entry => entry.Group == group.Group), StringComparer.Ordinal);
 
         body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\">");
-        body.Append("<div class=\"card-h\"><div><h2>Every plan tonight</h2></div></div><div class=\"card-b\">");
+        body.Append("<div class=\"card-h\"><div><h2>Every plan from the latest night</h2></div></div><div class=\"card-b\">");
         var reshuffled = entries.Count(entry => entry.Planless is not null && entry.Family is EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name);
 
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(PlansSaid(counts, reshuffled))}</p>");
@@ -166,7 +166,7 @@ public sealed partial class MarkRenderer
 
         return all == 0
             ? "No stock holds a plan tonight: no setup found a new idea, no order waits for its price and no stock already held met the rules again."
-            : Formatted($"{Counted(all, "plan", "plans")} tonight: {counts[PlanEntryView.New]} new{(reshuffled == 0 ? string.Empty : Formatted($", {reshuffled} of them from the monthly books' reshuffle"))}, {counts[PlanEntryView.Waiting]} waiting to buy and {counts[PlanEntryView.Held]} already held that met the rules again.");
+            : Formatted($"{Counted(all, "plan", "plans")}: {counts[PlanEntryView.New]} new{(reshuffled == 0 ? string.Empty : Formatted($", {reshuffled} of them from the monthly books' reshuffle"))}, {counts[PlanEntryView.Waiting]} waiting to buy and {counts[PlanEntryView.Held]} already held that met the rules again.");
     }
 
     // A row of the list: the ticker, the company, the setup with its swatch, and its figure: the price a new idea buys at, how

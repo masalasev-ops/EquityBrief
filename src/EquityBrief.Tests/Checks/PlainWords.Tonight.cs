@@ -194,7 +194,7 @@ public partial class PlainWords
         foreach (var card in cards)
         {
             var drawn = marks.DecisionCard(card, linked: true);
-            var page = Cards.Computed("Every plan tonight", "<p class=\"card-summary\" data-summary>1 plan tonight: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>" + drawn, region: "plans");
+            var page = Cards.Computed("Every plan from the latest night", "<p class=\"card-summary\" data-summary>1 plan: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>" + drawn, region: "plans");
 
             Assert.Empty(Faults(page, RegionsOf(TonightPage), terms));
 
@@ -292,7 +292,7 @@ public partial class PlainWords
         Assert.Contains(Faults(planted, RegionsOf(TonightPage), terms), fault => fault.StartsWith("'held' in the card 'plans'", StringComparison.Ordinal));
         Assert.Contains(Faults(planted, RegionsOf(TonightPage), terms), fault => fault.StartsWith("'reaction session' in the card 'plans'", StringComparison.Ordinal));
 
-        var before = page.Replace("<h2>Every plan tonight</h2></div></div><div class=\"card-b\">", "<h2>Every plan tonight</h2></div></div><div class=\"card-b\"><p>Before it</p>", StringComparison.Ordinal);
+        var before = page.Replace("<h2>Every plan from the latest night</h2></div></div><div class=\"card-b\">", "<h2>Every plan from the latest night</h2></div></div><div class=\"card-b\"><p>Before it</p>", StringComparison.Ordinal);
 
         Assert.NotEqual(page, before);
         Assert.Contains(Faults(before, RegionsOf(TonightPage), terms), fault => fault == "The card 'plans' draws 'Before it' before its summary sentence.");

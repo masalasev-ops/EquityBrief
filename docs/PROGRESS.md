@@ -24970,3 +24970,27 @@ Replayed:   before the merge, on the operator's word, `tools/replay --old b9c85e
             are the same as well.
 Carried:    once this merges, migration 189 by the merge; the scheduler's two new starts of `fill-check --word` at 14:00 and
             19:00 UTC on weekdays.
+
+### 24.53 - correction: Plans' list of every plan named from the latest night   2026-11-30
+
+Ordered:    the operator's answers of 2026-11-30, item 1, kept word for word in
+            `prompts/2026-11-30-24.53-answers-on-the-report.md`. No new decision.
+Corrected:  Plans' heading "Every plan tonight" reads "Every plan from the latest night" and its count "n plans tonight:
+            ..." reads "n plans: ...", section 15.7's row, the claims harness's key and the counts proof's pattern moving
+            with them; nothing else on the page moves. No source a rule pins moves.
+Found:      the hosted Linux job red since 24.53's merge: Paper trading at 1440 in the dark palette ran 1442 pixels wide,
+            the palette's toggle pushed past the window, the bar's search having shrunk to nothing under the runner's wider
+            font once the menu of the latest ideas joined the bar.
+Corrected:  where the bar is too full the search gives way first and the index menu after it, so a wider font never
+            pushes the toggle past the window; on the operator's machine the bar is laid out as before, read at 1440 in
+            both palettes, and with Verdana forced the toggle ends at 1420 where it ended at 1458.
+Tests:      none new; the list's count, the counts proof over a constructed restart and the plain-words check read the new
+            words, and the layout check on the hosted Linux job reads the bar.
+Mutated:    m108, the rule stated before the run: the counts proof reads the count Plans draws; its pattern restored to
+            "plans? tonight:", red in the proof's tests over a constructed restart. Reverted before the run below.
+Claims:     1850, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4212 of 4212 tests ran with none failed, migrations 0 to 189
+            with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1850
+            claims, 1850 passing, none out of scope and none unexamined, 1865 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
