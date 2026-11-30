@@ -2078,13 +2078,16 @@ async Task<IResult> TonightScreenAsync(
 
             var high = indexSettings.Breakout.GetValueOrDefault("high") is { } sessions && int.TryParse(sessions, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : (int?)null;
 
-            return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, indexLine, indexCards, await ImprovingCardAsync(read, reading.Code, dated, indexCells), indexCells, (family, ticker) => indexGates.GetValueOrDefault((family, ticker)), indexNight.Breadth, high, heavyweightCard, await QualityCardAsync(read, reading.Code, dated, indexCells));
+            return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, indexLine, indexCards, await ImprovingCardAsync(read, reading.Code, dated, indexCells), indexCells, (family, ticker) => indexGates.GetValueOrDefault((family, ticker)), indexNight.Breadth, high, heavyweightCard, await QualityCardAsync(read, reading.Code, dated, indexCells), indexCardContext.Odds);
         }
 
         // From the operator's order of 2026-11-26 the strip beneath the tiles, each waiting order's plan read off the card the night
         // it was placed stored, the plan the address names and the setup the link opens.
         // see: A waiting order's plan is the one stored on the night it was placed, its checks said as that night's
-        var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault());
+        var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
+        {
+            OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
+        };
 
         return Results.Content(
             notice + page.IndexTonightRegion(
@@ -2502,7 +2505,7 @@ async Task<IResult> TonightScreenAsync(
             homeGates.TryAdd((result.Family, result.Ticker), result.Gates);
         }
 
-        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, line, cards ?? [], cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells), cells, (family, ticker) => homeGates.GetValueOrDefault((family, ticker)), heavyweights: heavyweights, quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells));
+        return await HomeAsync(read, page, marks, store, reading, dated, aboutNight, line, cards ?? [], cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells), cells, (family, ticker) => homeGates.GetValueOrDefault((family, ticker)), heavyweights: heavyweights, quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells), odds: cardContext.Odds);
     }
 
     // From the operator's order of 2026-11-26, on a night the families drew the page, the strip beneath the tiles and each
@@ -2511,7 +2514,10 @@ async Task<IResult> TonightScreenAsync(
     var largeGroups = line is null ? null : (await PaperAccountsAsync(read, reading, dated, null)).Groups;
     var largeExtras = cards is null || line is null
         ? null
-        : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault());
+        : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
+        {
+            OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
+        };
 
     return Results.Content(
         notice + (largeExtras is null ? strip : string.Empty) + page.TonightRegion(
@@ -3148,7 +3154,8 @@ async Task<IResult> HomeAsync(
     double? ownShare = null,
     int? highSessions = null,
     HeavyweightCardView? heavyweights = null,
-    QualityCardView? quality = null)
+    QualityCardView? quality = null,
+    PlanOddsHeld? odds = null)
 {
     var running = aboutNight.Session > dated && aboutNight.State is NightStates.Running or NightStates.Waiting or NightStates.Unfinished;
     var stored = await read.StripAsync(dated, MarketStripScreen.Series, MarketStripScreen.VixSessions);
@@ -3226,7 +3233,8 @@ async Task<IResult> HomeAsync(
         null,
         EntryCheck: buy.EntryCheck,
         Setting: buy.Family == EquityBrief.Core.Families.ImprovingRule.Name && improving?.Setting is { } setting ? setting with { SoldUnderAverage = improving.Rule.Contains(EquityBrief.Core.Families.ImprovingRule.UnderItsAverage, StringComparison.Ordinal) } : null,
-        LongRecord: longRecords.Of(reading.Code, buy.Family))
+        LongRecord: longRecords.Of(reading.Code, buy.Family),
+        Odds: odds?.For(reading.Code, dated, buy))
     {
         // On the operator's ruling of 2026-11-15 on the review of PR 699 the take-profit its book's card placed.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at

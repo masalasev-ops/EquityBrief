@@ -24875,3 +24875,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, migration 187 by the merge; every plan card on Home, Tonight and the picker read back on the
             operator's store at 1440 and a true 390 in both palettes; TGT's card worked by the next off-peak run.
+
+### 24.52 - correction: a Fundamentals buy drawn as a book's buy carries its plan's odds   2026-11-30
+
+Found:      the read-back on the operator's store after #842 merged: TGT's Fundamentals card on Home and its plan view on
+            Tonight drew no block and no probable price row. Both draw it as a book's buy, from the Fundamentals card's rows
+            with the stop and take-profit its card placed, and no odds were handed to that path; the 126 sessions reached only
+            a card drawn from its stored decision card. Tonight's plan view also read its limit as "Its next reshuffle", which
+            the Fundamentals rule never does.
+Corrected:  a book's buy carries its odds, looked up on its night by the stop and take-profit its card placed with the rule's
+            126 sessions, and Home's card and Tonight's plan view draw its block, its distances and its probable price from
+            them; its limit reads "126 trading days" (see: The Fundamentals card reads its plan over the rule's most sessions
+            held, for the card alone). A book selling at its reshuffle sets no time limit and draws none, as before; the
+            read-only copy and an export are handed none. No source a rule pins moves.
+Tests:      1 widened: a Fundamentals buy as a book's buy, by hand, carries 126 sessions and draws its probable price, its time
+            line and its limit in Tonight's plan view; a Quality buy carries none.
+Mutated:    m104, the rule stated before the run: the one place the plan view takes a book's buy's odds broken, the odds left
+            off its entry; red. Reverted before the run below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4202 of 4202 tests ran with none failed, migrations 0 to 187
+            with none pending, schema version 187, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, TGT's card read back on Home and Tonight; its past setups worked by the next off-peak run.
