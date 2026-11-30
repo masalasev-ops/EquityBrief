@@ -137,6 +137,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `picker_version_press` | ReadApi | none | none |
 | `picker_past_case` | JudgePicker | none | none |
 | `partner_pick` | PartnerAccount | none | none |
+| `plan_odds` | PlanOddsDesk | none | none |
 | `buy_range_width` | RangeWidthTest | none | none |
 | `idea_box` | ReadApi | none | none |
 | `idea_box_answer` | IdeaBoxReader | none | none |
@@ -3411,10 +3412,10 @@ Grain: one row per stock the picker's process worked a past-case line for on a n
 | `reached` | INTEGER | of them, those that reached the take-profit before the stop, null where `cases` is |
 | `mean` | REAL | their mean result per $1 risked after costs, null where `cases` is |
 | `matched_on` | TEXT | the readings matched on, comma-separated, the trained partner's most important for the index or the sheet's |
+| `run_id` | TEXT | the picker's run that worked it |
 | `took` | INTEGER | from 24.52, migration 185, of the cases kept, those that reached the plan's first take-profit price before its stop walked under the plan's card, null on a line worked before or where `cases` is |
 | `timed` | INTEGER | from 24.52, those out of time, null as `took` is |
 | `stopped` | INTEGER | from 24.52, those stopped, null as `took` is |
-| `run_id` | TEXT | the picker's run that worked it |
 
 Primary key: `session_date`, `index_code`, `plan`, `ticker`.
 

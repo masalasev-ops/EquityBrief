@@ -295,6 +295,9 @@ public partial class ArchitectureConformance
         // And the trained partner's account and what the picker learns: the account's catalogue and matrix rows, its store's
         // row and the page's.
         .. FixtureExpectations.PartnerAccountRows,
+
+        // And the plan odds: the desk's catalogue and matrix rows and its store's row.
+        .. FixtureExpectations.PlanOddsRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

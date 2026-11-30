@@ -365,6 +365,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Partner account"),
     ];
 
+    // The plan odds desk, which walks each card's past cases under its plan.
+    internal static string[] PlanOddsDeskRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Plan odds desk"),
+        CheckReach.Key(Scope.MatrixTable, "Plan odds desk"),
+    ];
+
     // The 24.19 closing plan's fill of the holes inside a code's own prices from second sources.
     internal static string[] SecondSourceFillRows =>
     [
@@ -538,6 +545,7 @@ public partial class ComponentAccess
             .. RecipeDeskRows,
             .. PartnerDeskRows,
             .. PartnerAccountRows,
+            .. PlanOddsDeskRows,
             .. PickerRuleDeskRows,
             .. VersionDeskRows,
             .. SecondSourceFillRows,

@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/BUILD_PLAN.md - the plan sized to the stock and how each plan tends to end, at 24.52
+Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+Was:
+> BUILD_PLAN.md, the predicted claims: - about 4 at 24.51, the partner account's catalogue and matrix rows, its store's row and section 15.26's row of what the picker learns, the menu's row standing in the place of the two tabs'.
+Now:
+> the predicted claims' count of about 3 at 24.52 after 24.51's.
+Why: the operator's order of 2026-11-29, item 5, kept word for word in `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`.
+
 ### 2026-11-29 - docs/RUNBOOK.md - the five corrected codes marked instead of written again, at the 24.19 correction
 Decision: A corrected code whose rows are not written again is marked unreliable from its first corrected session on
 Was:

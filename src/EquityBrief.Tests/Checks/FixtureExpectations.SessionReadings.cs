@@ -304,11 +304,11 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["IdeaTestRun.cs", "JudgePicker.Cases.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
+        Assert.Equal(["IdeaTestRun.cs", "JudgePicker.Cases.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 
-        Assert.Equal(["JudgePicker", "PartnerAccount", "PartnerDesk", "PickerRuleDesk", "RecipeDesk", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["JudgePicker", "PartnerAccount", "PartnerDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.IdeaTestRun.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.JudgePicker.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.PickerRuleDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);

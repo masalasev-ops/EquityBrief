@@ -4326,6 +4326,18 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        [CheckReach.Key(StoresTable, "Plan odds")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and a constructed plan's nearest past cases are walked under it and tallied by hand",
+            ByMigration),
+        [CheckReach.Key(CatalogueTable, "Plan odds desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares what it reads and writes, reconciled against the row; a past case is walked under a card's plan scaled to its own typical move by hand, and the nearest cases of a constructed pick are matched and tallied by hand",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Plan odds desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
         [CheckReach.Key(StoresTable, "Picker version events")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a counted press switches its index from its first night once, a second switch leaving the older replaced version on paper until a stop counts",
