@@ -93,4 +93,16 @@ public partial class ReadSurface
         Assert.Contains(cards, one => one.Card.Contains("data-probable=\"past\"", StringComparison.Ordinal) && one.Card.Contains("% down · most setups like it ended between", StringComparison.Ordinal));
         Assert.Contains(cards, one => one.Card.Contains("too few past setups like this one", StringComparison.Ordinal) && one.Card.Contains("at random it would usually end between", StringComparison.Ordinal) && one.Card.Contains("data-waiting>", StringComparison.Ordinal));
     }
+
+    // Each distance and the probable price's line stand beneath their price as the approved mockup draws them: on a list of a
+    // card's prices a whole line at the right, and on the picker's ladder under the row from its label on, never in the dot's
+    // column, where a distance pushed its row's label out of line.
+    [Fact]
+    public void EachDistanceStandsBeneathItsPriceOnAPriceListAndUnderItsRowOnThePickersLadder()
+    {
+        var css = EquityBrief.Web.App.Stylesheet.Css;
+
+        Assert.Contains(".home-prices div:has(>small.dist){flex-wrap:wrap;row-gap:0}.home-prices div>small.dist{flex-basis:100%;text-align:right}", css, StringComparison.Ordinal);
+        Assert.Contains(".lad-row small.dist{grid-column:2 / -1}", css, StringComparison.Ordinal);
+    }
 }
