@@ -50,7 +50,10 @@ public sealed partial class ReadApi
                 [.. reader.GetString(7).Split(',', StringSplitOptions.RemoveEmptyEntries)],
                 null,
                 real,
-                real is not null && !reader.IsDBNull(9) ? DateOnly.ParseExact(reader.GetString(9), "yyyy-MM-dd", CultureInfo.InvariantCulture) : null);
+                real is not null && !reader.IsDBNull(9) ? DateOnly.ParseExact(reader.GetString(9), "yyyy-MM-dd", CultureInfo.InvariantCulture) : null)
+            {
+                Book = EquityBrief.Core.Ledger.BookSetups.IsBook(reader.GetString(2)),
+            };
         }
 
         return new PickReviews(held);

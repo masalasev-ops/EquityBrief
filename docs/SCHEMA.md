@@ -3258,19 +3258,19 @@ Grain: one row per night, index, family and pick it listed or member the night's
 |---|---|---|
 | `night` | TEXT | the night the pick was listed on |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the family that listed the pick, or whose plan the drawn member is matched under |
+| `family` | TEXT | the family that listed the pick, or whose plan the drawn member is matched under; from the 24.36 correction `quality` or `improving` for a book's holding, and a queued survivor's own name, `the <family> survivor <id>`, for its pick |
 | `kind` | TEXT | `pick` or `random`, constrained in the table |
 | `ticker` | TEXT | the pick or the drawn member |
 | `pass` | INTEGER | from migration 188, 1 for the night's first review and 2 for a night reviewed again because its stored readings were shorter than the list, constrained to the two; every row before it copied as 1 |
 | `cases` | INTEGER | the cases like it matched that closed before the night, null where fewer than the fewest did or the night holds none of its readings |
-| `reached` | INTEGER | of them, those that reached the take-profit before the stop, null where `cases` is |
-| `mean` | REAL | their mean result per $1 risked after costs, null where `cases` is |
+| `reached` | INTEGER | of them, those that reached the take-profit before the stop, and for a book's holding those that beat the index's stocks over the hold, null where `cases` is |
+| `mean` | REAL | their mean result per $1 risked after costs, and for a book's holding their mean edge over the index's stocks in percentage points a month, null where `cases` is |
 | `matched_on` | TEXT | the readings matched on, comma-separated, empty where the family stores no learned score on the index |
 | `run_id` | TEXT | the review that wrote it |
 
 Primary key: `night`, `index_code`, `family`, `kind`, `ticker`, `pass`.
 
-**Inserted by the reviewer desk alone, a night on an index once a pass, and never updated or deleted** (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way) (see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first). Every reader takes a pick's newest pass. Each pick is matched among the family's settled setups on the index from `long_setup` to 2018 and `setup` from 2019 whose `ended_on` falls before the night. Read by no rule.
+**Inserted by the reviewer desk alone, a family, book or survivor on a night on an index once a pass, and never updated or deleted** (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way) (see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first). Every reader takes a pick's newest pass. Each pick is matched among the family's settled setups on the index from `long_setup` to 2018 and `setup` from 2019 whose `ended_on` falls before the night. From the 24.36 correction a holding of `quality_holding` or `improving_trade` chosen on the night is matched among its book's past holdings the same way, each judged on its `edge` in points a month of the days it was held (see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks), and a pick of `survivor_pick` among the setups its survivor's line keeps, each walked under its own plan (see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan). Read by no rule; the read surface reads a survivor's rows for the Improvement loop page.
 
 ### research_ask
 Grain: one row per ask of the researcher's week, from 24.28.

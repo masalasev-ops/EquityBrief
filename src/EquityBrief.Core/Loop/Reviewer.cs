@@ -119,6 +119,28 @@ public static class Reviewer
         return means.Length == 0 ? null : means.Average();
     }
 
+    public const string TooFewHoldings = "Too few past holdings like this one to count.";
+
+    // What a sector heavyweights card says where the line would be: its book's past holdings are stored nowhere a holding
+    // could be matched among.
+    public const string NoHoldings = "No past holdings of this setup are stored to compare with.";
+
+    // The average month's length in days, which a holding's months are read by.
+    public const double DaysAMonth = 365.25 / 12;
+
+    // A book's holding judged as the operator ruled: its edge over the index's stocks over the hold, in percentage points
+    // a month of the days it was held; none where it was held no day.
+    // see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks
+    public static double? PointsAMonth(double edge, DateOnly bought, DateOnly sold) =>
+        sold.DayNumber - bought.DayNumber is var days && days > 0 ? edge * 100 / (days / DaysAMonth) : null;
+
+    // The line a book's holding carries: what the past holdings like it did against the index's stocks over their hold, or
+    // that too few closed before its night to count.
+    public static string BookLine(Expectation? expectation) =>
+        expectation is not { } held
+            ? TooFewHoldings
+            : string.Create(CultureInfo.InvariantCulture, $"Past holdings most like this one: of the {held.Cases} most like it, {held.Reached} ({held.Share * 100:0}%) beat the index's stocks over the hold; on average {held.Mean:+0.0;-0.0;0.0} points a month against them.");
+
     // The line a pick carries: what the cases like it did, or that too few closed before its night to count.
     public static string Line(Expectation? expectation) =>
         expectation is not { } held

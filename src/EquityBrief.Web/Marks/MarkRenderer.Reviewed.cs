@@ -6,7 +6,11 @@ namespace EquityBrief.Web.Marks;
 // What the reviewer stored for a pick: the past cases like it that closed before its night, those reaching the
 // take-profit and their mean per $1 risked, none where too few did; the readings they were matched on; the plan in the line's
 // words, none where it is the pick's own; and the pick's own result per $1 risked once it closed, with the session it closed on.
-public sealed record PickReviewView(int? Cases, int? Reached, double? Mean, IReadOnlyList<string> MatchedOn, string? Plan, double? Real, DateOnly? ClosedOn);
+public sealed record PickReviewView(int? Cases, int? Reached, double? Mean, IReadOnlyList<string> MatchedOn, string? Plan, double? Real, DateOnly? ClosedOn)
+{
+    // A book's holding, matched among its book's past holdings and judged in points a month against the index's stocks.
+    public bool Book { get; init; }
+}
 
 public sealed partial class MarkRenderer
 {
@@ -17,10 +21,27 @@ public sealed partial class MarkRenderer
     public static string ReviewedPart(PickReviewView reviewed, string named)
     {
         var expected = reviewed.Cases is { } cases && reviewed.Reached is { } reached && reviewed.Mean is { } mean ? new Expectation(cases, reached, mean) : null;
-        var line = reviewed.Plan is { } plan ? PickerCases.Line(expected, plan) : Reviewer.Line(expected);
+        var line = reviewed.Book ? Reviewer.BookLine(expected) : reviewed.Plan is { } plan ? PickerCases.Line(expected, plan) : Reviewer.Line(expected);
         var body = new StringBuilder();
 
         static string Dollars(double value) => value < 0 ? Formatted($"-${-value:0.00}") : Formatted($"${value:0.00}");
+
+        // A book's holding: what its book's past holdings like it did, under the book's heading, with no result of its own
+        // beside it, which its book's card draws.
+        // see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks
+        if (reviewed.Book)
+        {
+            body.Append(Formatted($"<p class=\"card-review\" data-cases=\"{(expected?.Cases.ToString(Invariant) ?? "none")}\" data-book=\"true\">{Escaped(line)}</p>"));
+
+            if (reviewed.MatchedOn.Count > 0)
+            {
+                var defined = reviewed.MatchedOn.Select(column => EquityBrief.Core.Ledger.LedgerReadings.All.FirstOrDefault(reading => reading.Column == column)?.Definition ?? column);
+
+                body.Append(Formatted($"<details class=\"fold card-push\"><summary>The readings the past holdings were matched on</summary><div class=\"fold-b\"><p class=\"card-note\">Matched on {Counted(reviewed.MatchedOn.Count, "reading", "readings")}: {Escaped(ReaderWords.Plain(string.Join("; ", defined)))}.</p></div></details>"));
+            }
+
+            return body.Append(Formatted($"<p class=\"card-caution\">These are past holdings like this one on the {Escaped(named)}, not this stock's chance.</p>")).ToString();
+        }
 
         body.Append(Formatted($"<p class=\"card-review\" data-cases=\"{(expected?.Cases.ToString(Invariant) ?? "none")}\" data-real=\"{(reviewed.Real is { } held ? held.ToString("R", Invariant) : "open")}\">{Escaped(line)}</p>"));
         body.Append(reviewed.Real is { } real && reviewed.ClosedOn is { } closed

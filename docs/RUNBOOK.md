@@ -2499,6 +2499,13 @@ dotnet run --project src/EquityBrief.Worker -- review --pending
 dotnet run --project src/EquityBrief.Worker -- review --pending --word
 ```
 
+**The books' holdings and the survivors' picks, from the 24.36 correction.** The same step reviews each holding Quality at a fair price or the Fundamentals family chose on a night among its book's past holdings, judged in points a month against the index's stocks, and each pick a queued survivor took among the setups its own line keeps, walked under its own plan; a night is pending while a family, book or survivor holding a pick on it has none, and the books' and the survivors' from the night of 2026-12-01 (see: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks) (see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan). An earlier night's books and survivors are reviewed by hand, on the operator's word and while no writer runs, from the first night named; without `--word` it prints the index-nights and writes nothing:
+
+```
+dotnet run --project src/EquityBrief.Worker -c Release -- review --pending --from 2026-10-01
+dotnet run --project src/EquityBrief.Worker -c Release -- review --pending --from 2026-10-01 --word
+```
+
 **A night stored before readings joined the list, from the 24.52 correction of 2026-11-30.** A night's stored readings shorter than the list are read as its first readings with the rest unknown (see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first). `--rework` reviews again every index-night reviewed once from such rows, and works again the odds of every card of the newest 21 nights worked from them, each as a second pass beside the first that the page reads in its place; nothing stored is changed. Without `--word` it prints the index-nights and writes nothing. Run it by hand when no other writer runs.
 
 ```

@@ -24,6 +24,15 @@ public sealed partial class ReadApi
 
     const string RegisteredOn = "SELECT MIN(at) FROM survivor_state WHERE survivor_id = $survivor_id AND state = 'registered';";
 
+    // What the reviewer stored for a survivor's picks under the name its rows carry, the newest pass of each.
+    // see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
+    const string SurvivorExpected = @"
+        SELECT COUNT(*), COUNT(r.mean), AVG(r.mean)
+        FROM survivor s
+        JOIN review r ON r.index_code = s.index_code AND r.family = 'the ' || s.family || ' survivor ' || s.id
+        WHERE s.id = $survivor_id AND r.kind = 'pick'
+          AND r.pass = (SELECT MAX(x.pass) FROM review x WHERE x.night = r.night AND x.index_code = r.index_code AND x.family = r.family AND x.kind = r.kind AND x.ticker = r.ticker);";
+
     public async Task<IReadOnlyList<SurvivorRow>> SurvivorsAsync(string index, DateOnly? night)
     {
         var rows = new List<SurvivorRow>();
@@ -104,8 +113,25 @@ public sealed partial class ReadApi
                 }
             }
 
+            var reviewed = 0;
+            var figured = 0;
+            double? expected = null;
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = SurvivorExpected;
+                command.Parameters.AddWithValue("$survivor_id", id);
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+                if (await reader.ReadAsync())
+                {
+                    (reviewed, figured, expected) = (reader.GetInt32(0), reader.GetInt32(1), reader.IsDBNull(2) ? null : reader.GetDouble(2));
+                }
+            }
+
             rows.Add(new SurvivorRow(id, line.Words, line.Canonical, passed, state, candidate, why, results, registeredOn,
-                night is { } through ? NightsFrom(passed, through) : 0));
+                night is { } through ? NightsFrom(passed, through) : 0) { Reviewed = reviewed, Figured = figured, Expected = expected });
         }
 
         return rows;

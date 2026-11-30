@@ -436,9 +436,22 @@ static async Task<int> ReviewVerb(string[] args)
     var desk = new EquityBrief.Worker.Loop.ReviewerDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out);
     var word = args.Contains("--word", StringComparer.Ordinal);
 
-    // '--pending' reviews every index-night holding a listed pick and no review, as the off-peak run's first step does.
+    // '--pending' reviews every index-night holding a listed pick and no review, as the off-peak run's first step does; with
+    // '--from yyyy-MM-dd' a book's holdings and a survivor's picks from that night, earlier than the pending review reads them.
     if (args.Contains("--pending", StringComparer.Ordinal))
     {
+        if (VerbArguments.Value(args, "--from") is { } given)
+        {
+            if (!DateOnly.TryParseExact(given, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var from))
+            {
+                Console.Error.WriteLine("review: name the first night with '--from yyyy-MM-dd'");
+
+                return 2;
+            }
+
+            return await desk.PendingAsync(word, from: from);
+        }
+
         return await desk.PendingAsync(word);
     }
 
