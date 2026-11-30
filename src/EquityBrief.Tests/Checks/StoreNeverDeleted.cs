@@ -315,9 +315,11 @@ public class StoreNeverDeleted
         // end reasons, from 23.1 the session marks gaining the session a history ends on among their kinds, from the
         // 23.10 correction of 2026-11-16 the same two books' holdings gaining a close under the stop and the take-profit,
         // and from 24.24 the picker's facts gaining their field list's version in their key, its runs a night not run among
-        // their outcomes and its picks their run in theirs; sixteen with the notebook rebuilt as a strict table; and seventeen
-        // with the picker's versions gaining a version made from the past cases among what one is made from.
-        Assert.Equal(["picker_version", "notebook","judge_fact", "judge_run", "judge_pick", "quality_holding", "improving_trade", "session_mark", "quality_holding", "improving_trade", "pulled_bar", "pulled_earnings", "release_document", "release_reading", "loop_model", "research_request", "membership"], dropped);
+        // their outcomes and its picks their run in theirs; sixteen with the notebook rebuilt as a strict table; seventeen
+        // with the picker's versions gaining a version made from the past cases among what one is made from; and nineteen with
+        // the cards' odds and the reviews gaining a pass in their keys, so a night worked from short rows is worked again beside
+        // the first.
+        Assert.Equal(["plan_odds", "review", "picker_version", "notebook","judge_fact", "judge_run", "judge_pick", "quality_holding", "improving_trade", "session_mark", "quality_holding", "improving_trade", "pulled_bar", "pulled_earnings", "release_document", "release_reading", "loop_model", "research_request", "membership"], dropped);
 
         foreach (var table in dropped)
         {

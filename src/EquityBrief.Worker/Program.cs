@@ -402,6 +402,14 @@ static async Task<int> ReviewVerb(string[] args)
         return await desk.PendingAsync(word);
     }
 
+    // '--rework' reviews again every index-night reviewed from stored readings shorter than the list, and works again the
+    // cards' odds of the newest nights worked from them, each as a second pass beside the first.
+    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+    if (args.Contains("--rework", StringComparer.Ordinal))
+    {
+        return await desk.ReworkAsync(word);
+    }
+
     if (VerbArguments.Value(args, "--index") is not { } index
         || !DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
     {

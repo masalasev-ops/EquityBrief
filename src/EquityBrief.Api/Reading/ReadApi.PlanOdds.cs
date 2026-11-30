@@ -45,7 +45,8 @@ public sealed partial class ReadApi
     const string PlanOddsRead = @"
         SELECT index_code, session_date, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean,
                end_median, end_low, end_high
-        FROM plan_odds;";
+        FROM plan_odds
+        ORDER BY pass;";
 
     const string CardTypicalRead = @"
         SELECT entry.ticker, entry.session_date, entry.typical_day

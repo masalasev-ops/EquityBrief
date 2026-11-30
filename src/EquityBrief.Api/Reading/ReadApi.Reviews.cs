@@ -23,7 +23,8 @@ public sealed partial class ReadApi
             UNION ALL SELECT index_code, family, ticker, session_date, result, cost, ended_on FROM index_family_trade
             UNION ALL SELECT index_code, 'dip', ticker, session_date, result, cost, ended_on FROM dip_trade) t
             ON t.index_code = r.index_code AND t.family = r.family AND t.ticker = r.ticker AND t.session_date = r.night
-        WHERE r.kind = 'pick';";
+        WHERE r.kind = 'pick'
+        ORDER BY r.pass;";
 
     // Every pick the reviewer stored a review for, with its own result once it closed.
     public async Task<PickReviews> PickReviewsAsync()

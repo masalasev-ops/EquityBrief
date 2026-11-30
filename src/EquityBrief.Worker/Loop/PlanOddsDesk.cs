@@ -63,11 +63,24 @@ public sealed class PlanOddsDesk(
                                      AND held.family = card.family AND held.ticker = card.ticker)))
         ORDER BY card.session_date, card.index_code;";
 
-    const string Written = "SELECT family, ticker FROM plan_odds WHERE index_code = $index AND session_date = $night;";
+    const string Written = "SELECT family, ticker FROM plan_odds WHERE index_code = $index AND session_date = $night AND pass = $pass;";
+
+    // Every index-night of the newest nights whose odds were worked once from stored readings shorter than the list and not
+    // again, oldest first.
+    const string ShortNights = @"
+        SELECT DISTINCT held.index_code, held.session_date FROM plan_odds AS held
+        WHERE held.pass = 1
+          AND held.session_date >= (SELECT MIN(night) FROM (SELECT DISTINCT session_date AS night FROM decision_card ORDER BY night DESC LIMIT $back))
+          AND NOT EXISTS (SELECT 1 FROM plan_odds AS again WHERE again.index_code = held.index_code AND again.session_date = held.session_date AND again.pass = 2)
+          AND EXISTS (SELECT 1 FROM session_reading AS night WHERE night.index_code = held.index_code AND night.session_date = held.session_date AND json_array_length(night.readings) < $listed)
+        ORDER BY held.session_date, held.index_code;";
+
+    // The pass a night's cards are worked again under.
+    public const int Again = 2;
 
     const string Insert = @"
-        INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at)
-        VALUES ($night, $index, $family, $ticker, $typical, $stop_moves, $take_moves, $sessions, $cases, $took, $timed, $stopped, $mean, $end_median, $end_low, $end_high, $run, $at);";
+        INSERT INTO plan_odds (session_date, index_code, family, ticker, pass, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at)
+        VALUES ($night, $index, $family, $ticker, $pass, $typical, $stop_moves, $take_moves, $sessions, $cases, $took, $timed, $stopped, $mean, $end_median, $end_low, $end_high, $run, $at);";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -113,9 +126,46 @@ public sealed class PlanOddsDesk(
         return 0;
     }
 
+    // Every index-night of the newest nights worked once from stored readings shorter than the list, worked again as the
+    // second pass beside the first, oldest first; without the word each is printed and nothing written.
+    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+    public async Task<int> ReworkAsync(bool word, CancellationToken cancellation = default)
+    {
+        var pending = new List<(string Index, DateOnly Night)>();
+
+        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = ShortNights;
+            command.Parameters.AddWithValue("$back", BackNights);
+            command.Parameters.AddWithValue("$listed", LedgerReadings.Count);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                pending.Add((reader.GetString(0), Day(reader.GetString(1))));
+            }
+        }
+
+        output.WriteLine(FormattableString.Invariant($"{Stage}: {pending.Count} index-night(s) of cards worked from readings shorter than the list"));
+
+        foreach (var (index, night) in pending)
+        {
+            if (await RunAsync(index, night, word, cancellation, Again) != 0)
+            {
+                return 2;
+            }
+        }
+
+        return 0;
+    }
+
     // One index-night's cards: each card's plan in typical moves, its past setups walked under it and the tally, written once
-    // with the word.
-    public async Task<int> RunAsync(string index, DateOnly night, bool word, CancellationToken cancellation = default)
+    // a pass with the word.
+    public async Task<int> RunAsync(string index, DateOnly night, bool word, CancellationToken cancellation = default, int pass = 1)
     {
         if (NightLock.Holder(dataRoot) is { } holder)
         {
@@ -177,6 +227,7 @@ public sealed class PlanOddsDesk(
                 command.CommandText = Written;
                 command.Parameters.AddWithValue("$index", index);
                 command.Parameters.AddWithValue("$night", day);
+                command.Parameters.AddWithValue("$pass", pass);
 
                 await using var reader = await command.ExecuteReaderAsync(cancellation);
 
@@ -198,9 +249,12 @@ public sealed class PlanOddsDesk(
                 {
                     // A stock-session the check marked unreliable or excluded is skipped.
                     // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
-                    if (!marked.Skips(reader.GetString(0), night))
+                    // A row stored before readings joined the list is read as its first readings, the rest unknown.
+                    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+                    if (!marked.Skips(reader.GetString(0), night)
+                        && Reviewer.AsListed(System.Text.Json.JsonSerializer.Deserialize<double?[]>(reader.GetString(1)) ?? [], LedgerReadings.Count) is { } listed)
                     {
-                        readings[reader.GetString(0)] = [.. System.Text.Json.JsonSerializer.Deserialize<double?[]>(reader.GetString(1)) ?? []];
+                        readings[reader.GetString(0)] = listed;
                     }
                 }
             }
@@ -222,7 +276,7 @@ public sealed class PlanOddsDesk(
                         continue;
                     }
 
-                    var like = readings.TryGetValue(card.Ticker, out var held) && held.Length == LedgerReadings.Count ? Reviewer.MostLike(cases, night, card.Ticker, held, matched) : [];
+                    var like = readings.TryGetValue(card.Ticker, out var held) ? Reviewer.MostLike(cases, night, card.Ticker, held, matched) : [];
                     var walked = like.Select(one => walker.CardCase(one.Ticker, one.Session, moves.Stop, moves.Take, plan.Cap)).OfType<(string End, double Result)>();
 
                     // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
@@ -250,6 +304,7 @@ public sealed class PlanOddsDesk(
                 insert.Parameters.AddWithValue("$index", index);
                 insert.Parameters.AddWithValue("$family", row.Family);
                 insert.Parameters.AddWithValue("$ticker", row.Ticker);
+                insert.Parameters.AddWithValue("$pass", pass);
                 insert.Parameters.AddWithValue("$typical", row.Typical);
                 insert.Parameters.AddWithValue("$stop_moves", row.StopMoves);
                 insert.Parameters.AddWithValue("$take_moves", (object?)row.TakeMoves ?? DBNull.Value);
@@ -267,7 +322,7 @@ public sealed class PlanOddsDesk(
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
 
-            var detail = FormattableString.Invariant($"{rows.Count} card(s), {rows.Count(one => one.Odds.Cases >= PlanOdds.Fewest)} with {PlanOdds.Fewest} or more past setups walked");
+            var detail = FormattableString.Invariant($"{rows.Count} card(s), {rows.Count(one => one.Odds.Cases >= PlanOdds.Fewest)} with {PlanOdds.Fewest} or more past setups walked{(pass == Again ? ", worked again" : string.Empty)}");
 
             await using (var log = connection.CreateCommand())
             {

@@ -32,6 +32,26 @@ public static class Reviewer
 
     public const string TooFew = "Too few past cases like this one to count.";
 
+    // A stock's readings on a night as the list stands now: a row stored before readings joined the list is its first
+    // readings, the rest unknown, since the list only ever grows at its end; none where the row is longer than the list.
+    // see: A night's stored readings shorter than the list are read as its first readings, and its cards and reviews are worked a second time beside the first
+    public static double?[]? AsListed(IReadOnlyList<double?> stored, int listed)
+    {
+        if (stored.Count > listed)
+        {
+            return null;
+        }
+
+        var readings = new double?[listed];
+
+        for (var at = 0; at < stored.Count; at++)
+        {
+            readings[at] = stored[at];
+        }
+
+        return readings;
+    }
+
     // What history expected of a pick on a night: the cases closed before the night holding every reading matched on, the
     // pick's own stock left out, matched on those readings; none where the pick holds none of them or fewer than the fewest
     // are matched.
