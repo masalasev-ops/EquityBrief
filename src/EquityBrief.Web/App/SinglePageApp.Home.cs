@@ -877,16 +877,33 @@ public sealed partial class SinglePageApp
             // see: A pick's card draws the sale its traded plan was registered with, worked from the price the plan buys at
             if (zone.Sale is { } sale)
             {
+                var probable = PlanOddsMark.ProbableRow(zone.Price, idea.Odds);
+
                 foreach (var line in MarkRenderer.PlanSaleLines(sale))
                 {
-                    card.Append(Invariant($"<div data-sale=\"{line.Key}\"><span>{Escaped(line.Label)}</span><b class=\"aim\">{Escaped(line.Value)}</b>{(line.Note is { } note ? Invariant($"<span class=\"sale-note\">{Escaped(note)}</span>") : string.Empty)}</div>"));
+                    // The probable price stands right under the take-profit, or where the plan takes none before its time limit.
+                    // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+                    if (line.Key == "limit" && probable.Length > 0)
+                    {
+                        (card, probable) = (card.Append(probable), string.Empty);
+                    }
+
+                    // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+                    card.Append(Invariant($"<div data-sale=\"{line.Key}\"><span>{Escaped(line.Label)}</span><b class=\"aim\">{Escaped(line.Value)}</b>{(line.Price is { } selling ? PlanOddsMark.Distance(zone.Price, selling, idea.Odds) : string.Empty)}{(line.Note is { } note ? Invariant($"<span class=\"sale-note\">{Escaped(note)}</span>") : string.Empty)}</div>"));
+
+                    if (line.Key == "target" && probable.Length > 0)
+                    {
+                        (card, probable) = (card.Append(probable), string.Empty);
+                    }
                 }
+
+                card.Append(probable);
             }
             else
             {
                 card.Append(idea.Target is { } aimed
-                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(aimed)}</b>{PlanOddsMark.Distance(zone.Price, aimed, idea.Odds)}</div>")
-                    : Invariant($"<div><span>Otherwise sell after</span><b class=\"aim\">{(zone.Sessions is { } sessions ? Invariant($"{sessions} trading days") : NoFigure)}</b></div>"));
+                    ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(aimed)}</b>{PlanOddsMark.Distance(zone.Price, aimed, idea.Odds)}</div>") + PlanOddsMark.ProbableRow(zone.Price, idea.Odds)
+                    : PlanOddsMark.ProbableRow(zone.Price, idea.Odds) + Invariant($"<div><span>Otherwise sell after</span><b class=\"aim\">{(zone.Sessions is { } sessions ? Invariant($"{sessions} trading days") : NoFigure)}</b></div>"));
             }
 
             card.Append("</div>");
@@ -938,6 +955,9 @@ public sealed partial class SinglePageApp
             : idea.Rises
                 ? Invariant($"<div><span>{MarkRenderer.TrailLabel}</span><b class=\"aim\">{MarkRenderer.TrailValue}</b></div>")
                 : idea.Target is { } target ? Invariant($"<div><span>{TakeProfitView.Label}</span><b class=\"aim\">{Dollars(target)}</b>{(idea.Buy is { } bought ? PlanOddsMark.Distance(bought, target, idea.Odds) : string.Empty)}</div>") : string.Empty);
+
+        // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+        card.Append(idea.Buy is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, idea.Odds) : string.Empty);
         card.Append("</div>");
 
         return card.ToString();

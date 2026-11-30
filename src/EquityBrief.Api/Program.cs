@@ -3522,11 +3522,16 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         // setup, whose checks its card carries folded.
         var placing = new Dictionary<(DateOnly Night, string Family, string Ticker), DecisionCardView>();
 
+        // From the 24.52 correction of 2026-11-30 the placing card carries how its plan tends to end, as every plan card does,
+        // on a page the operator reads and never on the read-only copy.
+        // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+        var placingContext = copying ? CardContext.None : CardContext.None with { Odds = await read.PlanOddsAsync() };
+
         foreach (var placedOn in stillWaiting.Select(order => order.Listed).Distinct())
         {
             foreach (var row in await read.DecisionCardsAsync(reading.Code, placedOn))
             {
-                placing.TryAdd((placedOn, row.Family, row.Ticker), CardScreen.View(row));
+                placing.TryAdd((placedOn, row.Family, row.Ticker), CardScreen.View(row, placingContext));
             }
         }
 

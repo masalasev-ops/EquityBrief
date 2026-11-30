@@ -66,9 +66,27 @@ public partial class ReadSurface
         var idea = new HomeIdea(DriftRule.Name, "MAT", null, "Beat.", zone.Price, view.Stop, view.Target, false, null, LongRecord: records.Of("MID", DriftRule.Name), Zone: zone);
         var home = new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Reading = Universes.Mid, Ideas = [idea], IdeasCount = 1 }, string.Empty);
         var card = Regex.Match(home, "<article class=\"home-idea.*?</article>", RegexOptions.Singleline).Value;
-        var homeLines = Tiles(card, "<div data-sale=\"[a-z]+\">.*?</div>");
+        var homeLines = Tiles(Regex.Replace(card, "<small class=\"dist\" data-distance>.*?</small>", string.Empty), "<div data-sale=\"[a-z]+\">.*?</div>");
 
         Assert.True(lines.SequenceEqual(homeLines), $"{sale}: Home drew [{string.Join(" | ", homeLines)}]");
+
+        // From the 24.52 correction of 2026-11-30 each line selling at a price states its distance from the buy of $40.00 beside
+        // it, worked by hand: $45.00 12.5% up, $46.00 15.0%, $42.00 5.0% and $44.00 10.0%; none on the card's plan, no
+        // typical move is handed it, so the percentage alone.
+        // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
+        var pricedRows = Regex.Matches(card, "<div data-sale=\"(?:target|stage)\"><span>[^<]*</span><b class=\"aim\">\\$([0-9.]+)</b>(.*?)</div>", RegexOptions.Singleline);
+
+        Assert.Equal(lines.Count(line => Regex.IsMatch(line, " at\\$[0-9]")), pricedRows.Count);
+
+        foreach (Match priced in pricedRows)
+        {
+            var price = decimal.Parse(priced.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.StartsWith(
+                FormattableString.Invariant($"<small class=\"dist\" data-distance>{(price - 40m) / 40m * 100m:0.0}% up</small>"),
+                priced.Groups[2].Value,
+                StringComparison.Ordinal);
+        }
         Assert.Equal(reward is null ? null : "Risks $1 to make about $" + reward, Regex.Match(Read(card), "Risks \\$1 to make about \\$[0-9.]+") is { Success: true } said ? said.Value : null);
 
         // Tonight's row: the price it waits for, the plan's stop, the sale in the target's column and the reward from it.

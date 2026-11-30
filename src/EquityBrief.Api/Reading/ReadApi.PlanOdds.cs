@@ -1,50 +1,98 @@
 using System.Globalization;
+using EquityBrief.Core.Loop;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// How each card's plan tends to end as the plan odds step wrote it, keyed by its index, night, family and stock.
+// How each card's plan tends to end as the plan odds step wrote it, keyed by its index, night, family and stock; and each card
+// stock's typical daily move on its night as the entry check stored it, from which a card the step has not reached yet works
+// its plan in typical moves, its distances, its random bar and where it would usually end at random.
 // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+// see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
 public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Night, string Family, string Ticker), PlanOddsView> Held)
 {
     public static PlanOddsHeld None { get; } = new(new Dictionary<(string, DateOnly, string, string), PlanOddsView>());
 
+    // Each card stock's typical daily move on its night, by night and stock.
+    public IReadOnlyDictionary<(DateOnly Night, string Ticker), double> Typical { get; init; } = new Dictionary<(DateOnly, string), double>();
+
+    // Whether a card the step has not reached works its own plan here: only where the odds were read for a page the operator
+    // reads, never for the read-only copy or an export, which are handed none.
+    public bool Works { get; init; }
+
     public PlanOddsView? For(string index, DateOnly night, string family, string ticker) =>
         Held.GetValueOrDefault((index, night, family, ticker));
+
+    // A card's odds: the step's row where it wrote one, else the card's plan in its night's typical moves with its past setups
+    // still to be worked; none where the plan sets no stop or time limit or the night stored no typical move.
+    public PlanOddsView? For(string index, DateOnly night, string family, string ticker, string? plan, decimal? close, decimal? stop, decimal? target, int? cap) =>
+        For(index, night, family, ticker)
+        ?? (Works && close is { } tonight
+            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null) is { Typical: { } typical } placed
+            && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
+                ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
+                : null);
 }
 
 public sealed partial class ReadApi
 {
     const string PlanOddsRead = @"
-        SELECT index_code, session_date, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean
+        SELECT index_code, session_date, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean,
+               end_median, end_low, end_high
         FROM plan_odds;";
 
-    // Every card's odds the step wrote.
+    const string CardTypicalRead = @"
+        SELECT entry.ticker, entry.session_date, entry.typical_day
+        FROM (SELECT DISTINCT ticker, session_date FROM decision_card) AS card
+        JOIN entry_reading AS entry ON entry.ticker = card.ticker AND entry.session_date = card.session_date
+        WHERE entry.typical_day IS NOT NULL AND entry.typical_day > 0;";
+
+    // Every card's odds the step wrote, and each card stock's typical daily move on its night.
     public async Task<PlanOddsHeld> PlanOddsAsync()
     {
         var odds = new Dictionary<(string, DateOnly, string, string), PlanOddsView>();
+        var typical = new Dictionary<(DateOnly, string), double>();
 
         await using var connection = Open();
-        await using var command = connection.CreateCommand();
 
-        command.CommandText = PlanOddsRead;
-
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
+        await using (var command = connection.CreateCommand())
         {
-            odds[(reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture), reader.GetString(2), reader.GetString(3))] = new PlanOddsView(
-                reader.GetDouble(4),
-                reader.GetDouble(5),
-                reader.IsDBNull(6) ? null : reader.GetDouble(6),
-                reader.GetInt32(7),
-                reader.GetInt32(8),
-                reader.GetInt32(9),
-                reader.GetInt32(10),
-                reader.GetInt32(11),
-                reader.IsDBNull(12) ? null : reader.GetDouble(12));
+            command.CommandText = PlanOddsRead;
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                odds[(reader.GetString(0), Day(reader.GetString(1)), reader.GetString(2), reader.GetString(3))] = new PlanOddsView(
+                    reader.GetDouble(4),
+                    reader.GetDouble(5),
+                    reader.IsDBNull(6) ? null : reader.GetDouble(6),
+                    reader.GetInt32(7),
+                    reader.GetInt32(8),
+                    reader.GetInt32(9),
+                    reader.GetInt32(10),
+                    reader.GetInt32(11),
+                    reader.IsDBNull(12) ? null : reader.GetDouble(12))
+                {
+                    Ends = reader.IsDBNull(13) || reader.IsDBNull(14) || reader.IsDBNull(15) ? null : (reader.GetDouble(13), reader.GetDouble(14), reader.GetDouble(15)),
+                };
+            }
         }
 
-        return new PlanOddsHeld(odds);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = CardTypicalRead;
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                typical[(Day(reader.GetString(1)), reader.GetString(0))] = reader.GetDouble(2);
+            }
+        }
+
+        return new PlanOddsHeld(odds) { Typical = typical, Works = true };
+
+        static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 }

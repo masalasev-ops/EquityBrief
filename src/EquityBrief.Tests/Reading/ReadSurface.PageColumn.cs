@@ -27,7 +27,7 @@ public partial class ReadSurface
         await new DecisionCards(new WaitedClock(new DateTimeOffset(2026, 10, 2, 23, 50, 0, TimeSpan.Zero)), plans.DatabaseFile).RunAsync("cards");
 
         // Every card carries how its plan tends to end, so the block is laid out with the rest.
-        plans.Execute("INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, run_id, written_at) SELECT session_date, index_code, family, ticker, 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, 0.31, 'layout', '2026-10-03T00:00:00.000Z' FROM decision_card;");
+        plans.Execute("INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at) SELECT session_date, index_code, family, ticker, 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, 0.31, 0.5, -0.75, 1.75, 'layout', '2026-10-03T00:00:00.000Z' FROM decision_card;");
 
         using var picker = PickerLearnsStore();
         using var plansHost = new Host(plans.Root);

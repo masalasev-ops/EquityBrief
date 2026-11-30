@@ -776,6 +776,13 @@ public sealed partial class SinglePageApp
         html.Append(BuyRow(pick, held));
         html.Append($"<div class=\"lad-row\" data-sale=\"target\"><i class=\"dot tp\"></i><span>{(whole ? "Take profit at" : "Take profit on half at")}</span><b class=\"aim\">${Figures.Price(target)}</b><span class=\"sale-note judge-target\">2 times the risk: ${Figures.Price(2 * risk)} up for ${Figures.Price(risk)} down.</span>{Marks.PlanOddsMark.Distance(from, target, pick.Odds)}</div>");
 
+        // The probable price at the hold's end, right under the take-profit.
+        // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+        if (held is null && Marks.PlanOddsMark.Probable(from, pick.Odds) is { } probable)
+        {
+            html.Append($"<div class=\"lad-row\" data-sale=\"probable\" data-probable=\"{(probable.Past ? "past" : "too-few")}\"><i class=\"dot\"></i><span>{Escaped(probable.Label)}</span><b class=\"{probable.Kind}\">{Escaped(probable.Value)}</b><span class=\"sale-note\" data-probable-line>{Escaped(probable.Line)}</span></div>");
+        }
+
         if (!whole)
         {
             html.Append($"<div class=\"lad-row\" data-sale=\"trail\"><i class=\"dot tp\"></i><span>The other half</span><b class=\"aim\">Trails</b><span class=\"sale-note\">Sells on a close under a give-up price that rises behind its highest close, ${Figures.Price(held?.Trail ?? pick.GiveUp ?? risk)} under it. Its stop moves up to the price it paid once the first half sells.</span></div>");

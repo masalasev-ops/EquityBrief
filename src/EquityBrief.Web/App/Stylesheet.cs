@@ -1324,6 +1324,8 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .odds .vsub{margin:0;font-size:13px;color:var(--soft)}
 .odds .exp{margin:0;font-size:13.5px}
 small.dist{display:block;font-size:11.5px;color:var(--soft);font-weight:400}
+.odds .rnote{margin:0;font-size:12px;line-height:1.45;color:var(--ink-2)}
+b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .odds .mcap{display:none;font-size:12px}
 .odds .mcap .bw{color:var(--up)}
 .odds .mcap .bl{color:var(--down)}

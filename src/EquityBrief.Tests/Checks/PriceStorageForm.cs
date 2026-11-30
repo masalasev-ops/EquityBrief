@@ -249,6 +249,11 @@ public class PriceStorageForm
         // bought and sold on in, the fund's return over those sessions in the trade's own risk out, through `Statistic.FromRatio`.
         // It is what a running picker version is held against when it is marked failing.
         // see: A running picker version trailing its index's fund and random picks is marked failing, and its index's paper versions are bounded by the survivors' rules
+        //
+        // `PlanOdds.PriceAt` joined it with the probable price: a plan's buy, a distance in typical daily moves and the stock's
+        // typical move in, the price that distance stands at to the cent out, through `Statistic.ToPrice`. It is the probable
+        // price row's one crossing, drawn and never read by a rule.
+        // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -267,6 +272,7 @@ public class PriceStorageForm
                 "PaperAccount.cs: SaleOf",
                 "Percents.cs: FromFraction",
                 "PickerVersions.cs: FundResult",
+                "PlanOdds.cs: PriceAt",
                 "SinglePageApp.Judge.cs: ReturnFrom",
                 "Statistic.cs: FromPrice",
                 "Statistic.cs: FromRatio",

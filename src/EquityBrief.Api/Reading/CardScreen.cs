@@ -154,7 +154,7 @@ public static class CardScreen
                 ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry }
                 : null,
             Reviewed = given.Reviews.For(row.Index, row.Night, row.Family, row.Ticker),
-            Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker),
+            Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker, row.Plan, row.Entry, row.Stop, row.Target, row.Cap),
         };
     }
 
