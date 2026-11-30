@@ -24735,14 +24735,21 @@ Mutated:    the rule, stated before each run: each property's one deciding place
             halved: red; m95 a past case's stop placed at twice its moves: red; m96 the floor of 30 cases taken out: red;
             m97 the weeks read from the distance unsquared: red; m98 the farther of the two stops taken: red. Filtered to
             their tests and reverted before the run below.
-Pins:       the plan's stop, its sessions and their reads are new paths in the files every planned rule pins, so each
-            planned rule's version moves; every plan placed before keeps its own path.
+Pins:       the plan's stop, its sessions and their reads are new paths in the files every planned rule pins, so the 11
+            evaluators' versions are raised to their pins; every plan placed before keeps its own path.
+Replayed:   before the merge, `tools/replay --old 20708dcc --new 7c064e75 --from 2026-11-27`: over two copies of the store
+            through 2026-11-27, 168 moved rules registered again at their own instants on the new build's copy, the night
+            of 2026-11-27 run under both builds, 280 of 280 rule and book tables the same, in 12 minutes; the record kept at
+            `data/replays/20261130T045920Z-20708dccff02-7c064e75d802.txt`. A first attempt naming cc2b2a81 as the old build
+            stopped on the store's newer schema and compared nothing.
 Claims:     1837, four added: the desk's catalogue and matrix rows, its store's row and Home's row of the block.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all six steps, 0 warnings, 0 errors, 4195 of 4195 tests ran with none failed, migrations 0 to 185
             with none pending, schema version 185, against `data-ci` and never `data`; the phase report 68 tables, 1837
             claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
-Carried:    once this merges, migration 185; `register --moved --replayed` with the replay's record; `plan-points --sized
-            --print` on each index, read only; then the remedy registering the plan sized to the stock beside the nine live
-            rules, the pullback, breakout and drift on each index, each in the background or entered to wait.
+Carried:    once this merges, in one sitting before a night: migration 185 by the merge; the remedy
+            `tools/remedies/2026-11-29-24.52-the-plan-sized-to-the-stock.txt`, registering the planned rules again under the
+            replay's record and then the plan sized to the stock beside the nine live rules, the pullback, breakout and drift
+            on each index, each in the background or entered to wait; and `plan-points --sized --print` on each index, read
+            only, its figures to the operator.

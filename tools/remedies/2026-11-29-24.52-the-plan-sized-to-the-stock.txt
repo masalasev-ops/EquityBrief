@@ -6,7 +6,7 @@
 # walked each night from its live rule's own orders and registered in the first slot that frees, retiring nothing. Run from
 # main after the merge of 24.52's pull request, while no night, off-peak run, local run, ledger build or monthly run is
 # writing. No request and no model call. Nothing goes live.
-register --moved --evidence "24.52: the plan sized to the stock's stop and its own sessions are new paths in the files every planned rule pins; each planned rule is registered again under the replay that shows its trades unchanged" --replayed RECORD
+register --moved --evidence "24.52: the plan sized to the stock's stop and its own sessions are new paths in the files every planned rule pins; each planned rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/20261130T045920Z-20708dccff02-7c064e75d802.txt
 register --background "the live swing filter, version 5" --moves "plan_stop=-2,plan_sale=3,plan_take_profit=2,plan_take_profit_shape=1,plan_sessions=20" --evidence "the operator's order of 2026-11-29, item 5c, the plan sized to the stock"
 register --background "the live breakout rule at a 126-session high, 1.5 times the volume, ranges at 0.85 and the stop 1.5 typical moves beneath" --moves "plan_stop=-2,plan_sale=3,plan_take_profit=2,plan_take_profit_shape=1,plan_sessions=20" --evidence "the operator's order of 2026-11-29, item 5c, the plan sized to the stock"
 register --background "the live drift rule within 3 sessions, up 0.5 typical moves on 2 times the volume, the target at 2.5 times the risk" --moves "plan_stop=-2,plan_sale=3,plan_take_profit=2,plan_take_profit_shape=1,plan_sessions=20" --evidence "the operator's order of 2026-11-29, item 5c, the plan sized to the stock"
