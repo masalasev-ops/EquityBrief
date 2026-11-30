@@ -38,6 +38,30 @@ public static class PlanOdds
 
     public const string PastLabel = "Past setups like this one";
 
+    // The past bar's label where it is drawn, naming how many past setups it is made of and that it shows them per 10.
+    public static string PastLabelOf(int cases) =>
+        string.Create(CultureInfo.InvariantCulture, $"{PastLabel} (the {cases} most like it, shown per 10)");
+
+    // A piece of a bar in words: its count out of 10 and how those trades ended.
+    public static string PieceWords(int count, string ended) =>
+        string.Create(CultureInfo.InvariantCulture, $"{count} in 10 {ended}");
+
+    public const string TookProfit = "took profit";
+
+    public const string RanOutOfTime = "ran out of time";
+
+    public const string Stopped = "stopped";
+
+    // The line under the bars saying what running out of time means on this plan.
+    public static string TimedLine(int days, bool takesProfit) =>
+        string.Create(CultureInfo.InvariantCulture, $"Ran out of time means still open after {days} days, above the stop{(takesProfit ? " and below the take-profit" : string.Empty)}.");
+
+    // The time limit a card's plan is read over where the card sets none: the Fundamentals family's trades sell by the rule's
+    // own exits, so its card alone reads the rule's most sessions held; none for every other family.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public static int? CardTimeLimit(string family) =>
+        family == Families.ImprovingRule.Name ? Families.ImprovingRule.Starting.Sessions : null;
+
     public const string RandomLabel = "If prices moved at random";
 
     public const string TooFew = "Too few past setups like this one to count";
@@ -260,14 +284,17 @@ public static class PlanOdds
     // A card's plan as the card draws it: where the order its rule placed is stored, its buy at its level or tonight's close, its
     // stop placed from that buy, its first take-profit price and its time limit, with the typical move it was placed by and else
     // the one given; else the card's own buy, stop, target and time limit with the typical move given. None where it sets no
-    // stop or time limit.
-    public static (double Buy, double Stop, double? Take, double? Typical, int Cap)? PlanOf(string? plan, decimal close, decimal? stop, decimal? target, int? cap, double? typical)
+    // stop or time limit. Where the order or the card sets no time limit, the one given for the card alone is read.
+    public static (double Buy, double Stop, double? Take, double? Typical, int Cap)? PlanOf(string? plan, decimal close, decimal? stop, decimal? target, int? cap, double? typical, int? cardTimeLimit = null)
     {
+        cap = cap is > 0 ? cap : cardTimeLimit;
+
         if (PlanOrder.FromJson(plan) is { } order)
         {
             var buy = order.Level ?? Statistic.FromPrice(close);
+            var limit = order.Cap > 0 ? order.Cap : cardTimeLimit ?? 0;
 
-            if (PlanPoints.StopOf(order.Stop, buy, order.RuleStop, order.ZoneStop, order.TypicalDay) is not { } placed || order.Cap <= 0)
+            if (PlanPoints.StopOf(order.Stop, buy, order.RuleStop, order.ZoneStop, order.TypicalDay) is not { } placed || limit <= 0)
             {
                 return null;
             }
@@ -277,7 +304,7 @@ public static class PlanOdds
                 : order.Target is { } aim && aim > buy ? aim
                 : null;
 
-            return (buy, placed, take, order.TypicalDay > 0 ? order.TypicalDay : typical, order.Cap);
+            return (buy, placed, take, order.TypicalDay > 0 ? order.TypicalDay : typical, limit);
         }
 
         return stop is { } under && cap is { } days && days > 0

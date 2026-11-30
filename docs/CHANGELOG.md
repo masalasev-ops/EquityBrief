@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html and docs/SCHEMA.md - each bar's words, the Fundamentals card's time limit and the picker's last closes, at the 24.52 correction
+Decision: Each bar of a plan card names its pieces as so many in 10 and what running out of time means; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; The picker's past-case run keeps its cases' last closes at the time limit
+Was:
+> section 15.24's row "How a plan tends to end": "... each piece naming itself as so many that take profit or run out of time or are stopped; a plan with no take-profit price drawing "x sold by its own exit"; beneath them ..." and ending "... with the range the stock would usually end in at random (see: ...) (see: ...) (see: ...)"
+> `picker_past_case` ending at `stopped`.
+Now:
+> the row's pieces read "2 in 10 took profit", "5 in 10 ran out of time" and "3 in 10 stopped", the past bar's label names the cases it is drawn from, the small line under the bars says what running out of time means, a Fundamentals card setting no time limit reads the rule's 126 sessions, and the picker's plan reads the past form from its stored last closes, citing the three new decisions.
+> `picker_past_case` adds `end_median`, `end_low` and `end_high` from migration 187.
+Why: the operator's answers of 2026-11-30, items 1, 2 and 5, kept word for word in `prompts/2026-11-30-24.52-correction-answers-of-30-nov.md`.
+
 ### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - every plan card's parts drawn before its past setups are worked, and the probable price, at the 24.52 correction
 Decision: A plan card draws its distances and random bar from the night's own rows before its past setups are worked; A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
 Was:

@@ -28,7 +28,7 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
     public PlanOddsView? For(string index, DateOnly night, string family, string ticker, string? plan, decimal? close, decimal? stop, decimal? target, int? cap) =>
         For(index, night, family, ticker)
         ?? (Works && close is { } tonight
-            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null) is { Typical: { } typical } placed
+            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, PlanOdds.CardTimeLimit(family)) is { Typical: { } typical } placed
             && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
                 ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
                 : null);
