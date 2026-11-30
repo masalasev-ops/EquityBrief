@@ -24824,3 +24824,23 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    once this merges, the before read-back on the operator's store taken again, then the plan odds run and the after
             read-back, as the entry before it carries.
+
+### 24.52 - correction: the picker's too-few words on a line of their own   2026-11-30
+
+Found:      the before read-back on the operator's store after #839 merged: on the AI stock picker's plan at a true 390 the
+            probable price's too-few words took the ladder's last column and squeezed its label until "Probable price" broke
+            inside its word; Home's cards and the plan view read as the mockup draws them.
+Corrected:  the stylesheet alone: on the ladder the too-few words stand on a line of their own under the label (see: A plan
+            card states the probable price at its time limit under its take-profit, by the past cases like it or at
+            random). No source a rule pins moves.
+Tests:      1 widened: the stylesheet's placing rules hold the ladder's too-few words on their own line.
+Mutated:    m102, the too-few words placed on their own line, the rule stated before the run: the placement taken out; red.
+            Reverted before the run below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4201 of 4201 tests ran with none failed, migrations 0 to 186
+            with none pending, schema version 186, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, the picker's plan read back again before the plan odds run, then the run and the after
+            read-back.
