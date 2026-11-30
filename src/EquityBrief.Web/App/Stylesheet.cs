@@ -127,8 +127,10 @@ code{font-size:.92em}
 .m-drop a:hover{background:var(--hair);color:var(--ink)}
 .m-drop a[aria-current='page']{color:var(--ink);font-weight:600}
 .m-drop .lane{flex-wrap:wrap;margin-top:6px;padding:10px 6px 4px;border-top:1px solid var(--hair)}
-.m-search{order:2;margin-left:auto;min-width:0;flex:0 1 220px}
-.m-index{order:3;flex:none;min-width:0}
+/* where the bar is too full the search gives way first, its weight far above the index menu's, and the index menu only
+   once the search has none left, so a wider font never pushes the palette's toggle past the window */
+.m-search{order:2;margin-left:auto;min-width:0;flex:0 1000 220px}
+.m-index{order:3;flex:0 1 auto;min-width:0}
 .mast .theme{order:4;flex:none}
 .m-menu{order:5;display:none;flex:none;align-items:center;font:600 12.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:0 12px;min-height:36px;cursor:pointer}
 .m-index .universe-pick{margin:0}

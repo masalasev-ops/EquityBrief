@@ -24978,8 +24978,14 @@ Ordered:    the operator's answers of 2026-11-30, item 1, kept word for word in
 Corrected:  Plans' heading "Every plan tonight" reads "Every plan from the latest night" and its count "n plans tonight:
             ..." reads "n plans: ...", section 15.7's row, the claims harness's key and the counts proof's pattern moving
             with them; nothing else on the page moves. No source a rule pins moves.
+Found:      the hosted Linux job red since 24.53's merge: Paper trading at 1440 in the dark palette ran 1442 pixels wide,
+            the palette's toggle pushed past the window, the bar's search having shrunk to nothing under the runner's wider
+            font once the menu of the latest ideas joined the bar.
+Corrected:  where the bar is too full the search gives way first and the index menu after it, so a wider font never
+            pushes the toggle past the window; on the operator's machine the bar is laid out as before, read at 1440 in
+            both palettes, and with Verdana forced the toggle ends at 1420 where it ended at 1458.
 Tests:      none new; the list's count, the counts proof over a constructed restart and the plain-words check read the new
-            words.
+            words, and the layout check on the hosted Linux job reads the bar.
 Mutated:    m108, the rule stated before the run: the counts proof reads the count Plans draws; its pattern restored to
             "plans? tonight:", red in the proof's tests over a constructed restart. Reverted before the run below.
 Claims:     1850, none added.
