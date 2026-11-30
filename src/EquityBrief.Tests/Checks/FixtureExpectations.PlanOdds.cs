@@ -1,5 +1,6 @@
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Sweep;
+using EquityBrief.Core.Time;
 using EquityBrief.Web.Marks;
 using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Sweep;
@@ -150,10 +151,14 @@ public partial class FixtureExpectations
         var block = PlanOddsMark.Block(odds);
 
         Assert.Contains("<div class=\"oh\">Out of 10 trades with this plan</div>", block, StringComparison.Ordinal);
-        Assert.Contains("<div data-bar=\"past\"><span>Past setups like this one</span>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>4 take profit</b>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>4 out of time</b>", block, StringComparison.Ordinal);
-        Assert.Contains("<b>2 stopped</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"past\"><span data-past-label>Past setups like this one (the 250 most like it, shown per 10)</span>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>4 in 10 took profit</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>4 in 10 ran out of time</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<b>2 in 10 stopped</b>", block, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"bw\">4 in 10 took profit</span> · <span class=\"bt\">4 in 10 ran out of time</span> · <span class=\"bl\">2 in 10 stopped</span>", block, StringComparison.Ordinal);
+        Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop and below the take-profit.</p>", block, StringComparison.Ordinal);
+        Assert.True(block.IndexOf("data-timed-note", StringComparison.Ordinal) > block.IndexOf("data-bar=\"random\"", StringComparison.Ordinal));
+        Assert.Contains("(the 87 most like it, shown per 10)", PlanOddsMark.Block(odds with { Cases = 87, Took = 35, Timed = 31, Stopped = 21 }), StringComparison.Ordinal);
         Assert.Contains("<div data-bar=\"random\"><span>If prices moved at random</span>", block, StringComparison.Ordinal);
         Assert.Contains("A move of this size usually takes this stock about 3 weeks.", block, StringComparison.Ordinal);
         Assert.Contains("On average, setups like it made $0.31 per $1 risked after costs.", block, StringComparison.Ordinal);
@@ -165,7 +170,13 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("data-mean", few, StringComparison.Ordinal);
         Assert.DoesNotContain(PlanOdds.MoreOften, few, StringComparison.Ordinal);
         Assert.DoesNotContain(PlanOdds.NoBetter, few, StringComparison.Ordinal);
-        Assert.Contains("sold by its own exit", PlanOddsMark.Block(odds with { TakeMoves = null }), StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"past\"><span data-past-label>Past setups like this one</span>", few, StringComparison.Ordinal);
+        Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop and below the take-profit.", few, StringComparison.Ordinal);
+
+        var own = PlanOddsMark.Block(odds with { TakeMoves = null });
+
+        Assert.Contains("in 10 sold by its own exit", own, StringComparison.Ordinal);
+        Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop.</p>", own, StringComparison.Ordinal);
     }
 
     // A card the step has not reached, by hand: a card on the night of 27 Nov buying at its close of $100 with a stop at $96, a
@@ -194,7 +205,7 @@ public partial class FixtureExpectations
 
         var block = PlanOddsMark.Block(odds);
 
-        Assert.Contains("<div data-bar=\"past\"><span>Past setups like this one</span><span class=\"mbar-none\" data-waiting>worked after tonight&#39;s off-peak run</span></div>", block, StringComparison.Ordinal);
+        Assert.Contains("<div data-bar=\"past\"><span data-past-label>Past setups like this one</span><span class=\"mbar-none\" data-waiting>worked after tonight&#39;s off-peak run</span></div>", block, StringComparison.Ordinal);
         Assert.Contains("<div data-bar=\"random\"><span>If prices moved at random</span>", block, StringComparison.Ordinal);
         Assert.Contains("data-random-note>At random: each day the stock moves up or down by its usual amount, with no lean either way, like a coin toss. It is the yardstick: if past setups do no better, the setup adds nothing on this stock.</p>", block, StringComparison.Ordinal);
         Assert.Contains("A move of this size usually takes this stock about 3 weeks.", block, StringComparison.Ordinal);
@@ -212,6 +223,58 @@ public partial class FixtureExpectations
         Assert.Null((held with { Works = false }).For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, 20));
         Assert.Null(Api.Reading.PlanOddsHeld.None.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, 20));
         Assert.Contains("data-waiting>not worked for this pick<", PlanOddsMark.Block(PlanOddsView.Unworked(2, 2, 4, 20, PlanOdds.NotWorked)), StringComparison.Ordinal);
+
+        // A Fundamentals card setting no time limit reads its plan over the rule's 126 sessions; any other family's reads none.
+        var improving = held.For("GSPC", night, Core.Families.ImprovingRule.Name, "HAND", null, 100m, 96m, 108m, null)!;
+
+        Assert.Equal(126, improving.Sessions);
+        Assert.Contains("data-timed-note>Ran out of time means still open after 126 days, above the stop and below the take-profit.", PlanOddsMark.Block(improving), StringComparison.Ordinal);
+        Assert.StartsWith("Probable price in 126 days", PlanOddsMark.Probable(100m, improving)!.Label, StringComparison.Ordinal);
+        Assert.Null(held.For("GSPC", night, "pullback", "HAND", null, 100m, 96m, 108m, null));
+        Assert.Equal(20, held.For("GSPC", night, Core.Families.ImprovingRule.Name, "HAND", null, 100m, 96m, 108m, 20)!.Sessions);
+    }
+
+    // The step over a constructed store, by hand: the night of 13 Feb 2010 holds a pullback card already worked and a
+    // Fundamentals card setting no time limit, which the step could not work before. The night is pending again for that card
+    // alone; worked, it holds one row over 126 sessions and the pullback's row is not written twice; run again, nothing pends.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    [Fact]
+    public async Task AFundamentalsCardWithNoTimeLimitIsWorkedOverTheRulesSessionsOnANightWorkedBefore()
+    {
+        var calendar = Enumerable.Range(0, 60).Select(at => new DateOnly(2010, 1, 4).AddDays(at)).ToArray();
+        var sessionAt = calendar.Select((session, at) => (session, at)).ToDictionary(pair => pair.session, pair => pair.at);
+        SweepName Flat(string ticker) => new(ticker, [.. calendar.Select(session => new SweepBar(session, 101m, 99m, 100m, 1_000_000, 100m, 100m))], [(null, null)], []);
+        var series = new[] { SweepColumns.Series(Flat("UPP"), sessionAt), SweepColumns.Series(Flat("FLT"), sessionAt) };
+        var names = series.Select((one, at) => (one.Name.Ticker, at)).ToDictionary(pair => pair.Ticker, pair => new List<int> { pair.at }, StringComparer.Ordinal);
+        var walker = new PlanPointTest.Walker(series, calendar, names, new Dictionary<DateOnly, double>(), new Dictionary<DateOnly, string>());
+        var night = calendar[40].ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute(
+            "INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan, held_again) VALUES " +
+            $"('GSPC', '{night}', 'pullback', 'FLT', 0, '100', '98', '104', 'The pullback', '{{}}', '[]', NULL, 20, NULL, NULL, NULL), " +
+            $"('GSPC', '{night}', '{Core.Families.ImprovingRule.Name}', 'UPP', 0, '100', '98', '104', 'Fundamentals', '{{}}', '[]', NULL, NULL, NULL, NULL, NULL);");
+        store.Execute($"INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, run_id, written_at) VALUES ('{night}', 'GSPC', 'pullback', 'FLT', 2, 1, 2, 20, 0, 0, 0, 0, NULL, 'before', '2010-02-14T00:00:00Z');");
+
+        var said = new StringWriter();
+        var desk = new PlanOddsDesk(
+            FixedClock.At(new DateTimeOffset(2010, 2, 14, 10, 0, 0, TimeSpan.Zero), Core.Time.SessionZones.UnitedStates),
+            store.DatabaseFile,
+            store.Root,
+            said,
+            walkerOf: (_, _) => Task.FromResult(walker));
+
+        Assert.Equal(0, await desk.PendingAsync(true));
+        Assert.Contains("plan-odds: 1 index-night(s) of cards holding no odds", said.ToString(), StringComparison.Ordinal);
+        Assert.Equal(
+            ["improving|UPP|126|2.0|1.0|2.0", "pullback|FLT|20|2.0|1.0|2.0"],
+            Query(store, "SELECT family || '|' || ticker || '|' || sessions || '|' || printf('%.1f', typical_move) || '|' || printf('%.1f', stop_moves) || '|' || printf('%.1f', take_moves) FROM plan_odds ORDER BY family;"));
+
+        var again = new StringWriter();
+
+        Assert.Equal(0, await new PlanOddsDesk(FixedClock.At(new DateTimeOffset(2010, 2, 14, 11, 0, 0, TimeSpan.Zero), Core.Time.SessionZones.UnitedStates), store.DatabaseFile, store.Root, again, walkerOf: (_, _) => Task.FromResult(walker)).PendingAsync(true));
+        Assert.Contains("plan-odds: 0 index-night(s) of cards holding no odds", again.ToString(), StringComparison.Ordinal);
     }
 
     // The probable price row by hand. Six cases ending -2, -1, 0, 1, 2 and 4 typical moves from their buys: the median between

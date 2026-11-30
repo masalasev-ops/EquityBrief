@@ -88,7 +88,7 @@ public sealed partial class ReadApi
                json_extract(f.fields, '$.sector'),
                json_extract(f.fields, '$.size'),
                p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter,
-               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped
+               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped, c.end_median, c.end_low, c.end_high
         FROM judge_pick p
         LEFT JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -224,7 +224,8 @@ public sealed partial class ReadApi
                     reader.GetString(25),
                     null,
                     null),
-                Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28)),
+                Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28),
+                    reader.IsDBNull(29) || reader.IsDBNull(30) || reader.IsDBNull(31) ? null : (reader.GetDouble(29), reader.GetDouble(30), reader.GetDouble(31))),
             });
         }
 
@@ -233,10 +234,12 @@ public sealed partial class ReadApi
 
     // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its
     // sessions, and how the past cases its process kept ended under it; on a pick whose cases' ends are not stored, the plan alone
-    // with its past setups still to be worked; none on a pick whose hold the menu holds none of.
+    // with its past setups still to be worked; none on a pick whose hold the menu holds none of. Where the cases' last closes at
+    // the time limit are stored, the probable price reads them.
     // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
     // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
-    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped)
+    // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+    static EquityBrief.Web.Marks.PlanOddsView? PickerOdds(string hold, double typical, int? cases, double? mean, int? took, int? timed, int? stopped, (double Median, double Low, double High)? ends = null)
     {
         if (EquityBrief.Core.Judge.JudgeMenu.HoldOf(hold) is not { } menu || !(typical > 0))
         {
@@ -246,7 +249,7 @@ public sealed partial class ReadApi
         var takeMoves = EquityBrief.Core.Prices.Statistic.FromRatio(EquityBrief.Core.Judge.JudgeMenu.TargetRisks) * menu.StopMoves;
 
         return took is { } take && timed is { } time && stopped is { } stop
-            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, takeMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean)
+            ? new EquityBrief.Web.Marks.PlanOddsView(typical, menu.StopMoves, takeMoves, menu.Sessions, cases is null ? 0 : take + time + stop, take, time, stop, mean) { Ends = ends }
             : EquityBrief.Web.Marks.PlanOddsView.Unworked(typical, menu.StopMoves, takeMoves, menu.Sessions, EquityBrief.Core.Loop.PlanOdds.NotWorked);
     }
 

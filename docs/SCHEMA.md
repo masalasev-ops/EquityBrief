@@ -3416,6 +3416,9 @@ Grain: one row per stock the picker's process worked a past-case line for on a n
 | `took` | INTEGER | from 24.52, migration 185, of the cases kept, those that reached the plan's first take-profit price before its stop walked under the plan's card, null on a line worked before or where `cases` is |
 | `timed` | INTEGER | from 24.52, those out of time, null as `took` is |
 | `stopped` | INTEGER | from 24.52, those stopped, null as `took` is |
+| `end_median` | REAL | from migration 187, the median last close of the cases kept walked over the plan's time limit with no stop and no take-profit, from the price each paid in its own typical daily move; null where none was walked, where `cases` is and on a line worked before |
+| `end_low` | REAL | from migration 187, their last closes' 25th percentile, in the same moves; null as `end_median` is |
+| `end_high` | REAL | from migration 187, their last closes' 75th percentile, in the same moves; null as `end_median` is |
 
 Primary key: `session_date`, `index_code`, `plan`, `ticker`.
 
