@@ -19,7 +19,7 @@ public partial class ReadSurface
     internal static string[] TonightPlanRows =>
     [
         CheckReach.Key("15.7 Tonight", "Tonight at a glance"),
-        CheckReach.Key("15.7 Tonight", "Every plan tonight"),
+        CheckReach.Key("15.7 Tonight", "Every plan from the latest night"),
         CheckReach.Key("15.7 Tonight", "A plan"),
         CheckReach.Key("15.7 Tonight", "A waiting order's plan"),
         CheckReach.Key("15.7 Tonight", "The setups' table"),
@@ -215,7 +215,7 @@ public partial class ReadSurface
         var html = new MarkRenderer().EveryPlan(entries, night, "500", "FAR");
 
         Assert.Contains("data-chosen=\"FAR\"", html, StringComparison.Ordinal);
-        Assert.Contains("4 plans tonight: 0 new, 3 waiting to buy and 1 already held that met the rules again.", html, StringComparison.Ordinal);
+        Assert.Contains("4 plans: 0 new, 3 waiting to buy and 1 already held that met the rules again.", html, StringComparison.Ordinal);
         // NEAR buys at 100 against a close of 101: from 2026-11-28 the fall over the close, 1 / 101 = 0.99%, said 1.0% to fall.
         Assert.Contains("<span class=\"r-fig\">1.0% to fall<br><small>", html, StringComparison.Ordinal);
     }

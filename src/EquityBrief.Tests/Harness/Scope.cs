@@ -3271,7 +3271,7 @@ internal static class Scope
             Verdict.Pass,
             "the five tiles read off the rendered page over constructed nights on both kinds of index, each tile's count and sentence and the press opening its group of the plans or Paper trading's tab",
             ByReadSurface),
-        [CheckReach.Key("15.7 Tonight", "Every plan tonight")] = new Scoped(
+        [CheckReach.Key("15.7 Tonight", "Every plan from the latest night")] = new Scoped(
             Verdict.Pass,
             "the list's three groups and their counts worked by hand over constructed plans, the waiting orders nearest first, and each plan opened from its address for a new idea, a waiting order and a held stock over constructed stores, the one named shown and every other hidden",
             ByReadSurface),
@@ -8680,7 +8680,7 @@ internal static class Scope
         [CheckReach.Key(LoopPage, "Reading recipes")] = "24.30",
         // 24.46's five, Tonight redesigned.
         [CheckReach.Key("15.7 Tonight", "Tonight at a glance")] = "24.46",
-        [CheckReach.Key("15.7 Tonight", "Every plan tonight")] = "24.46",
+        [CheckReach.Key("15.7 Tonight", "Every plan from the latest night")] = "24.46",
         [CheckReach.Key("15.7 Tonight", "A plan")] = "24.46",
         [CheckReach.Key("15.7 Tonight", "A waiting order's plan")] = "24.46",
         [CheckReach.Key("15.7 Tonight", "The setups' table")] = "24.46",

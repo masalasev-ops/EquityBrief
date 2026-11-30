@@ -59,7 +59,7 @@ public partial class PlainWords
         var card = CardsDrawn().First(one => one.Index == "GSPC" && one.Family == EquityBrief.Core.Families.SetupFamilies.Pullback);
         var drawn = new MarkRenderer().DecisionCard(card, linked: true, levels: levels);
 
-        return Cards.Computed("Every plan tonight", "<p class=\"card-summary\" data-summary>1 plan tonight: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>" + drawn, region: "plans");
+        return Cards.Computed("Every plan from the latest night", "<p class=\"card-summary\" data-summary>1 plan: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>" + drawn, region: "plans");
     }
 
     [Fact]

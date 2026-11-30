@@ -68,7 +68,7 @@ public static partial class CountsProof
 
     // The new ideas the list of every plan counts, less the monthly books' reshuffle it names apart.
     static int? NewPlans(string text) =>
-        Regex.Match(text, @"\d+ plans? tonight: (\d+) new(?:, (\d+) of them from the monthly books' reshuffle)?") is { Success: true } found
+        Regex.Match(text, @"\d+ plans?: (\d+) new(?:, (\d+) of them from the monthly books' reshuffle)?") is { Success: true } found
             ? int.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture) - (found.Groups[2].Success ? int.Parse(found.Groups[2].Value, CultureInfo.InvariantCulture) : 0)
             : Regex.IsMatch(text, NoPlans) ? 0 : null;
 
