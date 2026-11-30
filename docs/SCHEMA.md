@@ -231,6 +231,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `source_ask` | SecondSourceFill | none | none |
 | `order_change` | OrderChangesRun | none | none |
 | `fill_check` | FillCheck | none | none |
+| `reach_check` | FillCheck | none | none |
 | `fill_odds` | FillOddsTest | none | none |
 | `trail_stop` | OrderChangesRun | none | none |
 | `unreliable_mark` | SecondSourceFill | none | none |
@@ -700,7 +701,36 @@ Grain: one row per run of the 4:30 pm check and waiting order it read, from migr
 
 Primary key: `run_id`, `index_code`, `who`, `ticker`, `listed`.
 
-**Inserted by the fill check alone, and never updated or deleted, its triggers refusing both.** The order changes read the newest run of the session, an order counted as read filled where its low stands at or under its price; no rule reads it, and no fill is written from it.
+**Inserted by the fill check alone, and never updated or deleted, its triggers refusing both.** The order changes read the newest run of the session, an order counted as read filled where its low stands at or under its price; no rule reads it, and no fill is written from it. From migration 189 the 4:30 pm check writes the live rules' orders here as before, and every check of the session writes every order and trade it read to `reach_check`.
+
+### reach_check
+Grain: one row per run of the session's checks, index, what it watched, who placed it, stock and night, from migration 189 (see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap).
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run |
+| `session_date` | TEXT | the trading day it read |
+| `slot` | TEXT | the check, `10:00`, `15:00` or `16:30` in New York, constrained in the table |
+| `index_code` | TEXT | the index |
+| `kind` | TEXT | what it watched: `buy` for an order's buy price, `take-profit` or `stop` for an open trade's, constrained in the table |
+| `who` | TEXT | who placed it, its setup and index, or the AI stock picker or the trained partner and its index |
+| `ticker` | TEXT | the stock |
+| `listed` | TEXT | the night that picked it |
+| `held_since` | TEXT | the session a trade was bought on, null for an order |
+| `price` | TEXT | decimal in code, the buy price, the take-profit or the stop |
+| `floor_price` | TEXT | decimal in code, a ranged buy's floor on its first session, under which its open buys nothing; null otherwise |
+| `open` | TEXT | decimal in code, the day's open the live quote stated, null where it stated none |
+| `low` | TEXT | decimal in code, the day's low so far, null where no quote was read |
+| `high` | TEXT | decimal in code, the day's high so far, null where it stated none |
+| `last` | TEXT | decimal in code, the last delayed price, null where it stated none |
+| `quoted_at` | TEXT | UTC instant the quote was as of, null where none was read |
+| `state` | TEXT | `reached` where the low came down to a buy price or the high up to a take-profit, `below` where the last price stands under a stop, `not-yet`, or `no-quote` where none was read, constrained in the table |
+| `asked` | INTEGER | 1 where the run asked the live quote for the stock, 0 where the day's cap left it unasked |
+| `checked_at` | TEXT | UTC instant the run wrote it |
+
+Primary key: `run_id`, `index_code`, `kind`, `who`, `ticker`, `listed`. Indexed on `session_date`, `index_code`.
+
+**Inserted by the fill check alone, and never updated or deleted, its triggers refusing both.** Reached today and Home's line read the day's rows, the first check to read a buy price or a take-profit reached and the newest to read a stop below; the night's order changes name a take-profit read reached that the night's bars did not sell; the check counts the day's asks off its own rows; no rule reads it, and no fill or sale is written from it.
 
 ### fill_odds
 Grain: one row per run of the fill odds test, rule, band of distances and trading days left, on one index, from migration 178 at 24.47 (see: A waiting order's fill odds are how often the ledger's past orders of its rule this far away with as long left filled before their last day).
@@ -2633,14 +2663,14 @@ Grain: one row per stored trade the fill step has priced at the next session's o
 | `owner` | TEXT | the trade's rule, family or horizon as its table keys it: a registered rule's name, an index list's family, a variant's name or a scored plan's horizon, and empty for a page's book |
 | `ticker` | TEXT | |
 | `session_date` | TEXT | the night that listed it, or the rebalance that bought a holding |
-| `filled_on` | TEXT | the session after that night, whose open it is bought at, null where it holds no fill |
+| `filled_on` | TEXT | the session after that night, whose open it is bought at, null where it holds no fill; for a live book's buy from its first ranged night the session its range filled on, the first or the second after its night (see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone) |
 | `fill` | TEXT | decimal in code, that open at the trade's own scale, the bars as stored now over the close the trade's plan was set at; null where it holds no fill |
 | `past` | TEXT | `stop` where that open sat at or under the plan's stop, `target` where at or over its target, null inside its range, where a book's holding places neither and for a scored plan still open, whose risk the forward return filler writes once it resolves |
 | `result` | REAL | the trade's result bought at that open, in multiples of the risk its close set for a swing trade and as a fraction of that close for a holding; null while its trade is open and where it holds no fill |
 | `benchmark` | REAL | the same plan bought at each member's own next open on the night, its stored benchmark less the members' mean gap over their own risk, a holding's size cut's the same over each member's close; null while its trade's benchmark is not written and for a table that keeps none |
 | `members` | INTEGER | how many members that move was averaged over, null where none was |
 | `edge` | REAL | the result less the benchmark, null until both are read |
-| `reason` | TEXT | why the trade holds no fill: its stock holds no bar on its listing night or the session after, no open on that session, or its plan put up no risk at its close; from 23.10 its plan's price was not reached within its window; from the operator's correction of 2026-11-24 `cancelled: its revision was replaced on <d Mon>` for a live rule's plan order still unfilled when the revision that placed it was replaced, which no later night fills; null where it holds one |
+| `reason` | TEXT | why the trade holds no fill: its stock holds no bar on its listing night or the session after, no open on that session, or its plan put up no risk at its close; from 23.10 its plan's price was not reached within its window; from the operator's correction of 2026-11-24 `cancelled: its revision was replaced on <d Mon>` for a live rule's plan order still unfilled when the revision that placed it was replaced, which no later night fills; from the operator's ruling of 2026-11-30 `not bought: opened above its range` or `not bought: opened below its range` for a live book's buy from its first ranged night that its range did not fill; null where it holds one |
 | `filled_at` | TEXT | UTC instant the row was written |
 | `sold_on` | TEXT | from 21.14, a swing trade's sale: the session after the close that signalled its stop, its target or its trail, whose open it is sold at, or its own last session for the cap's close or a time exit's; null while it is open or its sale waits on that open, for a book's holding, and on a row not priced again since |
 | `sale` | TEXT | from 21.14, decimal in code, the price it was sold at on that session at the trade's own scale, that open or that close; null where `sold_on` is |

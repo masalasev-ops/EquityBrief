@@ -298,6 +298,10 @@ public partial class ArchitectureConformance
 
         // And the plan odds: the desk's catalogue and matrix rows and its store's row.
         .. FixtureExpectations.PlanOddsRows,
+
+        // And the session's checks and Reached today: the reach checks' store, section 17's two rows, Reached today's rows, Home's
+        // line and Paper trading's mark.
+        .. FixtureExpectations.ReachedRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

@@ -37,7 +37,7 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
     // family sets no time limit, as a book selling at its reshuffle.
     // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
     public PlanOddsView? For(string index, DateOnly night, PlanlessBuyView buy) =>
-        For(index, night, buy.Family, buy.Ticker, null, buy.Close, buy.Stop, buy.TakeProfit?.Price, null);
+        For(index, night, buy.Family, buy.Ticker, null, buy.Buy, buy.Stop, buy.TakeProfit?.Price, null);
 }
 
 public sealed partial class ReadApi

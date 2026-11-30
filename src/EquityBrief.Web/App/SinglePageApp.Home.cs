@@ -17,6 +17,12 @@ public sealed record HomeIdea(string Family, string Ticker, string? Company, str
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     public TakeProfitView? TakeProfit { get; init; }
+
+    // A live book's buy in its range: the open under which it buys nothing, its buy then the most it pays.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public bool Ranged { get; init; }
+
+    public decimal? Floor { get; init; }
 }
 
 // How past ideas have done on Home: the day the rules first went live and the system's trades bought and sold since and how
@@ -89,6 +95,10 @@ public sealed record HomeView(
     public IReadOnlyList<DateOnly> Held { get; init; } = [];
 
     public IReadOnlyDictionary<string, string> Since { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    // What the session's checks saw reach its price today, which one line under the night's summary counts.
+    // see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+    public ReachedView? Reached { get; init; }
 }
 
 // The record of the public copy's uploads as the app's Home reads it, none where no run has written one, and the zone its
@@ -461,6 +471,7 @@ public sealed partial class SinglePageApp
         // The day.
         region.Append(Invariant($"<section class=\"card home-day\" data-headline=\"{(view.Running ? "running" : HomeMarket(view))}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(view.Night.ToString("dddd d MMM", CultureInfo.InvariantCulture))} · after the market closed</div><h2>{Escaped(HomeHeadline(view))}</h2></div><div>{stamp}</div></div><div class=\"card-b\">"));
         region.Append(Invariant($"<p class=\"card-summary\">{Escaped(HomeSummary(view))}</p>"));
+        region.Append(HomeReachedLine(view.Reached, view.Reading));
 
         if (view.Share is { } share && view.Floor is { } floor)
         {
@@ -499,7 +510,7 @@ public sealed partial class SinglePageApp
         // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
         var picker = marks.Copying ? string.Empty : Cards.NightPicker(view.Night, view.Held, HomeNightRoute, HomeRoute);
 
-        region.Append(Invariant($"<section class=\"card\" id=\"ideas\" data-ideas=\"{view.IdeasCount}\" data-at-open=\"{view.IdeasCount - onDip}\" data-on-dip=\"{onDip}\"><div class=\"card-h\"><div><div class=\"lbl\">Tonight's ideas</div><h2>{Escaped(title)}</h2></div><div>{stamp}{picker}</div></div><div class=\"card-b\">"));
+        region.Append(Invariant($"<section class=\"card\" id=\"ideas\" data-ideas=\"{view.IdeasCount}\" data-at-open=\"{view.IdeasCount - onDip}\" data-on-dip=\"{onDip}\"><div class=\"card-h\"><div><div class=\"lbl\">{LatestMenu}</div><h2>{Escaped(title)}</h2></div><div>{stamp}{picker}</div></div><div class=\"card-b\">"));
 
         if (view.Newest is not null)
         {
@@ -605,8 +616,8 @@ public sealed partial class SinglePageApp
         region.Append(Invariant($"<a href=\"{TonightHref(view.Reading, ImprovingRule.Name)}\"><svg viewBox=\"0 0 200 56\" aria-hidden=\"true\"><rect class=\"bar\" x=\"10\" y=\"34\" width=\"26\" height=\"20\" opacity=\".45\"></rect><rect class=\"bar\" x=\"52\" y=\"26\" width=\"26\" height=\"28\" opacity=\".6\"></rect><rect class=\"bar\" x=\"94\" y=\"18\" width=\"26\" height=\"36\" opacity=\".8\"></rect><rect class=\"bar\" x=\"136\" y=\"8\" width=\"26\" height=\"46\"></rect></svg><b>Getting stronger as a business</b><span>Its official filings show sales, profits and finances improving.</span></a>"));
         region.Append("</div></section>");
 
-        // The way to Tonight, and the disclaimer beneath everything.
-        region.Append(Invariant($"<div class=\"home-foot\"><span>{Escaped(marks.Copying ? CopyFootLine : FootLine)}</span><a class=\"go\" href=\"{TonightHref(view.Reading)}\">Open the full Tonight page</a></div>"));
+        // The way to Plans, and the disclaimer beneath everything.
+        region.Append(Invariant($"<div class=\"home-foot\"><span>{Escaped(marks.Copying ? CopyFootLine : FootLine)}</span><a class=\"go\" href=\"{TonightHref(view.Reading)}\">Open the full Plans page</a></div>"));
         region.Append(Invariant($"<p class=\"home-disclaimer\">{Escaped(Disclaimer)}</p>"));
         region.Append("</section>");
 
@@ -622,8 +633,8 @@ public sealed partial class SinglePageApp
         var onDip = view.Ideas.Count(idea => idea.Zone is not null);
 
         return MarkRenderer.ToBuyCounted(view.IdeasCount - onDip, onDip, view.Night) is { } counted
-            ? "Tonight's ideas: " + counted
-            : Invariant($"Tonight's ideas: {view.IdeasCount} {(view.IdeasCount == 1 ? "stock" : "stocks")} to buy {view.OpensOn} morning");
+            ? "Latest ideas: " + counted
+            : Invariant($"Latest ideas: {view.IdeasCount} {(view.IdeasCount == 1 ? "stock" : "stocks")} to buy {view.OpensOn} morning");
     }
 
     // From the operator's correction of 2026-11-23 the cards of the stocks met again tonight split in two: those whose earlier
@@ -671,13 +682,13 @@ public sealed partial class SinglePageApp
     static string Signal(string key, string label, string tone, string word, string meaning, bool plainWord = false) =>
         Invariant($"<div class=\"home-signal\" data-signal=\"{key}\" data-tone=\"{tone}\"><span class=\"st-label\"><span class=\"home-dot {tone}\" aria-hidden=\"true\"></span>{Escaped(label)}</span><span class=\"home-word{(plainWord ? string.Empty : " " + tone)}\">{Escaped(word)}</span><span class=\"home-meaning\">{Escaped(meaning)}</span></div>");
 
-    // "Showing the picks of the night of 20 Nov 2026, not tonight's."
+    // "Showing the picks of the night of 20 Nov 2026, not the latest."
     public static string PastNightWords(DateOnly night) =>
-        "Showing the picks of the night of " + night.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ", not tonight's.";
+        "Showing the picks of the night of " + night.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ", not the latest.";
 
-    // "See all 5 of tonight's ideas with their full plans", or one idea's.
+    // "See all 5 of the latest ideas with their full plans", or one idea's.
     public static string AllIdeasLink(int every) =>
-        every == 1 ? "See it with its full plan" : Invariant($"See all {every} of tonight's ideas with their full plans");
+        every == 1 ? "See it with its full plan" : Invariant($"See all {every} of the latest ideas with their full plans");
 
     // The heading of a setup's record on Home, in the operator's words.
     public static string HeaderRecordHeading(UniverseChoice reading) =>
@@ -935,7 +946,9 @@ public sealed partial class SinglePageApp
         card.Append("<div class=\"home-prices\">");
         // From the 24.0 correction of 2026-11-20 the buy at the open with the last close beside it, never a price it opens at.
         // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
-        card.Append(Invariant($"<div><span>{buying} at the next open, at whatever price it opens; last close</span><b>{(idea.Buy is { } buy ? Dollars(buy) : NoFigure)}</b></div>"));
+        card.Append(idea is { Ranged: true, Buy: { } ceiling }
+            ? Invariant($"<div><span>{buying} at up to</span><b>{Dollars(ceiling)}</b><span class=\"aim-from\">{Escaped(EquityBrief.Core.Loop.BookRanges.CardWords(ceiling, idea.Floor))}</span></div>")
+            : Invariant($"<div><span>{buying} at the next open, at whatever price it opens; last close</span><b>{(idea.Buy is { } buy ? Dollars(buy) : NoFigure)}</b></div>"));
         // On the operator's ruling of 2026-11-15 on the review of PR 699 a book's buy draws the stop its card placed, and how it
         // sells only on a night before its card held one.
         // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at

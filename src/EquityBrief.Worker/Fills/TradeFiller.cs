@@ -225,7 +225,12 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
         var filledAt = clock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         var written = 0;
-        var replacedOn = Core.Paper.PlanOrderWords.ReplacedOn(await new PaperReads(databaseFile).RegisteredCandidatesAsync());
+        var registered = await new PaperReads(databaseFile).RegisteredCandidatesAsync();
+        var replacedOn = Core.Paper.PlanOrderWords.ReplacedOn(registered);
+
+        // Each registered rule's evaluator, which names the live books that buy in a range from their first ranged night.
+        // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+        var evaluators = registered.GroupBy(row => row.Candidate, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last().Evaluator, StringComparer.Ordinal);
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
 
@@ -303,7 +308,50 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                 continue;
             }
 
-            var (fill, reason) = Price(trade, on, read);
+            // A live book's buy from its first ranged night is bought in its range from the night's close: no row while its
+            // order at the ceiling still stands, a row saying so where it opened under the floor or stayed above the ceiling,
+            // and otherwise priced at the open or the ceiling of the session it filled on.
+            (DateOnly On, double Price)? ranged = null;
+
+            if (!trade.Relative && trade.Plan is null && BookRanges.Ranged(evaluators.GetValueOrDefault(trade.Owner), trade.Session) && calendar.Count > 0)
+            {
+                var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, transaction, trade.Ticker, calendar[^1], cancellation));
+                var at = bars.IndexOf(trade.Session);
+
+                if (at >= 0 && read.Moves.TryGetValue((trade.Ticker, trade.Session), out var move) && BookRanges.Of(bars.Closes[at], move) is { } range)
+                {
+                    var walked = BuyRanges.FillOf(bars.Opens, bars.Lows, at, range);
+
+                    if (walked.Waiting)
+                    {
+                        counts[trade.Source][3]++;
+
+                        continue;
+                    }
+
+                    if (walked.NotBought is { } side)
+                    {
+                        counts[trade.Source][1]++;
+
+                        await ExecuteAsync(connection, transaction, UpsertFill,
+                        [
+                            ("$source", trade.Source), ("$index", trade.Index), ("$owner", trade.Owner), ("$ticker", trade.Ticker),
+                            ("$session", Stamp(trade.Session)), ("$filled_on", DBNull.Value), ("$fill", DBNull.Value), ("$past", DBNull.Value),
+                            ("$result", DBNull.Value), ("$benchmark", DBNull.Value), ("$members", DBNull.Value), ("$edge", DBNull.Value),
+                            ("$reason", BuyRanges.NotBoughtWords(side)), ("$sold_on", DBNull.Value), ("$sale", DBNull.Value),
+                            ("$filled_at", filledAt),
+                        ], cancellation);
+
+                        written++;
+
+                        continue;
+                    }
+
+                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price);
+                }
+            }
+
+            var (fill, reason) = Price(trade, on, read, ranged);
             TradeSale? sale = null;
 
             if (fill is { Result: { } bought } && !trade.Book && trade.EndedOn is { } endedOn)
@@ -395,8 +443,9 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
     }
 
     // One trade priced at its next session's open, or why it is not: its stock holding no bar on the night or on the
-    // session after, or no open there.
-    public static (TradeFill? Fill, string? Reason) Price(StoredTrade trade, DateOnly on, FillPrices read)
+    // session after, or no open there. A live book's buy bought in its range is priced at the session and the price its range
+    // filled at, as the bars hold them now, its benchmark's members still bought at their next session's open.
+    public static (TradeFill? Fill, string? Reason) Price(StoredTrade trade, DateOnly on, FillPrices read, (DateOnly On, double Price)? ranged = null)
     {
         if (!read.Bars.TryGetValue((trade.Ticker, trade.Session), out var night) || !(night.Close > 0)
             || !read.Bars.TryGetValue((trade.Ticker, on), out var after))
@@ -417,7 +466,8 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
         // The open at the trade's own scale: the bars as stored now over the close the trade was bought at.
         var scale = trade.Entry / night.Close;
-        var open = after.Open * scale;
+        var open = (ranged?.Price ?? after.Open) * scale;
+        var filledOn = ranged?.On ?? on;
 
         if (trade.Book)
         {
@@ -427,7 +477,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     : new FillMember(false, 0, 0, null))
                 .ToArray();
 
-            return Priced(TradeFills.Holding(on, trade.Entry, open, trade.Result, trade.Benchmark, cut));
+            return Priced(TradeFills.Holding(filledOn, trade.Entry, open, trade.Result, trade.Benchmark, cut));
         }
 
         var riskMoves = RiskMovesOf(trade, read);
@@ -439,7 +489,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     : new FillMember(false, 0, 0, null))
                 .ToArray();
 
-        return Priced(TradeFills.Swing(on, trade.Entry, trade.Stop, trade.Target, open, trade.Result, trade.Benchmark, members));
+        return Priced(TradeFills.Swing(filledOn, trade.Entry, trade.Stop, trade.Target, open, trade.Result, trade.Benchmark, members));
     }
 
     // An open held and no fill is a plan that put up no risk at its close.

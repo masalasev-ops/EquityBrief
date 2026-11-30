@@ -50,7 +50,12 @@ public sealed partial class SinglePageApp
         region.Append("</p>");
 
         var (tiles, points) = TopOf(families, heavyweights, line.Open, night, line.Checks, line.DipOpen);
-        IReadOnlyList<PlanlessBuyView> planless = [.. PlanlessBuys(universe, improving, heavyweights, quality, longRecords).Select(buy => extras?.OddsOf is { } oddsOf ? buy with { Odds = oddsOf(buy) } : buy)];
+        IReadOnlyList<PlanlessBuyView> planless =
+        [
+            .. PlanlessBuys(universe, improving, heavyweights, quality, longRecords)
+                .Select(buy => buy.Ranged(night, extras?.TypicalOf?.Invoke(buy.Ticker)))
+                .Select(buy => extras?.OddsOf is { } oddsOf ? buy with { Odds = oddsOf(buy) } : buy),
+        ];
 
         // From the operator's order of 2026-11-26 Tonight redesigned: five tiles at a glance, the markets in one strip, every plan
         // in one list beside the plan chosen, the setups one table row each with one opened beneath its row, and the page's
@@ -164,6 +169,9 @@ public sealed partial class SinglePageApp
     {
         // A book's buy's odds, where its stop and a time limit set one; none handed to the read-only copy or an export.
         public Func<PlanlessBuyView, PlanOddsView?>? OddsOf { get; init; }
+
+        // Each stock's typical daily move on the night, which a live book's buy reads its range from.
+        public Func<string, double?>? TypicalOf { get; init; }
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

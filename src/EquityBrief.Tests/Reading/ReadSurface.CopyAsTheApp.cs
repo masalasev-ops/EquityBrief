@@ -9,28 +9,28 @@ namespace EquityBrief.Tests.Reading;
 // see: The read-only copy draws each page as the app draws it, and a link it does not hold keeps its element
 public partial class ReadSurface
 {
-    static readonly HashSet<string> HeldForTheCheck = new(["#/", "#/tonight/plan/RCL"], StringComparer.Ordinal);
+    static readonly HashSet<string> HeldForTheCheck = new(["#/", "#/plans/RCL"], StringComparer.Ordinal);
 
     [Fact]
     public void ALinkThatLosesItsClassOrOpensWhatTheCopyDoesNotHoldIsAFault()
     {
-        const string Drawn = "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\">RCL</a><a class=\"g-tile\" href=\"#/paper?tab=recent\">Last 5 trading days</a>";
+        const string Drawn = "<a class=\"pl-row on\" href=\"#/plans/RCL\">RCL</a><a class=\"g-tile\" href=\"#/paper?tab=recent\">Last 5 trading days</a>";
 
         // As the copy writes it: the held plan linked, the tab not held kept as its element with its class.
-        Assert.Empty(SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\">RCL</a><a class=\"g-tile not-held\">Last 5 trading days</a>", HeldForTheCheck));
+        Assert.Empty(SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/plans/RCL\">RCL</a><a class=\"g-tile not-held\">Last 5 trading days</a>", HeldForTheCheck));
 
         // The tab drawn as a bare span, as the copy drew it before: one link fewer.
         Assert.Equal(
             ["tonight.html carries 1 links where its page as drawn carries 2"],
-            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\">RCL</a><span class=\"not-held\">Last 5 trading days</span>", HeldForTheCheck));
+            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/plans/RCL\">RCL</a><span class=\"not-held\">Last 5 trading days</span>", HeldForTheCheck));
 
         // Its class lost, its link taken with no mark, and a link to a page the copy does not hold.
         Assert.Equal(
             ["tonight.html: link 2, \"Last 5 trading days\", lost its class g-tile"],
-            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\">RCL</a><a class=\"not-held\">Last 5 trading days</a>", HeldForTheCheck));
+            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/plans/RCL\">RCL</a><a class=\"not-held\">Last 5 trading days</a>", HeldForTheCheck));
         Assert.Equal(
             ["tonight.html: link 2, \"Last 5 trading days\", lost its link and is not marked not-held"],
-            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\">RCL</a><a class=\"g-tile\">Last 5 trading days</a>", HeldForTheCheck));
+            SiteCopy.LinkFaults("tonight.html", Drawn, "<a class=\"pl-row on\" href=\"#/plans/RCL\">RCL</a><a class=\"g-tile\">Last 5 trading days</a>", HeldForTheCheck));
         Assert.Equal(
             ["tonight.html: link 2, \"Last 5 trading days\", opens #/paper?tab=recent, which the copy does not hold"],
             SiteCopy.LinkFaults("tonight.html", Drawn, Drawn, HeldForTheCheck));

@@ -234,9 +234,9 @@ public partial class ReadSurface
             var links = Regex.Matches(region, "<article class=\"home-idea[^\"]*\" data-family=\"[^\"]+\" data-ticker=\"([^\"]+)\".*?<a class=\"home-plan\" href=\"([^\"]+)\">See the plan</a>", RegexOptions.Singleline);
 
             Assert.Equal(tickers, links.Select(link => link.Groups[1].Value));
-            Assert.All(links, link => Assert.Equal("#/tonight/plan/" + link.Groups[1].Value + query, link.Groups[2].Value));
+            Assert.All(links, link => Assert.Equal("#/plans/" + link.Groups[1].Value + query, link.Groups[2].Value));
             Assert.DoesNotContain("class=\"home-plan\" href=\"#/chart/", region, StringComparison.Ordinal);
-            Assert.DoesNotContain("href=\"#/tonight?name=", region, StringComparison.Ordinal);
+            Assert.DoesNotContain("href=\"#/plans?name=", region, StringComparison.Ordinal);
         }
 
         var card = new DecisionCardView("GSPC", AgreeNight, "pullback", "MA", "the pullback rule", 631.46m, 574.88m, 744.61m, [], null);

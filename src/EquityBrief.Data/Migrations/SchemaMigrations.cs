@@ -809,7 +809,44 @@ public static class SchemaMigrations
         new Migration(186, "add plan_odds' last closes at the time limit", AddPlanOddsEnds),
         new Migration(187, "add picker_past_case's last closes at the time limit", AddPickerCaseEnds),
         new Migration(188, "rebuild plan_odds and review with a pass in their keys, every row copied as the first", PassedAgain),
+        new Migration(189, "create reach_check, each check's read of an order's or a trade's price in the session", CreateReachCheck),
     ];
+
+    // What each of the session's checks read: every order waiting at a price and every open trade's stop and take-profit, the
+    // stock's day so far as the live quote stated it with the quote's own time, and the state code read off it. Inserted by
+    // the fill check alone and never updated or deleted.
+    // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+    const string CreateReachCheck = @"
+        CREATE TABLE reach_check (
+            run_id        TEXT NOT NULL,
+            session_date  TEXT NOT NULL,
+            slot          TEXT NOT NULL CHECK (slot IN ('10:00', '15:00', '16:30')),
+            index_code    TEXT NOT NULL,
+            kind          TEXT NOT NULL CHECK (kind IN ('buy', 'take-profit', 'stop')),
+            who           TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            listed        TEXT NOT NULL,
+            held_since    TEXT,
+            price         TEXT NOT NULL,
+            floor_price   TEXT,
+            open          TEXT,
+            low           TEXT,
+            high          TEXT,
+            last          TEXT,
+            quoted_at     TEXT,
+            state         TEXT NOT NULL CHECK (state IN ('reached', 'below', 'not-yet', 'no-quote')),
+            asked         INTEGER NOT NULL CHECK (asked IN (0, 1)),
+            checked_at    TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, kind, who, ticker, listed)
+        ) STRICT;
+
+        CREATE INDEX reach_check_by_session ON reach_check (session_date, index_code);
+
+        CREATE TRIGGER reach_check_takes_inserts_alone_on_change BEFORE UPDATE ON reach_check
+        BEGIN SELECT RAISE(ABORT, 'reach_check takes inserts alone.'); END;
+
+        CREATE TRIGGER reach_check_takes_inserts_alone_on_delete BEFORE DELETE ON reach_check
+        BEGIN SELECT RAISE(ABORT, 'reach_check takes inserts alone.'); END;";
 
     // Each card's odds and each review written a second time for a night whose stored readings were shorter than the list,
     // beside the first and never in its place: both tables rebuilt so a pass joins their keys, every row copied across as

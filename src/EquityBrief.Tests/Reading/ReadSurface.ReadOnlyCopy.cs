@@ -55,7 +55,7 @@ public partial class ReadSurface
     {
         Assert.Equal("screens/home.html", SiteCopy.FileOf("#/"));
         Assert.Equal("screens/home~universe-400.html", SiteCopy.FileOf("#/?universe=400"));
-        Assert.Equal("screens/tonight~universe-400.html", SiteCopy.FileOf("#/tonight?universe=400"));
+        Assert.Equal("screens/plans~universe-400.html", SiteCopy.FileOf("#/plans?universe=400"));
         Assert.Equal("screens/researched~sort-stale~universe-600.html", SiteCopy.FileOf("#/researched?sort=stale&universe=600"));
         Assert.Equal("screens/chart/BRK.B.html", SiteCopy.FileOf("#/chart/BRK.B"));
         Assert.Equal("screens/name/AAPL/2026-10-11.html", SiteCopy.FileOf("#/name/AAPL/2026-10-11"));
@@ -78,13 +78,13 @@ public partial class ReadSurface
 
         // And each is read from the route the live shell asks the surface for.
         Assert.Equal("/screens/home?universe=400", SiteCopy.ServerRoute("#/?universe=400"));
-        Assert.Equal("/screens/tonight?universe=400", SiteCopy.ServerRoute("#/tonight?universe=400"));
+        Assert.Equal("/screens/tonight?universe=400", SiteCopy.ServerRoute("#/plans?universe=400"));
         Assert.Equal("/screens/name/AAPL/2026-10-11", SiteCopy.ServerRoute("#/name/AAPL/2026-10-11"));
         Assert.Equal("/screens/paper?universe=600", SiteCopy.ServerRoute("#/paper?universe=600"));
-        Assert.Equal("/screens/tonight?plan=RCL", SiteCopy.ServerRoute("#/tonight/plan/RCL"));
-        Assert.Equal("/screens/tonight?universe=400&plan=BRK.B", SiteCopy.ServerRoute(SiteCopy.Canonical("#/tonight/plan/BRK.B?universe=400")));
-        Assert.Equal("screens/tonight/plan/RCL~universe-400.html", SiteCopy.FileOf(SiteCopy.Canonical("#/tonight/plan/RCL?universe=400")));
-        Assert.Null(SiteCopy.ServerRoute("#/tonight/plan/RCL/more"));
+        Assert.Equal("/screens/tonight?plan=RCL", SiteCopy.ServerRoute("#/plans/RCL"));
+        Assert.Equal("/screens/tonight?universe=400&plan=BRK.B", SiteCopy.ServerRoute(SiteCopy.Canonical("#/plans/BRK.B?universe=400")));
+        Assert.Equal("screens/plans/RCL~universe-400.html", SiteCopy.FileOf(SiteCopy.Canonical("#/plans/RCL?universe=400")));
+        Assert.Null(SiteCopy.ServerRoute("#/plans/RCL/more"));
         Assert.Null(SiteCopy.ServerRoute("#/run/2026-10-27"));
         Assert.Null(SiteCopy.ServerRoute("#/watch"));
         Assert.Null(SiteCopy.ServerRoute("#/queue"));
@@ -154,7 +154,7 @@ public partial class ReadSurface
             "<a href=\"#/chart/HELD\">HELD</a>|<a href=\"#/chart/PAGE\">PAGE</a>|<a href=\"#/chart/NONE\">NONE</a>|"
             + "<a class=\"sort\" href=\"#/researched?universe=500&amp;sort=stale\">Staleness</a>|<a class=\"sort\" href=\"#/researched?sort=written&amp;page=2\">Written</a>|"
             + "<a href=\"#/run/2026-10-27\">What ran tonight</a>|<a href=\"#move-1\">a move</a>|<a href=\"https://www.sec.gov/x.htm\">the release</a>|<a href=\"/proof/report-pages\">proof</a>|"
-            + "<a class=\"pl-row on\" href=\"#/tonight/plan/RCL\" data-plan-id=\"plan-rcl\"><span class=\"pl-tk\">RCL</span></a>";
+            + "<a class=\"pl-row on\" href=\"#/plans/RCL\" data-plan-id=\"plan-rcl\"><span class=\"pl-tk\">RCL</span></a>";
 
         var linked = SiteCopy.Relink(Fragment, "#/researched", held).Split('|');
 

@@ -397,7 +397,7 @@ public sealed partial class MarkRenderer
 
         var (picks, _) = PicksWords(view);
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-plan-filter=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas tonight</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks)}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-plan-filter=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks)}</span></button>");
 
         var waiting = plans.Where(plan => plan.Group == PlanEntryView.Waiting).ToArray();
         var nearest = waiting.Select(plan => plan.Gap).OfType<decimal>().DefaultIfEmpty().Min();

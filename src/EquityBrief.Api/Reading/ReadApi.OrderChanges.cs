@@ -50,6 +50,35 @@ public sealed partial class ReadApi
         return rows;
     }
 
+    const string ToldRows = @"
+        SELECT index_code, ticker, session_date, MIN(written_at) FROM order_change
+        WHERE list = 'new' AND index_code = $index
+        GROUP BY index_code, ticker, session_date;";
+
+    // Each night's new orders on an index by stock, with the first instant a run wrote one, which Paper trading reads a buy
+    // against the open it was bought at.
+    // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
+    public async Task<IReadOnlyDictionary<(string Index, string Ticker, DateOnly Night), DateTimeOffset>> ToldAsync(string index)
+    {
+        var told = new Dictionary<(string Index, string Ticker, DateOnly Night), DateTimeOffset>();
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = ToldRows;
+        command.Parameters.AddWithValue("$index", index);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            told[(reader.GetString(0), reader.GetString(1), DateOnly.ParseExact(reader.GetString(2), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))] =
+                DateTimeOffset.Parse(reader.GetString(3), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal);
+        }
+
+        return told;
+    }
+
     // The night's order changes as written, none where no run wrote them for the night.
     public async Task<OrderSummary?> OrderChangesAsync(DateOnly night)
     {

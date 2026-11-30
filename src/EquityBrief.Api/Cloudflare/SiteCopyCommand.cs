@@ -39,7 +39,7 @@ public static class SiteCopyCommand
 
     // The screens each index draws, as first drawn, Home first from 22.16, and from 22.17 no Loop and no Ledger.
     public static readonly IReadOnlyList<string> IndexScreens =
-        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
+        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
 
     // The screens whose own links to other views of themselves the copy follows.
     static readonly string[] Followed = [SinglePageApp.PicksRoute, SinglePageApp.PaperRoute, SinglePageApp.ResearchedRoute];
@@ -99,9 +99,6 @@ public static class SiteCopyCommand
 
             return text;
         }
-
-        static string OnIndex(string screen, UniverseChoice index) =>
-            SiteCopy.Canonical(index == Universes.Large ? screen : screen + "?" + Universes.Query + "=" + index.Word);
 
         // Each index's screens as first drawn.
         foreach (var index in Universes.Offered)
@@ -289,25 +286,11 @@ public static class SiteCopyCommand
         Write(folder, SiteCopy.MissingFile, SiteCopy.Missing(night));
         Write(folder, SiteCopy.RobotsFile, SiteCopy.Robots);
         Write(folder, EquityBrief.Core.Cloudflare.PublishedSite.HeadersFile, Headers);
+        File.WriteAllText(RoutesFile(folder), System.Text.Json.JsonSerializer.Serialize(files), new UTF8Encoding(false));
 
         // Every file the copy wrote read for the method, against every name the register holds standing and the setting
         // words of each live rule's registration.
-        var standing = new List<string>();
-
-        foreach (var row in (await read.RegisteredCandidatesAsync()).OrderBy(row => row.Id))
-        {
-            if (row.Event == EquityBrief.Core.Candidates.CandidateFamily.Registered)
-            {
-                standing.Remove(row.Candidate);
-                standing.Add(row.Candidate);
-            }
-            else if (row.Retires is { } retired)
-            {
-                standing.Remove(retired);
-            }
-        }
-
-        var needles = SiteCopy.MethodNeedles(standing, standing.Where(name => name.StartsWith(LiveRule, StringComparison.Ordinal)));
+        var needles = await NeedlesAsync(read);
         var leaks = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Select(path => (Path: path, Name: Path.GetRelativePath(folder, path).Replace('\\', '/')))
             .OrderBy(file => file.Name, StringComparer.Ordinal)
@@ -333,6 +316,102 @@ public static class SiteCopyCommand
 
     // How a live rule's registration opens, the register naming every live rule so.
     const string LiveRule = "the live ";
+
+    // The flag that draws Reached today alone into a copy already held, after each of the session's checks.
+    public const string ReachedOnly = EquityBrief.Core.Cloudflare.PublishedSite.ReachedOnly;
+
+    static string OnIndex(string screen, UniverseChoice index) =>
+        SiteCopy.Canonical(index == Universes.Large ? screen : screen + "?" + Universes.Query + "=" + index.Word);
+
+    // The routes a whole copy holds and the file each is written to, kept beside the copy's folder and never inside it, which
+    // a copy drawing Reached today alone links its pages against.
+    public static string RoutesFile(string folder) =>
+        Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)))!, "site-routes.json");
+
+    // Every name the register holds standing and the setting words of each live rule's registration, which no file of the copy
+    // may carry.
+    static async Task<IReadOnlyList<MethodNeedle>> NeedlesAsync(ReadApi read)
+    {
+        var standing = new List<string>();
+
+        foreach (var row in (await read.RegisteredCandidatesAsync()).OrderBy(row => row.Id))
+        {
+            if (row.Event == EquityBrief.Core.Candidates.CandidateFamily.Registered)
+            {
+                standing.Remove(row.Candidate);
+                standing.Add(row.Candidate);
+            }
+            else if (row.Retires is { } retired)
+            {
+                standing.Remove(retired);
+            }
+        }
+
+        return [.. SiteCopy.MethodNeedles(standing, standing.Where(name => name.StartsWith(LiveRule, StringComparison.Ordinal)))];
+    }
+
+    // After each of the session's checks: Reached today drawn again on each index into the copy a whole publish wrote, its
+    // links resolved against the routes that copy holds, and each file read for the method; nothing drawn where no whole copy
+    // is held, which then waits for its next publish.
+    // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+    public static async Task<SiteCopyWritten> WriteReachedAsync(Func<string, Task<(int Status, string Body)>> surface, ReadApi read, string folder, Action<string> say)
+    {
+        var refused = new List<string>();
+
+        if (!File.Exists(RoutesFile(folder)) || !File.Exists(Path.Combine(folder, SiteCopy.ShellFile)))
+        {
+            refused.Add("no whole copy is held to draw Reached today into, so it waits for the copy's next publish");
+
+            return new SiteCopyWritten(DateOnly.MinValue, new Dictionary<string, string>(), [], refused);
+        }
+
+        if (await read.NewestNightAsync() is not { } night)
+        {
+            refused.Add("the store holds no night, so there is nothing to copy");
+
+            return new SiteCopyWritten(DateOnly.MinValue, new Dictionary<string, string>(), [], refused);
+        }
+
+        var files = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(RoutesFile(folder))) ?? [];
+        var held = new HashSet<string>(files.Keys, StringComparer.Ordinal);
+        var written = new Dictionary<string, string>(StringComparer.Ordinal);
+        var faults = new List<string>();
+
+        foreach (var index in Universes.Offered)
+        {
+            var route = OnIndex(SinglePageApp.ReachedRoute, index);
+
+            if (!files.TryGetValue(route, out var file) || SiteCopy.ServerRoute(route) is not { } server)
+            {
+                refused.Add($"{route} is not held in the copy, so it waits for the copy's next publish");
+
+                continue;
+            }
+
+            var (status, text) = await surface(server);
+
+            if (status is < 200 or >= 300)
+            {
+                refused.Add($"{route} answered {status}, so it is not drawn again");
+
+                continue;
+            }
+
+            var markup = SiteCopy.Clean(text);
+            var linked = SiteCopy.NoIndex + SiteCopy.Worded(SiteCopy.Relink(markup, route, held));
+
+            faults.AddRange(SiteCopy.LinkFaults(file, markup, linked, held));
+            written[route] = file;
+            Write(folder, file, linked);
+        }
+
+        var needles = await NeedlesAsync(read);
+        string[] leaks = [.. written.Values.Order(StringComparer.Ordinal).SelectMany(file => SiteCopy.Leaks(file, File.ReadAllText(Path.Combine([folder, .. file.Split('/')]), Encoding.UTF8), needles))];
+
+        say(FormattableString.Invariant($"Reached today drawn again on {written.Count} indices, read for the method against {needles.Count} needles: {(leaks.Length == 0 ? "none found" : $"{leaks.Length} found")}"));
+
+        return new SiteCopyWritten(night, files, [], refused, leaks, faults);
+    }
 
     // A link to the universe list naming nothing but a page, a sector and the index.
     static bool PagesAndSectors(string route) =>

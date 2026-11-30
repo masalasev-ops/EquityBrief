@@ -220,6 +220,9 @@ public partial class FixtureExpectations
             // 24.47: section 17's rows of the order changes, the fill odds and the 4:30 pm check.
             .. OrderChangeClaims,
 
+            // Section 17's rows of the session's checks and the books' buy range.
+            .. ReachedClaims,
+
             // Section 18's row of a month in which no idea passes.
             .. NeverStuckClaims,
 

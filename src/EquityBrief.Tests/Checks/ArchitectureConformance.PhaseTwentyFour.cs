@@ -70,6 +70,7 @@ public partial class ArchitectureConformance
         ("24.33", [.. FixtureExpectations.PickerVersionRows], []),
         ("24.51", [.. FixtureExpectations.PartnerAccountRows], []),
         ("24.52", [.. FixtureExpectations.PlanOddsRows], []),
+        ("24.53", [.. FixtureExpectations.ReachedRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -193,6 +194,10 @@ public partial class ArchitectureConformance
         // The plan sized to the stock and how each plan tends to end, three of three: the plan odds desk's catalogue and matrix
         // rows and its store's row.
         ("24.52", 0),
+
+        // Every buy a price, the order changes every night, the latest ideas and Reached today, thirteen of thirteen: the reach
+        // checks' store, section 17's two rows, Reached today's eight, Home's line and Paper trading's mark.
+        ("24.53", 0),
     ];
 
     [Fact]
@@ -246,6 +251,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1837), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1850), (before, low, high, actual));
     }
 }

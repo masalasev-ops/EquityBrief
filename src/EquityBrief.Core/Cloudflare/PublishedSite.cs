@@ -44,6 +44,10 @@ public static class PublishedSite
     // report and sends nothing.
     public const string Upload = "--upload";
 
+    // The flag that draws Reached today alone into the copy a whole publish wrote, after each of the session's checks.
+    // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+    public const string ReachedOnly = "--reached";
+
     // What every page of the copy names itself, so it is never taken for the read surface the operator runs.
     public const string Name = "EquityBrief, read-only copy";
 

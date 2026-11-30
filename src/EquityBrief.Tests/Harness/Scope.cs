@@ -5304,6 +5304,47 @@ internal static class Scope
             Verdict.Pass,
             "constructed records with no variant meeting the rule read back saying so and naming the nearest miss with its setup, index, revision, change, count and lead over the same nights",
             ByReadSurface),
+        // Reached today, Home's line and Paper trading's mark.
+        [CheckReach.Key("15.28 Reached today", "The checks")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the page read back with the last check, the next and the orders and trades the newest check read",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = new Scoped(
+            Verdict.Pass,
+            "a constructed order's low under its buy price read back in its group with its night, rule, price, low, check and link to its plan",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Reached its take-profit")] = new Scoped(
+            Verdict.Pass,
+            "a constructed trade's high over its take-profit read back in its group with the day bought, its rule, its high, the check and a link to the trade",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Below its stop now")] = new Scoped(
+            Verdict.Pass,
+            "a constructed trade's last price under its stop read back below with the words that it sells only on a close below, its row stored below and never reached, and no message sent for it",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Not reached yet")] = new Scoped(
+            Verdict.Pass,
+            "a constructed order away from its price read back in the group closed until clicked",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "The lights")] = new Scoped(
+            Verdict.Pass,
+            "each group and row read back opening on its light, the amber on the group below its stop, the page laid out in both windows and both palettes",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "With nothing to show")] = new Scoped(
+            Verdict.Pass,
+            "the page read back with nothing reached, on a constructed holiday naming the next check, and once the night has written the day with its rows gone",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Its refresh")] = new Scoped(
+            Verdict.Pass,
+            "the shell's script and the copy's read back asking for the page every five minutes, and the copy's route for the page read to its server route",
+            ByReadSurface),
+        [CheckReach.Key("15.24 Home", "Reached today's line")] = new Scoped(
+            Verdict.Pass,
+            "the line read back counting the stocks a constructed check saw reach their price, and drawing nothing once the night has written the day",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "A buy not in the order changes")] = new Scoped(
+            Verdict.Pass,
+            "a buy told by a new order written before its open read as told, one written after it, of another stock or index, or none, read as not, a buy listed before the first night owed never marked, and the mark read back on a constructed trade",
+            ByReadSurface),
         [CheckReach.Key(FailureTable, "A press on a case for promotion")] = new Scoped(
             Verdict.Pass,
             "over a constructed store a press of Promote and of Keep on the freeze's last day refused naming the run that ends it, and a press on the day it ends refused naming the swap as not yet built, the register, the decisions and the answers read unchanged after each",
@@ -5571,6 +5612,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, a delete refused, and over a constructed store each order the check read written with its low",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Reach checks")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, and over a constructed store each order and trade a check read written with its state, the day's asks counted off its rows",
+            ByMigration),
         [CheckReach.Key(StoresTable, "Fill odds")] = new Scoped(
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update refused, and a constructed run's cells read back as a waiting card's line",
@@ -5590,6 +5635,14 @@ internal static class Scope
         [CheckReach.Key(LimitsTable, "The fill check")] = new Scoped(
             Verdict.Pass,
             "a constructed fill listed and the reading instant read as half past four in New York in winter and in summer, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "The session's checks")] = new Scoped(
+            Verdict.Pass,
+            "the checks read at the three times over every minute of a winter and a summer day and at no other, from the runbook's three UTC starts, nothing read on a holiday, three checks over 50 orders and 50 trades under the cap, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "The books' buy range")] = new Scoped(
+            Verdict.Pass,
+            "a book's buy worked by hand inside, above on the first and the second session and under its range, the fill step over a constructed store, and each figure read off the document against its constant",
             ByExpectations),
         // 23.5's long facts: its two components, its store and section 17's row.
         [CheckReach.Key(CatalogueTable, "Long fact pull")] = new Scoped(
@@ -8592,6 +8645,16 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "Every running revision against its variants")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "A case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
+        [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Reached its take-profit")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Below its stop now")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Not reached yet")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "The lights")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "With nothing to show")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Its refresh")] = "24.53",
+        [CheckReach.Key("15.24 Home", "Reached today's line")] = "24.53",
+        [CheckReach.Key("15.21 Paper trading", "A buy not in the order changes")] = "24.53",
         [CheckReach.Key("15.24 Home", "A past night's picks")] = "24.15",
         [CheckReach.Key("15.24 Home", "What has happened since")] = "24.15",
         [CheckReach.Key("15.24 Home", "How a plan tends to end")] = "24.52",
@@ -9281,6 +9344,7 @@ internal static class Scope
         "15.25 History",
         "15.26 The AI stock picker",
         "15.27 The case for promotion",
+        "15.28 Reached today",
         "15.11 How a reason's record is displayed",
     ];
 

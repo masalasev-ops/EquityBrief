@@ -135,7 +135,7 @@ public partial class ReadSurface
 
         // The ideas: the count and the session, each card's prices, the bar sized 10 to 25, a trailing plan's line in the
         // target's place, and a Fundamentals buy selling when its filings weaken.
-        Assert.Contains("Tonight's ideas: 7 stocks to buy at Monday's open", text, StringComparison.Ordinal);
+        Assert.Contains("Latest ideas: 7 stocks to buy at Monday's open", text, StringComparison.Ordinal);
         Assert.Equal(["AAA", "BBB", "CCC"], Regex.Matches(page, "<article class=\"home-idea fam-edge\" data-family=\"[a-z]+\" data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Contains("Bounce in an uptrend", text, StringComparison.Ordinal);
         Assert.Contains("<b>$100.00</b>", page, StringComparison.Ordinal);
@@ -167,8 +167,8 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"home-odds home-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</div>", page, StringComparison.Ordinal);
         Assert.Contains("The breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
         Assert.Contains("<div><span>Sell when</span><b class=\"stop\">its filings weaken</b></div>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"home-plan\" href=\"#/tonight/plan/AAA\">See the plan</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"#/tonight\">See all 7 of tonight's ideas with their full plans</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"home-plan\" href=\"#/plans/AAA\">See the plan</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/plans\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.IdeasNote, text, StringComparison.Ordinal);
 
         // The past: the account's day, its ideas and those that made money, and the bars at 3.1% and 1.2%, the larger full.
@@ -180,9 +180,9 @@ public partial class ReadSurface
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.
         Assert.Equal(
-            ["#/tonight?setup=pullback", "#/tonight?setup=breakout", "#/tonight?setup=drift", "#/tonight?setup=improving"],
+            ["#/plans?setup=pullback", "#/plans?setup=breakout", "#/plans?setup=drift", "#/plans?setup=improving"],
             Regex.Matches(Regex.Match(page, "<div class=\"card-b home-learn\">.*?</section>", RegexOptions.Singleline).Value, "<a href=\"([^\"]+)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)));
-        Assert.Contains("<div class=\"home-foot\"><span>Want every number, every rule and every change to one being tested?</span><a class=\"go\" href=\"#/tonight\">Open the full Tonight page</a></div>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"home-foot\"><span>Want every number, every rule and every change to one being tested?</span><a class=\"go\" href=\"#/plans\">Open the full Plans page</a></div>", page, StringComparison.Ordinal);
         Assert.EndsWith($"<p class=\"home-disclaimer\">{SinglePageApp.Disclaimer}</p></section>", page, StringComparison.Ordinal);
 
         // No word Home bans reaches the reader, the card's line in the operator's words of 2026-11-24, item 7, "Its setup's
@@ -197,7 +197,7 @@ public partial class ReadSurface
         var page = new SinglePageApp().HomeRegion(new MarkRenderer(), weak, string.Empty);
 
         Assert.Contains("<p class=\"card-summary\" data-ideas=\"none\">No new ideas tonight. The market was too weak for the rules to buy tonight.</p>", page, StringComparison.Ordinal);
-        Assert.Contains("Tonight's ideas: 0 stocks to buy Monday morning", TextOf(page), StringComparison.Ordinal);
+        Assert.Contains("Latest ideas: 0 stocks to buy Monday morning", TextOf(page), StringComparison.Ordinal);
         Assert.Contains("No idea has been bought on paper on this index yet.", TextOf(page), StringComparison.Ordinal);
 
         // Nothing stored: each tile says so and draws no blank.
@@ -213,8 +213,8 @@ public partial class ReadSurface
         Assert.DoesNotContain("bar-floor", mid, StringComparison.Ordinal);
         Assert.Contains("52% of these companies trade above their 200-day average. Each rule here checks its own market level; tonight 2 of 3 are open to buy.", TextOf(mid), StringComparison.Ordinal);
         Assert.Contains("data-signal=\"trend\" data-tone=\"care\"", mid, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"go\" href=\"#/tonight?universe=400\">", mid, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/tonight?universe=400&amp;setup=drift\"", mid, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"go\" href=\"#/plans?universe=400\">", mid, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/plans?universe=400&amp;setup=drift\"", mid, StringComparison.Ordinal);
     }
 
     // A figure rounding to nought draws no sign and no hue, either side of nought and at nought, and any other its own.
@@ -256,21 +256,21 @@ public partial class ReadSurface
         var shell = await client.GetStringAsync("/");
 
         Assert.Contains("<a class=\"m-brand\" href=\"#/\">", shell, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"#/\" data-view=\"home\">Home</a><a href=\"#/tonight\" data-view=\"tonight\">Tonight</a>", shell, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/\" data-view=\"home\">Home</a><div class=\"m-group\" data-group=\"latest\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Latest ideas</button><div class=\"m-drop\"><a href=\"#/plans\" data-view=\"tonight\">Plans</a>", shell, StringComparison.Ordinal);
         Assert.Contains("fetch('/screens/home'", shell, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheReadOnlyCopyHoldsHomeAsItsLandingRouteAndTonightAtItsOwn()
     {
-        Assert.Equal([("#/", "Home"), ("#/tonight", "Tonight")], SiteCopy.Menu.Take(2).Select(entry => (entry.Route, entry.Words)));
+        Assert.Equal([("#/", "Home"), ("#/plans", "Plans"), ("#/reached", "Reached today")], SiteCopy.Menu.Take(3).Select(entry => (entry.Route, entry.Words)));
         Assert.Equal("/screens/home?universe=400", SiteCopy.ServerRoute(SiteCopy.Canonical("#/?universe=400")));
-        Assert.Equal("/screens/tonight", SiteCopy.ServerRoute(SiteCopy.Canonical("#/tonight?setup=drift")));
-        Assert.Equal(["#/", "#/tonight"], EquityBrief.Api.Cloudflare.SiteCopyCommand.IndexScreens.Take(2));
+        Assert.Equal("/screens/tonight", SiteCopy.ServerRoute(SiteCopy.Canonical("#/plans?setup=drift")));
+        Assert.Equal(["#/", "#/plans"], EquityBrief.Api.Cloudflare.SiteCopyCommand.IndexScreens.Take(2));
 
         // Home and Tonight are written to files of their own, so neither is drawn over the other.
         Assert.Equal("screens/home.html", SiteCopy.FileOf("#/"));
-        Assert.Equal("screens/tonight.html", SiteCopy.FileOf("#/tonight"));
+        Assert.Equal("screens/plans.html", SiteCopy.FileOf("#/plans"));
         Assert.Equal("screens/home~universe-400.html", SiteCopy.FileOf(SiteCopy.Canonical("#/?universe=400")));
 
         // Home's head carries the copy's own mark, the night's close, and no second line.

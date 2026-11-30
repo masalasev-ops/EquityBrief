@@ -2,42 +2,54 @@ using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Bars;
 using EquityBrief.Core.Components;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
+using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Paper;
 
-// The 4:30 pm check, a process of its own outside the night on each trading day: every live rule's order at a price still
-// waiting on the three indices, its stock's day low asked of the provider's live quote a page of symbols a request, each
-// written with the low it read, and one phone message naming the orders whose low reached their buy price, to be confirmed by
-// the night, whose run stays the record. It waits until half past four in New York, so a run scheduled earlier reads the
-// day's whole session, and on a day the exchange is closed it asks nothing. Without the word it states what it would ask and
-// asks, writes and sends nothing.
+// The session's checks, a process of its own outside the night on each trading day, at 10 am, 3 pm and 4:30 pm in New York:
+// every order waiting at a price on the three indices, the live rules', the AI stock picker's and the trained partner's, and
+// every open trade's stop and take-profit, each stock's day so far asked of the provider's live quote a page of symbols a
+// request within the day's cap, each order and trade written with what it read and the quote's own time, and one phone
+// message for each stock the first check to see it reach its price saw. The 4:30 pm check is the day's confirmation: it also
+// writes the live rules' orders for the night's order changes to read, and sends the day's message naming the orders whose
+// low reached their buy price, to be confirmed by the night, whose run stays the record. A run waits for its check's time,
+// and on a day the exchange is closed it asks nothing. Without the word it states what it would ask and asks, writes and
+// sends nothing.
 // see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols
+// see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
 public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed feed, IPhoneMessageFeed phone) : IComponent
 {
     public const string Stage = "fill-check";
 
     public const string Title = "Filled today, to be confirmed tonight";
 
-    // The time in New York the check reads at: half an hour after the close.
-    public static TimeOnly ReadsAt { get; } = new(16, 30);
+    // The title of each stock's own message when a check first sees it reach its price.
+    public const string ReachedTitle = "Reached today";
+
+    // The time in New York the day's confirmation reads at: half an hour after the close.
+    public static TimeOnly ReadsAt => ReachChecks.Confirmation;
 
     public static ComponentAccess Access => new(
         Stores:
         [
+            new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.Indicator, Touch.Read),
             new StoreTouch(Store.FillCheck, Touch.Insert),
+            new StoreTouch(Store.ReachCheck, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.LiveQuotes, Feed.PhoneMessages]);
 
-    // One order the check reads: its index, who placed it, the stock, its night and its buy price.
+    // One live rule's order the confirmation reads: its index, who placed it, the stock, its night and its buy price.
     public sealed record Waiting(string Index, string Who, string Ticker, DateOnly Listed, decimal Price);
 
-    // The instant the check reads at on a day, in UTC.
+    // The instant the confirmation reads at on a day, in UTC.
     public static DateTimeOffset ReadingAt(DateOnly day, TimeZoneInfo zone)
     {
         var local = day.ToDateTime(ReadsAt);
@@ -63,7 +75,101 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         return waiting;
     }
 
-    public async Task<int> RunAsync(DateOnly day, IReadOnlyList<Waiting> waiting, bool word, TextWriter output, CancellationToken cancellation = default)
+    public static IReadOnlyList<Watched> AsWatched(IReadOnlyList<Waiting> waiting) =>
+        [.. waiting.Select(order => new Watched(order.Index, ReachChecks.Buy, order.Who, order.Ticker, order.Listed, null, order.Price) { Planned = true })];
+
+    // Everything a check of the day watches: the live rules' orders at a price; and as the accounts stood at the newest night
+    // before the day, each live account's open trades' take-profits and stops, a trailing trade's at the stop the nights raised
+    // it to, and the picker's and the partner's orders still waiting in their range with their open trades. A trade whose
+    // sale its night already signalled sells at the open and is not watched.
+    public static async Task<IReadOnlyList<Watched>> WatchedAsync(IClock clock, string databaseFile, string dataRoot, DateOnly day, CancellationToken cancellation = default)
+    {
+        var watched = new List<Watched>(AsWatched(await WaitingAsync(databaseFile, day)));
+        var night = await NightBeforeAsync(databaseFile, day, cancellation);
+
+        if (night is not { } before)
+        {
+            return watched;
+        }
+
+        var run = new OrderChangesRun(clock, databaseFile, dataRoot, new NoPhoneMessages());
+        var (indices, raisedThatNight) = await run.IndicesAsync(before, cancellation);
+        var sessions = await SessionsAfterAsync(databaseFile, before, cancellation);
+
+        foreach (var index in indices)
+        {
+            var raised = (index.Raised ?? []).Concat(raisedThatNight.Where(one => one.Index == index.Index).Select(one => one.Row)).ToArray();
+
+            foreach (var account in index.Accounts)
+            {
+                foreach (var trade in account.Taken.Where(trade => trade.Ended is null && trade.FiredOn is null))
+                {
+                    watched.AddRange(TradeWatched(index.Index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day)));
+                }
+
+                // A live book's buy in its range still waiting: its order at the ceiling, its floor read on the first session.
+                // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+                foreach (var (ticker, listed, why) in account.Unfilled.Where(one => account.Book && one.Why == Core.Cards.PaperAccount.Waiting && account.Family is { } family && BookRanges.RangedFamily(family, one.Listed)))
+                {
+                    var at = sessions.Count(session => session > listed && session < day);
+
+                    if (at < BuyRanges.OrderSessions && listed < day && await NightOfAsync(databaseFile, ticker, listed, cancellation) is { } kept && BookRanges.Of(kept.Close, kept.Move) is { } range)
+                    {
+                        watched.Add(new Watched(index.Index, ReachChecks.Buy, account.Who, ticker, listed, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null));
+                    }
+                }
+            }
+
+            var partner = await run.PickerAsync(index.Index, before, cancellation, partner: true);
+
+            foreach (var (orders, who) in new[] { (index.Picker, OrderChanges.Picker + " on the " + index.Name), (partner, Core.Judge.PartnerPicks.AccountName + " on the " + index.Name) })
+            {
+                foreach (var order in orders)
+                {
+                    if (order.Trade is { } trade)
+                    {
+                        if (trade.Ended is null)
+                        {
+                            watched.AddRange(TradeWatched(index.Index, who, trade, null));
+                        }
+
+                        continue;
+                    }
+
+                    // A ranged order stands on the first and the second session after its night, its floor read on the first.
+                    var at = sessions.Count(session => session > order.Night && session < day);
+
+                    if (order.NotBought is null && order.Range is { } range && at < BuyRanges.OrderSessions && order.Night < day)
+                    {
+                        watched.Add(new Watched(index.Index, ReachChecks.Buy, who, order.Ticker, order.Night, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null));
+                    }
+                }
+            }
+        }
+
+        return watched;
+    }
+
+    static IEnumerable<Watched> TradeWatched(string index, string who, Core.Cards.PaperTrade trade, decimal? raised)
+    {
+        var listed = trade.Listed ?? trade.Bought;
+
+        if (trade.Target is { } target)
+        {
+            yield return new Watched(index, ReachChecks.TakeProfit, who, trade.Ticker, listed, trade.Bought, target);
+        }
+
+        if ((raised ?? trade.Stop) is { } stop)
+        {
+            yield return new Watched(index, ReachChecks.Stop, who, trade.Ticker, listed, trade.Bought, stop);
+        }
+    }
+
+    // The 4:30 pm confirmation over the live rules' orders alone, as it was first built.
+    public Task<int> RunAsync(DateOnly day, IReadOnlyList<Waiting> waiting, bool word, TextWriter output, CancellationToken cancellation = default) =>
+        RunAsync(day, ReachChecks.Confirmation, AsWatched(waiting), word, output, cancellation);
+
+    public async Task<int> RunAsync(DateOnly day, TimeOnly slot, IReadOnlyList<Watched> watched, bool word, TextWriter output, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
 
@@ -74,9 +180,12 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             return 0;
         }
 
-        var tickers = waiting.Select(order => order.Ticker).Distinct(StringComparer.Ordinal).ToArray();
+        var askedToday = await AskedTodayAsync(day, cancellation);
+        var asked = ReachChecks.Asked(watched, askedToday);
+        var stocks = watched.Select(one => one.Ticker).Distinct(StringComparer.Ordinal).Count();
+        var trades = watched.Where(one => one.Kind != ReachChecks.Buy).Select(one => (one.Who, one.Ticker, one.Listed)).Distinct().Count();
 
-        output.WriteLine(FormattableString.Invariant($"{Stage}: {waiting.Count} waiting order(s) on {day:yyyy-MM-dd}, {tickers.Length} stock(s), {(tickers.Length + EodhdDayLowFeed.Page - 1) / EodhdDayLowFeed.Page} request(s) of the live quote at {EodhdDayLowFeed.Page} symbols a request"));
+        output.WriteLine(FormattableString.Invariant($"{Stage}: the {ReachChecks.Words(slot)} check on {day:yyyy-MM-dd}: {watched.Count(one => one.Kind == ReachChecks.Buy)} waiting order(s) and {trades} open trade(s), {stocks} stock(s), {asked.Count} asked in {ReachChecks.Requests(asked.Count, EodhdDayLowFeed.Page)} request(s) of the live quote at {EodhdDayLowFeed.Page} symbols a request, {askedToday} asked earlier today of {ReachChecks.DayCap}"));
 
         if (!word)
         {
@@ -85,37 +194,61 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             return 2;
         }
 
-        var lows = tickers.Length == 0 ? [] : (await feed.LowsAsync(tickers, cancellation)).GroupBy(low => low.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
+        var quotes = asked.Count == 0 ? [] : (await feed.LowsAsync(asked, cancellation)).GroupBy(low => low.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
         var runId = FormattableString.Invariant($"{Stage}-{day:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}");
-        var filled = waiting.Where(order => lows.TryGetValue(order.Ticker, out var low) && low.Low <= order.Price).ToArray();
+        (Watched Watched, string State)[] states = [.. watched.Select(one => (one, ReachChecks.StateOf(one, quotes.TryGetValue(one.Ticker, out var quote) ? quote.Quote : null)))];
+        var seenBefore = await ReachedEarlierAsync(day, cancellation);
 
-        await WriteAsync(runId, day, waiting, lows, cancellation);
+        await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
 
-        var message = Message(day, filled, lows);
+        var sent = new List<string>();
 
-        output.Write(message);
-
-        string sent;
-
-        try
+        // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price.
+        foreach (var first in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, StringComparer.Ordinal).Select(group => group.First().Watched))
         {
-            sent = await phone.SendAsync(Title, message, cancellation) ? "the message sent" : "no message sent: no ntfy topic is saved";
-        }
-        catch (ProviderRefusal refusal)
-        {
-            sent = "the message not sent: " + refusal.Message;
+            sent.Add(await SendAsync(ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot), cancellation));
         }
 
-        var detail = FormattableString.Invariant($"{waiting.Count} waiting order(s) read on {day:yyyy-MM-dd}, {lows.Count} low(s) answered, {filled.Length} reaching their buy price; {sent}");
+        Watched[] filled = [.. states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached).Select(one => one.Watched)];
 
-        await LogAsync(runId, started, waiting.Count, feed.Requests + (phone.CanSend ? 1 : 0), detail, cancellation);
+        if (slot == ReachChecks.Confirmation)
+        {
+            var message = Message(day, filled, quotes);
+
+            output.Write(message);
+            sent.Add(await SendAsync(Title, message, cancellation));
+        }
+
+        var said = sent.Count == 0 ? "no stock reached its price for the first time today, so no message sent" : string.Join("; ", sent.Distinct());
+        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop; {said}");
+
+        await LogAsync(runId, started, watched.Count, feed.Requests + (phone.CanSend ? sent.Count : 0), detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");
 
         return 0;
     }
 
-    // The message: the day, then each order whose low reached its buy price, or none.
-    public static string Message(DateOnly day, IReadOnlyList<Waiting> filled, IReadOnlyDictionary<string, DayLow> lows)
+    async Task<string> SendAsync(string title, string message, CancellationToken cancellation)
+    {
+        try
+        {
+            return await phone.SendAsync(title, message, cancellation) ? "the message sent" : "no message sent: no ntfy topic is saved";
+        }
+        catch (ProviderRefusal refusal)
+        {
+            return "the message not sent: " + refusal.Message;
+        }
+    }
+
+    static string IndexNameOf(string index) => index switch
+    {
+        FundHoldings.MidCapIndex => "S&P 400",
+        FundHoldings.SmallCapIndex => "S&P 600",
+        _ => "S&P 500",
+    };
+
+    // The day's confirmation message: the day, then each order whose low reached its buy price, or none.
+    public static string Message(DateOnly day, IReadOnlyList<Watched> filled, IReadOnlyDictionary<string, DayLow> lows)
     {
         var text = new StringBuilder();
 
@@ -135,30 +268,155 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         return text.ToString();
     }
 
-    async Task WriteAsync(string runId, DateOnly day, IReadOnlyList<Waiting> waiting, IReadOnlyDictionary<string, DayLow> lows, CancellationToken cancellation)
+    // The newest stored night before the day, whose accounts the day's checks watch.
+    static async Task<DateOnly?> NightBeforeAsync(string databaseFile, DateOnly day, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT MAX(session_date) FROM bar WHERE session_date < $day;";
+        select.Parameters.AddWithValue("$day", Text(day));
+
+        return await select.ExecuteScalarAsync(cancellation) is string newest ? DateOnly.ParseExact(newest, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+    }
+
+    // A stock's close and typical daily move on a night as the fill step reads them, none where either is not stored.
+    static async Task<(double Close, double Move)?> NightOfAsync(string databaseFile, string ticker, DateOnly night, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = @"
+            SELECT b.close, i.value FROM bar b
+            JOIN indicator i ON i.ticker = b.ticker AND i.session_date = b.session_date AND i.name = $name
+            WHERE b.ticker = $ticker AND b.session_date = $night AND i.value > 0;";
+        select.Parameters.AddWithValue("$name", Core.Indicators.IndicatorSeries.Atr14);
+        select.Parameters.AddWithValue("$ticker", ticker);
+        select.Parameters.AddWithValue("$night", Text(night));
+
+        await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+        return await rows.ReadAsync(cancellation) ? (Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(0))), rows.GetDouble(1)) : null;
+    }
+
+    // The stored sessions from a fortnight before a night on, which count the sessions a ranged order has stood.
+    static async Task<IReadOnlyList<DateOnly>> SessionsAfterAsync(string databaseFile, DateOnly night, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT DISTINCT session_date FROM bar WHERE session_date >= $from ORDER BY 1;";
+        select.Parameters.AddWithValue("$from", Text(night.AddDays(-14)));
+
+        var sessions = new List<DateOnly>();
+
+        await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+        while (await rows.ReadAsync(cancellation))
+        {
+            sessions.Add(DateOnly.ParseExact(rows.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        return sessions;
+    }
+
+    // How many stocks the day's earlier checks asked the live quote for, each a symbol once a check.
+    async Task<int> AskedTodayAsync(DateOnly day, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT COUNT(*) FROM (SELECT DISTINCT run_id, ticker FROM reach_check WHERE session_date = $day AND asked = 1);";
+        select.Parameters.AddWithValue("$day", Text(day));
+
+        return Convert.ToInt32(await select.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture);
+    }
+
+    // The stocks an earlier check of the day already saw reach their price, each messaged then.
+    async Task<IReadOnlySet<string>> ReachedEarlierAsync(DateOnly day, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT DISTINCT ticker FROM reach_check WHERE session_date = $day AND state = 'reached';";
+        select.Parameters.AddWithValue("$day", Text(day));
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+        while (await rows.ReadAsync(cancellation))
+        {
+            seen.Add(rows.GetString(0));
+        }
+
+        return seen;
+    }
+
+    async Task WriteAsync(string runId, DateOnly day, TimeOnly slot, IReadOnlyList<(Watched Watched, string State)> states, IReadOnlyDictionary<string, DayLow> quotes, IReadOnlyList<string> asked, bool confirmation, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+        var askedSet = asked.ToHashSet(StringComparer.Ordinal);
+        var checkedAt = Instant(clock.UtcNow);
 
-        foreach (var order in waiting)
+        foreach (var (watched, state) in states)
         {
+            quotes.TryGetValue(watched.Ticker, out var quote);
+
             await using var insert = connection.CreateCommand();
 
             insert.Transaction = transaction;
             insert.CommandText = @"
-                INSERT OR IGNORE INTO fill_check (run_id, session_date, index_code, who, ticker, listed, price, low, quoted_at)
-                VALUES ($run_id, $session, $index, $who, $ticker, $listed, $price, $low, $at);";
+                INSERT OR IGNORE INTO reach_check (run_id, session_date, slot, index_code, kind, who, ticker, listed, held_since, price, floor_price, open, low, high, last, quoted_at, state, asked, checked_at)
+                VALUES ($run_id, $session, $slot, $index, $kind, $who, $ticker, $listed, $held, $price, $floor, $open, $low, $high, $last, $at, $state, $asked, $checked);";
             insert.Parameters.AddWithValue("$run_id", runId);
             insert.Parameters.AddWithValue("$session", Text(day));
-            insert.Parameters.AddWithValue("$index", order.Index);
-            insert.Parameters.AddWithValue("$who", order.Who);
-            insert.Parameters.AddWithValue("$ticker", order.Ticker);
-            insert.Parameters.AddWithValue("$listed", Text(order.Listed));
-            insert.Parameters.AddWithValue("$price", Money.ToStorage(order.Price));
-            insert.Parameters.AddWithValue("$low", lows.TryGetValue(order.Ticker, out var low) ? Money.ToStorage(low.Low) : DBNull.Value);
-            insert.Parameters.AddWithValue("$at", lows.TryGetValue(order.Ticker, out var quoted) ? Instant(quoted.At) : DBNull.Value);
+            insert.Parameters.AddWithValue("$slot", ReachChecks.Key(slot));
+            insert.Parameters.AddWithValue("$index", watched.Index);
+            insert.Parameters.AddWithValue("$kind", watched.Kind);
+            insert.Parameters.AddWithValue("$who", watched.Who);
+            insert.Parameters.AddWithValue("$ticker", watched.Ticker);
+            insert.Parameters.AddWithValue("$listed", Text(watched.Listed));
+            insert.Parameters.AddWithValue("$held", watched.HeldSince is { } held ? Text(held) : DBNull.Value);
+            insert.Parameters.AddWithValue("$price", Money.ToStorage(watched.Price));
+            insert.Parameters.AddWithValue("$floor", watched.Floor is { } floor ? Money.ToStorage(floor) : DBNull.Value);
+            insert.Parameters.AddWithValue("$open", quote?.Open is { } open ? Money.ToStorage(open) : DBNull.Value);
+            insert.Parameters.AddWithValue("$low", quote is not null ? Money.ToStorage(quote.Low) : DBNull.Value);
+            insert.Parameters.AddWithValue("$high", quote?.High is { } high ? Money.ToStorage(high) : DBNull.Value);
+            insert.Parameters.AddWithValue("$last", quote?.Last is { } last ? Money.ToStorage(last) : DBNull.Value);
+            insert.Parameters.AddWithValue("$at", quote is not null ? Instant(quote.At) : DBNull.Value);
+            insert.Parameters.AddWithValue("$state", state);
+            insert.Parameters.AddWithValue("$asked", askedSet.Contains(watched.Ticker) ? 1 : 0);
+            insert.Parameters.AddWithValue("$checked", checkedAt);
             await insert.ExecuteNonQueryAsync(cancellation);
+
+            // The confirmation writes each live rule's order as the night's order changes read it.
+            if (confirmation && watched.Planned)
+            {
+                await using var order = connection.CreateCommand();
+
+                order.Transaction = transaction;
+                order.CommandText = @"
+                    INSERT OR IGNORE INTO fill_check (run_id, session_date, index_code, who, ticker, listed, price, low, quoted_at)
+                    VALUES ($run_id, $session, $index, $who, $ticker, $listed, $price, $low, $at);";
+                order.Parameters.AddWithValue("$run_id", runId);
+                order.Parameters.AddWithValue("$session", Text(day));
+                order.Parameters.AddWithValue("$index", watched.Index);
+                order.Parameters.AddWithValue("$who", watched.Who);
+                order.Parameters.AddWithValue("$ticker", watched.Ticker);
+                order.Parameters.AddWithValue("$listed", Text(watched.Listed));
+                order.Parameters.AddWithValue("$price", Money.ToStorage(watched.Price));
+                order.Parameters.AddWithValue("$low", quote is not null ? Money.ToStorage(quote.Low) : DBNull.Value);
+                order.Parameters.AddWithValue("$at", quote is not null ? Instant(quote.At) : DBNull.Value);
+                await order.ExecuteNonQueryAsync(cancellation);
+            }
         }
 
         await transaction.CommitAsync(cancellation);
@@ -186,4 +444,12 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
     static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+    // The order changes' reading of the accounts, handed no way to send a message, since the check sends its own.
+    sealed class NoPhoneMessages : IPhoneMessageFeed
+    {
+        public bool CanSend => false;
+
+        public Task<bool> SendAsync(string title, string message, CancellationToken cancellation = default) => Task.FromResult(false);
+    }
 }

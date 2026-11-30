@@ -1,0 +1,158 @@
+using System.Globalization;
+using EquityBrief.Core.Bars;
+
+namespace EquityBrief.Core.Quotes;
+
+// One order or trade a check reads: its index, what it watches (an order's buy price, a trade's take-profit or its stop),
+// who placed it, the stock, the night that picked it, the session a trade was bought on, the price, and for a ranged buy on
+// the first session after its night the open under which it buys nothing.
+public sealed record Watched(string Index, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? HeldSince, decimal Price, decimal? Floor = null)
+{
+    // A live rule's order at a price, which the 4:30 pm check also writes for the night's order changes to read.
+    public bool Planned { get; init; }
+}
+
+// One stock's day so far as the live quote states it: its instant, and its open, low, high and last price where stated.
+public sealed record DayQuote(string Ticker, DateTimeOffset At, decimal? Open, decimal? Low, decimal? High, decimal? Last);
+
+// The session's three checks of every order waiting at a price and every open trade's stop and take-profit, on a run of
+// their own outside the night: at 10 am, 3 pm and 4:30 pm in New York on each trading day, the 4:30 pm check the day's
+// confirmation, two in the session and none more, since the rules trade over days and not within one. Each reads the day so
+// far, so a price reached at any time since the open is caught: an order's buy price is reached where the day's low came
+// down to it, and a ranged buy on its first session only where it did not open under its floor; a take-profit where the
+// day's high came up to it; and a stop is read as below now where the last delayed price stands under it, which sells
+// nothing, since a trade sells only on a close below its stop. The night's run stays the record of every fill and sale.
+// see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+public static class ReachChecks
+{
+    public const string Buy = "buy";
+
+    public const string TakeProfit = "take-profit";
+
+    public const string Stop = "stop";
+
+    public const string Reached = "reached";
+
+    public const string Below = "below";
+
+    public const string NotYet = "not-yet";
+
+    public const string NoQuote = "no-quote";
+
+    // The three checks of a trading day in New York, in order, the last the day's confirmation after the close.
+    public static IReadOnlyList<TimeOnly> Slots { get; } = [new(10, 0), new(15, 0), new(16, 30)];
+
+    public static TimeOnly Confirmation => Slots[^1];
+
+    // The live quote's asks a New York day may spend at most, each symbol one, across the day's checks.
+    public const int DayCap = 500;
+
+    // The slot's key as the store holds it, "10:00", and its words as a page says them, "10 am", "3 pm", "4:30 pm".
+    public static string Key(TimeOnly slot) => slot.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    public static string Words(TimeOnly slot) =>
+        (slot.Hour % 12 == 0 ? 12 : slot.Hour % 12).ToString(CultureInfo.InvariantCulture)
+        + (slot.Minute == 0 ? string.Empty : ":" + slot.Minute.ToString("00", CultureInfo.InvariantCulture))
+        + (slot.Hour < 12 ? " am" : " pm");
+
+    public static TimeOnly SlotOf(string key) => Slots.First(slot => Key(slot) == key);
+
+    static DateTimeOffset At(DateOnly day, TimeOnly time, TimeZoneInfo zone)
+    {
+        var local = day.ToDateTime(time, DateTimeKind.Unspecified);
+
+        return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    // The check a run started at an instant reads as, and the instant it reads at: the first slot of the New York day not
+    // yet passed, which it waits for, or the 4:30 pm check where every slot has passed, read at once; none on a day the
+    // exchange does not trade, when nothing is asked. A run started at any other time reads at a slot and never between.
+    public static (DateOnly Day, TimeOnly Slot, DateTimeOffset ReadsAt)? CheckFor(DateTimeOffset started, TimeZoneInfo zone)
+    {
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(started, zone).DateTime);
+
+        if (!ExchangeClosures.IsSession(day))
+        {
+            return null;
+        }
+
+        foreach (var slot in Slots)
+        {
+            var at = At(day, slot, zone);
+
+            if (at >= started)
+            {
+                return (day, slot, at);
+            }
+        }
+
+        return (day, Confirmation, started);
+    }
+
+    // The newest check of an instant's New York day already passed, the first where none has, which a run by hand reads as.
+    public static TimeOnly Passed(DateTimeOffset instant, TimeZoneInfo zone)
+    {
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+
+        return Slots.LastOrDefault(slot => At(day, slot, zone) <= instant, Slots[0]);
+    }
+
+    // The next check after an instant: a later slot of its own day where the exchange trades that day, or the first slot of
+    // the next trading day.
+    public static (DateOnly Day, TimeOnly Slot) NextAfter(DateTimeOffset instant, TimeZoneInfo zone)
+    {
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
+
+        if (ExchangeClosures.IsSession(day) && Slots.FirstOrDefault(slot => At(day, slot, zone) > instant) is var later && later != default)
+        {
+            return (day, later);
+        }
+
+        var next = day.AddDays(1);
+
+        while (!ExchangeClosures.IsSession(next))
+        {
+            next = next.AddDays(1);
+        }
+
+        return (next, Slots[0]);
+    }
+
+    // What a check reads of one order or trade off its stock's quote.
+    public static string StateOf(Watched watched, DayQuote? quote) => watched.Kind switch
+    {
+        Buy when quote?.Low is not { } low => NoQuote,
+        Buy when watched.Floor is { } floor && quote!.Open is { } open && open < floor => NotYet,
+        Buy => quote!.Low <= watched.Price ? Reached : NotYet,
+        TakeProfit when quote?.High is not { } => NoQuote,
+        TakeProfit => quote!.High >= watched.Price ? Reached : NotYet,
+        Stop when quote?.Last is not { } => NoQuote,
+        Stop => quote!.Last < watched.Price ? Below : NotYet,
+        _ => throw new ArgumentException($"A check reads a buy, a take-profit or a stop, and '{watched.Kind}' is none.", nameof(watched)),
+    };
+
+    // The stocks a check asks for, within what the day's cap leaves: each stock once, those with an order waiting first,
+    // then those with a take-profit and then those with a stop alone, each in the order watched; none past the cap.
+    public static IReadOnlyList<string> Asked(IReadOnlyList<Watched> watched, int askedToday)
+    {
+        var left = Math.Max(0, DayCap - askedToday);
+        var order = new[] { Buy, TakeProfit, Stop };
+
+        return [.. watched
+            .OrderBy(one => Array.IndexOf(order, one.Kind))
+            .Select(one => one.Ticker)
+            .Distinct(StringComparer.Ordinal)
+            .Take(left)];
+    }
+
+    // How many requests a list of stocks takes, a page of symbols a request.
+    public static int Requests(int stocks, int page) => (stocks + page - 1) / page;
+
+    // The phone message for one stock the first check to see it reach its price saw: its state, the stock and the price,
+    // who picked it on which index and night, the check's time, and where to see it. The page's address is the read-only
+    // copy's, where one is published.
+    public static string Message(Watched watched, string indexName, TimeOnly slot) =>
+        watched.Kind == TakeProfit
+            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} at ${watched.Price:0.00} ({watched.Who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), at the {Words(slot)} check. Delayed quote; confirmed by tonight's run.")
+            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} at ${watched.Price:0.00} ({watched.Who}, {indexName}, picked {watched.Listed:d MMM}), at the {Words(slot)} check. Delayed quote; confirmed by tonight's run.");
+}

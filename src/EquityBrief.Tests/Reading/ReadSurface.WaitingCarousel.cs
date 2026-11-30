@@ -138,11 +138,11 @@ public partial class ReadSurface
 
     // The heading's four forms, as Home draws them and as the counts proof reads them back.
     [Theory]
-    [InlineData(3, 0, "Tonight's ideas: 3 stocks to buy at Tuesday's open")]
-    [InlineData(1, 0, "Tonight's ideas: 1 stock to buy at Tuesday's open")]
-    [InlineData(0, 2, "Tonight's ideas: 2 new, each bought only if its price dips to the buy price")]
-    [InlineData(2, 1, "Tonight's ideas: 2 to buy at Tuesday's open, 1 more bought only on a dip")]
-    [InlineData(0, 0, "Tonight's ideas: 0 stocks to buy tomorrow morning")]
+    [InlineData(3, 0, "Latest ideas: 3 stocks to buy at Tuesday's open")]
+    [InlineData(1, 0, "Latest ideas: 1 stock to buy at Tuesday's open")]
+    [InlineData(0, 2, "Latest ideas: 2 new, each bought only if its price dips to the buy price")]
+    [InlineData(2, 1, "Latest ideas: 2 to buy at Tuesday's open, 1 more bought only on a dip")]
+    [InlineData(0, 0, "Latest ideas: 0 stocks to buy tomorrow morning")]
     public void HomesHeadingCountsTheIdeasAtTheOpenApartFromThoseBoughtOnlyOnADipAndTheProofReadsEachForm(int atOpen, int onDip, string heading)
     {
         HomeIdea Idea(int at, bool dip) => new("drift", "I" + at.ToString(CultureInfo.InvariantCulture), null, "why", 10m, 9m, 12m, false, null) { Zone = dip ? new ZoneBuy(9.5m, 20, 10m) : null };

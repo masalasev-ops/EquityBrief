@@ -167,7 +167,7 @@ public partial class ReadSurface
         var named = WebUtility.HtmlDecode(await client.GetStringAsync(TonightOf("SML", IndexNight) + "&name=S3"));
 
         Assert.Equal(["S3"], Plans(named).Where(fold => !fold.Hidden).Select(fold => fold.Ticker));
-        Assert.Contains("<a class=\"pl-row on\" href=\"#/tonight/plan/S3?universe=600\" data-plan-id=\"plan-new-breakout-s3\"", named, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"pl-row on\" href=\"#/plans/S3?universe=600\" data-plan-id=\"plan-new-breakout-s3\"", named, StringComparison.Ordinal);
 
         var unnamed = WebUtility.HtmlDecode(await client.GetStringAsync(TonightOf("SML", IndexNight) + "&name=ZZZ"));
 
