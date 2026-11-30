@@ -184,7 +184,14 @@ public static class PlanHook
 
     public const string RangeFloorParameter = "plan_range_floor";
 
-    public static IReadOnlyList<string> Parameters { get; } = [EntryParameter, DistanceParameter, WindowParameter, StopParameter, SaleParameter, TakeProfitParameter, TakeProfitShapeParameter, RangeCeilingParameter, RangeFloorParameter];
+    // The sessions a plan holds a fill at most in place of its rule's own; the rule's own where none is stated.
+    // see: The plan sized to the stock stops at the nearer of the support band and 2 typical days under the buy, and takes profit on the whole at 2 times that risk within 20 sessions
+    public const string SessionsParameter = "plan_sessions";
+
+    // The most sessions a plan of its own may hold a fill, a trading year.
+    public const int MostSessions = 252;
+
+    public static IReadOnlyList<string> Parameters { get; } = [EntryParameter, DistanceParameter, WindowParameter, StopParameter, SaleParameter, TakeProfitParameter, TakeProfitShapeParameter, RangeCeilingParameter, RangeFloorParameter, SessionsParameter];
 
     // The entries by number: 0 the next open, 1 to 3 the zones, 4 the 20-session average, 5 a distance under the close in
     // typical days and 6 the first pullback.
@@ -193,9 +200,11 @@ public static class PlanHook
     public const int Distance = 5;
     public const int FirstPullback = 6;
 
-    // The stop by number: a number of typical days under the buy above nought, 0 the rule's own and -1 the zone's own.
+    // The stop by number: a number of typical days under the buy above nought, 0 the rule's own, -1 the zone's own and -2 the
+    // nearer of the band's own and the plan sized to the stock's typical days.
     public const int RuleStop = 0;
     public const int ZoneStop = -1;
+    public const int NearerStop = -2;
 
     // The sales by number, in the order the test lists them.
     public static IReadOnlyList<string> Sales => PlanPoints.Sales;
@@ -241,9 +250,17 @@ public static class PlanHook
         {
             RuleStop => PlanPoints.RuleStop,
             ZoneStop when entryNumber is 1 or 2 or 3 => PlanPoints.ZoneStop,
+            NearerStop => PlanPoints.NearerStop,
             > 0 when PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays).Contains(stopNumber) => PlanPoints.TypicalStop(stopNumber),
-            _ => throw new ArgumentException(FormattableString.Invariant($"The plan's stop states {stopNumber}, and it states 0 for the rule's own, -1 for a zone's own or one of {string.Join(", ", PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays))} typical days."), nameof(parameters)),
+            _ => throw new ArgumentException(FormattableString.Invariant($"The plan's stop states {stopNumber}, and it states 0 for the rule's own, -1 for a zone's own, -2 for the nearer of the band's and {PlanPoints.NearerDays} typical days or one of {string.Join(", ", PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays))} typical days."), nameof(parameters)),
         };
+
+        var sessions = parameters.GetValueOrDefault(SessionsParameter);
+
+        if (sessions < 0 || sessions > MostSessions || sessions != Math.Round(sessions))
+        {
+            throw new ArgumentException(FormattableString.Invariant($"The plan's sessions state {sessions}, and they state 0 for its rule's own or a whole number up to {MostSessions}."), nameof(parameters));
+        }
 
         if (saleNumber < 0 || saleNumber >= Sales.Count)
         {
@@ -303,9 +320,10 @@ public static class PlanHook
             Placing = shape switch { AtTheRisk => TakeProfitPlacing.Risk, Beyond => TakeProfitPlacing.Beyond, _ => TakeProfitPlacing.Turned },
             Range = range,
             LevelFloor = levelFloor,
+            Sessions = sessions > 0 ? (int)sessions : null,
         };
 
-        return PlanPrices.Traded(combination) ? null : combination;
+        return PlanPrices.Traded(combination) && combination.Sessions is null ? null : combination;
     }
 
     // The parameters that state a combination, the inverse of the reading above.
@@ -328,8 +346,14 @@ public static class PlanHook
         stated[WindowParameter] = combination.Window;
         stated[StopParameter] = combination.Stop == PlanPoints.RuleStop ? RuleStop
             : combination.Stop == PlanPoints.ZoneStop ? ZoneStop
+            : combination.Stop == PlanPoints.NearerStop ? NearerStop
             : PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays).First(one => PlanPoints.NamesStop(combination.Stop, one));
         stated[SaleParameter] = Sales.ToList().IndexOf(combination.Exit);
+
+        if (combination.Sessions is { } held)
+        {
+            stated[SessionsParameter] = held;
+        }
 
         if (combination.TakeProfit is { } multiple)
         {

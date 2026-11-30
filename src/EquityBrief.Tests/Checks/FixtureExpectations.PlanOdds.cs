@@ -219,5 +219,9 @@ public partial class FixtureExpectations
         Assert.Equal(108, order.TakeProfitFrom(100, stop)!.Price, 9);
         Assert.Equal(sized, PlanPrices.Named(sized.Words));
         Assert.EndsWith("; sold after 20 sessions", sized.Words, StringComparison.Ordinal);
+        Assert.Equal(sized, PlanHook.Of(PlanHook.ParametersOf(sized)));
+        Assert.Equal(PlanHook.NearerStop, PlanHook.ParametersOf(sized)[PlanHook.StopParameter]);
+        Assert.Equal(20, PlanHook.ParametersOf(sized)[PlanHook.SessionsParameter]);
+        Assert.False(PlanHook.ParametersOf(live).ContainsKey(PlanHook.SessionsParameter));
     }
 }
