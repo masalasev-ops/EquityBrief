@@ -206,7 +206,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price.
         foreach (var first in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, StringComparer.Ordinal).Select(group => group.First().Watched))
         {
-            sent.Add(await SendAsync(ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot), cancellation));
+            sent.Add(await SendAsync(ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot, quotes.TryGetValue(first.Ticker, out var seen) ? seen.Quote : null), cancellation));
         }
 
         Watched[] filled = [.. states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached).Select(one => one.Watched)];

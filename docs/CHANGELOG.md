@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html - Reached today says which check saw a price reached and the two prices, and reads ranged buys by their range, at the 24.53 correction
+Decision: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
+Was:
+> section 15.28's row "The checks": "the last check's time with the next check's; and how many waiting orders and open trades the newest check read".
+> its row "Reached its buy price": "... the night and the rule that picked it, the AI stock picker and the trained partner named as such; the buy price with the day's low; the check that first saw it; and a link to its plan".
+> its row "Reached its take-profit": "... the day it was bought with its rule; the take-profit with the day's high; the check; and a link to the trade".
+> its row "Below its stop now": "... with the words "It sells only if it closes below"; each row with a link to the trade; and nothing is sold from it".
+> no row "Opened outside its range".
+Now:
+> "The checks" adds the line under the heading and the line under the groups; each group adds what an order placed before the open paid, the delayed price at the check and the check that first saw it in words, its own prices in the row's small line; a new row "Opened outside its range" holds each ranged buy that opened under its floor, never among the buys reached.
+Every phrase changed, on the operator's order of 2026-11-30:
+> the column "Reached at" became "Seen by", reading "the 10 am check", "the 3 pm check" or "the 4:30 pm check", and "Seen at" in the stop group the same;
+> the columns "Buy price" and "Day low", "Take-profit" and "Day high", and "Stop" and "Now, delayed" became "Order filled at" and "Price at the check", the first pair kept in the row's small line;
+> the phone message's "... at $x (...), at the 3 pm check." became "(...), seen by the 3 pm check. Order filled at $x; price at the check $y.".
+Why: the operator's order of 2026-11-30, kept word for word in `prompts/2026-11-30-24.53-correction-reached-today-brief.md`.
+
 ### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the books' holdings and the survivors' picks reviewed, at the 24.36 correction
 Decision: A book's holdings are matched among its past holdings like a pick and judged in points a month against the index's stocks; A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
 Was:

@@ -11,6 +11,7 @@ public partial class ReadSurface
     [
         CheckReach.Key("15.28 Reached today", "The checks"),
         CheckReach.Key("15.28 Reached today", "Reached its buy price"),
+        CheckReach.Key("15.28 Reached today", "Opened outside its range"),
         CheckReach.Key("15.28 Reached today", "Reached its take-profit"),
         CheckReach.Key("15.28 Reached today", "Below its stop now"),
         CheckReach.Key("15.28 Reached today", "Not reached yet"),

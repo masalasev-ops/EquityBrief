@@ -25030,3 +25030,32 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the books' and survivors' nights before 2026-12-01 by hand on the operator's word, `review --pending --from
             <night> --word`, its count of index-nights printed first without the word; a book card's line read back at 1440
             and a true 390 once a reviewed book's card is on a night.
+
+### 24.53 - correction: Reached today says which check saw a price reached, both prices, and ranged buys by their range   2026-11-30
+
+Ordered:    the operator's order of 2026-11-30, kept word for word in
+            `prompts/2026-11-30-24.53-correction-reached-today-brief.md`. One new decision, narrowing Reached today's.
+Found:      EBAY read "Reached at 3 pm" though it traded under its buy price within minutes of the open, since a check reads
+            the day so far and never when a price was reached; and the page drew a ranged buy as a buy price and a day low.
+Corrected:  each row names the check that first saw it, "the 3 pm check", under a line saying a check sees the day so far;
+            "Order filled at", what an order placed before the open paid, and "Price at the check", the delayed price then,
+            replace the price and the day's low or high, which stay in the row's small line; a ranged buy that opened under
+            its floor stands in a group of its own with no trade, read from the open and the floor each check stores, and
+            never among the buys reached; the line under the groups says what each price is; the phone message gives both
+            and the check (see: Reached today says which check saw a price reached and what an order placed before the open
+            paid beside the price at the check). The paper accounts and the night's fill step are unchanged; no migration.
+Tests:      2 new: each case worked by hand from constructed quotes, a ranged buy opening over, inside and under its range
+            and over its ceiling with its low still over it, an order at a price opening over and under it, a take-profit
+            and a stop each way, and the message; and the page over a constructed store with every group, its two lines and
+            its two prices. Widened: the layout check lays out a ranged buy opened outside its range, read back at 1440 and a
+            true 390 in both palettes with screenshots.
+Mutated:    m111, the rule stated before the run: a ranged buy is never read by its day low alone; the open under the floor
+            ignored, red in both new tests, the buy drawn among those reached at its open. Reverted before the run below.
+Claims:     1851, one added: Reached today's group of the ranged buys opened outside their range.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4218 of 4218 tests ran with none failed, migrations 0 to 189
+            with none pending, schema version 189, against `data-ci` and never `data`; the phase report 69 tables, 1851
+            claims, 1851 passing, none out of scope and none unexamined, 1866 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 5, today's six rows checked against the night's day bars and its fill step once the night has written the
+            day; item 6, tomorrow's 10 am check read off its log.
