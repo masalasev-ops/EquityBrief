@@ -24797,3 +24797,30 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    once this merges, migration 186 by the merge; Home's waiting cards, Tonight's plan view and the picker's plan read
             back on the operator's store at 1440 and a true 390 in both palettes; `review --pending --word` once no other
             writer runs, its time to the operator; and the same pages read back after it.
+
+### 24.52 - correction: the probable price row and each distance laid out as the mockup draws them   2026-11-30
+
+Found:      the read-back of the cards on the operator's store after #838 merged, before the plan odds run: on Home's idea
+            cards the stop's distance stood as a third column beside its price, its label wrapped over two lines, and the
+            probable price row's too-few form split into three narrow columns; on the plan view its too-few words stood at
+            the price's size; and on the AI stock picker's plan each distance fell into the ladder's first column, pushing
+            its label out of line.
+Corrected:  the stylesheet alone, to the approved mockup `prompts/2026-11-30-realistic-plan-card-mockup.html`: on a price list
+            each distance stands beneath its price at the right; the probable price's too-few words stand at the right in a
+            smaller size; the plan view draws them smaller; and the picker's ladder draws each distance beneath its row (see:
+            A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at
+            random). No source a rule pins moves.
+Screens:    the layout check over the constructed stores at 1440 and a true 390 in both palettes, every block on its column,
+            its screenshots read: Home's cards and the plan view as the mockup draws them.
+Tests:      1 new: the stylesheet places each distance beneath its price on a price list and under its row on the picker's
+            ladder.
+Mutated:    m101, the ladder's distance placed under its row, the rule stated before the run: the rule taken out; red.
+            Reverted before the run below.
+Claims:     1837, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4201 of 4201 tests ran with none failed, migrations 0 to 186
+            with none pending, schema version 186, against `data-ci` and never `data`; the phase report 68 tables, 1837
+            claims, 1837 passing, none out of scope and none unexamined, 1852 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    once this merges, the before read-back on the operator's store taken again, then the plan odds run and the after
+            read-back, as the entry before it carries.

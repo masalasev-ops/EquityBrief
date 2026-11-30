@@ -1326,6 +1326,10 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 small.dist{display:block;font-size:11.5px;color:var(--soft);font-weight:400}
 .odds .rnote{margin:0;font-size:12px;line-height:1.45;color:var(--ink-2)}
 b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
+.home-prices div:has(>small.dist){flex-wrap:wrap;row-gap:0}.home-prices div>small.dist{flex-basis:100%;text-align:right}
+.home-prices b.probable-none{flex:1 1 9em;text-align:right;font-size:13px}
+.pp-plan dd.probable-none{font:600 15px/1.35 var(--sans)}
+.lad-row small.dist{grid-column:2 / -1}.lad-row b.probable-none{font-size:13px}
 .odds .mcap{display:none;font-size:12px}
 .odds .mcap .bw{color:var(--up)}
 .odds .mcap .bl{color:var(--down)}
