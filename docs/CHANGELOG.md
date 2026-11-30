@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-29 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - how each plan tends to end, at 24.52
+Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+Was:
+> the catalogue, the matrix and section 16 with no plan odds desk and no plan odds; section 15.24's table with no row of how a plan tends to end before "How past ideas have done"; `picker_past_case` ending at `run_id`; the runbook's reviewer paragraph followed straight by "The picker's past-case line, from 24.36b."
+Now:
+> the plan odds desk's catalogue and matrix rows, the plan odds' store row and `SCHEMA.md` section with its ownership row; section 15.24's row "How a plan tends to end"; `picker_past_case`'s `took`, `timed` and `stopped`; and the runbook's paragraph "How a plan tends to end, from 24.52."
+Why: the operator's order of 2026-11-29, item 5, kept word for word in `prompts/2026-11-29-24.52-answers-to-the-4-13-pm-report-and-plan-sized-to-the-stock.md`.
+
 ### 2026-11-29 - docs/BUILD_PLAN.md - the plan sized to the stock and how each plan tends to end, at 24.52
 Decision: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
 Was:

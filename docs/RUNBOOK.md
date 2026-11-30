@@ -2488,6 +2488,8 @@ dotnet run --project src/EquityBrief.Worker -- review --pending
 dotnet run --project src/EquityBrief.Worker -- review --pending --word
 ```
 
+**How a plan tends to end, from 24.52.** The same step, once the reviews are written, works the plan odds of each card of the newest 21 nights that states a plan and holds none: the reviewer's past cases most like the pick, at most 250, each walked under the card's plan in its own typical daily moves, counted as took profit or sold by the plan's own exit, out of time and stopped, with their mean result per $1 risked after costs, an index's night written once. The random bar is worked by the read surface from the stored plan and needs no run. Without `--word` nothing is written (see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random).
+
 **The picker's past-case line, from 24.36b.** Each index's version made from the past cases is made once, on the operator's word, from its running version, and stands on paper from the day it is made, the picker's process adding each stock's past-case line to its round-two sheet from that night (see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan):
 
 ```
