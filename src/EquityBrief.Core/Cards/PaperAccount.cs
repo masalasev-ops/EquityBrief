@@ -46,6 +46,13 @@ public sealed record PaperTrade(
     // where the walk names none.
     public string? EndedBy { get; init; }
 
+    // A plan's trade's typical daily move and the price its order buys at, which the gate on a stop too close to its buy reads;
+    // none for a trade no plan placed.
+    // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+    public double? TypicalDay { get; init; }
+
+    public decimal? OrderPrice { get; init; }
+
     // From 21.9 the share of the account's risk setting the trade is sized at: half on a night its rule's graded exposure
     // held one of its two switches, and the whole otherwise.
     // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
@@ -169,6 +176,23 @@ public static partial class PaperAccount
                 if (oneHoldingFrom is { } from && trade.ListedOn >= from && open.Any(position => position.Trade.Ticker == trade.Ticker))
                 {
                     taken.Add(new PaperTaken(trade, 0, HeldAlready));
+
+                    continue;
+                }
+
+                // An order whose stop sits too close under its buy price is never placed, and a buy at or under its stop buys
+                // nothing.
+                // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+                if (trade.ListedOn >= Paper.OrderGates.TooCloseFrom && Paper.OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay))
+                {
+                    taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.TooClose));
+
+                    continue;
+                }
+
+                if (trade.Bought >= Paper.OrderGates.OpenedUnderFrom && Paper.OrderGates.OpenedUnderItsStop(trade.Buy, trade.Stop))
+                {
+                    taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.OpenedUnder));
 
                     continue;
                 }

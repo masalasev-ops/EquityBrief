@@ -55,7 +55,7 @@ public static class PlannedTrades
                     Trades =
                     [
                         .. account.Trades.Select(one => filled.TryGetValue((owner, one.Trade.Ticker, one.Trade.ListedOn), out var row)
-                            ? (one.Trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : one.Trade.Trail }, one.Result)
+                            ? (one.Trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : one.Trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? one.Trade.Planned }, one.Result)
                             : one),
                     ],
                 }

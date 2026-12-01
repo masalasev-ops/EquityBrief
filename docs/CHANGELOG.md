@@ -7,6 +7,20 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - CLAUDE.md and docs/ARCHITECTURE.html - a stop too close to its buy and a buy under its stop, the partner's short year, and a tab for each paper version, at the 24.53 correction
+Decision: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+Decision: The trained partner works the year's return less the last month over the pulled history where the store's year is short, so its top 5 are stored every night
+Decision: The order changes draw a tab for each account and each paper version, and no line above the tabs
+Was:
+> CLAUDE.md's bars rule: "... and the AI stock picker's facts of a member's return over the year less the last month and its distance from the year's high, on their correction of 2026-12-01, which on such a night read the sessions before the year ...".
+> ARCHITECTURE section 7, the row "Partner account": its work ending "... is no rule and writes no rule's trade (see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade)".
+> section 15's row "Order changes" ending "... and a copy of the open tab's orders as plain lines for a broker (see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker)".
+Now:
+> CLAUDE.md's bars rule names the trained partner's account's return over the year less the last month among the readings that read the sessions before a short year from the pulled history.
+> The partner account works a short year's return less the last month over the pulled history and places each member by it.
+> Section 15's order changes row draws three tabs always, a tab for each paper version and no line above the tabs, places no order whose stop sits under half a typical day below its buy price and lists a buy at or under its stop to remove.
+Why: the operator's answers of 2026-12-01 on the report of 11:17 am, word for word in `prompts/2026-12-01-24.53-correction-answers-on-the-1117-report.md`: MO's stop 15 cents under its buy, a buy opening under its stop, the partner storing no pick on a short year, and a tab for each paper version.
+
 ### 2026-12-01 - CLAUDE.md, docs/ARCHITECTURE.html and docs/SCHEMA.md - the order changes to the approved mockup, every order sized from its buy price, and the picker's stored draw and its facts' sources, at the 24.53 and 24.41 corrections
 Decision: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
 Decision: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker

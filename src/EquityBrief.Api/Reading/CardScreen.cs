@@ -153,6 +153,13 @@ public static class CardScreen
             HeldAgain = HeldAgainView.Of(row.HeldAgain) is { } heldAgain
                 ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry, Ended = row.HeldTrade?.Ended }
                 : null,
+            // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+            NotPlaced = row.Night >= EquityBrief.Core.Paper.OrderGates.TooCloseFrom
+                && sizedEntry is { } buyAt
+                && EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan) is { } placing
+                && EquityBrief.Core.Paper.OrderGates.StopTooClose(buyAt, stopDrawn, placing.TypicalDay)
+                    ? EquityBrief.Core.Paper.OrderGates.TooClose
+                    : null,
             Reviewed = given.Reviews.For(row.Index, row.Night, row.Family, row.Ticker),
             Odds = given.Odds.For(row.Index, row.Night, row.Family, row.Ticker, row.Plan, row.Entry, row.Stop, row.Target, row.Cap),
         };

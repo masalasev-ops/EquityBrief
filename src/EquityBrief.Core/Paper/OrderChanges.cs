@@ -278,6 +278,12 @@ public static class OrderChanges
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
             var stop = StopFromTheBuy(row, price);
+
+            // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+            if (row.Listed >= OrderGates.TooCloseFrom && OrderGates.StopTooClose(price, stop, row.Order.TypicalDay))
+            {
+                continue;
+            }
             var sized = SizeWords(account?.Settings, account?.Worth, price, stop);
             var lastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window);
             var last = Day(lastDay);
@@ -388,7 +394,7 @@ public static class OrderChanges
                 };
             }
 
-            foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready && one.Trade.Bought == night))
+            foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder && one.Trade.Bought == night))
             {
                 yield return new OrderChange(Ended, index.Index, account.Who, skipped.Trade.Ticker, $"{skipped.Trade.Ticker}, {account.Who}: {NotBoughtWords(skipped.Skipped!)}")
                 {
