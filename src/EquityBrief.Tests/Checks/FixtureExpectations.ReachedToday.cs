@@ -40,6 +40,7 @@ public partial class FixtureExpectations
         .. SchemaColumns.ReachCheckStoreRows,
         .. ReachedClaims,
         .. Reading.ReadSurface.ReachedScreenRows,
+        .. PicksProofRows,
     ];
 
     static DateTimeOffset InNewYork(DateOnly day, int hour, int minute)

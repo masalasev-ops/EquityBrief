@@ -43,6 +43,10 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
     // The card tonight's rules stored for a waiting order's stock they met again, whose line its plan states.
     public DecisionCardView? Again { get; init; }
 
+    // From the operator's answer of 2026-11-30, item 1, the night its plan was placed: a waiting order's night, a held trade's
+    // order's night; a new idea's is the night drawn.
+    public DateOnly? Listed { get; init; }
+
     // The id the list's row and the plan it opens share, unique on the page.
     public string Id => ("plan-" + Group + "-" + Family + "-" + Ticker).ToLowerInvariant().Replace('.', '-').Replace(' ', '-');
 
@@ -170,7 +174,9 @@ public sealed partial class MarkRenderer
     }
 
     // A row of the list: the ticker, the company, the setup with its swatch, and its figure: the price a new idea buys at, how
-    // far a waiting order is from its price and its days left, a held trade's move since it was bought.
+    // far a waiting order is from its price and its days left, a held trade's move since it was bought; and the night its plan
+    // was placed, which the picks proof reads it by.
+    // see: Plans' rows each carry the night their plan was placed, and the picks proof reads them by it
     static string PlanRow(PlanEntryView entry, string universeWord, DateOnly night, bool on, bool extra)
     {
         var figure = entry.Group switch
@@ -180,8 +186,9 @@ public sealed partial class MarkRenderer
             _ => NewFigure(entry),
         };
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
+        var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(PlanHref(entry.Ticker, universeWord))}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\"><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(PlanHref(entry.Ticker, universeWord))}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
     }
 
     static string NewFigure(PlanEntryView entry)

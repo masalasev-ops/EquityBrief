@@ -213,6 +213,7 @@ public sealed partial class SinglePageApp
                 Card = placed?.GetValueOrDefault(TonightExtras.Key(order.Family, order.Ticker, order.Listed)),
                 Order = order,
                 Since = order.Listed,
+                Listed = order.Listed,
                 MetAgain = again.Any(card => card.Ticker == order.Ticker && card.HeldAgain is { Bought: false }),
                 Again = again.FirstOrDefault(card => card.Ticker == order.Ticker && card.HeldAgain is { Bought: false }),
                 Close = order.LastClose,
@@ -226,11 +227,12 @@ public sealed partial class SinglePageApp
         // A stock met again while its order waits with no waiting order drawn for it stands in the waiting group on its own card.
         entries.AddRange(again
             .Where(card => card.HeldAgain is { Bought: false, Ordered: false } && !orders.Any(order => order.Ticker == card.Ticker))
-            .Select(card => new PlanEntryView(PlanEntryView.Waiting, card.HeldAgain!.Family, card.Ticker) { Card = card, Since = card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
+            .Select(card => new PlanEntryView(PlanEntryView.Waiting, card.HeldAgain!.Family, card.Ticker) { Card = card, Since = card.HeldAgain.Night, Listed = card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
 
+        // A stock another setup holds whose own setup's rule ordered it tonight was placed tonight; one bought, on its order's night.
         entries.AddRange(again
             .Where(card => card.HeldAgain is { Bought: true } or { Ordered: true })
-            .Select(card => new PlanEntryView(PlanEntryView.Held, card.Family, card.Ticker) { Card = card, Since = card.HeldAgain!.BoughtOn ?? card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
+            .Select(card => new PlanEntryView(PlanEntryView.Held, card.Family, card.Ticker) { Card = card, Since = card.HeldAgain!.BoughtOn ?? card.HeldAgain.Night, Listed = card.HeldAgain.Ordered ? card.Night : card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
 
         return entries;
     }

@@ -263,10 +263,10 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\">"));
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}>"));
             html.Append(FormattableString.Invariant($"<td class=\"num\">{row.On:d MMM}</td>"));
             html.Append(StockCell(row.Ticker, null, null));
-            html.Append(FormattableString.Invariant($"<td><span class=\"recent-kind\" data-kind=\"{row.Kind}\">{Escaped(Capitalised(row.Kind))}</span></td>"));
+            html.Append(FormattableString.Invariant($"<td><span class=\"recent-kind\" data-kind=\"{row.Kind}\">{Escaped(row.KindWords)}</span></td>"));
             html.Append(row.Price is { } price ? FormattableString.Invariant($"<td class=\"r num\">{Figures.Price(price)}</td>") : "<td class=\"r\"><span class=\"degraded\">none placed</span></td>");
             html.Append(FormattableString.Invariant($"<td>{WithSignedFigures(row.Result)}</td>"));
             html.Append(row.Family is { } family ? FamilyCell(family) : "<td></td>");

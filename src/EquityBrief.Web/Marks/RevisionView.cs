@@ -73,6 +73,16 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
 
     public string Result { get; init; } = string.Empty;
 
+    // From the operator's answer of 2026-11-30, item 2, the revision a buy or a sale of a revision since replaced was made
+    // under, "Revision 6"; none for the running revision's.
+    // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+    public string? Under { get; init; }
+
+    // What happened in words, a replaced revision's naming it: "Sold under revision 6".
+    public string KindWords => Capitalised(Kind) + (Under is { } under ? " under " + under.ToLowerInvariant() : string.Empty);
+
+    static string Capitalised(string word) => word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..];
+
     public static string BoughtWords(string ticker, DateOnly on, decimal fill, decimal? price) =>
         FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${fill:N2}, ")
         + (price is { } level && fill < level
@@ -88,7 +98,7 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
     public static string BoughtAtOpenWords(string ticker, DateOnly on, decimal buy, bool soldSince) =>
         FormattableString.Invariant($"{ticker} bought {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${buy:N2}, at the open.") + (soldSince ? string.Empty : " Now under Open trades.");
 
-    public static string SoldWords(string ticker, DateOnly on, decimal sale, decimal buy) =>
-        FormattableString.Invariant($"{ticker} sold {on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")
+    public static string SoldWords(string ticker, DateOnly on, decimal sale, decimal buy, string? under = null) =>
+        FormattableString.Invariant($"{ticker} sold {(under is null ? string.Empty : "under " + under.ToLowerInvariant() + " on ")}{on.ToString("d MMM", CultureInfo.InvariantCulture)} at ${sale:N2}")
         + (buy > 0m ? FormattableString.Invariant($", {(sale / buy - 1m) * 100m:+0.0;-0.0;0.0}% on its buy of ${buy:N2}.") : ".");
 }

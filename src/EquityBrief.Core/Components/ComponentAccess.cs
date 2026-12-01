@@ -62,6 +62,8 @@ public enum Store
     ReachCheck,
     // From the 24.47 correction of 2026-11-28 each open trailing trade's stop as each night raised it.
     TrailStop,
+    // Each night's picks proof: whether the pages showed every live rule's order and trade as the night's records hold it.
+    PicksProof,
     // The check's settling: each stock-session or stretch marked unreliable or excluded, and each close held to a source.
     UnreliableMark,
     PriceCheck,

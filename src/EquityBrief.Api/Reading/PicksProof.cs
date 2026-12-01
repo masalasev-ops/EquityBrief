@@ -8,8 +8,8 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // From the operator's correction of 2026-11-24, item 1: every live rule's order and trade since the rules restart, an index at
-// a time, beside what Home, Tonight and Paper trading draw for it; each mismatch named, and none where the three pages and the
-// store agree. Built first, kept as the check run after every night.
+// a time, beside what Home, Plans, each night's Plans and Paper trading draw for it; each mismatch named, and none where the
+// pages and the store agree. Built first, kept as the check run after every night.
 // see: The reconciliation holds every live rule's order and trade to what Home, Tonight and Paper trading draw, and fails on any mismatch
 public static partial class PicksProof
 {
@@ -37,19 +37,25 @@ public static partial class PicksProof
         DateOnly? FilledOn,
         string State,
         string Home,
-        string Tonight,
+        string Plans,
         string Paper,
-        IReadOnlyList<string> Mismatches);
+        IReadOnlyList<string> Mismatches,
+        decimal? Fill = null);
 
-    // What the pages drew on the newest night: Home, Tonight, each night's Tonight since the restart, and each family's Paper
+    // What the pages drew on the newest night: Home, Plans, each night's Plans since the restart, and each family's Paper
     // trading waiting tab, every page of it.
     // From the operator's correction of 2026-11-25 Paper trading's "Last 5 trading days" tab too, every page of it.
-    public sealed record DrawnPages(string Home, string Tonight, IReadOnlyDictionary<DateOnly, string> Nights, IReadOnlyDictionary<string, string> PaperWaiting, string PaperRecent = "");
+    public sealed record DrawnPages(string Home, string Plans, IReadOnlyDictionary<DateOnly, string> Nights, IReadOnlyDictionary<string, string> PaperWaiting, string PaperRecent = "");
 
-    // Every live rule's order and trade alive since the restart, held to the pages: an order waiting is a waiting card on Home
-    // and on Tonight and a row of its family's waiting tab, one placed tonight Home's idea and Tonight's pick; a trade bought,
-    // sold or an order that left unbought in the last five trading days a note under Home's waiting cards; an order of a
-    // revision since replaced never waits; and nothing drawn as waiting or as tonight's idea that no live order stands for.
+    // A row of Plans' list: its group, its setup, its stock and the night its plan was placed.
+    // see: Plans' rows each carry the night their plan was placed, and the picks proof reads them by it
+    const string PlanRowPattern = "<a class=\"pl-row[^\"]*\" href=\"[^\"]*\" data-plan-id=\"[^\"]*\" data-g=\"([^\"]+)\" data-ticker=\"([^\"]+)\" data-family=\"([^\"]+)\" data-listed=\"([^\"]+)\"";
+
+    // What Plans draws a stock as, and what Home and Paper trading do.
+    public const string NewPlan = "new plan";
+
+    public const string WaitingRow = "waiting";
+
     public static IReadOnlyList<PickLine> Check(
         string index,
         DateOnly night,
@@ -58,7 +64,25 @@ public static partial class PicksProof
         IReadOnlyList<DateOnly> sessions,
         Func<string, string, DateOnly, DateOnly?> replacedOn,
         DrawnPages drawn,
-        out IReadOnlyList<string> extras)
+        out IReadOnlyList<string> extras) =>
+        Check(index, night, since, planned, sessions, replacedOn, drawn, out extras, out _);
+
+    // Every live rule's order and trade alive since the restart, held to the pages: an order waiting is a waiting card on Home,
+    // a waiting row of Plans and a row of its family's waiting tab, one placed tonight Home's idea and a new plan on Plans; a
+    // trade bought, sold or an order that left unbought in the last five trading days a row of Paper trading's tab, a sale of a
+    // revision since replaced naming the revision it sold under; an order bought on the night may still be drawn waiting that
+    // night; an order of a revision since replaced never waits; and nothing drawn as waiting or as tonight's idea that no live
+    // order stands for. Each extra comes back in plain words as well.
+    public static IReadOnlyList<PickLine> Check(
+        string index,
+        DateOnly night,
+        DateOnly since,
+        IReadOnlyList<PlannedTradeRow> planned,
+        IReadOnlyList<DateOnly> sessions,
+        Func<string, string, DateOnly, DateOnly?> replacedOn,
+        DrawnPages drawn,
+        out IReadOnlyList<string> extras,
+        out IReadOnlyList<PicksProofLine> plainExtras)
     {
         DateOnly[] recent = [.. sessions.Where(session => session <= night).OrderDescending().Take(LeftOrderView.Sessions)];
         var fromRecent = recent.Length > 0 ? recent.Min() : night;
@@ -68,9 +92,10 @@ public static partial class PicksProof
         var homeIdeas = Pairs(drawn.Home, "<article class=\"home-idea(?![^\"]*again-idea)[^\"]*\" data-family=\"([^\"]+)\" data-ticker=\"([^\"]+)\"");
         var homeAgain = Triples(drawn.Home, "<article class=\"home-idea[^\"]*again-idea[^\"]*\" data-family=\"([^\"]+)\" data-ticker=\"([^\"]+)\" data-again=\"true\" data-listed=\"([^\"]+)\"");
         var homeWaiting = Triples(drawn.Home, "<article class=\"wo-card[^\"]*\" data-family=\"([^\"]+)\" data-ticker=\"([^\"]+)\" data-listed=\"([^\"]+)\"");
-        var tonightWaiting = Triples(drawn.Tonight, "<article class=\"wo-card[^\"]*\" data-family=\"([^\"]+)\" data-ticker=\"([^\"]+)\" data-listed=\"([^\"]+)\"");
+        var planRows = PlanRows(drawn.Plans);
+        var plansWaiting = planRows.Where(row => row.Group == WaitingRow).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
-        var paperRecent = Regex.Matches(drawn.PaperRecent, "<tr data-ticker=\"([^\"]+)\" data-kind=\"([^\"]+)\" data-family=\"([^\"]*)\"").Select(match => (Ticker: match.Groups[1].Value, Kind: match.Groups[2].Value, Family: match.Groups[3].Value)).ToArray();
+        var paperRecent = Regex.Matches(drawn.PaperRecent, "<tr data-ticker=\"([^\"]+)\" data-kind=\"([^\"]+)\" data-family=\"([^\"]*)\" data-on=\"[^\"]*\"( data-under=\"([^\"]+)\")?").Select(match => (Ticker: match.Groups[1].Value, Kind: match.Groups[2].Value, Family: match.Groups[3].Value, Under: match.Groups[5].Success ? match.Groups[5].Value : null)).ToArray();
         var lines = new List<PickLine>();
         var rows = planned.Where(row => row.Live && (row.Listed >= since || row.EndedOn is null || row.EndedOn >= since) && row.Listed <= night)
             .GroupBy(row => (row.Family, row.Ticker, row.Listed)).Select(group => group.First())
@@ -87,16 +112,18 @@ public static partial class PicksProof
                 : gone is { } left ? "not bought: " + left.Words
                 : running ? "waiting" : "waiting, its revision replaced on " + Day(replaced!.Value);
             var paperRows = drawn.PaperWaiting.GetValueOrDefault(row.Family, string.Empty);
+            // From the operator's order of 2026-11-28 an order bought on the night stays on the waiting lists that night.
+            var boughtTonight = row.Fill is not null && row.FilledOn == night;
             var onHome = homeWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? "waiting card"
                 : row.Listed == night && homeIdeas.Contains((row.Family, row.Ticker)) ? "idea" : "-";
-            var onTonight = tonightWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? "waiting card" : row.Listed == night && (Listed(drawn.Tonight, row.Family, row.Ticker) || Ordered(drawn.Tonight, row.Family, row.Ticker)) ? "pick" : "-";
+            var onPlans = plansWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? WaitingRow : row.Listed == night && Placed(planRows, row.Family, row.Ticker, night) ? NewPlan : "-";
             var onPaper = paperRows.Contains(FormattableString.Invariant($"<tr data-ticker=\"{row.Ticker}\" data-placed=\"{Day(row.Listed)}\""), StringComparison.Ordinal) ? "waiting"
                 : paperRecent.Any(one => one.Ticker == row.Ticker && one.Family == row.Family) ? "last 5 days" : "-";
 
             if (state == "waiting")
             {
                 Expect(mismatches, "Home", onHome, row.Listed == night ? "idea" : "waiting card");
-                Expect(mismatches, "Tonight", onTonight, row.Listed == night ? "pick" : "waiting card");
+                Expect(mismatches, "Plans", onPlans, row.Listed == night ? NewPlan : WaitingRow);
 
                 if (PlannedTrades.BuysAtAPrice(row))
                 {
@@ -110,7 +137,7 @@ public static partial class PicksProof
                     mismatches.Add("its revision was replaced on " + Day(replaced!.Value) + " and its order still waits");
                 }
 
-                if (onHome == "waiting card" || onTonight == "waiting card" || onPaper == "waiting")
+                if (!boughtTonight && (onHome == "waiting card" || onPlans == WaitingRow || onPaper == "waiting"))
                 {
                     mismatches.Add(FormattableString.Invariant($"drawn as waiting while the store says {state}"));
                 }
@@ -119,37 +146,49 @@ public static partial class PicksProof
                     ? new[] { row.FilledOn, row.EndedOn }.Where(day => day is { } on && on >= fromRecent && on <= night).ToArray()
                     : gone is { } went && went.On >= fromRecent && went.On <= night ? [went.On] : [];
 
-                if (movedOn.Length > 0 && onPaper != "last 5 days")
+                if (movedOn.Length > 0 && onPaper != "last 5 days" && !paperRecent.Any(one => one.Ticker == row.Ticker && one.Family == row.Family))
                 {
                     mismatches.Add("Paper trading's last 5 trading days name no move of it");
                 }
+
+                // From the operator's answer of 2026-11-30, item 2, a sale of a revision since replaced is listed and names the
+                // revision it sold under.
+                // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+                if (!running && row.EndedOn is { } ended && ended >= fromRecent && ended <= night
+                    && paperRecent.Any(one => one.Ticker == row.Ticker && one.Family == row.Family && one.Kind == LeftOrderView.SoldKind)
+                    && !paperRecent.Any(one => one.Ticker == row.Ticker && one.Family == row.Family && one.Kind == LeftOrderView.SoldKind && one.Under is not null))
+                {
+                    mismatches.Add(UnderMissing);
+                }
             }
 
-            if (row.Listed >= since && drawn.Nights.TryGetValue(row.Listed, out var thatNight) && !Listed(thatNight, row.Family, row.Ticker) && !Ordered(thatNight, row.Family, row.Ticker))
+            if (row.Listed >= since && drawn.Nights.TryGetValue(row.Listed, out var thatNight) && !Placed(PlanRows(thatNight), row.Family, row.Ticker, row.Listed))
             {
-                mismatches.Add("Tonight of " + Day(row.Listed) + " lists it under no family");
+                mismatches.Add("Plans of " + Day(row.Listed) + " draws it as no new plan");
             }
 
-            lines.Add(new PickLine(index, row.Listed, row.Family, running ? "running" : "replaced " + Day(replaced!.Value), row.Ticker, row.Order.Words, PlannedTrades.Price(row), row.FilledOn, state, onHome, onTonight, onPaper, mismatches));
+            lines.Add(new PickLine(index, row.Listed, row.Family, running ? "running" : "replaced " + Day(replaced!.Value), row.Ticker, row.Order.Words, PlannedTrades.Price(row), row.FilledOn, state, onHome, onPlans, onPaper, mismatches, row.Fill));
         }
 
         // Anything drawn as waiting, or as tonight's idea of a family whose live rule trades a plan, that no live order stands for.
-        var waitingOrders = rows.Where(row => PlannedTrades.IsWaiting(row) && !row.Order.PlacesNoPrice()).Select(row => (row.Family, row.Ticker, Day(row.Listed))).ToHashSet();
+        var waitingOrders = rows.Where(row => (PlannedTrades.IsWaiting(row) || row.Fill is not null && row.FilledOn == night) && !row.Order.PlacesNoPrice()).Select(row => (row.Family, row.Ticker, Day(row.Listed))).ToHashSet();
         var tonightOrders = rows.Where(row => row.Listed == night).Select(row => (row.Family, row.Ticker)).ToHashSet();
         var planFamilies = rows.Select(row => row.Family).ToHashSet(StringComparer.Ordinal);
-        var extra = new List<string>();
+        var extra = new List<(string Words, PicksProofLine Plain)>();
+        PicksProofLine Plain(string ticker, string words) => new(index, ticker, ticker.Length == 0 ? words : ticker + ": " + words);
 
-        extra.AddRange(homeWaiting.Concat(tonightWaiting).Distinct().Where(card => !waitingOrders.Contains(card)).Select(card => FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: a waiting card no live order stands for")));
-        extra.AddRange(homeIdeas.Where(idea => planFamilies.Contains(idea.Item1) && !tonightOrders.Contains(idea)).Select(idea => FormattableString.Invariant($"{idea.Item1} {idea.Item2}: Home's idea tonight with no order of its live rule")));
-        extra.AddRange(homeAgain.Where(card => !waitingOrders.Contains(card)).Select(card => FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: Home's card met again stands for no order still waiting")));
+        extra.AddRange(homeWaiting.Where(card => !waitingOrders.Contains(card)).Select(card => (FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: a waiting card no live order stands for"), Plain(card.Item2, "Home shows it waiting to buy; no order of its rule still waits for it."))));
+        extra.AddRange(plansWaiting.Where(card => !waitingOrders.Contains(card)).Select(card => (FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: a waiting row on Plans no live order stands for"), Plain(card.Item2, "Plans shows it waiting to buy; no order of its rule still waits for it."))));
+        extra.AddRange(homeIdeas.Where(idea => planFamilies.Contains(idea.Item1) && !tonightOrders.Contains(idea)).Select(idea => (FormattableString.Invariant($"{idea.Item1} {idea.Item2}: Home's idea tonight with no order of its live rule"), Plain(idea.Item2, "Home shows it as tonight's new idea; its rule placed no order for it."))));
+        extra.AddRange(homeAgain.Where(card => !waitingOrders.Contains(card)).Select(card => (FormattableString.Invariant($"{card.Item1} {card.Item2} placed {card.Item3}: Home's card met again stands for no order still waiting"), Plain(card.Item2, "Home shows it met again while its order waits; no order of its rule still waits for it."))));
 
         foreach (var (family, rowsDrawn) in drawn.PaperWaiting)
         {
             foreach (Match match in Regex.Matches(rowsDrawn, "<tr data-ticker=\"([^\"]+)\" data-placed=\"([^\"]+)\""))
             {
-                if (planFamilies.Contains(family) && !rows.Any(row => row.Family == family && row.Ticker == match.Groups[1].Value && Day(row.Listed) == match.Groups[2].Value && (PlannedTrades.IsWaiting(row) || row.Listed == night)))
+                if (planFamilies.Contains(family) && !rows.Any(row => row.Family == family && row.Ticker == match.Groups[1].Value && Day(row.Listed) == match.Groups[2].Value && (PlannedTrades.IsWaiting(row) || row.Listed == night || row.Fill is not null && row.FilledOn == night)))
                 {
-                    extra.Add(FormattableString.Invariant($"{family} {match.Groups[1].Value} placed {match.Groups[2].Value}: Paper trading waits on it and no live order stands for it"));
+                    extra.Add((FormattableString.Invariant($"{family} {match.Groups[1].Value} placed {match.Groups[2].Value}: Paper trading waits on it and no live order stands for it"), Plain(match.Groups[1].Value, "Paper trading shows it waiting to buy; no order of its rule still waits for it.")));
                 }
             }
         }
@@ -164,14 +203,19 @@ public static partial class PicksProof
 
             if (said != listed)
             {
-                extra.Add(FormattableString.Invariant($"Home's line counts {said} {kind} in the last {LeftOrderView.Sessions} trading days, Paper trading's tab lists {listed}"));
+                extra.Add((FormattableString.Invariant($"Home's line counts {said} {kind} in the last {LeftOrderView.Sessions} trading days, Paper trading's tab lists {listed}"), Plain(string.Empty, FormattableString.Invariant($"Home counts {said} {kind} in the last {LeftOrderView.Sessions} trading days; Paper trading lists {listed}."))));
             }
         }
 
-        extras = [.. extra.Distinct(StringComparer.Ordinal)];
+        var kept = extra.DistinctBy(one => one.Words, StringComparer.Ordinal).ToArray();
+
+        extras = [.. kept.Select(one => one.Words)];
+        plainExtras = [.. kept.Select(one => one.Plain)];
 
         return lines;
     }
+
+    public const string UnderMissing = "Paper trading's last 5 trading days list its sale under no revision";
 
     static void Expect(List<string> mismatches, string page, string shown, string wanted)
     {
@@ -181,13 +225,101 @@ public static partial class PicksProof
         }
     }
 
-    // Tonight lists a stock under a family where its family's table holds its row with a place.
-    static bool Listed(string page, string family, string ticker) =>
-        page.Contains(FormattableString.Invariant($"<tr data-ticker=\"{ticker}\" data-family=\"{family}\" data-place="), StringComparison.Ordinal);
+    static HashSet<(string Group, string Family, string Ticker, string Listed)> PlanRows(string page) =>
+        [.. Regex.Matches(page, PlanRowPattern).Select(match => (match.Groups[1].Value, match.Groups[3].Value, match.Groups[2].Value, match.Groups[4].Value))];
 
-    // A stock Tonight draws among those met again, held by another setup, whose own setup's rule ordered it that night.
-    static bool Ordered(string page, string family, string ticker) =>
-        Regex.IsMatch(page, FormattableString.Invariant($"<div class=\"held-card\" data-ticker=\"{Regex.Escape(ticker)}\" data-family=\"{Regex.Escape(family)}\"[^>]*data-ordered=\"true\""));
+    // Plans draws a plan placed on its night: a new plan, or a stock another setup holds that its own setup's rule ordered.
+    static bool Placed(HashSet<(string Group, string Family, string Ticker, string Listed)> rows, string family, string ticker, DateOnly listed) =>
+        rows.Any(row => row.Group != WaitingRow && row.Family == family && row.Ticker == ticker && row.Listed == Day(listed));
+
+    // Each stock found drawn otherwise, in plain words: what each page that disagrees shows, then what Paper trading's trade
+    // list or the night's records say; and each extra.
+    public static IReadOnlyList<PicksProofLine> PlainLines(IReadOnlyList<PickLine> lines, IReadOnlyList<PicksProofLine> plainExtras) =>
+        [.. lines.Where(line => line.Mismatches.Count > 0).GroupBy(line => (line.Index, line.Ticker)).Select(group => new PicksProofLine(group.Key.Index, group.Key.Ticker, group.Key.Ticker + ": " + Said(group.ToArray()))), .. plainExtras];
+
+    static string Said(IReadOnlyList<PickLine> lines)
+    {
+        var parts = new List<string>();
+        var paperWrong = false;
+
+        foreach (var line in lines)
+        {
+            foreach (var mismatch in line.Mismatches)
+            {
+                if (mismatch.StartsWith("Home shows", StringComparison.Ordinal))
+                {
+                    parts.Add("Home " + Shows(line.Home));
+                }
+                else if (mismatch.StartsWith("Plans shows", StringComparison.Ordinal))
+                {
+                    parts.Add("Plans " + Shows(line.Plans));
+                }
+                else if (mismatch.StartsWith("Paper trading shows", StringComparison.Ordinal))
+                {
+                    parts.Add("Paper trading " + Shows(line.Paper));
+                    paperWrong = true;
+                }
+                else if (mismatch.StartsWith("drawn as waiting", StringComparison.Ordinal))
+                {
+                    parts.AddRange(new[] { ("Home", line.Home == "waiting card"), ("Plans", line.Plans == WaitingRow), ("Paper trading", line.Paper == "waiting") }.Where(page => page.Item2).Select(page => page.Item1 + " shows it waiting to buy"));
+                    paperWrong |= line.Paper == "waiting";
+                }
+                else if (mismatch.StartsWith("Paper trading's last 5 trading days name no move", StringComparison.Ordinal))
+                {
+                    parts.Add("Paper trading's last 5 trading days do not list it");
+                    paperWrong = true;
+                }
+                else if (mismatch == UnderMissing)
+                {
+                    parts.Add("Paper trading's last 5 trading days do not say which revision sold it");
+                }
+                else if (mismatch.StartsWith("its revision was replaced", StringComparison.Ordinal))
+                {
+                    parts.Add("its order still waits though the revision that placed it was replaced");
+                }
+                else if (mismatch.StartsWith("Plans of ", StringComparison.Ordinal))
+                {
+                    parts.Add("Plans of " + line.Night.ToString("d MMM", CultureInfo.InvariantCulture) + " does not show it as a new plan");
+                }
+                else
+                {
+                    parts.Add(mismatch);
+                }
+            }
+        }
+
+        var newest = lines.MaxBy(line => line.Night)!;
+
+        parts.Add((Traded(newest) && !paperWrong ? "Paper trading shows it " : "the night's records say it is ") + StateWords(newest));
+
+        return string.Join("; ", parts.Distinct(StringComparer.Ordinal)) + ".";
+    }
+
+    static string Shows(string shown) => shown switch
+    {
+        "waiting card" or WaitingRow => "shows it waiting to buy",
+        "idea" => "shows it as tonight's new idea",
+        NewPlan => "shows it as a new plan",
+        "last 5 days" => "lists it in its last 5 trading days",
+        _ => "does not show it",
+    };
+
+    static bool Traded(PickLine line) => line.State == "open" || line.State.StartsWith("sold ", StringComparison.Ordinal);
+
+    static string StateWords(PickLine line) =>
+        line.State == "open" ? (line.Fill is { } fill ? FormattableString.Invariant($"bought at ${fill:N2}") : "bought")
+        : line.State.StartsWith("sold ", StringComparison.Ordinal) ? "sold on " + DateOnly.ParseExact(line.State[5..], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMM", CultureInfo.InvariantCulture)
+        : line.State == "waiting" ? "waiting to buy"
+        : line.State.StartsWith("not bought", StringComparison.Ordinal) ? "not bought"
+        : "waiting to buy, an order of a replaced revision";
+
+    // The proof as the worker keeps it: its night, when it was worked, passed or failed, its count and each stock's line.
+    public static PicksProofResult Result(DateOnly night, DateTimeOffset worked, IReadOnlyList<(string Index, IReadOnlyList<PickLine> Lines, IReadOnlyList<string> Extras, IReadOnlyList<PicksProofLine> Plain)> indexes)
+    {
+        var total = indexes.Sum(one => one.Lines.Sum(line => line.Mismatches.Count) + one.Extras.Count);
+
+        return new PicksProofResult(night, worked, total == 0 ? PicksProofResult.Passed : PicksProofResult.Failed, total, [.. indexes.SelectMany(one => PlainLines(one.Lines, one.Plain))]);
+    }
 
     static HashSet<(string, string)> Pairs(string page, string pattern) =>
         [.. Regex.Matches(page, pattern).Select(match => (match.Groups[1].Value, match.Groups[2].Value))];
@@ -233,11 +365,11 @@ public static partial class PicksProof
         foreach (var (index, lines, extras) in indexes)
         {
             page.Append(CultureInfo.InvariantCulture, $"<h2 data-index=\"{WebUtility.HtmlEncode(index)}\" data-mismatches=\"{lines.Sum(line => line.Mismatches.Count) + extras.Count}\">{WebUtility.HtmlEncode(index)}</h2>");
-            page.Append("<table><thead><tr><th>Night</th><th>Rule</th><th>Revision</th><th>Stock</th><th>Order</th><th>Buy price</th><th>Filled</th><th>Now</th><th>Home</th><th>Tonight</th><th>Paper trading</th><th>Mismatch</th></tr></thead><tbody>");
+            page.Append("<table><thead><tr><th>Night</th><th>Rule</th><th>Revision</th><th>Stock</th><th>Order</th><th>Buy price</th><th>Filled</th><th>Now</th><th>Home</th><th>Plans</th><th>Paper trading</th><th>Mismatch</th></tr></thead><tbody>");
 
             foreach (var line in lines.OrderBy(one => one.Mismatches.Count == 0).ThenBy(one => one.Night))
             {
-                page.Append(CultureInfo.InvariantCulture, $"<tr data-mismatch=\"{(line.Mismatches.Count > 0 ? "true" : "false")}\" data-ticker=\"{WebUtility.HtmlEncode(line.Ticker)}\"><td>{Day(line.Night)}</td><td>{WebUtility.HtmlEncode(line.Family)}</td><td>{WebUtility.HtmlEncode(line.Revision)}</td><td>{WebUtility.HtmlEncode(line.Ticker)}</td><td>{WebUtility.HtmlEncode(line.Order)}</td><td>{(line.Price is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : "-")}</td><td>{(line.FilledOn is { } filled ? Day(filled) : "-")}</td><td>{WebUtility.HtmlEncode(line.State)}</td><td>{WebUtility.HtmlEncode(line.Home)}</td><td>{WebUtility.HtmlEncode(line.Tonight)}</td><td>{WebUtility.HtmlEncode(line.Paper)}</td><td>{WebUtility.HtmlEncode(string.Join("; ", line.Mismatches))}</td></tr>");
+                page.Append(CultureInfo.InvariantCulture, $"<tr data-mismatch=\"{(line.Mismatches.Count > 0 ? "true" : "false")}\" data-ticker=\"{WebUtility.HtmlEncode(line.Ticker)}\"><td>{Day(line.Night)}</td><td>{WebUtility.HtmlEncode(line.Family)}</td><td>{WebUtility.HtmlEncode(line.Revision)}</td><td>{WebUtility.HtmlEncode(line.Ticker)}</td><td>{WebUtility.HtmlEncode(line.Order)}</td><td>{(line.Price is { } price ? price.ToString("0.00", CultureInfo.InvariantCulture) : "-")}</td><td>{(line.FilledOn is { } filled ? Day(filled) : "-")}</td><td>{WebUtility.HtmlEncode(line.State)}</td><td>{WebUtility.HtmlEncode(line.Home)}</td><td>{WebUtility.HtmlEncode(line.Plans)}</td><td>{WebUtility.HtmlEncode(line.Paper)}</td><td>{WebUtility.HtmlEncode(string.Join("; ", line.Mismatches))}</td></tr>");
             }
 
             page.Append("</tbody></table><ul>");

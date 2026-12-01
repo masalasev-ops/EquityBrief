@@ -34,6 +34,10 @@ public partial class ReadSurface
     static PlanOrder AtLevel(double? level, int window = 20, string entry = "1.13 typical days under the close") =>
         new("words", entry, level, window, PlanPoints.TypicalStop(4), 90, null, 2, null, [], null, null, 63);
 
+    // A row of Plans' list as its renderer draws it: its group, its setup, its stock and the night its plan was placed.
+    static string PlanRowMark(string group, string family, string ticker, string listed) =>
+        $"<a class=\"pl-row\" href=\"#/plans/{ticker}\" data-plan-id=\"plan-{group}-{family}-{ticker.ToLowerInvariant()}\" data-g=\"{group}\" data-ticker=\"{ticker}\" data-family=\"{family}\" data-listed=\"{listed}\">";
+
     static PlannedTradeRow AgreeOrder(string family, string ticker, DateOnly listed, double? level, DateOnly? filledOn = null, decimal? fill = null, bool notFilled = false, DateOnly? endedOn = null, string owner = AgreeLive) =>
         new(owner, "GSPC", family, ticker, listed, 1, 100m, 90m, null, null, 63, AtLevel(level), filledOn, fill, notFilled, endedOn, null, endedOn is null ? null : 95m);
 
@@ -94,9 +98,9 @@ public partial class ReadSurface
         Assert.DoesNotContain(PlanScreen.StillWaiting(planned, AgreeNight), order => order.Ticker == "FERG");
     }
 
-    // The reconciliation over constructed pages: EBAY waiting from 20 Nov drawn on Home, Tonight and Paper trading, MRNA placed
-    // tonight Home's idea and Tonight's pick; nothing amiss. Planted: EBAY's card taken off Home, MSCI drawn as tonight's idea
-    // and waited on by Paper trading with no order, FERG's order of a replaced revision still waiting.
+    // The reconciliation over constructed pages: EBAY waiting from 20 Nov drawn on Home, Plans and Paper trading, MRNA placed
+    // tonight Home's idea and a new plan on Plans; nothing amiss. Planted: EBAY's card taken off Home, MSCI drawn as tonight's
+    // idea and waited on by Paper trading with no order, FERG's order of a replaced revision still waiting.
     [Fact]
     public void TheReconciliationFindsNoMismatchWhereThePagesAgreeAndNamesEachOnePlanted()
     {
@@ -107,11 +111,11 @@ public partial class ReadSurface
         ];
         static string Card(string family, string ticker, string listed) => $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{ticker}\" data-listed=\"{listed}\" data-price=\"1\">";
         var home = Card("pullback", "EBAY", "2026-11-20") + "<article class=\"home-idea fam-edge\" data-family=\"pullback\" data-ticker=\"MRNA\">";
-        var tonight = Card("pullback", "EBAY", "2026-11-20") + "<tr data-ticker=\"MRNA\" data-family=\"pullback\" data-place=\"1\">";
+        var tonight = PlanRowMark("new", "pullback", "MRNA", "2026-11-24") + PlanRowMark("waiting", "pullback", "EBAY", "2026-11-20");
         var paper = "<tr data-ticker=\"EBAY\" data-placed=\"2026-11-20\" data-take-profit=\"1\"><tr data-ticker=\"MRNA\" data-placed=\"2026-11-24\" data-take-profit=\"1\">";
         var nights = new Dictionary<DateOnly, string>
         {
-            [new DateOnly(2026, 11, 20)] = "<tr data-ticker=\"EBAY\" data-family=\"pullback\" data-place=\"1\">",
+            [new DateOnly(2026, 11, 20)] = PlanRowMark("new", "pullback", "EBAY", "2026-11-20"),
             [AgreeNight] = tonight,
         };
         static DateOnly? Never(string index, string owner, DateOnly listed) => null;
@@ -156,11 +160,11 @@ public partial class ReadSurface
         static string Card(string family, string ticker, string listed) => $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{ticker}\" data-listed=\"{listed}\" data-price=\"1\">";
         static string Again(string ticker, string listed) => $"<article class=\"home-idea fam-edge again-idea\" data-family=\"pullback\" data-ticker=\"{ticker}\" data-again=\"true\" data-listed=\"{listed}\">";
         var home = Card("pullback", "EBAY", "2026-11-20") + "<article class=\"home-idea fam-edge\" data-family=\"pullback\" data-ticker=\"MRNA\">";
-        var tonight = Card("pullback", "EBAY", "2026-11-20") + "<tr data-ticker=\"MRNA\" data-family=\"pullback\" data-place=\"1\">";
+        var tonight = PlanRowMark("new", "pullback", "MRNA", "2026-11-24") + PlanRowMark("waiting", "pullback", "EBAY", "2026-11-20");
         var paper = new Dictionary<string, string> { ["pullback"] = "<tr data-ticker=\"EBAY\" data-placed=\"2026-11-20\" data-take-profit=\"1\"><tr data-ticker=\"MRNA\" data-placed=\"2026-11-24\" data-take-profit=\"1\">" };
         var nights = new Dictionary<DateOnly, string>
         {
-            [new DateOnly(2026, 11, 20)] = "<tr data-ticker=\"EBAY\" data-family=\"pullback\" data-place=\"1\">",
+            [new DateOnly(2026, 11, 20)] = PlanRowMark("new", "pullback", "EBAY", "2026-11-20"),
             [AgreeNight] = tonight,
         };
         static DateOnly? Never(string index, string owner, DateOnly listed) => null;

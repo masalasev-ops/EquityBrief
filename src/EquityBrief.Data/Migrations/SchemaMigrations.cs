@@ -810,7 +810,30 @@ public static class SchemaMigrations
         new Migration(187, "add picker_past_case's last closes at the time limit", AddPickerCaseEnds),
         new Migration(188, "rebuild plan_odds and review with a pass in their keys, every row copied as the first", PassedAgain),
         new Migration(189, "create reach_check, each check's read of an order's or a trade's price in the session", CreateReachCheck),
+        new Migration(190, "create picks_proof, each night's check of the pages against the night's records", CreatePicksProof),
     ];
+
+    // Each night's picks proof as the worker keeps it once the read surface has worked it: the night, when it was worked,
+    // whether it passed, found mismatches or did not run, its count, the stocks it named and each stock's line in plain words.
+    // Kept for good: its triggers refuse an update and a delete.
+    // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+    const string CreatePicksProof = @"
+        CREATE TABLE picks_proof (
+            session_date  TEXT NOT NULL,
+            worked_at     TEXT NOT NULL,
+            outcome       TEXT NOT NULL CHECK (outcome IN ('passed', 'failed', 'not run')),
+            mismatches    INTEGER NOT NULL CHECK (mismatches >= 0),
+            stocks        INTEGER NOT NULL CHECK (stocks >= 0),
+            lines         TEXT NOT NULL,
+            kept_at       TEXT NOT NULL,
+            PRIMARY KEY (session_date, worked_at)
+        ) STRICT;
+
+        CREATE TRIGGER picks_proof_takes_inserts_alone_on_change BEFORE UPDATE ON picks_proof
+        BEGIN SELECT RAISE(ABORT, 'picks_proof takes inserts alone.'); END;
+
+        CREATE TRIGGER picks_proof_takes_inserts_alone_on_delete BEFORE DELETE ON picks_proof
+        BEGIN SELECT RAISE(ABORT, 'picks_proof takes inserts alone.'); END;";
 
     // What each of the session's checks read: every order waiting at a price and every open trade's stop and take-profit, the
     // stock's day so far as the live quote stated it with the quote's own time, and the state code read off it. Inserted by

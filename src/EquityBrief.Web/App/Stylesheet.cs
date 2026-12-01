@@ -371,6 +371,16 @@ td ul{margin:0;padding-left:16px}
 /* the words a region states in place of a figure it does not have */
 .degraded{color:var(--soft);font-style:italic}
 p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;background:var(--surface);padding:14px 18px;font-size:15px;color:var(--ink)}
+/* a night's picks proof that did not pass, at the top of Home and the Run page until a later night's passes */
+.proof-banner{margin:16px 0 0;border:1.5px solid var(--warn);border-left-width:5px;border-radius:8px;background:var(--warn-fill);padding:12px 16px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.proof-banner p{margin:0}
+.proof-banner p+ul,.proof-banner ul+p{margin-top:8px}
+.proof-banner ul{margin:6px 0 0;padding-left:20px}
+.proof-banner li{margin:2px 0;overflow-wrap:anywhere}
+.proof-banner a{color:var(--ink);font-weight:600}
+.proof-card .proof-list{margin:10px 0 0;padding-left:22px;font-size:14px}
+.proof-card .proof-list li{margin:3px 0;overflow-wrap:anywhere}
+.proof-card .proof-list-h{margin:16px 0 0;font-size:14px}
 p.degraded,nav.walk .degraded{font-size:14px}
 p.degraded[data-sessions],p.degraded[data-bands='0'],p.degraded[data-readings='0'],p.degraded[data-rows='0'],p.degraded[data-moves='none']{border:1.3px dashed var(--dash-ink);border-radius:8px;padding:18px 20px;font-style:normal;color:var(--ink-2);background:var(--surface)}
 p[data-last-asked-at],.no-year,p[data-sessions]:not(.degraded){margin:20px 0 0;border:1px solid var(--hair-2);border-top:3px solid var(--accent);border-radius:8px;background:var(--surface);padding:12px 14px;font-size:14px}
