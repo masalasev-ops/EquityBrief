@@ -674,7 +674,7 @@ public sealed partial class MarkRenderer
     {
         var facts = new List<(string Name, string Value)>
         {
-            (held.Bought ? "Bought by" : "Order placed by", Capitalised((EquityBrief.Core.Families.SetupFamilies.Named(held.Family)?.Label ?? held.Family).ToLowerInvariant()) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
+            (held.Bought ? "Bought by" : held.Ended is not null ? "Listed by" : "Order placed by", Capitalised((EquityBrief.Core.Families.SetupFamilies.Named(held.Family)?.Label ?? held.Family).ToLowerInvariant()) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
         };
 
         if (held.Fill is { } fill)
@@ -1032,7 +1032,7 @@ public sealed partial class MarkRenderer
         // whose order is not yet filled said apart, never as bought.
         if (card.HeldBack > 0)
         {
-            var waiting = Math.Min(card.HeldBack, card.HeldAgain.Count(held => held.HeldAgain is { Bought: false }));
+            var waiting = Math.Min(card.HeldBack, card.HeldAgain.Count(held => held.HeldAgain is { Waiting: true }));
             var bought = card.HeldBack - waiting;
             var parts = new List<string>();
 

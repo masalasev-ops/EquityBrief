@@ -37,8 +37,10 @@ public sealed record PaperTrade(
     DateOnly? FiredOn = null,
     string? FiredWhy = null)
 {
-    // The price the trade is sized from: the close its plan was set at where it was set the night before.
-    public decimal SizedAt => Planned ?? Buy;
+    // The price the trade is sized from: the price it bought at, and for a trade bought before the first session that rule
+    // binds, the close its plan was set at where it was set the night before.
+    // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
+    public decimal SizedAt => Bought >= PaperAccount.SizedAtTheBuyFrom ? Buy : Planned ?? Buy;
 
     // From 24.49 how a walked plan ended, its stop, its take-profit, its trail or its time limit, as the walk names it, none
     // where the walk names none.
@@ -108,6 +110,10 @@ public static partial class PaperAccount
     // A trade of a stock the account already holds, skipped: no account holds one stock twice.
     // see: No account holds one stock twice or places an order for a stock it holds or waits on
     public const string HeldAlready = "the account holds it already";
+
+    // The first session a trade is sized from the price it bought at; a trade bought before it keeps the shares it bought.
+    // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
+    public static DateOnly SizedAtTheBuyFrom { get; } = new(2026, 12, 1);
 
     // The price a stored trade ended at: a swing trade's buy and its result in multiples of its risk over the distance
     // to its stop, a book's holding its buy grown by its result, so a split since moves neither; none while it is open

@@ -61,7 +61,7 @@ public sealed partial class SinglePageApp
         // in one list beside the plan chosen, the setups one table row each with one opened beneath its row, and the page's
         // words in a fold.
         // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
-        var view = new OneMinuteView(line, tiles, ended, null, night, line.Groups, improving?.Bought) { HeldAgain = [.. families.SelectMany(family => family.HeldAgain.Select(card => (card.Ticker, card.Family)))], NotFilled = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is { Bought: false }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal), OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) };
+        var view = new OneMinuteView(line, tiles, ended, null, night, line.Groups, improving?.Bought) { HeldAgain = [.. families.SelectMany(family => family.HeldAgain.Select(card => (card.Ticker, card.Family)))], NotFilled = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal), OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) };
         var entries = PlanEntries(families, points, planless, line.Groups, extras?.Placed);
         var newIdeas = entries.Count(entry => entry.Group == PlanEntryView.New);
 
@@ -220,8 +220,8 @@ public sealed partial class SinglePageApp
                 Order = order,
                 Since = order.Listed,
                 Listed = order.Listed,
-                MetAgain = again.Any(card => card.Ticker == order.Ticker && card.HeldAgain is { Bought: false }),
-                Again = again.FirstOrDefault(card => card.Ticker == order.Ticker && card.HeldAgain is { Bought: false }),
+                MetAgain = again.Any(card => card.Ticker == order.Ticker && card.HeldAgain is { Waiting: true }),
+                Again = again.FirstOrDefault(card => card.Ticker == order.Ticker && card.HeldAgain is { Waiting: true }),
                 Close = order.LastClose,
             })
             .OrderBy(entry => entry.Gap ?? decimal.MaxValue)
@@ -232,7 +232,7 @@ public sealed partial class SinglePageApp
 
         // A stock met again while its order waits with no waiting order drawn for it stands in the waiting group on its own card.
         entries.AddRange(again
-            .Where(card => card.HeldAgain is { Bought: false, Ordered: false } && !orders.Any(order => order.Ticker == card.Ticker))
+            .Where(card => card.HeldAgain is { Waiting: true, Ordered: false } && !orders.Any(order => order.Ticker == card.Ticker))
             .Select(card => new PlanEntryView(PlanEntryView.Waiting, card.HeldAgain!.Family, card.Ticker) { Card = card, Since = card.HeldAgain.Night, Listed = card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
 
         // A stock another setup holds whose own setup's rule ordered it tonight was placed tonight; one bought, on its order's night.

@@ -205,7 +205,8 @@ public sealed partial class SinglePageApp
             return "Tonight's order changes are not written yet.";
         }
 
-        int Count(string list) => summary.Of(list).Count;
+        // Each order counted once, by its account and its stock, however many lines name it.
+        int Count(string list) => summary.Of(list).Select(change => (change.Index, change.Who, change.Ticker)).Distinct().Count();
 
         return Invariant($"Tonight: {Count(EquityBrief.Core.Paper.OrderChanges.NewOrders)} new {(Count(EquityBrief.Core.Paper.OrderChanges.NewOrders) == 1 ? "order" : "orders")} to place, {Count(EquityBrief.Core.Paper.OrderChanges.Filled)} filled, {Count(EquityBrief.Core.Paper.OrderChanges.Sold)} sold, {Count(EquityBrief.Core.Paper.OrderChanges.Ended)} to remove and {Count(EquityBrief.Core.Paper.OrderChanges.CouldFill)} that could fill tomorrow.");
     }

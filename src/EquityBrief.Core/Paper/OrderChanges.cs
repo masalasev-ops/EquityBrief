@@ -204,7 +204,7 @@ public static class OrderChanges
         {
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
-            var sized = SizeWords(account?.Settings, account?.Worth, price, row.Stop);
+            var sized = SizeWords(account?.Settings, account?.Worth, price, StopFromTheBuy(row, price));
             var last = Day(PlannedTrades.LastDay(row.Listed, row.Order.Window));
 
             yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: buy at ${Price(price)}, last day {last}")
@@ -241,14 +241,7 @@ public static class OrderChanges
 
         foreach (var picker in PickerAccountsOf(index))
         {
-            // A pick its account holds or still waits on from the first night the rule binds places no order.
-            bool Busy(PickerOrder pick) =>
-                pick.Night >= OneHoldingFrom
-                && picker.Orders.Any(other => other != pick && other.Ticker == pick.Ticker && other.Night < pick.Night
-                    && ((other.Shares is not null && other.Trade is { } held && held.Bought <= night && (held.Ended is null || held.Ended > night))
-                        || (other.Trade is null && other.NotBought is null)));
-
-            foreach (var pick in picker.Orders.Where(pick => pick.Night == night && !Busy(pick)))
+            foreach (var pick in picker.Orders.Where(pick => pick.Night == night && !PlacesNoOrder(picker.Orders, pick, night)))
             {
                 var buy = pick.Range is { } range
                     ? BuyRanges.PlanLines(range)[0].Replace("Buys ", "buy ", StringComparison.Ordinal) + ", at the open or on a dip back to its top within " + BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture) + " days"
@@ -284,7 +277,7 @@ public static class OrderChanges
 
         foreach (var picker in PickerAccountsOf(index))
         {
-            foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Trade is { } trade && trade.Bought == night))
+            foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Trade is { } trade && trade.Bought == night && !PlacesNoOrder(picker.Orders, pick, pick.Night)))
             {
                 yield return pick.Skipped is { } why
                     ? new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {NotBoughtWords(why)}")
@@ -373,6 +366,23 @@ public static class OrderChanges
             yield return change;
         }
     }
+
+    // A pick its account holds or still waits on from the first night the rule binds places no order, so no list names it
+    // and no check of the sessions after watches it.
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    public static bool PlacesNoOrder(IReadOnlyList<PickerOrder> orders, PickerOrder pick, DateOnly night) =>
+        pick.Night >= OneHoldingFrom
+        && orders.Any(other => other != pick && other.Ticker == pick.Ticker && other.Night < pick.Night
+            && ((other.Shares is not null && other.Trade is { } held && held.Bought <= night && (held.Ended is null || held.Ended > night))
+                || (other.Trade is null && other.NotBought is null)));
+
+    // The stop a rule's order is sized against: the one its plan places from the price the order buys at, as its fill places
+    // it; the stop its listing stored where its plan places none from the buy.
+    // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
+    public static decimal? StopFromTheBuy(PlannedTradeRow row, decimal price) =>
+        PlanPoints.StopOf(row.Order.Stop, Statistic.FromPrice(price), row.Order.RuleStop, row.Order.ZoneStop, row.Order.TypicalDay) is { } placed && placed < Statistic.FromPrice(price)
+            ? Statistic.ToPrice(placed)
+            : row.Stop;
 
     // An order's shares, what it costs and its money at risk, sized on its account's
     // worth that night under its risk setting and the account's cap of a tenth in one stock: "66 shares at $111.33, about

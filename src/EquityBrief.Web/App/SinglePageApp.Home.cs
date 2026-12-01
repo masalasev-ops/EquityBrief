@@ -672,6 +672,7 @@ public sealed partial class SinglePageApp
             var setup = SetupFamilies.Named(held.Family)?.Label ?? held.Family;
             var when = held.Bought
                 ? (held.BoughtOn ?? held.Night) is { } bought ? "bought " + bought.ToString("d MMM", CultureInfo.InvariantCulture) : "bought on an earlier night"
+                : held.Ended is not null ? (held.Night is { } listed ? "listed " + listed.ToString("d MMM", CultureInfo.InvariantCulture) : "listed on an earlier night") + ", its order ended"
                 : held.Night is { } placed ? "order placed " + placed.ToString("d MMM", CultureInfo.InvariantCulture) : "order placed on an earlier night";
 
             body.Append(Invariant($"<li class=\"held-row\" data-ticker=\"{Escaped(card.Ticker)}\" data-family=\"{Escaped(card.Family)}\" data-held-by=\"{Escaped(held.Family)}\" data-bought=\"{(held.Bought ? "true" : "false")}\"><a class=\"home-ticker name-link\" href=\"#/chart/{Uri.EscapeDataString(card.Ticker)}\">{Escaped(card.Ticker)}</a>"));
