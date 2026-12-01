@@ -74,6 +74,7 @@ public partial class ArchitectureConformance
         ("24.34", [.. FixtureExpectations.JudgeReviewRows], []),
         ("24.41", [.. Reading.ReadSurface.PickerReviewRows], []),
         ("24.42", [.. FixtureExpectations.PickerLessonRows], []),
+        ("24.43", [], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -216,6 +217,10 @@ public partial class ArchitectureConformance
         // The picker's lessons, six of four: the lesson desk's catalogue and matrix rows, its store, section 17's and 18's rows
         // and 15.26's row of a version made from them, where the plan counted the version's store and the page's rows as one.
         ("24.42", 2),
+
+        // The picker feeding the rules, none of two: the researcher's work and the notebook's built-on landing as clauses of
+        // their rows.
+        ("24.43", -2),
     ];
 
     [Fact]

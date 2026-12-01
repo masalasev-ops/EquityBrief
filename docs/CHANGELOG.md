@@ -23,6 +23,16 @@ Now:
 > "... and every member's readings on every session from 24.19 but its members of a night read from 24.41 for the AI stock picker's draw, strip quote feed".
 Why: the decision has the picker's pages compare each closed pick with the seeded draw of the table's members, and the read surface read those members while its row, its access and the every-session table's readers test named it reading none; the full suite over 24.43's tree found it. Its read names each index, since the table's key leads with the index.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the AI stock picker feeds the rules, for each index, at 24.43
+Decision: The researcher reads the picker's winning picks no rule found as a source of ideas for that index's rules
+Was:
+> ARCHITECTURE section 7, the row "Researcher": its reads "long setups, setups, notebook, reviews, ... ideas confirmed, run log, local model", its work ending "... (see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way)"; its matrix row reading nothing of the bars, the computed tables or the listings.
+> section 16, the row "Notebook": its rows ending "... its verdict and why, and the session its test read".
+Now:
+> The researcher reads the picker's runs, picks and facts with the walk's bars and readings and the rules' listed picks, states the picker's winning picks no rule found on each index beside its failure lists, and enters an idea resting on them as built on them on that index.
+> The notebook's row holds such an idea built on the picker's winning picks, naming their index.
+Why: the operator's brief of 2026-11-16 and their amendment of 2026-11-22, kept word for word as Appendices A and Z of `prompts/2026-11-16-24.0-phase-24-plan-second-version.md`, building 24.43.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the AI stock picker learns monthly from its closed picks, for each index, at 24.42
 Decision: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
 Was:
