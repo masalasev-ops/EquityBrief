@@ -167,6 +167,7 @@ public class StoreNeverDeleted
                 "NightLock.cs: FileOptions.DeleteOnClose(path)",
                 "PageBrowser.cs: Directory.Delete(profile)",
                 "Program.cs: File.WriteAllText(keptProof)",
+                "Program.cs: File.WriteAllText(keptResult)",
                 "ReplayCopy.cs: File.WriteAllTextAsync(newMark)",
                 "ReplayCopy.cs: File.WriteAllTextAsync(oldMark)",
                 "ResearchRunner.cs: FileOptions.DeleteOnClose(path)",

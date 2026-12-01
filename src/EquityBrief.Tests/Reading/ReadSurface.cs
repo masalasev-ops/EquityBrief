@@ -241,6 +241,9 @@ public partial class ReadSurface
             // Reached today, Home's line and Paper trading's mark of a buy not in the order changes.
             .. ReachedScreenRows,
 
+            // Home's and the Run page's banner while the newest night's picks proof has not passed, and the Run page's list.
+            .. PicksProofScreenRows,
+
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 

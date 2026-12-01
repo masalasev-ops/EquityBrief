@@ -67,8 +67,8 @@ public partial class ReadSurface
         ];
         static string Card(string family, string ticker, string listed) => $"<article class=\"wo-card fam-edge\" data-family=\"{family}\" data-ticker=\"{ticker}\" data-listed=\"{listed}\" data-price=\"1\">";
         static string Line(int cancelled) => $"<p class=\"recent-line\" data-bought=\"0\" data-sold=\"0\" data-cancelled=\"{cancelled}\" data-not-placed=\"0\">";
-        var tonight = Card("pullback", "EBAY", "2026-11-20");
-        var nights = new Dictionary<DateOnly, string> { [new DateOnly(2026, 11, 20)] = "<tr data-ticker=\"EBAY\" data-family=\"pullback\" data-place=\"1\">", [AgreeNight] = tonight };
+        var tonight = PlanRowMark("waiting", "pullback", "EBAY", "2026-11-20");
+        var nights = new Dictionary<DateOnly, string> { [new DateOnly(2026, 11, 20)] = PlanRowMark("new", "pullback", "EBAY", "2026-11-20"), [AgreeNight] = tonight };
         var paper = new Dictionary<string, string> { ["pullback"] = "<tr data-ticker=\"EBAY\" data-placed=\"2026-11-20\" data-take-profit=\"1\">" };
         const string ferg = "<tr data-ticker=\"FERG\" data-kind=\"cancelled\" data-family=\"drift\" data-on=\"2026-11-24\">";
         static DateOnly? Never(string index, string owner, DateOnly listed) => null;

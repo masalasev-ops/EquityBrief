@@ -28,6 +28,10 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     public ReachRecord? Recorded { get; init; }
 
     public bool Account { get; init; }
+
+    // Whether its open, its day's low or high and what it paid were read from the day's bar and the night's fill, once the night
+    // has written the day, or from the delayed quote before it.
+    public bool FromBar { get; init; }
 }
 
 // Reached today on one index: the New York day, whether the exchange trades it, the newest night the store holds, the newest
@@ -94,6 +98,12 @@ public sealed partial class SinglePageApp
     public const string FilledHeading = "Order filled at";
 
     public const string AtCheckHeading = "Price at the check";
+
+    // Where a row's open, its day's low or high and what it paid were read from, said at the end of its small line.
+    // see: Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
+    public const string FromQuoteWords = " · from the delayed quote";
+
+    public const string FromBarWords = " · from the day's bar";
 
     public const string SeenByHeading = "Seen by";
 
@@ -284,7 +294,7 @@ public sealed partial class SinglePageApp
         foreach (var row in rows)
         {
             html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td><i class=\"{lamp}\" style=\"--d:18px\" aria-hidden=\"true\"></i></td><td>{Stock(row)}</td><td>{Escaped(when(row))}</td>"));
-            html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\">{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row))}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
+            html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\">{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
             html.Append(written ? RecordedCell(row, chosen) : string.Empty);
             html.Append(Invariant($"<td><a href=\"{Escaped(LinkOf(row, chosen))}\">{go}</a></td></tr>"));
         }

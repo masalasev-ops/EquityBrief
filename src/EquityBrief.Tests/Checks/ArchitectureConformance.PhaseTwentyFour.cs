@@ -198,8 +198,9 @@ public partial class ArchitectureConformance
         // Every buy a price, the order changes every night, the latest ideas and Reached today, thirteen of thirteen: the reach
         // checks' store, section 17's two rows, Reached today's eight, Home's line and Paper trading's mark; and one past the
         // plan, its correction's group of the ranged buys that opened outside their range; and two more, its day shown and what
-        // the night recorded.
-        ("24.53", 3),
+        // the night recorded; and five more, the picks proof keeper's catalogue and matrix rows, its store, Home's banner and the
+        // Run page's list.
+        ("24.53", 8),
     ];
 
     [Fact]
@@ -253,6 +254,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1853), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1860, 1858), (before, low, high, actual));
     }
 }

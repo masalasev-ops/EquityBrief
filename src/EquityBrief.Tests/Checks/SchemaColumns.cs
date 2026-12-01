@@ -212,6 +212,9 @@ public class SchemaColumns
     // The plan odds of each card.
     internal static string[] PlanOddsStoreRows => [CheckReach.Key(Scope.StoresTable, "Plan odds")];
 
+    // Each night's picks proof, kept for good.
+    internal static string[] PicksProofStoreRows => [CheckReach.Key(Scope.StoresTable, "Picks proofs")];
+
     // The session's checks' reads of every waiting order and open trade.
     internal static string[] ReachCheckStoreRows => [CheckReach.Key(Scope.StoresTable, "Reach checks")];
 
@@ -407,6 +410,7 @@ public class SchemaColumns
             .. PartnerPickStoreRows,
             .. PlanOddsStoreRows,
             .. ReachCheckStoreRows,
+            .. PicksProofStoreRows,
             .. SecondSourceStoreRows,
             .. OrderChangesStoreRows,
             .. CheckSettlingStoreRows,

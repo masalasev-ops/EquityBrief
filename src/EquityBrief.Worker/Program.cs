@@ -142,9 +142,24 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
+    "picks-proof" => await PicksProofVerb(),
     "writers" => await WritersVerb(),
     _ => NoVerb(),
 };
+
+// The night's picks proof kept, run by tools/nightly once the read surface has worked it: its result stored as the night's row,
+// and where it did not pass one phone message where a topic is saved.
+// see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+static async Task<int> PicksProofVerb()
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+    await new EquityBrief.Worker.Paper.PicksProofKeeper(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.PicksProofKeeper.Stage))
+        .KeepAsync(Console.Out);
+
+    return 0;
+}
 
 // The ntfy topic read from the worker's settings alone, the secrets file holding it, and never printed: the lines name the
 // setting and say whether it is saved.
@@ -1904,7 +1919,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 109 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 110 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2211,6 +2226,7 @@ static int NoVerb()
         "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, " +
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
+        "'picks-proof' keeps the picks proof the read surface worked after the night as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as tools/nightly does after the proof, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +

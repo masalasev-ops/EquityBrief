@@ -42,6 +42,7 @@ public sealed partial class ReadApi
         DateOnly? checkedLast = null;
         var rows = new List<(string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor)>();
         var lines = new Dictionary<(string Who, string Ticker), List<NightLine>>();
+        var dayBar = new Dictionary<string, (decimal Open, decimal Low, decimal High)>(StringComparer.Ordinal);
         DateOnly day;
 
         await using (var connection = Open())
@@ -125,6 +126,24 @@ public sealed partial class ReadApi
                     held.Add(new NightLine(read.GetString(0), read.GetString(3)));
                 }
             }
+
+            // Once the night has written the day the day's bar is the record, so each row's open and its day's low and high are
+            // read from it.
+            // see: Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
+            if (newest is { } barred && barred >= day && rows.Count > 0)
+            {
+                await using var dayBars = connection.CreateCommand();
+
+                dayBars.CommandText = "SELECT ticker, open, low, high FROM bar WHERE session_date = $day;";
+                dayBars.Parameters.AddWithValue("$day", Stamp(day));
+
+                await using var read = await dayBars.ExecuteReaderAsync();
+
+                while (await read.ReadAsync())
+                {
+                    dayBar[read.GetString(0)] = (EquityBrief.Data.Money.FromStorage(read.GetString(1)), EquityBrief.Data.Money.FromStorage(read.GetString(2)), EquityBrief.Data.Money.FromStorage(read.GetString(3)));
+                }
+            }
         }
 
         var session = ExchangeClosures.IsSession(day);
@@ -147,24 +166,36 @@ public sealed partial class ReadApi
         var reached = new HashSet<(string, string, string, DateOnly)>();
 
         // Each row with the open its check read, the delayed price then, what an order placed before the open paid, and once
-        // the night has written the day what it recorded for the row.
+        // the night has written the day what it recorded for the row, its open, its day's low or high and what it paid read
+        // from the day's bar and the night's fill; the price at the check stays the check's own reading.
         // see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
-        ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen, bool opened = false) =>
-            new(row.Kind, row.Who, row.Ticker, row.Company, row.Listed, row.Held, row.Price, seen, row.Slot, row.Kind == ReachChecks.Buy && !IsAccount(row.Who))
+        // see: Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
+        decimal? OpenOf((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row) =>
+            dayBar.TryGetValue(row.Ticker, out var bar) ? bar.Open : row.Open;
+
+        ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen, bool opened = false)
+        {
+            var barred = dayBar.TryGetValue(row.Ticker, out var bar);
+            var record = recorded
+                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, row.Ticker, row.Who, lines.TryGetValue((row.Who, row.Ticker), out var night) ? night : [])
+                : null;
+            var open = OpenOf(row);
+
+            return new(row.Kind, row.Who, row.Ticker, row.Company, row.Listed, row.Held, row.Price, barred ? row.Kind == ReachChecks.TakeProfit ? bar.High : row.Kind == ReachChecks.Buy ? bar.Low : seen : seen, row.Slot, row.Kind == ReachChecks.Buy && !IsAccount(row.Who))
             {
                 Floor = row.Floor,
-                Open = row.Open,
+                Open = open,
                 AtCheck = row.Last,
-                FilledAt = ReachChecks.FilledAt(row.Kind, row.Price, row.Floor, row.Open),
-                Recorded = recorded
-                    ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, row.Ticker, row.Who, lines.TryGetValue((row.Who, row.Ticker), out var night) ? night : [])
-                    : null,
+                FilledAt = record?.Price ?? ReachChecks.FilledAt(row.Kind, row.Price, row.Floor, open),
+                Recorded = record,
                 Account = IsAccount(row.Who),
+                FromBar = barred,
             };
+        }
 
         // A ranged buy that opened under its floor on its first session, by the check that first saw it: no trade, read by its
-        // open and never by its day's low alone.
-        foreach (var row in rows.Where(row => row.Kind == ReachChecks.Buy && ReachChecks.OpenedUnder(row.Floor, row.Open)))
+        // open and never by its day's low alone; once the night has written the day, by the day's bar's open.
+        foreach (var row in rows.Where(row => row.Kind == ReachChecks.Buy && ReachChecks.OpenedUnder(row.Floor, OpenOf(row))))
         {
             if (reached.Add((row.Kind, row.Who, row.Ticker, row.Listed)))
             {

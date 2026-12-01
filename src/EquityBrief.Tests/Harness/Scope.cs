@@ -5607,6 +5607,27 @@ internal static class Scope
             Verdict.Pass,
             "every cell of the row is asserted against the declaration, the blanks included",
             ByAccess),
+        // The picks proof keeper, its store, its banner and the Run page's list.
+        [CheckReach.Key(CatalogueTable, "Picks proof keeper")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the listings and the picks proofs it reads, the picks proofs and the run log it writes and phone messages, each reconciled against the row; and over a constructed store a failing proof kept as its row with one message sent, a passing one after it with none, and a night with no result kept as not run",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Picks proof keeper")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Picks proofs")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a failing proof, a passing one and a night with no result each kept as its row",
+            ByMigration),
+        [CheckReach.Key("15.24 Home", "The picks proof's banner")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the banner read back at the top of Home in the operator's words with each stock's line after a failing proof, gone after a passing one, and saying the check did not run after a night with no result",
+            ByReadSurface),
+        [CheckReach.Key("15.10 Run", "Pages against the night's records")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its result and the failing night's every stock, and the banner gone after a passing night",
+            ByReadSurface),
         // The 24.47 correction of 2026-11-28's merge guard.
         [CheckReach.Key(CatalogueTable, "Merge guard")] = new Scoped(
             Verdict.Pass,
@@ -8659,6 +8680,8 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
         [CheckReach.Key("15.28 Reached today", "The day shown")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Recorded")] = "24.53",
+        [CheckReach.Key("15.24 Home", "The picks proof's banner")] = "24.53",
+        [CheckReach.Key("15.10 Run", "Pages against the night's records")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = "24.53",

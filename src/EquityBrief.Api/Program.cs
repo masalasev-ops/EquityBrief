@@ -1797,7 +1797,8 @@ static int PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePic
         ? picks.Count(pick => pick.RunId == newest.RunId && pick.InQuarter)
         : 0;
 app.MapGet("/screens/home/{night?}", (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
-    TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true));
+    TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true))
+    .AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: false));
 
 async Task<IResult> TonightScreenAsync(
     string? night,
@@ -2663,6 +2664,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
     }
 
     var indexes = new List<(string, IReadOnlyList<PicksProof.PickLine>, IReadOnlyList<string>)>();
+    var plain = new List<(string, IReadOnlyList<PicksProof.PickLine>, IReadOnlyList<string>, IReadOnlyList<EquityBrief.Core.Paper.PicksProofLine>)>();
     var night = await read.NewestNightAsync();
     var since = EquityBrief.Core.Candidates.RuleFreezeDates.From;
     var replacedOn = EquityBrief.Core.Paper.PlanOrderWords.ReplacedOn(await read.RegisteredCandidatesAsync());
@@ -2738,16 +2740,22 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
                 nights,
                 waiting,
                 await TabRows(string.Empty, MarkRenderer.RecentTab));
-            var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras);
+            var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras, out var plainExtras);
 
             indexes.Add((universe.Name, lines, extras));
+            plain.Add((universe.Code, lines, extras, plainExtras));
         }
     }
+
+    // The proof as the worker keeps it: its night, its count and each stock's
+    // line in plain words.
+    // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+    var worked = clock.UtcNow;
 
     return format switch
     {
         "text" => Results.Text(PicksProof.Page(indexes, text: true), "text/plain; charset=utf-8"),
-        "both" => Results.Json(new { text = PicksProof.Page(indexes, text: true), html = PicksProof.Page(indexes, text: false, worked: clock.UtcNow) }),
+        "both" => Results.Json(new { text = PicksProof.Page(indexes, text: true), html = PicksProof.Page(indexes, text: false, worked: worked), result = night is { } proved ? PicksProof.Result(proved, worked, plain).Json() : null }),
         _ => Results.Content(PicksProof.Page(indexes, text: false), "text/html; charset=utf-8"),
     };
 });
@@ -4993,7 +5001,23 @@ app.MapGet("/screens/run/{night?}", async (
             routeTimes: times.Slowest(),
             routeTimesSince: times.Since),
         "text/html; charset=utf-8");
-});
+}).AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: true));
+
+// A page Home or the Run page drew, with the banner at its top while the
+// newest night's picks proof has not passed, and on the Run page the last 20 nights' proofs beneath it.
+// see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
+static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run)
+{
+    if (drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
+    {
+        return drawn;
+    }
+
+    var proofs = await read.PicksProofsAsync();
+    var marked = MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + (run ? MarkRenderer.ProofCard(proofs) : string.Empty);
+
+    return marked.Length == 0 ? drawn : Results.Content(marked + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
+}
 
 // The read-only copy: started with its verb and the folder to write, the surface runs on a server inside its own process
 // with no socket, asks itself for each screen the copy holds as the live shell does, writes the copy into the folder and
@@ -5093,6 +5117,14 @@ if (copyServer is not null && proving)
         var keptProof = Path.Combine(app.Services.GetRequiredService<StoreLocation>().DataRoot, PicksProof.StoredFile);
 
         File.WriteAllText(keptProof, both.RootElement.GetProperty("html").GetString() ?? string.Empty);
+
+        // The result the worker's step stores, kept beside the page.
+        if (both.RootElement.TryGetProperty("result", out var result) && result.ValueKind == System.Text.Json.JsonValueKind.String)
+        {
+            var keptResult = Path.Combine(app.Services.GetRequiredService<StoreLocation>().DataRoot, EquityBrief.Core.Paper.PicksProofResult.KeptFile);
+
+            File.WriteAllText(keptResult, result.GetString());
+        }
     }
 
     Console.Write(said);

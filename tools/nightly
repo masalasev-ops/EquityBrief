@@ -176,15 +176,23 @@ if [ "$status" != 0 ]; then
 fi
 
 # From the operator's correction of 2026-11-24, item 1: once the night has finished, the picks proof holds every live rule's
-# order and trade to what Home, Tonight and Paper trading draw, and the script fails on any mismatch, naming each.
+# order and trade to what Home, Plans and Paper trading draw, and the script fails on any mismatch, naming each.
 surface="$(surface_in "$copy")"
+proved=0
 
 if [ -z "$surface" ]; then
     echo "nightly: the picks proof did not run: the copy of $short holds no read surface built" >&2
+    proved=1
+elif ! dotnet "$surface" picks-proof; then
+    echo "nightly: the picks proof found a mismatch between the store and the pages, listed above" >&2
+    proved=1
+fi
+
+# The proof's result kept in the store whatever it found, so Home and the
+# Run page say so until a later night's proof passes, and a phone message sent where a topic is saved.
+if ! dotnet "$built" picks-proof; then
+    echo "nightly: the picks proof's result was not kept in the store" >&2
     exit 1
 fi
 
-if ! dotnet "$surface" picks-proof; then
-    echo "nightly: the picks proof found a mismatch between the store and the pages, listed above" >&2
-    exit 1
-fi
+exit "$proved"

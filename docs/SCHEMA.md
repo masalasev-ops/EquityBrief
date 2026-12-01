@@ -234,6 +234,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `reach_check` | FillCheck | none | none |
 | `fill_odds` | FillOddsTest | none | none |
 | `trail_stop` | OrderChangesRun | none | none |
+| `picks_proof` | PicksProofKeeper | none | none |
 | `unreliable_mark` | SecondSourceFill | none | none |
 | `price_check` | SecondSourceFill | none | none |
 | `check_settled` | SecondSourceFill | none | none |
@@ -769,6 +770,23 @@ Grain: one row per run of the order changes, index, live rule's family, stock an
 Primary key: `run_id`, `index_code`, `family`, `ticker`, `listed_on`. Indexed on `index_code`, `family`, `ticker`, `listed_on`, `session_date`.
 
 **Inserted by the order changes alone with the word, and never updated or deleted, its triggers refusing both.** The order changes read the stops the nights before stored to say a sale's trailing stop, and the read surface reads them for Paper trading's closed trades; no rule reads it.
+
+### picks_proof
+Grain: one row per night and each time its picks proof was kept, from migration 190 at the 24.53 correction of 2026-11-30 (see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner).
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the night the proof read |
+| `worked_at` | TEXT | UTC instant the read surface worked it, or the step kept it where it left no result |
+| `outcome` | TEXT | `passed`, `failed` or `not run`, constrained in the table |
+| `mismatches` | INTEGER | the count of its mismatches over the three indices |
+| `stocks` | INTEGER | the stocks it named, each counted once |
+| `lines` | TEXT | JSON array, each stock it found and each count that disagreed: its index, its stock, none for a count, and its words |
+| `kept_at` | TEXT | UTC instant the step wrote it |
+
+Primary key: `session_date`, `worked_at`.
+
+**Inserted by the picks proof's step alone, and never updated or deleted, its triggers refusing both: every night's proof is kept for good.** A night holds one row; the step run again over the same result writes nothing. Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it.
 
 ### unreliable_mark
 Grain: one row per run of the check's settling, stock, first session, reading and kind, from migration 179.

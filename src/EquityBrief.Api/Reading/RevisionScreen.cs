@@ -152,11 +152,29 @@ public static class RevisionScreen
             }
         }
 
+        // The trades of a revision since replaced as well, those a replay
+        // reproduced among them, each labelled with the revision it was made under: a sale is never left out of a trade list.
+        // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
         foreach (var account in (accounts ?? []).Where(one => one.Standing is PaperAccountView.Live))
         {
-            foreach (var (trade, version) in account.Trades.Select(one => (one.Trade, (string?)null)).Concat((account.Earlier ?? []).Select(one => (one.Trade, (string?)one.Version))))
+            var runningRevision = account.Revisions.Count > 0 ? account.Revisions[^1].Number : (int?)null;
+            string? UnderOf(DateOnly listed) =>
+                runningRevision is { } running && account.Revisions.LastOrDefault(revision => revision.From <= listed) is { } at && at.Number != running ? at.Name : null;
+            var held = account.Trades.Select(one => (one.Trade, (string?)null))
+                .Concat((account.Earlier ?? []).Select(one => (one.Trade, (string?)one.Version)))
+                .Concat(account.Same.Select(one => (one.Trade, (string?)PaperBooks.VersionAt(account.Revisions, one.Trade.Listed ?? one.Trade.Bought))));
+            var seen = new HashSet<(string, DateOnly)>();
+
+            foreach (var (trade, version) in held)
             {
                 var listed = trade.Listed ?? trade.Bought;
+
+                if (!seen.Add((trade.Ticker, listed)))
+                {
+                    continue;
+                }
+
+                var under = UnderOf(listed);
 
                 if (trade.Bought >= since && trade.Bought <= night && noted.Add((trade.Ticker, trade.Bought)))
                 {
@@ -168,18 +186,20 @@ public static class RevisionScreen
                         Listed = listed,
                         Price = trade.Buy,
                         Result = "At the open. " + (soldSince ? "Sold since." : "Now under Open trades."),
+                        Under = under,
                     });
                 }
 
                 if (trade.Ended is { } ended && ended >= since && ended <= night && trade.Sale is { } sale)
                 {
-                    left.Add(new LeftOrderView(trade.Ticker, ended, false, LeftOrderView.SoldWords(trade.Ticker, ended, sale, trade.Buy), version ?? string.Empty)
+                    left.Add(new LeftOrderView(trade.Ticker, ended, false, LeftOrderView.SoldWords(trade.Ticker, ended, sale, trade.Buy, under), version ?? string.Empty)
                     {
                         Family = account.Family,
                         Listed = listed,
                         Sold = true,
                         Price = sale,
                         Result = trade.Buy > 0m ? FormattableString.Invariant($"{(sale / trade.Buy - 1m) * 100m:+0.0;-0.0;0.0}% on its buy of ${trade.Buy:N2}.") : "Sold.",
+                        Under = under,
                     });
                 }
             }

@@ -96,6 +96,17 @@ public partial class ReadSurface
         // Every card carries how its plan tends to end, so the block is laid out with the rest.
         plans.Execute("INSERT INTO plan_odds (session_date, index_code, family, ticker, typical_move, stop_moves, take_moves, sessions, cases, took, timed, stopped, mean, end_median, end_low, end_high, run_id, written_at) SELECT session_date, index_code, family, ticker, 2.0, 2.0, 4.0, 20, 250, 100, 90, 60, 0.31, 0.5, -0.75, 1.75, 'layout', '2026-10-03T00:00:00.000Z' FROM decision_card;");
 
+        // The night's picks proof found four stocks drawn otherwise, so Home opens on the banner.
+        var proofLines = EquityBrief.Core.Paper.PicksProofResult.LinesJson(
+        [
+            new("GSPC", "EBAY", "EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33."),
+            new("GSPC", "CINF", "CINF: Paper trading's last 5 trading days do not say which revision sold it; Paper trading shows it sold on 23 Nov."),
+            new("MID", "M3", "M3: Home shows it waiting to buy; Plans shows it waiting to buy; the night's records say it is bought at $48.20."),
+            new("SML", "S9", "S9: Plans of 1 Oct does not show it as a new plan; the night's records say it is waiting to buy."),
+        ]).Replace("'", "''", StringComparison.Ordinal);
+
+        plans.Execute($"INSERT INTO picks_proof (session_date, worked_at, outcome, mismatches, stocks, lines, kept_at) VALUES ('2026-10-01', '2026-10-02T01:30:00Z', 'passed', 0, 0, '[]', '2026-10-02T01:31:00Z'), ('2026-10-02', '2026-10-03T01:30:00Z', 'failed', 4, 4, '{proofLines}', '2026-10-03T01:31:00Z');");
+
         using var picker = PickerLearnsStore();
         using var reached = ReachedStore();
         using var plansHost = new Host(plans.Root);
