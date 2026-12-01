@@ -522,7 +522,7 @@ public sealed partial class SinglePageApp
         // see: Home draws every pick as a card in Tonight's order, the ideas to buy first and the watched after them with each card saying why
         if (view.IdeasCount == 0)
         {
-            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">No new ideas tonight. {Escaped(view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified tonight.")}</p>"));
+            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">No new ideas from the latest night. {Escaped(view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified on the latest night.")}</p>"));
         }
         else
         {
@@ -758,9 +758,9 @@ public sealed partial class SinglePageApp
     public static string ChipCount(int fresh, int again) =>
         again == 0 ? fresh.ToString(CultureInfo.InvariantCulture) : Invariant($"{fresh} new · {again} again");
 
-    // "4 ideas tonight in 3 setups", with the stocks met again and the picks watched after them where any are.
+    // "4 latest ideas in 3 setups", with the stocks met again and the picks watched after them where any are.
     public static string SwitcherHint(int ideas, int setups, int watched, int watchedSetups, int again = 0) =>
-        (ideas > 0 ? Invariant($"{ideas} {(ideas == 1 ? "idea" : "ideas")} tonight in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
+        (ideas > 0 ? Invariant($"{ideas} latest {(ideas == 1 ? "idea" : "ideas")} in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
         + (again > 0 ? Invariant($"{(ideas > 0 ? ", " : string.Empty)}{again} met the rules again") : string.Empty)
         + (watched > 0 ? Invariant($"{(ideas > 0 || again > 0 ? ", " : string.Empty)}{watched} {(watched == 1 ? "pick" : "picks")} watched in {watchedSetups} {(watchedSetups == 1 ? "setup" : "setups")}") : string.Empty);
 

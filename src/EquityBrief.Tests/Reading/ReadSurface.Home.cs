@@ -196,7 +196,7 @@ public partial class ReadSurface
         var weak = Day(share: 0.40) with { NoIdeas = "The market was too weak for the rules to buy tonight." };
         var page = new SinglePageApp().HomeRegion(new MarkRenderer(), weak, string.Empty);
 
-        Assert.Contains("<p class=\"card-summary\" data-ideas=\"none\">No new ideas tonight. The market was too weak for the rules to buy tonight.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"card-summary\" data-ideas=\"none\">No new ideas from the latest night. The market was too weak for the rules to buy tonight.</p>", page, StringComparison.Ordinal);
         Assert.Contains("Latest ideas: 0 stocks to buy Monday morning", TextOf(page), StringComparison.Ordinal);
         Assert.Contains("No idea has been bought on paper on this index yet.", TextOf(page), StringComparison.Ordinal);
 

@@ -242,7 +242,7 @@ public partial class ReadSurface
         Assert.Equal(("#/picker", "#/picker/trades", "#/picker/learns"), (SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerLearnsRoute));
         Assert.Contains(
             $"<a href=\"{SinglePageApp.PaperRoute}\" data-view=\"paper\">Paper trading</a><div class=\"m-group\" data-group=\"picker\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">AI stock picker</button><div class=\"m-drop\">"
-            + $"<a href=\"#/picker\" data-view=\"picker\">Tonight's picks</a><a href=\"#/picker/trades\" data-view=\"picker-trades\">Its trades</a><a href=\"#/picker/learns\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\">",
+            + $"<a href=\"#/picker\" data-view=\"picker\">Latest picks</a><a href=\"#/picker/trades\" data-view=\"picker-trades\">Its trades</a><a href=\"#/picker/learns\" data-view=\"picker-learns\">What it learns</a></div></div><div class=\"m-group\" data-group=\"loop\">",
             shell,
             StringComparison.Ordinal);
 

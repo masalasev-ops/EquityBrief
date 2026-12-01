@@ -26,7 +26,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
 
         // The new picks' count stands as it was, the books' buys said apart from it.
-        Assert.Contains("data-ideas=\"none\">No new ideas tonight.", drawn, StringComparison.Ordinal);
+        Assert.Contains("data-ideas=\"none\">No new ideas from the latest night.", drawn, StringComparison.Ordinal);
 
         Assert.Equal(
             "The monthly books reshuffled tonight and also buy 1: AAPL (Strong business at a fair price). It comes from the reshuffle, not from tonight's new picks.",

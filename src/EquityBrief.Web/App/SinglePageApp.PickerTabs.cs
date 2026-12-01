@@ -63,7 +63,7 @@ public sealed partial class SinglePageApp
 
     public const string PickerMenu = "AI stock picker";
 
-    public const string PickerPicksEntry = "Tonight's picks";
+    public const string PickerPicksEntry = "Latest picks";
 
     public const string PickerTradesEntry = "Its trades";
 

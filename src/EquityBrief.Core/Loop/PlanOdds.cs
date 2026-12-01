@@ -268,7 +268,7 @@ public static class PlanOdds
         {
             var (low, high) = RandomEnds(days)!.Value;
 
-            return (label + ":", null, false, string.Create(CultureInfo.InvariantCulture, $"at random it would usually end between ${PriceAt(buy, low, typical):0.00} and ${PriceAt(buy, high, typical):0.00}"));
+            return (label + ":", null, false, string.Create(CultureInfo.InvariantCulture, $"at random it would usually end between ${PriceAt(buy, low, typical):#,##0.00} and ${PriceAt(buy, high, typical):#,##0.00}"));
         }
 
         var probable = PriceAt(buy, ends.Median, typical);
