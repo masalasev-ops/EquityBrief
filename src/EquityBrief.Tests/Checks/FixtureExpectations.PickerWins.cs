@@ -54,7 +54,9 @@ public partial class FixtureExpectations
         var (picks, _) = SeedPickerRecord(store, field);
         var listed = picks.First(pick => pick.Wins);
 
-        store.Execute($"INSERT INTO family_pick (session_date, family, ticker, place, state, also) VALUES ('{listed.Night:yyyy-MM-dd}', 'breakout', '{listed.Ticker}', 1, 'listed', '');");
+        var night = listed.Night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        store.Execute($"INSERT INTO family_pick (session_date, family, ticker, place, state, also) VALUES ('{night}', 'breakout', '{listed.Ticker}', 1, 'listed', '');");
 
         var review = new Worker.Judge.JudgeReviewDesk(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => "{}"), settings), settings, clock, store.DatabaseFile, store.Root, NoWait);
         var (wins, tenths) = await Worker.Judge.PickerWins.ReadAsync(review, store.DatabaseFile, "GSPC", clock.UtcNow);
