@@ -179,6 +179,10 @@ public partial class ReadSurface
 
         Assert.Contains("data-account=\"partner\" href=\"#/picker/trades?universe=500&account=partner\">The trained partner</a>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">The trained partner</span>", page, StringComparison.Ordinal);
+        // The partner stays as the yardstick, labelled as what it found.
+        // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
+        Assert.Matches("<div class=\"t hl\" data-tile=\"against\">.*?<span class=\"s\">plain statistics, which found nothing beyond luck in choosing stocks; its top 5 a night</span>", page);
+        Assert.Contains("The partner stays as the yardstick: plain statistics, which found nothing beyond luck in choosing stocks.", page, StringComparison.Ordinal);
         // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
         // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
         Assert.Equal(
@@ -202,6 +206,7 @@ public partial class ReadSurface
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
         Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">Your account, with its cash: The trained partner</span>", partner, StringComparison.Ordinal);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
+        Assert.Matches("<span class=\"s\" data-own>since [^<]*, plain statistics, which found nothing beyond luck in choosing stocks; its top 5 a night;", partner);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,

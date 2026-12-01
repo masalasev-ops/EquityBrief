@@ -102,6 +102,10 @@ public sealed partial class SinglePageApp
 
     public const string PartnerKey = "partner";
 
+    // The trained partner's account as the yardstick the picker is measured against.
+    // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
+    public const string PartnerYardstick = "plain statistics, which found nothing beyond luck in choosing stocks";
+
     public const string AgainstThePartnerTile = "AI against the partner";
 
     // The accounts the tab offers, the record first: the record's version, each earlier version, the record's fixed 5 and the
@@ -147,7 +151,7 @@ public sealed partial class SinglePageApp
         html.Append(selector);
         html.Append("<div class=\"ap-title\"><div><div class=\"lbl\">AI stock picker</div>");
         html.Append(CultureInfo.InvariantCulture, $"<h1>Its paper trading, {Escaped(chosen.Name)}</h1>");
-        html.Append("<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting, what has closed, and every past night's picks. The trained partner trades beside it with the same money, sizing and costs, its own top 5 a night by its score: if the picker cannot beat it, the AI adds nothing over plain statistics. Nothing here is one of the rules' trades.</p></div>");
+        html.Append($"<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting, what has closed, and every past night's picks. The trained partner trades beside it with the same money, sizing and costs, its own top 5 a night by its score: if the picker cannot beat it, the AI adds nothing over plain statistics. The partner stays as the yardstick: {PartnerYardstick}. Nothing here is one of the rules' trades.</p></div>");
 
         if (accounts.Count > 1)
         {
@@ -219,8 +223,8 @@ public sealed partial class SinglePageApp
             ? string.Create(CultureInfo.InvariantCulture, $"; each pick on its own {(perDollar < 0 ? "-" : "+")}${Math.Abs(perDollar):0.00} per $1 risked over {version.Score.Closed} closed")
             : "; each pick on its own: none closed yet";
 
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(Core.Judge.PickerAccounts.YourAccount)}: {Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\" data-own>since {Escaped(started)}{(account.Key == PartnerKey ? ", plain statistics, its top 5 a night" : ", your local model")}{Escaped(onItsOwn)}</span></div>");
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">{Escaped(againstWords)}</span><b>{(against is null ? "None yet" : ShareOver(SameDays(against.Values, version)))}</b><span class=\"s\">{(account.Key == PartnerKey ? "your local model, over the same days" : "plain statistics, its top 5 a night")}</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(Core.Judge.PickerAccounts.YourAccount)}: {Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\" data-own>since {Escaped(started)}{(account.Key == PartnerKey ? $", {PartnerYardstick}; its top 5 a night" : ", your local model")}{Escaped(onItsOwn)}</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">{Escaped(againstWords)}</span><b>{(against is null ? "None yet" : ShareOver(SameDays(against.Values, version)))}</b><span class=\"s\">{(account.Key == PartnerKey ? "your local model, over the same days" : PartnerYardstick + "; its top 5 a night")}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"rules\"><span class=\"k\">The rules' trades</span><b>{ShareOver(Line(1))}</b><span class=\"s\">same days, same sizing</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"random\"><span class=\"k\">Random picks</span><b>{ShareOver(Line(2))}</b><span class=\"s\">the middle of 1,000 random accounts</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"index\"><span class=\"k\">Just holding the index</span><b>{ShareOver(Line(3))}</b><span class=\"s\">over the same days</span></div>");

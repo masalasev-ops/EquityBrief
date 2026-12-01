@@ -24,8 +24,12 @@ public sealed record PickerReviewAsk(long Id, string Kind, string Words, string 
 
 // What one index puts to the picker: its summaries, the trained partner's tables for it in words, the rules the notebook
 // holds for it, the partner's check, none where its newest fit was written before it was checked, and the asks the AI
-// judge's newest review made of it that no rule has answered, each answered by the ask of its place.
-public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null, IReadOnlyList<PickerReviewAsk>? Asks = null);
+// judge's newest review made of it that no rule has answered, each answered by the ask of its place; and the check of the
+// partner's newest fit over the stocks' own readings alone, none before one is fitted, of which the picker reads nothing else.
+public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null, IReadOnlyList<PickerReviewAsk>? Asks = null)
+{
+    public PartnerCheck? StockCheck { get; init; }
+}
 
 // One rule the picker answered: its rule as code wrote it from the answer's closed choices, its one sentence, and the reading
 // it asked to be built from stored data, none where it asked for none.
@@ -66,7 +70,8 @@ public static class PickerRulePrompt
         + "long history: for a reading, or for two, the mean return over the month after for each of its tenths, with how many "
         + "cases each holds; and the readings a trained model found mattered most. You are also shown the rules already tested "
         + "for this index, each with how it did on the early years against random picks and one word for the later years, which "
-        + "you never see, and any rule you have already given this week. Propose the strongest new rule. Never propose a rule "
+        + "you never see, and any rule you have already given this week. A finding marked as the same for every stock on a night "
+        + "does not choose between stocks: a rule resting on such readings alone picks no stock over another. Propose the strongest new rule. Never propose a rule "
         + "already tested or already given. Give one plain sentence naming the readings it rests on and why, holding no number, "
         + "no digit, no ticker and no company's name. Where a reading built from the stored data would help, give its line in "
         + "the recipes' grammar as wants, otherwise none. Reply with one JSON object and nothing else, as the schema shapes it, "
@@ -115,17 +120,35 @@ public static class PickerRulePrompt
 
     public const string NotShownToBeatLuck = "not shown to beat luck";
 
+    public const string SameForEveryStock = "the same for every stock on a night; does not choose between stocks";
+
+    static readonly Regex ReadingWord = new("[a-z][a-z_]*[a-z]", RegexOptions.CultureInvariant);
+
+    // A finding labelled with the market-wide readings it rests on, as it was where it rests on none.
+    // see: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
+    public static string MarketLabelled(string line)
+    {
+        var wide = ReadingWord.Matches(line).Select(match => match.Value).Where(Ledger.ReadingNames.MarketWide.Contains).Distinct(StringComparer.Ordinal).ToArray();
+
+        return wide.Length == 0 ? line : FormattableString.Invariant($"{line} ({string.Join(" and ", wide)}: {SameForEveryStock})");
+    }
+
     // The partner's check in words: its verdict and how many of its shuffled scorings did as well, or that its fit was not
     // checked.
     public static string CheckWords(PartnerCheck? check) => check is { } one
         ? FormattableString.Invariant($"{one.Verdict}, {one.Beaten} of {one.Shuffles} shuffled scorings of the same years did as well")
         : "not checked against luck";
 
-    // The prompt one index makes: the index in words; each summary; the partner's check on the years it never saw and its
-    // tables, labelled as not shown to beat luck where it was not told apart from luck; the rules the notebook holds for the
-    // index, each with its early edge and the later years' one word; and the rules already given this week. No ticker, no
-    // date and no figure of the later years stands in it.
+    // The check over the stocks' own readings in words, or that no such fit stands yet.
+    public static string StockCheckWords(PartnerCheck? check) => check is null ? "not fitted yet" : CheckWords(check);
+
+    // The prompt one index makes: the index in words; each summary; the partner's check on the years it never saw, the same
+    // check over the stocks' own readings alone, and its tables, labelled as not shown to beat luck where it was not told
+    // apart from luck; each summary and finding resting on a market-wide reading labelled so; the rules the notebook holds
+    // for the index, each with its early edge and the later years' one word; and the rules already given this week. No
+    // ticker, no date and no figure of the later years stands in it.
     // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
+    // see: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
     public static string For(PickerRuleInput input, IReadOnlyList<string>? given = null)
     {
         var text = new StringBuilder();
@@ -135,14 +158,15 @@ public static class PickerRulePrompt
 
         foreach (var summary in input.Summaries)
         {
-            text.Append("- ").Append(PickerSummaries.Words(summary)).Append('\n');
+            text.Append("- ").Append(MarketLabelled(PickerSummaries.Words(summary))).Append('\n');
         }
 
         text.Append("\nThe trained model's check on the early years it never trained on: ").Append(CheckWords(input.Check)).Append(".\n");
+        text.Append("The same check with the stocks' own readings alone, the readings the same for every stock on a night left out: ").Append(StockCheckWords(input.StockCheck)).Append(".\n");
         text.Append(input.Check is { Verdict: Partner.NotToldFromLuck } ? $"\nWhat the trained model found, {NotShownToBeatLuck}:\n" : "\nWhat the trained model found:\n");
         var label = input.Check is { Verdict: Partner.NotToldFromLuck } ? $" ({NotShownToBeatLuck})" : string.Empty;
 
-        text.Append(input.Partner.Count == 0 ? "nothing yet\n" : string.Concat(input.Partner.Select(line => "- " + line + label + "\n")));
+        text.Append(input.Partner.Count == 0 ? "nothing yet\n" : string.Concat(input.Partner.Select(line => "- " + MarketLabelled(line) + label + "\n")));
         text.Append("\nRules already tested for this index, which you must not propose again:\n");
         text.Append(input.Noted.Count == 0 ? "none yet\n" : string.Concat(input.Noted.Select(noted => FormattableString.Invariant($"- {noted.Line} | the early years, per $1 risked against random picks: {(noted.EarlyEdge is { } edge ? edge.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read")} | the later years: {noted.Told}\n"))));
 
