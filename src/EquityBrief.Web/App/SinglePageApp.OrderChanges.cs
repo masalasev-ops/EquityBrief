@@ -31,7 +31,8 @@ public sealed partial class SinglePageApp
     ];
 
     // The tab a line belongs to, by its account: the rules', the picker's running version's, the partner's, a version of the
-    // picker's as "Version n", and any other paper account under its own name.
+    // picker's as "AI picker version n", another of the picker's paper accounts as "AI picker" and its own name, and any other
+    // paper account under its own name.
     public static (string Key, string Name, bool PaperOnly) OrderTabFor(string who)
     {
         switch (OrderChanges.AccountOf(who))
@@ -47,7 +48,9 @@ public sealed partial class SinglePageApp
         var name = OrderChanges.RuleOf(who);
         var version = System.Text.RegularExpressions.Regex.Match(name, "^Version (\\d+) of the AI stock picker$");
 
-        name = version.Success ? "Version " + version.Groups[1].Value : name;
+        name = version.Success ? "AI picker version " + version.Groups[1].Value
+            : name.Contains("AI stock picker", StringComparison.Ordinal) ? "AI picker " + name.Replace("of the AI stock picker", string.Empty, StringComparison.Ordinal).Replace("the AI stock picker", string.Empty, StringComparison.Ordinal).Trim()
+            : name;
 
         return (System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-'), name, true);
     }
@@ -86,7 +89,7 @@ public sealed partial class SinglePageApp
         {
             var own = summary.Changes.Where(change => OrderTabOf(change.Who) == key).ToArray();
 
-            body.Append(Invariant($"<button type=\"button\" role=\"tab\" class=\"oc-tab{(key == tabs[0].Key ? " on" : string.Empty)}\" data-oc-tab=\"{key}\" aria-selected=\"{(key == tabs[0].Key ? "true" : "false")}\"><span class=\"oc-tab-n\">{Escaped(name)}{(paper ? "<span class=\"oc-paper\">paper only</span>" : string.Empty)}</span><small>{Escaped(TabLine(own))}</small></button>"));
+            body.Append(Invariant($"<button type=\"button\" role=\"tab\" class=\"oc-tab{(key == tabs[0].Key ? " on" : string.Empty)}\" data-oc-tab=\"{key}\" aria-selected=\"{(key == tabs[0].Key ? "true" : "false")}\"><span class=\"oc-tab-n\"{ReaderText.AsWordedMark}>{Escaped(name)}{(paper ? "<span class=\"oc-paper\">(paper only)</span>" : string.Empty)}</span><small>{Escaped(TabLine(own))}</small></button>"));
         }
 
         body.Append("</div>");
@@ -190,7 +193,7 @@ public sealed partial class SinglePageApp
 
                 html.Append(RowOpen(change, row));
                 html.Append(StockCell(change));
-                html.Append(Invariant($"<td data-label=\"Rule\">{Escaped(row.Rule)}</td>"));
+                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td>"));
                 html.Append(row.Order is { } order
                     ? Invariant($"<td data-label=\"Order\" class=\"oc-order\">{Escaped(order)}{(row.Price is { } price ? Invariant($"<b>{OrderRow.Money(price)}</b>") : string.Empty)}{(row.OrderNote is { } note ? Invariant($"<small>{Escaped(note)}</small>") : string.Empty)}</td>")
                     : Invariant($"<td data-label=\"Order\" class=\"oc-order\">{Escaped(row.Note ?? string.Empty)}</td>"));
@@ -221,7 +224,7 @@ public sealed partial class SinglePageApp
 
                 html.Append(RowOpen(change, row));
                 html.Append(StockCell(change));
-                html.Append(Invariant($"<td data-label=\"Rule\">{Escaped(row.Rule)}</td>"));
+                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Bought\" class=\"r num\">{(row.Bought is { } paid ? OrderRow.Money(paid) : string.Empty)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\">{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : string.Empty)}</td>"));
                 html.Append(row.ExitWords is { } exit
@@ -264,7 +267,7 @@ public sealed partial class SinglePageApp
 
                 html.Append(RowOpen(change, row));
                 html.Append(StockCell(change));
-                html.Append(Invariant($"<td data-label=\"Rule\">{Escaped(row.Rule)}</td><td data-label=\"{Escaped(column)}\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
+                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"{Escaped(column)}\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
             }
 
             html.Append("</tbody></table></div>");
@@ -290,7 +293,7 @@ public sealed partial class SinglePageApp
 
                 html.Append(RowOpen(change, row));
                 html.Append(StockCell(change));
-                html.Append(Invariant($"<td data-label=\"Rule\">{Escaped(row.Rule)}</td><td data-label=\"How far\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
+                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"How far\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
             }
 
             html.Append("</tbody></table></div>");

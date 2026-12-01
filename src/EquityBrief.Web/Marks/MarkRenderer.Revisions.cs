@@ -161,7 +161,7 @@ public sealed partial class MarkRenderer
 
         if (page.Plans.GetValueOrDefault(key) is { } plan)
         {
-            html.Append(PlanBox(plan, null));
+            html.Append(PlanBox(plan, null, running));
             html.Append("<p class=\"plan-foot\">Until a stock is bought, its stop and take-profit are worked from the price it waits for. Once bought, they are worked again from the price it actually paid.");
 
             if (revision?.Changed is { } changed && before is not null)
@@ -198,8 +198,10 @@ public sealed partial class MarkRenderer
     static string Uncapitalised(string words) =>
         words.Length == 0 || (words.Length > 1 && char.IsUpper(words[1])) ? words : char.ToLowerInvariant(words[0]) + words[1..];
 
-    // A plan's five rows, the one a variant changes marked.
-    static string PlanBox(PlanRowsView plan, string? changed)
+    // A plan's five rows, the one a variant changes marked; and for the running revision the two gates every order passes, each
+    // with the night it began.
+    // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+    public static string PlanBox(PlanRowsView plan, string? changed, bool running = false)
     {
         var html = new StringBuilder("<div class=\"plan-box\" data-plan>");
 
@@ -211,6 +213,13 @@ public sealed partial class MarkRenderer
         Row("When it sells at a loss", plan.Loss);
         Row("When it takes profit", plan.Profit);
         Row("Time limit", plan.Limit);
+
+        if (running)
+        {
+            Row("When it places an order", EquityBrief.Core.Paper.OrderGates.TooCloseWords);
+            Row("At the open", EquityBrief.Core.Paper.OrderGates.OpenedUnderWords);
+        }
+
         html.Append("</div>");
 
         return html.ToString();

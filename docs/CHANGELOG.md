@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - CLAUDE.md, docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the merge without waiting on the hosted run, the gates on each running revision, a picker version's tab, and 24.44's list, at the 24.53 correction
+Decision: The hosted run is not waited on for now, and every merge holds both local gates fully green over the tree merged
+Decision: Each running revision's page names the two order gates with the night each began
+Decision: A version of the picker is named AI picker version n on its tab, as worded
+Was:
+> CLAUDE.md's merge paragraph: "... Those are the only conditions.** A pull request of documents alone runs `tools/ci.ps1` alone, ...", naming no ruling on the hosted run.
+> ARCHITECTURE section 15.21's paragraph ending "... when the fund-holdings data begins (see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target)."
+> section 15's row "Order changes" ending "... a buy at or under its stop listed to remove as bought nothing (see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing)".
+> BUILD_PLAN's 24.44 ending "... the pair checked against the actual. Its sign-off is a fresh session's."
+Now:
+> CLAUDE.md's merge paragraph states the operator's ruling of 2026-12-01: no waiting on the hosted run for now, both local gates fully green over the exact tree merged and both results stated before the merge.
+> Section 15.21's paragraph names the running revision's two rows of the order gates with the night each began; the order changes row names a version's tab "AI picker version n (paper only)".
+> 24.44 lists what was found during the phase and not fixed, the hosted runs cancelled or unfinished at merge among them with the pull requests they affected.
+Why: the operator's answers of 2026-12-01 on the report of 2:07 pm, word for word in `prompts/2026-12-01-24.53-correction-answers-on-the-1407-report.md`.
+
 ### 2026-12-01 - CLAUDE.md and docs/ARCHITECTURE.html - a stop too close to its buy and a buy under its stop, the partner's short year, and a tab for each paper version, at the 24.53 correction
 Decision: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
 Decision: The trained partner works the year's return less the last month over the pulled history where the store's year is short, so its top 5 are stored every night

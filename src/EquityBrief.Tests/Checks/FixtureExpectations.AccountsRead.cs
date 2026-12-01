@@ -135,12 +135,15 @@ public partial class FixtureExpectations
         // Each paper version a tab of its own, out of the running picker's, which holds its own orders alone; the partner's tab
         // always drawn; every new order sized; and no line above the tabs counting the night.
         // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
-        Assert.Equal([Ranged("APP")], Copied("version-1"));
-        Assert.Equal([Ranged("SIRI")], Copied("version-2"));
+        Assert.Equal([Ranged("APP")], Copied("ai-picker-version-1"));
+        Assert.Equal([Ranged("SIRI")], Copied("ai-picker-version-2"));
         Assert.Equal(
-            ["rules", "picker", "partner", "version-1", "version-2"],
+            ["rules", "picker", "partner", "ai-picker-version-1", "ai-picker-version-2"],
             Regex.Matches(html, "data-oc-tab=\"([a-z0-9-]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("<span class=\"oc-tab-n\">Version 1<span class=\"oc-paper\">paper only</span></span>", html, StringComparison.Ordinal);
+
+        // Each version's tab reads "AI picker version n (paper only)", the page's plain words leaving it as worded.
+        Assert.Contains("<span class=\"oc-tab-n\" data-as-worded>AI picker version 1<span class=\"oc-paper\">(paper only)</span></span>", ReaderText.Page(html), StringComparison.Ordinal);
+        Assert.DoesNotContain("Revision 1", ReaderText.Page(html), StringComparison.Ordinal);
         Assert.All(summary.Of(OrderChanges.NewOrders), line => Assert.NotNull(line.Row?.Shares));
         Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);
         Assert.DoesNotContain("new orders to place, ", html, StringComparison.Ordinal);

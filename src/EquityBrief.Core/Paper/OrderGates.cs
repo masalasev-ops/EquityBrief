@@ -22,6 +22,11 @@ public static class OrderGates
 
     public const string OpenedUnder = "it opened at or under its stop, so it bought nothing";
 
+    // Each gate as a live rule's page names it among what its running revision does, with the night it began.
+    public const string TooCloseWords = "From 1 Dec, places no order whose stop is under half a typical day from its buy price";
+
+    public const string OpenedUnderWords = "From 2 Dec, buys nothing that opens at or under its stop";
+
     // Whether a stop sits less than half a typical daily move under the price an order buys at; never where the stop or the
     // typical move is not known.
     public static bool StopTooClose(decimal buy, decimal? stop, double? typicalDay) =>
