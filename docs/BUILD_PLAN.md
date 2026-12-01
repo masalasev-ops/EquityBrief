@@ -2726,7 +2726,11 @@ Every screen the phase touched at 1440 pixels and a true 390 in both palettes, r
 - about 9 at 24.38, the reader's catalogue and matrix rows, its stores, section 17's and 18's rows, the coverage row and the premium's card;
 - about 4 at 24.39, the box's press, its two rows on the Loop page and section 18's row of an idea the box cannot read;
 - about 3 at 24.40, the Loop page's rows and section 18's row;
-- about 3 at 24.41; about 4 at 24.42; about 2 at 24.43; about 1 at 24.44; about 2 at 24.45;
+- about 3 at 24.41, the card's row in section 15 and the picker's page rows;
+- about 4 at 24.42, the versions' store, the picker's page rows, section 17's sample and section 18's rows;
+- about 2 at 24.43, the notebook's source row and the researcher's row;
+- about 1 at 24.44, the phase report's row;
+- about 2 at 24.45, its rows;
 - about 5 at 24.46, section 15.7's rows of the tiles at a glance, every plan, a plan, a waiting order's plan and the setups' table;
 - about 13 at 24.47, the order changes', the fill check's and the fill odds test's catalogue and matrix rows, their three stores, section 17's three rows and Paper trading's row of the order changes;
 - about 1 at 24.48, section 15.7's row of a setup's panel, the setups' table's row and a plan's row standing as clauses;

@@ -37,6 +37,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             new StoreTouch(Store.ImprovingTrade, Touch.Read),
             new StoreTouch(Store.Survivor, Touch.Read),
             new StoreTouch(Store.SurvivorPick, Touch.Read),
+            .. Judge.PickerReview.Reads,
             new StoreTouch(Store.Review, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
@@ -266,6 +267,12 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             {
                 pending.Add((reader.GetString(0), Day(reader.GetString(1))));
             }
+
+            await reader.CloseAsync();
+
+            // The picker's picks from the night they joined the review, or the night given.
+            // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+            pending = [.. pending.Union(await Judge.PickerReview.PendingAsync(connection, from ?? Judge.PickerReview.From, cancellation)).Distinct().OrderBy(one => one.Night).ThenBy(one => one.Index, StringComparer.Ordinal)];
         }
 
         output.WriteLine(FormattableString.Invariant($"{Verb}: {pending.Count} index-night(s) holding a listed pick and no review"));
@@ -397,12 +404,17 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 }
             }
 
-            // A family, book or survivor a review of the night already holds is not written again, so a night reviewed before
-            // its books or survivors were is reviewed for them alone.
+            // The picker's picks of the night on the index, each plan's reviewed once.
+            // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+            var picker = (await Judge.PickerReview.PicksAsync(connection, index, night, cancellation)).ToList();
+
+            // A family, book, survivor or picker's plan a review of the night already holds is not written again, so a night
+            // reviewed before its books or survivors were is reviewed for them alone.
             picks.RemoveAll(pick => reviewed.Contains(pick.Family));
             survivors.RemoveAll(pick => reviewed.Contains(SurvivorDesk.NameOf(pick.Family, (int)pick.Id)));
+            picker.RemoveAll(pick => reviewed.Contains(Core.Judge.PickerReviewed.FamilyOf(pick.Hold, pick.Shape)));
 
-            if (reviewed.Count > 0 && picks.Count == 0 && survivors.Count == 0)
+            if (reviewed.Count > 0 && picks.Count == 0 && survivors.Count == 0 && picker.Count == 0)
             {
                 output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day} is reviewed already; nothing written"));
 
@@ -433,7 +445,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 }
             }
 
-            output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day}: {picks.Count} pick(s) across {picks.Select(one => one.Family).Distinct().Count()} family(ies), {readings.Count} member(s) holding the night's readings{(survivors.Count == 0 ? string.Empty : $", {survivors.Count} queued survivor pick(s)")}"));
+            output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)}'s night of {day}: {picks.Count} pick(s) across {picks.Select(one => one.Family).Distinct().Count()} family(ies), {readings.Count} member(s) holding the night's readings{(survivors.Count == 0 ? string.Empty : $", {survivors.Count} queued survivor pick(s)")}{(picker.Count == 0 ? string.Empty : $", {picker.Count} pick(s) of the AI stock picker")}"));
 
             if (!word)
             {
@@ -504,6 +516,10 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 rows.AddRange(survivor.Select(one => (name, Pick, one.Ticker, ExpectOf(one.Ticker), named)));
                 rows.AddRange(Reviewer.Draw(readings.Keys, index, night, name).Select(ticker => (name, Random, ticker, ExpectOf(ticker), named)));
             }
+
+            // The picker's picks matched among their own index's rows of the every-session table under each pick's own plan,
+            // and the night's draw from the members the table holds the same way.
+            rows.AddRange(await Judge.PickerReview.RowsAsync(connection, databaseFile, index, night, picker, cancellation));
         }
 
         using (var held = await DrainLock.AcquireAsync(dataRoot, () => (pause ?? Task.Delay)(Poll, cancellation), cancellation))

@@ -10,6 +10,10 @@ public sealed record PickReviewView(int? Cases, int? Reached, double? Mean, IRea
 {
     // A book's holding, matched among its book's past holdings and judged in points a month against the index's stocks.
     public bool Book { get; init; }
+
+    // The mean of what the past cases like each of the night's random picks made under the same plan, none where the reviewer
+    // drew none; drawn on the AI stock picker's card.
+    public double? Random { get; init; }
 }
 
 public sealed partial class MarkRenderer
@@ -47,6 +51,14 @@ public sealed partial class MarkRenderer
         body.Append(reviewed.Real is { } real && reviewed.ClosedOn is { } closed
             ? Formatted($"<p class=\"card-review-real\">This pick closed on {closed.ToString("d MMM yyyy", Invariant)}: it came to {Dollars(real)} per $1 risked{(expected is { } had ? Formatted($", against the {Dollars(had.Mean)} the past cases like it made on average") : string.Empty)}.</p>")
             : "<p class=\"card-review-real\">This pick is still open; what it comes to stands here beside the past cases once it closes.</p>");
+
+        // Random picks of the same night under the same plan, matched the same way, so the pick reads as better or worse than
+        // random by history.
+        // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+        if (reviewed.Random is { } random)
+        {
+            body.Append(Formatted($"<p class=\"card-review-random\" data-random=\"{random.ToString("R", Invariant)}\">Random picks from the {Escaped(named)} that night, under the same plan and matched the same way, made {Dollars(random)} per $1 risked on average by their past cases.</p>"));
+        }
 
         if (reviewed.MatchedOn.Count > 0)
         {

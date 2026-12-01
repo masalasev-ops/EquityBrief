@@ -3303,6 +3303,10 @@ internal static class Scope
             Verdict.Pass,
             "the page read off the rendered page over a constructed partner fit: its stock-days, its check's verdict against its shuffled scorings, its bars led by the reading its trees split on most, every cell of its grid, the earlier fit drawn as written, no rule of its own yet, each part drawn alone, and no partner finding naming a stock or a later year; the check, the shares and the grids' pairs worked by hand; and its weekly reviews' part over a constructed store drawing the index's newest review with the link to every week's, and saying none is written on an index no review holds",
             ByExpectations),
+        [CheckReach.Key("15.26 The AI stock picker", "A pick's past cases")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store a pick's card read back with the reviewer's past cases under its own plan and the line of what the night's random picks made beside them; the switch to a seeded draw of the table's members worked by hand, none of another index's and every member where the table holds none; and the reviewer writing the pick and its draw from its own index's table rows",
+            ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "Tonight's stocks one gate short")] = new Scoped(
             Verdict.Pass,
             "the card's count read off the rendered page against the market line's and the family cards' own tables on all three indices, the S&P 400 and 600 saying they read none over a night storing only the first part each member failed, and from 20.11 the S&P 400's card, line and breakout expander drawing the four a closed market check alone keeps off over a constructed night with no press and no link to Universe; its rows in the family order each family's as its card orders them; folded by default and open where the link keeps it; its Watch press adding a name, the row then reading Watching and the market line's count moving, refused for a name held, on a twenty-first and without the page's header; a night before the newest drawing no press and no link to Universe; and the shell's script keeping its open state in the link and opening it from a count pressed",
@@ -8769,6 +8773,7 @@ internal static class Scope
         // The AI stock picker's own menu, standing where its two tabs' row stood, and what it learns.
         [CheckReach.Key("15.26 The AI stock picker", "Its own menu")] = "24.49",
         [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = "24.51",
+        [CheckReach.Key("15.26 The AI stock picker", "A pick's past cases")] = "24.41",
         [CheckReach.Key("15.24 Home", "The foot")] = "22.16",
         [CheckReach.Key("15.24 Home", "On the read-only copy")] = "22.16",
 

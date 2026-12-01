@@ -250,6 +250,9 @@ public partial class ReadSurface
             // The AI judge's weekly review of the picker.
             .. JudgeReviewPageRows,
 
+            // A pick's past cases on the AI stock picker's card.
+            .. PickerReviewRows,
+
             // 24.24, the picker's page within one index.
             .. PickerIndexRows,
 
