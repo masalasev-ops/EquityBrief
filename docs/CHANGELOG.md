@@ -7,6 +7,26 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/BUILD_PLAN.md - Reached today keeps a day's rows until the next trading day's first check, with what the night recorded and a picker for any earlier day, at the 24.53 correction
+Decision: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
+Was:
+> section 15.28's route: "`#/reached` under the latest ideas, from the operator's ruling of 2026-11-30, built to their approved mockup of that day (see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day)."
+> its reads: "the reach checks of the New York day on the index chosen and the newest night the store holds, which takes the day's rows off the page once it has written the day."
+> its row "With nothing to show": "... on a day the exchange is closed "The market is closed today; the next check is x at 10 am ET."; and once the night has written the day that it has with the next check".
+> its row "Its refresh": "... the copy holds the page and is published again after each check (see: ...)".
+> no rows "The day shown" and "Recorded".
+> section 15.24's row "Reached today's line" citing **Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day**.
+> SCHEMA `reach_check`: no paragraph keeping every check's rows for good.
+> BUILD_PLAN 24.53: "... Reached today drawing the day's checks until the night writes the day, Home its one line, ..." citing **Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day**.
+Now:
+> the route adds each day's own address; the reads name the day shown, the current day the newest any check read, and that night's order changes; "With nothing to show" reads a closed day only with no check stored, and adds "No checks ran on" a day and "Checks began on 30 Nov 2026."; "Its refresh" adds each day the copy holds; the new rows "The day shown" and "Recorded" hold the picker, the day's heading and the column the night recorded; Home's line cites the new decision.
+> SCHEMA `reach_check` adds the paragraph "Every check's rows are kept for good."
+> BUILD_PLAN 24.53 reads the day's checks drawn until the next trading day's first check, with what the night recorded and a picker for any earlier day, citing the new decision.
+Every phrase changed, on the operator's order of 2026-11-30:
+> "The night's run has written 30 Nov, so its fills and sales are on Paper trading; the next check is 1 Dec at 10 am ET." in place of the rows became the heading "Reached on 30 Nov" over the rows, with "Recorded by the night's run. The next check is 1 Dec at 10 am ET." in place of the last check's line;
+> on a closed day with checks stored, "The market is closed today; the next check is x at 10 am ET." became the newest day's rows.
+Why: the operator's order of 2026-11-30, kept word for word in `prompts/2026-11-30-24.53-correction-reached-today-keeps-the-day-brief.md`; their site read blank at 7:50 pm once the night had written the day.
+
 ### 2026-11-30 - docs/ARCHITECTURE.html - Reached today says which check saw a price reached and the two prices, and reads ranged buys by their range, at the 24.53 correction
 Decision: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
 Was:

@@ -464,9 +464,10 @@ public partial class ArchitectureConformance
         // setup panel, and 1812 with 24.49's AI stock picker's two tabs and its trades, 1814 with 24.47's correction's merge
         // guard and 1815 with its trailing stops, 1821 with 24.32's AI stock picker's own rules, 1828 with 24.33's versions, 1829 with
         // the picker's past cases and 1833 with the partner's account and what the picker learns, and 1837 with 24.52's plan odds,
-        // and 1850 with the session's checks and Reached today's thirteen, and 1851 with its correction's group outside the range.
+        // and 1850 with the session's checks and Reached today's thirteen, and 1851 with its correction's group outside the range,
+        // and 1853 with its day shown and what the night recorded.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1851),
+            (789, 853, 6, 4, 855, 876, 1853),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

@@ -901,7 +901,7 @@ public sealed partial class SinglePageApp : IComponent
           const chosen = event.target.closest ? event.target.closest('select[data-compare]') : null;
           if (chosen) { location.hash = chosen.getAttribute('data-compare') + '?version=' + encodeURIComponent(chosen.value); }
           const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-          if (universe) { location.hash = universe.getAttribute('data-universe-route') + '?{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
+          if (universe) { const route = universe.getAttribute('data-universe-route'); location.hash = route + (route.includes('?') ? '&' : '?') + '{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
           // A choice kept in the link under its own key with every other key kept, its first choice the key's absence, a
           // choice inside a card keeping that card where it stood.
           const kept = event.target.closest ? event.target.closest('select[data-merge-key]') : null;

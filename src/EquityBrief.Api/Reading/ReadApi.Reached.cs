@@ -5,11 +5,13 @@ using EquityBrief.Web.App;
 
 namespace EquityBrief.Api.Reading;
 
-// What Reached today reads: every check of the New York day on one index, each order and trade by what it watched, who placed
-// it, its stock and its night; the check that first saw a buy price or a take-profit reached with the low or high that reached
-// it, a stop below by the newest check that read it so, and the rest of the newest check as not reached; with the newest
-// night the store holds, which takes the day's rows off the page once it has written the day.
-// see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+// What Reached today reads: the day shown, the current day unless one is chosen, the current day being the newest the checks
+// read, so a day's rows stay until the next trading day's first check; every check of that day on one index, each order and
+// trade by what it watched, who placed it, its stock and its night; the check that first saw a buy price or a take-profit
+// reached with the low or high that reached it, a stop below by the newest check that read it so, and the rest of the newest
+// check as not reached; the newest night the store holds, and once it has written the day what that night's order changes
+// recorded for each row; and the trading days the picker offers, the copy's the current day and the 20 before it.
+// see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
 public sealed partial class ReadApi
 {
     const string ReachRows = @"
@@ -21,21 +23,54 @@ public sealed partial class ReadApi
         WHERE r.session_date = $day AND r.index_code = $index
         ORDER BY r.slot, r.run_id;";
 
-    public async Task<ReachedView> ReachedAsync(string index, DateTimeOffset now, TimeZoneInfo zone)
+    // The night's order changes for the day on the index, from its newest run, which the Recorded column reads.
+    const string NightLines = @"
+        SELECT list, who, ticker, words FROM order_change
+        WHERE index_code = $index
+          AND run_id = (SELECT run_id FROM order_change WHERE session_date = $day ORDER BY written_at DESC, run_id DESC LIMIT 1)
+        ORDER BY list, place;";
+
+    // How many trading days before the current day the read-only copy holds.
+    public const int CopyDays = 20;
+
+    public async Task<ReachedView> ReachedAsync(string index, DateTimeOffset now, TimeZoneInfo zone, DateOnly? chosen = null, int? daysBefore = null)
     {
-        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var next = ReachChecks.NextAfter(now, zone);
         DateOnly? newest = null;
+        DateOnly? first = null;
+        DateOnly? checkedLast = null;
         var rows = new List<(string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor)>();
+        var lines = new Dictionary<(string Who, string Ticker), List<NightLine>>();
+        DateOnly day;
 
         await using (var connection = Open())
         {
-            // The newest session the night stored bars for: the day's rows leave the page once the night has written the day.
+            static DateOnly? Stored(object? value) => value is string stored ? DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+
+            // The newest session the night stored bars for: once it has written the day, the page reads what it recorded.
             await using (var bars = connection.CreateCommand())
             {
                 bars.CommandText = "SELECT MAX(session_date) FROM bar;";
-                newest = await bars.ExecuteScalarAsync() is string stored ? DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+                newest = Stored(await bars.ExecuteScalarAsync());
             }
+
+            // The first and the newest day any check read: the current day is the newest, until the next trading day's
+            // first check reads.
+            await using (var span = connection.CreateCommand())
+            {
+                span.CommandText = "SELECT MIN(session_date), MAX(session_date) FROM reach_check;";
+
+                await using var read = await span.ExecuteReaderAsync();
+
+                if (await read.ReadAsync())
+                {
+                    first = read.IsDBNull(0) ? null : Stored(read.GetString(0));
+                    checkedLast = read.IsDBNull(1) ? null : Stored(read.GetString(1));
+                }
+            }
+
+            day = chosen ?? checkedLast ?? today;
 
             await using var command = connection.CreateCommand();
 
@@ -66,13 +101,40 @@ public sealed partial class ReadApi
                     Money(13),
                     Money(14)));
             }
+
+            // Once the night has written the day, what its order changes recorded for each stock under each who.
+            if (newest is { } written && written >= day && rows.Count > 0)
+            {
+                await using var night = connection.CreateCommand();
+
+                night.CommandText = NightLines;
+                night.Parameters.AddWithValue("$day", Stamp(day));
+                night.Parameters.AddWithValue("$index", index);
+
+                await using var read = await night.ExecuteReaderAsync();
+
+                while (await read.ReadAsync())
+                {
+                    var key = (read.GetString(1), read.GetString(2));
+
+                    if (!lines.TryGetValue(key, out var held))
+                    {
+                        lines[key] = held = [];
+                    }
+
+                    held.Add(new NightLine(read.GetString(0), read.GetString(3)));
+                }
+            }
         }
 
         var session = ExchangeClosures.IsSession(day);
+        var current = checkedLast ?? today;
+        var days = PickerDays(current, first, daysBefore);
+        var recorded = newest is { } stored && stored >= day;
 
         if (rows.Count == 0)
         {
-            return new ReachedView(day, session, newest, null, next, 0, 0, [], [], [], []);
+            return new ReachedView(day, session, newest, null, next, 0, 0, [], [], [], []) { Today = today, Current = day == current, First = first, Days = days };
         }
 
         var lastRun = rows[^1].Run;
@@ -84,15 +146,20 @@ public sealed partial class ReadApi
         var outside = new List<ReachedRowView>();
         var reached = new HashSet<(string, string, string, DateOnly)>();
 
-        // Each row with the open its check read, the delayed price then, and what an order placed before the open paid.
+        // Each row with the open its check read, the delayed price then, what an order placed before the open paid, and once
+        // the night has written the day what it recorded for the row.
         // see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
-        ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen) =>
+        ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen, bool opened = false) =>
             new(row.Kind, row.Who, row.Ticker, row.Company, row.Listed, row.Held, row.Price, seen, row.Slot, row.Kind == ReachChecks.Buy && !IsAccount(row.Who))
             {
                 Floor = row.Floor,
                 Open = row.Open,
                 AtCheck = row.Last,
                 FilledAt = ReachChecks.FilledAt(row.Kind, row.Price, row.Floor, row.Open),
+                Recorded = recorded
+                    ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, row.Ticker, row.Who, lines.TryGetValue((row.Who, row.Ticker), out var night) ? night : [])
+                    : null,
+                Account = IsAccount(row.Who),
             };
 
         // A ranged buy that opened under its floor on its first session, by the check that first saw it: no trade, read by its
@@ -101,7 +168,7 @@ public sealed partial class ReadApi
         {
             if (reached.Add((row.Kind, row.Who, row.Ticker, row.Listed)))
             {
-                outside.Add(View(row, row.Low));
+                outside.Add(View(row, row.Low, opened: true));
             }
         }
 
@@ -145,7 +212,35 @@ public sealed partial class ReadApi
         var orders = newestRows.Count(row => row.Kind == ReachChecks.Buy);
         var trades = newestRows.Where(row => row.Kind != ReachChecks.Buy).Select(row => (row.Who, row.Ticker, row.Listed)).Distinct().Count();
 
-        return new ReachedView(day, session, newest, rows[^1].Slot, next, orders, trades, buys, takeProfits, below, notYet) { Outside = outside };
+        return new ReachedView(day, session, newest, rows[^1].Slot, next, orders, trades, buys, takeProfits, below, notYet)
+        {
+            Outside = outside,
+            Today = today,
+            Current = day == current,
+            First = first,
+            Days = days,
+        };
+    }
+
+    // The trading days the picker offers, oldest first, up to the current day: on the live page from the first of the month
+    // the checks began in, the days before them reading when they began; on the read-only copy the current day and the given
+    // number of trading days before it.
+    public static IReadOnlyList<DateOnly> PickerDays(DateOnly current, DateOnly? first, int? daysBefore)
+    {
+        var days = new List<DateOnly>();
+        var from = first is { } began ? new DateOnly(began.Year, began.Month, 1) : new DateOnly(current.Year, current.Month, 1);
+
+        for (var day = current; days.Count <= (daysBefore ?? int.MaxValue) && (daysBefore is not null || day >= from); day = day.AddDays(-1))
+        {
+            if (ExchangeClosures.IsSession(day) || day == current)
+            {
+                days.Add(day);
+            }
+        }
+
+        days.Reverse();
+
+        return days;
     }
 
     // Every stock's typical daily move on a night as the fill step reads it, which a live book's buy reads its range from.

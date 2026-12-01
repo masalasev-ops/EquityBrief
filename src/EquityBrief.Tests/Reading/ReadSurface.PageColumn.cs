@@ -44,6 +44,48 @@ public partial class ReadSurface
         return store;
     }
 
+    const string ReachedNightOrigin = "http://reached-night.equitybrief.invalid";
+
+    const string ReachedNextOrigin = "http://reached-next.equitybrief.invalid";
+
+    // The same day once the night has written it, at 9 pm in New York: AAA bought at $50.00, BBB's take-profit not sold, CCC
+    // closed above its stop, DDD's and EEE's ranges not buying them.
+    static readonly DateTimeOffset ReachedNightNow = new(2026, 12, 3, 2, 0, 0, TimeSpan.Zero);
+
+    internal static TemporaryStore ReachedWrittenStore()
+    {
+        var store = ReachedStore();
+
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '2026-12-02', '51', '52', '49.5', '50.5', 1000000, 'constructed', '2026-12-02T21:00:00Z', '50.5');");
+        store.Execute(
+            "INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at) VALUES "
+            + "('order-changes-1', '2026-12-02', 'filled', 1, 'GSPC', 'Bounce in an uptrend on the S&P 500', 'AAA', 'AAA, Bounce in an uptrend on the S&P 500: bought at $50.00; set the stop at $46.00 and the take-profit at $58.00', 1, '2026-12-03T01:00:00Z'), "
+            + "('order-changes-1', '2026-12-02', 'ended', 1, 'GSPC', 'the AI stock picker on the S&P 500', 'DDD', 'DDD, the AI stock picker on the S&P 500: not bought: opened above its range', 1, '2026-12-03T01:00:00Z'), "
+            + "('order-changes-1', '2026-12-02', 'ended', 2, 'GSPC', 'Quality at a fair price on the S&P 500', 'EEE', 'EEE, Quality at a fair price on the S&P 500: not bought: opened below its range', 1, '2026-12-03T01:00:00Z');");
+
+        return store;
+    }
+
+    // The next trading day at 11 am in New York, its 10 am check having read: the page starts the new day, the day before
+    // reached through the picker.
+    static readonly DateTimeOffset ReachedNextNow = new(2026, 12, 3, 16, 0, 0, TimeSpan.Zero);
+
+    internal static TemporaryStore ReachedNextStore()
+    {
+        var store = ReachedWrittenStore();
+
+        store.Execute(
+            "INSERT INTO reach_check (run_id, session_date, slot, index_code, kind, who, ticker, listed, held_since, price, floor_price, open, low, high, last, quoted_at, state, asked, checked_at) VALUES "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'take-profit', 'Bounce in an uptrend on the S&P 500', 'AAA', '2026-12-01', '2026-12-02', '58', NULL, '50.8', '50.1', '58.4', '58.1', '2026-12-03T14:45:00Z', 'reached', 1, '2026-12-03T15:00:00Z'), "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'stop', 'Bounce in an uptrend on the S&P 500', 'AAA', '2026-12-01', '2026-12-02', '46', NULL, '50.8', '50.1', '58.4', '58.1', '2026-12-03T14:45:00Z', 'not-yet', 1, '2026-12-03T15:00:00Z'), "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'take-profit', 'New high on the S&P 500', 'BBB', '2026-11-25', '2026-11-26', '80', NULL, '80.5', '79.6', '80.9', '80.1', '2026-12-03T14:45:00Z', 'reached', 1, '2026-12-03T15:00:00Z'), "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'stop', 'New high on the S&P 500', 'BBB', '2026-11-25', '2026-11-26', '70', NULL, '80.5', '79.6', '80.9', '80.1', '2026-12-03T14:45:00Z', 'not-yet', 1, '2026-12-03T15:00:00Z'), "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'stop', 'Short-term dip on the S&P 500', 'CCC', '2026-11-27', '2026-11-30', '40', NULL, '40.2', '39.8', '41', '40.6', '2026-12-03T14:45:00Z', 'not-yet', 1, '2026-12-03T15:00:00Z'), "
+            + "('fill-check-2', '2026-12-03', '10:00', 'GSPC', 'take-profit', 'Short-term dip on the S&P 500', 'CCC', '2026-11-27', '2026-11-30', '48', NULL, '40.2', '39.8', '41', '40.6', '2026-12-03T14:45:00Z', 'not-yet', 1, '2026-12-03T15:00:00Z');");
+
+        return store;
+    }
+
     [Fact]
     public async Task EveryBlockOfHomeTonightPaperTradingAndAPlanSitsOnItsColumnInBothWindowsAndBothPalettes()
     {
@@ -62,12 +104,20 @@ public partial class ReadSurface
         using var pickerClient = pickerHost.CreateClient();
         using var reachedHost = new Host(reached.Root, FixedClock.At(ReachedNow, SessionZones.UnitedStates));
         using var reachedClient = reachedHost.CreateClient();
+        using var written = ReachedWrittenStore();
+        using var writtenHost = new Host(written.Root, FixedClock.At(ReachedNightNow, SessionZones.UnitedStates));
+        using var writtenClient = writtenHost.CreateClient();
+        using var next = ReachedNextStore();
+        using var nextHost = new Host(next.Root, FixedClock.At(ReachedNextNow, SessionZones.UnitedStates));
+        using var nextClient = nextHost.CreateClient();
 
         async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
         {
             var client = url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal) ? plansClient
                 : url.StartsWith(PickerOrigin + "/", StringComparison.Ordinal) ? pickerClient
                 : url.StartsWith(ReachedOrigin + "/", StringComparison.Ordinal) ? reachedClient
+                : url.StartsWith(ReachedNightOrigin + "/", StringComparison.Ordinal) ? writtenClient
+                : url.StartsWith(ReachedNextOrigin + "/", StringComparison.Ordinal) ? nextClient
                 : null;
 
             if (client is null)
@@ -90,6 +140,9 @@ public partial class ReadSurface
             ("What the picker learns", PickerOrigin + "/" + SinglePageApp.PickerLearnsRoute),
             ("F3's plan", PlansOrigin + "/" + Web.Marks.MarkRenderer.PlanRoute + "F3"),
             ("Reached today", ReachedOrigin + "/" + SinglePageApp.ReachedRoute),
+            ("Reached today after the night", ReachedNightOrigin + "/" + SinglePageApp.ReachedRoute),
+            ("Reached today after the next first check", ReachedNextOrigin + "/" + SinglePageApp.ReachedRoute),
+            ("Reached on an earlier day", ReachedNextOrigin + "/" + SinglePageApp.ReachedDayRoute(new DateOnly(2026, 12, 2), Universes.Large)),
         };
         var shots = Environment.GetEnvironmentVariable("EQUITYBRIEF_LAYOUT_SHOTS");
         var faults = new List<string>();

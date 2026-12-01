@@ -308,7 +308,8 @@ public static partial class SiteCopy
 
         text = Removed(text, "select", start => HasAttribute(start, "data-rule-choice") || HasAttribute(start, "data-merge-key") || HasAttribute(start, "data-compare"), Chosen);
         text = Removed(text, "button", start => HasClass(start, "fold-hide"));
-        text = Removed(text, "span", start => HasClass(start, "night-picker"));
+        // A night picker over nights the copy does not hold, and never Reached today's, whose days it holds.
+        text = Removed(text, "span", start => HasClass(start, "night-picker") && !HasClass(start, App.Cards.KeptPicker));
 
         // The line on Tonight and Paper trading to the AI stock picker's own pages, which the copy holds no page of.
         text = Removed(text, "p", start => HasClass(start, "picker-line") || HasClass(start, "export") || HasClass(start, "research-cost") || (HasClass(start, "card-money") && AttributeOf(start, "data-account") == "unset"));
@@ -608,7 +609,7 @@ public static partial class SiteCopy
             // The index a screen reads, chosen in its own menu, opens that index's file of the same screen.
             document.addEventListener('change', (event) => {
               const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-              if (universe) { location.hash = universe.getAttribute('data-universe-route') + '?{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
+              if (universe) { const route = universe.getAttribute('data-universe-route'); location.hash = route + (route.includes('?') ? '&' : '?') + '{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
             });
             document.addEventListener('mouseover', placePop);
             document.addEventListener('focusin', placePop);

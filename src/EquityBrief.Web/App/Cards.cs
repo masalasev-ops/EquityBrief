@@ -123,11 +123,15 @@ public static class Cards
         }))
         + "</select></label>";
 
+    // The class a picker the read-only copy keeps carries.
+    public const string KeptPicker = "day-picker";
+
     // A dated screen's calendar: the night drawn, the stored nights either side of it, and a month
     // grid over the nights the screen draws, newest month first, in which a day holding a night is
     // underlined and opens it, the night drawn is marked, and every other day is no link at all. A
-    // query handed in follows each night's link, so a page reading one index opens the others on it.
-    public static string NightPicker(DateOnly night, IReadOnlyList<DateOnly> held, string route, string newest, string query = "")
+    // query handed in follows each night's link, so a page reading one index opens the others on it. A page stepping by
+    // another unit names it, and one the read-only copy keeps, its days being held there, is marked so.
+    public static string NightPicker(DateOnly night, IReadOnlyList<DateOnly> held, string route, string newest, string query = "", string unit = "night", bool kept = false)
     {
         if (held.Count == 0)
         {
@@ -141,11 +145,11 @@ public static class Cards
             ? $"<a class=\"np-move\" data-move=\"{move}\" href=\"{route}{Day(day)}{query}\" title=\"{said}, {Day(day)}\" aria-label=\"{said}, {Day(day)}\">{mark}</a>"
             : $"<span class=\"np-move\" data-move=\"{move}\" aria-disabled=\"true\">{mark}</span>";
 
-        return $"<span class=\"night-picker\" data-route=\"{route}\" data-night=\"{Day(night)}\">"
-            + Move("earlier", "The night before", "&#8249;", before)
-            + $"<details class=\"np-cal\"><summary class=\"np-date\" aria-label=\"Choose a night to view\"><span class=\"np-full\">{Day(night)}</span><span class=\"np-short\">{night.ToString("MMM d", CultureInfo.InvariantCulture)}</span></summary>"
+        return $"<span class=\"night-picker{(kept ? " " + KeptPicker : string.Empty)}\" data-route=\"{route}\" data-night=\"{Day(night)}\">"
+            + Move("earlier", $"The {unit} before", "&#8249;", before)
+            + $"<details class=\"np-cal\"><summary class=\"np-date\" aria-label=\"Choose a {unit} to view\"><span class=\"np-full\">{Day(night)}</span><span class=\"np-short\">{night.ToString("MMM d", CultureInfo.InvariantCulture)}</span></summary>"
             + $"<div class=\"np-months\">{Months(night, held, route, query)}</div></details>"
-            + Move("later", "The night after", "&#8250;", after)
+            + Move("later", $"The {unit} after", "&#8250;", after)
             + (after is null ? string.Empty : $"<a class=\"np-newest\" href=\"{newest}\">newest</a>")
             + "</span>";
     }

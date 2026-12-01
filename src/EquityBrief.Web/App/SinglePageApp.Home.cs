@@ -97,7 +97,7 @@ public sealed record HomeView(
     public IReadOnlyDictionary<string, string> Since { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     // What the session's checks saw reach its price today, which one line under the night's summary counts.
-    // see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+    // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
     public ReachedView? Reached { get; init; }
 }
 

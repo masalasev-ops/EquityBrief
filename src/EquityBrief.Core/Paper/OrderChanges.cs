@@ -94,6 +94,11 @@ public static class OrderChanges
 
     public const string NoneTonight = "None tonight";
 
+    // How a fill's and a sale's line names its price, which Reached today reads back as what the night recorded.
+    public const string BoughtAt = "bought at $";
+
+    public const string SoldAt = "sold at $";
+
     // How near a waiting order's buy price stands to the night's close to be listed as able to fill tomorrow: one typical
     // daily move.
     public const double CouldFillWithin = 1.0;
@@ -180,13 +185,13 @@ public static class OrderChanges
         {
             foreach (var trade in account.Taken.Where(trade => trade.Bought == night))
             {
-                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: bought at ${Price(trade.Buy)}; {Exits(trade)}");
+                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade)}");
             }
         }
 
         foreach (var pick in index.Picker.Where(pick => pick.NotBought is null && pick.Trade is { } trade && trade.Bought == night))
         {
-            yield return new OrderChange(Filled, index.Index, pickerWho, pick.Ticker, $"{pick.Ticker}, {pickerWho}: bought at ${Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}");
+            yield return new OrderChange(Filled, index.Index, pickerWho, pick.Ticker, $"{pick.Ticker}, {pickerWho}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}");
         }
 
         // Sales: each trade sold today, at what price, why and what it came to.
@@ -335,7 +340,7 @@ public static class OrderChanges
             : "its time limit";
         var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
 
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: sold at ${Price(sale)} on {why}, {made:+0.0;-0.0;0.0}%");
+        return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {why}, {made:+0.0;-0.0;0.0}%");
     }
 
     // Every list in its order with its lines, "None tonight" under one holding none, and the check's list where it ran.
