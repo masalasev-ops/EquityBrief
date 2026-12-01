@@ -108,6 +108,16 @@ public static class SiteCopyCommand
                 await Ask(OnIndex(screen, index));
             }
 
+            // Reached today's current day and the trading days before it its picker offers, each at its own address.
+            // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
+            if (drawn.TryGetValue(OnIndex(SinglePageApp.ReachedRoute, index), out var reachedPage))
+            {
+                foreach (var day in SiteCopy.LinksIn(reachedPage).Where(link => SiteCopy.PathOf(link) == SinglePageApp.ReachedRoute && link.Contains(SinglePageApp.ReachedDayKey + "=", StringComparison.Ordinal)).Take(ViewsAScreen))
+                {
+                    await Ask(day);
+                }
+            }
+
             say($"{index.Name}: its screens drawn, {drawn.Count} held so far");
         }
 
@@ -350,7 +360,7 @@ public static class SiteCopyCommand
         return [.. SiteCopy.MethodNeedles(standing, standing.Where(name => name.StartsWith(LiveRule, StringComparison.Ordinal)))];
     }
 
-    // After each of the session's checks: Reached today drawn again on each index into the copy a whole publish wrote, its
+    // After each of the session's checks: Reached today drawn again on each index and each day held into the copy a whole publish wrote, its
     // links resolved against the routes that copy holds, and each file read for the method; nothing drawn where no whole copy
     // is held, which then waits for its next publish.
     // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
@@ -377,10 +387,13 @@ public static class SiteCopyCommand
         var written = new Dictionary<string, string>(StringComparer.Ordinal);
         var faults = new List<string>();
 
-        foreach (var index in Universes.Offered)
-        {
-            var route = OnIndex(SinglePageApp.ReachedRoute, index);
+        // Each index's page and every day of it the copy holds, so a day a check has read again is drawn again at its own
+        // address as well.
+        var routes = Universes.Offered.Select(index => OnIndex(SinglePageApp.ReachedRoute, index))
+            .Concat(files.Keys.Where(route => SiteCopy.PathOf(route) == SinglePageApp.ReachedRoute && route.Contains(SinglePageApp.ReachedDayKey + "=", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
 
+        foreach (var route in routes)
+        {
             if (!files.TryGetValue(route, out var file) || SiteCopy.ServerRoute(route) is not { } server)
             {
                 refused.Add($"{route} is not held in the copy, so it waits for the copy's next publish");
@@ -408,7 +421,7 @@ public static class SiteCopyCommand
         var needles = await NeedlesAsync(read);
         string[] leaks = [.. written.Values.Order(StringComparer.Ordinal).SelectMany(file => SiteCopy.Leaks(file, File.ReadAllText(Path.Combine([folder, .. file.Split('/')]), Encoding.UTF8), needles))];
 
-        say(FormattableString.Invariant($"Reached today drawn again on {written.Count} indices, read for the method against {needles.Count} needles: {(leaks.Length == 0 ? "none found" : $"{leaks.Length} found")}"));
+        say(FormattableString.Invariant($"Reached today drawn again on {written.Count} pages, read for the method against {needles.Count} needles: {(leaks.Length == 0 ? "none found" : $"{leaks.Length} found")}"));
 
         return new SiteCopyWritten(night, files, [], refused, leaks, faults);
     }

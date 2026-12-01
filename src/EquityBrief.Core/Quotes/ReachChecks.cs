@@ -118,11 +118,36 @@ public static class ReachChecks
         return (next, Slots[0]);
     }
 
+    // A ranged buy on its first session that opened under its floor: no trade, drawn in a group of its own and never as
+    // reached; stored as not reached, since its state is read from the open and the floor each check stores.
+    // see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
+    public const string Outside = "outside";
+
+    public static bool OpenedUnder(decimal? floor, decimal? open) => floor is { } under && open is { } opened && opened < under;
+
+    // What an order placed before the open as the order changes said paid once its price was reached, which the paper
+    // accounts record: a buy the open where it opened at or under its price, a ranged buy's on its first session where it
+    // opened inside its range, and the price otherwise, a ranged buy's ceiling where it opened above it; nothing for a ranged
+    // buy that opened under its floor; a take-profit the open where it opened at or over its price, a stop the open where it
+    // opened at or under it, and the price otherwise.
+    public static decimal? FilledAt(string kind, decimal price, decimal? floor, decimal? open) => kind switch
+    {
+        Buy when OpenedUnder(floor, open) => null,
+        Buy => open is { } opened && opened <= price ? opened : price,
+        TakeProfit => open is { } opened && opened >= price ? opened : price,
+        Stop => open is { } opened && opened <= price ? opened : price,
+        _ => throw new ArgumentException($"A check reads a buy, a take-profit or a stop, and '{kind}' is none.", nameof(kind)),
+    };
+
+    // The check that first saw a price reached, in the page's words: a check sees the day's low and high so far and never
+    // the time they happened.
+    public static string SeenBy(TimeOnly slot) => "the " + Words(slot) + " check";
+
     // What a check reads of one order or trade off its stock's quote.
     public static string StateOf(Watched watched, DayQuote? quote) => watched.Kind switch
     {
         Buy when quote?.Low is not { } low => NoQuote,
-        Buy when watched.Floor is { } floor && quote!.Open is { } open && open < floor => NotYet,
+        Buy when OpenedUnder(watched.Floor, quote!.Open) => NotYet,
         Buy => quote!.Low <= watched.Price ? Reached : NotYet,
         TakeProfit when quote?.High is not { } => NoQuote,
         TakeProfit => quote!.High >= watched.Price ? Reached : NotYet,
@@ -148,11 +173,16 @@ public static class ReachChecks
     // How many requests a list of stocks takes, a page of symbols a request.
     public static int Requests(int stocks, int page) => (stocks + page - 1) / page;
 
-    // The phone message for one stock the first check to see it reach its price saw: its state, the stock and the price,
-    // who picked it on which index and night, the check's time, and where to see it. The page's address is the read-only
-    // copy's, where one is published.
-    public static string Message(Watched watched, string indexName, TimeOnly slot) =>
-        watched.Kind == TakeProfit
-            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} at ${watched.Price:0.00} ({watched.Who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), at the {Words(slot)} check. Delayed quote; confirmed by tonight's run.")
-            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} at ${watched.Price:0.00} ({watched.Who}, {indexName}, picked {watched.Listed:d MMM}), at the {Words(slot)} check. Delayed quote; confirmed by tonight's run.");
+    // The phone message for one stock the first check to see it reach its price saw: its state, the stock, who picked it on
+    // which index and night, the check that saw it, what an order placed before the open paid and the price at the check.
+    public static string Message(Watched watched, string indexName, TimeOnly slot, DayQuote? quote)
+    {
+        var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:0.00}") : "nothing";
+        var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:0.00}") : "not stated";
+        var prices = $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.";
+
+        return watched.Kind == TakeProfit
+            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} ({watched.Who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}")
+            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} ({watched.Who}, {indexName}, picked {watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}");
+    }
 }

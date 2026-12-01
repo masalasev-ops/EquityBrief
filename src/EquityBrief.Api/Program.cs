@@ -3401,7 +3401,7 @@ async Task<IResult> HomeAsync(
 
         // What the session's checks saw reach its price today, on the app's newest Home alone and never the copy's, whose
         // own Reached today is published again after each check.
-        // see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+        // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
         Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone),
 
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
@@ -4221,14 +4221,18 @@ app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, Si
 // rules with the partner findings each reads and its test, and the weekly reviews, one section at a time.
 // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
 // see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line
-// Reached today on the index chosen: every order and trade the session's checks saw reach its price.
-// see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+// Reached today on the index chosen: every order and trade the session's checks saw reach its price, on the current day or
+// the day the address names, the index menu keeping the day; the read-only copy's picker offering the current day and the
+// 20 trading days before it.
+// see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
 app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SinglePageApp page, IClock clock) =>
 {
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
-    var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.ReachedRoute) : string.Empty;
+    DateOnly? day = DateOnly.TryParseExact(request.Query[SinglePageApp.ReachedDayKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var named) ? named : null;
+    var route = day is { } shown ? SinglePageApp.ReachedRoute + "?" + SinglePageApp.ReachedDayKey + "=" + Cards.Day(shown) : SinglePageApp.ReachedRoute;
+    var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), route) : string.Empty;
 
-    return Results.Content(page.ReachedRegion(await read.ReachedAsync(within.Code, clock.UtcNow, clock.SessionZone), within, selector), "text/html; charset=utf-8");
+    return Results.Content(page.ReachedRegion(await read.ReachedAsync(within.Code, clock.UtcNow, clock.SessionZone, day, copying ? ReadApi.CopyDays : null), within, selector), "text/html; charset=utf-8");
 });
 
 app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, SinglePageApp page) =>

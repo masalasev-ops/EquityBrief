@@ -1334,7 +1334,7 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .reached .rt th,.reached .rt td{padding:10px 14px;border-top:1px solid var(--hair);text-align:left;vertical-align:middle}
 .reached .rt th{font-size:12px;color:var(--ink-2);font-weight:600}
 .reached .rt td b{display:block}
-.reached .rt td small{color:var(--ink-2);font-size:12px}
+.reached .rt td small{display:block;color:var(--ink-2);font-size:12px}
 .reached .rt a{text-decoration:underline;color:var(--ink)}
 .home-reached{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .home-reached a{font-weight:600}

@@ -732,6 +732,8 @@ Primary key: `run_id`, `index_code`, `kind`, `who`, `ticker`, `listed`. Indexed 
 
 **Inserted by the fill check alone, and never updated or deleted, its triggers refusing both.** Reached today and Home's line read the day's rows, the first check to read a buy price or a take-profit reached and the newest to read a stop below; the night's order changes name a take-profit read reached that the night's bars did not sell; the check counts the day's asks off its own rows; no rule reads it, and no fill or sale is written from it.
 
+**Every check's rows are kept for good.** From the 24.53 correction of 2026-11-30 Reached today opens any earlier day as its checks saw it, so no clean-up, rework, remedy or migration deletes, rewrites, replaces or drops a row of `reach_check`, its table or the triggers refusing both, and a page reads a day's rows as they were written (see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day).
+
 ### fill_odds
 Grain: one row per run of the fill odds test, rule, band of distances and trading days left, on one index, from migration 178 at 24.47 (see: A waiting order's fill odds are how often the ledger's past orders of its rule this far away with as long left filled before their last day).
 

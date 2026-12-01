@@ -5305,21 +5305,33 @@ internal static class Scope
             "constructed records with no variant meeting the rule read back saying so and naming the nearest miss with its setup, index, revision, change, count and lead over the same nights",
             ByReadSurface),
         // Reached today, Home's line and Paper trading's mark.
+        [CheckReach.Key("15.28 Reached today", "The day shown")] = new Scoped(
+            Verdict.Pass,
+            "a constructed Wednesday read back as today before its night, under its own name after it and the next morning before the first check, and leaving the current page at the next day's first check; a constructed Friday kept through Saturday, Sunday and Monday before its first check; an earlier day opened through the picker as its checks saw it, each day at its own address with the index's word kept and the index menu keeping the day; the copy's picker the current day and the 20 trading days before it, kept by the copy; and the page laid out in each state in both windows and both palettes",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Recorded")] = new Scoped(
+            Verdict.Pass,
+            "the night's own order changes over a constructed day read back as each row's column: a buy bought at its price linking to Paper trading's last five trading days, a take-profit read reached and not sold saying so in plain words, a trade under its stop at the check still open above it, and an order not bought by the night's reason; the line in place of the last check's naming the next check; and none drawn before the night",
+            ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "The checks")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store the page read back with the last check, the next and the orders and trades the newest check read",
+            "over a constructed store the page read back with the last check, the next and the orders and trades the newest check read; and from the 24.53 correction the line under its heading that a check sees the day so far and the line under its groups saying what each of the two prices is",
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = new Scoped(
             Verdict.Pass,
-            "a constructed order's low under its buy price read back in its group with its night, rule, price, low, check and link to its plan",
+            "a constructed order's low under its buy price read back in its group with its night, rule, price, low, check and link to its plan; and from the 24.53 correction what an order placed before the open paid worked by hand for an order at a price opening over and under it and a ranged buy opening over and inside its range, the price at the check and the check that saw it",
+            ByReadSurface),
+        [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = new Scoped(
+            Verdict.Pass,
+            "a constructed ranged buy opening under its floor with its low under its ceiling read back in its own group with its open, its range and no trade, stored not reached and never among the buys reached",
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "Reached its take-profit")] = new Scoped(
             Verdict.Pass,
-            "a constructed trade's high over its take-profit read back in its group with the day bought, its rule, its high, the check and a link to the trade",
+            "a constructed trade's high over its take-profit read back in its group with the day bought, its rule, its high, the check and a link to the trade; and from the 24.53 correction what a sell order placed before the open paid worked by hand for an open over and under it, with the price at the check",
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "Below its stop now")] = new Scoped(
             Verdict.Pass,
-            "a constructed trade's last price under its stop read back below with the words that it sells only on a close below, its row stored below and never reached, and no message sent for it",
+            "a constructed trade's last price under its stop read back below with the words that it sells only on a close below, its row stored below and never reached, and no message sent for it; and from the 24.53 correction what a stop order placed before the open would have paid worked by hand for an open over and under it, with the price at the check",
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "Not reached yet")] = new Scoped(
             Verdict.Pass,
@@ -5331,11 +5343,11 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "With nothing to show")] = new Scoped(
             Verdict.Pass,
-            "the page read back with nothing reached, on a constructed holiday naming the next check, and once the night has written the day with its rows gone",
+            "the page read back with nothing reached, on a constructed holiday with no check stored naming the next check, a day no check read reading so and a day before the first check reading when they began",
             ByReadSurface),
         [CheckReach.Key("15.28 Reached today", "Its refresh")] = new Scoped(
             Verdict.Pass,
-            "the shell's script and the copy's read back asking for the page every five minutes, and the copy's route for the page read to its server route",
+            "the shell's script and the copy's read back asking for the page every five minutes, and the copy's route for the page read to its server route; and the copy holding each day its picker offers at its own address",
             ByReadSurface),
         [CheckReach.Key("15.24 Home", "Reached today's line")] = new Scoped(
             Verdict.Pass,
@@ -8645,8 +8657,11 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "Every running revision against its variants")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "A case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
+        [CheckReach.Key("15.28 Reached today", "The day shown")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Recorded")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
+        [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its take-profit")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Below its stop now")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Not reached yet")] = "24.53",

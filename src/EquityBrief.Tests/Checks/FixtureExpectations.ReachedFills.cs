@@ -1,0 +1,113 @@
+using System.Net;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Providers;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
+using EquityBrief.Worker.Paper;
+
+namespace EquityBrief.Tests.Checks;
+
+// fixture-expectations, the 24.53 correction: Reached today says which check first saw a price reached, not a time; what an
+// order placed before the open as the order changes said paid beside the delayed price at the check; and a ranged buy read by
+// its range, one that opened under its floor in a group of its own and never as reached.
+// see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
+public partial class FixtureExpectations
+{
+    // Each case worked by hand from constructed quotes. A ranged buy from 98 to 100 on its first session: opened at 101 over
+    // its ceiling and came down to 99.50, so it filled at its ceiling, 100; opened at 99 inside it, so it filled at that open;
+    // opened at 97 under its floor, so no trade though its low of 96 is under the ceiling; opened at 101 with a low of 100.50,
+    // still over its ceiling, so not reached. An order at 50: opened at 51 and came down to 49.50, filled at 50; opened at 49,
+    // filled at that open. A take-profit at 80 opening at 81 sells at that open, one opening at 78.50 and rising to 81 at 80;
+    // a stop at 40 opening at 39 at that open, one opening at 41 at 40.
+    [Fact]
+    public void AnOrderPlacedBeforeTheOpenPaysItsOpenOrItsPriceAndARangedBuyIsReadByItsRange()
+    {
+        Assert.Equal(100m, ReachChecks.FilledAt(ReachChecks.Buy, 100m, 98m, 101m));
+        Assert.Equal(99m, ReachChecks.FilledAt(ReachChecks.Buy, 100m, 98m, 99m));
+        Assert.Null(ReachChecks.FilledAt(ReachChecks.Buy, 100m, 98m, 97m));
+        Assert.Equal(50m, ReachChecks.FilledAt(ReachChecks.Buy, 50m, null, 51m));
+        Assert.Equal(49m, ReachChecks.FilledAt(ReachChecks.Buy, 50m, null, 49m));
+        Assert.Equal(81m, ReachChecks.FilledAt(ReachChecks.TakeProfit, 80m, null, 81m));
+        Assert.Equal(80m, ReachChecks.FilledAt(ReachChecks.TakeProfit, 80m, null, 78.5m));
+        Assert.Equal(39m, ReachChecks.FilledAt(ReachChecks.Stop, 40m, null, 39m));
+        Assert.Equal(40m, ReachChecks.FilledAt(ReachChecks.Stop, 40m, null, 41m));
+
+        // The states a check stores: the ranged buy that opened under its floor is not reached, whatever its low.
+        var day = new DateOnly(2026, 12, 2);
+        var ranged = new Watched("GSPC", ReachChecks.Buy, "Quality at a fair price on the S&P 500", "RNG", day.AddDays(-1), null, 100m, 98m);
+
+        Assert.Equal(ReachChecks.Reached, ReachChecks.StateOf(ranged, new DayQuote("RNG", InNewYork(day, 9, 45), 101m, 99.5m, 101.5m, 99.8m)));
+        Assert.Equal(ReachChecks.Reached, ReachChecks.StateOf(ranged, new DayQuote("RNG", InNewYork(day, 9, 45), 99m, 98.5m, 99.5m, 99.2m)));
+        Assert.Equal(ReachChecks.NotYet, ReachChecks.StateOf(ranged, new DayQuote("RNG", InNewYork(day, 9, 45), 97m, 96m, 99m, 98m)));
+        Assert.Equal(ReachChecks.NotYet, ReachChecks.StateOf(ranged, new DayQuote("RNG", InNewYork(day, 9, 45), 101m, 100.5m, 102m, 101m)));
+
+        // The message names the check that saw it and both prices.
+        Assert.Equal(
+            "Reached its buy price: EBY (Bounce in an uptrend on the S&P 500, S&P 500, picked 1 Dec), seen by the 3 pm check. Order filled at $50.00; price at the check $49.10. Delayed quote; confirmed by tonight's run.",
+            ReachChecks.Message(new Watched("GSPC", ReachChecks.Buy, "Bounce in an uptrend on the S&P 500", "EBY", day.AddDays(-1), null, 50m), "S&P 500", new TimeOnly(15, 0), new DayQuote("EBY", InNewYork(day, 14, 45), 51m, 48.6m, 51.2m, 49.1m)));
+        Assert.Equal("the 10 am check", ReachChecks.SeenBy(new TimeOnly(10, 0)));
+        Assert.Equal("the 4:30 pm check", ReachChecks.SeenBy(new TimeOnly(16, 30)));
+    }
+
+    // Over a constructed store, the 10 am check of the cases above and then Reached today: the ranged buys that opened over
+    // and inside their range and the order at a price that opened over it reached, each with what it filled at and the price
+    // at the check, seen by the 10 am check; the ranged buy that opened under its floor in its own group with no trade; the one
+    // still over its ceiling not reached; the take-profit and the stop with their own two prices; and the page's two lines.
+    [Fact]
+    public async Task ReachedTodayDrawsEachGroupWithWhatTheOrderFilledAtAndThePriceAtTheCheck()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var day = new DateOnly(2026, 12, 2);
+        var book = "Quality at a fair price on the S&P 500";
+        Watched[] watched =
+        [
+            new("GSPC", ReachChecks.Buy, book, "OVR", day.AddDays(-1), null, 100m, 98m),
+            new("GSPC", ReachChecks.Buy, book, "INS", day.AddDays(-1), null, 100m, 98m),
+            new("GSPC", ReachChecks.Buy, book, "UND", day.AddDays(-1), null, 100m, 98m),
+            new("GSPC", ReachChecks.Buy, book, "HIG", day.AddDays(-1), null, 100m, 98m),
+            new("GSPC", ReachChecks.Buy, "Bounce in an uptrend on the S&P 500", "PRC", day.AddDays(-1), null, 50m) { Planned = true },
+            new("GSPC", ReachChecks.TakeProfit, "New high on the S&P 500", "TPR", day.AddDays(-6), day.AddDays(-5), 80m),
+            new("GSPC", ReachChecks.Stop, "Short-term dip on the S&P 500", "STP", day.AddDays(-4), day.AddDays(-3), 40m),
+        ];
+        var quotes = new RecordedLows(
+        [
+            new DayLow("OVR", InNewYork(day, 9, 45), 99.5m) { Open = 101m, High = 101.5m, Last = 99.8m },
+            new DayLow("INS", InNewYork(day, 9, 45), 98.5m) { Open = 99m, High = 99.5m, Last = 99.2m },
+            new DayLow("UND", InNewYork(day, 9, 45), 96m) { Open = 97m, High = 99m, Last = 98m },
+            new DayLow("HIG", InNewYork(day, 9, 45), 100.5m) { Open = 101m, High = 102m, Last = 101m },
+            new DayLow("PRC", InNewYork(day, 9, 45), 49.5m) { Open = 51m, High = 51.5m, Last = 49.9m },
+            new DayLow("TPR", InNewYork(day, 9, 45), 78m) { Open = 78.5m, High = 81m, Last = 80.6m },
+            new DayLow("STP", InNewYork(day, 9, 45), 38.5m) { Open = 41m, High = 41.5m, Last = 39m },
+        ]);
+        var phone = new NtfyMessages(new HttpClient(new RecordedNtfy(HttpStatusCode.OK)) { BaseAddress = new Uri(NtfyMessages.Address) }, null);
+
+        Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 10, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(10, 0), watched, true, TextWriter.Null));
+
+        var view = await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day, 11, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(day, 11, 0), NewYork);
+
+        Assert.Equal(["INS|99|99.2", "OVR|100|99.8", "PRC|50|49.9"], [.. view.Buys.Select(row => $"{row.Ticker}|{row.FilledAt}|{row.AtCheck}").Order(StringComparer.Ordinal)]);
+        Assert.Equal(["UND|97|98"], [.. view.Outside.Select(row => $"{row.Ticker}|{row.Open}|{row.AtCheck}")]);
+        Assert.Null(view.Outside[0].FilledAt);
+        Assert.Equal(["TPR|80|80.6"], [.. view.TakeProfits.Select(row => $"{row.Ticker}|{row.FilledAt}|{row.AtCheck}")]);
+        Assert.Equal(["STP|40|39"], [.. view.Below.Select(row => $"{row.Ticker}|{row.FilledAt}|{row.AtCheck}")]);
+        Assert.Contains(view.NotYet, row => row.Ticker == "HIG");
+        Assert.DoesNotContain(view.NotYet, row => row.Ticker == "UND");
+        Assert.Equal(4, view.Reached);
+
+        var page = new SinglePageApp().ReachedRegion(view, Universes.Large);
+
+        Assert.Contains($"<p class=\"rt-sees\" data-reached-sees>{SinglePageApp.CheckSees}</p>", page, StringComparison.Ordinal);
+        Assert.Contains($"<th>{SinglePageApp.FilledHeading}</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"100.00\">$100.00<small>Buys $98.00 to $100.00 · day low $99.50</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"50.00\">$50.00<small>Buy price $50.00 · day low $49.50</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"data-group=\"{ReachChecks.Outside}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"<b>{SinglePageApp.OutsideTitle}</b><span>{SinglePageApp.OutsideWords}, so an order placed before the open bought nothing.</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"none\">$97.00<small>Buys $98.00 to $100.00 · day low $96.00</small></td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"80.00\">$80.00<small>Take-profit $80.00 · day high $81.00</small></td><td class=\"num\" data-at-check>$80.60</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"40.00\">$40.00<small>Stop $40.00</small></td><td class=\"num\" data-at-check>$39.00</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"rt-two\" data-reached-two>{SinglePageApp.TwoPrices}</p>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Reached at", page, StringComparison.Ordinal);
+    }
+}

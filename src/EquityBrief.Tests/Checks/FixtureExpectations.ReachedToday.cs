@@ -24,7 +24,7 @@ namespace EquityBrief.Tests.Checks;
 // and the off-peak run's guard finding the newest night no run wrote.
 // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
 // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
-// see: Reached today lists each order and trade the day's checks saw reach its price with its light until the night writes the day
+// see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
 // see: The menu of the latest ideas holds Plans and Reached today, and Tonight's old addresses open Plans
 // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
 public partial class FixtureExpectations
@@ -229,9 +229,10 @@ public partial class FixtureExpectations
     // Reached today from constructed quotes: AAA's buy at 50 reached by a low of 49.50 at the 10 am check, BBB's take-profit at
     // 80 by a high of 81, CCC under its stop of 40 at 39 and DDD's buy at 30 not reached at a low of 31. A stop under its price
     // is read below and sells nothing; one message a stock the first check that sees it reach its price, none again at 3 pm;
-    // the rows leave the page once the night writes the day; and a holiday asks nothing and says when the next check runs.
+    // the rows stay once the night writes the day; and a holiday asks nothing, the page keeping the newest day a check read and
+    // saying when the next check runs.
     [Fact]
-    public async Task ReachedTodayIsDrawnFromConstructedQuotesInEachStateUntilTheNightWritesTheDay()
+    public async Task ReachedTodayIsDrawnFromConstructedQuotesInEachStateBeforeAndAfterTheNightWritesTheDay()
     {
         using var store = new TemporaryStore().Migrated();
         var day = new DateOnly(2026, 12, 2);
@@ -286,7 +287,7 @@ public partial class FixtureExpectations
         Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 15, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(15, 0), watched, true, TextWriter.Null));
         Assert.Equal(2, ntfy.Sent);
 
-        // The night writes the day: its rows leave the page.
+        // The night writes the day: its rows stay, under the day's name.
         store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '2026-12-02', '51', '52', '49.5', '50.5', 1000000, 'constructed', '2026-12-02T21:00:00Z', '50.5');");
 
         var written = await read.ReachedAsync("GSPC", InNewYork(day, 21, 0), NewYork);
@@ -294,18 +295,26 @@ public partial class FixtureExpectations
 
         Assert.True(written.Written);
         Assert.Contains("data-reached-state=\"written\"", after, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-group=\"buy\"", after, StringComparison.Ordinal);
+        Assert.Contains("data-group=\"buy\"", after, StringComparison.Ordinal);
         Assert.Equal(string.Empty, SinglePageApp.HomeReachedLine(written, Universes.Large));
 
-        // Christmas: nothing asked, and the page says when the next check runs.
+        // Christmas: nothing asked, and the page keeps the newest day a check read, naming the next check.
         var asked = quotes.Requests;
         var christmas = new DateOnly(2026, 12, 25);
 
         Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(christmas, 10, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(christmas, new TimeOnly(10, 0), watched, true, TextWriter.Null));
         Assert.Equal(asked, quotes.Requests);
         Assert.Contains(
-            "The market is closed today; the next check is 28 Dec at 10 am ET.",
+            "Recorded by the night's run. The next check is 28 Dec at 10 am ET.",
             new SinglePageApp().ReachedRegion(await read.ReachedAsync("GSPC", InNewYork(christmas, 11, 0), NewYork), Universes.Large),
+            StringComparison.Ordinal);
+
+        // A store no check has read: on a closed day the page says when the next check runs.
+        using var empty = new TemporaryStore().Migrated();
+
+        Assert.Contains(
+            "The market is closed today; the next check is 28 Dec at 10 am ET.",
+            new SinglePageApp().ReachedRegion(await new ReadApi(empty.DatabaseFile, FixedClock.At(InNewYork(christmas, 11, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(christmas, 11, 0), NewYork), Universes.Large),
             StringComparison.Ordinal);
 
         // With nothing reached the page says so with the last check.
