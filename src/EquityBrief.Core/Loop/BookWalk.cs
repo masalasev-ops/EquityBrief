@@ -151,7 +151,7 @@ public static class BookWalk
     // Half the published spread on a trade of a share count at a price, for the stock's company value that session.
     public static double CostOf(double shares, double price, double companyValue)
     {
-        var value = double.IsFinite(companyValue) && companyValue > 0 ? (decimal?)Statistic.ToPrice(companyValue) : null;
+        decimal? value = double.IsFinite(companyValue) && companyValue > 0 ? Statistic.ToPrice(companyValue) : null;
 
         return Math.Abs(shares) * price * Statistic.FromPrice(TradeCost.SpreadPercent(TradeCost.ValueBand(value), Statistic.ToPrice(price))) / 200.0;
     }
