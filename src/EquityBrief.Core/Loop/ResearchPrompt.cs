@@ -30,6 +30,13 @@ public sealed record ResearchInput(
     // reviewer read, what the past cases like them made on average per $1 risked and what the picks made, none where none closed.
     // see: The reviewer matches each pick among the past cases like it that closed before its night, and a seeded draw of the night's members the same way
     public (int Picks, double Expected, double Real)? Shortfall { get; init; }
+
+    // The AI stock picker's winning picks on the index that no rule listed that night: how many closed making money, and for each
+    // reading of the grammar the middle tenth they stood in and how many held it; none where the index holds no such pick.
+    // see: The researcher reads the picker's winning picks no rule found as a source of ideas for that index's rules
+    public int PickerWins { get; init; }
+
+    public IReadOnlyList<(string Reading, int Middle, int Picks)> PickerWinTenths { get; init; } = [];
 }
 
 // One idea the researcher answered: its line as code wrote it from the answer's closed choices, and its one sentence.
@@ -160,6 +167,21 @@ public static class ResearchPrompt
             text.Append(CultureInfo.InvariantCulture, $"Against what history expected over the nights since the rule restarted, of its {fell.Picks} closed picks the reviewer read: the past cases most like them made {Figure(fell.Expected)} per $1 risked on average, and the picks made {Figure(fell.Real)}.\n\n");
         }
 
+        // The picker's winning picks no rule found, on an index holding any; every other prompt reads as it did.
+        // see: The researcher reads the picker's winning picks no rule found as a source of ideas for that index's rules
+        if (input.PickerWins > 0 && input.PickerWinTenths.Count > 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"The AI stock picker's winning picks on this index that no rule found: {input.PickerWins} closed picks that made money. Where their readings stood among the index's stocks on the night each was picked, the middle tenth of each:\n");
+            text.Append("reading | middle tenth | picks holding it\n");
+
+            foreach (var (reading, middle, picks) in input.PickerWinTenths)
+            {
+                text.Append(CultureInfo.InvariantCulture, $"{reading} | {middle} | {picks}\n");
+            }
+
+            text.Append('\n');
+        }
+
         text.Append("Ideas already tested for this rule, which you must not propose again:\n");
 
         if (input.Noted.Count == 0)
@@ -209,6 +231,17 @@ public static class ResearchPrompt
     static string Share(double share) => share.ToString("0%", CultureInfo.InvariantCulture);
 
     static string Figure(double? figure) => figure is { } made ? made.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read";
+
+    // What an idea read from a prompt carrying the picker's winning picks was built on, naming them and the index they came from.
+    public static string PickerWinsBuiltOn(string index) =>
+        $"the AI stock picker's winning picks no rule found on the {IdeaGrammar.IndexWords(index)}";
+
+    // Whether an idea rests on the picker's winning picks: its first condition reads a reading their summary holds, in a band
+    // holding the tenth they stood in.
+    public static bool RestsOnPickerWins(IdeaLine line, ResearchInput input) =>
+        input.PickerWins > 0
+        && line.Conditions.Count > 0
+        && input.PickerWinTenths.Any(win => win.Reading == line.Conditions[0].Reading && win.Middle >= line.Conditions[0].From && win.Middle <= line.Conditions[0].To);
 
     // The key an answer is stored under: the instruction's version and the prompt, hashed.
     public static string Key(string prompt) =>

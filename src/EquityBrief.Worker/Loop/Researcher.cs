@@ -56,6 +56,7 @@ public sealed class Researcher(
             new StoreTouch(Store.ResearchIdea, Touch.Read | Touch.Insert),
             new StoreTouch(Store.IdeaBoxAnswer, Touch.Read),
             new StoreTouch(Store.IdeaBoxConfirm, Touch.Read),
+            .. Judge.PickerWins.Reads.Where(touch => touch.Store is not (Store.Review or Store.FamilyTrade or Store.ReadingPin)),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
@@ -172,6 +173,15 @@ public sealed class Researcher(
         var chosen = ideas.Where(one => one.Outcome == Tested).Select(one => one.Line).ToArray();
         var sources = ideas.Where(one => one.Boxed).ToDictionary(one => one.Line, _ => IdeaBoxSource, StringComparer.Ordinal);
 
+        // An idea resting on the picker's winning picks no rule found is entered as built on them, naming their index, and tested
+        // on that index's family alone, as every idea of the setup is.
+        // see: The researcher reads the picker's winning picks no rule found as a source of ideas for that index's rules
+        var keyed = inputs.ToDictionary(input => (input.Index, input.Family));
+        var builtOn = ideas
+            .Where(one => one.Outcome == Tested && !one.Boxed && keyed.TryGetValue((one.Index, one.Family), out var input) && IdeaGrammar.Parse(one.Line).Line is { } parsed && ResearchPrompt.RestsOnPickerWins(parsed, input))
+            .GroupBy(one => one.Line, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => ResearchPrompt.PickerWinsBuiltOn(group.First().Index), StringComparer.Ordinal);
+
         IReadOnlyDictionary<string, long> written = new Dictionary<string, long>(StringComparer.Ordinal);
         IReadOnlySet<string> unstarted = new HashSet<string>(StringComparer.Ordinal);
         var testsStarted = clock.UtcNow;
@@ -180,7 +190,7 @@ public sealed class Researcher(
         {
             var tester = new IdeaTestRun(clock, databaseFile, dataRoot, output);
 
-            await tester.RunAsync(chosen, "the researcher", cancellation, started.AddHours(CapHours), sources);
+            await tester.RunAsync(chosen, "the researcher", cancellation, started.AddHours(CapHours), sources, builtOn: builtOn);
             written = tester.Written;
             unstarted = tester.Unstarted;
         }
@@ -428,7 +438,23 @@ public sealed class Researcher(
             noted)
         {
             Shortfall = reviewed.Count == 0 ? null : (reviewed.Count, reviewed.Average(one => one.Expected), reviewed.Average(one => one.Real)),
+            PickerWins = (await WinsAsync(index, cancellation)).Wins,
+            PickerWinTenths = (await WinsAsync(index, cancellation)).Tenths,
         };
+    }
+
+    readonly Dictionary<string, (int Wins, IReadOnlyList<(string Reading, int Middle, int Picks)> Tenths)> wins = new(StringComparer.Ordinal);
+
+    // The AI stock picker's winning picks no rule found on the index, read once a run.
+    // see: The researcher reads the picker's winning picks no rule found as a source of ideas for that index's rules
+    async Task<(int Wins, IReadOnlyList<(string Reading, int Middle, int Picks)> Tenths)> WinsAsync(string index, CancellationToken cancellation)
+    {
+        if (!wins.TryGetValue(index, out var read))
+        {
+            wins[index] = read = await Judge.PickerWins.ReadAsync(new Judge.JudgeReviewDesk(feed, settings, clock, databaseFile, dataRoot, pause), databaseFile, index, clock.UtcNow, cancellation);
+        }
+
+        return read;
     }
 
     // A rule's reviewed picks on an index that closed: what history expected of each, by its newest pass, and what it made

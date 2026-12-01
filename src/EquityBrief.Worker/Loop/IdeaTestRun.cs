@@ -267,7 +267,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
     // Each line tested, and where the run is given an instant to stop starting by, each line not yet walked at that instant
     // left untested; the lines walked are judged together as one run. From 24.39 a line may be written under a source of its
     // own, named by its canonical line, the rest under the run's.
-    public async Task<int> RunAsync(IReadOnlyList<string> lines, string source, CancellationToken cancellation = default, DateTimeOffset? stopStartingAt = null, IReadOnlyDictionary<string, string>? sources = null, Func<IReadOnlyList<(IdeaLine Line, IdeaFigures Figures)>, IReadOnlyList<string>>? then = null)
+    public async Task<int> RunAsync(IReadOnlyList<string> lines, string source, CancellationToken cancellation = default, DateTimeOffset? stopStartingAt = null, IReadOnlyDictionary<string, string>? sources = null, Func<IReadOnlyList<(IdeaLine Line, IdeaFigures Figures)>, IReadOnlyList<string>>? then = null, IReadOnlyDictionary<string, string>? builtOn = null)
     {
         if (!Sources.Contains(source, StringComparer.Ordinal) || (sources?.Values.Any(one => !Sources.Contains(one, StringComparer.Ordinal)) ?? false))
         {
@@ -448,7 +448,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
                 command.Parameters.AddWithValue("$family", idea.Family);
                 command.Parameters.AddWithValue("$words", idea.Words);
                 command.Parameters.AddWithValue("$line", idea.Canonical);
-                command.Parameters.AddWithValue("$built_on", BuiltOn);
+                command.Parameters.AddWithValue("$built_on", builtOn?.GetValueOrDefault(idea.Canonical) is { } on ? BuiltOn + "; " + on : BuiltOn);
                 command.Parameters.AddWithValue("$early_picks", figure.EarlyPicks);
                 command.Parameters.AddWithValue("$early_edge", (object?)figure.EarlyEdge ?? DBNull.Value);
                 command.Parameters.AddWithValue("$late_picks", figure.LatePicks);
