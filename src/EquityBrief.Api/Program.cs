@@ -3488,7 +3488,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     var bars = nights.Length == 0 ? new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>() : await read.JudgeBarsAsync(first);
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
-    var table = await read.TableMembersAsync(nights);
+    var table = await read.DrawsAsync(nights);
     var costs = await read.JudgeCostsAsync(nights);
     var rules = new List<(string, EquityBrief.Core.Cards.PaperWalk)>();
     var ruleTrades = new List<(string, DateOnly, double?)>();

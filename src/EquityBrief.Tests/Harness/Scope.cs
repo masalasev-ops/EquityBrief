@@ -5685,6 +5685,10 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a failing proof, a passing one and a night with no result each kept as its row",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Picker draws")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, and over a constructed store a night's draw stored once with its seed and how many members it was drawn from, and read back the same",
+            ByMigration),
         [CheckReach.Key("15.24 Home", "The picks proof's banner")] = new Scoped(
             Verdict.Pass,
             "over a constructed store the banner read back at the top of Home in the operator's words with each stock's line after a failing proof, gone after a passing one, and saying the check did not run after a night with no result",

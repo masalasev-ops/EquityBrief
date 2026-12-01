@@ -45,6 +45,6 @@ public partial class ReadSurface
         Assert.Contains("data-cases=\"48\"", card, StringComparison.Ordinal);
         Assert.Contains($"of the 48 most like it under {Core.Loop.PickerCases.PlanWords(hold, JudgeMenu.Whole)}, 24 (50%) reached the take-profit before the stop; on average $0.50 made or lost per $1 risked.", card, StringComparison.Ordinal);
         Assert.Contains("data-random=\"0.2\"", card, StringComparison.Ordinal);
-        Assert.Contains("Random picks from the S&P 500 that night, under the same plan and matched the same way, made $0.20 per $1 risked on average by their past cases.", card, StringComparison.Ordinal);
+        Assert.Contains("Random picks, 100 of the night's members drawn at random of the S&P 500, under the same plan and matched the same way, made $0.20 per $1 risked on average by their past cases.", card, StringComparison.Ordinal);
     }
 }

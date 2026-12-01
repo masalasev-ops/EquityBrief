@@ -57,7 +57,7 @@ public sealed partial class MarkRenderer
         // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
         if (reviewed.Random is { } random)
         {
-            body.Append(Formatted($"<p class=\"card-review-random\" data-random=\"{random.ToString("R", Invariant)}\">Random picks from the {Escaped(named)} that night, under the same plan and matched the same way, made {Dollars(random)} per $1 risked on average by their past cases.</p>"));
+            body.Append(Formatted($"<p class=\"card-review-random\" data-random=\"{random.ToString("R", Invariant)}\">Random picks, {Escaped(EquityBrief.Core.Judge.PickerReviewed.DrawWords)} of the {Escaped(named)}, under the same plan and matched the same way, made {Dollars(random)} per $1 risked on average by their past cases.</p>"));
         }
 
         if (reviewed.MatchedOn.Count > 0)

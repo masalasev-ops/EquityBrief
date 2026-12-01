@@ -39,6 +39,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             new StoreTouch(Store.SurvivorPick, Touch.Read),
             .. Judge.PickerReview.Reads,
             new StoreTouch(Store.Review, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.PickerDraw, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
@@ -354,6 +355,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         var reviewed = new HashSet<string>(StringComparer.Ordinal);
         var readings = new Dictionary<string, double?[]>(StringComparer.Ordinal);
         var rows = new List<(string Family, string Kind, string Ticker, Expectation? Expected, string Matched)>();
+        var draws = new List<(string Index, DateOnly Night, IReadOnlyList<string> Members, int From)>();
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -519,7 +521,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
             // The picker's picks matched among their own index's rows of the every-session table under each pick's own plan,
             // and the night's draw from the members the table holds the same way.
-            rows.AddRange(await Judge.PickerReview.RowsAsync(connection, databaseFile, index, night, picker, cancellation));
+            rows.AddRange(await Judge.PickerReview.RowsAsync(connection, databaseFile, index, night, picker, draws, cancellation));
         }
 
         using (var held = await DrainLock.AcquireAsync(dataRoot, () => (pause ?? Task.Delay)(Poll, cancellation), cancellation))
@@ -548,6 +550,13 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
 
+            // The picker's draw of the night, stored once with its seed.
+            // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+            foreach (var (drawnIndex, drawnNight, members, from) in draws)
+            {
+                await StoreDrawAsync(connection, transaction, drawnIndex, drawnNight, members, from, clock.UtcNow, cancellation);
+            }
+
             var detail = string.Join("; ", rows.GroupBy(one => one.Family).Select(family => FormattableString.Invariant(
                 $"{family.Key}: {family.Count(one => one.Kind == Pick)} pick(s), {family.Count(one => one.Kind == Pick && one.Expected is not null)} with a figure, the random draw's mean {Reviewer.RandomMean(family.Where(one => one.Kind == Random).Select(one => one.Expected))?.ToString("+0.000;-0.000", CultureInfo.InvariantCulture) ?? "none"}")));
 
@@ -574,4 +583,22 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
     static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
     static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+    public static async Task StoreDrawAsync(SqliteConnection connection, SqliteTransaction transaction, string index, DateOnly night, IReadOnlyList<string> members, int from, DateTimeOffset at, CancellationToken cancellation = default)
+    {
+        await using var insert = connection.CreateCommand();
+
+        insert.Transaction = transaction;
+        insert.CommandText = @"
+            INSERT INTO picker_draw (index_code, session_date, seed, members, drawn_from, written_at)
+            VALUES ($index, $night, $seed, $members, $from, $at);";
+        insert.Parameters.AddWithValue("$index", index);
+        insert.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        insert.Parameters.AddWithValue("$seed", Core.Judge.PickerReviewed.Seed(index, night));
+        insert.Parameters.AddWithValue("$members", System.Text.Json.JsonSerializer.Serialize(members));
+        insert.Parameters.AddWithValue("$from", from);
+        insert.Parameters.AddWithValue("$at", Instant(at));
+        await insert.ExecuteNonQueryAsync(cancellation);
+    }
 }

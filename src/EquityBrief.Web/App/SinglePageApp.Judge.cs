@@ -649,7 +649,7 @@ public sealed partial class SinglePageApp
         html.Append(score.PerDollar is { } made ? $"<div class=\"tile\" data-tile=\"made\"><b>{Dollars(made)}</b> made per $1 risked</div>" : string.Empty);
         html.Append(score.OverSamePlan is { } over ? $"<div class=\"tile\" data-tile=\"over\"><b>{Dollars(over)}</b> {(over < 0 ? "less" : "more")} per $1 than the same plans bought on every stock those nights</div>" : string.Empty);
         html.Append("</div>");
-        html.Append($"<p class=\"judge-verdict\" data-verdict=\"{Escaped(view.AgainstRandom)}\"><b>{Escaped(view.AgainstRandom)}</b> against random picks so far. Reads \"Better\", \"Worse\" or \"Not told apart yet\".</p>");
+        html.Append($"<p class=\"judge-verdict\" data-verdict=\"{Escaped(view.AgainstRandom)}\"><b>{Escaped(view.AgainstRandom)}</b> against random picks so far: {Escaped(Core.Judge.PickerReviewed.DrawWords)} on each night the reviewer drew for, or every member on a night before its draws, each bought under the pick's own plan. Reads \"Better\", \"Worse\" or \"Not told apart yet\".</p>");
 
         return html.ToString();
     }

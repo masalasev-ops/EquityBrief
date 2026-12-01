@@ -297,6 +297,8 @@ public enum Store
     JudgeReviewAsk,
     // The AI stock picker's monthly lessons, which a version made from them carries and no rule reads.
     PickerLesson,
+    // The AI stock picker's random draw of each index-night, with its seed, which every comparison of that night reads.
+    PickerDraw,
     RunLog,
 }
 

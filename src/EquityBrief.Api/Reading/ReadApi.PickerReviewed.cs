@@ -71,38 +71,33 @@ public sealed partial class ReadApi
         ];
     }
 
-    // The table's key leads with the index, so each index is named: a read by the night alone walks every row it holds.
-    const string TableMembers = "SELECT index_code, session_date, ticker FROM session_reading WHERE index_code IN ('GSPC', 'MID', 'SML') AND session_date IN (SELECT value FROM json_each($nights)) ORDER BY index_code, session_date, ticker;";
+    const string StoredDraws = "SELECT index_code, session_date, members FROM picker_draw WHERE session_date IN (SELECT value FROM json_each($nights));";
 
-    public async Task<IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>> TableMembersAsync(IReadOnlyList<DateOnly> nights)
+    // Each index-night's stored draw, which the picker's pages compare each closed pick with; a night with none compares with
+    // every member the facts were written for.
+    // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+    public async Task<IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>> DrawsAsync(IReadOnlyList<DateOnly> nights)
     {
-        var members = new Dictionary<(string, DateOnly), List<string>>();
+        var members = new Dictionary<(string, DateOnly), IReadOnlyList<string>>();
 
         if (nights.Count == 0)
         {
-            return new Dictionary<(string, DateOnly), IReadOnlyList<string>>();
+            return members;
         }
 
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
-        command.CommandText = TableMembers;
+        command.CommandText = StoredDraws;
         command.Parameters.AddWithValue("$nights", System.Text.Json.JsonSerializer.Serialize(nights.Distinct().Select(night => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))));
 
         await using var reader = await command.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {
-            var key = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture));
-
-            if (!members.TryGetValue(key, out var held))
-            {
-                members[key] = held = [];
-            }
-
-            held.Add(reader.GetString(2));
+            members[(reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture))] = System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(2)) ?? [];
         }
 
-        return members.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<string>)pair.Value);
+        return members;
     }
 }

@@ -291,11 +291,11 @@ public partial class FixtureExpectations
     // ledger's, the migration's and from the 24.29 correction of 2026-11-24 the widths test's, run by hand, and from 24.30 the
     // recipe desk's, from 24.31 the partner desk's, from 24.36 the reviewer desk's and from 24.32 the picker rule desk's and
     // the one tester's run of its rules, and the trained partner's account in the picker's own process after the night, each
-    // run outside the nights, alone, and the AI judge's review desk and the read surface reading only the members a night
-    // holds for the AI stock picker's draw, the read surface naming each index so the table's key is read, and the picker's
-    // lesson desk and the researcher working the review desk's walk; no shipped
-    // component but the setup ledger writes it, the widths test, the desks, the tester's run and the read surface reading it
-    // alone, and only the read surface reads its years; and no source the build lives in is one a rule's version pins.
+    // run outside the nights, alone, and the AI judge's review desk reading only the members a night holds for the AI stock
+    // picker's draw where no draw is stored, and the picker's lesson desk and the researcher working the review desk's walk;
+    // no page reads it, the picker's pages reading the stored draw; no shipped component but the setup ledger writes it, the
+    // widths test, the desks and the tester's run reading it alone, and only the read surface reads its years; and no source
+    // the build lives in is one a rule's version pins.
     [Fact]
     public void NoNightPageOrRuleReadsEveryMembersReadingsOnEverySessionAndNoRulesVersionMoves()
     {
@@ -306,16 +306,16 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "ReadApi.PickerReviewed.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
+        Assert.Equal(["IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 
-        Assert.Equal(["JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "ReadApi", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.JudgeReviewDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.Researcher.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.PickerLessonDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
-        Assert.Equal(Core.Components.Touch.Read, components.Single(component => component.Name == "ReadApi").Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
-        Assert.Contains("WHERE index_code IN ('GSPC', 'MID', 'SML') AND session_date IN", File.ReadAllText(Path.Combine(Repository.Root, "src", "EquityBrief.Api", "Reading", "ReadApi.PickerReviewed.cs")), StringComparison.Ordinal);
+        Assert.DoesNotContain(components.Single(component => component.Name == "ReadApi").Access.Stores, touch => touch.Store == Core.Components.Store.SessionReading);
+        Assert.Equal(Core.Components.Touch.Read, components.Single(component => component.Name == "ReadApi").Access.Stores.Single(touch => touch.Store == Core.Components.Store.PickerDraw).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.IdeaTestRun.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.JudgePicker.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.PickerRuleDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);

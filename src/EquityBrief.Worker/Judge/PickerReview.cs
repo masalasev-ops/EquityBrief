@@ -89,9 +89,11 @@ public static class PickerReview
         string index,
         DateOnly night,
         IReadOnlyList<(string Ticker, string Hold, string Shape)> picks,
+        ICollection<(string Index, DateOnly Night, IReadOnlyList<string> Members, int From)>? drawn = null,
         CancellationToken cancellation = default)
     {
         var rows = new List<(string, string, string, Expectation?, string)>();
+        IReadOnlyList<string>? draw = null;
 
         foreach (var plan in picks.GroupBy(pick => (pick.Hold, pick.Shape)))
         {
@@ -99,6 +101,17 @@ public static class PickerReview
             var family = PickerReviewed.FamilyOf(hold, shape);
             var cases = await JudgePicker.IndexCasesAsync(connection, databaseFile, index, night, hold, cancellation);
             var named = string.Join(",", cases.Matched);
+
+            if (draw is null)
+            {
+                draw = await StoredDrawAsync(connection, index, night, cancellation);
+
+                if (draw is null)
+                {
+                    draw = Reviewer.Draw(cases.Tonight.Keys, index, night, PickerReviewed.Family);
+                    drawn?.Add((index, night, draw, cases.Tonight.Keys.Distinct(StringComparer.Ordinal).Count()));
+                }
+            }
 
             Expectation? ExpectOf(string ticker) =>
                 cases.Tonight.TryGetValue(ticker, out var own)
@@ -114,9 +127,25 @@ public static class PickerReview
                     : null;
 
             rows.AddRange(plan.Select(pick => (family, Loop.ReviewerDesk.Pick, pick.Ticker, ExpectOf(pick.Ticker), named)));
-            rows.AddRange(Reviewer.Draw(cases.Tonight.Keys, index, night, PickerReviewed.Family).Select(ticker => (family, Loop.ReviewerDesk.Random, ticker, ExpectOf(ticker), named)));
+            rows.AddRange(draw.Select(ticker => (family, Loop.ReviewerDesk.Random, ticker, ExpectOf(ticker), named)));
         }
 
         return rows;
+    }
+
+    const string StoredDraw = "SELECT members FROM picker_draw WHERE index_code = $index AND session_date = $night;";
+
+    // The night's draw as stored for the index-night, none before the reviewer drew it; a night drawn once is read by every
+    // comparison of it after.
+    // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+    public static async Task<IReadOnlyList<string>?> StoredDrawAsync(SqliteConnection connection, string index, DateOnly night, CancellationToken cancellation = default)
+    {
+        await using var stored = connection.CreateCommand();
+
+        stored.CommandText = StoredDraw;
+        stored.Parameters.AddWithValue("$index", index);
+        stored.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        return await stored.ExecuteScalarAsync(cancellation) is string held ? System.Text.Json.JsonSerializer.Deserialize<string[]>(held) ?? [] : null;
     }
 }

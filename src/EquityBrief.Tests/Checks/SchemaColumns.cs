@@ -215,6 +215,9 @@ public class SchemaColumns
     // Each night's picks proof, kept for good.
     internal static string[] PicksProofStoreRows => [CheckReach.Key(Scope.StoresTable, "Picks proofs")];
 
+    // The AI stock picker's random draw of each index-night, stored with its seed.
+    internal static string[] PickerDrawStoreRows => [CheckReach.Key(Scope.StoresTable, "Picker draws")];
+
     // The session's checks' reads of every waiting order and open trade.
     internal static string[] ReachCheckStoreRows => [CheckReach.Key(Scope.StoresTable, "Reach checks")];
 
@@ -417,6 +420,7 @@ public class SchemaColumns
             .. PlanOddsStoreRows,
             .. ReachCheckStoreRows,
             .. PicksProofStoreRows,
+            .. PickerDrawStoreRows,
             .. SecondSourceStoreRows,
             .. OrderChangesStoreRows,
             .. CheckSettlingStoreRows,

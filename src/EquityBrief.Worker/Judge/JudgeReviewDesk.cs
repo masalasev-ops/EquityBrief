@@ -41,6 +41,7 @@ public sealed class JudgeReviewDesk(
             new StoreTouch(Store.Indicator, Touch.Read),
             new StoreTouch(Store.MemberReading, Touch.Read),
             new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.PickerDraw, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.PickerVersion, Touch.Read),
             new StoreTouch(Store.PickerVersionEvent, Touch.Read),
@@ -104,6 +105,8 @@ public sealed class JudgeReviewDesk(
     const string Members = "SELECT DISTINCT session_date, ticker FROM judge_fact WHERE index_code = $index AND session_date >= $from ORDER BY session_date, ticker;";
 
     const string TableMembers = "SELECT session_date, ticker FROM session_reading WHERE index_code = $index AND session_date >= $from ORDER BY session_date, ticker;";
+
+    const string StoredDraws = "SELECT session_date, members FROM picker_draw WHERE index_code = $index AND session_date >= $from;";
 
     const string Typicals = "SELECT ticker, session_date, value FROM indicator WHERE name = $name AND session_date >= $from AND value IS NOT NULL;";
 
@@ -317,6 +320,13 @@ public sealed class JudgeReviewDesk(
                 }
 
                 held.Add(row.GetString(1));
+            }
+
+            // A night the reviewer drew for reads its stored draw, so every comparison of the night reads the same members.
+            // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+            await foreach (var row in Read(connection, StoredDraws, [("$index", index), ("$from", day)], cancellation))
+            {
+                table[Day(row.GetString(0))] = [.. System.Text.Json.JsonSerializer.Deserialize<string[]>(row.GetString(1)) ?? []];
             }
 
             var typicals = new Dictionary<(string, DateOnly), double>();
