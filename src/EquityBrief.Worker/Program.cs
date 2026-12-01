@@ -207,6 +207,18 @@ static async Task<int> OrderChangesVerb(string[] args)
         return 2;
     }
 
+    // Every picker account on each index walked both ways, each trade's shares, cost and the cash it left, writing nothing.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    if (args.Contains("--accounts", StringComparer.Ordinal))
+    {
+        var configuration = Configuration();
+        var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+        await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, NtfyMessages.Live(null)).ReportAsync(night, Console.Out);
+
+        return 0;
+    }
+
     return await OrderChangesAfter(night, args.Contains("--word", StringComparer.Ordinal));
 }
 

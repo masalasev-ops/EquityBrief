@@ -33,15 +33,16 @@ public static class ReachRecords
     {
         if (kind == ReachChecks.Buy)
         {
-            var filled = lines.FirstOrDefault(line => line.List == OrderChanges.Filled) is { } fill ? PriceAfter(fill.Words, OrderChanges.BoughtAt) : null;
+            var fill = lines.FirstOrDefault(line => line.List == OrderChanges.Filled);
+            var filled = fill is null ? null : PriceAfter(fill.Words, OrderChanges.BoughtAt);
 
-            if (filled is { } bought)
+            if (fill is not null && filled is { } bought)
             {
                 var otherwise = state == ReachChecks.Reached ? null
                     : outside ? "The checks read it opening under its floor, and the night's bars bought it."
                     : "No check read its buy price reached, and the night's bars bought it.";
 
-                return new ReachRecord("Bought at $" + OrderChanges.Price(bought), bought, false, otherwise);
+                return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + MoneyAfter(fill.Words, OrderChanges.BoughtAt), bought, false, otherwise);
             }
 
             var words = lines.FirstOrDefault(line => line.List == OrderChanges.Ended) is { } ended ? NotBoughtWords(ReasonOf(ended.Words, ticker, who))
@@ -68,7 +69,9 @@ public static class ReachRecords
                 : onStop ? "No check read it under its stop, and the night's close sold it there."
                 : null;
 
-            return new ReachRecord("Sold at $" + OrderChanges.Price(sold), sold, true, otherwise);
+            // A trade the night sold under its stop reads so, and never as still below it.
+            // see: A trade the night sold is drawn as sold on every page and never as below its stop
+            return new ReachRecord((onStop ? "Closed under its stop, sold at $" : "Sold at $") + OrderChanges.Price(sold) + MoneyAfter(sale.Words, OrderChanges.SoldAt), sold, true, otherwise);
         }
 
         if (kind == ReachChecks.Stop && state == ReachChecks.Below)
@@ -104,6 +107,17 @@ public static class ReachRecords
         }
 
         return decimal.TryParse(words[start..end].TrimEnd('.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var price) ? price : null;
+    }
+
+    // The shares and money a fill's or a sale's line names after its price, as the order changes write them: ": 66 shares,
+    // $7,348, risking $996"; empty where the line names none.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    public static string MoneyAfter(string words, string named)
+    {
+        var at = words.IndexOf(named, StringComparison.Ordinal);
+        var money = at < 0 ? null : words[at..].Split("; ", StringSplitOptions.None).FirstOrDefault(part => part.Contains(" shares, ", StringComparison.Ordinal));
+
+        return money is null ? string.Empty : ": " + money;
     }
 
     // A line's reason after its stock and who, as the order changes write it.

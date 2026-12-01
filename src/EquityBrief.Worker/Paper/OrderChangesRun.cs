@@ -222,7 +222,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
     // in its range with its round trip read off the member readings' cost; and where settings are given the account walked as
     // its page walks it, each pick's shares or why it bought none, with the account's worth after its last session.
     // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
-    async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> PickerWalkedAsync(string index, DateOnly night, CancellationToken cancellation, bool partner = false, string? suffix = null, AccountSettings? settings = null)
+    async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> PickerWalkedAsync(string index, DateOnly night, CancellationToken cancellation, bool partner = false, string? suffix = null, AccountSettings? settings = null, Action<PaperWalk, PaperWalk>? walks = null)
     {
         var picks = new List<(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key)>();
 
@@ -343,7 +343,86 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                 ? order with { Shares = taken.Skipped is null ? taken.Shares : null, Skipped = taken.Skipped }
                 : order;
 
+        walks?.Invoke(walk, PickerAccounts.Before(settings, [.. orders.Where(order => order.NotBought is null).Select(order => order.Trade).OfType<PaperTrade>()], sessions, (ticker, session) =>
+            closes.TryGetValue(ticker, out var held) && held.TryGetValue(session, out var close) ? Statistic.ToPrice(close) : null));
+
         return ([.. orders.Select(Walked)], walk.Cash + walk.Invested);
+    }
+
+    // Every picker account on each index walked both ways, the earlier walk to its last night and the record, each trade with
+    // its shares, its cost, the share of the account it took and the cash left after it, read from the store and written
+    // nowhere.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    public async Task ReportAsync(DateOnly night, TextWriter output, CancellationToken cancellation = default)
+    {
+        var settings = PaperFiguresRun.SettingsOf(dataRoot);
+
+        foreach (var index in PaperFiguresRun.Indices)
+        {
+            var name = Core.Candidates.OwnStepCandidate.NameOf(index);
+            var made = new SortedSet<int>();
+
+            await using (var connection = await OpenAsync(cancellation))
+            await using (var select = connection.CreateCommand())
+            {
+                select.CommandText = PaperRuns;
+                select.Parameters.AddWithValue("$index", index);
+                select.Parameters.AddWithValue("$from", Text(night.AddDays(-PickerDays)));
+                select.Parameters.AddWithValue("$night", Text(night));
+
+                await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+                while (await rows.ReadAsync(cancellation))
+                {
+                    var run = rows.GetString(0);
+
+                    if (int.TryParse(run[(run.LastIndexOf('-') + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                    {
+                        made.Add(number);
+                    }
+                }
+            }
+
+            IEnumerable<(string Who, string? Suffix, bool Partner)> accounts =
+            [
+                (OrderChanges.Picker + " on the " + name, null, false),
+                .. made.Select(number => (OrderChanges.VersionWho(number, name), (string?)FormattableString.Invariant($"-paper-{number}"), false)),
+                (OrderChanges.PartnerWhoOn(name), null, true),
+            ];
+
+            foreach (var (who, suffix, partner) in accounts)
+            {
+                PaperWalk? after = null;
+                PaperWalk? before = null;
+
+                await PickerWalkedAsync(index, night, cancellation, partner, suffix, settings, (walked, earlier) => (after, before) = (walked, earlier));
+
+                if (after is null || before is null)
+                {
+                    await output.WriteLineAsync($"{who}: no pick stored");
+                    continue;
+                }
+
+                foreach (var (label, walk, cap) in new[] { ("before the cap correction", before, settings.PositionCap), ("rebuilt", after, PaperAccount.AccountCap) })
+                {
+                    await output.WriteLineAsync(FormattableString.Invariant($"{who}, {label}, cap {cap * 100:0.##}% in one stock: cash {walk.Cash:#,0.00}, invested {walk.Invested:#,0.00}, {walk.Open} open, result {(walk.Return is { } made2 ? made2.ToString("+0.00%;-0.00%", CultureInfo.InvariantCulture) : "none")}"));
+
+                    var cash = settings.Size;
+
+                    foreach (var taken in walk.Trades.OrderBy(one => one.Trade.Bought).ThenBy(one => one.Trade.Place))
+                    {
+                        var cost = taken.Shares * taken.Trade.Buy;
+
+                        await output.WriteLineAsync(FormattableString.Invariant($"  {taken.Trade.Ticker} bought {taken.Trade.Bought:yyyy-MM-dd} at {taken.Trade.Buy:0.00}: {(taken.Skipped is { } why ? "not bought, " + why : $"{taken.Shares} shares, {cost:#,0.00}")}{(taken.Trade.Ended is { } ended ? $", sold {ended:yyyy-MM-dd} at {taken.Trade.Sale:0.00}" : ", open")}"));
+                    }
+                }
+
+                var boughtAfter = after.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade.Ticker, one.Trade.Bought))
+                    .Except(before.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade.Ticker, one.Trade.Bought))).ToArray();
+
+                await output.WriteLineAsync($"{who}: bought only after the rebuild: {(boughtAfter.Length == 0 ? "none" : string.Join(", ", boughtAfter.Select(one => FormattableString.Invariant($"{one.Ticker} {one.Bought:d MMM}"))))}");
+            }
+        }
     }
 
     // The orders the newest 4:30 pm check of the session read as filled, none where no check ran on it.
