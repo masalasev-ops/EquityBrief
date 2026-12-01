@@ -372,7 +372,7 @@ td ul{margin:0;padding-left:16px}
 .degraded{color:var(--soft);font-style:italic}
 p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;background:var(--surface);padding:14px 18px;font-size:15px;color:var(--ink)}
 /* a night's picks proof that did not pass, at the top of Home and the Run page until a later night's passes */
-.proof-banner{margin:16px 0 0;border:1.5px solid var(--warn);border-left-width:5px;border-radius:8px;background:var(--warn-fill);padding:12px 16px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.proof-banner{margin:16px 0 0;border:1px solid var(--warn);border-top:3px solid var(--warn);border-radius:8px;background:var(--warn-fill);padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--ink)}
 .proof-banner p{margin:0}
 .proof-banner p+ul,.proof-banner ul+p{margin-top:8px}
 .proof-banner ul{margin:6px 0 0;padding-left:20px}
@@ -1345,10 +1345,11 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .reached .rt th{font-size:12px;color:var(--ink-2);font-weight:600}
 .reached .rt td b{display:block}
 .reached .rt td small{display:block;color:var(--ink-2);font-size:12px}
+.reached .rt td small.rt-at-phone{display:none}
 .reached .rt a{text-decoration:underline;color:var(--ink)}
 .home-reached{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .home-reached a{font-weight:600}
-@media (max-width:700px){.reached .rt{font-size:12.5px}.reached .rt th,.reached .rt td{padding:8px 8px}.reached .rt th:nth-child(3),.reached .rt td:nth-child(3),.reached .rt th:nth-child(5),.reached .rt td:nth-child(5){display:none}}
+@media (max-width:700px){.reached .rt{font-size:12.5px}.reached .rt th,.reached .rt td{padding:8px 8px}.reached .rt th:nth-child(3),.reached .rt td:nth-child(3),.reached .rt th:nth-child(5),.reached .rt td:nth-child(5){display:none}.reached .rt td small.rt-at-phone{display:block}}
 /* the one line on Tonight and Paper trading to the AI stock picker's own pages */
 .picker-line{max-width:var(--column);margin:12px auto 0;padding:10px 14px;border:1px solid var(--hair);border-top:3px solid var(--research);border-radius:8px;background:var(--surface);font-size:14px;color:var(--ink-2);box-sizing:border-box}
 .picker-line a{font-weight:600}

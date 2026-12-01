@@ -43,7 +43,7 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
     // The card tonight's rules stored for a waiting order's stock they met again, whose line its plan states.
     public DecisionCardView? Again { get; init; }
 
-    // From the operator's answer of 2026-11-30, item 1, the night its plan was placed: a waiting order's night, a held trade's
+    // The night its plan was placed: a waiting order's night, a held trade's
     // order's night; a new idea's is the night drawn.
     public DateOnly? Listed { get; init; }
 

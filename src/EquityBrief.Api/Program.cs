@@ -2747,7 +2747,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
         }
     }
 
-    // From the operator's answers of 2026-11-30, item 5, the proof as the worker keeps it: its night, its count and each stock's
+    // The proof as the worker keeps it: its night, its count and each stock's
     // line in plain words.
     // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
     var worked = clock.UtcNow;
@@ -5003,7 +5003,7 @@ app.MapGet("/screens/run/{night?}", async (
         "text/html; charset=utf-8");
 }).AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: true));
 
-// From the operator's answers of 2026-11-30, item 5: a page Home or the Run page drew, with the banner at its top while the
+// A page Home or the Run page drew, with the banner at its top while the
 // newest night's picks proof has not passed, and on the Run page the last 20 nights' proofs beneath it.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
 static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run)
@@ -5118,7 +5118,7 @@ if (copyServer is not null && proving)
 
         File.WriteAllText(keptProof, both.RootElement.GetProperty("html").GetString() ?? string.Empty);
 
-        // From the operator's answers of 2026-11-30, item 5, the result the worker's step stores, kept beside the page.
+        // The result the worker's step stores, kept beside the page.
         if (both.RootElement.TryGetProperty("result", out var result) && result.ValueKind == System.Text.Json.JsonValueKind.String)
         {
             var keptResult = Path.Combine(app.Services.GetRequiredService<StoreLocation>().DataRoot, EquityBrief.Core.Paper.PicksProofResult.KeptFile);

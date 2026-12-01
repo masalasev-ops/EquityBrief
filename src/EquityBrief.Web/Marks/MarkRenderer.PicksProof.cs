@@ -3,7 +3,7 @@ using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Web.Marks;
 
-// From the operator's answers of 2026-11-30, item 5: a night's picks proof that did not pass is said at the top of Home and the
+// A night's picks proof that did not pass is said at the top of Home and the
 // Run page until a later night's proof passes, its first three stocks in plain words and the way to the Run page's full list;
 // and the Run page lists the last 20 nights' proofs.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner

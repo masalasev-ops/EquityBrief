@@ -8,13 +8,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
 ### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the picks proof reads Plans, every night's proof kept with a banner while it fails, and a replaced revision's sales listed, at the 24.53 correction
-Decision: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner; Plans' rows each carry the night their plan was placed, and the picks proof reads them by it; Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+Decision: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner; Plans' rows each carry the night their plan was placed, and the picks proof reads them by it; Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision; Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
 Was:
 > ARCHITECTURE section 7 held no row for the picks proof keeper, and its read and write matrix none.
 > ARCHITECTURE section 15.7, the row "Every plan from the latest night" ending "... (see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design)".
 > ARCHITECTURE section 15.10's table opening on the row "Names split for the first time"; section 15.24's table opening on the row "The day".
 > ARCHITECTURE section 15.21, part 3 ending "... and counted as Home's line counts them (see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab)."
 > ARCHITECTURE section 16 held no row for the picks proofs.
+> ARCHITECTURE section 15.28, the row "The checks" ending "... and that Price at the check is what buying or selling on seeing the signal would pay (see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check)".
 > SCHEMA held no `picks_proof`, its ownership table no row for it.
 > RUNBOOK, the night's paragraph: "... each mismatch between the store and Home, Tonight or Paper trading, and fails the script on any; ...", ending "... (see: The picks proof is worked after the night and kept, and its page reads it as stored)."
 Now:
@@ -23,9 +24,10 @@ Now:
 > 15.10 opens on the row "Pages against the night's records", the last 20 nights' proofs; 15.24 opens on the row "The picks proof's banner".
 > 15.21's part 3 adds a replaced revision's trades to the tab, each saying the revision it was made under.
 > Section 16 adds the picks proofs, kept forever.
+> 15.28's "The checks" adds each row's figures read from the delayed quote before the night and from the day's bar and the night's fill once it has written the day, each small line saying which; the price at the check the check's own; and that price in the small line at the width of a phone.
 > SCHEMA adds `picks_proof`, from migration 190, written by the PicksProofKeeper alone and never updated or deleted.
 > RUNBOOK reads "Home, Plans or Paper trading", and adds the result kept as `picks-proof.json`, the worker's `picks-proof` step whatever the proof found, the banner, the Run page's list and the command by hand.
-Why: the operator's answers of 2026-11-30 on the report of 9:16 pm, items 1, 2 and 5, with their change to item 5's words, kept word for word in `prompts/2026-11-30-24.53-correction-picks-proof-answers.md`. The proof found 108 mismatches on the night of 30 Nov, 101 of them from reading Tonight's old rows, which no page has drawn since 26 Nov, with nothing on any page saying so.
+Why: the operator's answers of 2026-11-30 on the report of 9:16 pm, items 1 to 5, with their change to item 5's words, kept word for word in `prompts/2026-11-30-24.53-correction-picks-proof-answers.md`. The proof found 108 mismatches on the night of 30 Nov, 101 of them from reading Tonight's old rows, which no page has drawn since 26 Nov, with nothing on any page saying so.
 
 ### 2026-11-30 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/BUILD_PLAN.md - Reached today keeps a day's rows until the next trading day's first check, with what the night recorded and a picker for any earlier day, at the 24.53 correction
 Decision: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day

@@ -25097,3 +25097,53 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1853 passing, none out of scope and none unexamined, 1868 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    item 5 and item 6 as above.
+
+### 24.53 - correction: the picks proof reads Plans, every night's proof kept with a banner while it fails, a replaced revision's sales listed, and Reached today read from the day's bar   2026-11-30
+
+Ordered:    the operator's answers of 2026-11-30 on the report of 9:16 pm, items 1 to 5, with their change to item 5's
+            words, kept word for word in `prompts/2026-11-30-24.53-correction-picks-proof-answers.md`. Four new
+            decisions.
+Found:      the picks proof after the night of 30 Nov named 108 mismatches and the night's task exited 1, with nothing on
+            any page saying so: 101 from reading Tonight's old rows, which no page has drawn since Plans took its place,
+            5 sales of the drift rule's revision replaced on 10 Nov that Paper trading's last 5 trading days left out,
+            CINF, IP, FDXF, WAT and SOLV, and 2 from EBAY, bought on the night and drawn waiting that night as the
+            operator's order of 2026-11-28 keeps it. Nothing scheduled reads the night's exit, so nothing after it was
+            stopped or skipped.
+Corrected:  Plans' rows carry the night each plan was placed and the proof reads them by it, an order bought on the night
+            drawn waiting that night no mismatch; the last 5 trading days read the trades a replay reproduced as well,
+            a replaced revision's buy or sale saying "under revision 1", and the proof names one listed under none; each
+            stock the proof finds said in plain words; the read surface keeps the result beside the proof's page and the
+            night's script runs the worker's picks-proof step whatever it found, storing the night's row in the new
+            `picks_proof`, migration 190, inserts alone, a night with no result as not run, and one phone message where it
+            did not pass; Home and the Run page open on the operator's banner while the newest night's proof has not
+            passed, and the Run page lists the last 20 nights with the newest's full list (see: Every night's picks proof
+            is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner) (see:
+            Plans' rows each carry the night their plan was placed, and the picks proof reads them by it) (see: Paper
+            trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision).
+            Reached today: once the night has written the day a row's open, its day's low or high and what it paid come
+            from the day's bar and the night's fill, its small line saying so, before it "from the delayed quote"; and at
+            the width of a phone the price at the check in the small line (see: Once the night has written the day every
+            figure Reached today draws for a row is read from the day's bar and the night's fill).
+Tests:      10 new: the proof over Plans as its renderer draws it, a row placed on another night and a night drawing no
+            new plan each named; an order bought on the night drawn waiting that night and not the night after; the
+            operator's EBAY line worked by hand; a replaced revision's sale listed under its revision, and named listed
+            under none; Home and the Run page with a stored failing proof and then a passing one; a failing proof kept with
+            one message sent, a passing one after it with none, the banner on both pages and gone; a night with no result
+            kept as not run; the table refusing an update and a delete; the message's words; CBOE's row before and after
+            the night, worked by hand from 30 Nov. Widened: the proof's three fixtures read Plans' rows; Reached today's
+            groups read their source and the phone line; the layout check lays out Home with the banner, read back at 1440
+            and a true 390 in both palettes with screenshots, with the Run page and Reached today after the night.
+Mutated:    m114, the rule stated before the run: a proof that did not pass is said on Home and the Run page; the banner's
+            guard reading a failed proof as passed, red in the two banner tests. m115, the rule stated before the run: after
+            the night a row reads the day's bar; the bar ignored, red in CBOE's test. m116, the rule stated before the run: a
+            replaced revision's sale is listed; the replay's same trades left out, red in the sale's test. Each reverted
+            before the run below.
+Claims:     1858, five added: the picks proof keeper's catalogue and matrix rows, its store, Home's banner and the Run
+            page's list.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4232 of 4232 tests ran with none failed, migrations 0 to 190
+            with none pending, schema version 190, against `data-ci` and never `data`; the phase report 69 tables, 1858
+            claims, 1858 passing, none out of scope and none unexamined, 1873 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the Run page's compare-picture chooser stands 360 pixels wide inside its card at 1440, found reading the Run
+            page back; the night's order changes for 30 Nov list AIZ's new order twice.

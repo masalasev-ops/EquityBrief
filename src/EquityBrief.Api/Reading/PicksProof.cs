@@ -112,7 +112,7 @@ public static partial class PicksProof
                 : gone is { } left ? "not bought: " + left.Words
                 : running ? "waiting" : "waiting, its revision replaced on " + Day(replaced!.Value);
             var paperRows = drawn.PaperWaiting.GetValueOrDefault(row.Family, string.Empty);
-            // From the operator's order of 2026-11-28 an order bought on the night stays on the waiting lists that night.
+            // An order bought on the night stays on the waiting lists that night.
             var boughtTonight = row.Fill is not null && row.FilledOn == night;
             var onHome = homeWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? "waiting card"
                 : row.Listed == night && homeIdeas.Contains((row.Family, row.Ticker)) ? "idea" : "-";
@@ -151,7 +151,7 @@ public static partial class PicksProof
                     mismatches.Add("Paper trading's last 5 trading days name no move of it");
                 }
 
-                // From the operator's answer of 2026-11-30, item 2, a sale of a revision since replaced is listed and names the
+                // A sale of a revision since replaced is listed and names the
                 // revision it sold under.
                 // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
                 if (!running && row.EndedOn is { } ended && ended >= fromRecent && ended <= night

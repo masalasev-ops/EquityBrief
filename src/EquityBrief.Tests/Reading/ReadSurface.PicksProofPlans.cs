@@ -8,7 +8,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// From the operator's answers of 2026-11-30: the picks proof reads Plans' rows by the night each plan was placed; an order the
+// The picks proof reads Plans' rows by the night each plan was placed; an order the
 // night bought may stay on the waiting lists that night; a sale of a revision since replaced stands in Paper trading's last
 // five trading days naming the revision it sold under; and each stock the proof finds is said in plain words.
 // see: Plans' rows each carry the night their plan was placed, and the picks proof reads them by it
@@ -112,7 +112,7 @@ public partial class ReadSurface
         Assert.Equal(["Plans of 2026-11-20 draws it as no new plan"], unplaced.Single(line => line.Ticker == "EBAY").Mismatches);
     }
 
-    // EBAY's order of 20 Nov bought on the night of 24 Nov at $111.33, which the operator's order of 2026-11-28 keeps on the
+    // EBAY's order of 20 Nov bought on the night of 24 Nov at $111.33, which the operator's order keeps on the
     // waiting lists that night: drawn waiting on Home, Plans and Paper trading's waiting tab and bought in its last five trading
     // days, nothing amiss and nothing drawn that no order stands for. On 25 Nov the same drawing is named.
     [Fact]

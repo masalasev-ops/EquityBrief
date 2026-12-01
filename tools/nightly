@@ -188,7 +188,7 @@ elif ! dotnet "$surface" picks-proof; then
     proved=1
 fi
 
-# From the operator's answers of 2026-11-30, item 5: the proof's result kept in the store whatever it found, so Home and the
+# The proof's result kept in the store whatever it found, so Home and the
 # Run page say so until a later night's proof passes, and a phone message sent where a topic is saved.
 if ! dotnet "$built" picks-proof; then
     echo "nightly: the picks proof's result was not kept in the store" >&2

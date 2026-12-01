@@ -152,7 +152,7 @@ public static class RevisionScreen
             }
         }
 
-        // From the operator's answer of 2026-11-30, item 2, the trades of a revision since replaced as well, those a replay
+        // The trades of a revision since replaced as well, those a replay
         // reproduced among them, each labelled with the revision it was made under: a sale is never left out of a trade list.
         // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
         foreach (var account in (accounts ?? []).Where(one => one.Standing is PaperAccountView.Live))

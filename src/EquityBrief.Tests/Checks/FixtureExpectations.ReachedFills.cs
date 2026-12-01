@@ -100,14 +100,52 @@ public partial class FixtureExpectations
 
         Assert.Contains($"<p class=\"rt-sees\" data-reached-sees>{SinglePageApp.CheckSees}</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<th>{SinglePageApp.FilledHeading}</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"100.00\">$100.00<small>Buys $98.00 to $100.00 · day low $99.50</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"50.00\">$50.00<small>Buy price $50.00 · day low $49.50</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"100.00\" data-from=\"quote\">$100.00<small>Buys $98.00 to $100.00 · day low $99.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $99.80</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"50.00\" data-from=\"quote\">$50.00<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $49.90</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
         Assert.Contains($"data-group=\"{ReachChecks.Outside}\"", page, StringComparison.Ordinal);
         Assert.Contains($"<b>{SinglePageApp.OutsideTitle}</b><span>{SinglePageApp.OutsideWords}, so an order placed before the open bought nothing.</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"none\">$97.00<small>Buys $98.00 to $100.00 · day low $96.00</small></td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"80.00\">$80.00<small>Take-profit $80.00 · day high $81.00</small></td><td class=\"num\" data-at-check>$80.60</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"40.00\">$40.00<small>Stop $40.00</small></td><td class=\"num\" data-at-check>$39.00</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">$97.00<small>Buys $98.00 to $100.00 · day low $96.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $98.00</small></td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"80.00\" data-from=\"quote\">$80.00<small>Take-profit $80.00 · day high $81.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $80.60</small></td><td class=\"num\" data-at-check>$80.60</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"40.00\" data-from=\"quote\">$40.00<small>Stop $40.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $39.00</small></td><td class=\"num\" data-at-check>$39.00</td>", page, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"rt-two\" data-reached-two>{SinglePageApp.TwoPrices}</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Reached at", page, StringComparison.Ordinal);
+    }
+
+    // CBOE on 30 Nov, worked by hand: a ranged buy from $345.00 to $357.01 whose delayed quote read its open at $350.91 and its
+    // low at $349.60 at the 10 am check, its price then $350.20, so the page said it filled at $350.91. The night's bar opened
+    // at $351.01 with a low of $349.50, and the night bought it at $351.01. Before the night the row reads the quote, its small
+    // line saying so; once the night has written the day it reads the bar and the fill, $351.01 and a low of $349.50, its small
+    // line saying so, the price at the check still the check's $350.20.
+    // see: Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
+    [Fact]
+    public async Task OnceTheNightHasWrittenTheDayARowsFiguresAreReadFromTheDaysBarAndTheNightsFill()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var day = new DateOnly(2026, 11, 30);
+        const string picker = "the AI stock picker on the S&P 500";
+        Watched[] watched = [new("GSPC", ReachChecks.Buy, picker, "CBOE", day.AddDays(-3), null, 357.01m, 345m)];
+        var quotes = new RecordedLows([new DayLow("CBOE", InNewYork(day, 9, 45), 349.6m) { Open = 350.91m, High = 352m, Last = 350.2m }]);
+        var phone = new NtfyMessages(new HttpClient(new RecordedNtfy(HttpStatusCode.OK)) { BaseAddress = new Uri(NtfyMessages.Address) }, null);
+
+        Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 10, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(10, 0), watched, true, TextWriter.Null));
+
+        async Task<ReachedRowView> Row() =>
+            Assert.Single((await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day, 21, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(day, 21, 0), NewYork)).Buys);
+
+        var before = await Row();
+
+        Assert.Equal((350.91m, 350.91m, 349.6m, 350.2m, false), (before.FilledAt!.Value, before.Open!.Value, before.Seen!.Value, before.AtCheck!.Value, before.FromBar));
+
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('CBOE', '2026-11-30', '351.01', '361.42', '349.5', '358.65', 1000, 'bulk', '2026-11-30T23:10:00Z', '358.65');");
+        store.Execute("INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at) VALUES " +
+            $"('order-changes-1', '2026-11-30', 'filled', 1, 'GSPC', '{picker}', 'CBOE', 'CBOE, {picker}: bought at $351.01; set the stop at $315.70 and the take-profit at $421.63', 0, '2026-12-01T02:59:46Z');");
+
+        var after = await Row();
+
+        Assert.Equal((351.01m, 351.01m, 349.5m, 350.2m, true), (after.FilledAt!.Value, after.Open!.Value, after.Seen!.Value, after.AtCheck!.Value, after.FromBar));
+
+        var page = new SinglePageApp().ReachedRegion(await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day, 21, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(day, 21, 0), NewYork), Universes.Large);
+
+        Assert.Contains("<td class=\"num\" data-filled=\"351.01\" data-from=\"bar\">$351.01<small>Buys $345.00 to $357.01 · day low $349.50 · from the day's bar</small><small class=\"rt-at-phone\">Price at the check $350.20</small></td><td class=\"num\" data-at-check>$350.20</td>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
     }
 }

@@ -73,7 +73,7 @@ public sealed record LeftOrderView(string Ticker, DateOnly On, bool Bought, stri
 
     public string Result { get; init; } = string.Empty;
 
-    // From the operator's answer of 2026-11-30, item 2, the revision a buy or a sale of a revision since replaced was made
+    // The revision a buy or a sale of a revision since replaced was made
     // under, "Revision 6"; none for the running revision's.
     // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
     public string? Under { get; init; }

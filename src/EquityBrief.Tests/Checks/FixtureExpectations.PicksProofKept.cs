@@ -49,7 +49,7 @@ public partial class FixtureExpectations
     // A failing proof of 27 Nov, EBAY drawn waiting on Plans while the night bought it at $111.33 and a count Home said
     // otherwise, stored as its row with one phone message; Home and the Run page open on the banner naming EBAY in the
     // operator's words, and the Run page lists the night. A passing proof of 30 Nov kept after it: the banner leaves both pages
-    // and nothing more is sent, and the Run page lists both nights. Worked by hand from the operator's answers of 2026-11-30.
+    // and nothing more is sent, and the Run page lists both nights. Worked by hand from the operator's answers.
     [Fact]
     public async Task AFailedPicksProofIsKeptAndSaidAtTheTopOfHomeAndTheRunPageUntilALaterNightPasses()
     {
