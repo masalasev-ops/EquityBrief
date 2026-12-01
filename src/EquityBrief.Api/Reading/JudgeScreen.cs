@@ -189,7 +189,12 @@ public static class JudgeScreen
             double? noOverSamePlan = null;
             (double? Result, double? OverSamePlan)[] results = [.. itsTrades.Select(trade => (trade is { } held ? JudgeAccounts.ResultOf(held) : null, noOverSamePlan))];
 
-            return new JudgeVersionView(number, one.First, one.Last, cards, JudgeScore.Of(results), walk.Values) { Variant = fixedFive ? JudgeNight.FixedFive : null };
+            return new JudgeVersionView(number, one.First, one.Last, cards, JudgeScore.Of(results), walk.Values)
+            {
+                Variant = fixedFive ? JudgeNight.FixedFive : null,
+                Walk = walk,
+                Before = PickerAccounts.Before(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close),
+            };
         }
 
         var numbered = versions.Select((one, at) => (One: one, Number: at + 1)).ToArray();
@@ -428,7 +433,11 @@ public static class JudgeScreen
             .ToArray();
         var recordAccount = live.Length == 0
             ? null
-            : new JudgeVersionView(recordNumber ?? 1, live.Min(pick => pick.Session), live.Max(pick => pick.Session), recordCards, score, judgeWalk.Values);
+            : new JudgeVersionView(recordNumber ?? 1, live.Min(pick => pick.Session), live.Max(pick => pick.Session), recordCards, score, judgeWalk.Values)
+            {
+                Walk = judgeWalk,
+                Before = PickerAccounts.Before(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close),
+            };
 
         // The trained partner's account on the index: each night's top 5 by its score, bought within the picker's range and walked
         // under the 2-week plan taking profit on the whole at 2 times the risk, its stop 2 typical daily moves under the price
@@ -461,7 +470,12 @@ public static class JudgeScreen
             double? partnerOver = null;
             (double? Result, double? OverSamePlan)[] partnerResults = [.. placed.Select(one => (one.Trade is { } held ? JudgeAccounts.ResultOf(held) : null, partnerOver))];
 
-            partnerView = new JudgeVersionView(0, partnerFirst, partnerPicks[^1].Session, partnerCards, JudgeScore.Of(partnerResults), partnerWalk.Values) { Variant = PartnerPicks.AccountName };
+            partnerView = new JudgeVersionView(0, partnerFirst, partnerPicks[^1].Session, partnerCards, JudgeScore.Of(partnerResults), partnerWalk.Values)
+            {
+                Variant = PartnerPicks.AccountName,
+                Walk = partnerWalk,
+                Before = PickerAccounts.Before(settings, [.. placed.Select(one => one.Trade).OfType<PaperTrade>()], [.. allSessions.Where(session => session >= partnerFirst)], Close),
+            };
         }
 
         var tile = new JudgeTile(

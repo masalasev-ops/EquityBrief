@@ -81,6 +81,13 @@ public sealed record JudgeVersionView(int Number, DateOnly First, DateOnly Last,
 {
     // From 24.24 the variant of its version it is, "a fixed 5", none where it is a version's own account.
     public string? Variant { get; init; }
+
+    // The account's walk, which its header reads its cash, what is invested and its open trades from; and the earlier walk
+    // kept to its last night, drawn on the account's page alone.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    public Core.Cards.PaperWalk? Walk { get; init; }
+
+    public Core.Cards.PaperWalk? Before { get; init; }
 }
 
 // One fact of a pick's sheet as its card draws it: its words, its value as the judge was shown it, and a plain comparison

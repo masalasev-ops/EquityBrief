@@ -113,6 +113,13 @@ public partial class ReadSurface
         Assert.All(Regex.Matches(lists["open"], "<td>(\\d) of 5 days</td>"), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
         Assert.Equal(6, Regex.Count(lists["open"], "<td>\\d of 5 days</td>"));
 
+        // The account's header reads its walk: its six open trades; and its walk before the cap correction stands folded
+        // beneath its lists, at the settings' fifth of the account, so it bought fewer of the 24 than the record's walk did.
+        Assert.Contains("data-account-head", page, StringComparison.Ordinal);
+        Assert.Contains("data-open=\"6\"", page, StringComparison.Ordinal);
+        Assert.Contains($"<b>{PickerAccounts.BeforeHeading}</b>", page, StringComparison.Ordinal);
+        Assert.Contains("none: " + Core.Cards.PaperAccount.UnderTheCash, Regex.Match(page, "<details class=\"card ap-before\".*?</details>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+
         // A list of more than ten is paged: the closed list's first ten fill its first page, and the past nights' second page
         // holds the two left, a night named in the address opening on its own page.
         Assert.Contains("<span>1 to 10 of 18</span>", lists["closed"], StringComparison.Ordinal);

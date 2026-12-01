@@ -173,11 +173,13 @@ public sealed partial class SinglePageApp
         var version = account.Version;
 
         html.Append(TradesTiles(view, account));
+        html.Append(AccountHeader(version));
         html.Append(TradesChart(view, account));
         html.Append(OpenTrades(version, link, chosen));
         html.Append(WaitingTrades(version, link));
         html.Append(ClosedTrades(version, link));
         html.Append(PastNights(view, account, link, chosen));
+        html.Append(BeforeTheCorrection(version));
         html.Append("</section>");
 
         return html.ToString();
@@ -274,6 +276,35 @@ public sealed partial class SinglePageApp
             + Arrow(page - 1, "Previous page", "&#8249;")
             + Arrow(page + 1, "Next page", "&#8250;")
             + "</div>";
+    }
+
+    // The account's header: its free cash, what its open trades cost and how many are open, as its walk left them.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    static string AccountHeader(JudgeVersionView version) =>
+        version.Walk is { } walk
+            ? string.Create(CultureInfo.InvariantCulture, $"<p class=\"ap-head\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-open=\"{walk.Open}\">Cash <b>{Dollars(walk.Cash)}</b> · invested <b>{Dollars(walk.Invested)}</b> · <b>{walk.Open}</b> open {(walk.Open == 1 ? "trade" : "trades")}</p>")
+            : string.Empty;
+
+    // The account as it was walked before the cap correction, to its last night: the settings' cap in one stock and a stock
+    // held twice allowed, every trade with its shares and cost or why it bought none, folded and read by nothing else.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    static string BeforeTheCorrection(JudgeVersionView version)
+    {
+        if (version.Before is not { } before || before.Trades.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var rows = new StringBuilder();
+
+        foreach (var taken in before.Trades.OrderBy(one => one.Trade.Bought).ThenBy(one => one.Trade.Place))
+        {
+            rows.Append(CultureInfo.InvariantCulture, $"<tr data-row><td><b>{Escaped(taken.Trade.Ticker)}</b></td><td>{DayOf(taken.Trade.Bought)} at {Dollars(taken.Trade.Buy)}</td><td>{(taken.Skipped is { } why ? "none: " + Escaped(why) : taken.Shares.ToString("#,0", CultureInfo.InvariantCulture))}</td><td>{(taken.Skipped is null ? Dollars(taken.Shares * taken.Trade.Buy) : string.Empty)}</td><td>{(taken.Trade.Ended is { } ended && ended <= Core.Judge.PickerAccounts.BeforeThrough ? DayOf(ended) + " at " + Dollars(taken.Trade.Sale ?? 0m) : "open")}</td></tr>");
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"<details class=\"card ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
+            + "<p class=\"pp-note\">How this account stood before every picker account was walked at a tenth of the account in one stock and holding no stock twice: the settings' own cap, a stock held twice allowed. Kept as it stood; nothing reads it but this page.</p>"
+            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
     }
 
     // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
