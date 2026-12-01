@@ -35,7 +35,11 @@ public sealed record PickerRuleView(string Words, string Outcome, string? Why, s
 
 // What the picker learns on an index: the partner's newest fit over the 2 weeks after, the newest read over the month after,
 // and the picker's own rules.
-public sealed record PickerLearnsView(string Index, PartnerFitView? Fit, PartnerFitView? Earlier, IReadOnlyList<PickerRuleView> Rules);
+public sealed record PickerLearnsView(string Index, PartnerFitView? Fit, PartnerFitView? Earlier, IReadOnlyList<PickerRuleView> Rules)
+{
+    // The newest fit over the stocks' own readings alone, which the picker never reads, none before it is fitted.
+    public PartnerFitView? StockReadings { get; init; }
+}
 
 // What it learns, the third page of the AI stock picker's menu, on the index chosen, one section at a time: how the parts
 // connect; how the trained partner held up on the years it never saw, the readings that mattered most and its grids; the
@@ -146,6 +150,21 @@ public sealed partial class SinglePageApp
         else
         {
             body.Append(CultureInfo.InvariantCulture, $"<p class=\"empty\" data-fit=\"none\">The trained partner has not been fitted on the 2 weeks after on the {Escaped(chosen.Name)} yet.</p>");
+        }
+
+        // The two verdicts side by side: every reading, which the picker reads, and the stocks' own readings alone, the readings
+        // the same for every stock on a day left out.
+        // see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit
+        if (view.Fit is { } every)
+        {
+            string Side(string key, string label, PartnerFitView? side) => side is null
+                ? $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><b>Not fitted yet</b><span class=\"s\">its fit runs on your word</span></div>"
+                : string.Create(CultureInfo.InvariantCulture, $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><b>{Escaped(Partner.Verdict(side.TopLessRest, side.Shuffles, side.Beaten))}</b><span class=\"s\">top fifth against the rest {(side.TopLessRest is { } top ? SignedShare(top) : "none")}; {Whole(side.Beaten ?? 0)} of {Whole(side.Shuffles ?? Partner.Shuffles)} shuffled scorings did as well</span></div>");
+
+            body.Append("<h3 class=\"lm-h\">With and without the market's readings</h3><div class=\"ap-tiles two\" data-fit-sides>")
+                .Append(Side("every", "Every reading (what the picker reads)", every))
+                .Append(Side("stocks", "The stocks' own readings alone", view.StockReadings))
+                .Append("</div><p class=\"pp-note\" data-fit-sides-note>The market's readings are the same for every stock on a day: the VIX, stocks at a year's high less those at a year's low, the index funds against each other and against their averages, and breadth. A fit that leans on them says which days were good to buy, not which stocks.</p>");
         }
 
         if (view.Earlier is { } earlier)

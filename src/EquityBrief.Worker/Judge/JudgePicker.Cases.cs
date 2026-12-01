@@ -18,7 +18,7 @@ public sealed partial class JudgePicker
 {
     const string PartnerImportances = @"
         SELECT c.reading FROM partner_cell c
-        WHERE c.kind = 'importance' AND c.index_code = $index AND c.run_id = (SELECT run_id FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1)
+        WHERE c.kind = 'importance' AND c.index_code = $index AND c.run_id = (SELECT run_id FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1)
         ORDER BY c.fifth;";
 
     const string IndexSessions = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index ORDER BY session_date, ticker;";

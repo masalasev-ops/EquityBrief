@@ -79,12 +79,12 @@ public sealed class PickerRuleDesk(
 
     const string Importances = @"
         SELECT c.reading FROM partner_cell c
-        WHERE c.kind = 'importance' AND c.index_code = $index AND c.run_id = (SELECT run_id FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1)
+        WHERE c.kind = 'importance' AND c.index_code = $index AND c.run_id = (SELECT run_id FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1)
         ORDER BY c.fifth;";
 
     const string PartnerCells = @"
         SELECT kind, reading, fifth, second, second_fifth, cases, figure FROM partner_cell
-        WHERE index_code = $index AND kind IN ('table', 'grid') AND run_id = (SELECT run_id FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1)
+        WHERE index_code = $index AND kind IN ('table', 'grid') AND run_id = (SELECT run_id FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1)
         ORDER BY kind, reading, second, fifth, second_fifth;";
 
     const string EarlyRows = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index AND session_date <= $through ORDER BY session_date, ticker;";
@@ -103,12 +103,14 @@ public sealed class PickerRuleDesk(
 
     const string GridPairs = @"
         SELECT reading, second FROM partner_cell
-        WHERE kind = 'grid' AND index_code = $index AND run_id = (SELECT run_id FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1)
+        WHERE kind = 'grid' AND index_code = $index AND run_id = (SELECT run_id FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1)
         GROUP BY reading, second ORDER BY MIN(id);";
 
-    const string Horizon = "SELECT horizon FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1;";
+    // The fit the picker reads: the newest over every reading, a fit over the stocks' own readings alone never.
+    // see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit
+    const string Horizon = "SELECT horizon FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1;";
 
-    const string Check = "SELECT top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = $index ORDER BY ran_at DESC LIMIT 1;";
+    const string Check = "SELECT top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1;";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)

@@ -530,7 +530,7 @@ static async Task<int> PartnerVerb(string[] args)
     }
 
     return await new EquityBrief.Worker.Loop.PartnerDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
-        .RunAsync(index, args.Contains(EquityBrief.Worker.Loop.PartnerDesk.WordFlag, StringComparer.Ordinal));
+        .RunAsync(index, args.Contains(EquityBrief.Worker.Loop.PartnerDesk.WordFlag, StringComparer.Ordinal), stockReadings: args.Contains(EquityBrief.Worker.Loop.PartnerDesk.StockReadingsFlag, StringComparer.Ordinal));
 }
 
 // A reading recipe entered with '--add <line> --words <words>', its source '--source' or the operator's, refused outside the

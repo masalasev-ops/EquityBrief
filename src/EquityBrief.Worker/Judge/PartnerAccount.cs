@@ -35,7 +35,7 @@ public sealed class PartnerAccount(IClock clock, string databaseFile, string dat
 
     static readonly TimeSpan Poll = TimeSpan.FromSeconds(30);
 
-    const string Fit = "SELECT run_id, model FROM partner_run WHERE index_code = $index AND model IS NOT NULL ORDER BY ran_at DESC LIMIT 1;";
+    const string Fit = "SELECT run_id, model FROM partner_run WHERE index_code = $index AND model IS NOT NULL AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1;";
 
     const string Members = @"
         SELECT r.ticker, r.readings, b.close, i.value FROM session_reading r
