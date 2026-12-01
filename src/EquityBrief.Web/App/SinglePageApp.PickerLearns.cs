@@ -66,14 +66,10 @@ public sealed partial class SinglePageApp
     static string LearnsHref(UniverseChoice chosen, string part, int pair = 1) =>
         string.Create(CultureInfo.InvariantCulture, $"{PickerLearnsRoute}?{Universes.Query}={chosen.Word}&amp;{LearnsPartKey}={part}{(pair > 1 ? $"&amp;{LearnsPairKey}={pair}" : string.Empty)}");
 
-    // A reading in plain words, its catalogue's definition with its first letter raised.
-    static string ReadingWords(string column)
-    {
-        var defined = LedgerReadings.All.FirstOrDefault(reading => reading.Column == column)?.Definition ?? column;
-        var plain = ReaderWords.Plain(defined);
-
-        return plain.Length == 0 ? column : char.ToUpperInvariant(plain[0]) + plain[1..];
-    }
+    // A reading in a few plain words, and where its value is the market's, the same for every stock on a day, said so.
+    // see: Every reading the AI stock picker's pages name is said in plain words, and the market-wide readings are named as such
+    static string ReadingWords(string column) =>
+        ReadingNames.Of(column) + (ReadingNames.MarketWide.Contains(column) ? " (the same for every stock that day)" : string.Empty);
 
     static string SignedShare(double fraction) => (fraction * 100).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%";
 

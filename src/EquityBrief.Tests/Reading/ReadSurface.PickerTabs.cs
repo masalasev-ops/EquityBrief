@@ -195,8 +195,10 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">The trained partner</span>", partner, StringComparison.Ordinal);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
 
-        // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it.
-        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td class=\"dn\">$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
+        // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
+        // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,
+        // risking 99 x 4.00 = $396.00.
+        Assert.Contains("<td>17 Nov</td><td>18 Nov at $100.50</td><td data-shares>99</td><td>$9,949.50</td><td>$396.00</td><td class=\"dn\">$96.50</td><td class=\"up\">$108.50</td>", lists["open"], StringComparison.Ordinal);
         Assert.DoesNotContain("rated 7 worth buying", lists["nights"], StringComparison.Ordinal);
 
         // Its night's cards are its own, saying code worked each and no model wrote a word of it.
