@@ -157,4 +157,18 @@ public partial class FixtureExpectations
     [Fact]
     public void AZeroSpreadIsWrittenWithNoSign() =>
         Assert.Equal(["0.0000", "+0.0010", "-0.0013"], new[] { -0.00001, 0.001, -0.0013 }.Select(spread => spread.ToString(Worker.Loop.PartnerDesk.SignedSpread, CultureInfo.InvariantCulture)));
+
+    // A live rule's running revision names both gates among what it does, each with the night it began, in the operator's words;
+    // an earlier revision, which stopped before either began, names neither.
+    [Fact]
+    public void ARunningRevisionNamesBothGatesWithTheNightEachBegan()
+    {
+        var plan = new PlanRowsView("A dip.", "Buys at a limit.", "At its stop.", "At the band above.", "63 trading days.");
+        var running = MarkRenderer.PlanBox(plan, null, running: true);
+
+        Assert.Contains("<div class=\"k\">When it places an order</div><div class=\"v\">From 1 Dec, places no order whose stop is under half a typical day from its buy price</div>", running, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"k\">At the open</div><div class=\"v\">From 2 Dec, buys nothing that opens at or under its stop</div>", running, StringComparison.Ordinal);
+        Assert.DoesNotContain("From 1 Dec", MarkRenderer.PlanBox(plan, null), StringComparison.Ordinal);
+        Assert.DoesNotContain("From 2 Dec", MarkRenderer.PlanBox(plan, null), StringComparison.Ordinal);
+    }
 }

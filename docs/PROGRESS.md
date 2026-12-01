@@ -25438,3 +25438,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the trained partner's account in the picker's ask and on What it learns, the market-timing rules listed and
             marked, and the partner's yardstick label, item 5 of the same answers, to the next correction.
+
+### 24.53 - correction: the gates on each running revision, a picker version's tab as worded, the merge without the hosted run, and 24.44's list   2026-12-01
+
+Ordered:    the operator's answers on the report of 1 Dec, 2:07 pm, items 1 to 4, word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-1407-report.md`. Three decisions written, each narrowing an
+            earlier one.
+Found:      the page's plain words read "version" as a rule's revision, so the picker's first paper version's tab drew
+            "Revision 1". The hosted run was cancelled or unfinished at the merge of fifteen pull requests from 800 to 856, three
+            of them red after it: 824 and 826 on macOS and 845 on Linux. The CNH and MTN figures said to disagree could not be
+            found on the two stocks' saved pages, and were dropped on the operator's word.
+Corrected:  each live rule's running revision on Paper trading draws the two order gates beneath its plan's rows, in the
+            operator's words with the night each began; a version of the picker's tab reads "AI picker version n (paper only)"
+            and each tab's name and each row's rule are drawn as worded; CLAUDE.md states the operator's ruling that a pull
+            request merges with both local gates fully green over the exact tree merged, both results stated before the merge
+            and the hosted run not waited on for now; 24.44's plan lists what was found during the phase and not fixed, the
+            hosted runs among them with the pull requests they affected.
+Tests:      1 new: a running revision's two gate rows in the operator's words and an earlier revision's none. Widened: each
+            version's tab named and left as worded by the page's plain words.
+Mutated:    m138, the rule stated before the run: a running revision names both gates with the night each began; the rows
+            never drawn, red in the revision's test. m139, the rule stated before the run: a picker version's tab reads "AI
+            picker version n" as worded; the mark taken off, red in the copy test. Each reverted before the run below.
+Claims:     1875, none added: each change landing as a clause of its row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4267 of 4267 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 5 of the answers of 11:17 am, to its own pass with the picker's pin raised.
