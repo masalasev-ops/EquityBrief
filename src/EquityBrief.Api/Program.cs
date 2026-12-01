@@ -3202,7 +3202,7 @@ async Task<IResult> HomeAsync(
     var longRecords = await read.SetupRecordsAsync();
 
     // The account each card's shares and money are sized on: the operator's saved on Paper trading, the example on the copy.
-    // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     var sizedOn = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
 
     // The buys in Tonight's order, the Fundamentals family's in its slot after the drift's and before the dip's.

@@ -413,7 +413,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                     {
                         var cost = taken.Shares * taken.Trade.Buy;
 
-                        await output.WriteLineAsync(FormattableString.Invariant($"  {taken.Trade.Ticker} bought {taken.Trade.Bought:yyyy-MM-dd} at {taken.Trade.Buy:0.00}: {(taken.Skipped is { } why ? "not bought, " + why : $"{taken.Shares} shares, {cost:#,0.00}")}{(taken.Trade.Ended is { } ended ? $", sold {ended:yyyy-MM-dd} at {taken.Trade.Sale:0.00}" : ", open")}"));
+                        await output.WriteLineAsync(FormattableString.Invariant($"  {taken.Trade.Ticker} bought {taken.Trade.Bought:yyyy-MM-dd} at {taken.Trade.Buy:0.00}: {(taken.Skipped is { } why ? "not bought, " + why : taken.Shares.ToString(CultureInfo.InvariantCulture) + " shares, " + cost.ToString("#,0.00", CultureInfo.InvariantCulture))}{(taken.Trade.Ended is { } ended ? ", sold " + ended.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " at " + (taken.Trade.Sale ?? 0m).ToString("0.00", CultureInfo.InvariantCulture) : ", open")}"));
                     }
                 }
 

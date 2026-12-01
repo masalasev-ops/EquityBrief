@@ -194,7 +194,7 @@ public partial class PlainWords
         foreach (var card in cards)
         {
             var drawn = marks.DecisionCard(card, linked: true);
-            var page = Cards.Computed("Every plan from the latest night", "<p class=\"card-summary\" data-summary>1 plan: 1 new, 0 waiting to buy and 0 already held that met the rules again.</p>" + drawn, region: "plans");
+            var page = Cards.Computed("Every plan from the latest night", "<p class=\"card-summary\" data-summary>1 plan: 1 new, 0 waiting to buy, 0 bought today and 0 already held that met the rules again.</p>" + drawn, region: "plans");
 
             Assert.Empty(Faults(page, RegionsOf(TonightPage), terms));
 

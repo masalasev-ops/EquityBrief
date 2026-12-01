@@ -8,7 +8,7 @@ namespace EquityBrief.Tests.Checks;
 // fixture-expectations: an order's shares, cost and money at risk worked by hand with and without the account's cap of a tenth
 // in one stock, the same on the order changes, a plan card, the fill's line and Reached today's record; the phone message
 // carrying none of it; and an account never placing an order for a stock it holds.
-// see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+// see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
 public partial class FixtureExpectations
 {
     [Fact]

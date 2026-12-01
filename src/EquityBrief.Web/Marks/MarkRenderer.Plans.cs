@@ -572,7 +572,7 @@ public sealed partial class MarkRenderer
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
 
         // Its shares and money on the account, at the price it buys at, or paid where it was bought.
-        // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+        // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
         if (EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, entry.Order?.Paid ?? buy, stop, stop is null && entry.Planless is not null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null) is { } sized)
         {
             Figure("account", EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel, sized, ReferenceEquals(sizedOn, EquityBrief.Core.Cards.AccountSettings.Example) ? "on the example account" : null);

@@ -82,7 +82,7 @@ public sealed record PaperWalk(
 
     // The account as its last session left it: its free cash, what its open trades cost and how many are open, which its
     // header draws.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public decimal Cash { get; init; }
 
     public decimal Invested { get; init; }

@@ -171,7 +171,7 @@ public sealed partial class SinglePageApp
         public Func<PlanlessBuyView, PlanOddsView?>? OddsOf { get; init; }
 
         // The account each plan's shares and money are sized on: the operator's saved, the example on the read-only copy.
-        // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+        // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
         public EquityBrief.Core.Cards.AccountSettings Account { get; init; } = EquityBrief.Core.Cards.AccountSettings.Example;
 
         // Each stock's typical daily move on the night, which a live book's buy reads its range from.

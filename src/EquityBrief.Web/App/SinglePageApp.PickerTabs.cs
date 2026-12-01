@@ -279,7 +279,7 @@ public sealed partial class SinglePageApp
     }
 
     // The account's header: its free cash, what its open trades cost and how many are open, as its walk left them.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountHeader(JudgeVersionView version) =>
         version.Walk is { } walk
             ? string.Create(CultureInfo.InvariantCulture, $"<p class=\"ap-head\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-open=\"{walk.Open}\">Cash <b>{Dollars(walk.Cash)}</b> · invested <b>{Dollars(walk.Invested)}</b> · <b>{walk.Open}</b> open {(walk.Open == 1 ? "trade" : "trades")}</p>")
@@ -308,7 +308,7 @@ public sealed partial class SinglePageApp
     }
 
     // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk</th>";
 
     static string MoneyCells(JudgeHeld held) =>

@@ -15,7 +15,7 @@ namespace EquityBrief.Web.App;
 public sealed record HomeIdea(string Family, string Ticker, string? Company, string Why, decimal? Buy, decimal? Stop, decimal? Target, bool Rises, decimal? RewardPerRisk, decimal? Trail = null, EquityBrief.Core.Cards.PaperWinners? Record = null, EquityBrief.Core.EntryCheck.EntryReading? EntryCheck = null, bool StopMoves = false, ImprovingSweepSetting? Setting = null, SetupLongRecord? LongRecord = null, ZoneBuy? Zone = null, AlternativePlan? Alternative = null, PlanOddsView? Odds = null)
 {
     // Its shares and money on the operator's account, or the example account, as its price list draws them.
-    // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     public string? OnYourAccount { get; init; }
 
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.

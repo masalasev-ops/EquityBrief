@@ -25,7 +25,7 @@ public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTra
 {
     // The account's walk, each trade with the shares it bought or why it bought none, which every line reads, and the
     // settings and worth a new order is sized on.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public IReadOnlyList<PaperTaken> Walked { get; init; } = [];
 
     public AccountSettings? Settings { get; init; }
@@ -379,7 +379,7 @@ public static class OrderChanges
     // $7,348, risking $996 (1% of the account)", or where the cap cuts the size "30 shares at $328.18, about $9,845, capped
     // at 10% of the account; risking $348"; a ranged buy sized at its ceiling and said to be worked again from the price
     // paid; a book's holding with no stop sized at its share of the account. Empty where the account is not read.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public static string SizeWords(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null, string? price = null, bool ranged = false)
     {
         if (settings is null || worth is not { } size || size <= 0m)
@@ -411,7 +411,7 @@ public static class OrderChanges
     // A plan card's line on the account the operator saved on Paper trading, or the example account: its shares at the price
     // the plan buys at, what they cost and the money at risk at its stop, the account's cap of a tenth in one stock holding;
     // none where the plan sizes no shares.
-    // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
     public static string? OnYourAccount(AccountSettings settings, decimal? buy, decimal? stop, int? bookHoldings = null)
     {
         if (buy is not { } price || PositionSize.Of(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)

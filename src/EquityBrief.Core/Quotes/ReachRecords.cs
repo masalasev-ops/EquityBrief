@@ -111,7 +111,7 @@ public static class ReachRecords
 
     // The shares and money a fill's or a sale's line names after its price, as the order changes write them: ": 66 shares,
     // $7,348, risking $996"; empty where the line names none.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public static string MoneyAfter(string words, string named)
     {
         var at = words.IndexOf(named, StringComparison.Ordinal);

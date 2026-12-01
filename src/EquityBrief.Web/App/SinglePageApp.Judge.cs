@@ -341,7 +341,7 @@ public sealed partial class SinglePageApp
 
     // The shares its account bought, what they cost, the money at risk at the stop and, once sold, what they made in dollars
     // and per $1 risked.
-    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountMoneyWords(JudgeHeld held) =>
         string.Create(CultureInfo.InvariantCulture, $"In your account: {held.Shares:#,0} shares, ${held.Cost:#,0}")
         + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
