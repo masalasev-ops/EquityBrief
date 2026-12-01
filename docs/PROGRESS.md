@@ -25310,3 +25310,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the lessons' model time measured on the operator's machine with `picker-lessons --measure` before the monthly
             run of 5 Dec; a version's replay over its 60 nights on the operator's word; migration 192 applies in its merge
             step.
+
+### 24.43 - the picker feeds the rules, for each index   2026-12-01
+
+Ordered:    the operator's brief of 2026-11-16 and their amendment of 2026-11-22, kept word for word as Appendices A and Z of
+            the plan's file. One decision written: The researcher reads the picker's winning picks no rule found as a source
+            of ideas for that index's rules.
+Built:      the researcher reads, for each index once a run, the picker's running record's closed picks that made money,
+            walked as the AI judge's weekly review walks them, less those a rule listed on the index that night, and for
+            each reading of the grammar the middle tenth they stood in among the index's stocks with its count, no ticker,
+            name or date; every setup's prompt on an index holding any states them beside its failure lists, a prompt on
+            an index holding none reading as before. An idea whose first condition's band holds that tenth is tested on its
+            own index and setup as every idea is and entered in the notebook as built on the picker's winning picks no rule
+            found on that index. The reads sit beside the picker's tables under the judge's folder, spread into the
+            researcher's declaration. No source a rule pins moves; no paid call.
+Tests:      2 new: the prompt's section and an idea resting on the winners by hand, a prompt with none unchanged; the reader
+            over a constructed store, a winner a rule listed that night left out and the rest placed in their tenth.
+Mutated:    m131, the rule stated before the run: the winners leave out a pick a rule listed that night; the listed check
+            taken out, red in the reader's test. Reverted before the run below.
+Claims:     1874, none added: the researcher's work and the notebook's built-on landing as clauses of their rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4255 of 4255 tests ran with none failed, migrations 0 to 192
+            with none pending, schema version 192, against `data-ci` and never `data`; the phase report 70 tables, 1874
+            claims, 1874 passing, none out of scope and none unexamined, 1889 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none.
