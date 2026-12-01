@@ -5,8 +5,11 @@ namespace EquityBrief.Web.App;
 
 // One idea of the notebook as the page draws it: the day it was tested or entered, its source, its index where it names one,
 // its plain words and its grammar line where the grammar writes it, its edge per $1 risked over 2005 to 2018 and from 2019,
-// its verdict and why.
-public sealed record NotebookRow(string Day, string Source, string? Index, string Words, string? Line, double? Early, double? Late, string Verdict, string Why);
+// its verdict and why; a book's edges in points a month against the index's members held equally.
+public sealed record NotebookRow(string Day, string Source, string? Index, string Words, string? Line, double? Early, double? Late, string Verdict, string Why)
+{
+    public string? Family { get; init; }
+}
 
 // The notebook for one index: its newest ideas and the count of each verdict over all of them.
 public sealed record NotebookView(IReadOnlyList<NotebookRow> Rows, IReadOnlyDictionary<string, int> Counts)
@@ -51,7 +54,9 @@ public sealed partial class SinglePageApp
 
             html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\"><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
             html.Append($"<td data-h=\"The idea\">{Escaped(row.Words)}{(row.Line is { } line ? $"<code class=\"idea-line\">{Escaped(line)}</code>" : string.Empty)}</td>");
-            html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(Edge(row.Late, waiting))}</td>");
+            var book = row.Family == BookFamily;
+
+            html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");
             html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(row.Why)}</td></tr>");
         }
 
@@ -71,6 +76,13 @@ public sealed partial class SinglePageApp
     };
 
     // An edge per $1 risked, "not yet" on an idea waiting to be tested and a dash where its test reads none.
+    // A book's family in the notebook, whose figures are points a month.
+    // see: A book idea is ranked by its readings' weighted tenths and held within the tenth cap, judged in points a month against the index's members
+    public const string BookFamily = "book";
+
+    public static string Points(double? points, bool waiting) =>
+        points is { } held ? (held < 0 ? "-" : "+") + Math.Abs(held).ToString("0.00", CultureInfo.InvariantCulture) + " points a month" : waiting ? "not yet" : "-";
+
     public static string Edge(double? edge, bool waiting) =>
         edge is { } held ? (held < 0 ? "-$" : "+$") + Math.Abs(held).ToString("0.00", CultureInfo.InvariantCulture) : waiting ? "not yet" : "-";
 

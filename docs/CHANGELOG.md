@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/SCHEMA.md - the book test run writes the notebook, at 24.37's first part
+Decision: A book idea is ranked by its readings' weighted tenths and held within the tenth cap, judged in points a month against the index's members
+Was:
+> | `notebook` | IdeaTestRun, NotebookFill | none | none |
+Now:
+> | `notebook` | IdeaTestRun, NotebookFill, BookTestRun | none | none |
+Why: the operator's approval of 24.37a's book walk on 2026-12-01, word for word in `prompts/2026-12-01-24.53-correction-answers-on-the-overnight-report.md`.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html - the picker told the verdict over the stocks' own readings, market-wide findings labelled, and the two verdicts in plain words, at the 24.53 correction
 Decision: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
 Decision: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone

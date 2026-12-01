@@ -114,7 +114,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `promotion_case_words` | CaseWords | none | none |
 | `promotion_press` | ReadApi | none | none |
 | `promotion_swap` | PromotionSwap | none | none |
-| `notebook` | IdeaTestRun, NotebookFill | none | none |
+| `notebook` | IdeaTestRun, NotebookFill, BookTestRun | none | none |
 | `survivor` | SurvivorDesk | none | none |
 | `survivor_state` | SurvivorDesk | none | none |
 | `survivor_pick` | SurvivorDesk | none | none |
