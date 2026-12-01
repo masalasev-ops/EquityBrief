@@ -25217,7 +25217,7 @@ Built:      the judge review desk, after the picker's own rules in the Sunday ru
             each rule answers. `--research --measure` asks the judge over constructed reviews and writes nothing. The page
             "The AI judge's review" under the Improvement loop for the index the bar reads, newest week open and the earlier
             folded; What it learns draws the newest review with a link to every week's. Migration 191, `judge_review`,
-            `judge_review_ask` and `picker_rule.judge_ask_id`, inserts alone. No source a rule pins moves; no paid call.
+            `judge_review_ask` and `picker_rule.review_ask_id`, inserts alone. No source a rule pins moves; no paid call.
 Read back:  the S&P 500's two weeks and the S&P 400's one over a constructed store migrated fresh, at 1440 and a true 390 in
             both palettes; no page wider than its window.
 Tests:      5 new: each index's three parts by hand over constructed closed picks with the judge's refusals; a leaning on

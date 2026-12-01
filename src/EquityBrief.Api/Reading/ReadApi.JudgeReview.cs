@@ -17,7 +17,7 @@ public sealed partial class ReadApi
 
     const string JudgeReviewAskRows = @"
         SELECT a.review_id, a.place, a.kind, a.made, a.words, a.reason, p.words, p.outcome, p.written_at
-        FROM judge_review_ask a LEFT JOIN picker_rule p ON p.judge_ask_id = a.id
+        FROM judge_review_ask a LEFT JOIN picker_rule p ON p.review_ask_id = a.id
         ORDER BY a.review_id, a.place;";
 
     public async Task<IReadOnlyList<ReviewStored>> JudgeReviewsAsync()

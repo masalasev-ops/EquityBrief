@@ -3371,7 +3371,7 @@ Grain: one row per rule the AI stock picker gave an index in a run, from 24.32.
 | `notebook_id` | INTEGER | the notebook's row of its test, null where it was not tested |
 | `written_at` | TEXT | UTC instant it was written |
 | `findings` | TEXT | from 24.51, migration 184, the newest partner fit's findings its line reads, each `ranked:reading:rank` or `grid:reading:reading` in the partner's order joined by a semicolon, empty where it reads none and null where the index had no fit or the rule was written before (see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line) |
-| `judge_ask_id` | INTEGER | from 24.34, migration 191, the row of the AI judge's review ask this rule answers, its first rule the review's first ask; null where it answers none (see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks) |
+| `review_ask_id` | INTEGER | from 24.34, migration 191, the row of the AI judge's review ask this rule answers, its first rule the review's first ask; null where it answers none (see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks) |
 
 Primary key: `id`.
 

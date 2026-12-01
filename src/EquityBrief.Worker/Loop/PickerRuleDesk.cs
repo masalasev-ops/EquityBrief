@@ -40,9 +40,7 @@ public sealed class PickerRuleDesk(
             new StoreTouch(Store.PartnerRun, Touch.Read),
             new StoreTouch(Store.PartnerCell, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Read),
-            new StoreTouch(Store.PickerVersion, Touch.Read),
-            new StoreTouch(Store.JudgeReview, Touch.Read),
-            new StoreTouch(Store.JudgeReviewAsk, Touch.Read),
+            .. Judge.JudgeReviewAsks.Reads,
             new StoreTouch(Store.PickerRuleAsk, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PickerRule, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
@@ -101,18 +99,8 @@ public sealed class PickerRuleDesk(
         VALUES ($run_id, $index_code, 1, $ask, $prompt_key, $pin, $version, $prompt, $outcome, $cause, $answer, $seconds, $asked_at);";
 
     const string InsertRule = @"
-        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, judge_ask_id)
-        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $judge_ask_id);";
-
-    // The asks of the index's newest review by the AI judge written before the day, in their places, that no rule
-    // names as answering, each with the line of the version it would replace or change.
-    // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
-    const string JudgeAsks = @"
-        SELECT a.id, a.kind, a.words, a.reason, (SELECT v.rule_line FROM picker_version v WHERE v.index_code = a.index_code AND v.made = a.made)
-        FROM judge_review_ask a
-        WHERE a.review_id = (SELECT r.id FROM judge_review r WHERE r.index_code = $index AND r.week < $day ORDER BY r.week DESC LIMIT 1)
-          AND NOT EXISTS (SELECT 1 FROM picker_rule p WHERE p.judge_ask_id = a.id)
-        ORDER BY a.place;";
+        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, review_ask_id)
+        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $review_ask_id);";
 
     const string GridPairs = @"
         SELECT reading, second FROM partner_cell
@@ -291,31 +279,13 @@ public sealed class PickerRuleDesk(
         var rows = await EarlyRowsAsync(connection, index, readings, cancellation);
         var noted = await Rows(connection, Noted, index, reader => new PickerNoted(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDouble(1), PickerRules.Told(reader.GetString(2))), cancellation);
 
-        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check, await JudgeAsksAsync(connection, index, cancellation));
+        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check, await ReviewAsksAsync(connection, index, cancellation));
     }
 
     // The asks the AI judge's newest review of the index made before today that no rule has answered.
-    public async Task<IReadOnlyList<PickerJudgeAsk>> JudgeAsksAsync(SqliteConnection connection, string index, CancellationToken cancellation = default)
-    {
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = JudgeAsks;
-        command.Parameters.AddWithValue("$index", index);
-        command.Parameters.AddWithValue("$day", JudgeReviewWeek());
-
-        var asks = new List<PickerJudgeAsk>();
-
-        await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-        while (await reader.ReadAsync(cancellation))
-        {
-            asks.Add(new PickerJudgeAsk(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetString(4)));
-        }
-
-        return asks;
-    }
-
-    string JudgeReviewWeek() => Judge.JudgeReviewDesk.WeekOf(clock.UtcNow);
+    // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+    public Task<IReadOnlyList<PickerReviewAsk>> ReviewAsksAsync(SqliteConnection connection, string index, CancellationToken cancellation = default) =>
+        Judge.JudgeReviewAsks.ReadAsync(connection, index, clock.UtcNow, cancellation);
 
     // The newest fit's check on the index as the picker is told it, none where no fit stands or the newest was written before
     // it was checked against shuffled scorings.
@@ -605,7 +575,7 @@ public sealed class PickerRuleDesk(
             command.Parameters.AddWithValue("$notebook_id", tested.TryGetValue((one.Index, one.Answer.Rule.Canonical), out var row) ? row : DBNull.Value);
             command.Parameters.AddWithValue("$written_at", at);
             command.Parameters.AddWithValue("$findings", partner.TryGetValue(one.Index, out var found) && found.Ranked.Count > 0 ? PickerRules.Findings(one.Answer.Rule, found.Ranked, found.Grids) : DBNull.Value);
-            command.Parameters.AddWithValue("$judge_ask_id", Answering(one) is { } answering ? answering : DBNull.Value);
+            command.Parameters.AddWithValue("$review_ask_id", Answering(one) is { } answering ? answering : DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellation);
         }
 

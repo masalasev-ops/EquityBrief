@@ -216,11 +216,11 @@ public partial class FixtureExpectations
         await using var connection = new SqliteConnection(Data.StoreConnection.For(store.DatabaseFile));
         await connection.OpenAsync();
 
-        var asks = await desk.JudgeAsksAsync(connection, "GSPC");
+        var asks = await desk.ReviewAsksAsync(connection, "GSPC");
 
         Assert.Equal([JudgeReview.FailingLive, JudgeReview.ReviewReason], asks.Select(ask => ask.Reason));
         Assert.Contains($"The AI judge's review asks you for this rule ({JudgeReview.FailingLive}): A rule to replace version 0, which is failing live:", PickerRulePrompt.For(PickerRuleDesk.Constructed("GSPC") with { Asks = asks }), StringComparison.Ordinal);
-        Assert.Empty(await desk.JudgeAsksAsync(connection, "MID"));
+        Assert.Empty(await desk.ReviewAsksAsync(connection, "MID"));
 
         foreach (var write in new[] { "UPDATE judge_review SET outcome = 'refused';", "DELETE FROM judge_review_ask;", "UPDATE judge_review_ask SET words = 'w';", "DELETE FROM judge_review;" })
         {

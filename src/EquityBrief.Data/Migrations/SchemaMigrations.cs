@@ -811,7 +811,7 @@ public static class SchemaMigrations
         new Migration(188, "rebuild plan_odds and review with a pass in their keys, every row copied as the first", PassedAgain),
         new Migration(189, "create reach_check, each check's read of an order's or a trade's price in the session", CreateReachCheck),
         new Migration(190, "create picks_proof, each night's check of the pages against the night's records", CreatePicksProof),
-        new Migration(191, "create judge_review and judge_review_ask, and add picker_rule.judge_ask_id", CreateJudgeReview),
+        new Migration(191, "create judge_review and judge_review_ask, and add picker_rule.review_ask_id", CreateJudgeReview),
     ];
 
     // The AI judge's weekly review of the AI stock picker, an index a row a week: the figures code worked over the index's
@@ -855,7 +855,7 @@ public static class SchemaMigrations
             written_at  TEXT NOT NULL
         ) STRICT;
 
-        ALTER TABLE picker_rule ADD COLUMN judge_ask_id INTEGER;
+        ALTER TABLE picker_rule ADD COLUMN review_ask_id INTEGER;
 
         CREATE TRIGGER judge_review_takes_inserts_alone_on_change BEFORE UPDATE ON judge_review
         BEGIN SELECT RAISE(ABORT, 'judge_review takes inserts alone.'); END;

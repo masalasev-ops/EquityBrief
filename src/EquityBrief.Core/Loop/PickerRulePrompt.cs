@@ -20,12 +20,12 @@ public sealed record PartnerCheck(string Verdict, int Shuffles, int Beaten);
 // An ask the AI judge's newest review made of the picker for an index: its row, its kind, code's words, why, and
 // the line of the rule it would replace or change, none for a new rule.
 // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
-public sealed record PickerJudgeAsk(long Id, string Kind, string Words, string Reason, string? RuleLine);
+public sealed record PickerReviewAsk(long Id, string Kind, string Words, string Reason, string? RuleLine);
 
 // What one index puts to the picker: its summaries, the trained partner's tables for it in words, the rules the notebook
 // holds for it, the partner's check, none where its newest fit was written before it was checked, and the asks the AI
 // judge's newest review made of it that no rule has answered, each answered by the ask of its place.
-public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null, IReadOnlyList<PickerJudgeAsk>? Asks = null);
+public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null, IReadOnlyList<PickerReviewAsk>? Asks = null);
 
 // One rule the picker answered: its rule as code wrote it from the answer's closed choices, its one sentence, and the reading
 // it asked to be built from stored data, none where it asked for none.
@@ -169,7 +169,7 @@ public static class PickerRulePrompt
 
     // The ask of the AI judge's review a rule answers: the one at its place, the first rule answering the first ask; none past
     // the asks.
-    public static PickerJudgeAsk? AnswersAsk(PickerRuleInput input, int given) =>
+    public static PickerReviewAsk? AnswersAsk(PickerRuleInput input, int given) =>
         input.Asks is { } asks && given < asks.Count ? asks[given] : null;
 
     public static string Key(string prompt) =>

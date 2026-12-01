@@ -46,7 +46,7 @@ public partial class ReadSurface
             + "(1, 2, 'GSPC', 1, 'a replacement rule', 2, NULL, 'A rule to replace version 2, which is failing live: Trailing.', 'failing live', '2026-12-06T13:00:00Z'), "
             + $"(2, 2, 'GSPC', 2, 'a new rule', NULL, '{field}', 'A new rule that would leave out the stocks highest in it, where its losers sat.', 'The AI judge''s review', '2026-12-06T13:00:00Z');");
         store.Execute(
-            "INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, outcome, written_at, judge_ask_id) VALUES "
+            "INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, outcome, written_at, review_ask_id) VALUES "
             + "('p', 'GSPC', 1, 'l', 'Its replacement rule', 'r', 'tested', '2026-12-13T13:05:00Z', 1);");
 
         using var host = new Host(store.Root);
