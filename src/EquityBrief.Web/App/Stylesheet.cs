@@ -1228,6 +1228,11 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .ai-quote small{display:block;color:var(--soft);font-size:12px;margin-top:2px}
 .lm-h{margin:18px 0 6px;font-size:16px;color:var(--ink)}
 .lm-p{margin:0 0 10px;font-size:14.5px;color:var(--ink-2);max-width:820px}
+.pm-asks{margin:6px 0 0 18px;padding:0;font-size:14.5px}
+.pm-asks li{margin:4px 0}
+.pm-asks .on{display:block;font-size:13px;color:var(--soft)}
+.pm-sum{margin:0 0 12px}
+.pm-sum summary{cursor:pointer;font-weight:600;font-size:14.5px}
 .lm-small{margin:8px 0 0;font-size:13px;color:var(--soft);max-width:820px}
 .lm-table{width:100%;border-collapse:collapse;font-size:14px}
 .lm-table th{text-align:left;font:600 12px var(--sans);color:var(--soft);padding:6px 8px;border-bottom:1px solid var(--hair-2);vertical-align:bottom}

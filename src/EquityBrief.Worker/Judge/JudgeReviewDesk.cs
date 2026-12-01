@@ -163,6 +163,41 @@ public sealed class JudgeReviewDesk(
         return outcome;
     }
 
+    // The model's time for the review measured over constructed inputs before it joins the Sunday run: each index asked once
+    // under the lock and the pin with every leaning counted, a version failing and the most rules, each ask's seconds and the
+    // whole printed, and nothing written.
+    // see: The Sunday run's added model time is measured before its first run, and a part past its cap waits a week by name
+    public async Task<LocalRunOutcome> MeasureAsync(TextWriter output, CancellationToken cancellation = default)
+    {
+        var started = clock.UtcNow;
+        var worked = Indices.Select(Constructed).ToList();
+        var outcome = await AskAllAsync(worked, cancellation, once: true);
+
+        foreach (var one in worked)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: measured the {IdeaGrammar.IndexWords(one.Index)}: {one.Outcome}{(one.Cause is { } cause ? " (" + cause + ")" : string.Empty)}, {one.Seconds ?? 0:0.0} s"));
+        }
+
+        await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: measured {worked.Count(one => one.Seconds is not null)} ask(s), the model {worked.Sum(one => one.Seconds ?? 0):0} s, the whole {(clock.UtcNow - started).TotalSeconds:0} s; {outcome.Outcome}"));
+
+        return outcome;
+    }
+
+    // A constructed index's review as the longest prompt would give it: the most leanings, each counting, a version failing
+    // live, eight facts named and the most rules a measure reads.
+    public static Worked Constructed(string index)
+    {
+        var leanings = JudgeFacts.Placed.Take(JudgeReview.MostLeanings).Select((field, at) => new ReviewLean(field, JudgeReview.LabelOf(field), 8 - at, 3, 60)).ToArray();
+        var reasons = JudgeFacts.Placed.Take(8).Select((field, at) => new ReviewReason(field, JudgeReview.LabelOf(field), 40 - at, 30 - at, 0.01 * (at - 4))).ToArray();
+        var rules = Enumerable.Range(1, ConstructedRules).Select(made => new ReviewRule(made, "a constructed rule of the picker's own, with three conditions on its readings", 0.12, 400, -0.05, 20)).ToArray();
+        var failing = $"its closed picks trail the {IdeaGrammar.IndexWords(index)}'s fund and random picks over the same nights";
+
+        return new Worked(index, new ReviewFigures(60, 24, -0.04, leanings, reasons, rules, failing, ConstructedRules), [.. leanings.Select(lean => new ReviewCount(lean, JudgeReview.Weeks, true))], [.. rules.Select(rule => rule.Made)]);
+    }
+
+    // The rule versions a constructed review reads, more than an index has made to date.
+    const int ConstructedRules = 6;
+
     async Task<bool> HeldAsync(string index, string week, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
@@ -364,7 +399,7 @@ public sealed class JudgeReviewDesk(
 
     // Every index the judge is asked for under the local lock and the pin, each asked once more where its answer is refused;
     // a failing version's replacement asked by code whatever the answer.
-    async Task<LocalRunOutcome> AskAllAsync(List<Worked> worked, CancellationToken cancellation)
+    async Task<LocalRunOutcome> AskAllAsync(List<Worked> worked, CancellationToken cancellation, bool once = false)
     {
         var started = clock.UtcNow;
 
@@ -407,7 +442,7 @@ public sealed class JudgeReviewDesk(
             {
                 if (worked[at].Asked)
                 {
-                    worked[at] = await AskAsync(pin, worked[at], cancellation);
+                    worked[at] = await AskAsync(pin, worked[at], cancellation, once);
                 }
             }
 
@@ -431,14 +466,14 @@ public sealed class JudgeReviewDesk(
     static IReadOnlyList<ReviewAsk> Replacing(Worked one) =>
         one.Figures.Failing is { } failing ? [JudgeReview.AskOf(JudgeReview.Replacement, one.Figures.FailingMade, null, failing)] : [];
 
-    async Task<Worked> AskAsync(ReadingPin pin, Worked one, CancellationToken cancellation)
+    async Task<Worked> AskAsync(ReadingPin pin, Worked one, CancellationToken cancellation, bool once = false)
     {
         var indexName = IdeaGrammar.IndexWords(one.Index);
         var prompt = JudgeReview.For(indexName, one.Figures, one.Counts);
         var counted = one.Counts.Where(count => count.Counts).Select(count => count.Lean.Field).ToArray();
         var result = one with { Prompt = prompt };
 
-        for (var again = 0; again <= ReadingSettings.AskedAgain; again++)
+        for (var again = 0; again <= (once ? 0 : ReadingSettings.AskedAgain); again++)
         {
             ReadingReply reply;
 
@@ -503,7 +538,7 @@ public sealed class JudgeReviewDesk(
                 command.Parameters.AddWithValue("$closed", one.Figures.Closed);
                 command.Parameters.AddWithValue("$figures", JsonSerializer.Serialize(one.Figures));
                 command.Parameters.AddWithValue("$leanings", JsonSerializer.Serialize(one.Figures.Loses.Select(JudgeReview.KeyOf)));
-                command.Parameters.AddWithValue("$counted", JsonSerializer.Serialize(one.Counts.Select(count => new { count.Lean.Field, count.Weeks, count.Counts })));
+                command.Parameters.AddWithValue("$counted", JsonSerializer.Serialize(one.Counts.Select(count => new ReviewCounted(count.Lean.Field, count.Weeks, count.Counts))));
                 command.Parameters.AddWithValue("$failing", (object?)one.Figures.Failing ?? DBNull.Value);
                 command.Parameters.AddWithValue("$outcome", one.Outcome);
                 command.Parameters.AddWithValue("$cause", (object?)one.Cause ?? DBNull.Value);

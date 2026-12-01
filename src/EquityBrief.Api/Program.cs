@@ -4292,6 +4292,17 @@ app.MapGet("/screens/loop/case", async (ReadApi read, SinglePageApp page, StoreL
     return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers))), "text/html; charset=utf-8");
 });
 
+// The AI judge's weekly reviews of the picker under the Improvement loop, for the index the bar's menu reads, newest first.
+// see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+app.MapGet("/screens/loop/review", async (HttpRequest request, ReadApi read, SinglePageApp page) =>
+{
+    var night = await read.NewestNightAsync();
+    var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.ReviewRoute) : string.Empty;
+
+    return Results.Content(page.ReviewRegion(await read.JudgeReviewsAsync(), reading, selector), "text/html; charset=utf-8");
+});
+
 // A press of Promote, Keep or Undo on a case: refused inside the rule freeze with nothing written, and after it written as the
 // operator's word, which the next night that runs answers at its start.
 // see: An approval inside the rule freeze is refused and replaces no live rule

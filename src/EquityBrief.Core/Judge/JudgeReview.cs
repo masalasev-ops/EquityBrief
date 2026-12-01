@@ -42,6 +42,17 @@ public sealed record ReviewCount(ReviewLean Lean, int Weeks, bool Counts);
 // What the judge's answer was read into: its sentence and the asks it chose, or the cause it was refused for.
 public sealed record ReviewRead(string? Sentence, IReadOnlyList<(string Kind, int? Made, string Reading)> Asks, string? Cause);
 
+// A leaning as a review stores it beside its figures: its reading, the weeks in a row it has held and whether it counts.
+public sealed record ReviewCounted(string Field, int Weeks, bool Counts);
+
+// An ask as the store holds it: its place, kind, the version it names, code's words and why, and the picker's rule that
+// answered it with that rule's outcome and the day it was written, none until a Sunday run answers it.
+public sealed record ReviewAskStored(int Place, string Kind, int? Made, string Words, string Reason, string? AnsweredBy, string? AnsweredOutcome, DateOnly? AnsweredOn);
+
+// One index's weekly review as the store holds it: the week it was written, the figures code worked, each leaning counted,
+// the judge's outcome with its cause or its sentence, and its asks in their places.
+public sealed record ReviewStored(string Index, DateOnly Week, ReviewFigures Figures, IReadOnlyList<ReviewCounted> Counted, string Outcome, string? Cause, string? Sentence, IReadOnlyList<ReviewAskStored> Asks);
+
 // The AI judge, the monitor alone, reviewing the AI stock picker after each Sunday run, for each index on its own: code works
 // every figure over the index's closed picks, a pick shown "not bought: no cash" among them since its result is recorded; where it loses, the readings that went
 // with its losers more than its winners; whether its stated reasons held; and how each of its own rules does live against what
