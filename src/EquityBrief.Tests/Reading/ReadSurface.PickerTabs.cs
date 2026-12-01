@@ -97,24 +97,25 @@ public partial class ReadSurface
         // Each night's row: its picks as chips and its counts, the marks read off its run.
         Assert.Contains("<span class=\"d\">Tue 17 Nov</span><span class=\"chips\"><i>LX</i><i>LY</i></span><span class=\"r\">rated 7 worth buying · picked 2 ·", page, StringComparison.Ordinal);
 
-        // Every pick stands in one list alone, worked from the store: 24 picks, each bought at 100.5 the session after its night
-        // or not bought, those the account had no cash for saying so. How many the account's cash bought is read off its walk
-        // as Paper trading walks it: 14, of which 4 are still open on the newest close of 20 Nov and 10 sold at their week's limit.
+        // Every pick stands in one list alone, worked from the store: 24 picks, each bought at 100.5 the session after its night.
+        // How many the account's cash bought is read off its walk at a tenth of the account in one stock: two picks a night each
+        // held its 5 days stand at most 10 open at once, which ten tenths fund, so all 24, of which the last three nights' 6 are
+        // still open on the newest close of 20 Nov and 18 sold at their week's limit.
         var lists = Regex.Matches(page, "<section class=\"card\" data-list=\"(?<list>[a-z]+)\">(?<body>.*?)</section>", RegexOptions.Singleline).ToDictionary(match => match.Groups["list"].Value, match => match.Groups["body"].Value);
 
         string Heading(string list) => Regex.Match(lists[list], "<h2>(.*?)</h2>").Groups[1].Value;
 
         Assert.Equal(["open", "waiting", "closed", "nights"], lists.Keys);
-        Assert.Equal(("4 open trades", "0 waiting within their 2 days · 10 not bought", "10 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
-        Assert.Equal(24, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row>"));
-        Assert.Equal(10, Regex.Count(lists["waiting"], "no cash left in the account that night"));
+        Assert.Equal(("6 open trades", "0 waiting within their 2 days · 0 not bought", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
+        Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row>"));
+        Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
         Assert.Equal(10, Regex.Count(lists["closed"], "<td>reached its time limit</td>"));
         Assert.All(Regex.Matches(lists["open"], "<td>(\\d) of 5 days</td>"), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
-        Assert.Equal(4, Regex.Count(lists["open"], "<td>\\d of 5 days</td>"));
+        Assert.Equal(6, Regex.Count(lists["open"], "<td>\\d of 5 days</td>"));
 
-        // A list of more than ten is paged: the waiting list's ten fill its first page, and the past nights' second page holds
-        // the two left, a night named in the address opening on its own page.
-        Assert.Contains("<span>1 to 10 of 10</span>", lists["waiting"], StringComparison.Ordinal);
+        // A list of more than ten is paged: the closed list's first ten fill its first page, and the past nights' second page
+        // holds the two left, a night named in the address opening on its own page.
+        Assert.Contains("<span>1 to 10 of 18</span>", lists["closed"], StringComparison.Ordinal);
 
         var second = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?nights=2"));
         var secondNights = Regex.Match(second, "<section class=\"card\" data-list=\"nights\">(?<body>.*?)</section>", RegexOptions.Singleline).Groups["body"].Value;
@@ -192,7 +193,7 @@ public partial class ReadSurface
         string[] its = [.. TabNights.Select((_, night) => TabTicker(night, 1)).Concat(TabNights.Select((_, night) => TabTicker(Math.Max(0, night - 1), 2))).Distinct()];
 
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">The trained partner</span>", partner, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">Your account, with its cash: The trained partner</span>", partner, StringComparison.Ordinal);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk

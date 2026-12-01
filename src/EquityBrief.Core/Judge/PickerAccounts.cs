@@ -49,6 +49,11 @@ public static class PickerAccounts
     public static PaperWalk Before(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close) =>
         PaperAccount.Walk(settings, [.. trades.Where(trade => trade.Bought <= BeforeThrough)], [.. sessions.Where(session => session <= BeforeThrough)], close);
 
+    // The mean result per $1 risked over every closed pick of a walk, each measured on its own, a pick its account had no cash
+    // for or already held among them; none where none closed.
+    public static double? PerPickMean(PaperWalk walk) =>
+        walk.Trades.Select(one => one.Trade.Sale is null ? null : JudgeAccounts.ResultOf(one.Trade)).OfType<double>().ToArray() is { Length: > 0 } results ? results.Average() : null;
+
     // A pick's trade measured on its own at a tenth of the example account: the shares that tenth buys at its price, rounded
     // down; its cost; its risk at its stop; and once sold its result in dollars after its round trip and per $1 risked.
     public static PickOnItsOwn? OnItsOwn(PaperTrade trade)

@@ -481,7 +481,10 @@ public static class JudgeScreen
             newest?.Why,
             [.. tonight.Select(Tonight)],
             score,
-            JudgeScore.AgainstRandom(judgeWalk.Values.Count > 0 ? judgeWalk.Values[^1].Value : null, band.Count > 0 ? band[^1] : null),
+            // Each pick measured on its own against random picks measured the same way, a pick its account had no cash for
+            // among them; the account with its cash is drawn beside on the chart.
+            // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+            JudgeScore.AgainstRandomPicks(PickerAccounts.PerPickMean(judgeWalk), [.. drawn.Select(draw => draw.Select(JudgeAccounts.ResultOf).OfType<double>().ToArray()).Where(results => results.Length > 0).Select(results => results.Average())]),
             randomResults.Length == 0 ? null : randomResults.Average(),
             JudgeScore.Looked([.. judged.Select((one, at) => (one.Pick.Ticker, one.Trade?.Bought ?? one.Pick.Session.AddDays(1), record[at].result))], ruleTrades),
             [

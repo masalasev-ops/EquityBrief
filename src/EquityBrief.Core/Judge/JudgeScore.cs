@@ -43,6 +43,25 @@ public static class JudgeScore
             Firm);
     }
 
+    // Whether the picker's picks, each measured on its own, beat random picks so far: its mean result per $1 risked over its
+    // closed picks against the random draws' own means, better above the value nine tenths of them stand under, worse under the
+    // value a tenth stand under, and not told apart between or where either is not read. A pick its account had no cash for
+    // counts, since it is measured on its own.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    public static string AgainstRandomPicks(double? picker, IReadOnlyList<double> drawMeans)
+    {
+        if (picker is not { } mean || drawMeans.Count == 0)
+        {
+            return NotToldApart;
+        }
+
+        var sorted = drawMeans.Order().ToArray();
+
+        double At(int share) => sorted[(int)Math.Round(share / 100.0 * (sorted.Length - 1), MidpointRounding.AwayFromZero)];
+
+        return mean > At(JudgeAccounts.BandHigh) ? Better : mean < At(JudgeAccounts.BandLow) ? Worse : NotToldApart;
+    }
+
     // Whether the judge's account beats random picks so far: better above the band's high, worse under its low, and not
     // told apart inside it or where either is not read.
     public static string AgainstRandom(decimal? judge, JudgeBand? band) =>
