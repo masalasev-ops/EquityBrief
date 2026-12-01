@@ -94,6 +94,41 @@ public sealed partial class SinglePageApp
           const [first, , cards] = woSeen(track);
           woGo(track, event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : first + (event.key === 'ArrowLeft' ? -1 : 1));
         });
+        // The order changes: a tab shows its account's panel; an index chip shows that index's rows and its counts; the copy
+        // takes the open tab's shown rows as the lines a broker is given; Print prints the open tab.
+        document.addEventListener('click', (event) => {
+          const tab = event.target.closest ? event.target.closest('[data-oc-tab]') : null;
+          const card = tab ? tab.closest('.oc-card') : null;
+          if (!card) { return; }
+          for (const one of card.querySelectorAll('[data-oc-tab]')) { const on = one === tab; one.classList.toggle('on', on); one.setAttribute('aria-selected', on ? 'true' : 'false'); }
+          for (const panel of card.querySelectorAll('[data-oc-panel]')) { panel.hidden = panel.getAttribute('data-oc-panel') !== tab.getAttribute('data-oc-tab'); }
+        });
+        document.addEventListener('click', (event) => {
+          const chip = event.target.closest ? event.target.closest('[data-oc-index]') : null;
+          const panel = chip ? chip.closest('[data-oc-panel]') : null;
+          if (!panel) { return; }
+          const index = chip.getAttribute('data-oc-index');
+          for (const one of panel.querySelectorAll('[data-oc-index]')) { one.classList.toggle('on', one === chip); }
+          for (const row of panel.querySelectorAll('.oc-row')) { row.hidden = index !== 'all' && row.getAttribute('data-index') !== index; }
+          for (const count of panel.querySelectorAll('[data-oc-count]')) { count.querySelector('b').textContent = count.getAttribute(index === 'all' ? 'data-all' : 'data-' + index.toLowerCase()); }
+        });
+        document.addEventListener('click', (event) => {
+          const copy = event.target.closest ? event.target.closest('[data-oc-copy]') : null;
+          const card = copy ? copy.closest('.oc-card') : null;
+          if (!card) { return; }
+          const panel = card.querySelector('[data-oc-panel]:not([hidden])');
+          const lines = [];
+          for (const row of panel ? panel.querySelectorAll('.oc-row') : []) { if (!row.hidden && row.getAttribute('data-broker')) { lines.push(...row.getAttribute('data-broker').split('\n')); } }
+          const text = lines.join('\n');
+          const told = card.querySelector('[data-oc-copied]');
+          const done = () => { if (told) { told.hidden = false; setTimeout(() => { told.hidden = true; }, 2000); } };
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, done); return; }
+          const area = document.createElement('textarea');
+          area.value = text; document.body.appendChild(area); area.select(); document.execCommand('copy'); area.remove(); done();
+        });
+        document.addEventListener('click', (event) => {
+          if (event.target.closest && event.target.closest('[data-oc-print]')) { window.print(); }
+        });
     """;
 
     public const string PlansScript = """

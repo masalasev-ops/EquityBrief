@@ -505,6 +505,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                 insert.Parameters.AddWithValue("$words", changes[place].Shown);
                 insert.Parameters.AddWithValue("$checked", summary.Checked ? 1 : 0);
                 insert.Parameters.AddWithValue("$at", Instant(at));
+                insert.Parameters.AddWithValue("$row", (object?)changes[place].Row?.Json() ?? DBNull.Value);
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
         }
@@ -526,6 +527,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             insert.Parameters.AddWithValue("$words", OrderChanges.NoneTonight);
             insert.Parameters.AddWithValue("$checked", summary.Checked ? 1 : 0);
             insert.Parameters.AddWithValue("$at", Instant(at));
+            insert.Parameters.AddWithValue("$row", DBNull.Value);
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
@@ -659,8 +661,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         WHERE run_id = (SELECT run_id FROM fill_check WHERE session_date = $night ORDER BY run_id DESC LIMIT 1);";
 
     const string InsertChange = @"
-        INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at)
-        VALUES ($run_id, $session, $list, $place, $index, $who, $ticker, $words, $checked, $at);";
+        INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row)
+        VALUES ($run_id, $session, $list, $place, $index, $who, $ticker, $words, $checked, $at, $row);";
 
     // The trailing stops the nights before stored on an index, over the half year a trailing trade's time limit reaches.
     const string StoredRaised = @"

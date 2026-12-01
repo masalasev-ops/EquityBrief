@@ -813,7 +813,12 @@ public static class SchemaMigrations
         new Migration(190, "create picks_proof, each night's check of the pages against the night's records", CreatePicksProof),
         new Migration(191, "create judge_review and judge_review_ask, and add picker_rule.review_ask_id", CreateJudgeReview),
         new Migration(192, "create picker_lesson, and add picker_version.lesson_id", CreatePickerLesson),
+        new Migration(193, "add order_change.row, each line's figures as its table draws them", AddOrderChangeRow),
     ];
+
+    // Each order change line's figures as its table draws them beside its words, none for a line written before.
+    // see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker
+    const string AddOrderChangeRow = "ALTER TABLE order_change ADD COLUMN row TEXT;";
 
     // The AI stock picker's lessons, an index a month: the closed picks read, the model's lessons or the cause they were refused,
     // the prompt and the pin; each version made from lessons names its row. Inserted by the picker lesson desk alone and never

@@ -16,6 +16,13 @@ public sealed record OrderChange(string List, string Index, string Who, string T
     public string? Sized { get; init; }
 
     public string Shown => Sized ?? Words;
+
+    // The line as its table draws it, none for a line written before the tables.
+    // see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker
+    public OrderRow? Row { get; init; }
+
+    // The company the page names beneath the stock, read when the page reads the line.
+    public string? Company { get; init; }
 }
 
 // One account's orders as the night's order changes read them: who it is, by its setup and index; whether a book's; each
@@ -179,7 +186,73 @@ public static class OrderChanges
             changes.AddRange(Unsold(night, indices, reached));
         }
 
-        return new OrderSummary(night, changes, checks is not null);
+        // A line with no figures of its own draws its rule and its words.
+        return new OrderSummary(night, [.. changes.Select(change => change.Row is null ? change with { Row = new OrderRow { Rule = RuleOf(change.Who), Note = NoteOf(change.Shown, change.Ticker, change.Who) } } : change)], checks is not null);
+    }
+
+    // The rule a line names in its table: who placed it, its index and "paper only" left to the tab and the index column.
+    public static string RuleOf(string who)
+    {
+        var rule = who.EndsWith(PaperOnly, StringComparison.Ordinal) ? who[..^PaperOnly.Length] : who;
+        var on = rule.IndexOf(" on the S&P ", StringComparison.Ordinal);
+
+        rule = on > 0 ? rule[..on] : rule;
+
+        return rule.Length == 0 ? rule : char.ToUpperInvariant(rule[0]) + rule[1..];
+    }
+
+    // A line's words less the stock and who placed it, which open every line.
+    public static string NoteOf(string words, string ticker, string who)
+    {
+        var opening = ticker + ", " + who + ": ";
+        var said = words.StartsWith(opening, StringComparison.Ordinal) ? words[opening.Length..] : words;
+
+        return said.Length == 0 ? said : char.ToUpperInvariant(said[0]) + said[1..];
+    }
+
+    // An order's size on its account: its shares, what they cost, the money at risk at its stop and whether the account's cap
+    // of a tenth in one stock cut it; none where the account is not read or the plan sizes no shares.
+    static PositionPlan? PlanOf(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null) =>
+        settings is null || worth is not { } size || size <= 0m
+            ? null
+            : PositionSize.Of(settings with { Size = size, PositionCap = PaperAccount.AccountCap }, buy, stop, bookHoldings, null) is { Shares: > 0 } plan ? plan : null;
+
+    static OrderRow Sized(OrderRow row, PositionPlan? plan) =>
+        plan is null
+            ? row
+            : row with
+            {
+                Shares = plan.Shares,
+                Cost = plan.Value,
+                Capped = plan.Capped,
+                AtRisk = plan.WholeAtRisk ? null : plan.AtRisk,
+                AtRiskWords = plan.WholeAtRisk ? row.AtRiskWords ?? OrderRow.SellsByItsRule : null,
+            };
+
+    // A ranged buy's small line: the limit it stands at above its top for the days after the open, and its floor.
+    static string RangeNote(BuyRange range)
+    {
+        var top = OrderRow.Money(Statistic.ToPrice(range.Ceiling));
+
+        return $"above it, a limit at {top} for {BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture)} days"
+            + (range.Floor is { } floor ? $"; under {OrderRow.Money(Statistic.ToPrice(floor))}, no trade" : string.Empty);
+    }
+
+    // A fill's row: its price, its shares and the stop and the take-profit to set, or where it places neither, the words its
+    // own exit sells by with no order to place.
+    static OrderRow FilledRow(string rule, PaperTrade trade, long? shares)
+    {
+        var stop = trade.Stop ?? trade.ExitStop;
+
+        return new OrderRow
+        {
+            Rule = rule,
+            Bought = trade.Buy,
+            Shares = shares,
+            Stop = stop,
+            TakeProfit = trade.Target,
+            ExitWords = stop is null && trade.Target is null ? NoteOf(Exits(trade), string.Empty, string.Empty) + ". " + OrderRow.NoOrderToPlace : null,
+        };
     }
 
     static IEnumerable<OrderChange> OfIndex(DateOnly night, DateOnly previous, IndexOrders index)
@@ -204,12 +277,25 @@ public static class OrderChanges
         {
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
-            var sized = SizeWords(account?.Settings, account?.Worth, price, StopFromTheBuy(row, price));
-            var last = Day(PlannedTrades.LastDay(row.Listed, row.Order.Window));
+            var stop = StopFromTheBuy(row, price);
+            var sized = SizeWords(account?.Settings, account?.Worth, price, stop);
+            var lastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window);
+            var last = Day(lastDay);
+            var plan = PlanOf(account?.Settings, account?.Worth, price, stop);
 
             yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: buy at ${Price(price)}, last day {last}")
             {
                 Sized = sized.Length > 0 ? $"{row.Ticker}, {WhoOf(row)}: buy {sized}, last day {last}" : null,
+                Row = Sized(new OrderRow
+                {
+                    Rule = RuleOf(WhoOf(row)),
+                    Order = OrderRow.BuyLimit,
+                    Price = price,
+                    OrderNote = index.Closes.TryGetValue(row.Ticker, out var close) && close > price
+                        ? FormattableString.Invariant($"{Statistic.FromRatio(1m - (price / close)) * 100:0.0}% under the last close")
+                        : null,
+                    GoodUntil = lastDay,
+                }, plan),
             };
         }
 
@@ -231,10 +317,30 @@ public static class OrderChanges
                 var money = ranged is { } sizedRange
                     ? SizeWords(account.Settings, account.Worth, Statistic.ToPrice(sizedRange.Ceiling), null, holdings, ranged: true)
                     : index.Closes.TryGetValue(ticker, out var close) ? SizeWords(account.Settings, account.Worth, close, null, holdings, "$" + Price(close) + ", its last close") : string.Empty;
+                decimal? sizedAt = ranged is { } top ? Statistic.ToPrice(top.Ceiling) : index.Closes.TryGetValue(ticker, out var last) ? last : null;
+                var plan = sizedAt is { } at ? PlanOf(account.Settings, account.Worth, at, null, holdings) : null;
 
                 yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {buy}")
                 {
                     Sized = money.Length > 0 ? $"{ticker}, {account.Who}: {buy}; {(ranged is null ? "about " : string.Empty)}{money}" : null,
+                    Row = Sized(ranged is { } range2
+                        ? new OrderRow
+                        {
+                            Rule = RuleOf(account.Who),
+                            Order = OrderRow.BuyRanged,
+                            Price = Statistic.ToPrice(range2.Ceiling),
+                            OrderNote = RangeNote(range2),
+                            AtTheTop = true,
+                            AtRiskWords = OrderRow.SellsByItsRule,
+                            GoodUntil = PlanOrderWords.LastDay(night, BuyRanges.OrderSessions),
+                        }
+                        : new OrderRow
+                        {
+                            Rule = RuleOf(account.Who),
+                            Order = OrderRow.BuyAtTheOpen,
+                            OrderNote = sizedAt is { } kept ? "sized at its last close of " + OrderRow.Money(kept) + "; worked again from the price paid" : null,
+                            AtRiskWords = OrderRow.SellsByItsRule,
+                        }, plan),
                 };
             }
         }
@@ -249,10 +355,22 @@ public static class OrderChanges
                 var money = pick.Range is { } top
                     ? SizeWords(picker.Settings, picker.Worth, Statistic.ToPrice(top.Ceiling), pick.Stop, price: "its top of $" + Price(Statistic.ToPrice(top.Ceiling)), ranged: true)
                     : string.Empty;
+                var plan = pick.Range is { } ceiling ? PlanOf(picker.Settings, picker.Worth, Statistic.ToPrice(ceiling.Ceiling), pick.Stop) : null;
 
                 yield return new OrderChange(NewOrders, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {buy}")
                 {
                     Sized = money.Length > 0 ? $"{pick.Ticker}, {picker.Who}: {buy}; {money}" : null,
+                    Row = pick.Range is { } range2
+                        ? Sized(new OrderRow
+                        {
+                            Rule = RuleOf(picker.Who),
+                            Order = OrderRow.BuyRanged,
+                            Price = Statistic.ToPrice(range2.Ceiling),
+                            OrderNote = RangeNote(range2),
+                            AtTheTop = true,
+                            GoodUntil = PlanOrderWords.LastDay(night, BuyRanges.OrderSessions),
+                        }, plan)
+                        : new OrderRow { Rule = RuleOf(picker.Who), Order = OrderRow.BuyAtTheOpen },
                 };
             }
         }
@@ -266,12 +384,16 @@ public static class OrderChanges
                 yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade)}")
                 {
                     Sized = account.SharesOf(trade) is { } shares ? $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {BoughtMoney(shares, trade)}; {Exits(trade)}" : null,
+                    Row = FilledRow(RuleOf(account.Who), trade, account.SharesOf(trade)),
                 };
             }
 
             foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready && one.Trade.Bought == night))
             {
-                yield return new OrderChange(Ended, index.Index, account.Who, skipped.Trade.Ticker, $"{skipped.Trade.Ticker}, {account.Who}: {NotBoughtWords(skipped.Skipped!)}");
+                yield return new OrderChange(Ended, index.Index, account.Who, skipped.Trade.Ticker, $"{skipped.Trade.Ticker}, {account.Who}: {NotBoughtWords(skipped.Skipped!)}")
+                {
+                    Row = new OrderRow { Rule = RuleOf(account.Who), Note = NotBoughtWords(skipped.Skipped!) },
+                };
             }
         }
 
@@ -281,9 +403,13 @@ public static class OrderChanges
             {
                 yield return pick.Skipped is { } why
                     ? new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {NotBoughtWords(why)}")
+                    {
+                        Row = new OrderRow { Rule = RuleOf(picker.Who), Note = NotBoughtWords(why) },
+                    }
                     : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}")
                     {
                         Sized = pick.Shares is { } shares ? $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {BoughtMoney(shares, pick.Trade)}; {Exits(pick.Trade)}" : null,
+                        Row = FilledRow(RuleOf(picker.Who), pick.Trade!, pick.Shares),
                     };
             }
         }
@@ -299,6 +425,7 @@ public static class OrderChanges
                 yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
                 {
                     Sized = account.SharesOf(trade) is { } shares ? words + "; " + SoldMoney(shares, trade) : null,
+                    Row = new OrderRow { Rule = RuleOf(account.Who), Shares = account.SharesOf(trade), Note = NoteOf(account.SharesOf(trade) is { } held ? words + "; " + SoldMoney(held, trade) : words, trade.Ticker, account.Who) },
                 };
             }
         }
@@ -309,7 +436,11 @@ public static class OrderChanges
             {
                 var words = SoldWords(pick.Trade!, picker.Who, false);
 
-                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, words) { Sized = words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!) };
+                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, words)
+                {
+                    Sized = words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!),
+                    Row = new OrderRow { Rule = RuleOf(picker.Who), Shares = pick.Shares, Note = NoteOf(words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!), pick.Ticker, picker.Who) },
+                };
             }
         }
 
