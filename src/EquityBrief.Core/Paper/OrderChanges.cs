@@ -498,7 +498,7 @@ public static class OrderChanges
     // A trade with no take-profit says how it sells instead: its stop raised as the price climbs, its own exit signal, or its
     // time limit.
     public static string Exits(PaperTrade trade) =>
-        (trade.Stop, trade.Target) switch
+        (trade.Stop ?? trade.ExitStop, trade.Target) switch
         {
             ({ } stop, { } target) => $"set the stop at ${Price(stop)} and the take-profit at ${Price(target)}",
             ({ } stop, null) when trade.Trail is not null => $"set the stop at ${Price(stop)}, raised as the price climbs and never lowered, with no take-profit",
@@ -518,7 +518,7 @@ public static class OrderChanges
         var sale = trade.Sale!.Value;
         var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal)
             ? raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop"
-            : trade.Stop is { } stop && sale <= stop ? "its stop"
+            : (trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
             : "its time limit";

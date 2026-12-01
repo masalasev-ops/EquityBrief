@@ -742,7 +742,7 @@ public static class PaperBooks
             row.Book ? row.Reason : null,
             row.Exit,
             row.RiskMoves,
-            FiredOn: row.FiredOn), row.Result)),
+            FiredOn: row.FiredOn) { ExitStop = row.ExitStop }, row.Result)),
     ];
 
     // The stocks a list or a book kept that no fill bought: waiting on their next session's open, or holding none for the

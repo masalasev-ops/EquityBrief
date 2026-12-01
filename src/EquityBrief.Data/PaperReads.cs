@@ -136,7 +136,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     // see: A Fundamentals rule is registered as the family on its index and kept by the family's own step alone
     static readonly string ImprovingBooksOn =
         $"SELECT CASE WHEN t.rule = '{PaperBooks.Provisional}' THEN '{PageList} {ImprovingRule.Name}' ELSE t.rule END, t.ticker, t.chosen_on, t.buy_close, t.ended_on, t.result, t.cost / 100.0, NULL, " +
-        "CASE WHEN t.end_reason = 'open' THEN NULL ELSE t.end_reason END, NULL, " +
+        "CASE WHEN t.end_reason = 'open' THEN NULL ELSE t.end_reason END, NULL, t.stop, t.take_profit, " +
         "t.fill, t.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = t.ticker AND b.session_date = t.bought_on), NULL, NULL, t.edge / 100.0 " +
         "FROM improving_trade t WHERE t.index_code = $index ORDER BY t.chosen_on, t.ticker;";
 
@@ -277,9 +277,13 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             BookSize = reader.IsDBNull(9) ? null : reader.GetInt32(9),
         }));
 
+        // A holding's stop and take-profit as its exit placed them, which its orders name.
+        // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
         await ReadAsync(ImprovingBooksOn, reader => Fill(reader, new(reader.GetString(0), ImprovingRule.Name, reader.GetString(1), Day(reader.GetString(2)), 0, Money.FromStorage(reader.GetString(3)), null, DayAt(reader, 4), Optional(reader, 5), true, null, Optional(reader, 6))
         {
             Reason = reader.IsDBNull(8) ? null : reader.GetString(8),
+            Target = reader.IsDBNull(11) ? null : Money.FromStorage(reader.GetString(11)),
+            ExitStop = reader.IsDBNull(10) ? null : Money.FromStorage(reader.GetString(10)),
         }));
 
         return rows;

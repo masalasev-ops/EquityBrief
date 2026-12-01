@@ -51,6 +51,10 @@ public sealed record PaperTrade(
 
     // The night that listed it, which an account's start and its versions are read by.
     public DateOnly ListedOn => Listed ?? Bought;
+
+    // A book holding's stop as its own exit placed it, which its orders name and its sizing never reads.
+    // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
+    public decimal? ExitStop { get; init; }
 }
 
 // What became of one trade in an account: the shares it bought, none where it was skipped, and why it was skipped.
