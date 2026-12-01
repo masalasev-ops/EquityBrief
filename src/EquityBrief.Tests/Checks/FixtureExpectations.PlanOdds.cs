@@ -168,8 +168,7 @@ public partial class FixtureExpectations
         Assert.Contains(PlanOdds.TooFew, few, StringComparison.Ordinal);
         Assert.Contains("data-bar=\"random\"", few, StringComparison.Ordinal);
         Assert.DoesNotContain("data-mean", few, StringComparison.Ordinal);
-        Assert.DoesNotContain(PlanOdds.MoreOften, few, StringComparison.Ordinal);
-        Assert.DoesNotContain(PlanOdds.NoBetter, few, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.ComparedOpening, few, StringComparison.Ordinal);
         Assert.Contains("<div data-bar=\"past\"><span data-past-label>Past setups like this one</span>", few, StringComparison.Ordinal);
         Assert.Contains("data-timed-note>Ran out of time means still open after 20 days, above the stop and below the take-profit.", few, StringComparison.Ordinal);
 
@@ -213,8 +212,7 @@ public partial class FixtureExpectations
             "<div data-probable=\"too-few\"><span>Probable price in 20 days:</span><b class=\"probable-none\">too few past setups like this one</b><small class=\"dist\" data-probable-line>at random it would usually end between $93.97 and $106.03</small></div>",
             PlanOddsMark.ProbableRow(100m, odds));
         Assert.DoesNotContain("data-mean", block, StringComparison.Ordinal);
-        Assert.DoesNotContain(PlanOdds.MoreOften, block, StringComparison.Ordinal);
-        Assert.DoesNotContain(PlanOdds.NoBetter, block, StringComparison.Ordinal);
+        Assert.DoesNotContain(PlanOdds.ComparedOpening, block, StringComparison.Ordinal);
         Assert.DoesNotContain(PlanOdds.TooFew, block, StringComparison.Ordinal);
 
         Assert.Same(stored, held.For("GSPC", night, "pullback", "KEPT", null, 100m, 96m, 108m, 20));
@@ -409,8 +407,13 @@ public partial class FixtureExpectations
 
         Assert.Equal("On average, setups like it made $0.31 per $1 risked after costs.", PlanOdds.MeanLine(0.3149));
         Assert.Equal("On average, setups like it made -$0.12 per $1 risked after costs.", PlanOdds.MeanLine(-0.1151));
-        Assert.Equal(PlanOdds.MoreOften, PlanOdds.Compared(PlanOdds.Of(5, 3, 2), new PlanChance(0.3, 0.4, 0.3)));
-        Assert.Equal(PlanOdds.NoBetter, PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.4, 0.3)));
+        // The whole bar compared by hand, each part in tenths: 5 take-profits against 3 at random and 2 stops against 3.
+        Assert.Equal("Past setups like it reached the take-profit more often than chance, and were stopped 2 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(5, 3, 2), new PlanChance(0.3, 0.4, 0.3)));
+        Assert.Equal("Past setups like it reached the take-profit about as often as chance.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.4, 0.3)));
+
+        // The operator's own case: 3 take-profits each, and 3 stops against 6 at random.
+        Assert.Equal("Past setups like it reached the take-profit about as often as chance, but were stopped 3 in 10 against 6 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(3, 4, 3), new PlanChance(0.3, 0.1, 0.6)));
+        Assert.Equal("Past setups like it reached the take-profit less often than chance, and were stopped more often, 5 in 10 against 3 in 10 at random.", PlanOdds.Compared(PlanOdds.Of(2, 3, 5), new PlanChance(0.3, 0.4, 0.3)));
     }
 
     // The plan sized to the stock by hand: a buy at 100 with a typical move of 2 stops 2 moves under it at 96, or at the band's
