@@ -228,10 +228,10 @@ public static class CardScreen
     // A half at or above the order's own target never sells, a close at the target selling the whole first, so the card draws
     // the whole at the target in the half's place, as the walk sells it.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    // A plan taking profit in more than one step draws its first price with every step in words beneath it, as the account draws
-    // it.
+    // A plan selling half first draws the half's price with both steps in words beneath it, as the account draws it; staged
+    // sales draw a tile a step of their own.
     public static TakeProfitView? TakeProfitOf(EquityBrief.Core.Loop.PlanOrder order, double buy, double stop) =>
-        EquityBrief.Core.Loop.TradeExit.Of(order, buy, stop) is { First: { } first } exit && exit.StepsWords() is { } steps
+        order.Half && EquityBrief.Core.Loop.TradeExit.Of(order, buy, stop) is { First: { } first } exit && exit.StepsWords() is { } steps
             ? new TakeProfitView(EquityBrief.Core.Prices.Statistic.ToPrice(first), EquityBrief.Core.Loop.TakeProfitSource.Own, Buy: EquityBrief.Core.Prices.Statistic.ToPrice(buy), Stop: EquityBrief.Core.Prices.Statistic.ToPrice(stop)) { Steps = steps, AddedOn = order.TakeProfitAddedOn }
         : order.Half && EquityBrief.Core.Loop.TradeExit.Of(order, buy, stop) is { Half: null, Whole: { } whole }
             ? new TakeProfitView(EquityBrief.Core.Prices.Statistic.ToPrice(whole), EquityBrief.Core.Loop.TakeProfitSource.Own, Buy: EquityBrief.Core.Prices.Statistic.ToPrice(buy), Stop: EquityBrief.Core.Prices.Statistic.ToPrice(stop)) { AddedOn = order.TakeProfitAddedOn }

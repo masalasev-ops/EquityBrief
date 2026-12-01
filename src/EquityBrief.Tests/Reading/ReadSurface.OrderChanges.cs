@@ -39,11 +39,14 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper"));
         var card = System.Text.RegularExpressions.Regex.Match(page, "<section class=\"card oc-card\".*?</section>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
 
+        // A line written before its figures were stored draws its rule and its words in its group's table.
         Assert.Contains("data-changes=\"2\"", card, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"oc-h\">New orders: place these</p><ul><li>AAA, Bounce in an uptrend on the S&P 500: buy at $50.00, last day Tue 1 Dec</li></ul>", card, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"oc-h\">Sold today</p><ul><li>FFF, New high on the S&P 500: sold at $33.00 on its take-profit, +10.0%</li></ul>", card, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"oc-h\">Filled today: set these exits</p><ul><li class=\"oc-empty\">{OrderChanges.NoneTonight}</li></ul>", card, StringComparison.Ordinal);
-        Assert.DoesNotContain(OrderChanges.DiffersHeading, card, StringComparison.Ordinal);
+        Assert.Contains("<h3>New orders</h3><span class=\"oc-count\">1</span>", card, StringComparison.Ordinal);
+        Assert.Matches("data-ticker=\"AAA\"[^>]*>.*?<td data-label=\"Rule\">Bounce in an uptrend</td><td data-label=\"Order\" class=\"oc-order\">Buy at \\$50\\.00, last day Tue 1 Dec</td>", card);
+        Assert.Contains("<h3>Sold</h3><span class=\"oc-count\">1</span>", card, StringComparison.Ordinal);
+        Assert.Matches("data-ticker=\"FFF\"[^>]*>.*?<td data-label=\"Rule\">New high</td><td data-label=\"What it sold at\">Sold at \\$33\\.00 on its take-profit, \\+10\\.0%</td>", card);
+        Assert.Contains("<b>Filled:</b> none", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("<h3>" + OrderChanges.DiffersHeading + "</h3>", card, StringComparison.Ordinal);
 
         // At the top: before the account's own card.
         Assert.True(page.IndexOf("data-card=\"order-changes\"", StringComparison.Ordinal) < page.IndexOf("data-region=\"account\"", StringComparison.Ordinal) || !page.Contains("data-region=\"account\"", StringComparison.Ordinal));

@@ -20,6 +20,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         Stores:
         [
             new StoreTouch(Store.Listing, Touch.Read),
+            .. OrderChangesRun.Access.Stores.Where(touch => touch.Store is not (Store.RunLog or Store.Listing or Store.PicksProof)).Select(touch => touch with { Touch = Touch.Read }),
             new StoreTouch(Store.PicksProof, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
@@ -42,6 +43,23 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         var result = kept is { } read && read.Night == night
             ? read
             : new PicksProofResult(night, started, PicksProofResult.NotRun, 0, []);
+
+        // The account part: the night's order changes and Reached today held to each account's own walk.
+        // see: The picks proof holds the order changes and Reached today to each account's walk, account by account with every share count
+        if (result.Outcome != PicksProofResult.NotRun)
+        {
+            var accounts = await AccountLinesAsync(night, cancellation);
+
+            if (accounts.Count > 0)
+            {
+                result = result with
+                {
+                    Outcome = PicksProofResult.Failed,
+                    Mismatches = result.Mismatches + accounts.Count,
+                    Lines = [.. result.Lines, .. accounts.Select(line => new PicksProofLine(line.Index, line.Ticker, line.Ticker + ": " + line.Words))],
+                };
+            }
+        }
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var insert = connection.CreateCommand())
@@ -95,6 +113,68 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         output.WriteLine($"{Stage}: {detail}");
 
         return result;
+    }
+
+    // The night's stored order changes, their newest run, and the day's buy rows of the session checks, held to every
+    // account's walk.
+    async Task<IReadOnlyList<(string Index, string Ticker, string Words)>> AccountLinesAsync(DateOnly night, CancellationToken cancellation)
+    {
+        var day = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var stored = new List<OrderChange>();
+        var reached = new List<AccountProof.ReachedBuy>();
+
+        await using (var connection = await OpenAsync(cancellation))
+        {
+            await using (var select = connection.CreateCommand())
+            {
+                select.CommandText = @"
+                    SELECT list, index_code, who, ticker, words, row FROM order_change
+                    WHERE place >= 0 AND run_id = (SELECT run_id FROM order_change WHERE session_date = $night ORDER BY written_at DESC, run_id DESC LIMIT 1);";
+                select.Parameters.AddWithValue("$night", day);
+
+                await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+                while (await rows.ReadAsync(cancellation))
+                {
+                    stored.Add(new OrderChange(rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3), rows.GetString(4)) { Row = rows.IsDBNull(5) ? null : OrderRow.FromJson(rows.GetString(5)) });
+                }
+            }
+
+            await using (var select = connection.CreateCommand())
+            {
+                select.CommandText = @"
+                    SELECT index_code, who, ticker, state, price, slot FROM reach_check
+                    WHERE session_date = $night AND kind = $kind AND run_id = (SELECT MAX(run_id) FROM reach_check WHERE session_date = $night);";
+                select.Parameters.AddWithValue("$night", day);
+                select.Parameters.AddWithValue("$kind", Core.Quotes.ReachChecks.Buy);
+
+                await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+                while (await rows.ReadAsync(cancellation))
+                {
+                    var (who, ticker) = (rows.GetString(1), rows.GetString(2));
+
+                    reached.Add(new AccountProof.ReachedBuy(rows.GetString(0), who, ticker,
+                        AccountProof.RecordedOf(rows.GetString(3), Money.FromStorage(rows.GetString(4)), Core.Quotes.ReachChecks.SlotOf(rows.GetString(5)), ticker, who, stored)));
+                }
+            }
+        }
+
+        if (stored.Count == 0)
+        {
+            return [];
+        }
+
+        var (indices, _) = await new OrderChangesRun(clock, databaseFile, dataRoot, new NoPhones()).IndicesAsync(night, cancellation);
+
+        return AccountProof.Check(night, indices, stored, reached);
+    }
+
+    sealed class NoPhones : IPhoneMessageFeed
+    {
+        public bool CanSend => false;
+
+        public Task<bool> SendAsync(string title, string message, CancellationToken cancellation = default) => Task.FromResult(false);
     }
 
     async Task<DateOnly?> NewestNightAsync(CancellationToken cancellation)

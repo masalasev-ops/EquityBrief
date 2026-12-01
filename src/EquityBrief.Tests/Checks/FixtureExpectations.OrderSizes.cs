@@ -24,10 +24,12 @@ public partial class FixtureExpectations
         Assert.Equal("30 shares at $328.18, about $9,845, capped at 10% of the account; risking $348", OrderChanges.SizeWords(AccountSettings.Example, 100_000m, 328.18m, 316.58m));
         Assert.Equal("30 shares, about $9,845, risking $348", OrderChanges.OnYourAccount(AccountSettings.Example, 328.18m, 316.58m));
 
-        // The same on a constructed night: the order to place, its fill's line and what Reached today reads back from it.
+        // The same on a constructed night: the order to place, its fill's line and what Reached today reads back from it. The
+        // order is sized at the price it buys at with the stop its plan places from it, 2 typical days of 7.545 under 111.33,
+        // 96.24, though its listing stored the rule's own stop of 113.27's night above it.
         var listed = new DateOnly(2026, 11, 20);
-        var row = new PlannedTradeRow("the live Bounce in an uptrend on the S&P 500", "GSPC", "pullback", "EBAY", ChangeNight, 1, 113.27m, 96.24m, null, null, 10,
-            new PlanOrder("the average within 3 sessions", PlanPoints.Average, 111.33, 3, PlanPoints.TypicalStop(2), 96.24, null, 2, null, [], null, null, 10),
+        var row = new PlannedTradeRow("the live Bounce in an uptrend on the S&P 500", "GSPC", "pullback", "EBAY", ChangeNight, 1, 115.59m, 113.63m, null, null, 10,
+            new PlanOrder("the average within 3 sessions", PlanPoints.Average, 111.33, 3, PlanPoints.TypicalStop(2), 113.63, null, 7.545, null, [], null, null, 10),
             null, null, false, null, null, null);
         var bought = new PaperTrade("EBAY", ChangeNight, 111.33m, 96.24m, null, null, null, 1, Listed: listed, Target: 141.50m);
         var account = new AccountOrders("Bounce in an uptrend on the S&P 500", false, [bought], [], "pullback")

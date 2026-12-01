@@ -53,7 +53,7 @@ public sealed partial class SinglePageApp
         var open = NextOpen(summary.Night);
 
         body.Append(Invariant($"<p class=\"lede oc-lede\">From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open. Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>"));
-        body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
+        body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
 
         var tabs = OrderTabs.Where(tab => tab.Key is "rules" or "picker" || summary.Changes.Any(change => OrderTabOf(change.Who) == tab.Key)).ToArray();
 
