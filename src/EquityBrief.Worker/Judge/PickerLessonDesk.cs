@@ -14,8 +14,8 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Judge;
 
-// The AI stock picker learning, once a month for each index on its own: its running record's closed picks read as the AI judge's
-// review reads them, each with what the reviewer's past cases expected of it under its own plan and what it came to; under 30
+// The AI stock picker learning, once a month for each index on its own: its running record's closed picks read as the weekly
+// review of the AI judge reads them, each with what the reviewer's past cases expected of it under its plan and what it came to; under 30
 // closed picks no lesson is asked; otherwise the local model under the local run's pin and lock writes up to five lessons, each
 // holding no digit and naming no stock, asked once more where refused; and a written month makes the index's new version from
 // its lessons through the judge version desk, standing on paper. Each month's row and the run's row are written once an index.

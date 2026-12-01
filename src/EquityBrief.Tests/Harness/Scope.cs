@@ -3310,7 +3310,7 @@ internal static class Scope
         [CheckReach.Key("15.26 The AI stock picker", "A version made from its lessons")] = new Scoped(
             Verdict.Pass,
             "a version made from the month's lessons and trading no rule built into the page's view as a row of its own, its words and the day it was made read back with its What changed tab listing its lessons and its case box drawn as every version's",
-            ByExpectations),
+            ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "Tonight's stocks one gate short")] = new Scoped(
             Verdict.Pass,
             "the card's count read off the rendered page against the market line's and the family cards' own tables on all three indices, the S&P 400 and 600 saying they read none over a night storing only the first part each member failed, and from 20.11 the S&P 400's card, line and breakout expander drawing the four a closed market check alone keeps off over a constructed night with no press and no link to Universe; its rows in the family order each family's as its card orders them; folded by default and open where the link keeps it; its Watch press adding a name, the row then reading Watching and the market line's count moving, refused for a name held, on a twenty-first and without the page's header; a night before the newest drawing no press and no link to Universe; and the shell's script keeping its open state in the link and opening it from a count pressed",

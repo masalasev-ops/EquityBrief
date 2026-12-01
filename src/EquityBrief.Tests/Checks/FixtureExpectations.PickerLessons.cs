@@ -17,41 +17,7 @@ public partial class FixtureExpectations
         CheckReach.Key(Scope.FailureTable, "The picker's lessons refused"),
     ];
 
-    // Section 15.26's row of a version made from its lessons.
-    internal static string[] PickerLessonPageRows => [CheckReach.Key("15.26 The AI stock picker", "A version made from its lessons")];
-
-    internal static string[] PickerLessonRows => [.. ComponentAccess.PickerLessonDeskRows, .. SchemaColumns.PickerLessonStoreRows, .. PickerLessonClaims, .. PickerLessonPageRows];
-
-    // A version made from the month's lessons on the S&P 500, trading no rule of its own, drawn as a row of its own among the
-    // picker's versions: its words, the day it was made from the lessons and its What changed tab listing them; its case reads
-    // as every version's does.
-    [Fact]
-    public void AVersionMadeFromLessonsIsDrawnAsARowOfItsOwnListingItsLessons()
-    {
-        var night = new DateOnly(2026, 12, 8);
-        string[] lessons = ["Leave out a stock that is already stretched far above its own recent range.", "Prefer a stock whose business score is high."];
-        var own = new PickerVersionsRead(
-            [new PickerVersionStored("GSPC", 1, null, 0, new DateOnly(2026, 12, 5), []) { Lessons = lessons }],
-            [new PickerVersionStanding("GSPC", 1, "paper", new DateOnly(2026, 12, 5), 1)],
-            new Dictionary<string, int>(StringComparer.Ordinal),
-            night);
-        JudgeRunRow[] runs = [new("judge-n-gspc", night, "picked", string.Empty, 503, 12, false) { Index = "GSPC", Standing = "running" }];
-
-        var view = JudgeScreen.Build(
-            "GSPC", runs, [], new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>(), new Dictionary<(string, DateOnly), double>(),
-            new Dictionary<DateOnly, IReadOnlyList<(string, string)>>(), [], [], [], Core.Cards.AccountSettings.Example, (_, _, _) => null, draws: 0, own: own);
-        var version = Assert.Single(view.OwnVersions);
-
-        Assert.Equal((1, "paper", PickerVersions.LessonsWords, string.Empty), (version.Made, version.Standing, version.Words, version.Line));
-        Assert.Equal(lessons, version.Lessons!);
-
-        var html = System.Net.WebUtility.HtmlDecode(SinglePageApp.OwnRules(view, Universes.Large));
-
-        Assert.Contains("data-version=\"1\" data-standing=\"paper\"", html, StringComparison.Ordinal);
-        Assert.Contains("Made 5 Dec 2026 from the month's lessons; its What changed tab lists them.", html, StringComparison.Ordinal);
-        Assert.Contains($"<ul class=\"rule-lessons\" data-lessons=\"2\"><li>{lessons[0]}</li><li>{lessons[1]}</li></ul>", html, StringComparison.Ordinal);
-        Assert.Contains("data-case=", html, StringComparison.Ordinal);
-    }
+    internal static string[] PickerLessonRows => [.. ComponentAccess.PickerLessonDeskRows, .. SchemaColumns.PickerLessonStoreRows, .. PickerLessonClaims, .. Reading.ReadSurface.PickerLessonPageRows];
 
     static string LessonAnswer(params string[] lessons) =>
         "{" + string.Join(", ", Enumerable.Range(1, PickerLessons.MostLessons).Select(at => $"\"lesson_{at}\": \"{(at <= lessons.Length ? lessons[at - 1] : PickerLessons.None)}\"")) + "}";
@@ -105,7 +71,9 @@ public partial class FixtureExpectations
     public void AVersionsReplayReadsTheSameSixtySeededNightsAfterTheCutoffAndNoOther()
     {
         var cutoff = new DateOnly(2025, 1, 31);
-        DateOnly[] nights = [.. Enumerable.Range(0, 700).Select(at => new DateOnly(2024, 12, 1).AddDays(at))];
+        DateOnly[] nights = [.. Enumerable.Range(0, 1100).Select(at => new DateOnly(2024, 12, 1).AddDays(at))];
+
+        Assert.Contains(nights, night => night > JudgeReplay.VersionNightsThrough);
 
         var sample = JudgeReplay.VersionSample(nights, cutoff);
 
@@ -116,7 +84,8 @@ public partial class FixtureExpectations
 
         var plan = JudgeReplay.VersionPlan(nights, cutoff, [30, 50]);
 
-        Assert.Equal((sample, 40.0, 40.0), (plan.Nights, plan.MinutesANight!.Value, plan.Hours!.Value));
+        Assert.Equal(sample, plan.Nights);
+        Assert.Equal((40.0, 40.0), (plan.MinutesANight!.Value, plan.Hours!.Value));
         Assert.Null(plan.Refused);
         Assert.Equal(JudgeReplay.NotMeasured, JudgeReplay.VersionPlan(nights, cutoff, []).Refused);
     }

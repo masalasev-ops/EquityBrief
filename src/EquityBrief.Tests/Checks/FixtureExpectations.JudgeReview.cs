@@ -193,7 +193,7 @@ public partial class FixtureExpectations
         return (picks, bars);
     }
 
-    static async Task AskTheReviewAsync(TemporaryStore store, Core.Configuration.LocalModelSettings settings, IClock clock, string field, List<(string Ticker, DateOnly Night, bool Wins)> picks, Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>> bars)
+    static async Task AskTheReviewAsync(TemporaryStore store, Core.Providers.LocalModelSettings settings, IClock clock, string field, List<(string Ticker, DateOnly Night, bool Wins)> picks, Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>> bars)
     {
         var answer = $$"""{"ask_1_kind": "{{JudgeReview.NewRule}}", "ask_1_version": "none", "ask_1_reading": "{{field}}", "ask_2_kind": "none", "ask_2_version": "none", "ask_2_reading": "none", "sentence": "It loses where this reading stands high."}""";
         var feed = new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("the answers are the test's own")), settings), _ => Reply(answer));

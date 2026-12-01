@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the picker lesson desk's row names its measure, at 24.42
+Decision: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+Was:
+> ARCHITECTURE section 7, the row "Picker lesson desk": its when "in the monthly run before its report, and by hand with <code>picker-lessons</code>".
+Now:
+> "in the monthly run before its report, and by hand on the worker, <code>picker-lessons --measure</code> measuring it".
+Why: a bare kebab-cased name in a table row reads to the corpus checks as a check's name, and the verb alone was refused as one; the row now names the command with its flag.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html - the read surface reads the every-session table's members of a night for the AI stock picker's draw, at 24.41
 Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
 Was:

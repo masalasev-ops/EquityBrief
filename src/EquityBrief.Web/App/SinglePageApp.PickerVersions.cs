@@ -128,7 +128,7 @@ public sealed partial class SinglePageApp
         // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
         if (version.Lessons is { Count: > 0 } lessons)
         {
-            return $"<p>Made from the month's lessons{(version.ParentMade is { } from ? $" on version {from.ToString(CultureInfo.InvariantCulture)}" : string.Empty)}, which it reads before its second round:</p><ul class=\"rule-lessons\" data-lessons=\"{lessons.Count.ToString(CultureInfo.InvariantCulture)}\">{string.Concat(lessons.Select(lesson => $"<li>{Escaped(lesson)}</li>"))}</ul>";
+            return $"<p>Made from the month's lessons{(version.ParentMade is { } on ? $" on version {on.ToString(CultureInfo.InvariantCulture)}" : string.Empty)}, which it reads before its second round:</p><ul class=\"rule-lessons\" data-lessons=\"{lessons.Count.ToString(CultureInfo.InvariantCulture)}\">{string.Concat(lessons.Select(lesson => $"<li>{Escaped(lesson)}</li>"))}</ul>";
         }
 
         if (version.ParentMade is not { } parent || version.ParentLine is not { } line)
