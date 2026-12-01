@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the reviewer covers the AI stock picker's picks for each index, at 24.41
+Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+Was:
+> ARCHITECTURE section 7, the row "Reviewer desk": its reads "... survivors, survivor picks, every member's readings on every session, ...", its work ending "... (see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan)"; its matrix row reading nothing of research and readings.
+> section 7, the row "Judge review desk": its reads "bar store, market series, indicators, member readings, reading pins, ...", its work "... walks the index's running record as the picker's page walks it, each pick whatever its account's cash; ..."; its matrix row reading nothing of forward returns.
+> section 15.26 held no row of a pick's past cases.
+Now:
+> The reviewer desk reads the picker's runs and picks and the trained partner's runs and tables, and matches each of the picker's picks among its own index's rows of the every-session table under its own plan, with a draw of 100 of the members the table holds that night.
+> The judge review desk reads the every-session table and compares each closed pick with that draw where the table holds the night.
+> 15.26's row of a pick's past cases: its card draws the reviewer's past cases under its own plan with the night's random picks beside them, and each closed pick is compared with the draw of the table's members.
+Why: the operator's order of 2026-11-22, kept word for word as Appendix Z of `prompts/2026-11-16-24.0-phase-24-plan-second-version.md`, building 24.41.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the AI judge reviews the AI stock picker each week for each index, at 24.34
 Decision: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
 Was:

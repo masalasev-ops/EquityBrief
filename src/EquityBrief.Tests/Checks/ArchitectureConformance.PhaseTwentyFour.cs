@@ -72,6 +72,7 @@ public partial class ArchitectureConformance
         ("24.52", [.. FixtureExpectations.PlanOddsRows], []),
         ("24.53", [.. FixtureExpectations.ReachedRows], []),
         ("24.34", [.. FixtureExpectations.JudgeReviewRows], []),
+        ("24.41", [.. Reading.ReadSurface.PickerReviewRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -206,6 +207,10 @@ public partial class ArchitectureConformance
         // The AI judge's weekly review, nine of six: the desk's catalogue and matrix rows, its two stores, section 17's and 18's
         // rows and the page's three regions, where the plan counted its store as one and the page's rows as one.
         ("24.34", 3),
+
+        // The picker's reviewer, one of three: the card's row of a pick's past cases, the reviewer's and the review desk's work
+        // landing as clauses of their rows and the picker's page rows as words of the card's.
+        ("24.41", -2),
     ];
 
     [Fact]

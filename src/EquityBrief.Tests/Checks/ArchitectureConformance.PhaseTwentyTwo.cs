@@ -306,6 +306,9 @@ public partial class ArchitectureConformance
         // And the AI judge's weekly review: the desk's catalogue and matrix rows, its two stores, section 17's and 18's rows and
         // the page's three regions.
         .. FixtureExpectations.JudgeReviewRows,
+
+        // And a pick's past cases on the picker's card.
+        .. Reading.ReadSurface.PickerReviewRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported
