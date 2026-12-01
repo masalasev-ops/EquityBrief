@@ -1422,6 +1422,7 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .judge-trades .card{margin-bottom:14px;border-top-color:var(--research)}
 .ap-tbl td small{display:block;color:var(--soft);font-size:12px} .ap-tbl td,.ap-tbl th{white-space:nowrap} .ap-tbl .why{font-size:13px}
 .ap-tbl .up{color:var(--up)} .ap-tbl .dn{color:var(--down)}
+.ap-notbought{margin-top:14px} .ap-notbought>summary{cursor:pointer;font-weight:600;color:var(--soft);padding:6px 0}
 .ap-st{font:600 11.5px var(--sans);border-radius:999px;padding:1px 8px;margin-right:6px;border:1px solid} .ap-st.wait{color:var(--wait);border-color:var(--wait)} .ap-st.no{color:var(--soft);border-color:var(--hair-2)}
 .ap-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--soft);margin:0 0 8px}
 .ap-arrow{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair-2);background:var(--surface);color:var(--ink);font:600 16px var(--sans);text-decoration:none}
