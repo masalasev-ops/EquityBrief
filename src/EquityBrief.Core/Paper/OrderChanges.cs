@@ -13,12 +13,39 @@ public sealed record OrderChange(string List, string Index, string Who, string T
 // One account's orders as the night's order changes read them: who it is, by its setup and index; whether a book's; each
 // trade the account's walk took, a trade it skipped for want of cash being no order; and each stock it kept that no fill
 // bought, with the night that listed it and why.
-public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTrade> Taken, IReadOnlyList<(string Ticker, DateOnly Listed, string Why)> Unfilled, string? Family = null);
+public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTrade> Taken, IReadOnlyList<(string Ticker, DateOnly Listed, string Why)> Unfilled, string? Family = null)
+{
+    // The account's walk, each trade with the shares it bought or why it bought none, which every line reads, and the
+    // settings and worth a new order is sized on.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    public IReadOnlyList<PaperTaken> Walked { get; init; } = [];
+
+    public AccountSettings? Settings { get; init; }
+
+    public decimal? Worth { get; init; }
+
+    // The shares the walk bought of a trade, none where it bought none.
+    public long? SharesOf(PaperTrade trade) =>
+        Walked.FirstOrDefault(one => one.Trade.Ticker == trade.Ticker && one.Trade.Bought == trade.Bought && one.Trade.Place == trade.Place) is { Skipped: null } taken ? taken.Shares : null;
+}
 
 // One of the AI stock picker's picks as its account trades it: the stock, its night, the range it buys in or none for one
-// bought at the open, the trade its account took or none, and the side of its range it opened on with the session that was
-// known, where its range did not buy it.
-public sealed record PickerOrder(string Ticker, DateOnly Night, BuyRange? Range, PaperTrade? Trade, string? NotBought, DateOnly? NotBoughtOn);
+// bought at the open, the trade its range made or none, and the side of its range it opened on with the session that was
+// known, where its range did not buy it; the shares its account bought, or why its account bought none where its range
+// bought it; and the stop it is placed with.
+public sealed record PickerOrder(string Ticker, DateOnly Night, BuyRange? Range, PaperTrade? Trade, string? NotBought, DateOnly? NotBoughtOn)
+{
+    public long? Shares { get; init; }
+
+    public string? Skipped { get; init; }
+
+    public decimal? Stop { get; init; }
+}
+
+// One of the picker's accounts on an index: who it is, its orders, and the settings and worth a new order is sized on. The
+// running version's, each paper version's and the trained partner's are each an account of their own.
+// see: The order changes and Reached today draw each account in a section of its own, the rules first
+public sealed record PickerAccountOrders(string Who, IReadOnlyList<PickerOrder> Orders, AccountSettings? Settings = null, decimal? Worth = null);
 
 // One index's orders on a night: its code and name, its live rules' orders at a price, each live account's, the picker's,
 // each stock's close on the night, and the trailing stops the nights stored. A waiting order's distance is read in the typical
@@ -32,6 +59,11 @@ public sealed record IndexOrders(
     IReadOnlyDictionary<string, decimal> Closes,
     IReadOnlyList<TrailStopRow>? Raised = null)
 {
+    // The picker's accounts on the index, each its own: its running version's, read from `Picker` where this is not given,
+    // each paper version's and the trained partner's.
+    // see: The order changes and Reached today draw each account in a section of its own, the rules first
+    public IReadOnlyList<PickerAccountOrders>? PickerAccounts { get; init; }
+
     // Each stock's typical daily move on the night, which a live book's buy in its range reads its range from.
     public IReadOnlyDictionary<string, double> Moves { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
 
@@ -150,64 +182,112 @@ public static class OrderChanges
 
         // New orders: each live rule's order at a price placed tonight, each stock a live account kept tonight for the next
         // open, and each of the picker's picks of tonight with its range.
-        foreach (var row in buying.Where(row => row.Listed == night && !row.Order.PlacesNoPrice() && PlannedTrades.Price(row) is not null).OrderBy(row => row.Place))
+        AccountOrders? AccountOf(string family) => index.Accounts.FirstOrDefault(account => account.Family == family);
+
+        // An order listed from the first night the rule binds is not placed where its account holds the stock or waits on an
+        // earlier order for it.
+        // see: No account holds one stock twice or places an order for a stock it holds or waits on
+        bool HoldsOrWaits(PlannedTradeRow row) =>
+            row.Listed >= OneHoldingFrom
+            && ((AccountOf(row.Family) is { } account && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == row.Ticker && one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night)))
+                || buying.Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && PlannedTrades.IsWaiting(other)));
+
+        foreach (var row in buying.Where(row => row.Listed == night && !row.Order.PlacesNoPrice() && PlannedTrades.Price(row) is not null && !HoldsOrWaits(row)).OrderBy(row => row.Place))
         {
+            var price = PlannedTrades.Price(row)!.Value;
+            var account = AccountOf(row.Family);
+            var sized = SizeWords(account?.Settings, account?.Worth, price, row.Stop);
+
             yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker,
-                $"{row.Ticker}, {WhoOf(row)}: buy at ${Price(PlannedTrades.Price(row)!.Value)}, last day {Day(PlannedTrades.LastDay(row.Listed, row.Order.Window))}");
+                $"{row.Ticker}, {WhoOf(row)}: buy {(sized.Length > 0 ? sized : "at $" + Price(price))}, last day {Day(PlannedTrades.LastDay(row.Listed, row.Order.Window))}");
         }
 
         foreach (var account in index.Accounts)
         {
             foreach (var (ticker, _, _) in account.Unfilled.Where(one => one.Listed == night && one.Why == PaperAccount.Waiting && !planned.Contains((one.Ticker, one.Listed))))
             {
-                // A live book's buy in its range names its price.
+                if (night >= OneHoldingFrom && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && (one.Trade.Ended is null || one.Trade.Ended > night)))
+                {
+                    continue;
+                }
+
+                // A live book's buy in its range names its price and its shares at its ceiling.
+                var holdings = account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null);
                 var buy = account.Book && index.RangeOf(account.Family, ticker, night) is { } range
                     ? BookRanges.OrderWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null)
-                    : "buy at the next open";
+                        + (SizeWords(account.Settings, account.Worth, Statistic.ToPrice(range.Ceiling), null, holdings, ranged: true) is { Length: > 0 } sized ? "; " + sized : string.Empty)
+                    : "buy at the next open"
+                        + (index.Closes.TryGetValue(ticker, out var close) && SizeWords(account.Settings, account.Worth, close, null, holdings, "$" + Price(close) + ", its last close") is { Length: > 0 } atClose ? "; about " + atClose : string.Empty);
 
                 yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {buy}");
             }
         }
 
-        var pickerWho = Picker + " on the " + index.Name;
-
-        foreach (var pick in index.Picker.Where(pick => pick.Night == night))
+        foreach (var picker in PickerAccountsOf(index))
         {
-            var buy = pick.Range is { } range
-                ? BuyRanges.PlanLines(range)[0].Replace("Buys ", "buy ", StringComparison.Ordinal) + ", at the open or on a dip back to its top within " + BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture) + " days"
-                : "buy at the next open";
+            // A pick its account holds or still waits on from the first night the rule binds places no order.
+            bool Busy(PickerOrder pick) =>
+                pick.Night >= OneHoldingFrom
+                && picker.Orders.Any(other => other != pick && other.Ticker == pick.Ticker && other.Night < pick.Night
+                    && ((other.Shares is not null && other.Trade is { } held && held.Bought <= night && (held.Ended is null || held.Ended > night))
+                        || (other.Trade is null && other.NotBought is null)));
 
-            yield return new OrderChange(NewOrders, index.Index, pickerWho, pick.Ticker, $"{pick.Ticker}, {pickerWho}: {buy}");
+            foreach (var pick in picker.Orders.Where(pick => pick.Night == night && !Busy(pick)))
+            {
+                var buy = pick.Range is { } range
+                    ? BuyRanges.PlanLines(range)[0].Replace("Buys ", "buy ", StringComparison.Ordinal) + ", at the open or on a dip back to its top within " + BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture) + " days"
+                        + (SizeWords(picker.Settings, picker.Worth, Statistic.ToPrice(range.Ceiling), pick.Stop, price: "its top of $" + Price(Statistic.ToPrice(range.Ceiling)), ranged: true) is { Length: > 0 } sized ? "; " + sized : string.Empty)
+                    : "buy at the next open";
+
+                yield return new OrderChange(NewOrders, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {buy}");
+            }
         }
 
-        // Fills: each trade an account's walk took that bought today, with the stop and the take-profit to set from its price.
+        // Fills: each trade an account's walk took that bought today, with its shares and money and the stop and the
+        // take-profit to set from its price; and each its walk did not buy, with why.
         foreach (var account in index.Accounts)
         {
             foreach (var trade in account.Taken.Where(trade => trade.Bought == night))
             {
-                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade)}");
+                var money = account.SharesOf(trade) is { } shares ? "; " + BoughtMoney(shares, trade) : string.Empty;
+
+                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}{money}; {Exits(trade)}");
+            }
+
+            foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready && one.Trade.Bought == night))
+            {
+                yield return new OrderChange(Ended, index.Index, account.Who, skipped.Trade.Ticker, $"{skipped.Trade.Ticker}, {account.Who}: {NotBoughtWords(skipped.Skipped!)}");
             }
         }
 
-        foreach (var pick in index.Picker.Where(pick => pick.NotBought is null && pick.Trade is { } trade && trade.Bought == night))
+        foreach (var picker in PickerAccountsOf(index))
         {
-            yield return new OrderChange(Filled, index.Index, pickerWho, pick.Ticker, $"{pick.Ticker}, {pickerWho}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}");
+            foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Trade is { } trade && trade.Bought == night))
+            {
+                yield return pick.Skipped is { } why
+                    ? new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {NotBoughtWords(why)}")
+                    : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}{(pick.Shares is { } shares ? "; " + BoughtMoney(shares, pick.Trade) : string.Empty)}; {Exits(pick.Trade)}");
+            }
         }
 
-        // Sales: each trade sold today, at what price, why and what it came to.
+        // Sales: each trade sold today, at what price, why and what it came to, with its shares and dollars.
         foreach (var account in index.Accounts)
         {
             foreach (var trade in account.Taken.Where(trade => trade.Ended == night && trade.Sale is not null))
             {
                 var raised = TrailStops.Before(index.Raised, account.Family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? night);
+                var money = account.SharesOf(trade) is { } shares ? "; " + SoldMoney(shares, trade) : string.Empty;
 
-                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, SoldWords(trade, account.Who, account.Book, raised));
+                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, SoldWords(trade, account.Who, account.Book, raised) + money);
             }
         }
 
-        foreach (var pick in index.Picker.Where(pick => pick.NotBought is null && pick.Trade is { Sale: not null } trade && trade.Ended == night))
+        foreach (var picker in PickerAccountsOf(index))
         {
-            yield return new OrderChange(Sold, index.Index, pickerWho, pick.Ticker, SoldWords(pick.Trade!, pickerWho, false));
+            foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Skipped is null && pick.Shares is not null && pick.Trade is { Sale: not null } trade && trade.Ended == night))
+            {
+                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, SoldWords(pick.Trade!, picker.Who, false) + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!));
+            }
         }
 
         // Ended unfilled: each live rule's order at a price whose window passed or that was cancelled tonight, each stock kept for
@@ -225,9 +305,12 @@ public static class OrderChanges
             }
         }
 
-        foreach (var pick in index.Picker.Where(pick => pick.NotBought is not null && pick.NotBoughtOn == night))
+        foreach (var picker in PickerAccountsOf(index))
         {
-            yield return new OrderChange(Ended, index.Index, pickerWho, pick.Ticker, $"{pick.Ticker}, {pickerWho}: {BuyRanges.NotBoughtWords(pick.NotBought!)}");
+            foreach (var pick in picker.Orders.Where(pick => pick.NotBought is not null && pick.NotBoughtOn == night))
+            {
+                yield return new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BuyRanges.NotBoughtWords(pick.NotBought!)}");
+            }
         }
 
         // Could fill tomorrow: each order still waiting tomorrow whose buy price stands within one typical daily move under the
@@ -260,6 +343,77 @@ public static class OrderChanges
             yield return change;
         }
     }
+
+    // An order's shares, what it costs and its money at risk, sized on its account's
+    // worth that night under its risk setting and the account's cap of a tenth in one stock: "66 shares at $111.33, about
+    // $7,348, risking $996 (1% of the account)", or where the cap cuts the size "30 shares at $328.18, about $9,845, capped
+    // at 10% of the account; risking $348"; a ranged buy sized at its ceiling and said to be worked again from the price
+    // paid; a book's holding with no stop sized at its share of the account. Empty where the account is not read.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    public static string SizeWords(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null, string? price = null, bool ranged = false)
+    {
+        if (settings is null || worth is not { } size || size <= 0m)
+        {
+            return string.Empty;
+        }
+
+        var plan = PositionSize.Of(settings with { Size = size, PositionCap = PaperAccount.AccountCap }, buy, stop, bookHoldings, null);
+
+        if (plan is not { Shares: > 0 })
+        {
+            return string.Empty;
+        }
+
+        var at = price ?? "$" + Price(buy);
+        var shares = plan.Shares.ToString("#,0", CultureInfo.InvariantCulture);
+        var cost = Dollars(plan.Value);
+        var cap = (PaperAccount.AccountCap * 100).ToString("0.##", CultureInfo.InvariantCulture);
+        var risk = Dollars(plan.AtRisk);
+        var again = ranged ? "; the count is worked again from the price paid" : string.Empty;
+
+        return plan.WholeAtRisk
+            ? $"{shares} shares at {at}, about {cost}, {(plan.Capped ? $"capped at {cap}% of the account" : "its share of the account")}; it places no stop{again}"
+            : plan.Capped
+                ? $"{shares} shares at {at}, about {cost}, capped at {cap}% of the account; risking {risk}{again}"
+                : $"{shares} shares at {at}, about {cost}, risking {risk} ({settings.RiskPercent.ToString("0.##", CultureInfo.InvariantCulture)}% of the account){again}";
+    }
+
+    // A whole-dollar figure with its thousands comma.
+    public static string Dollars(decimal amount) => "$" + Math.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
+
+    // A filled trade's shares, cost and money at risk at its stop, after its price.
+    public static string BoughtMoney(long shares, PaperTrade trade) =>
+        $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {Dollars(shares * trade.Buy)}"
+        + (trade.Stop is { } stop && stop < trade.Buy ? $", risking {Dollars(shares * (trade.Buy - stop))}" : string.Empty);
+
+    // A sold trade's shares and what they made in dollars after the round trip.
+    public static string SoldMoney(long shares, PaperTrade trade)
+    {
+        if (trade.Sale is not { } sale)
+        {
+            return string.Empty;
+        }
+
+        var made = (shares * (sale - trade.Buy)) - (shares * (trade.RoundTrip ?? 0m));
+
+        return $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {(made < 0m ? "-" : "+")}${Price(Math.Abs(made))}";
+    }
+
+    // The first night an account places no order for a stock it holds or waits on.
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    public static DateOnly OneHoldingFrom { get; } = new(2026, 12, 1);
+
+    // The picker's accounts on an index: those given, else its running version's from `Picker`.
+    static IReadOnlyList<PickerAccountOrders> PickerAccountsOf(IndexOrders index) =>
+        index.PickerAccounts ?? [new PickerAccountOrders(Picker + " on the " + index.Name, index.Picker)];
+
+    // Why an account bought none of a trade its order filled, in the words every page reads.
+    public static string NotBoughtWords(string skipped) => skipped switch
+    {
+        PaperAccount.UnderTheCash => Judge.PickerAccounts.NoCashOrder,
+        PaperAccount.HeldAlready => Judge.PickerAccounts.HeldAlreadyOrder,
+        _ => "Not bought in your account: " + skipped,
+    };
 
     // How far a close stands above a buy price, in the stock's typical daily moves.
     public static double MovesAbove(decimal close, decimal price, double typical) => Statistic.FromPrice(close - price) / typical;
@@ -343,33 +497,76 @@ public static class OrderChanges
         return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {why}, {made:+0.0;-0.0;0.0}%");
     }
 
-    // Every list in its order with its lines, "None tonight" under one holding none, and the check's list where it ran.
-    public static IReadOnlyList<(string Heading, IReadOnlyList<string> Lines)> Sections(OrderSummary summary)
+    public const string RulesHeading = "The rules' orders";
+
+    public const string PickerHeading = "The AI stock picker's orders";
+
+    public const string PartnerHeading = "The trained partner's orders (paper only)";
+
+    public const string PaperOnly = " (paper only)";
+
+    public const string PartnerWho = "the trained partner";
+
+    // Who a paper version of the picker is on an index, and the trained partner.
+    public static string VersionWho(int made, string indexName) =>
+        string.Create(CultureInfo.InvariantCulture, $"version {made} of the AI stock picker on the {indexName}{PaperOnly}");
+
+    public static string PartnerWhoOn(string indexName) => $"{PartnerWho} on the {indexName}{PaperOnly}";
+
+    // The account a line belongs to, by who placed it: the rules', the picker's running versions', the trained partner's, or
+    // a paper version's own under its name.
+    // see: The order changes and Reached today draw each account in a section of its own, the rules first
+    public static string AccountOf(string who) =>
+        who.StartsWith(Picker + " on the ", StringComparison.Ordinal) ? PickerHeading
+        : who.StartsWith(PartnerWho, StringComparison.Ordinal) ? PartnerHeading
+        : who.EndsWith(PaperOnly, StringComparison.Ordinal) ? char.ToUpperInvariant(who[0]) + who[1..]
+        : RulesHeading;
+
+    // Each account in its own section, the rules' and the picker's always and every other where it holds a line, each with
+    // every list in its order, "None tonight" under one holding none, and the check's list where it ran.
+    public static IReadOnlyList<(string Account, IReadOnlyList<(string Heading, IReadOnlyList<string> Lines)> Lists)> Sections(OrderSummary summary)
     {
-        var sections = Lists.Select(list => (list.Heading, Lines: (IReadOnlyList<string>)[.. summary.Of(list.List).Select(change => change.Words)])).ToList();
+        var others = summary.Changes.Select(change => AccountOf(change.Who)).Where(account => account is not (RulesHeading or PickerHeading)).Distinct(StringComparer.Ordinal)
+            .OrderBy(account => account == PartnerHeading ? 0 : 1).ThenBy(account => account, StringComparer.Ordinal);
+        string[] accounts = [RulesHeading, PickerHeading, .. others];
 
-        if (summary.Checked)
-        {
-            sections.Add((DiffersHeading, [.. summary.Of(Differs).Select(change => change.Words)]));
-        }
+        return
+        [
+            .. accounts.Select(account =>
+            {
+                IReadOnlyList<string> LinesOf(string list) => [.. summary.Of(list).Where(change => AccountOf(change.Who) == account).Select(change => change.Words)];
 
-        return [.. sections.Select(one => (one.Heading, one.Lines.Count == 0 ? (IReadOnlyList<string>)[NoneTonight] : one.Lines))];
+                var lists = Lists.Select(list => (list.Heading, Lines: LinesOf(list.List))).ToList();
+
+                if (summary.Checked)
+                {
+                    lists.Add((DiffersHeading, LinesOf(Differs)));
+                }
+
+                return (account, (IReadOnlyList<(string, IReadOnlyList<string>)>)[.. lists.Select(one => (one.Heading, one.Lines.Count == 0 ? (IReadOnlyList<string>)[NoneTonight] : one.Lines))]);
+            }),
+        ];
     }
 
-    // The one phone message: the night, then each list under its heading.
+    // The one phone message: the night, then each account and each of its lists under its heading.
     public static string Message(OrderSummary summary)
     {
         var text = new StringBuilder();
 
         text.Append("Order changes, ").Append(Day(summary.Night)).Append('\n');
 
-        foreach (var (heading, lines) in Sections(summary))
+        foreach (var (account, lists) in Sections(summary))
         {
-            text.Append('\n').Append(heading).Append('\n');
+            text.Append("\n== ").Append(account).Append(" ==\n");
 
-            foreach (var line in lines)
+            foreach (var (heading, lines) in lists)
             {
-                text.Append(line == NoneTonight ? line : "- " + line).Append('\n');
+                text.Append(heading).Append('\n');
+
+                foreach (var line in lines)
+                {
+                    text.Append(line == NoneTonight ? line : "- " + line).Append('\n');
+                }
             }
         }
 

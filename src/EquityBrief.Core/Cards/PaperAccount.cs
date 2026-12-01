@@ -75,6 +75,15 @@ public sealed record PaperWalk(
 {
     // The account's return less the fund's over the same sessions, none where either is not read.
     public double? Difference => Return is { } own && FundReturn is { } fund ? own - fund : null;
+
+    // The account as its last session left it: its free cash, what its open trades cost and how many are open, which its
+    // header draws.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    public decimal Cash { get; init; }
+
+    public decimal Invested { get; init; }
+
+    public int Open { get; init; }
 }
 
 // A paper account walked when a page is read, from the stored trades and the account file: each trade sized off the
@@ -91,6 +100,10 @@ public static partial class PaperAccount
     public const string UnderTheCash = "the free cash was under its cost";
 
     public const string NotSized = "the plan sizes no shares";
+
+    // A trade of a stock the account already holds, skipped: no account holds one stock twice.
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    public const string HeldAlready = "the account holds it already";
 
     // The price a stored trade ended at: a swing trade's buy and its result in multiples of its risk over the distance
     // to its stop, a book's holding its buy grown by its result, so a split since moves neither; none while it is open
@@ -119,7 +132,8 @@ public static partial class PaperAccount
         IReadOnlyList<PaperTrade> trades,
         IReadOnlyList<DateOnly> sessions,
         Func<string, DateOnly, decimal?> close,
-        Func<DateOnly, decimal?>? fund = null)
+        Func<DateOnly, decimal?>? fund = null,
+        DateOnly? oneHoldingFrom = null)
     {
         var cash = account.Size;
         var open = new List<(PaperTrade Trade, long Shares)>();
@@ -140,6 +154,15 @@ public static partial class PaperAccount
 
             foreach (var trade in trades.Where(trade => trade.Bought == session).OrderBy(trade => trade.Place).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
             {
+                // A trade listed from the night given, of a stock the account holds, is skipped.
+                // see: No account holds one stock twice or places an order for a stock it holds or waits on
+                if (oneHoldingFrom is { } from && trade.ListedOn >= from && open.Any(position => position.Trade.Ticker == trade.Ticker))
+                {
+                    taken.Add(new PaperTaken(trade, 0, HeldAlready));
+
+                    continue;
+                }
+
                 var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);
                 var sized = account with { Size = worth };
                 var plan = PositionSize.Of(sized with { RiskPercent = sized.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings, null);
@@ -224,7 +247,12 @@ public static partial class PaperAccount
             held.Return,
             held.From,
             markedFrom,
-            [.. values.Select(one => (one.Item1, Statistic.FromRatio((one.Item2 / account.Size) - 1m)))]);
+            [.. values.Select(one => (one.Item1, Statistic.FromRatio((one.Item2 / account.Size) - 1m)))])
+        {
+            Cash = cash,
+            Invested = open.Sum(position => position.Shares * position.Trade.Buy),
+            Open = open.Count,
+        };
     }
 
     // The most of an account's value a position holds in a rule's paper account, from the 19.4 correction of 2026-11-07 each

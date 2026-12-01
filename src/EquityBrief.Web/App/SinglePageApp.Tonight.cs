@@ -207,7 +207,9 @@ public sealed partial class SinglePageApp
 
         var again = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is not null).ToArray();
         var orders = (groups?.StillWaitingOrders ?? [])
-            .Select(order => new PlanEntryView(PlanEntryView.Waiting, order.Family, order.Ticker)
+            // An order bought on the night stands under "Bought today" and never under the orders still waiting.
+            // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
+            .Select(order => new PlanEntryView(order.Bought is null ? PlanEntryView.Waiting : PlanEntryView.BoughtToday, order.Family, order.Ticker)
             {
                 Company = order.Company,
                 Card = placed?.GetValueOrDefault(TonightExtras.Key(order.Family, order.Ticker, order.Listed)),

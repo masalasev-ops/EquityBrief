@@ -2552,7 +2552,9 @@ async Task<IResult> TonightScreenAsync(
             closeOpen: request.Query[MarkRenderer.CloseToBuyKey].FirstOrDefault() == MarkRenderer.CloseToBuyOpen,
             newest: await read.NewestNightAsync() == dated,
             closeHref: closeToBuy is null ? null : MarkRenderer.CloseToBuyHref(night is { Length: > 0 } ? SinglePageApp.NightRoute + night : SinglePageApp.TonightRoute, reading.Word),
-            ended: cards is null ? null : TonightScreen.EndedTonight(dated, PicksScreen.Cells(picks, dated), await read.DipTradesAsync(reading.Code, dated)),
+            // A planned rule's listing is read as its plan's trade, so an order still waiting is never said to have hit its stop.
+            // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
+            ended: cards is null ? null : TonightScreen.EndedTonight(dated, PlannedTrades.Cells(PicksScreen.Cells(picks, dated), await read.PlannedTradesAsync(reading.Code, dated), dated), await read.DipTradesAsync(reading.Code, dated)),
             plans: plans,
             quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells),
             improving: cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells),

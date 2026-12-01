@@ -270,6 +270,13 @@ public sealed partial class SinglePageApp
             + "</div>";
     }
 
+    // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk</th>";
+
+    static string MoneyCells(JudgeHeld held) =>
+        string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "none")}</td><td>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td><td>{(held.Risk is { } risk ? Dollars(risk) : "none")}</td>");
+
     static string Stock(JudgeCardView pick) =>
         $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{(pick.Company is { Length: > 0 } company ? $"<small>{Escaped(company)}</small>" : string.Empty)}</td>";
 
@@ -300,6 +307,7 @@ public sealed partial class SinglePageApp
             return "<tr data-row>" + Stock(pick)
                 + $"<td>{DayOf(pick.Night)}</td>"
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + MoneyCells(held)
                 + $"<td class=\"dn\">{Dollars(held.Stop ?? pick.Stop)}</td>"
                 + $"<td class=\"up\">{(whole ? Dollars(target) : "half at " + Dollars(target) + ", then trails")}</td>"
                 + $"<td>{(held.Now is { } close ? Dollars(close) : "none yet")}</td>"
@@ -314,7 +322,7 @@ public sealed partial class SinglePageApp
             "Open now",
             string.Create(CultureInfo.InvariantCulture, $"{open.Length} open trade{(open.Length == 1 ? string.Empty : "s")}"),
             null,
-            "<th>Stock</th><th>Picked</th><th>Bought</th><th>Stop</th><th>Take-profit</th><th>Last close</th><th>Since bought</th><th>Held</th><th></th>",
+            "<th>Stock</th><th>Picked</th><th>Bought</th>" + MoneyHead + "<th>Stop</th><th>Take-profit</th><th>Last close</th><th>Since bought</th><th>Held</th><th></th>",
             rows.Select(Row),
             Pager("open", page, open.Length, to => (link with { Open = to }).Href()),
             "No trade of this account is open now.");
@@ -345,7 +353,8 @@ public sealed partial class SinglePageApp
                 ? $"<span class=\"ap-st wait\">Waiting</span> opened above; buys if it dips back to {ceiling} by {DayOf(OrderEnds(night))}"
                 : $"<span class=\"ap-st wait\">Waiting</span> buys at the open if it opens in its range, or if it dips back to {ceiling} by {DayOf(OrderEnds(night))}",
             null => "<span class=\"ap-st wait\">Waiting</span> buys at the next open, not yet read by a night",
-            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => "<span class=\"ap-st no\">Not bought</span> no cash left in the account that night",
+            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => "<span class=\"ap-st no\">Not bought</span> " + Escaped(Core.Judge.PickerAccounts.NoCash["Not bought ".Length..]),
+            { Skipped: Core.Cards.PaperAccount.HeldAlready } => "<span class=\"ap-st no\">Not bought</span> " + Escaped(Core.Judge.PickerAccounts.HeldAlreadyWords["Not bought ".Length..]),
             { Skipped: JudgeAccounts.OpenedBelow } when floor is { } under => decimal.Round(under, 2) == decimal.Round(pick.Stop, 2)
                 ? $"<span class=\"ap-st no\">Not bought</span> opened below {Dollars(under)}, under its stop"
                 : $"<span class=\"ap-st no\">Not bought</span> opened below {Dollars(under)}, too far below the buy",
@@ -401,9 +410,11 @@ public sealed partial class SinglePageApp
 
             return "<tr data-row>" + Stock(pick)
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + MoneyCells(held)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
                 + $"<td>{Escaped(WhySold(held))}</td>"
                 + $"<td class=\"{(result < 0 ? "dn" : "up")}\">{(result is { } made ? Figures.Share(made) : string.Empty)}</td>"
+                + $"<td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? (dollars < 0m ? "-" : "+") + Dollars(Math.Abs(dollars)) : string.Empty)}</td>"
                 + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? Dollars(per) : string.Empty)}</td>"
                 + "</tr>";
         }
@@ -413,7 +424,7 @@ public sealed partial class SinglePageApp
             "Closed",
             string.Create(CultureInfo.InvariantCulture, $"{closed.Length} closed trade{(closed.Length == 1 ? string.Empty : "s")}"),
             closed.Length == 0 ? "Nothing has closed yet. Each closed trade lists here with how it ended." : null,
-            "<th>Stock</th><th>Bought</th><th>Sold</th><th>Why it sold</th><th>Result</th><th>Per $1 risked</th>",
+            "<th>Stock</th><th>Bought</th>" + MoneyHead + "<th>Sold</th><th>Why it sold</th><th>Result</th><th>Made</th><th>Per $1 risked</th>",
             rows.Select(Row),
             Pager("closed", page, closed.Length, to => (link with { Closed = to }).Href()),
             "Nothing has closed yet.");

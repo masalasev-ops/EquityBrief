@@ -56,6 +56,23 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
 
     // How its walk ended, as the walk names it, none while it is open.
     public string? EndedBy { get; init; }
+
+    // The shares its account bought, none where it bought none; its round trip a share; and the pick measured on its own at
+    // a tenth of the example account.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    public long? Shares { get; init; }
+
+    public decimal? RoundTrip { get; init; }
+
+    public Core.Judge.PickOnItsOwn? OnItsOwn { get; init; }
+
+    // The money of the shares its account bought: what they cost, what was at risk at the stop, and once sold what they made
+    // in dollars after the round trip.
+    public decimal? Cost => Shares is { } held ? held * Paid : null;
+
+    public decimal? Risk => Shares is { } held && Stop is { } stop && stop < Paid ? held * (Paid - stop) : null;
+
+    public decimal? Dollars => Shares is { } held && Sold is { } sale ? (held * (sale - Paid)) - (held * (RoundTrip ?? 0m)) : null;
 }
 
 // From the 24.14 correction of 2026-11-21 an earlier judge version as its page draws it apart from the record: its number in
@@ -312,8 +329,17 @@ public sealed partial class SinglePageApp
     // From 24.24 what the record's variant is.
     public const string FixedFiveLine = "A fixed 5 takes the first 5 its version ranked each night, where the version takes the best quarter of the stocks it marked. It asks the model nothing of its own, and its picks trade in an account of their own, kept apart from the record.";
 
-    // From 24.24 a pick its account had no cash for.
-    public const string NoCashLine = "Not bought: no cash. Its result is still recorded in the record.";
+    // A pick its account had no cash for.
+    public const string NoCashLine = Core.Judge.PickerAccounts.NoCash;
+
+    // The shares its account bought, what they cost, the money at risk at the stop and, once sold, what they made in dollars
+    // and per $1 risked.
+    // see: Every order and trade states its shares and money, and each account's header its cash, what is invested and its open trades
+    static string AccountMoneyWords(JudgeHeld held) =>
+        string.Create(CultureInfo.InvariantCulture, $"In your account: {held.Shares:#,0} shares, ${held.Cost:#,0}")
+        + (held.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
+        + (held.Dollars is { } made ? string.Create(CultureInfo.InvariantCulture, $"; {(made < 0m ? "-" : "+")}${Math.Abs(made):#,0.00}") + (held.Result is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty)
+        + ".";
 
     public const string JudgeMenuLine = "The AI chose how long to hold and how to sell, from a fixed menu. Code sets every price from the stock's typical daily move and the price it buys at.";
 
@@ -704,9 +730,26 @@ public sealed partial class SinglePageApp
         {
             html.Append($"<p class=\"judge-since\" data-cash>{Escaped(NoCashLine)}</p>");
         }
+        else if (pick.Held is { Skipped: Core.Cards.PaperAccount.HeldAlready })
+        {
+            html.Append($"<p class=\"judge-since\" data-held-already>{Escaped(Core.Judge.PickerAccounts.HeldAlreadyWords)}</p>");
+        }
         else if (pick.Held is { Skipped: JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow } outside)
         {
             html.Append($"<p class=\"judge-since\" data-range-skip>{Escaped(RangeNotBoughtLine(outside))}</p>");
+        }
+
+        // The shares and money its account put in, and the pick measured on its own at a tenth of the example account
+        // whatever its account's cash.
+        // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+        if (pick.Held is { Shares: { } bought } inAccount)
+        {
+            html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\">{Escaped(AccountMoneyWords(inAccount))}</p>");
+        }
+
+        if (pick.Held is { OnItsOwn: { } own })
+        {
+            html.Append($"<p class=\"judge-money\" data-own-shares=\"{own.Shares.ToString(CultureInfo.InvariantCulture)}\">{Escaped(Core.Judge.PickerAccounts.OnItsOwnHeading + ", a tenth of the example account: " + Core.Judge.PickerAccounts.OnItsOwnWords(own))}</p>");
         }
 
         html.Append($"<input type=\"radio\" class=\"judge-tab\" name=\"{id}-tab\" id=\"{id}-why\" value=\"why\" checked><input type=\"radio\" class=\"judge-tab\" name=\"{id}-tab\" id=\"{id}-plan\" value=\"plan\">");
@@ -1026,7 +1069,8 @@ public sealed partial class SinglePageApp
         {
             null when pick.Range is { } range => string.Join(' ', Core.Loop.BuyRanges.PlanLines(range)) + $" In {account}.",
             null => $"{BeforeRangeLine} In {account}.",
-            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => $"Not bought: no cash, in {account}. Its result is still recorded.",
+            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => Core.Judge.PickerAccounts.NoCash,
+            { Skipped: Core.Cards.PaperAccount.HeldAlready } => Core.Judge.PickerAccounts.HeldAlreadyWords,
             { Skipped: { } why } => $"Not bought in {account}: {why}.",
             { Ended: { } ended, Sold: { } sold } held => $"Bought on {Day(held.Bought)} at ${Figures.Price(held.Paid)} and sold on {Day(ended)} at ${Figures.Price(sold)}"
                 + (held.Result is { } made ? $", {(made < 0 ? "losing" : "making")} {Dollars(Math.Abs(made))} per $1 risked" : string.Empty) + $", in {account}.",

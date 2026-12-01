@@ -93,6 +93,7 @@ public static class PlanScreen
                 Sale = CardScreen.PlanOf(row.Order).Sale,
                 Typical = row.Order.TypicalDay,
                 Bought = row.FilledOn == night && row.Fill is { } paid ? FillOdds.BoughtLine(night, paid) : null,
+                Paid = row.FilledOn == night ? row.Fill : null,
             }),
     ];
 
