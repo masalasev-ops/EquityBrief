@@ -25234,7 +25234,7 @@ Claims:     1867, nine added: the judge review desk's catalogue and matrix rows,
             having left its range two claims.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all six steps, 0 warnings, 0 errors, 4244 of 4244 tests ran with none failed, migrations 0 to 191
-            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 71 tables, 1867
+            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 70 tables, 1867
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the review's model time measured on the operator's machine with `tools/localrun.ps1 --research --measure` before
