@@ -25201,3 +25201,41 @@ Carried:    the report of every picker and partner trade before and after the re
             main's build after the merge on the operator's order; the "Not in the order changes before the open" mark on the
             picker's own trades from the 27 Nov list; the rules' accounts' header; the shares of an open trade on Reached
             today before the night writes the day; SEZL's report queued again for the next off-peak run after the merge.
+
+### 24.34 - the AI judge reviews the AI stock picker each week, for each index   2026-12-01
+
+Ordered:    the operator's order of 2026-11-21 and their amendment of 2026-11-22, kept word for word as Appendices W and Z
+            of the plan's file. One decision written: The AI judge reviews the picker's closed picks in each index each
+            Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks.
+Built:      the judge review desk, after the picker's own rules in the Sunday run: each index on its own walks the running
+            record as the picker's page walks it, every pick whatever its account's cash; where it loses, the placed
+            readings whose losers' middle tenth sits 2 or more from the winners', the 3 widest; whether its named reasons
+            held; each rule version live against its early years; a leaning counting only at 4 weeks in a row and 30 closed
+            picks; a version failing live leading the review with its replacement asked under "failing live"; and where one
+            counts or one fails, the local model's one sentence holding no digit and up to 2 asks, asked once more where
+            refused. The next Sunday's picker reads the newest review's unanswered asks in their places and writes the ask
+            each rule answers. `--research --measure` asks the judge over constructed reviews and writes nothing. The page
+            "The AI judge's review" under the Improvement loop for the index the bar reads, newest week open and the earlier
+            folded; What it learns draws the newest review with a link to every week's. Migration 191, `judge_review`,
+            `judge_review_ask` and `picker_rule.judge_ask_id`, inserts alone. No source a rule pins moves; no paid call.
+Read back:  the S&P 500's two weeks and the S&P 400's one over a constructed store migrated fresh, at 1440 and a true 390 in
+            both palettes; no page wider than its window.
+Tests:      5 new: each index's three parts by hand over constructed closed picks with the judge's refusals; a leaning on
+            both sides of the 4 weeks and the 30 picks; the asks in code's words; the desk over a constructed store, 36
+            picks with some its account had no cash for, a failing version leading and both asks read by the next Sunday's
+            picker; the page newest first with What it learns' part.
+Mutated:    m122, the rule stated before the run: a leaning counts only at both bounds; either alone counting, red in the
+            leaning test. m123, the rule stated before the run: a failing version leads with its replacement asked; code's
+            replacement taken out, red in the desk test. m124, the rule stated before the run: the judge's sentence holds no
+            digit; the refusal taken out, red in the three parts' test. m125, the rule stated before the run: the page draws
+            the weeks newest first; drawn oldest first, red in the page test. Each reverted before the run below.
+Claims:     1867, nine added: the judge review desk's catalogue and matrix rows, its two stores, section 17's and 18's rows
+            and 15.29's three regions. The plan's phase 24 pair restated in BUILD_PLAN, the corrections of 24.51 to 24.53
+            having left its range two claims.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4244 of 4244 tests ran with none failed, migrations 0 to 191
+            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 71 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the review's model time measured on the operator's machine with `tools/localrun.ps1 --research --measure` before
+            its first Sunday; migration 191 applies in its merge step.
