@@ -158,20 +158,6 @@ public sealed partial class SinglePageApp
         return ReaderText.Page(region.ToString());
     }
 
-    // The card's sentence: how many orders to place, fills, sales and orders ended tonight, and how many could fill tomorrow.
-    public static string OrderChangesSaid(EquityBrief.Core.Paper.OrderSummary? summary)
-    {
-        if (summary is null)
-        {
-            return "Tonight's order changes are not written yet.";
-        }
-
-        // Each order counted once, by its account and its stock, however many lines name it.
-        int Count(string list) => summary.Of(list).Select(change => (change.Index, change.Who, change.Ticker)).Distinct().Count();
-
-        return Invariant($"Tonight: {Count(EquityBrief.Core.Paper.OrderChanges.NewOrders)} new {(Count(EquityBrief.Core.Paper.OrderChanges.NewOrders) == 1 ? "order" : "orders")} to place, {Count(EquityBrief.Core.Paper.OrderChanges.Filled)} filled, {Count(EquityBrief.Core.Paper.OrderChanges.Sold)} sold, {Count(EquityBrief.Core.Paper.OrderChanges.Ended)} to remove and {Count(EquityBrief.Core.Paper.OrderChanges.CouldFill)} that could fill tomorrow.");
-    }
-
     // The trade log's selector on Past picks: the page's own lists first, the live and provisional rules' trades, then
     // each family's live or provisional account and its variants in the one family order, then You, the choice kept in
     // the link; the lists are the key's absence.

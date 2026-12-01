@@ -25400,3 +25400,41 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the remedy rewriting 30 Nov's order changes, `tools/remedy.ps1
             tools/remedies/2026-12-01-24.53-the-order-changes-of-30-nov-again.txt`, run from main's build after the merge on
             the operator's word.
+
+### 24.53 - correction: no order with its stop too close to its buy, no buy at or under its stop, the partner's short year, and a tab for each paper version   2026-12-01
+
+Ordered:    the operator's answers on the report of 1 Dec, 11:17 am, items 6 to 10, word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-1117-report.md`, item 10 lifting the freeze for its change
+            alone. Three decisions written, each narrowing an earlier one.
+Found:      the trained partner stored no pick on its one night, 30 Nov: its fits weigh the return over the year less the last
+            month and each member's place by it, the night's copied readings held neither while the store's year holds 251
+            sessions from 2025-12-01, and its trees score no member missing a reading they weigh. MO's order bought at $74.95
+            over its rule's stop at $74.80, a tenth of its typical day. The S&P 600 pullback's live plan buys 0.98 typical days
+            under the close and stops 4 typical days under the price paid; the $13.91 beside DXC was its listing's own stop,
+            which that plan does not trade by. The partner's run line wrote a spread rounding to nothing as "-+0.0000".
+Corrected:  from the night of 1 Dec no rule's order is placed whose stop sits under half its plan's typical day below its buy
+            price, the order changes listing none, the account walking none and the card saying "Not placed: its stop is too
+            close to its buy price"; from the session of 2 Dec a buy at or under the stop it carries buys nothing in any
+            account and is listed to remove; both read where orders are listed and accounts walked, so no rule's version
+            moves. The partner works a short year's return less the last month over the pulled history and places each
+            member by it, so it stores its top 5 from tonight. The order changes draw three tabs always and a tab for each
+            paper version, with no line above the tabs. A spread rounding to nothing is written with no sign.
+Tests:      4 new: a buy at or under its stop and a stop too close, each by hand on both sides of its date and its bound; a
+            plan with its stop too close placing no order and its card saying so; the partner's constructed short year stored
+            and placed as five sized orders on its own tab; a zero spread with no sign. Widened: each tab's copied list over a
+            second paper version, every new order sized and no line above the tabs.
+Mutated:    m134, the rule stated before the run: a buy at or under its stop buys nothing; the walk's check made never to
+            fire, red in the gates' test. m135, the rule stated before the run: no order is placed whose stop sits under half
+            a typical day below its buy; the order changes' gate taken out, red in the plan's test, MO placed at 133 shares
+            risking $20. m136, the rule stated before the run: the partner works a short year's return so it stores its top
+            5; the fill taken out, red in the partner's test with no pick stored. m137, the rule stated before the run: each
+            paper version is a tab of its own; the versions drawn under one tab, red in the copy test. Each reverted before
+            the run below.
+Claims:     1875, none added: each change landing as a clause of its row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4266 of 4266 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the trained partner's account in the picker's ask and on What it learns, the market-timing rules listed and
+            marked, and the partner's yardstick label, item 5 of the same answers, to the next correction.

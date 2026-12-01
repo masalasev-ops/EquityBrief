@@ -112,7 +112,7 @@ public partial class FixtureExpectations
         IndexOrders[] indices =
         [
             new IndexOrders("GSPC", "S&P 500", [row], [account], [], close) { PickerAccounts = [Picker(OrderChanges.VersionWho(1, "S&P 500"), "APP")] },
-            new IndexOrders("MID", "S&P 400", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [Picker(OrderChanges.Picker + " on the S&P 400", "VFC")] },
+            new IndexOrders("MID", "S&P 400", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [Picker(OrderChanges.Picker + " on the S&P 400", "VFC"), Picker(OrderChanges.VersionWho(2, "S&P 400"), "SIRI")] },
             new IndexOrders("SML", "S&P 600", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [Picker(OrderChanges.PartnerWhoOn("S&P 600"), "KSS")] },
         ];
         var summary = OrderChanges.Of(night, ChangePrevious, indices);
@@ -132,8 +132,19 @@ public partial class FixtureExpectations
         Assert.Equal([$"Buy 66 EBAY limit $111.33 good until {last}"], Copied("rules"));
         Assert.Equal([Ranged("VFC")], Copied("picker"));
         Assert.Equal([Ranged("KSS")], Copied("partner"));
-        Assert.Equal([Ranged("APP")], Copied("variants"));
-        Assert.Contains("data-oc-tab=\"partner\"", html, StringComparison.Ordinal);
+        // Each paper version a tab of its own, out of the running picker's, which holds its own orders alone; the partner's tab
+        // always drawn; every new order sized; and no line above the tabs counting the night.
+        // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
+        Assert.Equal([Ranged("APP")], Copied("version-1"));
+        Assert.Equal([Ranged("SIRI")], Copied("version-2"));
+        Assert.Equal(
+            ["rules", "picker", "partner", "version-1", "version-2"],
+            Regex.Matches(html, "data-oc-tab=\"([a-z0-9-]+)\"").Select(match => match.Groups[1].Value));
+        Assert.Contains("<span class=\"oc-tab-n\">Version 1<span class=\"oc-paper\">paper only</span></span>", html, StringComparison.Ordinal);
+        Assert.All(summary.Of(OrderChanges.NewOrders), line => Assert.NotNull(line.Row?.Shares));
+        Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("new orders to place, ", html, StringComparison.Ordinal);
+        Assert.Contains($"From the night of {OrderChanges.Day(night)}, for ", html, StringComparison.Ordinal);
         Assert.Contains("data-oc-index=\"MID\">S&amp;P 400 · 1</button>", html, StringComparison.Ordinal);
         Assert.Contains("<b>Sold:</b> none", html, StringComparison.Ordinal);
         Assert.Contains("<details class=\"oc-could\"", html, StringComparison.Ordinal);

@@ -80,7 +80,7 @@ public sealed class PartnerAccount(IClock clock, string databaseFile, string dat
         }
 
         var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
-        var members = new List<(string Ticker, IReadOnlyList<double?> Readings)>();
+        var members = new List<(string Ticker, double?[] Readings)>();
         var held = new Dictionary<string, (string Close, double? Typical)>(StringComparer.Ordinal);
 
         await using (var command = connection.CreateCommand())
@@ -114,7 +114,88 @@ public sealed class PartnerAccount(IClock clock, string databaseFile, string dat
             return null;
         }
 
-        return (fitRun, [.. PartnerPicks.Top(model, members).Select(pick => (pick, held[pick.Ticker].Close, held[pick.Ticker].Typical))]);
+        await FillTheShortYearAsync(connection, members, night, cancellation);
+
+        return (fitRun, [.. PartnerPicks.Top(model, members.Select(member => (member.Ticker, (IReadOnlyList<double?>)member.Readings))).Select(pick => (pick, held[pick.Ticker].Close, held[pick.Ticker].Typical))]);
+    }
+
+    static readonly int TwelvePlace = LedgerReadings.IndexOf("return_twelve_less_one");
+
+    static readonly int StrengthTwelvePlace = LedgerReadings.IndexOf("strength_twelve_less_one");
+
+    // The sessions a return over the year less the last month reads: the year's 252 back from the night and the night itself.
+    static readonly int TwelveSessions = Core.Sweep.SweepAxes.TwelveMonthSessions + 1;
+
+    const string YearBars = @"
+        SELECT ticker, session_date, high, low, close FROM bar
+        WHERE session_date <= $night AND ticker IN (SELECT value FROM json_each($tickers))
+        ORDER BY ticker, session_date;";
+
+    // A night's copied readings leave out a member's return over the year less the last month, and its place among the index's
+    // members by it, wherever the store's year holds too few sessions for it, and a fit weighing either then scores no member.
+    // Each member lacking the return has it worked over the store's year with the sessions before it from the pulled history at
+    // the store's scale, as the night's readings of a short year read them, and as the ledger works it; each member lacking its
+    // place has it worked among every member holding the return, as the ledger places it. A member the pull holds too little
+    // of keeps none and is not scored.
+    // see: The trained partner works the year's return less the last month over the pulled history where the store's year is short, so its top 5 are stored every night
+    public static async Task FillTheShortYearAsync(SqliteConnection connection, IReadOnlyList<(string Ticker, double?[] Readings)> members, DateOnly night, CancellationToken cancellation = default)
+    {
+        var lacking = members.Where(member => member.Readings[TwelvePlace] is null).Select(member => member.Ticker).ToHashSet(StringComparer.Ordinal);
+
+        if (lacking.Count > 0)
+        {
+            var bars = new Dictionary<string, List<Core.Sweep.SweepBar>>(StringComparer.Ordinal);
+
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = YearBars;
+                command.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                command.Parameters.AddWithValue("$tickers", System.Text.Json.JsonSerializer.Serialize(lacking.Order(StringComparer.Ordinal)));
+
+                await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+                while (await reader.ReadAsync(cancellation))
+                {
+                    if (!bars.TryGetValue(reader.GetString(0), out var held))
+                    {
+                        held = [];
+                        bars[reader.GetString(0)] = held;
+                    }
+
+                    held.Add(new Core.Sweep.SweepBar(DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture), Money.FromStorage(reader.GetString(2)), Money.FromStorage(reader.GetString(3)), Money.FromStorage(reader.GetString(4)), 0));
+                }
+            }
+
+            foreach (var (ticker, readings) in members.Where(member => lacking.Contains(member.Ticker)))
+            {
+                if (!bars.TryGetValue(ticker, out var held) || held.Count == 0)
+                {
+                    continue;
+                }
+
+                if (held.Count < TwelveSessions)
+                {
+                    held.InsertRange(0, await Indices.IndexFamilies.BeforeTheYearAsync(connection, null, ticker, held[0], TwelveSessions - held.Count, cancellation));
+                }
+
+                readings[TwelvePlace] = Core.Sweep.SweepReadings.ReturnOver(held, held.Count - 1, Core.Sweep.SweepAxes.TwelveMonthSessions, Core.Sweep.SweepAxes.LatestMonthSessions);
+            }
+        }
+
+        if (members.All(member => member.Readings[StrengthTwelvePlace] is not null))
+        {
+            return;
+        }
+
+        var places = Core.Sweep.SweepReadings.Places([.. members.Select((member, at) => (Member: at, Return: member.Readings[TwelvePlace])).Where(pair => pair.Return is not null).Select(pair => (pair.Member, pair.Return!.Value))]);
+
+        for (var at = 0; at < members.Count; at++)
+        {
+            if (members[at].Readings[StrengthTwelvePlace] is null && places.TryGetValue(at, out var place))
+            {
+                members[at].Readings[StrengthTwelvePlace] = place;
+            }
+        }
     }
 
     // The night's picks on each index stored under the drain's lock, an index already holding the night's picks left as it

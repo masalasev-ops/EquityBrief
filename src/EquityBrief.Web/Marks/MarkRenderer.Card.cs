@@ -128,6 +128,10 @@ public sealed record DecisionCardView(
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
     public HeldAgainView? HeldAgain { get; init; }
 
+    // Why no order is placed for it, where its stop sits too close under its buy price; none where its order is placed.
+    // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+    public string? NotPlaced { get; init; }
+
     public string Id => $"card-{Index}-{Family}-{Ticker}".ToLowerInvariant().Replace('.', '-').Replace(' ', '-');
 }
 
@@ -438,6 +442,7 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<p class=\"card-summary\" data-summary>{Escaped(CardSummary(card, setup))}</p>");
         body.Append(ChecksAndPlanApart(card));
         body.Append(ThePlan(card, setup, pick, levels is not null));
+        body.Append(card.NotPlaced is { } notPlaced ? Formatted($"<p class=\"card-not-placed\" data-not-placed>{Escaped(notPlaced)}</p>") : string.Empty);
         body.Append(EntryCheckLine(card.EntryCheck, card.Ticker));
         body.Append(SetupRecordBox(card.LongRecord));
         body.Append(card.Fill is { } fill ? Formatted($"<p class=\"card-fill\" data-fill>{Escaped(fill)}</p>") : string.Empty);

@@ -20,23 +20,39 @@ public sealed partial class SinglePageApp
 
     public const string PrintLabel = "Print";
 
-    // The tabs, their keys and whether their orders are on paper only.
+    // The tabs always drawn, their keys and whether their orders are on paper only; every other paper account a tab of its own
+    // after them where it holds a line.
+    // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
     public static IReadOnlyList<(string Key, string Name, bool PaperOnly)> OrderTabs { get; } =
     [
         ("rules", "The rules", false),
         ("picker", "The AI stock picker", false),
         ("partner", "The trained partner", true),
-        ("variants", "Picker variants", true),
     ];
 
-    // The tab a line belongs to, by its account.
-    public static string OrderTabOf(string who) => OrderChanges.AccountOf(who) switch
+    // The tab a line belongs to, by its account: the rules', the picker's running version's, the partner's, a version of the
+    // picker's as "Version n", and any other paper account under its own name.
+    public static (string Key, string Name, bool PaperOnly) OrderTabFor(string who)
     {
-        OrderChanges.RulesHeading => "rules",
-        OrderChanges.PickerHeading => "picker",
-        OrderChanges.PartnerHeading => "partner",
-        _ => "variants",
-    };
+        switch (OrderChanges.AccountOf(who))
+        {
+            case OrderChanges.RulesHeading:
+                return OrderTabs[0];
+            case OrderChanges.PickerHeading:
+                return OrderTabs[1];
+            case OrderChanges.PartnerHeading:
+                return OrderTabs[2];
+        }
+
+        var name = OrderChanges.RuleOf(who);
+        var version = System.Text.RegularExpressions.Regex.Match(name, "^Version (\\d+) of the AI stock picker$");
+
+        name = version.Success ? "Version " + version.Groups[1].Value : name;
+
+        return (System.Text.RegularExpressions.Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-'), name, true);
+    }
+
+    public static string OrderTabOf(string who) => OrderTabFor(who).Key;
 
     static readonly string[] OrderIndices = ["GSPC", "MID", "SML"];
 
@@ -46,16 +62,23 @@ public sealed partial class SinglePageApp
     {
         if (summary is null)
         {
-            return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"none\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{MarkRenderer.CardSummary(OrderChangesSaid(summary))}<p class=\"oc-none\" data-order-changes=\"none\">No order changes are written for {(night is { } day ? day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "this night")} yet. They are written after the AI stock picker's picks, at the end of each night.</p></div></section>");
+            return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"none\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{MarkRenderer.CardSummary("Tonight's order changes are not written yet.")}<p class=\"oc-none\" data-order-changes=\"none\">No order changes are written for {(night is { } day ? day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "this night")} yet. They are written after the AI stock picker's picks, at the end of each night.</p></div></section>");
         }
 
         var body = new StringBuilder();
         var open = NextOpen(summary.Night);
 
-        body.Append(Invariant($"<p class=\"lede oc-lede\">From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open. Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>"));
+        // The heading naming the night and the open is the card's sentence; each tab's counts stand beneath its name.
+        // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
+        body.Append(MarkRenderer.CardSummary(Invariant($"From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open.")));
+        body.Append("<p class=\"lede oc-lede\">Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>");
         body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
 
-        var tabs = OrderTabs.Where(tab => tab.Key is "rules" or "picker" || summary.Changes.Any(change => OrderTabOf(change.Who) == tab.Key)).ToArray();
+        (string Key, string Name, bool PaperOnly)[] tabs =
+        [
+            .. OrderTabs,
+            .. summary.Changes.Select(change => OrderTabFor(change.Who)).Where(tab => !OrderTabs.Any(fixedTab => fixedTab.Key == tab.Key)).Distinct().OrderBy(tab => tab.Name, StringComparer.Ordinal),
+        ];
 
         body.Append("<div class=\"oc-tabs\" role=\"tablist\">");
 
@@ -73,7 +96,7 @@ public sealed partial class SinglePageApp
             body.Append(OrderPanel(key, [.. summary.Changes.Where(change => OrderTabOf(change.Who) == key)], summary, key != tabs[0].Key));
         }
 
-        return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"{summary.Changes.Count.ToString(CultureInfo.InvariantCulture)}\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{MarkRenderer.CardSummary(OrderChangesSaid(summary))}{body}</div></section>");
+        return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"{summary.Changes.Count.ToString(CultureInfo.InvariantCulture)}\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{body}</div></section>");
     }
 
     // A tab's small line: its orders to place, fills to set and sales, each order once.

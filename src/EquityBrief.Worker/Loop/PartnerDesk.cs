@@ -21,6 +21,9 @@ namespace EquityBrief.Worker.Loop;
 // see: The trained partner learns each index's members over 2005 to 2014 and is checked on 2015 to 2018, and its tables name no stock and read nothing from 2019
 public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRoot, TextWriter output, Func<TimeSpan, CancellationToken, Task>? pause = null) : IComponent
 {
+    // A spread signed, and one rounding to nothing written as nothing with no sign, never "-+0.0000".
+    public const string SignedSpread = "+0.0000;-0.0000;0.0000";
+
     public static ComponentAccess Access => new(
         Stores:
         [
@@ -276,7 +279,7 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
 
             var detail = model is null
                 ? FormattableString.Invariant($"the {name}'s rows of {Partner.TrainFrom} to {Partner.TrainThrough} are too few for the trees to learn on: {train.Count}")
-                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's {Partner.TwoWeeks} sessions less the other fifths' {checkedYears.TopLessRest?.ToString("+0.0000;-0.0000", CultureInfo.InvariantCulture) ?? "none"}, {checkedYears.Beaten} of {Partner.Shuffles} shuffled scorings as good: {Partner.Verdict(checkedYears.TopLessRest, Partner.Shuffles, checkedYears.Beaten)}; {cells.Count} cell(s) written");
+                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's {Partner.TwoWeeks} sessions less the other fifths' {checkedYears.TopLessRest?.ToString(SignedSpread, CultureInfo.InvariantCulture) ?? "none"}, {checkedYears.Beaten} of {Partner.Shuffles} shuffled scorings as good: {Partner.Verdict(checkedYears.TopLessRest, Partner.Shuffles, checkedYears.Beaten)}; {cells.Count} cell(s) written");
 
             await using (var log = connection.CreateCommand())
             {
