@@ -36,7 +36,7 @@ public sealed partial class JudgePicker
 
     static readonly IReadOnlyDictionary<string, int> CatalogueAt = LedgerReadings.All.Select((reading, at) => (reading.Column, at)).ToDictionary(one => one.Column, one => one.at, StringComparer.Ordinal);
 
-    sealed class IndexCases(IReadOnlyList<string> matched, PickerCases.Pool pool, IReadOnlyList<SimilarSetup> setups, IReadOnlyList<PlanPointTest.FlaggedSetup> flagged, IReadOnlyDictionary<string, double[]> tonight, PlanPointTest.Walker walker)
+    internal sealed class IndexCases(IReadOnlyList<string> matched, PickerCases.Pool pool, IReadOnlyList<SimilarSetup> setups, IReadOnlyList<PlanPointTest.FlaggedSetup> flagged, IReadOnlyDictionary<string, double[]> tonight, PlanPointTest.Walker walker)
     {
         public IReadOnlyList<string> Matched => matched;
 
@@ -76,7 +76,7 @@ public sealed partial class JudgePicker
 
         if (!casesOf.TryGetValue((slot.Index, day, hold), out var index))
         {
-            casesOf[(slot.Index, day, hold)] = index = await IndexCasesAsync(connection, slot.Index, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold, cancellation);
+            casesOf[(slot.Index, day, hold)] = index = await IndexCasesAsync(connection, databaseFile, slot.Index, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold, cancellation);
         }
 
         var worked = new List<(string Ticker, Expectation? Expected, PastOdds? Ends, (double Median, double Low, double High)? Lasts)>();
@@ -155,7 +155,7 @@ public sealed partial class JudgePicker
 
     // The index's pool for a night: its members on every session the hold's walk ends before the night, holding each reading
     // matched on, a stock-session the check marked skipped; the night's own readings of each member; and the walker.
-    async Task<IndexCases> IndexCasesAsync(SqliteConnection connection, string index, DateOnly night, string hold, CancellationToken cancellation)
+    internal static async Task<IndexCases> IndexCasesAsync(SqliteConnection connection, string databaseFile, string index, DateOnly night, string hold, CancellationToken cancellation)
     {
         var importances = new List<string>();
 

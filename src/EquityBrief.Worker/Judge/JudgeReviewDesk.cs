@@ -40,6 +40,7 @@ public sealed class JudgeReviewDesk(
             new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.Indicator, Touch.Read),
             new StoreTouch(Store.MemberReading, Touch.Read),
+            new StoreTouch(Store.SessionReading, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.PickerVersion, Touch.Read),
             new StoreTouch(Store.PickerVersionEvent, Touch.Read),
@@ -98,6 +99,8 @@ public sealed class JudgeReviewDesk(
         ORDER BY ticker, session_date;";
 
     const string Members = "SELECT DISTINCT session_date, ticker FROM judge_fact WHERE index_code = $index AND session_date >= $from ORDER BY session_date, ticker;";
+
+    const string TableMembers = "SELECT session_date, ticker FROM session_reading WHERE index_code = $index AND session_date >= $from ORDER BY session_date, ticker;";
 
     const string Typicals = "SELECT ticker, session_date, value FROM indicator WHERE name = $name AND session_date >= $from AND value IS NOT NULL;";
 
@@ -298,6 +301,20 @@ public sealed class JudgeReviewDesk(
                 held.Add(row.GetString(1));
             }
 
+            var table = new Dictionary<DateOnly, List<string>>();
+
+            await foreach (var row in Read(connection, TableMembers, [("$index", index), ("$from", day)], cancellation))
+            {
+                var night = Day(row.GetString(0));
+
+                if (!table.TryGetValue(night, out var held))
+                {
+                    table[night] = held = [];
+                }
+
+                held.Add(row.GetString(1));
+            }
+
             var typicals = new Dictionary<(string, DateOnly), double>();
 
             await foreach (var row in Read(connection, Typicals, [("$name", IndicatorSeries.Atr14), ("$from", day)], cancellation))
@@ -326,7 +343,7 @@ public sealed class JudgeReviewDesk(
             IReadOnlyList<PickerClosedPick<ReviewPick>> ClosedOf(IEnumerable<ReviewPick> those) => walker.Closed(
                 those,
                 pick => (pick.Ticker, pick.Night, pick.Hold, pick.Shape, pick.Rank, pick.Typical),
-                night => members.TryGetValue(night, out var offered) ? offered : [],
+                night => PickerReviewed.Compared(table.TryGetValue(night, out var held) ? held : null, members.TryGetValue(night, out var offered) ? offered : [], index, night),
                 (ticker, night) => typicals.TryGetValue((ticker, night), out var move) ? move : null,
                 session => fund.TryGetValue(session, out var close) ? close : null);
 

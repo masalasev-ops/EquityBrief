@@ -3488,6 +3488,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     var bars = nights.Length == 0 ? new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>() : await read.JudgeBarsAsync(first);
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
+    var table = await read.TableMembersAsync(nights);
     var costs = await read.JudgeCostsAsync(nights);
     var rules = new List<(string, EquityBrief.Core.Cards.PaperWalk)>();
     var ruleTrades = new List<(string, DateOnly, double?)>();
@@ -3518,7 +3519,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync());
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table);
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.

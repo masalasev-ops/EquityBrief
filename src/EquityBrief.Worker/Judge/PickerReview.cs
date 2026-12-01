@@ -1,0 +1,122 @@
+using System.Globalization;
+using EquityBrief.Core.Components;
+using EquityBrief.Core.Judge;
+using EquityBrief.Core.Loop;
+using Microsoft.Data.Sqlite;
+
+namespace EquityBrief.Worker.Judge;
+
+// The reviewer's part for the AI stock picker, read beside the picker's own tables: each pick of an index's running record on a
+// night matched among that index's own rows of the every-session table that closed before the night, walked under the pick's
+// own plan, and a seeded draw of the members the table holds that night walked the same way, so the picker reads as better or
+// worse than random by history. The reviewer writes the rows; its reads of the picker's tables are declared here and spread into
+// its own.
+// see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+public static class PickerReview
+{
+    public static IReadOnlyList<StoreTouch> Reads { get; } =
+    [
+        new StoreTouch(Store.JudgeRun, Touch.Read),
+        new StoreTouch(Store.JudgePick, Touch.Read),
+        new StoreTouch(Store.PartnerRun, Touch.Read),
+        new StoreTouch(Store.PartnerCell, Touch.Read),
+    ];
+
+    // The first night the pending review reads the picker's picks on; an earlier night is reviewed by hand with '--from'.
+    public static DateOnly From { get; } = new(2026, 12, 2);
+
+    // The running record's picks of an index on a night, in their rank.
+    const string Picks = @"
+        SELECT p.ticker, p.hold, p.take_profit FROM judge_pick p JOIN judge_run r ON r.run_id = p.run_id
+        WHERE p.index_code = $index AND p.session_date = $night AND p.in_quarter = 1 AND r.run_id NOT LIKE 'judge-replay-%'
+          AND (r.standing IS NULL OR r.standing = 'running')
+        ORDER BY p.rank, p.ticker;";
+
+    // Every index-night from the night given holding a running pick whose plan no review row holds.
+    const string Pending = @"
+        SELECT DISTINCT p.index_code, p.session_date FROM judge_pick p JOIN judge_run r ON r.run_id = p.run_id
+        WHERE p.session_date >= $from AND p.in_quarter = 1 AND r.run_id NOT LIKE 'judge-replay-%'
+          AND (r.standing IS NULL OR r.standing = 'running')
+          AND NOT EXISTS (SELECT 1 FROM review v WHERE v.index_code = p.index_code AND v.night = p.session_date AND v.family LIKE $family)
+        ORDER BY p.session_date, p.index_code;";
+
+    public static async Task<IReadOnlyList<(string Ticker, string Hold, string Shape)>> PicksAsync(SqliteConnection connection, string index, DateOnly night, CancellationToken cancellation = default)
+    {
+        var picks = new List<(string, string, string)>();
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = Picks;
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            picks.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+        }
+
+        return picks;
+    }
+
+    public static async Task<IReadOnlyList<(string Index, DateOnly Night)>> PendingAsync(SqliteConnection connection, DateOnly from, CancellationToken cancellation = default)
+    {
+        var nights = new List<(string, DateOnly)>();
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = Pending;
+        command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$family", PickerReviewed.Family + " under %");
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            nights.Add((reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture)));
+        }
+
+        return nights;
+    }
+
+    // Each pick's expectation and its plan's draw, a row each under the picker's family for that plan: the index's own rows of the
+    // table, matched on the trained partner's most important readings or the sheet's, each case closed before the night and
+    // walked under the plan; the draw from the members the table holds that night.
+    public static async Task<IReadOnlyList<(string Family, string Kind, string Ticker, Expectation? Expected, string Matched)>> RowsAsync(
+        SqliteConnection connection,
+        string databaseFile,
+        string index,
+        DateOnly night,
+        IReadOnlyList<(string Ticker, string Hold, string Shape)> picks,
+        CancellationToken cancellation = default)
+    {
+        var rows = new List<(string, string, string, Expectation?, string)>();
+
+        foreach (var plan in picks.GroupBy(pick => (pick.Hold, pick.Shape)))
+        {
+            var (hold, shape) = plan.Key;
+            var family = PickerReviewed.FamilyOf(hold, shape);
+            var cases = await JudgePicker.IndexCasesAsync(connection, databaseFile, index, night, hold, cancellation);
+            var named = string.Join(",", cases.Matched);
+
+            Expectation? ExpectOf(string ticker) =>
+                cases.Tonight.TryGetValue(ticker, out var own)
+                    ? cases.Pool.Expect(ticker, own, row =>
+                    {
+                        if (!cases.Walked.TryGetValue((row, family), out var walked))
+                        {
+                            cases.Walked[(row, family)] = walked = cases.Walker.PickerCase(cases.Flagged[row], hold, shape) is { } one ? (one.Result, one.Reached) : null;
+                        }
+
+                        return walked;
+                    })
+                    : null;
+
+            rows.AddRange(plan.Select(pick => (family, Loop.ReviewerDesk.Pick, pick.Ticker, ExpectOf(pick.Ticker), named)));
+            rows.AddRange(Reviewer.Draw(cases.Tonight.Keys, index, night, PickerReviewed.Family).Select(ticker => (family, Loop.ReviewerDesk.Random, ticker, ExpectOf(ticker), named)));
+        }
+
+        return rows;
+    }
+}

@@ -229,7 +229,7 @@ public sealed partial class ReadApi
             });
         }
 
-        return rows;
+        return await WithPickerReviewsAsync(rows);
     }
 
     // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its

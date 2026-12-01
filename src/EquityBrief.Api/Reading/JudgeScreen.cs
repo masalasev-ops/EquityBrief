@@ -39,7 +39,8 @@ public static class JudgeScreen
         int draws = JudgeAccounts.RandomDraws,
         DateOnly? drawnNight = null,
         PickerVersionsRead? own = null,
-        IReadOnlyList<PartnerPickRow>? partner = null)
+        IReadOnlyList<PartnerPickRow>? partner = null,
+        IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>? table = null)
     {
         own ??= PickerVersionsRead.None;
         var everyPick = picks;
@@ -91,6 +92,16 @@ public static class JudgeScreen
         IReadOnlyDictionary<DateOnly, IReadOnlyList<string>> members = everyMember.ToDictionary(
             pair => pair.Key,
             pair => (IReadOnlyList<string>)[.. pair.Value.Where(member => across || member.Index == within).Select(member => member.Ticker).Distinct(StringComparer.Ordinal)]);
+
+        // The members a closed pick is compared with: a seeded draw of the index's members the every-session table holds that
+        // night, or every member the facts were written for where it holds none, as the reviewer reads them.
+        // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+        IReadOnlyList<string> Compared(DateOnly night) =>
+            PickerReviewed.Compared(
+                across ? null : table?.GetValueOrDefault((within, night)),
+                members.TryGetValue(night, out var every) ? every : [],
+                within,
+                night);
         var earlier = versions.Length > 1;
         var replayed = picks.Where(pick => pick.Replayed && Within(pick.RunIndex, within) && pick.InQuarter).ToArray();
         // From 24.15 Home drawn for a past night reads that night's run and picks in place of the newest.
@@ -230,7 +241,7 @@ public static class JudgeScreen
         var record = judged.Select(one =>
         {
             var result = one.Trade is { } trade ? JudgeAccounts.ResultOf(trade) : null;
-            var offered = members.TryGetValue(one.Pick.Session, out var those) ? those : [];
+            var offered = Compared(one.Pick.Session);
             var over = result is null ? null : JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
 
             return (result, over);
@@ -270,7 +281,7 @@ public static class JudgeScreen
             .. walker.Closed(
                     those.Where(pick => !pick.Replayed && pick.InQuarter),
                     pick => (pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove),
-                    night => members.TryGetValue(night, out var offered) ? offered : [],
+                    Compared,
                     Typical,
                     fundOf)
                 .Select(one => (one.Result, one.Random, one.Fund, one.Ended)),
