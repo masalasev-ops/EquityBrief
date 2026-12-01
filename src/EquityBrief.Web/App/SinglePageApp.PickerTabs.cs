@@ -401,11 +401,16 @@ public sealed partial class SinglePageApp
         };
     }
 
+    public const string NotBoughtHeading = "Picks not bought, and why";
+
+    // The live orders alone, each waiting within its order; and beneath, closed until clicked, every pick its account bought
+    // nothing of, each with why.
+    // see: The picker's waiting table holds its live orders alone and its picks not bought sit closed beneath it, each with why
     static string WaitingTrades(JudgeVersionView version, JudgeTradesLink link)
     {
-        JudgeCardView[] waiting = [.. version.Picks.Where(pick => pick.Held is null or { Skipped: not null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
+        JudgeCardView[] waiting = [.. version.Picks.Where(pick => pick.Held is null).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
+        JudgeCardView[] unbought = [.. version.Picks.Where(pick => pick.Held is { Skipped: not null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
         var (page, rows) = PageOf(waiting, link.Waiting);
-        var within = waiting.Count(pick => pick.Held is null);
 
         string Range(JudgeCardView pick) => pick.Range is { } range
             ? range.Floor is { } low
@@ -413,15 +418,26 @@ public sealed partial class SinglePageApp
                 : $"up to {Dollars(Core.Prices.Statistic.ToPrice(range.Ceiling))}"
             : "at the open";
 
-        return List(
+        var notBought = unbought.Length == 0
+            ? string.Empty
+            : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
+                + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead><tbody>"
+                + string.Concat(unbought.Select(pick => "<tr data-row>" + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
+                + "</tbody></table></div></details>";
+
+        const string End = "</div></section>";
+
+        var list = List(
             "waiting",
-            "Waiting or not bought",
-            string.Create(CultureInfo.InvariantCulture, $"{within} waiting within their {Core.Loop.BuyRanges.OrderSessions} days · {waiting.Length - within} not bought"),
+            "Waiting",
+            string.Create(CultureInfo.InvariantCulture, $"{waiting.Length} waiting within their {Core.Loop.BuyRanges.OrderSessions} days"),
             null,
             "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Where it stands</th>",
             rows.Select(pick => "<tr data-row>" + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"),
             Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href()),
-            "No pick of this account is waiting or went unbought.");
+            "No order of this account is waiting.");
+
+        return list[..^End.Length] + notBought + End;
     }
 
     // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing give-up price or

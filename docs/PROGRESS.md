@@ -25335,3 +25335,68 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1874 passing, none out of scope and none unexamined, 1889 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none.
+
+### 24.41 - correction: the picker's random draw of a night stored with its seed and read by every comparison of that night   2026-12-01
+
+Ordered:    the operator's answer 2 of 2026-12-01, word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-overnight-report.md`. One decision written, narrowing 24.41's.
+Found:      the picker's pages drew each night's random picks again from the every-session table on every page load, so the Read
+            API read that table, and nothing kept which 100 members a night's comparison was made with.
+Corrected:  the reviewer stores each index-night's draw once, with its seed and how many members it was drawn from, in
+            `picker_draw` (migration 194, inserts alone) under the drain's lock; the AI judge's review and the picker's pages
+            read the stored draw and the Read API no longer reads the table; each page says "100 of the night's members drawn
+            at random".
+Tests:      1 new: a night's draw stored once and read back the same, with its seed. Widened: the reviewer card's and the
+            picker page's random lines; the Read API's declaration reads the draw and not the table.
+Claims:     1875, one added: the store of picker draws.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and the one below, the
+            figures stated in the one below before that run.
+Carried:    none.
+
+### 24.53 - correction: each account read on Reached today and the order changes, orders sized from their buy, the order changes to the approved mockup, and the picker's facts filled   2026-12-01
+
+Ordered:    the operator's correction of 2026-12-01, items 6 to 13 and its done conditions, their answers of 9:40 am and their
+            addition of 11:10 am with the approved mockup `prompts/2026-12-01-order-changes-mockup.html`, all word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-overnight-report.md`. Five decisions written, each narrowing an
+            earlier one.
+Found:      the order changes of 30 Nov stored before the last correction still named fills the picker's accounts had no cash
+            for, and Reached today read them as bought: AIZ, IDXX, SWK and ADP. A picker's pick its account held was still
+            watched by the session's checks and listed again; the header counted an order once a list. EBAY's order was sized
+            from its $115.59 close, 51 shares risking $770; TRGP, TREX, BURL, DUOL and SEZL carried no shares, the stop their
+            listing stored standing above the lower price their plan buys at. HAE's order, ended unfilled on 16 Nov, read as
+            waiting on Plans and Home. AAON's held card drew the take-profit of the whole, $101.22, where its account sells half
+            at $89.31 first. The picker's waiting table listed picks its account bought none of. The picker's facts read "not
+            on file" for a member's year's return less the last month and its distance from the year's high wherever the
+            stored year was short, and for reward to risk on the S&P 400 and 600, where no plan stands for a member no family
+            flagged.
+Corrected:  a trade in every account sized from the price it bought at from the session of 1 Dec, an open trade keeping its
+            shares, and each new order from the price it buys at with the stop its plan places from it; a pick its account
+            holds or waits on places no order and no check watches it; the header counts each order once; the order changes
+            drawn to the mockup, a tab an account with chips, a count strip, tables of new orders in a broker's words with
+            shares, cost, risk and last day, fills with the exits to set, sales, removals and the 4:30 pm check's differences,
+            the orders that could fill closed until clicked, "Copy as a list for my broker", Print, and cards at phone width,
+            each line's figures stored beside its words (migration 193); an ended order drawn ended on every page; a half sale
+            drawn with both steps; the picker's waiting table its live orders alone, its picks not bought closed beneath it;
+            the facts' short year read before it from the pulled history and reward to risk worked from the night's bands, a
+            member with no resistance above saying so; the picks proof holding the order changes and Reached today to each
+            account's walk with every share count; `order-changes --word --quiet` writing a night's lists again with no
+            message, and the remedy that rewrites 30 Nov's.
+Tests:      6 new: sizing from the price paid, 51 before the rule binds and 66 from it; the proof's account part over a constructed
+            night, a share count and the order read in place of the account each caught; a held pick placing no order; each
+            tab's copied list line by line; an ended order and a half sale's steps; reward to risk from the bands. Widened: the
+            order sizes worked from the plan's stop; the order changes, the picker's trades tab, the run page's colours and the
+            plan sales over the new layout.
+Mutated:    m132, the rule stated before the run: the picks proof catches a list that reads the order and not the account; the
+            order changes' picker fill drawn whatever its account's cash, red in the proof's test, Reached today recording IDXX
+            "Bought at $730.11" where its account had no cash. m133, the rule stated before the run: an order is sized from the
+            stop its plan places from the price it buys at, never the stop stored from the close; that stop read in its place,
+            red in the order sizes' test, EBAY's order left with no shares. Each reverted before the run below.
+Claims:     1875, none added here: the account part, the stored figures and the layout landing as clauses of their rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4262 of 4262 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the remedy rewriting 30 Nov's order changes, `tools/remedy.ps1
+            tools/remedies/2026-12-01-24.53-the-order-changes-of-30-nov-again.txt`, run from main's build after the merge on
+            the operator's word.

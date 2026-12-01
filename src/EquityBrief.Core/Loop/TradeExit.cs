@@ -18,6 +18,43 @@ public sealed record TradeExit(double? Whole, double? Half, IReadOnlyList<double
     // Whether it sells on its time limit alone above its stop, naming no price.
     public bool TimeAlone => First is null && !Trails;
 
+    // Each step it takes profit in, lowest price first, as the walk sells it, in the words every page draws where it takes
+    // profit in more than one step: "half at $89.31; half of what is left at $101.22, the stop on the rest then moved up to the
+    // buy; the rest at its time limit or its stop"; none where it sells whole at one price or names none.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    public string? StepsWords()
+    {
+        if (!FirstIsPart)
+        {
+            return null;
+        }
+
+        var share = Staged.Count > 0 ? 1.0 / (Staged.Count + 1) : 1.0;
+        var steps = Staged.Select(level => (Price: level, Half: false)).Concat(Half is { } half ? [(half, true)] : []).OrderBy(step => step.Price).ToArray();
+        var parts = new List<string>();
+
+        foreach (var (price, isHalf) in steps)
+        {
+            parts.Add(isHalf
+                ? (parts.Count == 0 ? "half" : "half of what is left") + " at " + Money(price) + ", the stop on the rest then moved up to the buy"
+                : Portion(share) + " at " + Money(price));
+        }
+
+        parts.Add(Whole is { } whole ? "the rest at " + Money(whole) : Trails ? "the rest on its trailing stop" : "the rest at its time limit or its stop");
+
+        return string.Join("; ", parts);
+    }
+
+    static string Portion(double share) => share switch
+    {
+        0.5 => "half",
+        > 0.33 and < 0.34 => "a third",
+        0.25 => "a quarter",
+        _ => "a part",
+    };
+
+    static string Money(double price) => "$" + Prices.Statistic.ToPrice(price).ToString("#,0.00", System.Globalization.CultureInfo.InvariantCulture);
+
     public static TradeExit Of(PlanOrder order, double buy, double stop)
     {
         var sale = order.SaleFrom(buy, stop);

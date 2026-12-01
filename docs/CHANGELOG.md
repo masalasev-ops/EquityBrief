@@ -7,6 +7,30 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - CLAUDE.md, docs/ARCHITECTURE.html and docs/SCHEMA.md - the order changes to the approved mockup, every order sized from its buy price, and the picker's stored draw and its facts' sources, at the 24.53 and 24.41 corrections
+Decision: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
+Decision: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker
+Decision: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+Decision: The picks proof holds the order changes and Reached today to each account's walk, account by account with every share count
+Was:
+> CLAUDE.md's bars rule: "... and the member readings' year's high and a breakout rule's checks on it, on their ruling of 2026-10-21, which on such a night read the sessions before the year ...".
+> ARCHITECTURE section 7, the row "Read API": its reads "... and every member's readings on every session from 24.19 but its members of a night read from 24.41 for the AI stock picker's draw, strip quote feed".
+> the row "Reviewer desk": its reads ending "... loop models, reviews" and its writes "reviews, run log", its work ending "... (see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table)"; its matrix row reading research and readings and writing none of them.
+> the row "Judge review desk": its reads "... every member's readings on every session, reading pins, ..."; the rows "Picker lesson desk" and "Researcher" the same, reading no picker draws.
+> the row "Picks proof keeper": its reads "listings, picks proofs, phone messages", its work opening "from the 24.53 correction of 2026-11-30 reads the result ..."; its matrix row reading listings alone of the night's tables.
+> section 15's row "Order changes" ending "... (see: Every order and trade states its shares and money, and each account's header states its cash and what it holds)".
+> section 16's row "Order changes" ending "... (see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message)"; and no row of picker draws.
+> SCHEMA's `order_change` holding no `row`, its closing paragraph citing no decision; no `picker_draw` and no writers row of it.
+Now:
+> CLAUDE.md's bars rule names the AI stock picker's facts of a member's year's return less the last month and its distance from the year's high among the readings that read the sessions before a short year from the pulled history.
+> The Read API's reads leave out every member's readings on every session again, its pages reading the stored draw.
+> The reviewer desk reads and writes picker draws, storing a night's draw once with its seed; its matrix row writes research and readings.
+> The judge review desk, the picker lesson desk and the researcher read picker draws, each through the judge review desk's reads.
+> The picks proof keeper reads every table the order changes run reads and walks every account the night's order changes walk, holding the stored order changes and Reached today's buy rows to each account's walk; its matrix row reads bars, computed tables and research and readings.
+> Section 15's order changes row draws the section to the approved mockup; section 16's states each line's figures beside its words and holds a row of picker draws.
+> SCHEMA declares `order_change.row` and `picker_draw`, written by the reviewer desk alone.
+Why: the operator's correction and answers of 2026-12-01, word for word in `prompts/2026-12-01-24.53-correction-answers-on-the-overnight-report.md`: the order changes drawn to their mockup, the orders sized from the price they buy at, the picker's facts carrying the fields they read "not on file", and the picker's draw stored and reused.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html - the picker lesson desk's row names its measure, at 24.42
 Decision: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
 Was:

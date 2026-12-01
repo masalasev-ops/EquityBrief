@@ -106,7 +106,7 @@ public partial class ReadSurface
         string Heading(string list) => Regex.Match(lists[list], "<h2>(.*?)</h2>").Groups[1].Value;
 
         Assert.Equal(["open", "waiting", "closed", "nights"], lists.Keys);
-        Assert.Equal(("6 open trades", "0 waiting within their 2 days · 0 not bought", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
+        Assert.Equal(("6 open trades", "0 waiting within their 2 days", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
         Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row>"));
         Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
         Assert.Equal(10, Regex.Count(lists["closed"], "<td>reached its time limit</td>"));

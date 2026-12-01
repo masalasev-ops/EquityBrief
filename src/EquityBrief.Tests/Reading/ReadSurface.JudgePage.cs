@@ -88,7 +88,7 @@ public partial class ReadSurface
         Assert.Contains("<b>100%</b> were winners", page, StringComparison.Ordinal);
         Assert.Contains("<b>$3.00</b> made per $1 risked", page, StringComparison.Ordinal);
         Assert.Contains("<b>$2.25</b> more per $1 than the same plans bought on every stock those nights", page, StringComparison.Ordinal);
-        Assert.Contains("against random picks so far.", page, StringComparison.Ordinal);
+        Assert.Contains("against random picks so far: 100 of the night's members drawn at random on each night the reviewer drew for", page, StringComparison.Ordinal);
 
         // The chart: the judge's line and random picks' middle, with the band, and the line on a replayed night.
         Assert.Contains("<polygon class=\"judge-band\"", page, StringComparison.Ordinal);

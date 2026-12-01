@@ -72,7 +72,7 @@ public partial class ArchitectureConformance
         ("24.52", [.. FixtureExpectations.PlanOddsRows], []),
         ("24.53", [.. FixtureExpectations.ReachedRows], []),
         ("24.34", [.. FixtureExpectations.JudgeReviewRows], []),
-        ("24.41", [.. Reading.ReadSurface.PickerReviewRows], []),
+        ("24.41", [.. Reading.ReadSurface.PickerReviewRows, .. SchemaColumns.PickerDrawStoreRows], []),
         ("24.42", [.. FixtureExpectations.PickerLessonRows], []),
         ("24.43", [], []),
     ];
@@ -210,9 +210,10 @@ public partial class ArchitectureConformance
         // rows and the page's three regions, where the plan counted its store as one and the page's rows as one.
         ("24.34", 3),
 
-        // The picker's reviewer, one of three: the card's row of a pick's past cases, the reviewer's and the review desk's work
-        // landing as clauses of their rows and the picker's page rows as words of the card's.
-        ("24.41", -2),
+        // The picker's reviewer, two of three: the card's row of a pick's past cases and, on its correction of 2026-12-01, the
+        // store of each night's draw; the reviewer's and the review desk's work landing as clauses of their rows and the
+        // picker's page rows as words of the card's.
+        ("24.41", -1),
 
         // The picker's lessons, six of four: the lesson desk's catalogue and matrix rows, its store, section 17's and 18's rows
         // and 15.26's row of a version made from them, where the plan counted the version's store and the page's rows as one.
@@ -274,6 +275,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1874), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1875), (before, low, high, actual));
     }
 }

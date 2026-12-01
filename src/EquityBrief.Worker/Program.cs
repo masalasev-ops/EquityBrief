@@ -203,7 +203,7 @@ static async Task<int> OrderChangesVerb(string[] args)
 
     if (!DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
     {
-        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message, or '--missing' to write the newest night's where no run wrote them.");
+        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message, '--word --quiet' to write a night's lists again with no message, or '--missing' to write the newest night's where no run wrote them.");
 
         return 2;
     }
@@ -220,10 +220,10 @@ static async Task<int> OrderChangesVerb(string[] args)
         return 0;
     }
 
-    return await OrderChangesAfter(night, args.Contains("--word", StringComparer.Ordinal));
+    return await OrderChangesAfter(night, args.Contains("--word", StringComparer.Ordinal), args.Contains("--quiet", StringComparer.Ordinal));
 }
 
-static async Task<int> OrderChangesAfter(DateOnly night, bool word)
+static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet = false)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
@@ -231,7 +231,7 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word)
     try
     {
         await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.OrderChangesRun.Stage))
-            .RunAsync(night, word, Console.Out);
+            .RunAsync(night, word, Console.Out, quiet: quiet);
 
         return 0;
     }
@@ -2291,7 +2291,7 @@ static int NoVerb()
         "'picker-past-cases' prints each index's picker version it would make from the past cases, and with '--word' makes it on paper, " +
         "'picker-lessons' asks the local model for each index's lessons from the picker's closed picks as the monthly run does, each written month making the index's version from them on paper, and with '--measure' asks constructed months once and writes nothing, " +
         "'long-fill' prints the holes inside each code's own prices on the three indices and what it would ask, and with '--word' asks Yahoo, then Tiingo for them and keeps a source's sessions only where its closes hold one ratio to the store's on each side, with '--again <codes>' those codes alone, their open holes asked once more, and with '--settle --unasked' the check's differences off their own prices listed and, with '--word', marked unreliable asking no source, " +
-        "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, " +
+        "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, or with '--word --quiet' writes a night's lists again and sends nothing, " +
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' keeps the picks proof the read surface worked after the night as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as tools/nightly does after the proof, " +

@@ -97,7 +97,7 @@ internal static class ComponentVocabulary
         ("Facts", [DataStore.Facts]),
         ("Fundamentals", [DataStore.Fundamentals, DataStore.FundamentalsSnapshot, DataStore.ReportedQuarter, DataStore.QuarterAsk, DataStore.Company, DataStore.EstimateReading, DataStore.DividendReading, DataStore.EstimateTrend, DataStore.DividendEvent, DataStore.FiledFact, DataStore.FiledFactPull, DataStore.FallbackFact, DataStore.FilingDay, DataStore.InsiderTrade, DataStore.InsiderRead, DataStore.SecTicker, DataStore.AnalystView, DataStore.AnalystRating, DataStore.EstimateTrendNight, DataStore.ShortInterest]),
         ("News", [DataStore.NewsPulse, DataStore.NewsArticle, DataStore.NewsLabel, DataStore.LabelPin]),
-        ("Research and readings", [DataStore.ResearchSection, DataStore.ThemeSection, DataStore.ReadingPin, DataStore.ReleaseReading, DataStore.ReleaseProbe, DataStore.LoopIdea, DataStore.JudgeFact, DataStore.JudgeNaming, DataStore.JudgePin, DataStore.JudgeRun, DataStore.JudgeAsk, DataStore.JudgePick, DataStore.PromotionCase, DataStore.PromotionCaseWords, DataStore.ResearchAsk, DataStore.ResearchFailure, DataStore.ResearchIdea, DataStore.IdeaBoxAnswer, DataStore.PickerRuleAsk, DataStore.PickerRule, DataStore.PickerVersion, DataStore.PickerVersionEvent, DataStore.PickerPastCase, DataStore.PartnerPick, DataStore.JudgeReview, DataStore.JudgeReviewAsk, DataStore.PickerLesson]),
+        ("Research and readings", [DataStore.ResearchSection, DataStore.ThemeSection, DataStore.ReadingPin, DataStore.ReleaseReading, DataStore.ReleaseProbe, DataStore.LoopIdea, DataStore.JudgeFact, DataStore.JudgeNaming, DataStore.JudgePin, DataStore.JudgeRun, DataStore.JudgeAsk, DataStore.JudgePick, DataStore.PromotionCase, DataStore.PromotionCaseWords, DataStore.ResearchAsk, DataStore.ResearchFailure, DataStore.ResearchIdea, DataStore.IdeaBoxAnswer, DataStore.PickerRuleAsk, DataStore.PickerRule, DataStore.PickerVersion, DataStore.PickerVersionEvent, DataStore.PickerPastCase, DataStore.PartnerPick, DataStore.JudgeReview, DataStore.JudgeReviewAsk, DataStore.PickerLesson, DataStore.PickerDraw]),
         ("Sources", [DataStore.SourceDocument, DataStore.ReleaseDocument, DataStore.ReleaseCheck, DataStore.ReleaseDay, DataStore.ReleaseFiler]),
         ("Candidate register", [DataStore.CandidateRegister]),
         ("Rule versions", [DataStore.RuleVersion]),
@@ -145,7 +145,7 @@ internal static class ComponentVocabulary
     // splitting them produces fragments that resolve to nothing.
     static readonly Dictionary<string, DataStore[]> WholeCells = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["every store but the pulled history and its bars read from 19.11 for the chart page and its long snapshots and holdings read from 23.3 for the History page and its long bars and long filings read from the 23.4 correction for the marking page and its splits read from the 23.10 correction for the Run page and but the long ledger's setups and departed setups from 23.6 and every member's readings on every session from 24.19 but its members of a night read from 24.41 for the AI stock picker's draw"] = [.. Columns.SelectMany(column => column.Stores).Except([DataStore.LongSetup, DataStore.DepartedSetup, DataStore.PulledEarnings, DataStore.PulledSurprise, DataStore.PulledMarketBar, DataStore.PulledCompany, DataStore.PulledShares, DataStore.PulledRevenue, DataStore.PulledMember, DataStore.PulledIncome, DataStore.PulledSnapshot, DataStore.PulledHolding, DataStore.LongSpan, DataStore.LongMarketBar, DataStore.LongPrint, DataStore.LongSplit, DataStore.LongDividend, DataStore.LongFact])],
+        ["every store but the pulled history and its bars read from 19.11 for the chart page and its long snapshots and holdings read from 23.3 for the History page and its long bars and long filings read from the 23.4 correction for the marking page and its splits read from the 23.10 correction for the Run page and but the long ledger's setups and departed setups from 23.6 and every member's readings on every session from 24.19"] = [.. Columns.SelectMany(column => column.Stores).Except([DataStore.LongSetup, DataStore.DepartedSetup, DataStore.SessionReading, DataStore.PulledEarnings, DataStore.PulledSurprise, DataStore.PulledMarketBar, DataStore.PulledCompany, DataStore.PulledShares, DataStore.PulledRevenue, DataStore.PulledMember, DataStore.PulledIncome, DataStore.PulledSnapshot, DataStore.PulledHolding, DataStore.LongSpan, DataStore.LongMarketBar, DataStore.LongPrint, DataStore.LongSplit, DataStore.LongDividend, DataStore.LongFact])],
         ["none"] = [],
         ["read API"] = [],
         ["a file the user chooses"] = [],
@@ -392,6 +392,7 @@ internal static class ComponentVocabulary
         ["judge reviews"] = DataStore.JudgeReview,
         ["judge review asks"] = DataStore.JudgeReviewAsk,
         ["picker lessons"] = DataStore.PickerLesson,
+        ["picker draws"] = DataStore.PickerDraw,
         ["session marks"] = DataStore.SessionMark,
         ["marks ruled"] = DataStore.MarkRuling,
         ["long setups"] = DataStore.LongSetup,

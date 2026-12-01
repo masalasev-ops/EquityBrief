@@ -120,6 +120,7 @@ public sealed partial class MarkRenderer
             var held = card.HeldAgain!;
             var state = held.Bought
                 ? "already held since " + (held.BoughtOn ?? held.Night)?.ToString("d MMM", Invariant)
+                : held.Ended is not null ? "listed " + held.Night?.ToString("d MMM", Invariant) + ", its order ended"
                 : "order of " + held.Night?.ToString("d MMM", Invariant) + " still waits";
             var since = held.Bought && held.Fill is { } paid && paid > 0 && held.LastClose is { } close
                 ? Formatted($"<span class=\"sp-p\">{(close - paid) / paid * 100:+0.0;-0.0;0.0}% since bought</span>")

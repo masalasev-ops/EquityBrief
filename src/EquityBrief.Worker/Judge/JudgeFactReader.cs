@@ -33,11 +33,13 @@ public static class JudgeFactReader
             AND ($ticker IS NULL OR c.ticker = $ticker);";
 
     const string Bars = @"
-        SELECT ticker, close, high FROM bar
+        SELECT ticker, close, high, session_date FROM bar
         WHERE session_date <= $session AND session_date > date($session, '-400 day') AND ($ticker IS NULL OR ticker = $ticker)
         ORDER BY ticker, session_date;";
 
     const string Ladders = "SELECT ticker, plan FROM ladder WHERE as_of = $session AND ($ticker IS NULL OR ticker = $ticker);";
+
+    const string Bands = "SELECT ticker, low_edge, high_edge, role FROM level WHERE as_of = $session AND ($ticker IS NULL OR ticker = $ticker);";
 
     // Each story published in the window counted once, by the label of the newest instruction it was labelled under by
     // the next morning.
@@ -99,21 +101,80 @@ public static class JudgeFactReader
             sectors[row.GetString(0)] = row.IsDBNull(1) ? null : row.GetString(1);
         }
 
+        var firsts = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+
         await foreach (var row in RowsAsync(connection, Bars, [("$session", day), ("$ticker", named)], cancellation))
         {
             if (!bars.TryGetValue(row.GetString(0), out var held))
             {
                 held = ([], []);
                 bars[row.GetString(0)] = held;
+                firsts[row.GetString(0)] = DateOnly.ParseExact(row.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture);
             }
 
             held.Closes.Add(decimal.Parse(row.GetString(1), CultureInfo.InvariantCulture));
             held.Highs.Add(decimal.Parse(row.GetString(2), CultureInfo.InvariantCulture));
         }
 
+        // A member whose stored year holds fewer sessions than a year's reading reads the sessions before its first stored one
+        // from the newest pull holding that session, at the store's scale, as the night's readings of a short year read them.
+        // see: A night's reading needing more closes than the store's year holds reads the sessions before it from the pulled history at the store's scale
+        foreach (var (member, held) in bars.Where(pair => pair.Value.Closes.Count < JudgeFacts.YearSessions).ToArray())
+        {
+            var first = new Core.Sweep.SweepBar(firsts[member], held.Highs[0], 0m, held.Closes[0], 0);
+            var before = await Indices.IndexFamilies.BeforeTheYearAsync(connection, null, member, first, JudgeFacts.YearSessions - held.Closes.Count, cancellation);
+
+            if (before.Length > 0)
+            {
+                held.Closes.InsertRange(0, before.Select(bar => bar.Close));
+                held.Highs.InsertRange(0, before.Select(bar => bar.High));
+            }
+        }
+
+        var absent = new Dictionary<string, string>(StringComparer.Ordinal);
+
         await foreach (var row in RowsAsync(connection, Ladders, [("$session", day), ("$ticker", named)], cancellation))
         {
             plans[row.GetString(0)] = PlanRewardToRisk(row.IsDBNull(1) ? null : row.GetString(1));
+
+            if (plans[row.GetString(0)] is null && PlanTradesNoExit(row.IsDBNull(1) ? null : row.GetString(1)))
+            {
+                absent[row.GetString(0)] = JudgeFacts.NoResistanceAbove;
+            }
+        }
+
+        // A member with no ladder plan, every member of the S&P 400 and 600, has its reward to the nearest resistance against
+        // its risk to the nearest support worked from the night's own bands from its close.
+        var bands = new Dictionary<string, List<(decimal Low, decimal High, string Role)>>(StringComparer.Ordinal);
+
+        await foreach (var row in RowsAsync(connection, Bands, [("$session", day), ("$ticker", named)], cancellation))
+        {
+            if (plans.ContainsKey(row.GetString(0)))
+            {
+                continue;
+            }
+
+            if (!bands.TryGetValue(row.GetString(0), out var held))
+            {
+                bands[row.GetString(0)] = held = [];
+            }
+
+            held.Add((decimal.Parse(row.GetString(1), CultureInfo.InvariantCulture), decimal.Parse(row.GetString(2), CultureInfo.InvariantCulture), row.GetString(3)));
+        }
+
+        foreach (var (member, held) in bands)
+        {
+            if (bars.TryGetValue(member, out var closes) && closes.Closes.Count > 0)
+            {
+                var (reward, missing) = BandRewardToRisk(closes.Closes[^1], held);
+
+                plans[member] = reward;
+
+                if (missing is not null)
+                {
+                    absent[member] = missing;
+                }
+            }
         }
 
         await foreach (var row in RowsAsync(connection, News, [("$from", from), ("$through", through), ("$ticker", named)], cancellation))
@@ -138,7 +199,8 @@ public static class JudgeFactReader
                 closes,
                 highs,
                 plans.GetValueOrDefault(member),
-                news.TryGetValue(member, out var told) ? told : (0, 0))),
+                news.TryGetValue(member, out var told) ? told : (0, 0),
+                absent.GetValueOrDefault(member))),
                 Figures(readings, score, closes, highs, plans.GetValueOrDefault(member))));
         }
 
@@ -187,7 +249,8 @@ public static class JudgeFactReader
         IReadOnlyList<decimal> closes,
         IReadOnlyList<decimal> highs,
         double? rewardToRisk,
-        (int Good, int Bad) news)
+        (int Good, int Bad) news,
+        string? rewardAbsent = null)
     {
         double? At(string column) => LedgerReadings.IndexOf(column) is var at && at < readings.Count ? readings[at] : null;
 
@@ -220,7 +283,7 @@ public static class JudgeFactReader
             ["depth"] = JudgeFacts.Typical(At("depth")),
             ["since_high"] = JudgeFacts.Count(At("since_high"), "trading day", "trading days"),
             ["tightness"] = At("tightness") is { } tight ? JudgeFacts.Times(tight, 2) + " the daily range of the 20 days before" : JudgeFacts.NotOnFile,
-            ["reward_to_risk"] = rewardToRisk is { } reward ? JudgeFacts.Times(reward) + " the risk" : JudgeFacts.NotOnFile,
+            ["reward_to_risk"] = rewardToRisk is { } reward ? JudgeFacts.Times(reward) + " the risk" : rewardAbsent ?? JudgeFacts.NotOnFile,
             ["stretch_days"] = JudgeFacts.Typical(At("stretch_days")),
             ["gap_days"] = JudgeFacts.Typical(At("gap_days")),
             ["revenue_growth"] = JudgeFacts.Percent(At("revenue_growth")),
@@ -270,6 +333,34 @@ public static class JudgeFactReader
         }
 
         return JudgeFacts.RewardToRisk(Price(arithmetic, "firstReward"), Price(arithmetic, "firstRisk"));
+    }
+
+    // Whether a ladder plan stands with no exit traded, no resistance standing above to measure a reward to.
+    public static bool PlanTradesNoExit(string? plan)
+    {
+        if (string.IsNullOrWhiteSpace(plan))
+        {
+            return false;
+        }
+
+        using var document = JsonDocument.Parse(plan);
+
+        return document.RootElement.TryGetProperty("arithmetic", out var arithmetic) && arithmetic.ValueKind == JsonValueKind.Object
+            && arithmetic.TryGetProperty("absent", out var absent) && absent.ValueKind == JsonValueKind.String
+            && absent.GetString()!.StartsWith("no exit", StringComparison.Ordinal);
+    }
+
+    // The night's bands of a member with no ladder plan, from its close: the room up to the low edge of the nearest resistance
+    // above it over the room down to the low edge of the nearest support below it, and where either is missing, which.
+    // see: The AI stock picker sees the fields the operator approved and nothing that names a company, a date or a price
+    public static (double? Reward, string? Missing) BandRewardToRisk(decimal close, IReadOnlyList<(decimal Low, decimal High, string Role)> bands)
+    {
+        var above = bands.Where(band => band.Role == Core.Levels.LevelSeries.Resistance && band.Low > close).Select(band => band.Low).DefaultIfEmpty().Min();
+        var below = bands.Where(band => band.Role == Core.Levels.LevelSeries.Support && band.High < close).Select(band => band.Low).DefaultIfEmpty().Max();
+
+        return above <= 0m ? (null, JudgeFacts.NoResistanceAbove)
+            : below <= 0m ? (null, JudgeFacts.NoSupportBelow)
+            : (JudgeFacts.RewardToRisk(above - close, close - below), null);
     }
 
     static decimal? Price(JsonElement arithmetic, string name) =>

@@ -8,7 +8,8 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string OrderChangeRows = @"
-        SELECT list, index_code, who, ticker, words, checked, place FROM order_change
+        SELECT list, index_code, who, ticker, words, checked, place, row,
+               (SELECT l.name FROM listed_name l WHERE l.ticker = order_change.ticker) FROM order_change
         WHERE run_id = (SELECT run_id FROM order_change WHERE session_date = $night ORDER BY written_at DESC, run_id DESC LIMIT 1)
         ORDER BY list, place;";
 
@@ -101,7 +102,11 @@ public sealed partial class ReadApi
 
             if (reader.GetInt32(6) >= 0)
             {
-                changes.Add(new OrderChange(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+                changes.Add(new OrderChange(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4))
+                {
+                    Row = reader.IsDBNull(7) ? null : OrderRow.FromJson(reader.GetString(7)),
+                    Company = reader.IsDBNull(8) ? null : reader.GetString(8),
+                });
             }
         }
 

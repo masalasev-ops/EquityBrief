@@ -135,6 +135,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `judge_review` | JudgeReviewDesk | none | none |
 | `judge_review_ask` | JudgeReviewDesk | none | none |
 | `picker_lesson` | PickerLessonDesk | none | none |
+| `picker_draw` | ReviewerDesk | none | none |
 | `picker_version` | JudgeVersionDesk | none | none |
 | `picker_version_event` | JudgePicker | none | none |
 | `picker_version_press` | ReadApi | none | none |
@@ -683,10 +684,11 @@ Grain: one row per run of the order changes, list and place, one line of a night
 | `words` | TEXT | the line as the section and the message draw it, its prices read from the paper account's rows |
 | `checked` | INTEGER | 1 where the 4:30 pm check ran on the session, 0 otherwise |
 | `written_at` | TEXT | UTC instant it was written |
+| `row` | TEXT | from migration 193 at the 24.53 correction of 2026-12-01, the line's figures as its table draws them, as JSON: its rule, its order in a broker's words with its price and small line, its shares, cost, money at risk or what it sells by and last day, or for a fill its price, shares, stop and take-profit or its own exit's words; null on a row written before and on the row a night with no change writes |
 
 Primary key: `run_id`, `list`, `place`. Indexed on `session_date`, `written_at`.
 
-**Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The read surface reads the newest run of the night Paper trading draws; no rule reads it.
+**Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The read surface reads the newest run of the night Paper trading draws; no rule reads it (see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker).
 
 ### fill_check
 Grain: one row per run of the 4:30 pm check and waiting order it read, from migration 178 at 24.47 (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols).
@@ -3489,6 +3491,22 @@ Grain: one row per index per month, the AI stock picker's lessons from its close
 Primary key: `id`. Unique: `index_code`, `month`.
 
 **Inserted by the picker lesson desk alone, and never updated or deleted** (see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper). A run's months and its row on the run log are written in one transaction; its triggers refuse an update and a delete. The judge picker reads the lessons of each version made from them.
+
+### picker_draw
+Grain: one row per index-night the reviewer covered the AI stock picker's picks on, its random draw, from migration 194 at the 24.41 correction of 2026-12-01.
+
+| Column | Type | Notes |
+|---|---|---|
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `session_date` | TEXT | the night |
+| `seed` | TEXT | the seed each member is ordered by, the index, the night and the picker's family, hashed with its ticker |
+| `members` | TEXT | the members drawn as JSON, 100 or as many as the table held |
+| `drawn_from` | INTEGER | how many members the every-session table held that night |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `index_code`, `session_date`.
+
+**Inserted by the reviewer desk alone, once a night under the drain's lock, and never updated or deleted, its triggers refusing both** (see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it). The judge review desk and the read surface read it, so every comparison of a night reads the same members; no rule reads it.
 
 ### picker_version_event
 Grain: one row per change in where a picker version stands, from 24.33.

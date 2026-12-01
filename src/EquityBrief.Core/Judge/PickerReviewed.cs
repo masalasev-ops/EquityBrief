@@ -21,4 +21,12 @@ public static class PickerReviewed
     // every member the facts were written for otherwise.
     public static IReadOnlyList<string> Compared(IReadOnlyList<string>? table, IReadOnlyList<string> every, string index, DateOnly night) =>
         table is { Count: > 0 } held ? Reviewer.Draw(held, index, night, Family) : every;
+
+    // The seed a night's draw is ordered by, stored with the draw: each member is placed by the hash of this and its ticker.
+    // see: The picker's random draw of a night is stored with its seed and every comparison of that night reads it
+    public static string Seed(string index, DateOnly night) =>
+        index + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + "|" + Family;
+
+    // How the comparison is named on every page.
+    public const string DrawWords = "100 of the night's members drawn at random";
 }

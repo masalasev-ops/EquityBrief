@@ -527,7 +527,11 @@ public sealed record DecisionCardRow(
 
 // The open trade holding a stock its setup's rules met again: the price paid and the session it was paid on, and its stop and
 // the price it sells at, as its rule keeps them.
-public sealed record HeldTradeFigures(decimal? Fill, DateOnly? FilledOn, decimal? Stop, decimal? Sale);
+public sealed record HeldTradeFigures(decimal? Fill, DateOnly? FilledOn, decimal? Stop, decimal? Sale)
+{
+    // Why the account's order bought nothing where the fill step ended it unfilled, as a revision's replacement cancelling it.
+    public string? Ended { get; init; }
+}
 
 // The operator's own record of one family on one index as the night's follower wrote it: the unit its results are read
 // in, the trades won at the target and lost at the stop where the rule sets a target, every trade ended, those open, and
@@ -796,7 +800,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.LongHolding, Touch.Read),
             new StoreTouch(Store.LongReading, Touch.Read),
             new StoreTouch(Store.SessionReadingYear, Touch.Read),
-            new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.PickerDraw, Touch.Read),
             new StoreTouch(Store.LongBar, Touch.Read),
             new StoreTouch(Store.LongFiling, Touch.Read),
             new StoreTouch(Store.LongOutlier, Touch.Read),
@@ -3987,19 +3991,19 @@ public sealed partial class ReadApi : IComponent
     // trade filled at the open never stands for the live rule's order still waiting.
     // see: A stock a setup's rules met again while a trade holds it is drawn as a full card of its own, bought again by nothing and counted in nothing
     const string HeldTrade = @"
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate FROM family_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM family_trade t
         LEFT JOIN trade_fill f ON f.source = 'family_trade' AND f.index_code = 'GSPC' AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE $index = 'GSPC' AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate FROM index_rule_trade t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.candidate, 1, length($live)) = $live AS live, t.candidate, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM index_rule_trade t
         LEFT JOIN trade_fill f ON f.source = 'index_rule_trade' AND f.index_code = t.index_code AND f.owner = t.candidate AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule FROM rule_pick t
+        SELECT t.stop, t.target, t.plan, f.fill, f.filled_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, CASE WHEN f.filled_on IS NULL THEN f.reason END FROM rule_pick t
         LEFT JOIN trade_fill f ON f.source = 'rule_pick' AND f.index_code = t.index_code AND f.owner = t.rule AND f.ticker = t.ticker AND f.session_date = t.session_date
         WHERE t.index_code = $index AND t.ticker = $ticker AND t.family = $family AND t.session_date = $night
         UNION ALL
-        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule FROM dip_trade t
+        SELECT t.stop, NULL, t.plan, t.fill, t.bought_on, substr(t.rule, 1, length($live)) = $live AS live, t.rule, NULL FROM dip_trade t
         WHERE t.index_code = $index AND t.ticker = $ticker AND $family = 'dip' AND t.session_date = $night
         ORDER BY live DESC, candidate
         LIMIT 1;
@@ -4056,7 +4060,7 @@ public sealed partial class ReadApi : IComponent
             target = EquityBrief.Core.Loop.TradeExit.Of(order, EquityBrief.Core.Prices.Statistic.FromPrice(paid), placed).First is { } first ? EquityBrief.Core.Prices.Statistic.ToPrice(first) : null;
         }
 
-        return new HeldTradeFigures(fill, filledOn, stop, target);
+        return new HeldTradeFigures(fill, filledOn, stop, target) { Ended = reader.IsDBNull(7) ? null : reader.GetString(7) };
     }
 
     // ---- the operator's taken trades, written by a card's presses alone ----

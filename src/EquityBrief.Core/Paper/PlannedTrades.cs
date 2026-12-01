@@ -112,7 +112,7 @@ public static class PlannedTrades
 
         if (exit.FirstIsPart)
         {
-            return multiple is null ? "on part of it" : "on half, at " + multiple;
+            return exit.StepsWords();
         }
 
         if (exit.Whole is null)

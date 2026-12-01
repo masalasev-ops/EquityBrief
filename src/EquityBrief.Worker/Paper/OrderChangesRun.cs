@@ -46,7 +46,9 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
     // still open.
     const int PickerDays = 190;
 
-    public async Task<OrderSummary> RunAsync(DateOnly night, bool word, TextWriter output, CancellationToken cancellation = default)
+    // With `quiet` the lists are written again for a night already written, with no message sent and no trailing stop
+    // stored again, so a page reading the night's lists reads them as the code works them now.
+    public async Task<OrderSummary> RunAsync(DateOnly night, bool word, TextWriter output, CancellationToken cancellation = default, bool quiet = false)
     {
         var started = clock.UtcNow;
         var sessions = await SessionsAsync(night.AddDays(-PickerDays), cancellation);
@@ -54,7 +56,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         var (indices, raisedTonight) = await IndicesAsync(night, cancellation);
         var summary = OrderChanges.Of(night, previous, indices, await ChecksAsync(night, cancellation), await ReachedAsync(night, cancellation));
 
-        return await FinishAsync(summary, night, raisedTonight, started, word, output, cancellation);
+        return await FinishAsync(summary, night, quiet ? [] : raisedTonight, started, word, output, cancellation, quiet);
     }
 
     // Each index's orders on a night as the paper accounts hold them: the live rules' orders at a price, each live account's
@@ -109,7 +111,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         return (indices, raisedTonight);
     }
 
-    async Task<OrderSummary> FinishAsync(OrderSummary summary, DateOnly night, IReadOnlyList<(string Index, TrailStopRow Row)> raisedTonight, DateTimeOffset started, bool word, TextWriter output, CancellationToken cancellation)
+    async Task<OrderSummary> FinishAsync(OrderSummary summary, DateOnly night, IReadOnlyList<(string Index, TrailStopRow Row)> raisedTonight, DateTimeOffset started, bool word, TextWriter output, CancellationToken cancellation, bool quiet = false)
     {
         foreach (var (account, lists) in OrderChanges.Sections(summary))
         {
@@ -142,7 +144,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         try
         {
-            sent = await phone.SendAsync(FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation)
+            sent = quiet ? "written again, no message sent"
+                : await phone.SendAsync(FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation)
                 ? "the message sent"
                 : "no message sent: no ntfy topic is saved";
         }
@@ -502,6 +505,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                 insert.Parameters.AddWithValue("$words", changes[place].Shown);
                 insert.Parameters.AddWithValue("$checked", summary.Checked ? 1 : 0);
                 insert.Parameters.AddWithValue("$at", Instant(at));
+                insert.Parameters.AddWithValue("$row", (object?)changes[place].Row?.Json() ?? DBNull.Value);
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
         }
@@ -523,6 +527,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             insert.Parameters.AddWithValue("$words", OrderChanges.NoneTonight);
             insert.Parameters.AddWithValue("$checked", summary.Checked ? 1 : 0);
             insert.Parameters.AddWithValue("$at", Instant(at));
+            insert.Parameters.AddWithValue("$row", DBNull.Value);
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
@@ -656,8 +661,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         WHERE run_id = (SELECT run_id FROM fill_check WHERE session_date = $night ORDER BY run_id DESC LIMIT 1);";
 
     const string InsertChange = @"
-        INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at)
-        VALUES ($run_id, $session, $list, $place, $index, $who, $ticker, $words, $checked, $at);";
+        INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row)
+        VALUES ($run_id, $session, $list, $place, $index, $who, $ticker, $words, $checked, $at, $row);";
 
     // The trailing stops the nights before stored on an index, over the half year a trailing trade's time limit reaches.
     const string StoredRaised = @"

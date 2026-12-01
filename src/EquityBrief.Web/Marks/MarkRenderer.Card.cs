@@ -159,10 +159,20 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
 
     public decimal? LastClose { get; init; }
 
+    // Why the account's order of that night bought nothing where the fill step ended it, as a revision's replacement
+    // cancelling it: such an order waits for nothing, and the stock is held back by its setup's own list alone.
+    // see: An order a fill step ended unfilled is drawn as ended on every page and never as waiting
+    public string? Ended { get; init; }
+
     // Bought where the store holds its fill; an order not yet filled otherwise, which no page calls bought or held.
     public bool Bought => Fill is not null;
 
-    public string Labelled => Ordered ? OrderedLabel : Bought ? Label : WaitingLabel;
+    // An order still waiting: not bought and not ended by its fill step.
+    public bool Waiting => !Bought && Ended is null;
+
+    public const string EndedLabel = "Held back by its setup's list; its order was ended";
+
+    public string Labelled => Ordered ? OrderedLabel : Bought ? Label : Ended is not null ? EndedLabel : WaitingLabel;
 
     static string Setup(string family) => (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant();
 
@@ -178,6 +188,8 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
             ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules tonight. {Capital(Setup(Family))} {(Bought ? "bought it on " + Day(BoughtOn ?? Night) + " and that trade is still open" : "placed its order on " + Day(Night) + " and it has not been filled")}; the {Setup(matched)}'s own account holds no trade in it, so its rule placed its order tonight") + (OrderedAt is { } at ? FormattableString.Invariant($": it buys if it falls to ${at:N2}.") : ".")
         : Bought
             ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules again tonight. {Capital(Setup(Family))} bought it on {Day(BoughtOn ?? Night)} and that trade is still open, so paper trading will not buy it again until it ends.")
+            : Ended is { } why
+            ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules again tonight. {Capital(Setup(Family))} listed it on {Day(Night)} and its list still holds it, so the night held it back; its account's order of that night bought nothing: {why}. No order waits for it.")
             : FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules again tonight. {Capital(Setup(Family))} placed its order on {Day(Night)} and it has not been filled, so paper trading places no second one.");
 
     // From the operator's correction of 2026-11-24 a stock another setup holds, which this setup's live rule ordered anyway on
@@ -256,8 +268,16 @@ public sealed record TakeProfitView(decimal Price, EquityBrief.Core.Loop.TakePro
     // before it; none for one placed with it.
     public DateOnly? AddedOn { get; init; }
 
-    // The line beneath the price: where it came from, and where the take-profit was added at the rules restart, that it was.
-    public string? Line => AddedOn is { } added
+    // Where it takes profit in more than one step, each step lowest price first as the walk sells it, the price above being the
+    // first; none where it sells whole at one price.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    public string? Steps { get; init; }
+
+    // The line beneath the price: its steps where it takes profit in more than one, else where it came from, and where the
+    // take-profit was added at the rules restart, that it was.
+    public string? Line => Steps is { } steps
+        ? char.ToUpperInvariant(steps[0]) + steps[1..] + "."
+        : AddedOn is { } added
         ? FormattableString.Invariant($"{(From is { } said ? said + " " : string.Empty)}Take-profit added at the rules restart of {added.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}.")
         : From;
 

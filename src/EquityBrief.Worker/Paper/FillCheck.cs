@@ -137,10 +137,11 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
                         continue;
                     }
 
-                    // A ranged order stands on the first and the second session after its night, its floor read on the first.
+                    // A ranged order stands on the first and the second session after its night, its floor read on the first; a
+                    // pick its account holds or waits on placed no order and is not watched.
                     var at = sessions.Count(session => session > order.Night && session < day);
 
-                    if (order.NotBought is null && order.Range is { } range && at < BuyRanges.OrderSessions && order.Night < day)
+                    if (order.NotBought is null && order.Range is { } range && at < BuyRanges.OrderSessions && order.Night < day && !OrderChanges.PlacesNoOrder(orders, order, order.Night))
                     {
                         watched.Add(new Watched(index.Index, ReachChecks.Buy, who, order.Ticker, order.Night, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null));
                     }
