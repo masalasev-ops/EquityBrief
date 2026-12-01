@@ -143,7 +143,8 @@ public partial class FixtureExpectations
         Assert.Contains("<span class=\"oc-tab-n\">Version 1<span class=\"oc-paper\">paper only</span></span>", html, StringComparison.Ordinal);
         Assert.All(summary.Of(OrderChanges.NewOrders), line => Assert.NotNull(line.Row?.Shares));
         Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("card-summary", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("new orders to place, ", html, StringComparison.Ordinal);
+        Assert.Contains($"From the night of {OrderChanges.Day(night)}, for ", html, StringComparison.Ordinal);
         Assert.Contains("data-oc-index=\"MID\">S&amp;P 400 · 1</button>", html, StringComparison.Ordinal);
         Assert.Contains("<b>Sold:</b> none", html, StringComparison.Ordinal);
         Assert.Contains("<details class=\"oc-could\"", html, StringComparison.Ordinal);

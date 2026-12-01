@@ -62,13 +62,16 @@ public sealed partial class SinglePageApp
     {
         if (summary is null)
         {
-            return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"none\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\"><p class=\"oc-none\" data-order-changes=\"none\">No order changes are written for {(night is { } day ? day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "this night")} yet. They are written after the AI stock picker's picks, at the end of each night.</p></div></section>");
+            return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"none\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{MarkRenderer.CardSummary("Tonight's order changes are not written yet.")}<p class=\"oc-none\" data-order-changes=\"none\">No order changes are written for {(night is { } day ? day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "this night")} yet. They are written after the AI stock picker's picks, at the end of each night.</p></div></section>");
         }
 
         var body = new StringBuilder();
         var open = NextOpen(summary.Night);
 
-        body.Append(Invariant($"<p class=\"lede oc-lede\">From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open. Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>"));
+        // The heading naming the night and the open is the card's sentence; each tab's counts stand beneath its name.
+        // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
+        body.Append(MarkRenderer.CardSummary(Invariant($"From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open.")));
+        body.Append("<p class=\"lede oc-lede\">Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>");
         body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
 
         (string Key, string Name, bool PaperOnly)[] tabs =
