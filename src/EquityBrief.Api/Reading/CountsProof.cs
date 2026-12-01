@@ -59,7 +59,10 @@ public static partial class CountsProof
             // of their own on Home beneath its heading and on Tonight beneath the open trades.
             // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
             Same("Home's orders still waiting are those earlier nights placed", Read(onHome, StillWaitingCount, "Latest ideas:"), groups.StillWaiting),
-            Same("Tonight's orders still waiting are those earlier nights placed", Read(onTonight, @"(\d+) waiting to buy and", NoPlans), groups.StillWaiting),
+            // The night's list of earlier orders holds those still waiting and those bought on the night, which Plans counts
+            // apart.
+            // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
+            Same("Tonight's orders still waiting are those earlier nights placed", Read(onTonight, @"(\d+) waiting to buy, (\d+) bought today", NoPlans) is { } waiting ? waiting + (Read(onTonight, @"\d+ waiting to buy, (\d+) bought today") ?? 0) : null, groups.StillWaiting),
         ];
     }
 

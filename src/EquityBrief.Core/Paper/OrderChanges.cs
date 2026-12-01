@@ -8,7 +8,15 @@ namespace EquityBrief.Core.Paper;
 
 // One line of a night's order changes: its list, the index, who placed it, the stock and its words, every price in it
 // read from the paper account's own rows.
-public sealed record OrderChange(string List, string Index, string Who, string Ticker, string Words);
+public sealed record OrderChange(string List, string Index, string Who, string Ticker, string Words)
+{
+    // The line with its shares and money, which the page and the stored rows draw; the phone message keeps `Words`, which
+    // carries no account's size.
+    // see: Phone messages go through ntfy on a topic only the secrets file holds and carry tickers, prices and dates alone
+    public string? Sized { get; init; }
+
+    public string Shown => Sized ?? Words;
+}
 
 // One account's orders as the night's order changes read them: who it is, by its setup and index; whether a book's; each
 // trade the account's walk took, a trade it skipped for want of cash being no order; and each stock it kept that no fill
@@ -197,9 +205,12 @@ public static class OrderChanges
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
             var sized = SizeWords(account?.Settings, account?.Worth, price, row.Stop);
+            var last = Day(PlannedTrades.LastDay(row.Listed, row.Order.Window));
 
-            yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker,
-                $"{row.Ticker}, {WhoOf(row)}: buy {(sized.Length > 0 ? sized : "at $" + Price(price))}, last day {Day(PlannedTrades.LastDay(row.Listed, row.Order.Window))}");
+            yield return new OrderChange(NewOrders, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: buy at ${Price(price)}, last day {last}")
+            {
+                Sized = sized.Length > 0 ? $"{row.Ticker}, {WhoOf(row)}: buy {sized}, last day {last}" : null,
+            };
         }
 
         foreach (var account in index.Accounts)
@@ -213,13 +224,18 @@ public static class OrderChanges
 
                 // A live book's buy in its range names its price and its shares at its ceiling.
                 var holdings = account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null);
-                var buy = account.Book && index.RangeOf(account.Family, ticker, night) is { } range
+                var ranged = account.Book ? index.RangeOf(account.Family, ticker, night) : null;
+                var buy = ranged is { } range
                     ? BookRanges.OrderWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null)
-                        + (SizeWords(account.Settings, account.Worth, Statistic.ToPrice(range.Ceiling), null, holdings, ranged: true) is { Length: > 0 } sized ? "; " + sized : string.Empty)
-                    : "buy at the next open"
-                        + (index.Closes.TryGetValue(ticker, out var close) && SizeWords(account.Settings, account.Worth, close, null, holdings, "$" + Price(close) + ", its last close") is { Length: > 0 } atClose ? "; about " + atClose : string.Empty);
+                    : "buy at the next open";
+                var money = ranged is { } sizedRange
+                    ? SizeWords(account.Settings, account.Worth, Statistic.ToPrice(sizedRange.Ceiling), null, holdings, ranged: true)
+                    : index.Closes.TryGetValue(ticker, out var close) ? SizeWords(account.Settings, account.Worth, close, null, holdings, "$" + Price(close) + ", its last close") : string.Empty;
 
-                yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {buy}");
+                yield return new OrderChange(NewOrders, index.Index, account.Who, ticker, $"{ticker}, {account.Who}: {buy}")
+                {
+                    Sized = money.Length > 0 ? $"{ticker}, {account.Who}: {buy}; {(ranged is null ? "about " : string.Empty)}{money}" : null,
+                };
             }
         }
 
@@ -236,10 +252,15 @@ public static class OrderChanges
             {
                 var buy = pick.Range is { } range
                     ? BuyRanges.PlanLines(range)[0].Replace("Buys ", "buy ", StringComparison.Ordinal) + ", at the open or on a dip back to its top within " + BuyRanges.OrderSessions.ToString(CultureInfo.InvariantCulture) + " days"
-                        + (SizeWords(picker.Settings, picker.Worth, Statistic.ToPrice(range.Ceiling), pick.Stop, price: "its top of $" + Price(Statistic.ToPrice(range.Ceiling)), ranged: true) is { Length: > 0 } sized ? "; " + sized : string.Empty)
                     : "buy at the next open";
+                var money = pick.Range is { } top
+                    ? SizeWords(picker.Settings, picker.Worth, Statistic.ToPrice(top.Ceiling), pick.Stop, price: "its top of $" + Price(Statistic.ToPrice(top.Ceiling)), ranged: true)
+                    : string.Empty;
 
-                yield return new OrderChange(NewOrders, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {buy}");
+                yield return new OrderChange(NewOrders, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {buy}")
+                {
+                    Sized = money.Length > 0 ? $"{pick.Ticker}, {picker.Who}: {buy}; {money}" : null,
+                };
             }
         }
 
@@ -249,9 +270,10 @@ public static class OrderChanges
         {
             foreach (var trade in account.Taken.Where(trade => trade.Bought == night))
             {
-                var money = account.SharesOf(trade) is { } shares ? "; " + BoughtMoney(shares, trade) : string.Empty;
-
-                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}{money}; {Exits(trade)}");
+                yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {Exits(trade)}")
+                {
+                    Sized = account.SharesOf(trade) is { } shares ? $"{trade.Ticker}, {account.Who}: {BoughtAt}{Price(trade.Buy)}; {BoughtMoney(shares, trade)}; {Exits(trade)}" : null,
+                };
             }
 
             foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready && one.Trade.Bought == night))
@@ -266,7 +288,10 @@ public static class OrderChanges
             {
                 yield return pick.Skipped is { } why
                     ? new OrderChange(Ended, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {NotBoughtWords(why)}")
-                    : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}{(pick.Shares is { } shares ? "; " + BoughtMoney(shares, pick.Trade) : string.Empty)}; {Exits(pick.Trade)}");
+                    : new OrderChange(Filled, index.Index, picker.Who, pick.Ticker, $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {Exits(pick.Trade)}")
+                    {
+                        Sized = pick.Shares is { } shares ? $"{pick.Ticker}, {picker.Who}: {BoughtAt}{Price(pick.Trade!.Buy)}; {BoughtMoney(shares, pick.Trade)}; {Exits(pick.Trade)}" : null,
+                    };
             }
         }
 
@@ -276,9 +301,12 @@ public static class OrderChanges
             foreach (var trade in account.Taken.Where(trade => trade.Ended == night && trade.Sale is not null))
             {
                 var raised = TrailStops.Before(index.Raised, account.Family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? night);
-                var money = account.SharesOf(trade) is { } shares ? "; " + SoldMoney(shares, trade) : string.Empty;
+                var words = SoldWords(trade, account.Who, account.Book, raised);
 
-                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, SoldWords(trade, account.Who, account.Book, raised) + money);
+                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
+                {
+                    Sized = account.SharesOf(trade) is { } shares ? words + "; " + SoldMoney(shares, trade) : null,
+                };
             }
         }
 
@@ -286,7 +314,9 @@ public static class OrderChanges
         {
             foreach (var pick in picker.Orders.Where(pick => pick.NotBought is null && pick.Skipped is null && pick.Shares is not null && pick.Trade is { Sale: not null } trade && trade.Ended == night))
             {
-                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, SoldWords(pick.Trade!, picker.Who, false) + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!));
+                var words = SoldWords(pick.Trade!, picker.Who, false);
+
+                yield return new OrderChange(Sold, index.Index, picker.Who, pick.Ticker, words) { Sized = words + "; " + SoldMoney(pick.Shares!.Value, pick.Trade!) };
             }
         }
 
@@ -524,7 +554,7 @@ public static class OrderChanges
 
     // Each account in its own section, the rules' and the picker's always and every other where it holds a line, each with
     // every list in its order, "None tonight" under one holding none, and the check's list where it ran.
-    public static IReadOnlyList<(string Account, IReadOnlyList<(string Heading, IReadOnlyList<string> Lines)> Lists)> Sections(OrderSummary summary)
+    public static IReadOnlyList<(string Account, IReadOnlyList<(string Heading, IReadOnlyList<string> Lines)> Lists)> Sections(OrderSummary summary, bool plain = false)
     {
         var others = summary.Changes.Select(change => AccountOf(change.Who)).Where(account => account is not (RulesHeading or PickerHeading)).Distinct(StringComparer.Ordinal)
             .OrderBy(account => account == PartnerHeading ? 0 : 1).ThenBy(account => account, StringComparer.Ordinal);
@@ -534,7 +564,7 @@ public static class OrderChanges
         [
             .. accounts.Select(account =>
             {
-                IReadOnlyList<string> LinesOf(string list) => [.. summary.Of(list).Where(change => AccountOf(change.Who) == account).Select(change => change.Words)];
+                IReadOnlyList<string> LinesOf(string list) => [.. summary.Of(list).Where(change => AccountOf(change.Who) == account).Select(change => plain ? change.Words : change.Shown)];
 
                 var lists = Lists.Select(list => (list.Heading, Lines: LinesOf(list.List))).ToList();
 
@@ -555,7 +585,7 @@ public static class OrderChanges
 
         text.Append("Order changes, ").Append(Day(summary.Night)).Append('\n');
 
-        foreach (var (account, lists) in Sections(summary))
+        foreach (var (account, lists) in Sections(summary, plain: true))
         {
             text.Append("\n== ").Append(account).Append(" ==\n");
 

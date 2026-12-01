@@ -420,7 +420,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
                 insert.Parameters.AddWithValue("$index", changes[place].Index);
                 insert.Parameters.AddWithValue("$who", changes[place].Who);
                 insert.Parameters.AddWithValue("$ticker", changes[place].Ticker);
-                insert.Parameters.AddWithValue("$words", changes[place].Words);
+                insert.Parameters.AddWithValue("$words", changes[place].Shown);
                 insert.Parameters.AddWithValue("$checked", summary.Checked ? 1 : 0);
                 insert.Parameters.AddWithValue("$at", Instant(at));
                 await insert.ExecuteNonQueryAsync(cancellation);

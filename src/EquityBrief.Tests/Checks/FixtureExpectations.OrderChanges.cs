@@ -111,16 +111,18 @@ public partial class FixtureExpectations
         // From the operator's answers of 2026-11-28, item 5, in the one measure: the fall over the close, 1.20 / 101.20 = 1.19%.
         Assert.Equal(["CCC, Bounce in an uptrend on the S&P 500: Needs to fall 1.2% from its last close of $101.20 to reach its buy price of $100.00."], summary.Of(OrderChanges.CouldFill).Select(change => change.Words));
 
-        // An empty night says none tonight under every heading, and no check's list without a check.
+        // An empty night draws the rules' account and the picker's, each saying none tonight under every heading, and no
+        // check's list without a check.
         var empty = OrderChanges.Sections(OrderChanges.Of(ChangeNight, ChangePrevious, []));
 
-        Assert.Equal(OrderChanges.Lists.Select(list => list.Heading), empty.Select(section => section.Heading));
-        Assert.All(empty, section => Assert.Equal([OrderChanges.NoneTonight], section.Lines));
+        Assert.Equal([OrderChanges.RulesHeading, OrderChanges.PickerHeading], empty.Select(account => account.Account));
+        Assert.All(empty, account => Assert.Equal(OrderChanges.Lists.Select(list => list.Heading), account.Lists.Select(section => section.Heading)));
+        Assert.All(empty.SelectMany(account => account.Lists), section => Assert.Equal([OrderChanges.NoneTonight], section.Lines));
 
-        // The message: the night, then each list, tickers, prices and dates and no account's size.
+        // The message: the night, then each account and its lists, tickers, prices and dates and no account's size.
         var message = OrderChanges.Message(summary);
 
-        Assert.StartsWith("Order changes, Wed 25 Nov\n\nNew orders: place these\n- AAA, Bounce in an uptrend on the S&P 500: buy at $50.00, last day Tue 1 Dec\n", message, StringComparison.Ordinal);
+        Assert.StartsWith("Order changes, Wed 25 Nov\n\n== The rules' orders ==\nNew orders: place these\n- AAA, Bounce in an uptrend on the S&P 500: buy at $50.00, last day Tue 1 Dec\n", message, StringComparison.Ordinal);
         Assert.DoesNotContain("shares", message, StringComparison.Ordinal);
 
         // Where the 4:30 pm check ran, the order it read filled that the night did not fill is named, and with none read the
@@ -128,7 +130,7 @@ public partial class FixtureExpectations
         var checkedNight = OrderChanges.Of(ChangeNight, ChangePrevious, [ConstructedNight()], [new FillCheckRow("GSPC", "Bounce in an uptrend on the S&P 500", "CCC", ChangePrevious, 100m, 99.8m)]);
 
         Assert.Equal(["CCC, Bounce in an uptrend on the S&P 500: the 4:30 pm check read its low at $99.80, at or under its buy at $100.00, and tonight's bars did not fill it"], checkedNight.Of(OrderChanges.Differs).Select(change => change.Words));
-        Assert.Equal(OrderChanges.DiffersHeading, OrderChanges.Sections(checkedNight)[^1].Heading);
+        Assert.Equal(OrderChanges.DiffersHeading, OrderChanges.Sections(checkedNight)[0].Lists[^1].Heading);
 
         // From the 24.47 correction of 2026-11-28 a fill with no take-profit says how it sells: a breakout's stop raised as the
         // price climbs, the dip's own exit signal, and a time limit only where neither is set.
