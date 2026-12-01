@@ -344,7 +344,7 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Picker rule desk"),
     ];
 
-    // 24.34's desk that writes the AI judge's weekly review of the picker.
+    // The desk that writes the AI judge's weekly review of the picker.
     internal static string[] JudgeReviewDeskRows =>
     [
         CheckReach.Key(Scope.CatalogueTable, "Judge review desk"),
