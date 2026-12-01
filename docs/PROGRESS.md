@@ -25161,7 +25161,11 @@ Found:      the order changes named the picker's fills its accounts had no cash 
             take-profit were left out of its account. The picker's accounts sized at the settings' fifth of the account in
             one stock where every rule's account sizes at a tenth. 98.4, 97.9 and 99.2 in 100 of the partner's ranked
             importance on the S&P 500, 400 and 600 sat in readings the same for every stock on a day. The 4:30 pm copy
-            failed because the publish stopped at 10:46 am had deleted the copy before writing one.
+            failed because the publish stopped at 10:46 am had deleted the copy before writing one. SEZL's report stopped
+            its pass at 05:35 UTC on 1 Dec: the paid model's risks answer named the field "risk" twice in one object, the
+            reader parsed it and threw on reading it, and the pass ended with no try counted. The five reports taken out of
+            the queue at 05:40 UTC, APA, DUOL, TREX, TRGP and URI, were presses on the Queue page, the route refusing any
+            request without that page's own header.
 Corrected:  every picker account walked at a tenth of the account in one stock and holding no stock twice from its first
             night, the earlier walk kept to 30 Nov on its page, each pick measured on its own and every comparison reading
             that; the order changes and Reached today read each account's walk and draw each account apart; every order,
@@ -25170,8 +25174,10 @@ Corrected:  every picker account walked at a tenth of the account in one stock a
             bought; a trade sold on its stop drawn so; a Fundamentals holding's stop and take-profit carried into its
             account; no account placing an order for a stock it holds from 1 Dec; plain names for the partner's readings
             and its refit without the market's readings, run apart and read by no picker step; the two bars' sentence over
-            the whole bar; the copy's redraw writing the whole copy where none is held; tonight's words; thousands commas.
-Tests:      6 new: a constructed week walked by hand, the cap, the cash and one holding a stock, with the earlier walk; the
+            the whole bar; the copy's redraw writing the whole copy where none is held; tonight's words; thousands commas;
+            an answer naming a field twice in one object a refused try naming the field, retried under the three tries and
+            left out after the third, the pass never stopped by it.
+Tests:      7 new: an answer repeating a field refused as a try naming it, its retry told to give each field once; a constructed week walked by hand, the cap, the cash and one holding a stock, with the earlier walk; the
             rebuild changing no stored pick; every pick on its own with the picks the cash missed; an order's shares, cost
             and risk by hand with and without the cap on every line; a fill its account had no cash for and a sale read on
             every line; no order for a stock an account holds. Widened: the picks proof holds a stock bought on the night to
@@ -25181,10 +25187,12 @@ Mutated:    m117, the rule stated before the run: no account holds one stock twi
             rebuild's and the per-pick tests. m119, the rule stated before the run: the comparison reads every pick on its
             own; the picks the cash missed left out, red in the per-pick test. m120, the rule stated before the run: the order
             changes read the account and never the order; the picker's fill read whatever its account's cash, red in the
-            no-cash test. Each reverted before the run below.
+            no-cash test. m121, the rule stated before the run: an answer repeating a field never stops the pass; the guard
+            taken out of the risks' reader, red in the repeated-field test with the same error SEZL's pass stopped on. Each
+            reverted before the run below.
 Claims:     1858, none added.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all six steps, 0 warnings, 0 errors, 4238 of 4238 tests ran with none failed, migrations 0 to 190
+            before that run: all six steps, 0 warnings, 0 errors, 4239 of 4239 tests ran with none failed, migrations 0 to 190
             with none pending, schema version 190, against `data-ci` and never `data`; the phase report 69 tables, 1858
             claims, 1858 passing, none out of scope and none unexamined, 1873 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
@@ -25192,4 +25200,4 @@ Carried:    the report of every picker and partner trade before and after the re
             --accounts`, and the partner's refit, `partner --index <GSPC, MID, SML> --word --stock-readings`, each run from
             main's build after the merge on the operator's order; the "Not in the order changes before the open" mark on the
             picker's own trades from the 27 Nov list; the rules' accounts' header; the shares of an open trade on Reached
-            today before the night writes the day.
+            today before the night writes the day; SEZL's report queued again for the next off-peak run after the merge.
