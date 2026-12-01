@@ -151,9 +151,9 @@ public partial class ReadSurface
             pages[universe.Code] = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge?universe={universe.Word}"));
         }
 
-        // The tiles, in the selector's order on every index's page, the index read marked as showing. By hand: the S&P 500
-        // and the S&P 600 each bought their first pick and stay open with none closed, their second past the cash and its
-        // result not yet in; the S&P 400 ran and marked none, so its account holds no trade yet.
+        // The tiles, in the selector's order on every index's page, the index read marked as showing. By hand: at a tenth of
+        // the account in one stock the S&P 500 and the S&P 600 each bought both their picks, open with none closed; the S&P
+        // 400 ran and marked none, so its account holds no trade yet.
         foreach (var (code, page) in pages)
         {
             var tiles = Blocks(page, "<section class=\"card\" data-card=\"judge-tiles\">.*?</section>").Single();
@@ -163,17 +163,17 @@ public partial class ReadSurface
             Assert.Contains($"<a href=\"#/picker?universe={Universes.ByCode(code)!.Word}\" data-index=\"{code}\" class=\"on\" aria-current=\"page\">", tiles, StringComparison.Ordinal);
             Assert.Single(Regex.Matches(tiles, "class=\"on\""));
             Assert.Contains("<span>S&P 500, large caps" + (code == "GSPC" ? " (showing)" : string.Empty) + "</span>", tiles, StringComparison.Ordinal);
-            Assert.Contains("<b>0.0%</b><span>1 open · 0 closed · picked 2 tonight</span>", tiles, StringComparison.Ordinal);
+            Assert.Contains("<b>0.0%</b><span>2 open · 0 closed · picked 2 tonight</span>", tiles, StringComparison.Ordinal);
             // From the 24.25 correction an index that ran and marked none has started; it holds no trade yet.
             Assert.Contains("<b>No trade yet</b><span>0 open · 0 closed · picked 0 tonight</span>", tiles, StringComparison.Ordinal);
         }
 
-        // Tonight's carousel on the S&P 500: a chip for each pick in rank order, the second marked past the cash; the place
-        // of each with arrows to the one before and after, round from the last to the first; each card under its two tabs.
+        // Tonight's carousel on the S&P 500: a chip for each pick in rank order, both bought; the place of each with arrows to
+        // the one before and after, round from the last to the first; each card under its two tabs.
         var tonight = Blocks(pages["GSPC"], "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single();
 
         Assert.Contains("<h2>The AI stock picker's large-cap picks tonight (2)</h2>", tonight, StringComparison.Ordinal);
-        Assert.Contains("<label class=\"car-chip\" for=\"judge-slide-1\">AAA<span>1</span></label><label class=\"car-chip skip\" for=\"judge-slide-2\">BBB<span>2, not bought: no cash</span></label>", tonight, StringComparison.Ordinal);
+        Assert.Contains("<label class=\"car-chip\" for=\"judge-slide-1\">AAA<span>1</span></label><label class=\"car-chip\" for=\"judge-slide-2\">BBB<span>2</span></label>", tonight, StringComparison.Ordinal);
         Assert.Contains("<div class=\"car-nav\"><span>1 of 2</span><label for=\"judge-slide-2\" aria-label=\"Previous pick\">‹</label><label for=\"judge-slide-2\" aria-label=\"Next pick\">›</label></div>", tonight, StringComparison.Ordinal);
         Assert.Contains("<input type=\"radio\" class=\"judge-slide\" name=\"judge-slide\" id=\"judge-slide-1\" checked><input type=\"radio\" class=\"judge-slide\" name=\"judge-slide\" id=\"judge-slide-2\">", tonight, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(Regex.Match(tonight, "<div class=\"judge-slides\">.*").Value, "<article class=\"home-idea judge-card\"").Count);

@@ -14,6 +14,10 @@ namespace EquityBrief.Web.App;
 // correction of 2026-11-09 its setup's record over the long history.
 public sealed record HomeIdea(string Family, string Ticker, string? Company, string Why, decimal? Buy, decimal? Stop, decimal? Target, bool Rises, decimal? RewardPerRisk, decimal? Trail = null, EquityBrief.Core.Cards.PaperWinners? Record = null, EquityBrief.Core.EntryCheck.EntryReading? EntryCheck = null, bool StopMoves = false, ImprovingSweepSetting? Setting = null, SetupLongRecord? LongRecord = null, ZoneBuy? Zone = null, AlternativePlan? Alternative = null, PlanOddsView? Odds = null)
 {
+    // Its shares and money on the operator's account, or the example account, as its price list draws them.
+    // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
+    public string? OnYourAccount { get; init; }
+
     // From the operator's order of 2026-11-14 the price it takes profit at and where it came from, off its card.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     public TakeProfitView? TakeProfit { get; init; }
@@ -522,7 +526,7 @@ public sealed partial class SinglePageApp
         // see: Home draws every pick as a card in Tonight's order, the ideas to buy first and the watched after them with each card saying why
         if (view.IdeasCount == 0)
         {
-            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">No new ideas tonight. {Escaped(view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified tonight.")}</p>"));
+            region.Append(Invariant($"<p class=\"card-summary\" data-ideas=\"none\">No new ideas from the latest night. {Escaped(view.Watching.Count > 0 ? WatchedOnly : view.NoIdeas ?? "Nothing qualified on the latest night.")}</p>"));
         }
         else
         {
@@ -758,9 +762,9 @@ public sealed partial class SinglePageApp
     public static string ChipCount(int fresh, int again) =>
         again == 0 ? fresh.ToString(CultureInfo.InvariantCulture) : Invariant($"{fresh} new · {again} again");
 
-    // "4 ideas tonight in 3 setups", with the stocks met again and the picks watched after them where any are.
+    // "4 latest ideas in 3 setups", with the stocks met again and the picks watched after them where any are.
     public static string SwitcherHint(int ideas, int setups, int watched, int watchedSetups, int again = 0) =>
-        (ideas > 0 ? Invariant($"{ideas} {(ideas == 1 ? "idea" : "ideas")} tonight in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
+        (ideas > 0 ? Invariant($"{ideas} latest {(ideas == 1 ? "idea" : "ideas")} in {setups} {(setups == 1 ? "setup" : "setups")}") : string.Empty)
         + (again > 0 ? Invariant($"{(ideas > 0 ? ", " : string.Empty)}{again} met the rules again") : string.Empty)
         + (watched > 0 ? Invariant($"{(ideas > 0 || again > 0 ? ", " : string.Empty)}{watched} {(watched == 1 ? "pick" : "picks")} watched in {watchedSetups} {(watchedSetups == 1 ? "setup" : "setups")}") : string.Empty);
 
@@ -971,6 +975,7 @@ public sealed partial class SinglePageApp
 
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
         card.Append(idea.Buy is { } probableFrom ? PlanOddsMark.ProbableRow(probableFrom, idea.Odds) : string.Empty);
+        card.Append(idea.OnYourAccount is { } sized ? Invariant($"<div data-on-your-account><span>{EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel}</span><b>{Escaped(sized)}</b></div>") : string.Empty);
         card.Append("</div>");
 
         return card.ToString();

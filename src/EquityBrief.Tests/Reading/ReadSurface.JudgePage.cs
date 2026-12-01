@@ -171,7 +171,7 @@ public partial class ReadSurface
         Assert.Equal("#/judge", SinglePageApp.JudgeOldRoute);
         // The picker's own menu links its picks at its address, and the router sends the oldest address there before the routes
         // are read.
-        Assert.Contains("<a href=\"#/picker\" data-view=\"picker\">Tonight's picks</a>", shell, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/picker\" data-view=\"picker\">Latest picks</a>", shell, StringComparison.Ordinal);
         Assert.Contains("if (path === '#/judge' || path === '#/tonight/ai') { path = '#/picker'; history.replaceState(null, '', path + (query ? '?' + query : '')); }", System.Text.RegularExpressions.Regex.Replace(shell, @"\s+", " "), StringComparison.Ordinal);
         Assert.True(shell.IndexOf("path = '#/picker';", StringComparison.Ordinal) < shell.IndexOf("if (path === '#/picker') {", StringComparison.Ordinal), "The old address is sent on before the routes are read.");
 

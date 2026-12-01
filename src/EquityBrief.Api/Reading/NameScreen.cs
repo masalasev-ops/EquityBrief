@@ -2240,7 +2240,7 @@ public static partial class NameScreen
             var setup = (EquityBrief.Core.Families.SetupFamilies.Named(order.Family)?.Label ?? order.Family).ToLowerInvariant();
             var gap = order.LastClose is { } last ? " " + PlanOrderWords.ToFall(price, last) : string.Empty;
 
-            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:0.00} by {order.LastDay:d MMM}.{gap}"), Written: false);
+            return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false);
         }
 
         if (held is { } trade)
@@ -2250,7 +2250,7 @@ public static partial class NameScreen
             // buys at the next open at whatever price it opens.
             // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
             var line = trade.Pick is { FilledOn: { } filled, Buy: { } paid }
-                ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:0.00}, the price it opened at.")
+                ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:#,##0.00}, the price it opened at.")
                 : FormattableString.Invariant($"{named} is held: picked by {setup} on {trade.Pick.Night:d MMM}, it buys at the next open, at whatever price it opens.");
 
             return new HeadlineView(card is { } again && string.Equals(again.Family, trade.Card.Family, StringComparison.Ordinal)

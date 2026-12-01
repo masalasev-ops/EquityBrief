@@ -1,0 +1,79 @@
+using System.Globalization;
+using EquityBrief.Core.Cards;
+
+namespace EquityBrief.Core.Judge;
+
+// One pick measured on its own: its trade bought at a fixed size of a tenth of the example account, whatever its account's
+// cash, its own exits walked; its shares, what it cost, its money at risk at its stop, its result in dollars after its round
+// trip, and per $1 risked; the dollars none while it is open.
+public sealed record PickOnItsOwn(long Shares, decimal Cost, decimal? Risk, decimal? Dollars, double? PerDollar);
+
+// Every AI stock picker account, each variant's and the trained partner's, walked from its first night as one record under
+// the account's own cap of a tenth of the account in one stock, the cap every rule's account uses, and holding no stock
+// twice, from the stored picks, plans, ranges and day bars, the picks never changed; the earlier walk, on the account
+// settings' cap with a stock held twice allowed, kept to its last night and drawn on the account's page alone; and every
+// pick measured on its own at a fixed tenth of the example account, which every comparison reads.
+// see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+public static class PickerAccounts
+{
+    // The last night the walk as it stood before the correction is kept to.
+    public static DateOnly BeforeThrough { get; } = new(2026, 11, 30);
+
+    public const string BeforeHeading = "Before the cap correction (to 30 Nov)";
+
+    public const string OnItsOwnHeading = "Measured on its own";
+
+    public const string YourAccount = "Your account, with its cash";
+
+    // What a pick its account had no cash for reads on its card, and in the order changes and Reached today's record.
+    public const string NoCash = "Not bought in your account: no cash at the open. Measured on its own below.";
+
+    public const string NoCashOrder = "Not bought in your account: no cash at the open";
+
+    // What a pick of a stock its account already holds reads.
+    public const string HeldAlreadyWords = "Not bought in your account: it holds this stock already. Measured on its own below.";
+
+    public const string HeldAlreadyOrder = "Not bought in your account: it holds this stock already";
+
+    // The size a pick is measured at on its own: a tenth of the example account.
+    public static decimal OnItsOwnSize => AccountSettings.Example.Size * PaperAccount.AccountCap;
+
+    // The account's settings under the correction: its own size and risk, a tenth of it at most in one stock.
+    public static AccountSettings Capped(AccountSettings settings) => settings with { PositionCap = PaperAccount.AccountCap };
+
+    // The record: the account's trades walked from its first night under the capped settings, a stock held twice never.
+    public static PaperWalk Walk(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close) =>
+        PaperAccount.Walk(Capped(settings), trades, sessions, close, oneHoldingFrom: DateOnly.MinValue);
+
+    // The walk as it stood before the correction, to the night of 30 Nov: the settings' own cap, a stock held twice allowed.
+    public static PaperWalk Before(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close) =>
+        PaperAccount.Walk(settings, [.. trades.Where(trade => trade.Bought <= BeforeThrough)], [.. sessions.Where(session => session <= BeforeThrough)], close);
+
+    // The mean result per $1 risked over every closed pick of a walk, each measured on its own, a pick its account had no cash
+    // for or already held among them; none where none closed.
+    public static double? PerPickMean(PaperWalk walk) =>
+        walk.Trades.Select(one => one.Trade.Sale is null ? null : JudgeAccounts.ResultOf(one.Trade)).OfType<double>().ToArray() is { Length: > 0 } results ? results.Average() : null;
+
+    // A pick's trade measured on its own at a tenth of the example account: the shares that tenth buys at its price, rounded
+    // down; its cost; its risk at its stop; and once sold its result in dollars after its round trip and per $1 risked.
+    public static PickOnItsOwn? OnItsOwn(PaperTrade trade)
+    {
+        if (trade.Buy <= 0m)
+        {
+            return null;
+        }
+
+        var shares = (long)Math.Floor(OnItsOwnSize / trade.Buy);
+        var cost = shares * trade.Buy;
+        decimal? risk = trade.Stop is { } stop && stop < trade.Buy ? shares * (trade.Buy - stop) : null;
+        decimal? dollars = trade.Sale is { } sale ? (shares * (sale - trade.Buy)) - (shares * (trade.RoundTrip ?? 0m)) : null;
+
+        return new PickOnItsOwn(shares, cost, risk, dollars, trade.Sale is null ? null : JudgeAccounts.ResultOf(trade));
+    }
+
+    // The words of a pick's own measure: its shares and cost, its risk, and its result once sold.
+    public static string OnItsOwnWords(PickOnItsOwn own) =>
+        string.Create(CultureInfo.InvariantCulture, $"{own.Shares:#,0} shares, ${own.Cost:#,0}")
+        + (own.Risk is { } risk ? string.Create(CultureInfo.InvariantCulture, $", risking ${risk:#,0}") : string.Empty)
+        + (own.Dollars is { } made ? string.Create(CultureInfo.InvariantCulture, $"; {(made < 0m ? "-" : "+")}${Math.Abs(made):#,0.00}") + (own.PerDollar is { } per ? string.Create(CultureInfo.InvariantCulture, $", {per:+0.00;-0.00;0.00} per $1 risked") : string.Empty) : string.Empty);
+}

@@ -23,6 +23,8 @@ public sealed partial class MarkRenderer
 
     public const string WaitingState = "Waiting to buy";
 
+    public const string BoughtState = "Bought";
+
     // The heading of tonight's checklist on the card of a stock met the rules again while its order waits.
     public const string AgainHeading = "Why it qualified again";
 
@@ -228,11 +230,13 @@ public sealed partial class MarkRenderer
         card.Append(order.Company is { Length: > 0 } company
             ? Formatted($"<div class=\"home-co wo-co\" data-row=\"company\" title=\"{Escaped(company)}\">{Escaped(company)}</div>")
             : "<div class=\"home-co wo-co\" data-row=\"company\">&#160;</div>");
-        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(setupName(order.Family))}</span><span class=\"wo-state\">{WaitingState}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
+        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(setupName(order.Family))}</span><span class=\"wo-state\">{(order.Bought is null ? WaitingState : BoughtState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order))}</p>");
 
-        if (order.Price is { } buy)
+        // A stock bought on the night draws no distance to its buy price.
+        // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
+        if (order.Price is { } buy && order.Bought is null)
         {
             var filled = widest > 0m && gap is { } share ? Math.Clamp(share / widest, 0.02m, 1m) * 100m : 2m;
 
@@ -319,6 +323,11 @@ public sealed partial class MarkRenderer
     // see: A waiting order's distance is said in one measure everywhere, the fall from its last close to its buy price
     public static string WaitingCondition(WaitingOrderView order)
     {
+        if (order.Bought is { } bought)
+        {
+            return bought + ".";
+        }
+
         var buys = order.Price is { } price
             ? "Buys only if it falls to " + Dollars(price) + "."
             : "Buys only if it falls to a set level, which its plan could not place tonight.";
@@ -331,6 +340,11 @@ public sealed partial class MarkRenderer
     // "Placed <date> by <setup>. Cancelled if not filled by <date>, x trading days left."
     public static string PlacedLine(WaitingOrderView order, string setup, DateOnly? night)
     {
+        if (order.Bought is { } bought)
+        {
+            return FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup.ToLowerInvariant()}. {bought}.");
+        }
+
         var left = night is { } on ? PlanOrderWords.SessionsLeft(on, order.LastDay) : (int?)null;
 
         return FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup.ToLowerInvariant()}. Cancelled if not filled by {order.LastDay:d MMM}")

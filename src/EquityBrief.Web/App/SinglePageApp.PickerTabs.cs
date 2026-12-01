@@ -63,7 +63,7 @@ public sealed partial class SinglePageApp
 
     public const string PickerMenu = "AI stock picker";
 
-    public const string PickerPicksEntry = "Tonight's picks";
+    public const string PickerPicksEntry = "Latest picks";
 
     public const string PickerTradesEntry = "Its trades";
 
@@ -173,11 +173,13 @@ public sealed partial class SinglePageApp
         var version = account.Version;
 
         html.Append(TradesTiles(view, account));
+        html.Append(AccountHeader(version));
         html.Append(TradesChart(view, account));
         html.Append(OpenTrades(version, link, chosen));
         html.Append(WaitingTrades(version, link));
         html.Append(ClosedTrades(version, link));
         html.Append(PastNights(view, account, link, chosen));
+        html.Append(BeforeTheCorrection(version));
         html.Append("</section>");
 
         return html.ToString();
@@ -211,7 +213,13 @@ public sealed partial class SinglePageApp
         var verdict = picker is { } own && partner is { } theirs ? Core.Judge.PartnerPicks.AgainstThePartner(own.Score, theirs.Score) : Core.Judge.JudgeScore.NotToldApart;
         var tiles = new StringBuilder("<section class=\"ap-tiles six\" data-tiles>");
 
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\">since {Escaped(started)}{(account.Key == PartnerKey ? ", plain statistics, its top 5 a night" : ", your local model")}</span></div>");
+        // The account with its cash, and beside it each pick measured on its own, which every comparison reads.
+        // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+        var onItsOwn = version.Score.PerDollar is { } perDollar
+            ? string.Create(CultureInfo.InvariantCulture, $"; each pick on its own {(perDollar < 0 ? "-" : "+")}${Math.Abs(perDollar):0.00} per $1 risked over {version.Score.Closed} closed")
+            : "; each pick on its own: none closed yet";
+
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(Core.Judge.PickerAccounts.YourAccount)}: {Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\" data-own>since {Escaped(started)}{(account.Key == PartnerKey ? ", plain statistics, its top 5 a night" : ", your local model")}{Escaped(onItsOwn)}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">{Escaped(againstWords)}</span><b>{(against is null ? "None yet" : ShareOver(SameDays(against.Values, version)))}</b><span class=\"s\">{(account.Key == PartnerKey ? "your local model, over the same days" : "plain statistics, its top 5 a night")}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"rules\"><span class=\"k\">The rules' trades</span><b>{ShareOver(Line(1))}</b><span class=\"s\">same days, same sizing</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"random\"><span class=\"k\">Random picks</span><b>{ShareOver(Line(2))}</b><span class=\"s\">the middle of 1,000 random accounts</span></div>");
@@ -270,6 +278,42 @@ public sealed partial class SinglePageApp
             + "</div>";
     }
 
+    // The account's header: its free cash, what its open trades cost and how many are open, as its walk left them.
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+    static string AccountHeader(JudgeVersionView version) =>
+        version.Walk is { } walk
+            ? string.Create(CultureInfo.InvariantCulture, $"<p class=\"ap-head\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-open=\"{walk.Open}\">Cash <b>{Dollars(walk.Cash)}</b> · invested <b>{Dollars(walk.Invested)}</b> · <b>{walk.Open}</b> open {(walk.Open == 1 ? "trade" : "trades")}</p>")
+            : string.Empty;
+
+    // The account as it was walked before the cap correction, to its last night: the settings' cap in one stock and a stock
+    // held twice allowed, every trade with its shares and cost or why it bought none, folded and read by nothing else.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    static string BeforeTheCorrection(JudgeVersionView version)
+    {
+        if (version.Before is not { } before || before.Trades.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var rows = new StringBuilder();
+
+        foreach (var taken in before.Trades.OrderBy(one => one.Trade.Bought).ThenBy(one => one.Trade.Place))
+        {
+            rows.Append(CultureInfo.InvariantCulture, $"<tr data-row><td><b>{Escaped(taken.Trade.Ticker)}</b></td><td>{DayOf(taken.Trade.Bought)} at {Dollars(taken.Trade.Buy)}</td><td>{(taken.Skipped is { } why ? "none: " + Escaped(why) : taken.Shares.ToString("#,0", CultureInfo.InvariantCulture))}</td><td>{(taken.Skipped is null ? Dollars(taken.Shares * taken.Trade.Buy) : string.Empty)}</td><td>{(taken.Trade.Ended is { } ended && ended <= Core.Judge.PickerAccounts.BeforeThrough ? DayOf(ended) + " at " + Dollars(taken.Trade.Sale ?? 0m) : "open")}</td></tr>");
+        }
+
+        return string.Create(CultureInfo.InvariantCulture, $"<details class=\"card ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
+            + "<p class=\"pp-note\">How this account stood before every picker account was walked at a tenth of the account in one stock and holding no stock twice: the settings' own cap, a stock held twice allowed. Kept as it stood; nothing reads it but this page.</p>"
+            + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
+    }
+
+    // A trade's shares, what they cost and the money at risk at its stop, as its account bought them.
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+    const string MoneyHead = "<th>Shares</th><th>Cost</th><th>At risk</th>";
+
+    static string MoneyCells(JudgeHeld held) =>
+        string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "none")}</td><td>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td><td>{(held.Risk is { } risk ? Dollars(risk) : "none")}</td>");
+
     static string Stock(JudgeCardView pick) =>
         $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{(pick.Company is { Length: > 0 } company ? $"<small>{Escaped(company)}</small>" : string.Empty)}</td>";
 
@@ -300,6 +344,7 @@ public sealed partial class SinglePageApp
             return "<tr data-row>" + Stock(pick)
                 + $"<td>{DayOf(pick.Night)}</td>"
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + MoneyCells(held)
                 + $"<td class=\"dn\">{Dollars(held.Stop ?? pick.Stop)}</td>"
                 + $"<td class=\"up\">{(whole ? Dollars(target) : "half at " + Dollars(target) + ", then trails")}</td>"
                 + $"<td>{(held.Now is { } close ? Dollars(close) : "none yet")}</td>"
@@ -314,7 +359,7 @@ public sealed partial class SinglePageApp
             "Open now",
             string.Create(CultureInfo.InvariantCulture, $"{open.Length} open trade{(open.Length == 1 ? string.Empty : "s")}"),
             null,
-            "<th>Stock</th><th>Picked</th><th>Bought</th><th>Stop</th><th>Take-profit</th><th>Last close</th><th>Since bought</th><th>Held</th><th></th>",
+            "<th>Stock</th><th>Picked</th><th>Bought</th>" + MoneyHead + "<th>Stop</th><th>Take-profit</th><th>Last close</th><th>Since bought</th><th>Held</th><th></th>",
             rows.Select(Row),
             Pager("open", page, open.Length, to => (link with { Open = to }).Href()),
             "No trade of this account is open now.");
@@ -345,7 +390,8 @@ public sealed partial class SinglePageApp
                 ? $"<span class=\"ap-st wait\">Waiting</span> opened above; buys if it dips back to {ceiling} by {DayOf(OrderEnds(night))}"
                 : $"<span class=\"ap-st wait\">Waiting</span> buys at the open if it opens in its range, or if it dips back to {ceiling} by {DayOf(OrderEnds(night))}",
             null => "<span class=\"ap-st wait\">Waiting</span> buys at the next open, not yet read by a night",
-            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => "<span class=\"ap-st no\">Not bought</span> no cash left in the account that night",
+            { Skipped: Core.Cards.PaperAccount.UnderTheCash } => "<span class=\"ap-st no\">Not bought</span> " + Escaped(Core.Judge.PickerAccounts.NoCash["Not bought ".Length..]),
+            { Skipped: Core.Cards.PaperAccount.HeldAlready } => "<span class=\"ap-st no\">Not bought</span> " + Escaped(Core.Judge.PickerAccounts.HeldAlreadyWords["Not bought ".Length..]),
             { Skipped: JudgeAccounts.OpenedBelow } when floor is { } under => decimal.Round(under, 2) == decimal.Round(pick.Stop, 2)
                 ? $"<span class=\"ap-st no\">Not bought</span> opened below {Dollars(under)}, under its stop"
                 : $"<span class=\"ap-st no\">Not bought</span> opened below {Dollars(under)}, too far below the buy",
@@ -401,9 +447,11 @@ public sealed partial class SinglePageApp
 
             return "<tr data-row>" + Stock(pick)
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + MoneyCells(held)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
                 + $"<td>{Escaped(WhySold(held))}</td>"
                 + $"<td class=\"{(result < 0 ? "dn" : "up")}\">{(result is { } made ? Figures.Share(made) : string.Empty)}</td>"
+                + $"<td class=\"{(held.Dollars < 0m ? "dn" : "up")}\" data-dollars>{(held.Dollars is { } dollars ? (dollars < 0m ? "-" : "+") + Dollars(Math.Abs(dollars)) : string.Empty)}</td>"
                 + $"<td class=\"{(held.Result < 0 ? "dn" : "up")}\">{(held.Result is { } per ? Dollars(per) : string.Empty)}</td>"
                 + "</tr>";
         }
@@ -413,7 +461,7 @@ public sealed partial class SinglePageApp
             "Closed",
             string.Create(CultureInfo.InvariantCulture, $"{closed.Length} closed trade{(closed.Length == 1 ? string.Empty : "s")}"),
             closed.Length == 0 ? "Nothing has closed yet. Each closed trade lists here with how it ended." : null,
-            "<th>Stock</th><th>Bought</th><th>Sold</th><th>Why it sold</th><th>Result</th><th>Per $1 risked</th>",
+            "<th>Stock</th><th>Bought</th>" + MoneyHead + "<th>Sold</th><th>Why it sold</th><th>Result</th><th>Made</th><th>Per $1 risked</th>",
             rows.Select(Row),
             Pager("closed", page, closed.Length, to => (link with { Closed = to }).Href()),
             "Nothing has closed yet.");

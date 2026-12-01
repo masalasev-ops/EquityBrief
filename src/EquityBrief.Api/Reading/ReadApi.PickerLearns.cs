@@ -90,7 +90,10 @@ public sealed partial class ReadApi
             }
         }
 
-        var newest = fits.FirstOrDefault(one => one.Horizon == Partner.TwoWeeks).Fit;
+        // The fit the picker reads, over every reading; and the newest fit over the stocks' own readings alone, drawn beside it.
+        // see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit
+        var newest = fits.FirstOrDefault(one => one.Horizon == Partner.TwoWeeks && !one.Fit.RunId.StartsWith(StockReadingsRun, StringComparison.Ordinal)).Fit;
+        var stockReadings = fits.FirstOrDefault(one => one.Fit.RunId.StartsWith(StockReadingsRun, StringComparison.Ordinal)).Fit;
         var earlier = fits.FirstOrDefault(one => one.Horizon is null).Fit;
 
         if (newest is not null)
@@ -137,6 +140,9 @@ public sealed partial class ReadApi
             }
         }
 
-        return new PickerLearnsView(index, newest, earlier, rules);
+        return new PickerLearnsView(index, newest, earlier, rules) { StockReadings = stockReadings };
     }
+
+    // How a fit over the stocks' own readings alone is named, as the worker's partner desk names it.
+    public const string StockReadingsRun = "partner-stock-";
 }

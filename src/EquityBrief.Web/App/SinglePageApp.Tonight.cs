@@ -78,7 +78,7 @@ public sealed partial class SinglePageApp
 
         PlanEntryView[] addressed = [.. booked.Where(holding => !entries.Any(entry => entry.Ticker == holding.Ticker)).Select(holding => new PlanEntryView(PlanEntryView.Held, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker) { Company = holding.Company, Card = holding.Card, Since = holding.HeldSince, Close = holding.Close, Holding = true })];
 
-        region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed));
+        region.Append(marks.EveryPlan(entries, night, universe, extras?.Plan, open, plans, addressed, extras?.Account));
 
         // The setups: each tile's badge from its card's standing, and its line from tonight's picks, its holdings or the
         // stock closest to it; from 22.9 Quality at a fair price's tile after the sector heavyweights', the card's title
@@ -170,6 +170,10 @@ public sealed partial class SinglePageApp
         // A book's buy's odds, where its stop and a time limit set one; none handed to the read-only copy or an export.
         public Func<PlanlessBuyView, PlanOddsView?>? OddsOf { get; init; }
 
+        // The account each plan's shares and money are sized on: the operator's saved, the example on the read-only copy.
+        // see: Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing
+        public EquityBrief.Core.Cards.AccountSettings Account { get; init; } = EquityBrief.Core.Cards.AccountSettings.Example;
+
         // Each stock's typical daily move on the night, which a live book's buy reads its range from.
         public Func<string, double?>? TypicalOf { get; init; }
 
@@ -207,7 +211,9 @@ public sealed partial class SinglePageApp
 
         var again = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is not null).ToArray();
         var orders = (groups?.StillWaitingOrders ?? [])
-            .Select(order => new PlanEntryView(PlanEntryView.Waiting, order.Family, order.Ticker)
+            // An order bought on the night stands under "Bought today" and never under the orders still waiting.
+            // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
+            .Select(order => new PlanEntryView(order.Bought is null ? PlanEntryView.Waiting : PlanEntryView.BoughtToday, order.Family, order.Ticker)
             {
                 Company = order.Company,
                 Card = placed?.GetValueOrDefault(TonightExtras.Key(order.Family, order.Ticker, order.Listed)),

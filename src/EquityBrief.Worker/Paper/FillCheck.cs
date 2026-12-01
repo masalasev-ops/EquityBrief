@@ -120,15 +120,16 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
                 }
             }
 
-            var partner = await run.PickerAsync(index.Index, before, cancellation, partner: true);
-
-            foreach (var (orders, who) in new[] { (index.Picker, OrderChanges.Picker + " on the " + index.Name), (partner, Core.Judge.PartnerPicks.AccountName + " on the " + index.Name) })
+            // The picker's running account and the trained partner's, each named as the order changes name it; a trade its
+            // account bought none of is not watched.
+            // see: The order changes and Reached today draw each account in a section of its own, the rules first
+            foreach (var (who, orders, _, _) in (index.PickerAccounts ?? []).Where(account => !account.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) || account.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal)))
             {
                 foreach (var order in orders)
                 {
                     if (order.Trade is { } trade)
                     {
-                        if (trade.Ended is null)
+                        if (trade.Ended is null && order.Skipped is null)
                         {
                             watched.AddRange(TradeWatched(index.Index, who, trade, null));
                         }

@@ -74,7 +74,12 @@ public sealed record PaperRow(
     int? BookSize = null,
     int? Exit = null,
     double? RiskMoves = null,
-    DateOnly? FiredOn = null);
+    DateOnly? FiredOn = null)
+{
+    // A book holding's stop as its own exit placed it, which its orders name and its sizing never reads.
+    // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
+    public decimal? ExitStop { get; init; }
+}
 
 // What paper trading reads of a stock on the night: its company as the membership names it, its typical move and its
 // 200-session average as the night's indicators stored them, and its GICS sector on the night as the membership files it,

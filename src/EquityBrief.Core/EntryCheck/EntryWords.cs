@@ -222,7 +222,7 @@ public static class EntryWords
 
     static string Signed(double value) => value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture);
 
-    static string Dollars(decimal value) => "$" + value.ToString("0.00", CultureInfo.InvariantCulture);
+    static string Dollars(decimal value) => "$" + value.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
     static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

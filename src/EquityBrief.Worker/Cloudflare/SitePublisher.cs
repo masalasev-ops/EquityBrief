@@ -60,6 +60,11 @@ public sealed class SitePublisher(
         return null;
     }
 
+    // Whether the folder holds a whole copy: its routes beside it and its page shell in it, as the read surface reads them.
+    public static bool WholeCopyHeld(string folder) =>
+        File.Exists(Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)))!, "site-routes.json"))
+        && File.Exists(Path.Combine(folder, "index.html"));
+
     // With `reachedOnly`, after each of the session's checks, the folder is kept and Reached today alone is drawn into it again.
     // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
     public async Task<int> RunAsync(bool upload, string? token, string? account, Action<string> say, bool reachedOnly = false)
@@ -79,6 +84,15 @@ public sealed class SitePublisher(
             Say("refused: no read surface is built beside this worker, so no copy was written; build the read surface's project in the same configuration first.");
 
             return 1;
+        }
+
+        // A redraw after a check with no whole copy held to draw into writes the whole copy instead, so the check's upload is
+        // never refused for want of one.
+        // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
+        if (reachedOnly && !WholeCopyHeld(folder))
+        {
+            Say("No whole copy is held to draw Reached today into, so the whole copy is written now.");
+            reachedOnly = false;
         }
 
         // The folder's own rewrite: removed whole and written again, under the data root and never the store.

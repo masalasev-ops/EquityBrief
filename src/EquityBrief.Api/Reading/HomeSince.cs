@@ -50,7 +50,7 @@ public static class HomeSince
 
     static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 
-    static string Price(decimal price) => "$" + price.ToString("0.00", CultureInfo.InvariantCulture);
+    static string Price(decimal price) => "$" + price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
     // The move from what it paid as a signed percent to one place, worked in decimal.
     static string Change(decimal paid, decimal now)

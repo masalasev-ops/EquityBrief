@@ -177,8 +177,8 @@ public static class ReachChecks
     // which index and night, the check that saw it, what an order placed before the open paid and the price at the check.
     public static string Message(Watched watched, string indexName, TimeOnly slot, DayQuote? quote)
     {
-        var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:0.00}") : "nothing";
-        var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:0.00}") : "not stated";
+        var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:#,##0.00}") : "nothing";
+        var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:#,##0.00}") : "not stated";
         var prices = $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.";
 
         return watched.Kind == TakeProfit

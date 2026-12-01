@@ -172,16 +172,25 @@ public sealed partial class SinglePageApp
         }
         else
         {
-            foreach (var (heading, lines) in EquityBrief.Core.Paper.OrderChanges.Sections(summary))
+            // Each account in a section of its own under its heading, the rules first.
+            // see: The order changes and Reached today draw each account in a section of its own, the rules first
+            foreach (var (account, lists) in EquityBrief.Core.Paper.OrderChanges.Sections(summary))
             {
-                body.Append(Invariant($"<div class=\"oc-list\"><p class=\"oc-h\">{Escaped(heading)}</p><ul>"));
+                body.Append(Invariant($"<div class=\"oc-account\" data-account=\"{Escaped(account)}\"><h3 class=\"oc-acct\">{Escaped(account)}</h3>"));
 
-                foreach (var line in lines)
+                foreach (var (heading, lines) in lists)
                 {
-                    body.Append(Invariant($"<li{(line == EquityBrief.Core.Paper.OrderChanges.NoneTonight ? " class=\"oc-empty\"" : string.Empty)}>{Escaped(line)}</li>"));
+                    body.Append(Invariant($"<div class=\"oc-list\"><p class=\"oc-h\">{Escaped(heading)}</p><ul>"));
+
+                    foreach (var line in lines)
+                    {
+                        body.Append(Invariant($"<li{(line == EquityBrief.Core.Paper.OrderChanges.NoneTonight ? " class=\"oc-empty\"" : string.Empty)}>{Escaped(line)}</li>"));
+                    }
+
+                    body.Append("</ul></div>");
                 }
 
-                body.Append("</ul></div>");
+                body.Append("</div>");
             }
         }
 

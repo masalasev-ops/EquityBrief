@@ -109,13 +109,15 @@ public partial class ReadSurface
         Assert.Contains("It rated 5 of the S&P 500's stocks worth buying tonight and picked the best quarter: 2.", large, StringComparison.Ordinal);
         Assert.Contains("It rated 1 of the S&P 600's stocks worth buying tonight and picked the best quarter: 1.", small, StringComparison.Ordinal);
 
-        // BBB past the cash: AAA's 59 shares at $101 leave $4,041, under BBB's 60 at $100; its card says so, and its result
-        // still counts in the record: AAA's 3 risks and BBB's nothing, two closed, one a winner, $1.50 per $1 risked.
+        // The account's cap of a tenth in one stock stands whatever the settings' cap: AAA's 9 shares at $101, $909 of the
+        // $10,000, leave $9,091, which buys BBB's 10 at $100; both are bought, and the record counts both: AAA's 3 risks and
+        // BBB's nothing, two closed, one a winner, $1.50 per $1 risked.
         var picks = Blocks(large, "<section class=\"card\" data-card=\"judge-picks\">.*?</section>").Single();
         var bbb = Assert.Single(Blocks(picks, "<article class=\"home-idea judge-card\" data-ticker=\"BBB\">.*?</article>"));
+        var aaa = Assert.Single(Blocks(picks, "<article class=\"home-idea judge-card\" data-ticker=\"AAA\">.*?</article>"));
 
-        Assert.Contains($"<p class=\"judge-since\" data-cash>{SinglePageApp.NoCashLine}</p>", bbb, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-cash", Assert.Single(Blocks(picks, "<article class=\"home-idea judge-card\" data-ticker=\"AAA\">.*?</article>")), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cash", bbb, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-cash", aaa, StringComparison.Ordinal);
         Assert.Contains("<b>2</b> trades closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
         Assert.Contains("<b>$1.50</b> made per $1 risked", large, StringComparison.Ordinal);
 

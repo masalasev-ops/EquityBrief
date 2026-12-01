@@ -30,7 +30,7 @@ public partial class ReadSurface
             Regex.Matches(bar, "<label class=\"setup-switch-chip\" for=\"setup-switch-[^\"]+\" data-family=\"([^\"]+)\"[^>]*>.*?<span class=\"setup-switch-count\">(\\d+)</span></label>").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
         Assert.Contains($"<span class=\"fam-swatch\" data-family=\"{SetupFamilies.Pullback}\"></span>", bar, StringComparison.Ordinal);
         Assert.Contains($".setup-switch-input:checked+.setup-switch-chip[data-family='{SetupFamilies.Pullback}']{{background:var(--fam-{SetupFamilies.Pullback}-tint);border-color:var(--fam-{SetupFamilies.Pullback})}}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"setup-switch-hint\">4 ideas tonight in 3 setups</span>", bar, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"setup-switch-hint\">4 latest ideas in 3 setups</span>", bar, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(bar, " checked>"));
         Assert.Contains($"id=\"setup-switch-{SetupFamilies.Pullback}\" value=\"{SetupFamilies.Pullback}\" checked>", bar, StringComparison.Ordinal);
 
@@ -52,8 +52,8 @@ public partial class ReadSurface
 
         // The way to tonight's full plans stays beneath the chosen setup's cards, once.
         Assert.Single(Regex.Matches(WebUtility.HtmlDecode(region), "See all 4 of the latest ideas with their full plans"));
-        Assert.Equal("1 idea tonight in 1 setup", SinglePageApp.SwitcherHint(1, 1, 0, 0));
-        Assert.Equal("2 ideas tonight in 1 setup, 3 picks watched in 2 setups", SinglePageApp.SwitcherHint(2, 1, 3, 2));
+        Assert.Equal("1 latest idea in 1 setup", SinglePageApp.SwitcherHint(1, 1, 0, 0));
+        Assert.Equal("2 latest ideas in 1 setup, 3 picks watched in 2 setups", SinglePageApp.SwitcherHint(2, 1, 3, 2));
     }
 
     // From the operator's correction of 2026-11-24 at about 9:45 pm: the switcher wrote the class "sw", which the stylesheet

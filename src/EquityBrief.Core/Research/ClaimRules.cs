@@ -343,8 +343,10 @@ public static class ClaimRules
         // that, and its retry told to answer with the object the section asks for rather than in prose.
         if (IsJson(prose))
         {
+            // A field the answer repeats is named, its retry told to give each field once.
             return new ClaimVerdict(
-                [RiskFields.IsRisks(section) ? new ClaimFinding(string.Empty, "the answer", RiskFields.NotFields) : new ClaimFinding(string.Empty, Excerpt(prose), UnusableAnswer)],
+                [JsonAnswers.RepeatedField(prose) is { } repeated ? new ClaimFinding(string.Empty, repeated, RiskFields.RepeatsAField)
+                    : RiskFields.IsRisks(section) ? new ClaimFinding(string.Empty, "the answer", RiskFields.NotFields) : new ClaimFinding(string.Empty, Excerpt(prose), UnusableAnswer)],
                 NoAdmissibleSource: false);
         }
 

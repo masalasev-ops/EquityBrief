@@ -7,6 +7,9 @@ namespace EquityBrief.Web.Marks;
 // night's stored close.
 public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Listed, decimal? Price, DateOnly LastDay, string? Company = null, decimal? LastClose = null)
 {
+    // The price its fill paid where it was bought on the night drawn.
+    public decimal? Paid { get; init; }
+
     // From the operator's answers of 2026-11-16 the stop its plan places from its price and the sale it was registered with,
     // which its card draws as a pick's card does.
     public decimal? Stop { get; init; }

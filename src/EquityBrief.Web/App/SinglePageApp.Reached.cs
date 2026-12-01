@@ -109,6 +109,20 @@ public sealed partial class SinglePageApp
 
     public const string OutsideTitle = "Opened outside its range";
 
+    public const string SoldOnStopTitle = "Sold on its stop";
+
+    // The accounts the day's rows belong to, the rules first, the AI stock picker's next, then each other in its order.
+    static IReadOnlyList<string> AccountsOf(ReachedView view)
+    {
+        var named = view.Buys.Concat(view.Outside).Concat(view.TakeProfits).Concat(view.Below).Select(row => Core.Paper.OrderChanges.AccountOf(row.Who)).Distinct(StringComparer.Ordinal).ToArray();
+
+        return
+        [
+            .. new[] { Core.Paper.OrderChanges.RulesHeading, Core.Paper.OrderChanges.PickerHeading }.Where(named.Contains),
+            .. named.Where(account => account is not (Core.Paper.OrderChanges.RulesHeading or Core.Paper.OrderChanges.PickerHeading)).OrderBy(account => account == Core.Paper.OrderChanges.PartnerHeading ? 0 : 1).ThenBy(account => account, StringComparer.Ordinal),
+        ];
+    }
+
     public const string OutsideWords = "No trade: it opened under its floor";
 
     public static string NextWords((DateOnly Day, TimeOnly Slot) next, DateOnly today) =>
@@ -186,28 +200,57 @@ public sealed partial class SinglePageApp
 
         var written = view.Written;
 
-        if (view.Buys.Count > 0)
+        // Each account in a section of its own, the rules first, each with its own states.
+        // see: The order changes and Reached today draw each account in a section of its own, the rules first
+        foreach (var account in AccountsOf(view))
         {
-            html.Append(Group("buy", "lamp", string.Empty, "Reached its buy price", "The day's low came down to the buy price. An order placed before the open would have filled.", view.Buys.Count, view.Buys.Count == 1 ? "stock" : "stocks",
-                ["Stock", "Picked", FilledHeading, AtCheckHeading, SeenByHeading], view.Buys, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written));
-        }
+            bool Of(ReachedRowView row) => Core.Paper.OrderChanges.AccountOf(row.Who) == account;
 
-        if (view.Outside.Count > 0)
-        {
-            html.Append(Group(ReachChecks.Outside, "lamp off", string.Empty, OutsideTitle, OutsideWords + ", so an order placed before the open bought nothing.", view.Outside.Count, view.Outside.Count == 1 ? "stock" : "stocks",
-                ["Stock", "Picked", "Opened at", AtCheckHeading, SeenByHeading], view.Outside, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written, opened: true));
-        }
+            ReachedRowView[] buys = [.. view.Buys.Where(Of)];
+            ReachedRowView[] outside = [.. view.Outside.Where(Of)];
+            ReachedRowView[] takeProfits = [.. view.TakeProfits.Where(Of)];
 
-        if (view.TakeProfits.Count > 0)
-        {
-            html.Append(Group("take-profit", "lamp", string.Empty, "Reached its take-profit", "An open trade's day high reached its take-profit. A sell order at that price would have filled.", view.TakeProfits.Count, view.TakeProfits.Count == 1 ? "trade" : "trades",
-                ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], view.TakeProfits, chosen, row => Held(row, chosen), row => PriceWords("Take-profit", row, "day high"), "See the trade", written));
-        }
+            // A trade under its stop that the night sold stands in a group of its own, sold and never still below.
+            // see: A trade the night sold is drawn as sold on every page and never as below its stop
+            ReachedRowView[] soldOnStop = [.. view.Below.Where(Of).Where(row => row.Recorded is { Sold: true })];
+            ReachedRowView[] below = [.. view.Below.Where(Of).Where(row => row.Recorded is not { Sold: true })];
 
-        if (view.Below.Count > 0)
-        {
-            html.Append(Group("stop", "lamp amber", " warnline", "Below its stop now", "Trading under the stop during the day. It sells only if it closes below, so nothing is sold yet.", view.Below.Count, view.Below.Count == 1 ? "trade" : "trades",
-                ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], view.Below, chosen, row => Held(row, chosen), row => PriceWords("Stop", row, null), "See the trade", written));
+            if (buys.Length + outside.Length + takeProfits.Length + soldOnStop.Length + below.Length == 0)
+            {
+                continue;
+            }
+
+            html.Append(Invariant($"<h2 class=\"rt-acct\" data-account=\"{Escaped(account)}\">{Escaped(account.Replace("'s orders", "'s", StringComparison.Ordinal).Replace("' orders", "'", StringComparison.Ordinal))}</h2>"));
+
+            if (buys.Length > 0)
+            {
+                html.Append(Group("buy", "lamp", string.Empty, "Reached its buy price", "The day's low came down to the buy price. An order placed before the open would have filled.", buys.Length, buys.Length == 1 ? "stock" : "stocks",
+                    ["Stock", "Picked", FilledHeading, AtCheckHeading, SeenByHeading], buys, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written));
+            }
+
+            if (outside.Length > 0)
+            {
+                html.Append(Group(ReachChecks.Outside, "lamp off", string.Empty, OutsideTitle, OutsideWords + ", so an order placed before the open bought nothing.", outside.Length, outside.Length == 1 ? "stock" : "stocks",
+                    ["Stock", "Picked", "Opened at", AtCheckHeading, SeenByHeading], outside, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written, opened: true));
+            }
+
+            if (takeProfits.Length > 0)
+            {
+                html.Append(Group("take-profit", "lamp", string.Empty, "Reached its take-profit", "An open trade's day high reached its take-profit. A sell order at that price would have filled.", takeProfits.Length, takeProfits.Length == 1 ? "trade" : "trades",
+                    ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], takeProfits, chosen, row => Held(row, chosen), row => PriceWords("Take-profit", row, "day high"), "See the trade", written));
+            }
+
+            if (soldOnStop.Length > 0)
+            {
+                html.Append(Group("sold-on-stop", "lamp off", string.Empty, SoldOnStopTitle, "Closed under its stop, and the night's run sold it.", soldOnStop.Length, soldOnStop.Length == 1 ? "trade" : "trades",
+                    ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], soldOnStop, chosen, row => Held(row, chosen), row => PriceWords("Stop", row, null), "See the trade", written));
+            }
+
+            if (below.Length > 0)
+            {
+                html.Append(Group("stop", "lamp amber", " warnline", "Below its stop now", "Trading under the stop during the day. It sells only if it closes below, so nothing is sold yet.", below.Length, below.Length == 1 ? "trade" : "trades",
+                    ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], below, chosen, row => Held(row, chosen), row => PriceWords("Stop", row, null), "See the trade", written));
+            }
         }
 
         html.Append(Invariant($"<p class=\"rt-two\" data-reached-two>{Escaped(TwoPrices)}</p>"));

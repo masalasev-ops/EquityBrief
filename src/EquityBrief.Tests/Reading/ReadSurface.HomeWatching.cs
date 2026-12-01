@@ -128,7 +128,7 @@ public partial class ReadSurface
         // Every pick watched: no idea to buy, said so, and every watched pick still a card.
         var all = WebUtility.HtmlDecode(new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Ideas = [], IdeasCount = 0, Watching = [Watched(SetupFamilies.Pullback, "BMY"), Watched(DriftRule.Name, "ABNB")] }, string.Empty));
 
-        Assert.Contains("No new ideas tonight. Every pick tonight is watched, not offered as an idea to buy: each card below says why.", Read(all), StringComparison.Ordinal);
+        Assert.Contains("No new ideas from the latest night. Every pick tonight is watched, not offered as an idea to buy: each card below says why.", Read(all), StringComparison.Ordinal);
         Assert.Equal(["BMY", "ABNB"], Tickers(all, "watch"));
         Assert.DoesNotContain("data-group=\"buy\"", all, StringComparison.Ordinal);
     }

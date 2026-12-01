@@ -37,6 +37,12 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
 
     public const string WordFlag = "--word";
 
+    // The fit over the stocks' own readings alone, its run named apart so the picker reads none of it.
+    // see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit
+    public const string StockReadingsFlag = "--stock-readings";
+
+    public const string StockReadingsRun = "partner-stock-";
+
     static readonly TimeSpan Poll = TimeSpan.FromSeconds(30);
 
     static readonly string Through = new DateOnly(Partner.CheckThrough, 12, 31).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -159,7 +165,7 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
     // The partner on an index: without the word, its rows on each side of 2015 printed and nothing fitted; with it, its
     // trees fitted on 2005 to 2014 and checked on 2015 to 2018 and its tables written. 0 where it printed or wrote, 2 where it
     // refused to start.
-    public async Task<int> RunAsync(string index, bool word, CancellationToken cancellation = default)
+    public async Task<int> RunAsync(string index, bool word, CancellationToken cancellation = default, bool stockReadings = false)
     {
         if (!WalkForwardTester.Indices.Contains(index, StringComparer.Ordinal))
         {
@@ -176,8 +182,15 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
         }
 
         var started = clock.UtcNow;
-        var runId = FormattableString.Invariant($"{Verb}-{index}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
+        var runId = FormattableString.Invariant($"{(stockReadings ? StockReadingsRun : Verb + "-")}{index}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
         var rows = await RowsAsync(index, Partner.TwoWeeks, cancellation);
+
+        // Without the market-wide readings each is blanked on every row, so no tree splits on it and the same rows, years and
+        // shuffled check stand.
+        if (stockReadings)
+        {
+            rows = WithoutMarketWide(rows);
+        }
         var (train, check) = Partner.Split(rows);
         var name = DecisionCards.NameOf(index);
 
@@ -283,6 +296,14 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
         }
 
         return 0;
+    }
+
+    // Each row with the market-wide readings blanked, the rest as they were.
+    public static IReadOnlyList<PartnerRow> WithoutMarketWide(IReadOnlyList<PartnerRow> rows)
+    {
+        var blanked = LedgerReadings.All.Select((reading, at) => (reading.Column, at)).Where(one => ReadingNames.MarketWide.Contains(one.Column)).Select(one => one.at).ToHashSet();
+
+        return [.. rows.Select(row => row with { Readings = [.. row.Readings.Select((value, at) => blanked.Contains(at) ? null : value)] })];
     }
 
     static (string Kind, PartnerCell Cell, double? Figure) CellOf(string kind, PartnerCell cell, double? figure) => (kind, cell, figure);

@@ -72,9 +72,8 @@ public static class PlanOdds
     // The past bar of a picker's pick made before its past cases' ends were kept, which no later run works.
     public const string NotWorked = "not worked for this pick";
 
-    public const string MoreOften = "Past setups like it reached the take-profit more often than chance.";
-
-    public const string NoBetter = "Past setups like it did no better than chance.";
+    // How the sentence comparing the two bars opens.
+    public const string ComparedOpening = "Past setups like it reached the take-profit";
 
     // The standard normal's distribution, from the complementary error function to within about one part in ten million.
     public static double Normal(double x) => 0.5 * Erfc(-x / Math.Sqrt(2));
@@ -207,9 +206,27 @@ public static class PlanOdds
     public static string WeeksLine(int weeks) =>
         string.Create(CultureInfo.InvariantCulture, $"A move of this size usually takes this stock about {weeks} {(weeks == 1 ? "week" : "weeks")}.");
 
-    // Whether the past setups reached the take-profit more often than the same plan at random.
-    public static string Compared(PlanChance past, PlanChance random) =>
-        Share(past, past.Take) > Share(random, random.Take) ? MoreOften : NoBetter;
+    // The whole of the two bars compared, each part in tenths: whether the past setups reached the take-profit more often, about
+    // as often or less often than the same plan at random, and where they were stopped more or less often, by how many in 10;
+    // "Past setups like it reached the take-profit about as often as chance, but were stopped 3 in 10 against 6 in 10 at
+    // random."
+    // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+    public static string Compared(PlanChance past, PlanChance random)
+    {
+        int InTen(PlanChance chance, double part) => (int)Math.Round(Share(chance, part) * 10, MidpointRounding.AwayFromZero);
+
+        var (pastTake, randomTake) = (InTen(past, past.Take), InTen(random, random.Take));
+        var (pastStop, randomStop) = (InTen(past, past.Stop), InTen(random, random.Stop));
+        var better = pastTake > randomTake;
+        var take = better ? "reached the take-profit more often than chance"
+            : pastTake == randomTake ? "reached the take-profit about as often as chance"
+            : "reached the take-profit less often than chance";
+        var stop = pastStop < randomStop ? string.Create(CultureInfo.InvariantCulture, $"{(better ? ", and" : ", but")} were stopped {pastStop} in 10 against {randomStop} in 10 at random")
+            : pastStop > randomStop ? string.Create(CultureInfo.InvariantCulture, $"{(better ? ", but" : ", and")} were stopped more often, {pastStop} in 10 against {randomStop} in 10 at random")
+            : string.Empty;
+
+        return $"Past setups like it {take}{stop}.";
+    }
 
     static double Share(PlanChance chance, double part) => chance.Take + chance.Time + chance.Stop is var whole && whole > 0 ? part / whole : 0;
 
@@ -268,7 +285,7 @@ public static class PlanOdds
         {
             var (low, high) = RandomEnds(days)!.Value;
 
-            return (label + ":", null, false, string.Create(CultureInfo.InvariantCulture, $"at random it would usually end between ${PriceAt(buy, low, typical):0.00} and ${PriceAt(buy, high, typical):0.00}"));
+            return (label + ":", null, false, string.Create(CultureInfo.InvariantCulture, $"at random it would usually end between ${PriceAt(buy, low, typical):#,##0.00} and ${PriceAt(buy, high, typical):#,##0.00}"));
         }
 
         var probable = PriceAt(buy, ends.Median, typical);
