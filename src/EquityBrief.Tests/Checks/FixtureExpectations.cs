@@ -208,6 +208,9 @@ public partial class FixtureExpectations
             // Section 17's and 18's rows of the AI stock picker's versions.
             .. PickerVersionClaims,
 
+            // Section 17's and 18's rows of the AI judge's weekly review of the picker.
+            .. JudgeReviewClaims,
+
             // Section 17's row of the second sources' fill's sessions, bands and Tiingo's limits.
             .. SecondSourceClaims,
 

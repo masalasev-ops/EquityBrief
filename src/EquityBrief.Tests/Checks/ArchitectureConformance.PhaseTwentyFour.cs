@@ -71,6 +71,7 @@ public partial class ArchitectureConformance
         ("24.51", [.. FixtureExpectations.PartnerAccountRows], []),
         ("24.52", [.. FixtureExpectations.PlanOddsRows], []),
         ("24.53", [.. FixtureExpectations.ReachedRows], []),
+        ("24.34", [.. FixtureExpectations.JudgeReviewRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -201,6 +202,10 @@ public partial class ArchitectureConformance
         // the night recorded; and five more, the picks proof keeper's catalogue and matrix rows, its store, Home's banner and the
         // Run page's list.
         ("24.53", 8),
+
+        // The AI judge's weekly review, nine of six: the desk's catalogue and matrix rows, its two stores, section 17's and 18's
+        // rows and the page's three regions, where the plan counted its store as one and the page's rows as one.
+        ("24.34", 3),
     ];
 
     [Fact]
@@ -254,6 +259,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1860, 1858), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1867), (before, low, high, actual));
     }
 }

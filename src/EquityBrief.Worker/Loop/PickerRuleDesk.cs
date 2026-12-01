@@ -40,8 +40,9 @@ public sealed class PickerRuleDesk(
             new StoreTouch(Store.PartnerRun, Touch.Read),
             new StoreTouch(Store.PartnerCell, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Read),
+            .. Judge.JudgeReviewAsks.Reads,
             new StoreTouch(Store.PickerRuleAsk, Touch.Read | Touch.Insert),
-            new StoreTouch(Store.PickerRule, Touch.Insert),
+            new StoreTouch(Store.PickerRule, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
@@ -98,8 +99,8 @@ public sealed class PickerRuleDesk(
         VALUES ($run_id, $index_code, 1, $ask, $prompt_key, $pin, $version, $prompt, $outcome, $cause, $answer, $seconds, $asked_at);";
 
     const string InsertRule = @"
-        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings)
-        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings);";
+        INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, review_ask_id)
+        VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $review_ask_id);";
 
     const string GridPairs = @"
         SELECT reading, second FROM partner_cell
@@ -171,7 +172,7 @@ public sealed class PickerRuleDesk(
 
         var detail = FormattableString.Invariant($"{inputs.Count} of {Indices.Count} indices asked, {asked.Count(one => one.Outcome == Answered)} of {asked.Count} asks answered, {placed.Count(one => one.Outcome == Tested)} rule(s) tested, {verdicts.Count(one => one == IdeaTester.Passed)} passed, {placed.Count(one => one.Outcome == Refused)} refused, {placed.Count(one => one.Outcome == Held)} the notebook held");
 
-        await WriteAsync(runId, started, asked, placed, tested, outcome, detail, cancellation);
+        await WriteAsync(runId, started, asked, placed, tested, outcome, detail, cancellation, inputs);
         await output.WriteLineAsync($"{Kind}: {detail}");
 
         // From 24.33 each index's rule that passed ranked best on 2005 to 2018 makes its new version, by the picker's own desk.
@@ -278,8 +279,13 @@ public sealed class PickerRuleDesk(
         var rows = await EarlyRowsAsync(connection, index, readings, cancellation);
         var noted = await Rows(connection, Noted, index, reader => new PickerNoted(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDouble(1), PickerRules.Told(reader.GetString(2))), cancellation);
 
-        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check);
+        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check, await ReviewAsksAsync(connection, index, cancellation));
     }
+
+    // The asks the AI judge's newest review of the index made before today that no rule has answered.
+    // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+    public Task<IReadOnlyList<PickerReviewAsk>> ReviewAsksAsync(SqliteConnection connection, string index, CancellationToken cancellation = default) =>
+        Judge.JudgeReviewAsks.ReadAsync(connection, index, clock.UtcNow, cancellation);
 
     // The newest fit's check on the index as the picker is told it, none where no fit stands or the newest was written before
     // it was checked against shuffled scorings.
@@ -508,8 +514,12 @@ public sealed class PickerRuleDesk(
     }
 
     // The asks, the rules placed with the notebook's row of each tested and the run's row, written in one transaction.
-    async Task WriteAsync(string runId, DateTimeOffset started, IReadOnlyList<Asked> asked, IReadOnlyList<Placed> placed, IReadOnlyDictionary<(string Index, string Line), long> tested, LocalRunOutcome outcome, string detail, CancellationToken cancellation)
+    async Task WriteAsync(string runId, DateTimeOffset started, IReadOnlyList<Asked> asked, IReadOnlyList<Placed> placed, IReadOnlyDictionary<(string Index, string Line), long> tested, LocalRunOutcome outcome, string detail, CancellationToken cancellation, IReadOnlyList<PickerRuleInput> inputs)
     {
+        // The ask of the AI judge's review a rule answers: the one at its ask's place.
+        long? Answering(Placed one) =>
+            inputs.FirstOrDefault(input => input.Index == one.Index) is { } input && PickerRulePrompt.AnswersAsk(input, one.Ask - 1) is { } ask ? ask.Id : null;
+
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
@@ -565,6 +575,7 @@ public sealed class PickerRuleDesk(
             command.Parameters.AddWithValue("$notebook_id", tested.TryGetValue((one.Index, one.Answer.Rule.Canonical), out var row) ? row : DBNull.Value);
             command.Parameters.AddWithValue("$written_at", at);
             command.Parameters.AddWithValue("$findings", partner.TryGetValue(one.Index, out var found) && found.Ranked.Count > 0 ? PickerRules.Findings(one.Answer.Rule, found.Ranked, found.Grids) : DBNull.Value);
+            command.Parameters.AddWithValue("$review_ask_id", Answering(one) is { } answering ? answering : DBNull.Value);
             await command.ExecuteNonQueryAsync(cancellation);
         }
 

@@ -811,7 +811,60 @@ public static class SchemaMigrations
         new Migration(188, "rebuild plan_odds and review with a pass in their keys, every row copied as the first", PassedAgain),
         new Migration(189, "create reach_check, each check's read of an order's or a trade's price in the session", CreateReachCheck),
         new Migration(190, "create picks_proof, each night's check of the pages against the night's records", CreatePicksProof),
+        new Migration(191, "create judge_review and judge_review_ask, and add picker_rule.review_ask_id", CreateJudgeReview),
     ];
+
+    // The AI judge's weekly review of the AI stock picker, an index a row a week: the figures code worked over the index's
+    // closed picks, the leanings it found and those that count, the running version's failing line, and the judge's sentence
+    // or the cause it was refused; and each ask the review makes of the next Sunday run's picker, which a rule answering it
+    // names. Inserted by the judge review desk alone and never updated or deleted.
+    // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+    const string CreateJudgeReview = @"
+        CREATE TABLE judge_review (
+            id          INTEGER PRIMARY KEY,
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            week        TEXT NOT NULL,
+            closed      INTEGER NOT NULL CHECK (closed >= 0),
+            figures     TEXT NOT NULL,
+            leanings    TEXT NOT NULL,
+            counted     TEXT NOT NULL,
+            failing     TEXT,
+            outcome     TEXT NOT NULL CHECK (outcome IN ('written', 'refused', 'not asked')),
+            cause       TEXT,
+            sentence    TEXT,
+            prompt      TEXT,
+            prompt_key  TEXT,
+            pin         INTEGER,
+            answer      TEXT,
+            seconds     REAL,
+            written_at  TEXT NOT NULL,
+            UNIQUE (index_code, week)
+        ) STRICT;
+
+        CREATE TABLE judge_review_ask (
+            id          INTEGER PRIMARY KEY,
+            review_id   INTEGER NOT NULL REFERENCES judge_review (id),
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            place       INTEGER NOT NULL CHECK (place >= 1),
+            kind        TEXT NOT NULL CHECK (kind IN ('a replacement rule', 'a new rule', 'a change to a rule')),
+            made        INTEGER,
+            reading     TEXT,
+            words       TEXT NOT NULL,
+            reason      TEXT NOT NULL CHECK (reason IN ('failing live', 'The AI judge''s review')),
+            written_at  TEXT NOT NULL
+        ) STRICT;
+
+        ALTER TABLE picker_rule ADD COLUMN review_ask_id INTEGER;
+
+        CREATE TRIGGER judge_review_takes_inserts_alone_on_change BEFORE UPDATE ON judge_review
+        BEGIN SELECT RAISE(ABORT, 'judge_review takes inserts alone.'); END;
+        CREATE TRIGGER judge_review_takes_inserts_alone_on_removal BEFORE DELETE ON judge_review
+        BEGIN SELECT RAISE(ABORT, 'judge_review takes inserts alone.'); END;
+        CREATE TRIGGER judge_review_ask_takes_inserts_alone_on_change BEFORE UPDATE ON judge_review_ask
+        BEGIN SELECT RAISE(ABORT, 'judge_review_ask takes inserts alone.'); END;
+        CREATE TRIGGER judge_review_ask_takes_inserts_alone_on_removal BEFORE DELETE ON judge_review_ask
+        BEGIN SELECT RAISE(ABORT, 'judge_review_ask takes inserts alone.'); END;";
 
     // Each night's picks proof as the worker keeps it once the read surface has worked it: the night, when it was worked,
     // whether it passed, found mismatches or did not run, its count, the stocks it named and each stock's line in plain words.

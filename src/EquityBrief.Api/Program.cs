@@ -4260,7 +4260,9 @@ app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, S
     var part = request.Query[SinglePageApp.LearnsPartKey].FirstOrDefault();
     var pair = int.TryParse(request.Query[SinglePageApp.LearnsPairKey].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var chosen) && chosen > 0 ? chosen : 1;
 
-    return Results.Content(page.PickerLearnsRegion(await read.PickerLearnsAsync(within.Code), within, part, pair, selector), "text/html; charset=utf-8");
+    var learns = await read.PickerLearnsAsync(within.Code) with { Reviews = await read.JudgeReviewsAsync() };
+
+    return Results.Content(page.PickerLearnsRegion(learns, within, part, pair, selector), "text/html; charset=utf-8");
 });
 
 // From 24.17 the case for promotion under the Improvement loop: every running revision on each index against its variants over
@@ -4290,6 +4292,17 @@ app.MapGet("/screens/loop/case", async (ReadApi read, SinglePageApp page, StoreL
     var (presses, answers) = await read.PromotionSwapsAsync();
 
     return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers))), "text/html; charset=utf-8");
+});
+
+// The AI judge's weekly reviews of the picker under the Improvement loop, for the index the bar's menu reads, newest first.
+// see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+app.MapGet("/screens/loop/review", async (HttpRequest request, ReadApi read, SinglePageApp page) =>
+{
+    var night = await read.NewestNightAsync();
+    var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.ReviewRoute) : string.Empty;
+
+    return Results.Content(page.ReviewRegion(await read.JudgeReviewsAsync(), reading, selector), "text/html; charset=utf-8");
 });
 
 // A press of Promote, Keep or Undo on a case: refused inside the rule freeze with nothing written, and after it written as the

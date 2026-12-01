@@ -459,7 +459,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
         + $"<a href=\"{PaperRoute}\" data-view=\"paper\">Paper trading</a>"
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
         + MenuGroup("records", "Records", $"<a href=\"{PicksRoute}\" data-view=\"picks\">Past picks</a><a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
@@ -581,6 +581,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'case';
             const loopCase = await fetch('/screens/loop/case');
             screen.innerHTML = await loopCase.text();
+          } else if (path === '{{{ReviewRoute}}}') {
+            view = 'review';
+            const review = await fetch('/screens/loop/review' + (query ? '?' + query : ''));
+            screen.innerHTML = await review.text();
           } else if (path === '{{{LoopRoute}}}') {
             view = 'loop';
             const loop = await fetch('/screens/loop' + (query ? '?' + query : ''));

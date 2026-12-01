@@ -96,39 +96,19 @@ public static class JudgeScreen
         // From 24.15 Home drawn for a past night reads that night's run and picks in place of the newest.
         var newest = runs.FirstOrDefault(run => !run.Replayed && (drawnNight is null || run.Session == drawnNight));
 
-        JudgeBars? BarsFrom(string ticker, DateOnly night)
-        {
-            if (!bars.TryGetValue(ticker, out var rows))
-            {
-                return null;
-            }
-
-            var at = rows.Select(row => row.Session).ToList().IndexOf(night);
-
-            return at < 0 ? null : new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]);
-        }
-
         // From the operator's answers of 2026-11-24 a pick of a night from the range's first buys within its range, the
         // random picks of those nights as well, so the two are bought the same way; a pick its range did not buy keeps the
-        // trade the open would have made, which its card reads its result from.
+        // trade the open would have made, which its card reads its result from. The AI judge's review walks them the same way.
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
-        var trades = new Dictionary<(string, DateOnly, string, string, int), JudgePlaced>();
+        var walker = new PickerWalk(bars, roundTrip);
 
-        JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical)
-        {
-            if (!trades.TryGetValue((ticker, night, hold, shape, place), out var placed))
-            {
-                placed = BarsFrom(ticker, night) is { } held
-                    ? JudgeAccounts.Placed(ticker, place, hold, shape, typical, held, buy => roundTrip(ticker, night, buy), JudgeAccounts.WidthsOn(night))
-                    : new JudgePlaced(null, null);
-                trades[(ticker, night, hold, shape, place)] = placed;
-            }
+        JudgeBars? BarsFrom(string ticker, DateOnly night) => walker.BarsFrom(ticker, night);
 
-            return placed;
-        }
+        JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
+            walker.PlacedOf(ticker, night, hold, shape, place, typical);
 
         PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
-            PlacedOf(ticker, night, hold, shape, place, typical).Trade;
+            walker.TradeOf(ticker, night, hold, shape, place, typical);
 
         // What a pick's account did with it: as its walk took it, or for a pick its range did not buy, the side it opened on
         // with the trade the open would have made.
@@ -281,32 +261,19 @@ public static class JudgeScreen
 
         var runMade = indexRuns.ToDictionary(run => run.RunId, MadeOf, StringComparer.Ordinal);
         var storedOf = own.Versions.Where(one => one.Index == within).ToDictionary(one => one.Made);
-        var overs = new Dictionary<(string, DateOnly, string, string, int), double?>();
 
         // Each closed pick of those given in the order it closed: its result per $1 risked, random picks' under the same plan
-        // that night, the fund's over its sessions in its risk, and the session it closed.
+        // that night, the fund's over its sessions in its risk, and the session it closed, walked as the AI judge's review
+        // walks them.
         (double Result, double? Random, double? Fund, DateOnly Ended)[] ClosedOf(IEnumerable<JudgePickRow> those) =>
         [
-            .. those.Where(pick => !pick.Replayed && pick.InQuarter)
-                .Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)))
-                .Where(one => one.Trade is { Ended: not null } && JudgeAccounts.ResultOf(one.Trade) is not null)
-                .Select(one =>
-                {
-                    var trade = one.Trade!;
-                    var result = JudgeAccounts.ResultOf(trade)!.Value;
-                    var key = (one.Pick.Ticker, one.Pick.Session, one.Pick.Hold, one.Pick.Shape, one.Pick.Rank);
-
-                    if (!overs.TryGetValue(key, out var over))
-                    {
-                        var offered = members.TryGetValue(one.Pick.Session, out var those) ? those : [];
-                        overs[key] = over = JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
-                    }
-
-                    double? random = over is { } edge ? result - edge : null;
-
-                    return (result, random, PickerVersions.FundResult(trade.Buy, trade.Stop, fundOf(one.Pick.Session), fundOf(trade.Ended!.Value)), trade.Ended!.Value);
-                })
-                .OrderBy(one => one.Item4),
+            .. walker.Closed(
+                    those.Where(pick => !pick.Replayed && pick.InQuarter),
+                    pick => (pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove),
+                    night => members.TryGetValue(night, out var offered) ? offered : [],
+                    Typical,
+                    fundOf)
+                .Select(one => (one.Result, one.Random, one.Fund, one.Ended)),
         ];
 
         static double? MeanOf(IEnumerable<double?> values) => values.OfType<double>().ToArray() is { Length: > 0 } held ? held.Average() : null;
