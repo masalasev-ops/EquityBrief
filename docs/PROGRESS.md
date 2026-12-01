@@ -25532,3 +25532,19 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    from 24.53, the "Not in the order changes before the open" mark on the picker's trades from the list of 27 Nov;
             the rules' accounts' header; and the shares of an open trade on Reached today before the night writes the day.
+
+### 24.37 - correction: the book test run named among the readers of the every-session table and the long prices   2026-12-01
+
+Found:      the first part merged with its gates unfinished, the local run having stopped as the session's turn ended; the
+            hosted run on main then failed two checks on both jobs, each listing the files that read the every-session table or
+            the long prices, which did not name the book test run.
+Corrected:  each list names it, the long prices' with the read it makes. No shipped source changes.
+Tests:      none new; two widened.
+Mutated:    none: the correction widens two lists the first part's run would have failed, and moves no behaviour.
+Claims:     1875, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4273 of 4273 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none beyond the first part's.
