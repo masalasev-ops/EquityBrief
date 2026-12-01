@@ -53,7 +53,7 @@ public sealed partial class ReadApi
         WHERE run_id = $run AND kind = 'grid' ORDER BY id;";
 
     const string PickerRulesOn = @"
-        SELECT r.words, r.outcome, r.why, r.findings, n.early_picks, n.early_edge, n.verdict
+        SELECT r.words, r.outcome, r.why, r.findings, n.early_picks, n.early_edge, n.verdict, r.line
         FROM picker_rule r LEFT JOIN notebook n ON n.id = r.notebook_id
         WHERE r.index_code = $index ORDER BY r.id DESC;";
 
@@ -136,7 +136,10 @@ public sealed partial class ReadApi
                     reader.IsDBNull(3) ? null : reader.GetString(3),
                     reader.IsDBNull(4) ? null : reader.GetInt32(4),
                     reader.IsDBNull(5) ? null : reader.GetDouble(5),
-                    reader.IsDBNull(6) ? null : reader.GetString(6)));
+                    reader.IsDBNull(6) ? null : reader.GetString(6))
+                {
+                    Line = reader.IsDBNull(7) ? null : reader.GetString(7),
+                });
             }
         }
 

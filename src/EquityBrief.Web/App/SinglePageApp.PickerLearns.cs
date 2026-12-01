@@ -31,7 +31,11 @@ public sealed record PartnerFitView(
 
 // One of the picker's own rules on the index: its words, what became of it and why, the partner findings its line reads, none
 // recorded on a rule written before they were, and its test over 2005 to 2018 with the later years in one word.
-public sealed record PickerRuleView(string Words, string Outcome, string? Why, string? Findings, int? EarlyPicks, double? EarlyEdge, string? Verdict);
+public sealed record PickerRuleView(string Words, string Outcome, string? Why, string? Findings, int? EarlyPicks, double? EarlyEdge, string? Verdict)
+{
+    // The rule's line, none where its row holds none.
+    public string? Line { get; init; }
+}
 
 // What the picker learns on an index: the partner's newest fit over the 2 weeks after, the newest read over the month after,
 // and the picker's own rules.
@@ -163,15 +167,18 @@ public sealed partial class SinglePageApp
         // The two verdicts side by side: every reading, which the picker reads, and the stocks' own readings alone, the readings
         // the same for every stock on a day left out.
         // see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit
+        // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
         if (view.Fit is { } every)
         {
-            string Side(string key, string label, PartnerFitView? side) => side is null
-                ? $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><b>Not fitted yet</b><span class=\"s\">its fit runs on your word</span></div>"
-                : string.Create(CultureInfo.InvariantCulture, $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><b>{Escaped(Partner.Verdict(side.TopLessRest, side.Shuffles, side.Beaten))}</b><span class=\"s\">top fifth against the rest {(side.TopLessRest is { } top ? SignedShare(top) : "none")}; {Whole(side.Beaten ?? 0)} of {Whole(side.Shuffles ?? Partner.Shuffles)} shuffled scorings did as well</span></div>");
+            var (everySaid, stocksSaid) = VerdictsSaid(every, view.StockReadings);
+
+            string Side(string key, string label, string said, PartnerFitView? side) => side is null
+                ? $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><p class=\"fit-said\" data-fit-said>{Escaped(said)}</p><span class=\"s\">its fit runs on your word</span></div>"
+                : string.Create(CultureInfo.InvariantCulture, $"<div class=\"t\" data-fit-side=\"{key}\"><span class=\"k\">{Escaped(label)}</span><p class=\"fit-said\" data-fit-said>{Escaped(said)}</p><span class=\"s\">top fifth against the rest {(side.TopLessRest is { } top ? SignedShare(top) : "none")}; {Whole(side.Beaten ?? 0)} of {Whole(side.Shuffles ?? Partner.Shuffles)} shuffled scorings did as well</span></div>");
 
             body.Append("<h3 class=\"lm-h\">With and without the market's readings</h3><div class=\"ap-tiles two\" data-fit-sides>")
-                .Append(Side("every", "Every reading (what the picker reads)", every))
-                .Append(Side("stocks", "The stocks' own readings alone", view.StockReadings))
+                .Append(Side("every", "Every reading (what the picker reads)", everySaid, every))
+                .Append(Side("stocks", "The stocks' own readings alone", stocksSaid, view.StockReadings))
                 .Append("</div><p class=\"pp-note\" data-fit-sides-note>The market's readings are the same for every stock on a day: the VIX, stocks at a year's high less those at a year's low, the index funds against each other and against their averages, and breadth. A fit that leans on them says which days were good to buy, not which stocks.</p>");
         }
 
@@ -182,6 +189,34 @@ public sealed partial class SinglePageApp
 
         return Card("partner-check", "The trained partner · did it find anything real?", "How it held up on years it never saw", null, body.ToString());
     }
+
+    public const string EveryReadingSaid = "With every reading: ";
+
+    public const string StockReadingsSaid = "With the stock's own readings alone: ";
+
+    public const string MarketRoseSaid = "found something, but almost all of it was when the whole market rose";
+
+    public const string MarketTiming = "a market-timing rule: picks no stock over another";
+
+    // The two verdicts in plain words: every reading's found something said to have come from the whole market rising where
+    // the stocks' own readings alone were not told apart from luck.
+    public static (string Every, string Stocks) VerdictsSaid(PartnerFitView every, PartnerFitView? stocks)
+    {
+        static string Plain(string verdict) => verdict == Partner.FoundSomething ? "found something" : "not told apart from luck";
+
+        var everyVerdict = Partner.Verdict(every.TopLessRest, every.Shuffles, every.Beaten);
+        var stocksVerdict = stocks is null ? null : Partner.Verdict(stocks.TopLessRest, stocks.Shuffles, stocks.Beaten);
+
+        return (
+            EveryReadingSaid + (everyVerdict == Partner.FoundSomething && stocksVerdict == Partner.NotToldFromLuck ? MarketRoseSaid : Plain(everyVerdict)),
+            StockReadingsSaid + (stocksVerdict is null ? "not fitted yet" : Plain(stocksVerdict)));
+    }
+
+    // A picker rule whose every band and whose ranking read a market-wide reading, the same for every stock on a night, so it
+    // picks no stock over another; a line that does not parse is none.
+    public static bool IsMarketTiming(string? line) =>
+        line is not null && PickerRules.Parse(line).Rule is { } rule
+        && rule.Conditions.All(condition => ReadingNames.MarketWide.Contains(condition.Reading)) && ReadingNames.MarketWide.Contains(rule.Ranking);
 
     // The readings that mattered most by their share of the trees' decisions, as a ranked bar list.
     static string SharesCard(PartnerFitView? fit)
@@ -319,7 +354,9 @@ public sealed partial class SinglePageApp
                     : "Its test on 2005 to 2018 is waiting."
                 : $"Not tested: {Escaped(rule.Why ?? rule.Outcome)}.";
 
-            body.Append(CultureInfo.InvariantCulture, $"<li data-outcome=\"{Escaped(rule.Outcome)}\"><p class=\"pr-words\">{Escaped(rule.Words)}</p><p class=\"pr-found\">{Escaped(FindingsWords(rule.Findings))}</p><p class=\"pr-test\">{test}</p></li>");
+            var timing = IsMarketTiming(rule.Line) ? $"<p class=\"pr-timing\" data-market-timing>{Escaped(MarketTiming)}</p>" : string.Empty;
+
+            body.Append(CultureInfo.InvariantCulture, $"<li data-outcome=\"{Escaped(rule.Outcome)}\"><p class=\"pr-words\">{Escaped(rule.Words)}</p>{timing}<p class=\"pr-found\">{Escaped(FindingsWords(rule.Findings))}</p><p class=\"pr-test\">{test}</p></li>");
         }
 
         body.Append("</ol>");

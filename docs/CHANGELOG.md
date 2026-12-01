@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the picker told the verdict over the stocks' own readings, market-wide findings labelled, and the two verdicts in plain words, at the 24.53 correction
+Decision: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
+Decision: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
+Was:
+> the Picker rule desk's row: "... (see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck); asks the local model under the local run's pin and lock ...", naming nothing of the fit over the stocks' own readings.
+> section 15's row "What it learns" ending "... beside its verdict over the stocks' own readings alone (see: The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit)".
+Now:
+> the Picker rule desk's row states the check of the newest fit over the stocks' own readings alone and nothing else of that fit, each summary and finding resting on a market-wide reading labelled, and the instruction saying what such a finding is.
+> the What it learns row says the two verdicts in plain words, marks each of the picker's rules resting on market-wide readings alone as a market-timing rule, and labels the partner's account as the yardstick.
+Why: the operator's answers of 2026-12-01 on the report of 11:17 am, item 5, word for word in `prompts/2026-12-01-24.53-correction-answers-on-the-1117-report.md`.
+
 ### 2026-12-01 - CLAUDE.md, docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the merge without waiting on the hosted run, the gates on each running revision, a picker version's tab, and 24.44's list, at the 24.53 correction
 Decision: The hosted run is not waited on for now, and every merge holds both local gates fully green over the tree merged
 Decision: Each running revision's page names the two order gates with the night each began

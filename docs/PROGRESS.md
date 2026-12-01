@@ -25466,3 +25466,32 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    item 5 of the answers of 11:17 am, to its own pass with the picker's pin raised.
+
+### 24.53 - correction: the picker told the verdict over the stocks' own readings, market-wide findings labelled, and the two verdicts in plain words   2026-12-01
+
+Ordered:    the operator's answers on the report of 1 Dec, 11:17 am, item 5, word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-1117-report.md`, taken in its own pass on their answers of
+            2:07 pm. Two decisions written, the first narrowing two earlier ones.
+Found:      no picker rule was kept on any index since 24.33. The store holds two, both written on the S&P 600 on 29 Nov,
+            both reading market-wide readings alone and both failed.
+Corrected:  the picker's ask states the verdict of the newest fit over the stocks' own readings and its shuffle count, and
+            nothing else of that fit; each summary and partner finding naming a market-wide reading is labelled with those
+            readings as the same for every stock on a night and choosing no stock over another; its instruction says what such
+            a finding is, so the ask's version moves from c64ce29c18d8 to ad3d74bd5618. What it learns says the two verdicts
+            in the operator's plain words, marks each of the picker's rules resting on market-wide readings alone as a
+            market-timing rule, and the partner's account on the picker's trades is labelled as the yardstick. No version
+            changes.
+Tests:      2 new: the ask's stock-readings verdict, its labels and its moved version, by hand and over a store; the two
+            verdicts said four ways and the market-timing mark, by hand and on the page. Widened: the partner's account
+            labelled as the yardstick on the picker's trades.
+Mutated:    m140, the rule stated before the run: each finding resting on a market-wide reading is labelled; the label never
+            added, red in the ask's test. m141, the rule stated before the run: a rule is a market-timing rule only where
+            every band and its ranking read market-wide readings; any one band taken as enough, red in the page's test. Each
+            reverted before the run below.
+Claims:     1875, none added: each change landing as a clause of its row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4269 of 4269 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    24.37a's code, stopping before the replay.
