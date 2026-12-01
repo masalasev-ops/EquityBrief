@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the read surface reads the every-session table's members of a night for the AI stock picker's draw, at 24.41
+Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
+Was:
+> ARCHITECTURE section 7, the row "Read API": its reads "every store but ... and but the long ledger's setups and departed setups from 23.6 and every member's readings on every session from 24.19, strip quote feed".
+Now:
+> "... and every member's readings on every session from 24.19 but its members of a night read from 24.41 for the AI stock picker's draw, strip quote feed".
+Why: the decision has the picker's pages compare each closed pick with the seeded draw of the table's members, and the read surface read those members while its row, its access and the every-session table's readers test named it reading none; the full suite over 24.43's tree found it. Its read names each index, since the table's key leads with the index.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the reviewer covers the AI stock picker's picks for each index, at 24.41
 Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
 Was:

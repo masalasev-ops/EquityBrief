@@ -71,7 +71,8 @@ public sealed partial class ReadApi
         ];
     }
 
-    const string TableMembers = "SELECT index_code, session_date, ticker FROM session_reading WHERE session_date IN (SELECT value FROM json_each($nights)) ORDER BY index_code, session_date, ticker;";
+    // The table's key leads with the index, so each index is named: a read by the night alone walks every row it holds.
+    const string TableMembers = "SELECT index_code, session_date, ticker FROM session_reading WHERE index_code IN ('GSPC', 'MID', 'SML') AND session_date IN (SELECT value FROM json_each($nights)) ORDER BY index_code, session_date, ticker;";
 
     public async Task<IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>> TableMembersAsync(IReadOnlyList<DateOnly> nights)
     {
