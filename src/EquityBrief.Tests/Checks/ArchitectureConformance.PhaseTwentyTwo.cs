@@ -312,6 +312,9 @@ public partial class ArchitectureConformance
 
         // And the picker's lessons: the desk's catalogue and matrix rows, its store, section 17's and 18's rows and the page's row.
         .. FixtureExpectations.PickerLessonRows,
+
+        // And the store of the picker's draw of each night.
+        .. SchemaColumns.PickerDrawStoreRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported
