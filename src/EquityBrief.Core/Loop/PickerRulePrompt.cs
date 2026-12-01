@@ -17,14 +17,14 @@ public sealed record PickerNoted(string Line, double? EarlyEdge, string Told);
 // against and how many of them did as well.
 public sealed record PartnerCheck(string Verdict, int Shuffles, int Beaten);
 
-// From 24.34 an ask the AI judge's newest review made of the picker for an index: its row, its kind, code's words, why, and
+// An ask the AI judge's newest review made of the picker for an index: its row, its kind, code's words, why, and
 // the line of the rule it would replace or change, none for a new rule.
 // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
 public sealed record PickerJudgeAsk(long Id, string Kind, string Words, string Reason, string? RuleLine);
 
 // What one index puts to the picker: its summaries, the trained partner's tables for it in words, the rules the notebook
-// holds for it, the partner's check, none where its newest fit was written before it was checked, and from 24.34 the asks
-// the AI judge's newest review made of it that no rule has answered, each answered by the ask of its place.
+// holds for it, the partner's check, none where its newest fit was written before it was checked, and the asks the AI
+// judge's newest review made of it that no rule has answered, each answered by the ask of its place.
 public sealed record PickerRuleInput(string Index, IReadOnlyList<PickerSummary> Summaries, IReadOnlyList<string> Partner, IReadOnlyList<PickerNoted> Noted, PartnerCheck? Check = null, IReadOnlyList<PickerJudgeAsk>? Asks = null);
 
 // One rule the picker answered: its rule as code wrote it from the answer's closed choices, its one sentence, and the reading
@@ -152,7 +152,7 @@ public static class PickerRulePrompt
             text.Append(string.Concat(given.Select(line => "- " + line + "\n")));
         }
 
-        // From 24.34 the ask of the AI judge's review this rule answers, by its place among the asks, with the rule it would
+        // The ask of the AI judge's review this rule answers, by its place among the asks, with the rule it would
         // replace or change; a prompt with no ask to answer reads as it did before.
         if (AnswersAsk(input, given?.Count ?? 0) is { } ask)
         {

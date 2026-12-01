@@ -104,7 +104,7 @@ public sealed class PickerRuleDesk(
         INSERT INTO picker_rule (run_id, index_code, ask, line, words, reason, wants, outcome, why, notebook_id, written_at, findings, judge_ask_id)
         VALUES ($run_id, $index_code, $ask, $line, $words, $reason, $wants, $outcome, $why, $notebook_id, $written_at, $findings, $judge_ask_id);";
 
-    // From 24.34 the asks of the index's newest review by the AI judge written before the day, in their places, that no rule
+    // The asks of the index's newest review by the AI judge written before the day, in their places, that no rule
     // names as answering, each with the line of the version it would replace or change.
     // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
     const string JudgeAsks = @"
@@ -546,7 +546,7 @@ public sealed class PickerRuleDesk(
     // The asks, the rules placed with the notebook's row of each tested and the run's row, written in one transaction.
     async Task WriteAsync(string runId, DateTimeOffset started, IReadOnlyList<Asked> asked, IReadOnlyList<Placed> placed, IReadOnlyDictionary<(string Index, string Line), long> tested, LocalRunOutcome outcome, string detail, CancellationToken cancellation, IReadOnlyList<PickerRuleInput> inputs)
     {
-        // From 24.34 the ask of the AI judge's review a rule answers: the one at its ask's place.
+        // The ask of the AI judge's review a rule answers: the one at its ask's place.
         long? Answering(Placed one) =>
             inputs.FirstOrDefault(input => input.Index == one.Index) is { } input && PickerRulePrompt.AnswersAsk(input, one.Ask - 1) is { } ask ? ask.Id : null;
 

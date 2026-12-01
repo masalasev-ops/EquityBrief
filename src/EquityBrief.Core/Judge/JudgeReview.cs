@@ -42,9 +42,8 @@ public sealed record ReviewCount(ReviewLean Lean, int Weeks, bool Counts);
 // What the judge's answer was read into: its sentence and the asks it chose, or the cause it was refused for.
 public sealed record ReviewRead(string? Sentence, IReadOnlyList<(string Kind, int? Made, string Reading)> Asks, string? Cause);
 
-// From 24.34 the AI judge, the monitor alone, reviewing the AI stock picker after each Sunday run, for each index on its own,
-// on the operator's order of 2026-11-21 and their amendment of 2026-11-22: code works every figure over the index's closed
-// picks, a pick shown "not bought: no cash" among them since its result is recorded; where it loses, the readings that went
+// The AI judge, the monitor alone, reviewing the AI stock picker after each Sunday run, for each index on its own: code works
+// every figure over the index's closed picks, a pick shown "not bought: no cash" among them since its result is recorded; where it loses, the readings that went
 // with its losers more than its winners; whether its stated reasons held; and how each of its own rules does live against what
 // 2005 to 2018 promised. A leaning counts as a failure pattern only where the same reading has leaned the same way in each of
 // the index's last 4 weekly reviews and the review reads at least 30 closed picks. The model writes one sentence holding no

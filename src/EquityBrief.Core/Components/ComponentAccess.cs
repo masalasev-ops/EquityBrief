@@ -292,7 +292,7 @@ public enum Store
     JudgeRun,
     JudgeAsk,
     JudgePick,
-    // From 24.34 the AI judge's weekly review of the picker and the asks it makes of the next Sunday run, which no rule reads.
+    // The AI judge's weekly review of the picker and the asks it makes of the next Sunday run, which no rule reads.
     JudgeReview,
     JudgeReviewAsk,
     RunLog,

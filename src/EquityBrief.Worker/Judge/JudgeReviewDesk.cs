@@ -17,8 +17,8 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Judge;
 
-// From 24.34 the AI judge's weekly review of the AI stock picker, the Sunday run's part after the picker's own rules, on the
-// operator's order of 2026-11-21 and their amendment of 2026-11-22. For each index on its own, once a week: the picks of the
+// The AI judge's weekly review of the AI stock picker, the Sunday run's part after the picker's own rules. For each index on
+// its own, once a week: the picks of the
 // index's running record walked over the bar store's sessions as the picker's page walks them, a pick shown "not bought: no
 // cash" among them; code's figures over those that closed; each leaning counted against the index's earlier reviews; the
 // running version's failing check as the page works it. Where a leaning counts or a version is failing, the local model under
