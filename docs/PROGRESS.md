@@ -25266,7 +25266,7 @@ Claims:     1868, one added: 15.26's row of a pick's past cases, the reviewer's 
             clauses of their rows.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all six steps, 0 warnings, 0 errors, 4247 of 4247 tests ran with none failed, migrations 0 to 191
-            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 71 tables, 1868
+            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 70 tables, 1868
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the picker's nights before 2 Dec reviewed by hand on the operator's word, `review --pending --from 2026-11-24
