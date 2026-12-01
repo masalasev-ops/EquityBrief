@@ -268,8 +268,16 @@ public sealed record TakeProfitView(decimal Price, EquityBrief.Core.Loop.TakePro
     // before it; none for one placed with it.
     public DateOnly? AddedOn { get; init; }
 
-    // The line beneath the price: where it came from, and where the take-profit was added at the rules restart, that it was.
-    public string? Line => AddedOn is { } added
+    // Where it takes profit in more than one step, each step lowest price first as the walk sells it, the price above being the
+    // first; none where it sells whole at one price.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    public string? Steps { get; init; }
+
+    // The line beneath the price: its steps where it takes profit in more than one, else where it came from, and where the
+    // take-profit was added at the rules restart, that it was.
+    public string? Line => Steps is { } steps
+        ? char.ToUpperInvariant(steps[0]) + steps[1..] + "."
+        : AddedOn is { } added
         ? FormattableString.Invariant($"{(From is { } said ? said + " " : string.Empty)}Take-profit added at the rules restart of {added.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}.")
         : From;
 
