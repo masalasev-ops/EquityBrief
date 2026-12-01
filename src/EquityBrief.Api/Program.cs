@@ -2088,6 +2088,7 @@ async Task<IResult> TonightScreenAsync(
         var indexMoves = await read.TypicalMovesAsync(dated);
         var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
         };
@@ -2522,6 +2523,7 @@ async Task<IResult> TonightScreenAsync(
         {
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
+            Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
         };
 
     return Results.Content(
@@ -3199,6 +3201,10 @@ async Task<IResult> HomeAsync(
     // From the 22.6 correction of 2026-11-09 each idea's setup's record over the long history on the index.
     var longRecords = await read.SetupRecordsAsync();
 
+    // The account each card's shares and money are sized on: the operator's saved on Paper trading, the example on the copy.
+    // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+    var sizedOn = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+
     // The buys in Tonight's order, the Fundamentals family's in its slot after the drift's and before the dip's.
     var shown = families.Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name).ToArray();
     var (_, points) = SinglePageApp.TopOf(shown, null, line?.Open ?? false, dated, line?.Checks, line?.DipOpen);
@@ -3242,6 +3248,7 @@ async Task<IResult> HomeAsync(
         return new HomeIdea(point.Family, pick.Row.Ticker, cells.GetValueOrDefault(pick.Row.Ticker)?.Name, why, pick.Buy, pick.Stop, pick.Target, pick.Trailing, pick.RewardToRisk, trail, pick.Card?.Winners, EntryCheck: pick.Card?.EntryCheck, StopMoves: MarkRenderer.ApprovedExitMovesTheStop(pick.Card?.Approved), LongRecord: longRecords.Of(reading.Code, point.Family), Odds: pick.Card?.Odds)
         {
             TakeProfit = pick.Card?.TakeProfit,
+            OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, pick.Buy, pick.Stop),
         };
     }
 
@@ -3272,6 +3279,7 @@ async Task<IResult> HomeAsync(
         TakeProfit = buy.TakeProfit,
         Ranged = buy.Ceiling is not null,
         Floor = buy.Floor,
+        OnYourAccount = EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, buy.Buy ?? cells.GetValueOrDefault(buy.Ticker)?.Close, buy.Stop, buy.Stop is null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null),
     };
 
     // Every buy in Tonight's order, read by the one function Tonight's buys draw them in; each is an idea to buy unless its

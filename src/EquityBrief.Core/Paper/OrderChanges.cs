@@ -408,6 +408,23 @@ public static class OrderChanges
                 : $"{shares} shares at {at}, about {cost}, risking {risk} ({settings.RiskPercent.ToString("0.##", CultureInfo.InvariantCulture)}% of the account){again}";
     }
 
+    // A plan card's line on the account the operator saved on Paper trading, or the example account: its shares at the price
+    // the plan buys at, what they cost and the money at risk at its stop, the account's cap of a tenth in one stock holding;
+    // none where the plan sizes no shares.
+    // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+    public static string? OnYourAccount(AccountSettings settings, decimal? buy, decimal? stop, int? bookHoldings = null)
+    {
+        if (buy is not { } price || PositionSize.Of(settings with { PositionCap = PaperAccount.AccountCap }, price, stop, bookHoldings, null) is not { Shares: > 0 } plan)
+        {
+            return null;
+        }
+
+        return $"{plan.Shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, about {Dollars(plan.Value)}"
+            + (plan.WholeAtRisk ? (plan.Capped ? ", a tenth of the account" : ", its share of the account") : $", risking {Dollars(plan.AtRisk)}");
+    }
+
+    public const string OnYourAccountLabel = "On your account";
+
     // A whole-dollar figure with its thousands comma.
     public static string Dollars(decimal amount) => "$" + Math.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
 

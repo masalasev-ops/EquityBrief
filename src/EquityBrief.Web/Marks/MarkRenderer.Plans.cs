@@ -90,6 +90,9 @@ public sealed partial class MarkRenderer
         (PlanEntryView.BoughtToday, "Bought today", "Bought today"),
     ];
 
+    // The account the plans' shares and money are sized on, as the page that draws them hands it.
+    EquityBrief.Core.Cards.AccountSettings sizedOn = EquityBrief.Core.Cards.AccountSettings.Example;
+
     // What a stock bought on the night's stop and take-profit boxes say: they are set on the trade it bought.
     public const string SetOnTheTrade = "set on the trade";
 
@@ -102,8 +105,9 @@ public sealed partial class MarkRenderer
 
     // Every plan from the latest night: the filter with each group's count, the list in its three groups, and beside it the plan chosen,
     // each other plan drawn and hidden until its row is chosen; full screen on a phone where the address names one.
-    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null)
+    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null, EquityBrief.Core.Cards.AccountSettings? account = null)
     {
+        sizedOn = account ?? EquityBrief.Core.Cards.AccountSettings.Example;
         var body = new StringBuilder();
         addressed ??= [];
 
@@ -285,7 +289,7 @@ public sealed partial class MarkRenderer
         var captioned = ladder.Contains("<figcaption", StringComparison.Ordinal);
 
         body.Append(ladder);
-        body.Append(FourFigures(entry, night));
+        body.Append(FourFigures(entry, night, sizedOn));
         body.Append(WhyHere(entry));
 
         if (Copying)
@@ -501,7 +505,7 @@ public sealed partial class MarkRenderer
 
     // The four plan figures: what it buys at, the close that sells it at a loss, the price it takes profit at, and how long it
     // is held otherwise.
-    static string FourFigures(PlanEntryView entry, DateOnly night)
+    static string FourFigures(PlanEntryView entry, DateOnly night, EquityBrief.Core.Cards.AccountSettings sizedOn)
     {
         var card = entry.Card;
         var (stop, buy, _, take) = Prices(entry);
@@ -566,6 +570,13 @@ public sealed partial class MarkRenderer
         var cap = entry.Order?.Sale?.Cap ?? card?.Zone?.Sale?.Cap ?? card?.Cap ?? (entry.Planless is not null ? EquityBrief.Core.Loop.PlanOdds.CardTimeLimit(entry.Family) : null);
 
         Figure("limit", "Otherwise sell after", cap is { } days ? Formatted($"{days} trading days") : entry.Planless is not null ? "Its next reshuffle" : "No limit stated", card?.Hits is { } hits && entry.Group != PlanEntryView.Waiting ? "about " + hits.Through.ToString("d MMM", Invariant) : null);
+
+        // Its shares and money on the account, at the price it buys at, or paid where it was bought.
+        // see: Every plan card states its shares and money on the account, and Home's cards draw them, reversing the ruling that they draw no sizing
+        if (EquityBrief.Core.Paper.OrderChanges.OnYourAccount(sizedOn, entry.Order?.Paid ?? buy, stop, stop is null && entry.Planless is not null ? EquityBrief.Core.Paper.PaperBooks.BookHoldings : null) is { } sized)
+        {
+            Figure("account", EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel, sized, ReferenceEquals(sizedOn, EquityBrief.Core.Cards.AccountSettings.Example) ? "on the example account" : null);
+        }
 
         return html.Append("</dl>").Append(odds is { } plan && entry.Group != PlanEntryView.Held ? PlanOddsMark.Block(plan) : string.Empty).ToString();
     }
