@@ -134,6 +134,21 @@ public partial class FixtureExpectations
 
         await new Worker.Local.LocalRun(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => Runtime("local-reading-probe-answered.json")), settings), settings, clock, store.DatabaseFile, store.Root, NoWait).PinAsync(TextWriter.Null);
 
+        var (picks, bars) = SeedPickerRecord(store, field);
+
+        foreach (var week in new[] { "2026-10-04", "2026-09-27", "2026-09-20" })
+        {
+            store.Execute($"INSERT INTO judge_review (run_id, index_code, week, closed, figures, leanings, counted, outcome, written_at) VALUES ('earlier', 'GSPC', '{week}', 30, '{{}}', '[\"{field}:higher\"]', '[]', 'not asked', '{week}T13:00:00Z');");
+        }
+
+        await AskTheReviewAsync(store, settings, clock, field, picks, bars);
+    }
+
+    // The S&P 500's running record over a constructed store: 36 picks over 12 nights, three a night held a week, the winners'
+    // first placed reading in its second tenth and the losers' in its ninth, a member a night rising faster than any pick, and
+    // the fund rising 2% a session, so the record trails the fund and random picks.
+    internal static (List<(string Ticker, DateOnly Night, bool Wins)> Picks, Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>> Bars) SeedPickerRecord(TemporaryStore store, string field)
+    {
         static string Price(double value) => value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
         static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var picks = new List<(string Ticker, DateOnly Night, bool Wins)>();
@@ -175,11 +190,11 @@ public partial class FixtureExpectations
             store.Execute($"INSERT INTO market_bar (series, session_date, open, high, low, close, run_id) VALUES ('{Core.Paper.PaperBooks.Fund("GSPC")}', '{session}', '{Price(100 * Math.Pow(1.02, at))}', '{Price(100 * Math.Pow(1.02, at))}', '{Price(100 * Math.Pow(1.02, at))}', '{Price(100 * Math.Pow(1.02, at))}', 'constructed');");
         }
 
-        foreach (var week in new[] { "2026-10-04", "2026-09-27", "2026-09-20" })
-        {
-            store.Execute($"INSERT INTO judge_review (run_id, index_code, week, closed, figures, leanings, counted, outcome, written_at) VALUES ('earlier', 'GSPC', '{week}', 30, '{{}}', '[\"{field}:higher\"]', '[]', 'not asked', '{week}T13:00:00Z');");
-        }
+        return (picks, bars);
+    }
 
+    static async Task AskTheReviewAsync(TemporaryStore store, Core.Providers.LocalModelSettings settings, IClock clock, string field, List<(string Ticker, DateOnly Night, bool Wins)> picks, Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>> bars)
+    {
         var answer = $$"""{"ask_1_kind": "{{JudgeReview.NewRule}}", "ask_1_version": "none", "ask_1_reading": "{{field}}", "ask_2_kind": "none", "ask_2_version": "none", "ask_2_reading": "none", "sentence": "It loses where this reading stands high."}""";
         var feed = new IdeaAnsweringFeed(ReadingFeedOver(AnsweringRuntime(loaded: true, chat: _ => throw new InvalidOperationException("the answers are the test's own")), settings), _ => Reply(answer));
 

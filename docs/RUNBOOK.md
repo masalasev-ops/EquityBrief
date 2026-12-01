@@ -1752,6 +1752,20 @@ dotnet run --project src/EquityBrief.Worker -- judge-replay --go --until 2026-11
 
 Before each night it yields the model to the night, the drain, the monthly run, the labeller or a local run, and stops; run it again and it carries on from the nights not yet run. A night whose facts built again differ from those stored is named and left out. Every replayed run carries the `judge-replay-` prefix, and the picker's page draws its record apart from the live one and never adds them together.
 
+**The picker's lessons, from 24.42.** The monthly run's `picker-lessons` step, before its report, reads each index's closed picks of the running record and, where it holds at least 30, asks the local model for up to five lessons, each a sentence holding no digit and naming no stock; a written month makes the index's new version from them, standing on paper, and a refused or too-short month makes none (see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper). By hand, and to measure the model's time over constructed months before the first run:
+
+```
+dotnet run --project src/EquityBrief.Worker -- picker-lessons
+dotnet run --project src/EquityBrief.Worker -- picker-lessons --measure
+```
+
+A new version is replayed alone over the same 60 seeded nights as every version: name its index and number, read the hours it prints, and start it only on the operator's word:
+
+```
+dotnet run --project src/EquityBrief.Worker -- judge-replay --index SML --made 3
+dotnet run --project src/EquityBrief.Worker -- judge-replay --index SML --made 3 --go --until 2026-12-12T11:55Z
+```
+
 ### The splits set aside, by cause
 
 From 24.11 the Run page's list of the splits the share check does not read gives each step and each entry its cause, with a count by cause above each list, over the store's own year for the stocks holding a bar on the night (see: A split table's entry is read only where the closes step by its own ratio, and an entry of another size is set aside and listed). To read the same over the long history and the store's year together, writing nothing:

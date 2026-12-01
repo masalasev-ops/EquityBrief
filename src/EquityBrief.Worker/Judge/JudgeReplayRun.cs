@@ -57,6 +57,49 @@ public static class JudgeReplayRun
         return JudgeReplay.Plan(buildable, run, cutoff, minutes);
     }
 
+    // A new version's replay over the same seeded nights after the cutoff, the minutes a night measured as the fixed replay's.
+    public static async Task<JudgeReplayPlan> VersionPlanAsync(string databaseFile, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(JudgeFactReader.ReadOnly(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var buildable = (await Column(connection, Buildable, cancellation)).Select(Day).ToArray();
+        var cutoff = (await Column(connection, Cutoff, cancellation)).Select(Day).FirstOrDefault(DateOnly.MaxValue);
+        var minutes = new List<double>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = LiveMinutes;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                minutes.Add(reader.GetDouble(0));
+            }
+        }
+
+        return JudgeReplay.VersionPlan(buildable, cutoff, minutes);
+    }
+
+    // One night of a version's replay: its facts held to those stored, then written and picked by that version's slot alone
+    // under the replay's prefix, naming the version and its index, with no open to meet.
+    public static async Task<string> VersionNightAsync(Func<IReadingModelFeed> feed, LocalModelSettings settings, IClock clock, string databaseFile, string dataRoot, DateOnly night, JudgeSlot slot, CancellationToken cancellation = default)
+    {
+        if (await FactsDifferAsync(databaseFile, night, cancellation) is { Count: > 0 } differences)
+        {
+            return "its facts built again differ from those stored, so it was not replayed: " + string.Join("; ", differences);
+        }
+
+        var run = FormattableString.Invariant($"{JudgeReplay.Prefix}{slot.Index}-v{slot.Made}-{night:yyyyMMdd}-{clock.UtcNow:yyyyMMddTHHmmssZ}");
+
+        await new JudgeFactWriter(clock, databaseFile).WriteAsync(night, run, cancellation);
+
+        var outcome = await new JudgePicker(feed(), settings, clock, databaseFile, dataRoot).RunAsync(night, DateTimeOffset.MaxValue, run, [slot], DateTimeOffset.MaxValue, cancellation);
+
+        return JudgePicker.Words(outcome);
+    }
+
     // Where a night's facts built again from the store differ from those stored for it under the field list's version.
     public static async Task<IReadOnlyList<string>> FactsDifferAsync(string databaseFile, DateOnly night, CancellationToken cancellation = default)
     {

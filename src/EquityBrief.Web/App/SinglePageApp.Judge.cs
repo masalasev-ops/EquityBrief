@@ -280,6 +280,9 @@ public sealed record JudgeView(
 // counts now; and what changed from the version it was made from.
 public sealed record PickerVersionView(int Made, string Standing, string Words, string Line, int? ParentMade, string? ParentLine, DateOnly MadeOn)
 {
+    // The month's lessons a version made from them carries, which its What changed tab draws.
+    public IReadOnlyList<string>? Lessons { get; init; }
+
     public int? EarlyTrades { get; init; }
 
     public double? EarlyEdge { get; init; }

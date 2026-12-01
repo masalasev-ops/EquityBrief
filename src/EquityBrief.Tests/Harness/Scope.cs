@@ -3307,6 +3307,10 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store a pick's card read back with the reviewer's past cases under its own plan and the line of what the night's random picks made beside them; the switch to a seeded draw of the table's members worked by hand, none of another index's and every member where the table holds none; and the reviewer writing the pick and its draw from its own index's table rows",
             ByReadSurface),
+        [CheckReach.Key("15.26 The AI stock picker", "A version made from its lessons")] = new Scoped(
+            Verdict.Pass,
+            "a version made from the month's lessons and trading no rule built into the page's view as a row of its own, its words and the day it was made read back with its What changed tab listing its lessons and its case box drawn as every version's",
+            ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "Tonight's stocks one gate short")] = new Scoped(
             Verdict.Pass,
             "the card's count read off the rendered page against the market line's and the family cards' own tables on all three indices, the S&P 400 and 600 saying they read none over a night storing only the first part each member failed, and from 20.11 the S&P 400's card, line and breakout expander drawing the four a closed market check alone keeps off over a constructed night with no press and no link to Universe; its rows in the family order each family's as its card orders them; folded by default and open where the link keeps it; its Watch press adding a name, the row then reading Watching and the market line's count moving, refused for a name held, on a twenty-first and without the page's header; a night before the newest drawing no press and no link to Universe; and the shell's script keeping its open state in the link and opening it from a count pressed",
@@ -4381,6 +4385,26 @@ internal static class Scope
         [CheckReach.Key(FailureTable, "The AI judge's review answer refused")] = new Scoped(
             Verdict.Pass,
             "an answer whose sentence holds a digit and one whose ask rests on a reading that does not count each read as refused with its cause, the review's figures and code's replacement still written",
+            ByExpectations),
+        [CheckReach.Key(CatalogueTable, "Picker lesson desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every store it reads and writes, reconciled against the row; over a constructed store its run asks the one index holding 30 closed picks through a recorded answer, writes the other two too few, makes that index's version from its lessons through the judge version desk and asks nothing a second time in the month, the local model its one feed",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Picker lesson desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Picker lessons")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store an index's month written once with its closed picks and outcome, the version made from it naming its row",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The picker's lessons")] = new Scoped(
+            Verdict.Pass,
+            "the thirty closed picks over a constructed store on both sides, an index with none written too few; the five lessons and the sixty picks the prompt lists read through the schema and the prompt; and the sixty seeded nights worked by hand, the same for any order of nights and none outside the span, each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "The picker's lessons refused")] = new Scoped(
+            Verdict.Pass,
+            "a lesson holding a digit, one naming a ticker and one naming a company each read as refused with its cause, a plain word never read as a ticker, and an answer of none read as no lesson",
             ByExpectations),
         [CheckReach.Key(LimitsTable, "The AI stock picker within each index")] = new Scoped(
             Verdict.Pass,
@@ -8774,6 +8798,7 @@ internal static class Scope
         [CheckReach.Key("15.26 The AI stock picker", "Its own menu")] = "24.49",
         [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = "24.51",
         [CheckReach.Key("15.26 The AI stock picker", "A pick's past cases")] = "24.41",
+        [CheckReach.Key("15.26 The AI stock picker", "A version made from its lessons")] = "24.42",
         [CheckReach.Key("15.24 Home", "The foot")] = "22.16",
         [CheckReach.Key("15.24 Home", "On the read-only copy")] = "22.16",
 

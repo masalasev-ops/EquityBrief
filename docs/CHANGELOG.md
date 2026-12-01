@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html - the picker lesson desk's row names its measure, at 24.42
+Decision: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+Was:
+> ARCHITECTURE section 7, the row "Picker lesson desk": its when "in the monthly run before its report, and by hand with <code>picker-lessons</code>".
+Now:
+> "in the monthly run before its report, and by hand on the worker, <code>picker-lessons --measure</code> measuring it".
+Why: a bare kebab-cased name in a table row reads to the corpus checks as a check's name, and the verb alone was refused as one; the row now names the command with its flag.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html - the read surface reads the every-session table's members of a night for the AI stock picker's draw, at 24.41
 Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
 Was:
@@ -14,6 +22,21 @@ Was:
 Now:
 > "... and every member's readings on every session from 24.19 but its members of a night read from 24.41 for the AI stock picker's draw, strip quote feed".
 Why: the decision has the picker's pages compare each closed pick with the seeded draw of the table's members, and the read surface read those members while its row, its access and the every-session table's readers test named it reading none; the full suite over 24.43's tree found it. Its read names each index, since the table's key leads with the index.
+
+### 2026-12-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the AI stock picker learns monthly from its closed picks, for each index, at 24.42
+Decision: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+Was:
+> ARCHITECTURE section 7, the row "Judge picker": its reads ending "... partner runs, partner tables, picker past cases".
+> section 7, the row "Judge version desk": when it runs "each Sunday at the end of the picker rule desk's run, and from 24.36b by hand on the operator's word, <code>picker-past-cases --word</code>", its work ending "... (see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan)".
+> Section 7 held no picker lesson desk, section 16 no picker lessons store, section 17 no row of the picker's lessons, section 18 no row of its refused answer and 15.26 no row of a version made from them.
+> SCHEMA's `picker_version` held no `lesson_id` and its writers table and tables no `picker_lesson`.
+> RUNBOOK's picker replay ended "... the picker's page draws its record apart from the live one and never adds them together."
+Now:
+> The judge picker reads the picker's lessons; the judge version desk runs too in the monthly run and makes an index's version from a month's lessons.
+> The picker lesson desk stands with its matrix row and its store; section 17 holds its 30 closed picks, 5 lessons, 60 picks listed and 60 nights; section 18 its refused answer; 15.26 a version made from its lessons.
+> SCHEMA declares `picker_lesson`, written by the picker lesson desk alone, and `picker_version.lesson_id`.
+> RUNBOOK names the monthly step, `picker-lessons` and its `--measure`, and a version's replay with `judge-replay --index --made`.
+Why: the operator's brief of 2026-11-16 and their amendment of 2026-11-22, kept word for word as Appendices A and Z of `prompts/2026-11-16-24.0-phase-24-plan-second-version.md`, building 24.42.
 
 ### 2026-12-01 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the reviewer covers the AI stock picker's picks for each index, at 24.41
 Decision: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table

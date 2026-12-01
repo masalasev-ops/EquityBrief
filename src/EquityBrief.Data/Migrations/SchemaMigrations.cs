@@ -812,7 +812,38 @@ public static class SchemaMigrations
         new Migration(189, "create reach_check, each check's read of an order's or a trade's price in the session", CreateReachCheck),
         new Migration(190, "create picks_proof, each night's check of the pages against the night's records", CreatePicksProof),
         new Migration(191, "create judge_review and judge_review_ask, and add picker_rule.review_ask_id", CreateJudgeReview),
+        new Migration(192, "create picker_lesson, and add picker_version.lesson_id", CreatePickerLesson),
     ];
+
+    // The AI stock picker's lessons, an index a month: the closed picks read, the model's lessons or the cause they were refused,
+    // the prompt and the pin; each version made from lessons names its row. Inserted by the picker lesson desk alone and never
+    // updated or deleted.
+    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+    const string CreatePickerLesson = @"
+        CREATE TABLE picker_lesson (
+            id          INTEGER PRIMARY KEY,
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            month       TEXT NOT NULL,
+            closed      INTEGER NOT NULL CHECK (closed >= 0),
+            outcome     TEXT NOT NULL CHECK (outcome IN ('written', 'refused', 'too few closed picks')),
+            cause       TEXT,
+            lessons     TEXT,
+            prompt      TEXT,
+            prompt_key  TEXT,
+            pin         INTEGER,
+            answer      TEXT,
+            seconds     REAL,
+            written_at  TEXT NOT NULL,
+            UNIQUE (index_code, month)
+        ) STRICT;
+
+        ALTER TABLE picker_version ADD COLUMN lesson_id INTEGER;
+
+        CREATE TRIGGER picker_lesson_takes_inserts_alone_on_change BEFORE UPDATE ON picker_lesson
+        BEGIN SELECT RAISE(ABORT, 'picker_lesson takes inserts alone.'); END;
+        CREATE TRIGGER picker_lesson_takes_inserts_alone_on_removal BEFORE DELETE ON picker_lesson
+        BEGIN SELECT RAISE(ABORT, 'picker_lesson takes inserts alone.'); END;";
 
     // The AI judge's weekly review of the AI stock picker, an index a row a week: the figures code worked over the index's
     // closed picks, the leanings it found and those that count, the running version's failing line, and the judge's sentence

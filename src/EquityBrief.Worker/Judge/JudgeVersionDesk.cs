@@ -135,6 +135,75 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
         return made;
     }
 
+    const string InsertLessons = @"
+        INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at, lesson_id)
+        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, NULL, $parent, 'lessons', NULL, $made_on, $run, $at, $lesson)
+        RETURNING made;";
+
+    // An index's version made from the month's lessons: its running version's rule and cut points, where it trades one, with the
+    // lessons on its round-two sheet, its parent the running version and no tested years, standing on paper from the day it
+    // is made.
+    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+    public async Task<int> MakeFromLessonsAsync(string index, long lesson, string runId, CancellationToken cancellation = default)
+    {
+        var day = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var at = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        (long? Id, object Rule, object Cuts) running = (null, DBNull.Value, DBNull.Value);
+
+        await using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = Running;
+            read.Parameters.AddWithValue("$index", index);
+
+            await using var row = await read.ExecuteReaderAsync(cancellation);
+
+            if (await row.ReadAsync(cancellation))
+            {
+                running = (row.GetInt64(0), row.IsDBNull(2) ? DBNull.Value : row.GetString(2), row.IsDBNull(3) ? DBNull.Value : row.GetString(3));
+            }
+        }
+
+        int made;
+
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = InsertLessons;
+            insert.Parameters.AddWithValue("$index", index);
+            insert.Parameters.AddWithValue("$rule", running.Rule);
+            insert.Parameters.AddWithValue("$cuts", running.Cuts);
+            insert.Parameters.AddWithValue("$parent", (object?)running.Id ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$made_on", day);
+            insert.Parameters.AddWithValue("$run", runId);
+            insert.Parameters.AddWithValue("$at", at);
+            insert.Parameters.AddWithValue("$lesson", lesson);
+            made = (int)(long)(await insert.ExecuteScalarAsync(cancellation))!;
+        }
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.Transaction = transaction;
+            command.CommandText = InsertRun;
+            command.Parameters.AddWithValue("$run", runId + "-" + Stage + "-" + index);
+            command.Parameters.AddWithValue("$stage", Stage);
+            command.Parameters.AddWithValue("$started", at);
+            command.Parameters.AddWithValue("$ended", clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$rows", 1);
+            command.Parameters.AddWithValue("$detail", FormattableString.Invariant($"{index} version {made} made from the month's lessons"));
+            await command.ExecuteNonQueryAsync(cancellation);
+        }
+
+        await transaction.CommitAsync(cancellation);
+
+        return made;
+    }
+
     const string InsertVersion = @"
         INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)
         VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, $tested,

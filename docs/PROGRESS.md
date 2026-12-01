@@ -25271,3 +25271,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the picker's nights before 2 Dec reviewed by hand on the operator's word, `review --pending --from 2026-11-24
             --word`; the picker's comparison moves on nights the every-session table holds, as the decision says.
+
+### 24.42 - the picker learns, as versions, for each index   2026-12-01
+
+Ordered:    the operator's brief of 2026-11-16 and their amendment of 2026-11-22, kept word for word as Appendices A and Z of
+            the plan's file. One decision written: The picker learns from its closed picks once a month for each index, and
+            its lessons make a version that runs on paper.
+Built:      the picker lesson desk in the monthly run before its report and by hand with `picker-lessons`: for each index
+            on its own, the running record's closed picks as the AI judge's weekly review walks them, each with its named
+            facts' tenths, its plan, the reviewer's expectation and its result, no name, ticker or date; under 30 closed
+            picks written too few and not asked; otherwise up to 5 lessons from the local model under the local run's pin
+            and lock, a lesson holding a digit or naming a ticker or company of the index refused, asked once more. A
+            written month makes the index's version through the judge version desk, the store's one writer of versions:
+            the running version's rule where it trades one, the lessons put before its round-two ask and the past-case
+            lines on its sheet, on paper from the day made, the other indices' versions untouched. `judge-replay --index
+            --made` replays a version alone over the same 60 nights for every version, drawn once by a fixed seed among
+            the nights after the model's cutoff through 16 Nov, its hours printed and started only with `--go`. The page
+            draws a lessons version as a row of its own, its What changed tab listing its lessons. `picker-lessons
+            --measure` asks constructed months and writes nothing. Migration 192, `picker_lesson` and
+            `picker_version.lesson_id`. No source a rule pins moves; no paid call.
+Tests:      6 new: the lessons' refusals by hand; the month's prompt naming no ticker or date; the replay's sample the
+            same 60 nights in its span; a lessons version failing on the first condition alone; the desk over a
+            constructed store, the S&P 500 asked and its version made, the S&P 400 and 600 too few and untouched, a
+            second run asking nothing; the page drawing the version's row with its lessons.
+Mutated:    m128, the rule stated before the run: a lesson naming a stock is refused; the name check taken out, red in the
+            refusals' test. m129, the rule stated before the run: an index under 30 closed picks gets no version; a
+            version made for every index, red in the desk's test. m130, the rule stated before the run: the replay reads
+            only the nights through the picker's first live night; the span's end taken out, which first survived, the
+            test's nights all falling inside the span, so the test was given nights past it and the mutation went red.
+            Each reverted before the run below.
+Claims:     1874, six added: the lesson desk's catalogue and matrix rows, its store, section 17's and 18's rows and
+            15.26's row of a version made from its lessons.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4253 of 4253 tests ran with none failed, migrations 0 to 192
+            with none pending, schema version 192, against `data-ci` and never `data`; the phase report 70 tables, 1874
+            claims, 1874 passing, none out of scope and none unexamined, 1889 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the lessons' model time measured on the operator's machine with `picker-lessons --measure` before the monthly
+            run of 5 Dec; a version's replay over its 60 nights on the operator's word; migration 192 applies in its merge
+            step.

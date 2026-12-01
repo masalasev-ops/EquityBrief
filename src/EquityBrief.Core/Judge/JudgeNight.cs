@@ -24,6 +24,10 @@ public sealed record JudgeSlot(string Index, JudgeStanding Standing, int Made)
     // Whether the version's round-two sheet carries each stock's past-case line.
     // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
     public bool PastCases { get; init; }
+
+    // The lessons a version made from the month's lessons carries into its round-two ask, none on any other.
+    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+    public IReadOnlyList<string>? Lessons { get; init; }
 }
 
 // From 24.24 the picker's night, run once for each index on that index's members alone. Each index's running version runs

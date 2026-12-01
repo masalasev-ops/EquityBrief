@@ -253,6 +253,9 @@ public partial class ReadSurface
             // A pick's past cases on the AI stock picker's card.
             .. PickerReviewRows,
 
+            // A version of the picker made from its lessons.
+            .. PickerLessonPageRows,
+
             // 24.24, the picker's page within one index.
             .. PickerIndexRows,
 

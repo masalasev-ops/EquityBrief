@@ -344,6 +344,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Picker rule desk"),
     ];
 
+    // The desk that writes the AI stock picker's monthly lessons.
+    internal static string[] PickerLessonDeskRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Picker lesson desk"),
+        CheckReach.Key(Scope.MatrixTable, "Picker lesson desk"),
+    ];
+
     // The desk that writes the AI judge's weekly review of the picker.
     internal static string[] JudgeReviewDeskRows =>
     [
@@ -563,6 +570,7 @@ public partial class ComponentAccess
             .. PickerRuleDeskRows,
             .. VersionDeskRows,
             .. JudgeReviewDeskRows,
+            .. PickerLessonDeskRows,
             .. SecondSourceFillRows,
             .. OrderChangesRows,
             .. PicksProofKeeperRows,

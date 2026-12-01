@@ -89,7 +89,9 @@ public sealed partial class SinglePageApp
         }
 
         html.Append("</nav>");
-        html.Append($"<div class=\"rule-panel\" data-tab=\"choose\"><p>{Escaped(version.Words)}</p><p class=\"rule-line\"><code>{Escaped(version.Line)}</code></p><p class=\"lm-small\">Made {Escaped(version.MadeOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture))}. Each night code finds the stocks it qualifies, which take the place of the picker's own marks, and the picker picks the best quarter of them, rounded up and at most 5.</p></div>");
+        html.Append(version.Line.Length == 0
+            ? $"<div class=\"rule-panel\" data-tab=\"choose\"><p>{Escaped(version.Words)}</p><p class=\"lm-small\">Made {Escaped(version.MadeOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture))} from the month's lessons; its What changed tab lists them.</p></div>"
+            : $"<div class=\"rule-panel\" data-tab=\"choose\"><p>{Escaped(version.Words)}</p><p class=\"rule-line\"><code>{Escaped(version.Line)}</code></p><p class=\"lm-small\">Made {Escaped(version.MadeOn.ToString("d MMM yyyy", CultureInfo.InvariantCulture))}. Each night code finds the stocks it qualifies, which take the place of the picker's own marks, and the picker picks the best quarter of them, rounded up and at most 5.</p></div>");
         html.Append($"<div class=\"rule-panel\" data-tab=\"why\"><p class=\"empty\">{Escaped(RuleTabsWaiting)}</p></div>");
         html.Append($"<div class=\"rule-panel\" data-tab=\"did\">{DidPanel(version, chosen)}</div>");
         html.Append($"<div class=\"rule-panel\" data-tab=\"examples\"><p class=\"empty\">{Escaped(ExamplesWaiting)}</p></div>");
@@ -122,6 +124,13 @@ public sealed partial class SinglePageApp
 
     static string ChangedPanel(PickerVersionView version)
     {
+        // A version made from the month's lessons: the lessons it reads before its second round.
+        // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+        if (version.Lessons is { Count: > 0 } lessons)
+        {
+            return $"<p>Made from the month's lessons{(version.ParentMade is { } on ? $" on version {on.ToString(CultureInfo.InvariantCulture)}" : string.Empty)}, which it reads before its second round:</p><ul class=\"rule-lessons\" data-lessons=\"{lessons.Count.ToString(CultureInfo.InvariantCulture)}\">{string.Concat(lessons.Select(lesson => $"<li>{Escaped(lesson)}</li>"))}</ul>";
+        }
+
         if (version.ParentMade is not { } parent || version.ParentLine is not { } line)
         {
             return "<p>The first version made from one of its own rules in this index: nothing before it to change.</p>";
