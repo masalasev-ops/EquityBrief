@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the AI judge reviews the AI stock picker each week for each index, at 24.34
+Decision: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+Was:
+> ARCHITECTURE section 7, the row "Picker rule desk": its reads "... notebook, reading pins, picker rule asks, local model", its work ending "... with <code>--measure</code> asks constructed inputs once and writes nothing (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019)". Section 7 held no row for the judge review desk, and section 16's matrix and stores table none.
+> ARCHITECTURE section 15.26, the row "What it learns": "... or that it has no rule of its own yet on the index; the weekly reviews' line until they are built; and no partner finding naming a stock ...". Section 15 held no 15.29, section 17 no row of the review and section 18 no row of its refused answer.
+> SCHEMA's writers table and tables held no `judge_review` or `judge_review_ask`, and `picker_rule` no `judge_ask_id`.
+> RUNBOOK's Sunday run ended its picker's paragraph "... `--measure` asks each index once over constructed inputs for these too and writes nothing (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). Its task:".
+> BUILD_PLAN's phase 24 pair: "After 24.45 about 1,811, within 1,720 to 1,860:".
+Now:
+> Section 7's picker rule desk reads the picker rules, the picker versions and the judge's reviews and their asks, tells each rule the ask of its place and writes the ask it answers; the judge review desk stands beside it with its matrix row and its two stores.
+> 15.26's What it learns draws the index's newest review with a link to every week's; 15.29 draws the review under the Improvement loop; section 17 holds its four weeks, thirty closed picks, two tenths, three leanings and two asks; section 18 its refused answer.
+> SCHEMA declares the two tables, written by the judge review desk alone, and `picker_rule.judge_ask_id`.
+> RUNBOOK's Sunday run writes the review after the picker's rules, `--measure` asking it over constructed reviews.
+> BUILD_PLAN's pair reads "After 24.45 about 1,894, within 1,720 to 1,960:", restated beneath from the count of 1,858 the corrections of 24.51 to 24.53 had reached, which left the range two claims for the stages to come.
+Why: the operator's order of 2026-11-21 and their amendment of 2026-11-22, kept word for word as Appendices W and Z of `prompts/2026-11-16-24.0-phase-24-plan-second-version.md`, building 24.34.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html - one record of what was bought, shares and money on every order and trade, the accounts apart, the picker's accounts at the account's cap and the partner refitted without the market's readings, at the 24.53 correction
 Decision: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own; No account holds one stock twice or places an order for a stock it holds or waits on; Every order and trade states its shares and money, and each account's header states its cash and what it holds; Every plan card states its shares and money on the account and Home's cards draw them, reversing the ruling that they drew no sizing; The order changes and Reached today draw each account in a section of its own, the rules first; A stock bought on the night is drawn as bought on every page that night and never as waiting; A trade the night sold is drawn as sold on every page and never as below its stop; Every reading the AI stock picker's pages name is said in plain words, and the market-wide readings are named as such; The trained partner is fitted once more without the market-wide readings, and the picker reads none of that fit; The sentence under a plan's two bars compares the whole bar, take-profits and stops each in tenths
 Was:

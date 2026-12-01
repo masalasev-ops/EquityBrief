@@ -13,6 +13,14 @@ namespace EquityBrief.Tests.Checks;
 // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
 public partial class FixtureExpectations
 {
+    internal static readonly string[] JudgeReviewClaims =
+    [
+        CheckReach.Key(Scope.LimitsTable, "The AI judge's review"),
+        CheckReach.Key(Scope.FailureTable, "The AI judge's review answer refused"),
+    ];
+
+    internal static string[] JudgeReviewRows => [.. ComponentAccess.JudgeReviewDeskRows, .. SchemaColumns.JudgeReviewStoreRows, .. JudgeReviewClaims, .. Reading.ReadSurface.JudgeReviewPageRows];
+
     static readonly DateOnly ReviewNight = new(2026, 10, 1);
 
     static PickerClosedPick<ReviewPick> Closed(ReviewPick pick, double result) => new(pick, result, null, null, pick.Night.AddDays(7));

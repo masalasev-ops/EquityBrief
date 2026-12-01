@@ -132,6 +132,8 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `research_idea` | Researcher | none | none |
 | `picker_rule_ask` | PickerRuleDesk | none | none |
 | `picker_rule` | PickerRuleDesk | none | none |
+| `judge_review` | JudgeReviewDesk | none | none |
+| `judge_review_ask` | JudgeReviewDesk | none | none |
 | `picker_version` | JudgeVersionDesk | none | none |
 | `picker_version_event` | JudgePicker | none | none |
 | `picker_version_press` | ReadApi | none | none |
@@ -3369,6 +3371,7 @@ Grain: one row per rule the AI stock picker gave an index in a run, from 24.32.
 | `notebook_id` | INTEGER | the notebook's row of its test, null where it was not tested |
 | `written_at` | TEXT | UTC instant it was written |
 | `findings` | TEXT | from 24.51, migration 184, the newest partner fit's findings its line reads, each `ranked:reading:rank` or `grid:reading:reading` in the partner's order joined by a semicolon, empty where it reads none and null where the index had no fit or the rule was written before (see: Each of the picker's own rules records the partner findings its line reads, worked by code from the line) |
+| `judge_ask_id` | INTEGER | from 24.34, migration 191, the row of the AI judge's review ask this rule answers, its first rule the review's first ask; null where it answers none (see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks) |
 
 Primary key: `id`.
 
@@ -3394,6 +3397,52 @@ Grain: one row per ask of an index for one of the AI stock picker's own rules, f
 Primary key: `run_id`, `index_code`, `round`, `ask`.
 
 **Inserted by the picker rule desk alone, and never updated or deleted** (see: The AI stock picker writes up to 3 rules an index each Sunday, each tested by the one tester on its own index and told only passed or failed from 2019). A run's asks, its rules and its row on the run log are written in one transaction once its tests have ended; each table's triggers refuse an update and a delete.
+
+### judge_review
+Grain: one row per index per week, the AI judge's review of the AI stock picker after the Sunday run, from 24.34.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the review's row, in the order written |
+| `run_id` | TEXT | the Sunday run's part that wrote it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `week` | TEXT | the day the Sunday run wrote it |
+| `closed` | INTEGER | the running record's closed picks it read, a pick its account had no cash for among them |
+| `figures` | TEXT | code's figures as JSON: the closed picks, those that made money and their mean per $1 risked; the readings its losers leaned on; each named fact's picks, closed picks and mean; each rule version's early-years and live results |
+| `leanings` | TEXT | each leaning as JSON, its reading and which way its losers sat, which the next weeks count against |
+| `counted` | TEXT | each leaning as JSON with the weeks in a row it has held and whether it counts |
+| `failing` | TEXT | the running version's failing line, null where it is not failing |
+| `outcome` | TEXT | `written`, `refused` or `not asked`, constrained in the table |
+| `cause` | TEXT | why the answer was refused, null otherwise |
+| `sentence` | TEXT | the judge's one sentence, holding no digit, null where none was accepted |
+| `prompt` | TEXT | the prompt as sent, holding no name, ticker or date, null where the judge was not asked |
+| `prompt_key` | TEXT | the instruction's version and the prompt, hashed |
+| `pin` | INTEGER | the reading pin it was asked under |
+| `answer` | TEXT | the last answer as the model sent it |
+| `seconds` | REAL | the model's time on the last answer |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`. Unique: `index_code`, `week`.
+
+### judge_review_ask
+Grain: one row per ask a review makes of the next Sunday run's picker, from 24.34.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the ask's row, which the rule answering it names |
+| `review_id` | INTEGER | the review that made it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `place` | INTEGER | its place among the review's asks, from 1 |
+| `kind` | TEXT | `a replacement rule`, `a new rule` or `a change to a rule`, constrained in the table |
+| `made` | INTEGER | the version it replaces or changes, null for a new rule |
+| `reading` | TEXT | the reading a new rule or a change rests on, null for a replacement |
+| `words` | TEXT | code's words for the ask |
+| `reason` | TEXT | `failing live` or `The AI judge's review`, constrained in the table |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`.
+
+**Inserted by the judge review desk alone, and never updated or deleted** (see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks). A run's reviews, their asks and its row on the run log are written in one transaction; each table's triggers refuse an update and a delete. The read surface reads both, and the picker rule desk reads the newest review's asks no rule answers yet.
 
 ### picker_version
 Grain: one row per picker version an index's rule made, from 24.33.

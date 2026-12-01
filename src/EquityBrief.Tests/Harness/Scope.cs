@@ -3301,7 +3301,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = new Scoped(
             Verdict.Pass,
-            "the page read off the rendered page over a constructed partner fit: its stock-days, its check's verdict against its shuffled scorings, its bars led by the reading its trees split on most, every cell of its grid, the earlier fit drawn as written, no rule of its own yet, each part drawn alone, and no partner finding naming a stock or a later year; the check, the shares and the grids' pairs worked by hand",
+            "the page read off the rendered page over a constructed partner fit: its stock-days, its check's verdict against its shuffled scorings, its bars led by the reading its trees split on most, every cell of its grid, the earlier fit drawn as written, no rule of its own yet, each part drawn alone, and no partner finding naming a stock or a later year; the check, the shares and the grids' pairs worked by hand; and its weekly reviews' part over a constructed store drawing the index's newest review with the link to every week's, and saying none is written on an index no review holds",
             ByExpectations),
         [CheckReach.Key("15.7 Tonight", "Tonight's stocks one gate short")] = new Scoped(
             Verdict.Pass,
@@ -4354,6 +4354,30 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store a press after the window, one on a case that does not stand and a stop on a version that is not an older replaced one each written as not counted with its line, and the night's slots switching nothing on a press that did not count",
             ByExpectations),
+        [CheckReach.Key(CatalogueTable, "Judge review desk")] = new Scoped(
+            Verdict.Pass,
+            "the class declares every store it reads and writes, reconciled against the row; over a constructed store its run reviews each index once, walks every pick of the running record whatever the account's cash, counts a leaning held four weeks over thirty closed picks, leads with a version failing live and asks its replacement, and writes the judge's ask through a recorded answer, the local model its one feed",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Judge review desk")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Judge reviews")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store an index's review written once a week with its closed picks, its failing line and its counted leanings",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Judge review asks")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a failing version's replacement and the judge's new rule written in their places with their reasons, the next Sunday's picker reading both",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The AI judge's review")] = new Scoped(
+            Verdict.Pass,
+            "a leaning worked by hand on both sides of the four weeks and of the thirty closed picks, a week between breaking its run; the two tenths' gap and the three leanings over constructed closed picks of each index; and the judge's two asks read through its schema, each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "The AI judge's review answer refused")] = new Scoped(
+            Verdict.Pass,
+            "an answer whose sentence holds a digit and one whose ask rests on a reading that does not count each read as refused with its cause, the review's figures and code's replacement still written",
+            ByExpectations),
         [CheckReach.Key(LimitsTable, "The AI stock picker within each index")] = new Scoped(
             Verdict.Pass,
             "the best quarter of the marked rounded up and held to 5 worked by hand on both sides of each bound, an index of 12 marked picking 3 and a fixed 5 taking 5 with no question of its own, 40 marked ranked by three questions of 14, 13 and 13 and then one of their best, a label marked twice read once and a ranking longer than asked keeping its first, a constructed index's figures placed in their tenths among its own members alone, and a short night's order with a version past the off-peak run's first slot written not run, each through recorded answers",
@@ -5303,6 +5327,19 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "No case")] = new Scoped(
             Verdict.Pass,
             "constructed records with no variant meeting the rule read back saying so and naming the nearest miss with its setup, index, revision, change, count and lead over the same nights",
+            ByReadSurface),
+        // The AI judge's weekly review of the picker.
+        [CheckReach.Key("15.29 The AI judge's review", "The newest week")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the page for the index read back with its newest week first and open, its tiles, a version failing live before its first part, the judge's sentence, each leaning with its tenths and whether it counts, each named fact and rule version, and each ask with its reason and the Sunday it enters or the rule that answered it",
+            ByReadSurface),
+        [CheckReach.Key("15.29 The AI judge's review", "Earlier weeks")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store an earlier week drawn after the newest under its own fold, its not-asked line and its leaning's weeks held",
+            ByReadSurface),
+        [CheckReach.Key("15.29 The AI judge's review", "No review yet")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store an index no review holds read back with the card saying none is written yet",
             ByReadSurface),
         // Reached today, Home's line and Paper trading's mark.
         [CheckReach.Key("15.28 Reached today", "The day shown")] = new Scoped(
@@ -8678,6 +8715,9 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "Every running revision against its variants")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "A case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
+        [CheckReach.Key("15.29 The AI judge's review", "The newest week")] = "24.34",
+        [CheckReach.Key("15.29 The AI judge's review", "Earlier weeks")] = "24.34",
+        [CheckReach.Key("15.29 The AI judge's review", "No review yet")] = "24.34",
         [CheckReach.Key("15.28 Reached today", "The day shown")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Recorded")] = "24.53",
         [CheckReach.Key("15.24 Home", "The picks proof's banner")] = "24.53",
@@ -9383,6 +9423,7 @@ internal static class Scope
         "15.26 The AI stock picker",
         "15.27 The case for promotion",
         "15.28 Reached today",
+        "15.29 The AI judge's review",
         "15.11 How a reason's record is displayed",
     ];
 

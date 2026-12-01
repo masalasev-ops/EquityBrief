@@ -4260,7 +4260,9 @@ app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, S
     var part = request.Query[SinglePageApp.LearnsPartKey].FirstOrDefault();
     var pair = int.TryParse(request.Query[SinglePageApp.LearnsPairKey].FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var chosen) && chosen > 0 ? chosen : 1;
 
-    return Results.Content(page.PickerLearnsRegion(await read.PickerLearnsAsync(within.Code), within, part, pair, selector), "text/html; charset=utf-8");
+    var learns = await read.PickerLearnsAsync(within.Code) with { Reviews = await read.JudgeReviewsAsync() };
+
+    return Results.Content(page.PickerLearnsRegion(learns, within, part, pair, selector), "text/html; charset=utf-8");
 });
 
 // From 24.17 the case for promotion under the Improvement loop: every running revision on each index against its variants over

@@ -39,6 +39,9 @@ public sealed record PickerLearnsView(string Index, PartnerFitView? Fit, Partner
 {
     // The newest fit over the stocks' own readings alone, which the picker never reads, none before it is fitted.
     public PartnerFitView? StockReadings { get; init; }
+
+    // The AI judge's weekly reviews of the picker, every index's, the newest of the index drawn under its part.
+    public IReadOnlyList<EquityBrief.Core.Judge.ReviewStored> Reviews { get; init; } = [];
 }
 
 // What it learns, the third page of the AI stock picker's menu, on the index chosen, one section at a time: how the parts
@@ -65,7 +68,7 @@ public sealed partial class SinglePageApp
 
     public const string LuckTold = "<p class=\"pp-note\" data-told=\"luck\">It did not beat luck on the years it never saw, so its findings may be noise, and the picker is told so: its ask states this verdict and how many shuffled scorings did as well, and hands over each finding labelled as not shown to beat luck.</p>";
 
-    public const string NoReviewsYet = "The weekly reviews of the picker's live picks are drawn here once they are built. None has run yet.";
+    public const string NoReviewsYet = "No weekly review of the picker on this index yet. The first is written after the first Sunday run that reads its picks here.";
 
     static string LearnsHref(UniverseChoice chosen, string part, int pair = 1) =>
         string.Create(CultureInfo.InvariantCulture, $"{PickerLearnsRoute}?{Universes.Query}={chosen.Word}&amp;{LearnsPartKey}={part}{(pair > 1 ? $"&amp;{LearnsPairKey}={pair}" : string.Empty)}");
@@ -111,7 +114,12 @@ public sealed partial class SinglePageApp
                 html.Append(RulesCard(view, chosen));
                 break;
             default:
-                html.Append(CultureInfo.InvariantCulture, $"<section class=\"card\" data-region=\"reviews\"><div class=\"card-h\"><div><div class=\"lbl\">The weekly review</div><h2>Weekly reviews</h2></div></div><div class=\"card-b\"><p class=\"empty\">{Escaped(NoReviewsYet)}</p></div></section>");
+                var newest = view.Reviews.Where(review => review.Index == chosen.Code).OrderByDescending(review => review.Week).FirstOrDefault();
+                var every = $"<p class=\"lm-small\"><a href=\"{ReviewRoute}?{Universes.Query}={chosen.Word}\">Every week's review, newest first</a></p>";
+
+                html.Append(newest is null
+                    ? $"<section class=\"card\" data-region=\"reviews\"><div class=\"card-h\"><div><div class=\"lbl\">The weekly review</div><h2>Weekly reviews</h2></div></div><div class=\"card-b\"><p class=\"empty\">{Escaped(NoReviewsYet)}</p></div></section>"
+                    : $"<section class=\"card\" data-region=\"reviews\"><div class=\"card-h\"><div><div class=\"lbl\">The weekly review</div><h2>The week of Sunday {Day(newest.Week)}</h2></div></div><div class=\"card-b\">{ReviewBody(newest, chosen)}{every}</div></section>");
                 break;
         }
 

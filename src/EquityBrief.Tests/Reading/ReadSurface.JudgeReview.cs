@@ -13,6 +13,14 @@ namespace EquityBrief.Tests.Reading;
 // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
 public partial class ReadSurface
 {
+    // Section 15.29's three regions.
+    internal static string[] JudgeReviewPageRows =>
+    [
+        CheckReach.Key("15.29 The AI judge's review", "The newest week"),
+        CheckReach.Key("15.29 The AI judge's review", "Earlier weeks"),
+        CheckReach.Key("15.29 The AI judge's review", "No review yet"),
+    ];
+
     [Fact]
     public async Task TheReviewPageDrawsTheIndexsWeeksNewestFirstEachFailingVersionFirstAndEachAskWithItsReason()
     {
@@ -75,6 +83,14 @@ public partial class ReadSurface
         var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop/review?universe=600"));
 
         Assert.Contains("data-card=\"review-none\"", empty, StringComparison.Ordinal);
+
+        // What the picker learns draws the index's newest review under its reviews' part, with the link to every week's.
+        var learns = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picker-learns?universe=500&part=reviews"));
+
+        Assert.Contains("<h2>The week of Sunday 6 Dec 2026</h2>", learns, StringComparison.Ordinal);
+        Assert.Contains("\"It loses where this reading stands high.\"", learns, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{SinglePageApp.ReviewRoute}?universe=500\">Every week's review, newest first</a>", learns, StringComparison.Ordinal);
+        Assert.Contains(SinglePageApp.NoReviewsYet, WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picker-learns?universe=600&part=reviews")), StringComparison.Ordinal);
 
         var shell = await client.GetStringAsync("/");
 

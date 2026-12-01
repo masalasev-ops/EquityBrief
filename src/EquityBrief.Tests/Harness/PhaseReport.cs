@@ -120,6 +120,7 @@ internal static class PhaseReport
         "15.26 The AI stock picker",
         "15.27 The case for promotion",
         "15.28 Reached today",
+        "15.29 The AI judge's review",
         "15.11 How a reason's record is displayed",
         "16. Data stores and the read and write matrix",
         "Read and write matrix",

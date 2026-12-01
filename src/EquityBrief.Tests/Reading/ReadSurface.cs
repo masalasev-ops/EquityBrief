@@ -247,6 +247,9 @@ public partial class ReadSurface
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 
+            // 24.34, the AI judge's weekly review of the picker.
+            .. JudgeReviewPageRows,
+
             // 24.24, the picker's page within one index.
             .. PickerIndexRows,
 
