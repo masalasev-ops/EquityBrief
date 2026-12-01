@@ -113,6 +113,10 @@ public sealed class PickerRuleDesk(
 
     const string Check = "SELECT top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1;";
 
+    // Of the fit over the stocks' own readings alone the picker reads its check and nothing else.
+    // see: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
+    const string StockCheck = "SELECT top_less_rest, shuffles, beaten FROM partner_run WHERE index_code = $index AND run_id LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1;";
+
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows_written, $model_calls, 0, '0', $detail);";
@@ -216,7 +220,10 @@ public sealed class PickerRuleDesk(
             [.. readings.Select(One), Two(readings[0], readings[1]), Two(readings[0], readings[2]), Two(readings[1], readings[2])],
             [.. readings.Take(10).Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most"))],
             [.. Enumerable.Range(1, 10).Select(at => new PickerNoted(new PickerRule(index, [new IdeaCondition(IdeaGrammar.Readings[at], 4, 10)], IdeaGrammar.Readings[0], true, Core.Judge.JudgeMenu.Holds[at % Core.Judge.JudgeMenu.Holds.Count].Words, Core.Judge.JudgeMenu.Shapes[at % 2]).Canonical, 0.01 * at, IdeaTester.Failed))],
-            new PartnerCheck(Partner.NotToldFromLuck, Partner.Shuffles, Partner.Shuffles));
+            new PartnerCheck(Partner.NotToldFromLuck, Partner.Shuffles, Partner.Shuffles))
+        {
+            StockCheck = new PartnerCheck(Partner.NotToldFromLuck, Partner.Shuffles, Partner.Shuffles),
+        };
     }
 
     // Each answered rule placed in the order asked: past the cap of 3 an index refused; a copy of a rule running on paper or one
@@ -279,7 +286,10 @@ public sealed class PickerRuleDesk(
         var rows = await EarlyRowsAsync(connection, index, readings, cancellation);
         var noted = await Rows(connection, Noted, index, reader => new PickerNoted(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetDouble(1), PickerRules.Told(reader.GetString(2))), cancellation);
 
-        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check, await ReviewAsksAsync(connection, index, cancellation));
+        return new PickerRuleInput(index, PickerSummaries.Of(rows, readings), [.. readings.Select((reading, rank) => FormattableString.Invariant($"{reading} ranked {rank + 1} of the readings that mattered most")), .. partner], noted, check, await ReviewAsksAsync(connection, index, cancellation))
+        {
+            StockCheck = await StockCheckAsync(index, cancellation),
+        };
     }
 
     // The asks the AI judge's newest review of the index made before today that no rule has answered.
@@ -290,12 +300,18 @@ public sealed class PickerRuleDesk(
     // The newest fit's check on the index as the picker is told it, none where no fit stands or the newest was written before
     // it was checked against shuffled scorings.
     // see: The picker's ask states the trained partner's verdict and shuffle count, and labels findings not shown to beat luck
-    public async Task<PartnerCheck?> CheckAsync(string index, CancellationToken cancellation = default)
+    public Task<PartnerCheck?> CheckAsync(string index, CancellationToken cancellation = default) => CheckOfAsync(Check, index, cancellation);
+
+    // The newest fit over the stocks' own readings alone, its check as the picker is told it, none where none stands checked.
+    // see: The picker's ask states the verdict over the stocks' own readings, and labels each finding resting on a market-wide reading
+    public Task<PartnerCheck?> StockCheckAsync(string index, CancellationToken cancellation = default) => CheckOfAsync(StockCheck, index, cancellation);
+
+    async Task<PartnerCheck?> CheckOfAsync(string sql, string index, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        return (await Rows<PartnerCheck?>(connection, Check, index, reader => reader.IsDBNull(1) || reader.IsDBNull(2) ? null
+        return (await Rows<PartnerCheck?>(connection, sql, index, reader => reader.IsDBNull(1) || reader.IsDBNull(2) ? null
             : new PartnerCheck(Partner.Verdict(reader.IsDBNull(0) ? null : reader.GetDouble(0), reader.GetInt32(1), reader.GetInt32(2)), reader.GetInt32(1), reader.GetInt32(2)), cancellation)).FirstOrDefault();
     }
 

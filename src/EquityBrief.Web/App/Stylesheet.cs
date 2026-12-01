@@ -1406,6 +1406,8 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .grid5 .s4{background:color-mix(in srgb,var(--up) 14%,var(--surface))} .grid5 .s5{background:color-mix(in srgb,var(--up) 32%,var(--surface))}
 .picker-rules{margin:0;padding-left:22px} .picker-rules li{margin:0 0 12px} .picker-rules p{margin:0 0 3px}
 .picker-rules .pr-words{font-weight:600;color:var(--ink)} .picker-rules .pr-found,.picker-rules .pr-test{font-size:13.5px;color:var(--ink-2)}
+.picker-rules .pr-timing{display:inline-block;font:600 12.5px var(--sans);color:var(--ink);background:var(--warn-fill);border-radius:4px;padding:1px 7px}
+.ap-tiles .fit-said{margin:2px 0;font:600 15px/1.35 var(--sans);color:var(--ink)}
 .ap-night .chips i.both{border:2px solid var(--research);padding:0 7px}
 .ap-night .chips.beside em{font:600 11px var(--sans);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);align-self:center}
 .ap-night .chips .none{font-size:12.5px;color:var(--soft)}
