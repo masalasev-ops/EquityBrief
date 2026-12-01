@@ -25466,3 +25466,40 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    item 5 of the answers of 11:17 am, to its own pass with the picker's pin raised.
+
+### 24.37 - the books' grammar, its first part: the grammar, the walk with its costs and cap, and the run's notebook row, proven on constructed inputs   2026-12-01
+
+Ruled:      the operator's answers on the overnight report of 1 Dec, items 1 and 5, word for word in
+            `prompts/2026-12-01-24.53-correction-answers-on-the-overnight-report.md`: the walk as summarized with the trading
+            costs and the 10% cap, stopping before the replay over two copies. One decision written; the books' grammar's
+            decision said "Built at 24.33" and now says where it is built.
+Built:      a book's line in a closed grammar, one to three readings weighted 1, 2 or 3 and ranked highest or lowest first,
+            holding 5, 10 or 20, a stop or none, a take-profit or none and a reshuffle weekly, every two weeks, monthly or
+            quarterly, two spellings one canonical line; the walk over every member of an index, ranked by weighted tenths cut
+            on 2005 to 2018, the top held at an equal share of the account no greater than a tenth, sold on its stop or its
+            take-profit between reshuffles, every trade paying half the published spread; whole months judged in points against
+            the index's members held equally and read in one step-down with the run's rule ideas; the run reading the
+            every-session table and the long prices and writing each book's notebook row with the share of the account it held
+            in stocks; and the notebook drawing a book's figures in points a month. No rule, book or version reads it and no pin
+            moves.
+Waiting:    24.37b, the run over the operator's store once the 24.19 correction has closed and on their word; the researcher
+            proposing in the books' grammar; and the books' steps taught the grammar in the first pin move it is ready for, with
+            its replay over two copies.
+Tests:      4 new: the grammar's canonical line and its twelve refusals; a constructed book ranked, held, stopped, sold at its
+            take-profit and reshuffled by hand under two lines, with its costs and its cap; a book's months read in one
+            step-down with a rule idea, worked by hand at 1 in 4,096; and the run's notebook row and the notebook's page over a
+            constructed store.
+Pins:       none moved.
+Mutated:    the rule, stated before the run: each property taken back at the one place that decides it. m142 a hold of 7
+            accepted: red; m143 the tenth cap removed: red; m144 the stop never reached: red; m145 a block counted only 63
+            sessions after its last: red. Each filtered to its tests and reverted before anything was committed.
+Lapse:      in 24.34 the usings of one test file were added with `sed` and not the Edit tool, against the operator's order that
+            every repo file is changed through it.
+Claims:     1875, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4271 of 4271 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    from 24.53, the "Not in the order changes before the open" mark on the picker's trades from the list of 27 Nov;
+            the rules' accounts' header; and the shares of an open trade on Reached today before the night writes the day.

@@ -11,7 +11,7 @@ public sealed partial class ReadApi
     public const int NotebookShown = 50;
 
     const string NotebookRows = @"
-        SELECT COALESCE(tested_on, substr(entered_at, 1, 10)), source, index_code, words, line, early_edge, late_edge, verdict, why
+        SELECT COALESCE(tested_on, substr(entered_at, 1, 10)), source, index_code, words, line, early_edge, late_edge, verdict, why, family
         FROM notebook WHERE index_code IS NULL OR index_code = $index
         ORDER BY COALESCE(tested_on, substr(entered_at, 1, 10)) DESC, id DESC LIMIT $shown;";
 
@@ -43,7 +43,10 @@ public sealed partial class ReadApi
                     reader.IsDBNull(5) ? null : reader.GetDouble(5),
                     reader.IsDBNull(6) ? null : reader.GetDouble(6),
                     reader.GetString(7),
-                    reader.GetString(8)));
+                    reader.GetString(8))
+                {
+                    Family = reader.IsDBNull(9) ? null : reader.GetString(9),
+                });
             }
         }
 
