@@ -4813,7 +4813,12 @@ static async Task<int> LocalRunVerb(string[] args)
         var picker = new EquityBrief.Worker.Loop.PickerRuleDesk(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot);
         var rules = measure ? await picker.MeasureAsync(Console.Out) : await picker.RunAsync(Console.Out);
 
-        return asked.Outcome is LocalRun.Finished && rules.Outcome is LocalRun.Finished ? 0 : 1;
+        // From 24.34 the AI judge's review of the picker after its rules, each index on its own, its asks entering the next
+        // Sunday run's; a measure writes nothing and reviews nothing.
+        // see: The AI judge reviews the picker's closed picks in each index each Sunday, and a failure pattern counts only at 4 weeks and 30 closed picks
+        var reviewed = measure ? rules : await new EquityBrief.Worker.Judge.JudgeReviewDesk(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot).RunAsync(Console.Out);
+
+        return asked.Outcome is LocalRun.Finished && rules.Outcome is LocalRun.Finished && reviewed.Outcome is LocalRun.Finished ? 0 : 1;
     }
 
     // A slot fetches its members' results releases from the SEC before it reads, under the archive's contact.
