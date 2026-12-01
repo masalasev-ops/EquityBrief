@@ -49,6 +49,8 @@ public static class RiskFields
     public static readonly string[] Kinds = ["legal", "regulatory", "competitive", "acquisition", "management", "supply", "other"];
 
     public const string NotFields = "a risks answer not returned as its fields";
+
+    public const string RepeatsAField = "a field repeated in one object of the answer";
     public const string FactNotListed = "a risk confirmed by a fact the facts file does not list";
     public const string DirectionNotNamed = "a risk's direction that is neither rises above nor falls below";
     public const string FactWithoutLevel = "a risk confirmed by a fact with no direction or no level";
@@ -79,6 +81,20 @@ public static class RiskFields
     // risks, each with its risk, its document, what confirms it and why with that document. A fence a writer
     // wrapped the object in is taken off first.
     public static IReadOnlyList<RiskField>? Read(string? text)
+    {
+        // An answer repeating a field, or one shaped so it cannot be read, is not the fields asked for, and never stops a
+        // pass.
+        try
+        {
+            return JsonAnswers.RepeatedField(text) is null ? ReadFields(text) : null;
+        }
+        catch (Exception unread) when (unread is ArgumentException or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    static IReadOnlyList<RiskField>? ReadFields(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -152,14 +168,14 @@ public static class RiskFields
 
         try
         {
-            if (JsonNode.Parse(Fence.Replace(text.Trim(), string.Empty)) is not JsonObject whole)
+            if (JsonAnswers.RepeatedField(text) is not null || JsonNode.Parse(Fence.Replace(text.Trim(), string.Empty)) is not JsonObject whole)
             {
                 return null;
             }
 
             return Column(whole["turnsUp"]) is { } up && Column(whole["makesWorse"]) is { } worse ? (up, worse) : null;
         }
-        catch (JsonException)
+        catch (Exception unread) when (unread is JsonException or ArgumentException or InvalidOperationException or FormatException)
         {
             return null;
         }
@@ -262,6 +278,12 @@ public static class RiskFields
     // What the fields carry that prose alone could not: each finding with the sentence it stands in.
     public static IReadOnlyList<ClaimFinding> Check(string? parts, IReadOnlyList<Fact> facts)
     {
+        // A field the answer repeats is a refused try naming the field, retried as every refused answer is.
+        if (JsonAnswers.RepeatedField(parts) is { } repeated)
+        {
+            return [new ClaimFinding(string.Empty, repeated, RepeatsAField)];
+        }
+
         if (Read(parts) is not { } risks || Columns(parts) is null)
         {
             return [new ClaimFinding(string.Empty, "the answer", NotFields)];

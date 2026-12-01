@@ -144,7 +144,7 @@ public static class AcceptedClaims
 
             return claims;
         }
-        catch (Exception unreadable) when (unreadable is System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        catch (Exception unreadable) when (unreadable is System.Text.Json.JsonException or InvalidOperationException or FormatException or ArgumentException)
         {
             return null;
         }

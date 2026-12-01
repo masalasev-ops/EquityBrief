@@ -22,6 +22,23 @@ public partial class ClaimAdmissibility
         "{\"risk\":\"that demand slows\",\"riskDocument\":1,\"confirm\":{\"fact\":\"" + fact + "\"" + (words is null ? string.Empty : ",\"words\":\"" + words + "\"")
         + "},\"direction\":\"" + direction + "\",\"level\":\"" + level + "\",\"why\":\"orders lead revenue\",\"whyDocument\":1}";
 
+    // One risk carrying the field "risk" twice: a refused try naming the field, its retry told to give each field once, and
+    // the claim checker's refusal is what has the writer ask again under the three-try rule; reading it never throws.
+    [Fact]
+    public void AnAnswerRepeatingAFieldIsARefusedTryNamingItAndNeverStopsThePass()
+    {
+        var repeated = Answer(FactRisk("sma200", "289.31").Replace("{\"risk\":\"that demand slows\",", "{\"risk\":\"that demand slows\",\"risk\":\"that margins narrow\",", StringComparison.Ordinal));
+
+        Assert.Equal("risk", JsonAnswers.RepeatedField(repeated));
+        Assert.Null(JsonAnswers.RepeatedField(Answer(FactRisk("sma200", "289.31"))));
+        Assert.Equal((repeated, (string?)null), RiskFields.FromAnswer(repeated));
+
+        var finding = Assert.Single(ClaimRules.Check(RiskFields.Section, repeated, RiskFacts, [AnAdmittedDocument], null, null).Findings, one => one.Reason == RiskFields.RepeatsAField);
+
+        Assert.Equal("risk", finding.Offending);
+        Assert.Contains("each field once", RetryBrief.Do(RiskFields.RepeatsAField), StringComparison.Ordinal);
+    }
+
     static string EventRisk(string kind) =>
         "{\"risk\":\"that a rival launches first\",\"riskDocument\":1,\"confirm\":{\"event\":\"a rival's launch\",\"kind\":\"" + kind + "\"},\"why\":\"launches take share\",\"whyDocument\":1}";
 

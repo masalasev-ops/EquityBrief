@@ -94,6 +94,7 @@ public static class RetryBrief
         ClaimRules.TwoCasesLongSide => "Keep each case to six sentences, the last saying what it needs to see at the next report, choosing the points that matter most.",
         ClaimRules.GrowthAsAMultiple => "Write a growth listed under Facts as a rise in per cent, such as up 150%, and never as a number of times the earlier figure.",
         RiskFields.NotFields => "Answer with the JSON object the section asks for and nothing else.",
+        RiskFields.RepeatsAField => "Give each field once in each object; the answer named this field twice in one object.",
         RiskFields.FactNotListed => "Name a fact exactly as it is listed, or confirm the risk by an event of one kind.",
         RiskFields.DirectionNotNamed => "Write the direction as \"" + RiskFields.RisesAbove + "\" or \"" + RiskFields.FallsBelow + "\".",
         RiskFields.FactWithoutLevel => "Give the fact a direction and a level from the figures listed.",
