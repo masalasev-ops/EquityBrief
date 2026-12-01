@@ -39,6 +39,11 @@ public static class JudgeFacts
 {
     public const string NotOnFile = "not on file";
 
+    // A reward to the nearest resistance where none stands above the close, or no support stands below it to risk to.
+    public const string NoResistanceAbove = "no resistance above";
+
+    public const string NoSupportBelow = "no support below";
+
     // The sessions a year's high reads, the store's year of bars, and the month the year's return leaves out; the year's
     // return reaches back to the oldest of them, one session fewer.
     public const int YearSessions = 252;
