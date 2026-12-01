@@ -25239,3 +25239,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the review's model time measured on the operator's machine with `tools/localrun.ps1 --research --measure` before
             its first Sunday; migration 191 applies in its merge step.
+
+### 24.41 - the picker's reviewer, for each index   2026-12-01
+
+Ordered:    the operator's order of 2026-11-22, kept word for word as Appendix Z of the plan's file. One decision written:
+            The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random
+            picks are drawn from that table.
+Built:      the reviewer reads each pick of an index's running picker record on a night, a replay's and a paper version's
+            left out, and matches it among that index's own rows of the every-session table that closed before the night,
+            walked under the pick's own plan as the picker's past-case line is, with a seeded draw of 100 of the members the
+            table holds that night matched the same way, written under the picker's family for that plan; the pending run
+            takes the picker's nights from 2 Dec, an earlier night by hand with `--from`. The pick's card draws those past
+            cases under its own plan with what the draw's past cases made beside them. Where the table holds the index's
+            night, the picker's page and the weekly review compare each closed pick with that seeded draw of the table's
+            members in place of every member. The reads of the picker's tables sit beside them under the judge's folder,
+            spread into the reviewer's declaration. No source a rule pins moves; no model call and no request.
+Tests:      3 new: the switch by hand, a draw of 100 from the index's own table rows and every member where the table holds
+            none; the reviewer over a constructed store writing the running pick under its plan and its draw from its own
+            index alone, the paper and replayed picks left out; the card read back with the reviewer's past cases and the
+            draw's line.
+Mutated:    m126, the rule stated before the run: a pick's random picks are drawn from its own index's table rows; the table
+            ignored and every member read, red in the switch's test. m127, the rule stated before the run: only the running
+            record's picks are reviewed; the standing filter taken out, red in the reviewer's store test. Each reverted
+            before the run below.
+Claims:     1868, one added: 15.26's row of a pick's past cases, the reviewer's and the review desk's work landing as
+            clauses of their rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4247 of 4247 tests ran with none failed, migrations 0 to 191
+            with none pending, schema version 191, against `data-ci` and never `data`; the phase report 71 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the picker's nights before 2 Dec reviewed by hand on the operator's word, `review --pending --from 2026-11-24
+            --word`; the picker's comparison moves on nights the every-session table holds, as the decision says.

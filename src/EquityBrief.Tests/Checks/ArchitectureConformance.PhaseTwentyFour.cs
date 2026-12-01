@@ -264,6 +264,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1867), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1868), (before, low, high, actual));
     }
 }
