@@ -53,6 +53,33 @@ public partial class FixtureExpectations
     }
 
     [Fact]
+    public void AnOrderItsAccountHadNoCashForReadsNotBoughtAndASaleReadsSoldOnEveryLine()
+    {
+        // The picker's IDXX filled at 730.11 tonight, its account with no cash for it; its DLTR, bought earlier with 60 shares,
+        // sold tonight on its stop at 148.06, 60 x (148.06 - 155.50) = -$446.40.
+        var idxx = new PaperTrade("IDXX", ChangeNight, 730.11m, 686.60m, null, null, null, 2, Target: 817.13m);
+        var dltr = new PaperTrade("DLTR", new DateOnly(2026, 11, 18), 155.50m, 149m, ChangeNight, 148.06m, null, 1, Target: 168m);
+        var picker = new PickerAccountOrders(
+            OrderChanges.Picker + " on the S&P 500",
+            [
+                new PickerOrder("IDXX", ChangePrevious, null, idxx, null, null) { Skipped = PaperAccount.UnderTheCash },
+                new PickerOrder("DLTR", new DateOnly(2026, 11, 17), null, dltr, null, null) { Shares = 60 },
+            ]);
+        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [new IndexOrders("GSPC", "S&P 500", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [picker] }]);
+
+        Assert.Empty(summary.Of(OrderChanges.Filled));
+        var ended = Assert.Single(summary.Of(OrderChanges.Ended));
+
+        Assert.Equal("IDXX, the AI stock picker on the S&P 500: Not bought in your account: no cash at the open", ended.Shown);
+        Assert.Equal("Not bought in your account: no cash at the open", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 730.11m, 729m, new TimeOnly(10, 0), "IDXX", ended.Who, [new NightLine(OrderChanges.Ended, ended.Shown)]).Words);
+
+        var sold = Assert.Single(summary.Of(OrderChanges.Sold));
+
+        Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 on its stop, -4.8%; 60 shares, -$446.40", sold.Shown);
+        Assert.Equal(("Closed under its stop, sold at $148.06: 60 shares, -$446.40", true), ReachRecords.Of(ReachChecks.Stop, ReachChecks.Below, false, 149m, 147m, new TimeOnly(15, 0), "DLTR", sold.Who, [new NightLine(OrderChanges.Sold, sold.Shown)]) is var record ? (record.Words, record.Sold) : default);
+    }
+
+    [Fact]
     public void AnAccountPlacesNoOrderForAStockItHolds()
     {
         // An order for EBAY while its account holds EBAY is not placed on the first night the rule binds; the night before it

@@ -121,15 +121,22 @@ public partial class ReadSurface
         PlannedTradeRow[] planned = [AgreeOrder("pullback", "EBAY", new(2026, 11, 20), 111.33, AgreeNight, 111.33m)];
         var home = WaitingCard("pullback", "EBAY", "2026-11-20");
         var plans = PlanRowMark("waiting", "pullback", "EBAY", "2026-11-20");
+        var bought = PlanRowMark("bought", "pullback", "EBAY", "2026-11-20");
         var paper = new Dictionary<string, string> { ["pullback"] = "<tr data-ticker=\"EBAY\" data-placed=\"2026-11-20\" data-take-profit=\"1\">" };
         const string recent = "<tr data-ticker=\"EBAY\" data-kind=\"bought\" data-family=\"pullback\" data-on=\"2026-11-24\">";
         var nights = new Dictionary<DateOnly, string> { [new DateOnly(2026, 11, 20)] = PlanRowMark("new", "pullback", "EBAY", "2026-11-20") };
         var homeLine = "<p class=\"recent-line\" data-bought=\"1\" data-sold=\"0\" data-cancelled=\"0\" data-not-placed=\"0\">";
 
-        var lines = PicksProof.Check("GSPC", AgreeNight, new DateOnly(2026, 11, 16), planned, AgreeSessions, NeverReplaced, new PicksProof.DrawnPages(home + homeLine, plans, nights, paper, recent), out var extras);
+        // On the night it was bought it stands under Plans' bought today, and drawn under its orders still waiting it is a
+        // mismatch.
+        var lines = PicksProof.Check("GSPC", AgreeNight, new DateOnly(2026, 11, 16), planned, AgreeSessions, NeverReplaced, new PicksProof.DrawnPages(home + homeLine, bought, nights, paper, recent), out var extras);
 
         Assert.Empty(Assert.Single(lines).Mismatches);
         Assert.Empty(extras);
+
+        var waiting = PicksProof.Check("GSPC", AgreeNight, new DateOnly(2026, 11, 16), planned, AgreeSessions, NeverReplaced, new PicksProof.DrawnPages(home + homeLine, plans, nights, paper, recent), out _);
+
+        Assert.Equal(["Plans shows waiting, the store says bought"], Assert.Single(waiting).Mismatches);
 
         // The night after, the same drawing is a mismatch, said in plain words.
         DateOnly[] sessions = [.. AgreeSessions, new DateOnly(2026, 11, 25)];
