@@ -17,6 +17,9 @@ public sealed record PickerVersionStored(string Index, int Made, string? RuleLin
     public int? LateTrades { get; init; }
 
     public double? LateEdge { get; init; }
+
+    // The month's lessons a version made from them carries, none on any other.
+    public IReadOnlyList<string>? Lessons { get; init; }
 }
 
 // Where a version stood from a night, in the order written.
@@ -45,8 +48,8 @@ public sealed partial class ReadApi
 {
     const string PickerVersionRows = @"
         SELECT v.index_code, v.made, v.rule_line, (SELECT p.made FROM picker_version p WHERE p.id = v.parent_id), v.made_on, v.tested,
-               n.early_picks, n.early_edge, n.late_picks, n.late_edge
-        FROM picker_version v LEFT JOIN notebook n ON n.id = v.notebook_id
+               n.early_picks, n.early_edge, n.late_picks, n.late_edge, l.lessons
+        FROM picker_version v LEFT JOIN notebook n ON n.id = v.notebook_id LEFT JOIN picker_lesson l ON l.id = v.lesson_id
         ORDER BY v.index_code, v.made;";
 
     const string PickerVersionStandings = "SELECT index_code, made, standing, from_session FROM picker_version_event ORDER BY id;";
@@ -81,6 +84,7 @@ public sealed partial class ReadApi
                     EarlyEdge = reader.IsDBNull(7) ? null : reader.GetDouble(7),
                     LateTrades = reader.IsDBNull(8) ? null : reader.GetInt32(8),
                     LateEdge = reader.IsDBNull(9) ? null : reader.GetDouble(9),
+                    Lessons = reader.IsDBNull(10) ? null : JsonSerializer.Deserialize<string[]>(reader.GetString(10)),
                 });
             }
         }

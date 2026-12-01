@@ -316,7 +316,12 @@ public static class JudgeScreen
 
         PickerVersionView? ViewOf(PickerVersionStored stored)
         {
-            if (stored.RuleLine is not { } line || Core.Loop.PickerRules.Parse(line).Rule is not { } rule)
+            // A version made from the month's lessons is drawn whether or not it trades a rule, its lessons under What changed.
+            // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+            var rule = stored.RuleLine is { } ruled ? Core.Loop.PickerRules.Parse(ruled).Rule : null;
+            var line = rule is null ? string.Empty : stored.RuleLine!;
+
+            if (rule is null && stored.Lessons is not { Count: > 0 })
             {
                 return null;
             }
@@ -335,11 +340,12 @@ public static class JudgeScreen
             var standing = standingNow.GetValueOrDefault(stored.Made, "paper");
             var parent = stored.ParentMade is { } from && storedOf.TryGetValue(from, out var made) ? made.RuleLine : null;
             var parentRule = parent is null ? null : Core.Loop.PickerRules.Parse(parent).Rule;
-            string[] mine = [.. rule.Parts().Skip(1)];
+            string[] mine = rule is null ? [] : [.. rule.Parts().Skip(1)];
             string[] theirParts = parentRule is null ? [] : [.. parentRule.Parts().Skip(1)];
 
-            return new PickerVersionView(stored.Made, standing, rule.Words, line, stored.ParentMade, parent, stored.MadeOn)
+            return new PickerVersionView(stored.Made, standing, rule?.Words ?? PickerVersions.LessonsWords, line, stored.ParentMade, parent, stored.MadeOn)
             {
+                Lessons = stored.Lessons,
                 EarlyTrades = stored.EarlyTrades,
                 EarlyEdge = stored.EarlyEdge,
                 LateTrades = stored.LateTrades,

@@ -30,6 +30,9 @@ public static class PickerVersions
 
     public const string FromLessons = "lessons";
 
+    // How a version made from the month's lessons that trades no rule of its own reads on its page.
+    public const string LessonsWords = "Picks as the picker does, with its month's lessons put before its second round and each stock's past cases on its sheet.";
+
     // A version made from the past cases: its index's running version with each stock's past-case line added to
     // its round-two sheet.
     // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan

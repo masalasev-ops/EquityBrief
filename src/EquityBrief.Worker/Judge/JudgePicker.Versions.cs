@@ -16,7 +16,7 @@ namespace EquityBrief.Worker.Judge;
 // see: A new picker version's case is judged at each monthly run, and the operator's click before the next night switches the index's version from that night
 public sealed partial class JudgePicker
 {
-    const string Versions = "SELECT index_code, made, rule_line, cuts, made_from FROM picker_version ORDER BY index_code, made;";
+    const string Versions = "SELECT v.index_code, v.made, v.rule_line, v.cuts, v.made_from, l.lessons FROM picker_version v LEFT JOIN picker_lesson l ON l.id = v.lesson_id ORDER BY v.index_code, v.made;";
 
     // Every version stands on paper from the day it was made, and then as its events say, in the order written.
     const string Events = @"
@@ -36,6 +36,29 @@ public sealed partial class JudgePicker
 
     const string NightReadings = "SELECT ticker, readings FROM ledger_reading WHERE index_code = $index AND session_date = $session;";
 
+    // One version's slot on paper, as its replay runs it alone, none where the index holds no such version.
+    public static async Task<JudgeSlot?> SlotOfAsync(string databaseFile, string index, int made, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        await foreach (var row in Read(connection, Versions, [], cancellation))
+        {
+            if (row.GetString(0) == index && row.GetInt32(1) == made)
+            {
+                return new JudgeSlot(index, JudgeStanding.Paper, made)
+                {
+                    Rule = row.IsDBNull(2) ? null : row.GetString(2),
+                    Cuts = row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)),
+                    PastCases = row.GetString(4) is PickerVersions.FromPastCases or PickerVersions.FromLessons,
+                    Lessons = row.IsDBNull(5) ? null : JsonSerializer.Deserialize<string[]>(row.GetString(5)),
+                };
+            }
+        }
+
+        return null;
+    }
+
     // Each index's versions for the night, and those queued past the cap.
     public async Task<(IReadOnlyList<JudgeSlot> Slots, IReadOnlyList<JudgeSlot> Queued)> NightSlotsAsync(DateOnly session, CancellationToken cancellation = default)
     {
@@ -44,11 +67,15 @@ public sealed partial class JudgePicker
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts, bool PastCases)>();
+        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts, bool PastCases, IReadOnlyList<string>? Lessons)>();
 
         await foreach (var row in Read(connection, Versions, [], cancellation))
         {
-            versions[(row.GetString(0), row.GetInt32(1))] = (row.IsDBNull(2) ? null : row.GetString(2), row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)), row.GetString(4) == PickerVersions.FromPastCases);
+            versions[(row.GetString(0), row.GetInt32(1))] = (
+                row.IsDBNull(2) ? null : row.GetString(2),
+                row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)),
+                row.GetString(4) is PickerVersions.FromPastCases or PickerVersions.FromLessons,
+                row.IsDBNull(5) ? null : JsonSerializer.Deserialize<string[]>(row.GetString(5)));
         }
 
         var standing = await StandingsAsync(connection, day, cancellation);
@@ -101,7 +128,7 @@ public sealed partial class JudgePicker
         var queued = new List<JudgeSlot>();
 
         JudgeSlot SlotOf(string index, JudgeStanding stands, int made) =>
-            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts, PastCases = held.PastCases } : new JudgeSlot(index, stands, made);
+            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts, PastCases = held.PastCases, Lessons = held.Lessons } : new JudgeSlot(index, stands, made);
 
         foreach (var index in JudgeNight.Indices)
         {

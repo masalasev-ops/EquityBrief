@@ -246,6 +246,9 @@ public class SchemaColumns
     // 24.32's AI stock picker's rules and its asks for them.
     internal static string[] PickerRuleStoreRows => [.. new[] { "Picker rules", "Picker rule asks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // The AI stock picker's monthly lessons.
+    internal static string[] PickerLessonStoreRows => [CheckReach.Key(Scope.StoresTable, "Picker lessons")];
+
     // The AI judge's weekly reviews of the picker and the asks each makes.
     internal static string[] JudgeReviewStoreRows => [.. new[] { "Judge reviews", "Judge review asks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
@@ -422,6 +425,7 @@ public class SchemaColumns
             .. PickerRuleStoreRows,
             .. PickerVersionStoreRows,
             .. JudgeReviewStoreRows,
+            .. PickerLessonStoreRows,
             .. BuyRangeStoreRows,
             .. IdeaBoxStoreRows,
             .. JudgePickStoreRows,

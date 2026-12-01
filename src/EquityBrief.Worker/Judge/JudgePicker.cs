@@ -82,6 +82,7 @@ public sealed partial class JudgePicker(
             new StoreTouch(Store.JudgePick, Touch.Insert),
             new StoreTouch(Store.LedgerReading, Touch.Read),
             new StoreTouch(Store.PickerVersion, Touch.Read),
+            new StoreTouch(Store.PickerLesson, Touch.Read),
             new StoreTouch(Store.PickerVersionEvent, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PickerVersionPress, Touch.Read),
             new StoreTouch(Store.SessionReading, Touch.Read),
@@ -491,7 +492,10 @@ public sealed partial class JudgePicker(
                     var count = Math.Min(ranking, group.Count);
                     var labels = JudgePrompt.Labels(seed - 1 - ask, group.Count);
                     var shown = group.Select((member, at) => (labels[at], member.Sheet)).ToArray();
-                    var request = new ReadingRequest(settings.Model, JudgePrompt.PickSystem, JudgePrompt.PickPrompt(name, count, shown), seed, JudgePrompt.PickTokens, JudgePrompt.PickSchema(labels, count));
+                    // A version made from the month's lessons reads them before the sheets; every other version's ask is as it was.
+                    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+                    var prompt = slot.Lessons is { Count: > 0 } lessons ? PickerLessons.OnTheSheet(lessons) + "\n" + JudgePrompt.PickPrompt(name, count, shown) : JudgePrompt.PickPrompt(name, count, shown);
+                    var request = new ReadingRequest(settings.Model, JudgePrompt.PickSystem, prompt, seed, JudgePrompt.PickTokens, JudgePrompt.PickSchema(labels, count));
                     var read = false;
 
                     for (var attempt = 1; attempt <= Attempts && !read; attempt++)

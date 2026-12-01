@@ -1513,8 +1513,9 @@ public partial class ArchitectureConformance
         // marks, a fixed 5 and a pick past the cash. 334 with the picker's page from its mockup: its three accounts, tonight's
         // picks one at a time, where each fact stands and its own rules. 335 with the Loop page's notebook. 336 with its survivors. 337 with the week's research. 338 with the picker's earlier version. 339 with the buy ranges. 340 with the idea box. 341 with never stuck. 342 with the History page's marks the evidence leaves to the operator. 343 with the Loop page's pullbacks' search. 344 with the picker's page one night at a time. 349 with Tonight redesigned's five. 350 with the Run page's background variants waiting for a slot. 351 with the Loop page's reading recipes. 352 with Paper trading's order changes. 353 with Tonight's setup panel. 355 with the AI stock picker's two tabs and its trades. 356 with what the AI stock picker learns, its own menu standing where the two tabs stood. 357 with how a plan tends to end. 367 with Reached today's eight, Home's line and Paper trading's mark. 368 with its group of the ranged buys opened outside their range.
         // 370 with its day shown and what the night recorded. 372 with the picks proof's banner on Home and the Run page's list of
-        // the proofs. 375 with the AI judge's review's three regions. 376 with a picker's pick's past cases.
-        Assert.Equal(376, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // the proofs. 375 with the AI judge's review's three regions. 376 with a picker's pick's past cases. 377 with a version
+        // made from its lessons.
+        Assert.Equal(377, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1714,8 +1715,8 @@ public partial class ArchitectureConformance
         // end. 769 with Reached today's eight, Home's line and Paper trading's mark. 770 with its group of the ranged buys opened
         // outside their range. 772 with its day shown and what the night recorded. 774 with the picks proof's banner on Home and
         // the Run page's list of the proofs. 777 with the AI judge's review's three regions. 778 with a picker's pick's past
-        // cases.
-        Assert.Equal(778, inDocument.Length);
+        // cases. 779 with a version made from its lessons.
+        Assert.Equal(779, inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

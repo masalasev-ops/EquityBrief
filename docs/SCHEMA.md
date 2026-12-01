@@ -134,6 +134,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `picker_rule` | PickerRuleDesk | none | none |
 | `judge_review` | JudgeReviewDesk | none | none |
 | `judge_review_ask` | JudgeReviewDesk | none | none |
+| `picker_lesson` | PickerLessonDesk | none | none |
 | `picker_version` | JudgeVersionDesk | none | none |
 | `picker_version_event` | JudgePicker | none | none |
 | `picker_version_press` | ReadApi | none | none |
@@ -3461,8 +3462,33 @@ Grain: one row per picker version an index's rule made, from 24.33.
 | `made_on` | TEXT | the day it was made, from which it stands on paper |
 | `run_id` | TEXT | the Sunday run that made it |
 | `written_at` | TEXT | UTC instant it was written |
+| `lesson_id` | INTEGER | from 24.42, migration 192, the row of the month's lessons a version made from lessons carries, null on any other (see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper) |
 
 Primary key: `id`. Unique: `index_code`, `made`.
+
+### picker_lesson
+Grain: one row per index per month, the AI stock picker's lessons from its closed picks, from 24.42.
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | INTEGER | the month's row, which a version made from it names |
+| `run_id` | TEXT | the monthly run's part that wrote it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML`, constrained in the table |
+| `month` | TEXT | the month, `yyyy-MM` |
+| `closed` | INTEGER | the running record's closed picks read |
+| `outcome` | TEXT | `written`, `refused` or `too few closed picks`, constrained in the table |
+| `cause` | TEXT | why the answer was refused, null otherwise |
+| `lessons` | TEXT | the lessons as JSON, each a sentence holding no digit and naming no stock, null where none was written |
+| `prompt` | TEXT | the prompt as sent, holding no name, ticker or date, null where the model was not asked |
+| `prompt_key` | TEXT | the instruction's version and the prompt, hashed |
+| `pin` | INTEGER | the reading pin it was asked under |
+| `answer` | TEXT | the last answer as the model sent it |
+| `seconds` | REAL | the model's time on the last answer |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `id`. Unique: `index_code`, `month`.
+
+**Inserted by the picker lesson desk alone, and never updated or deleted** (see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper). A run's months and its row on the run log are written in one transaction; its triggers refuse an update and a delete. The judge picker reads the lessons of each version made from them.
 
 ### picker_version_event
 Grain: one row per change in where a picker version stands, from 24.33.

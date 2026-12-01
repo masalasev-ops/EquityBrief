@@ -78,6 +78,9 @@ public sealed class JudgeReviewDesk(
 
         public IReadOnlyList<ReviewAsk> Asks { get; init; } = [];
 
+        // The running record's closed picks the figures were worked over, which the month's lessons read.
+        public IReadOnlyList<PickerClosedPick<ReviewPick>> ClosedPicks { get; init; } = [];
+
         // Whether the judge is asked: where a leaning counts or a version is failing.
         public bool Asked => Counts.Any(count => count.Counts) || Figures.Failing is not null;
     }
@@ -265,6 +268,7 @@ public sealed class JudgeReviewDesk(
         var from = picks.Count == 0 ? (DateOnly?)null : picks.Min(one => one.Pick.Night);
         var counted = new List<ReviewCount>();
         ReviewFigures figures;
+        IReadOnlyList<PickerClosedPick<ReviewPick>> closedPicks = [];
 
         if (from is not { } first)
         {
@@ -348,6 +352,8 @@ public sealed class JudgeReviewDesk(
                 session => fund.TryGetValue(session, out var close) ? close : null);
 
             var closed = ClosedOf(running);
+
+            closedPicks = closed;
             var runningNow = RunningOn(standings, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));
             var tested = versions.Where(version => version.Made == runningNow).Select(version => version.Tested).FirstOrDefault();
 
@@ -369,7 +375,7 @@ public sealed class JudgeReviewDesk(
 
         counted.AddRange(JudgeReview.Counted(figures.Loses, earlier, figures.Closed));
 
-        return new Worked(index, figures, counted, [.. versions.Where(version => version.Rule is not null).Select(version => version.Made)]);
+        return new Worked(index, figures, counted, [.. versions.Where(version => version.Rule is not null).Select(version => version.Made)]) { ClosedPicks = closedPicks };
     }
 
     static IEnumerable<(int Made, string Words, IReadOnlyList<double> Tested, IReadOnlyList<double> Live)> RulesOf(

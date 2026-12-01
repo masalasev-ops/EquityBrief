@@ -25,6 +25,32 @@ public static class JudgeReplay
 
     public static bool OnOrBeforeCutoff(DateOnly night, DateOnly cutoff) => night <= cutoff;
 
+    // A new version's sample: the same nights for every version, drawn once by a fixed seed among the nights after the cutoff
+    // through the night before the picker first ran live, so a version's replay is set beside another's over the same nights.
+    public const int VersionNights = 60;
+
+    public const int VersionSeed = 20250131;
+
+    public static DateOnly VersionNightsThrough { get; } = new(2026, 11, 16);
+
+    public static IReadOnlyList<DateOnly> VersionSample(IEnumerable<DateOnly> buildable, DateOnly cutoff) =>
+    [
+        .. buildable.Where(night => !OnOrBeforeCutoff(night, cutoff) && night <= VersionNightsThrough).Distinct()
+            .OrderBy(night => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{VersionSeed}|{night:yyyy-MM-dd}")))), StringComparer.Ordinal)
+            .Take(VersionNights)
+            .Order(),
+    ];
+
+    // A new version's replay over the sample, with the minutes a night the picker's live runs measured and the hours in all.
+    public static JudgeReplayPlan VersionPlan(IReadOnlyList<DateOnly> buildable, DateOnly cutoff, IReadOnlyList<double> liveMinutes)
+    {
+        var nights = VersionSample(buildable, cutoff);
+        double? minutes = liveMinutes.Count == 0 ? null : liveMinutes.Average();
+        double? hours = minutes is { } each ? each * nights.Count / 60.0 : null;
+
+        return new JudgeReplayPlan(nights, minutes, hours, minutes is null ? NotMeasured : nights.Count == 0 ? NothingLeft : null);
+    }
+
     // The nights holding facts the store can build, after the cutoff and with no run of the judge, oldest first, and the
     // minutes a night as the picker's live runs measured them.
     public static JudgeReplayPlan Plan(IReadOnlyList<DateOnly> buildable, IReadOnlyCollection<DateOnly> run, DateOnly cutoff, IReadOnlyList<double> liveMinutes)

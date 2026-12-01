@@ -138,6 +138,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "partner" => await PartnerVerb(args),
     "review" => await ReviewVerb(args),
     "picker-past-cases" => await PickerPastCasesVerb(args),
+    "picker-lessons" => await PickerLessonsVerb(args),
     "long-fill" => await LongFillVerb(args),
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
@@ -514,6 +515,32 @@ static async Task<int> PickerPastCasesVerb(string[] args)
     return 0;
 }
 
+// The AI stock picker's lessons for each index by hand, as the monthly run asks them; with '--measure' the model asked once over
+// constructed months and nothing written.
+// see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+static async Task<int> PickerLessonsVerb(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    LocalModelSettings settings;
+
+    try
+    {
+        settings = LocalLane.Settings(configuration);
+    }
+    catch (InvalidOperationException refused)
+    {
+        Console.Error.WriteLine("picker-lessons: " + refused.Message);
+
+        return 2;
+    }
+
+    var desk = new EquityBrief.Worker.Judge.PickerLessonDesk(LmStudioReadingFeed.Live(settings), settings, SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot);
+    var outcome = args.Contains("--measure", StringComparer.Ordinal) ? await desk.MeasureAsync(Console.Out) : await desk.RunAsync(Console.Out);
+
+    return outcome.Outcome == LocalRun.Finished ? 0 : 1;
+}
+
 // The trained partner on '--index <code>': its rows on each side of 2015 printed, and its trees fitted and its tables written
 // only with '--word'.
 // see: The trained partner learns each index's members over 2005 to 2014 and is checked on 2015 to 2018, and its tables name no stock and read nothing from 2019
@@ -886,8 +913,34 @@ static async Task<int> JudgeReplayVerb(string[] args)
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
-    var plan = await EquityBrief.Worker.Judge.JudgeReplayRun.PlanAsync(store.DatabaseFile);
     var word = args.Contains("--go", StringComparer.Ordinal);
+
+    // A new version replayed alone over the same seeded nights, named by its index and number.
+    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+    EquityBrief.Core.Judge.JudgeSlot? version = null;
+
+    if (VerbArguments.Value(args, "--made") is { } madeText)
+    {
+        if (VerbArguments.Value(args, "--index") is not { } versionIndex || !int.TryParse(madeText, NumberStyles.None, CultureInfo.InvariantCulture, out var made))
+        {
+            Console.Error.WriteLine("judge-replay: a version's replay names its index with '--index' and its number with '--made'.");
+
+            return 2;
+        }
+
+        version = await EquityBrief.Worker.Judge.JudgePicker.SlotOfAsync(store.DatabaseFile, versionIndex, made);
+
+        if (version is null)
+        {
+            Console.Error.WriteLine($"judge-replay: the {versionIndex} index holds no version {madeText}.");
+
+            return 2;
+        }
+    }
+
+    var plan = version is null
+        ? await EquityBrief.Worker.Judge.JudgeReplayRun.PlanAsync(store.DatabaseFile)
+        : await EquityBrief.Worker.Judge.JudgeReplayRun.VersionPlanAsync(store.DatabaseFile);
 
     Console.Out.WriteLine("judge-replay: " + EquityBrief.Core.Judge.JudgeReplay.Words(plan));
 
@@ -931,7 +984,9 @@ static async Task<int> JudgeReplayVerb(string[] args)
         until,
         clock,
         () => EquityBrief.Worker.Judge.JudgeReplayRun.Waiting(store.DataRoot),
-        night => EquityBrief.Worker.Judge.JudgeReplayRun.NightAsync(() => LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot, night));
+        night => version is { } alone
+            ? EquityBrief.Worker.Judge.JudgeReplayRun.VersionNightAsync(() => LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot, night, alone)
+            : EquityBrief.Worker.Judge.JudgeReplayRun.NightAsync(() => LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot, night));
 
     foreach (var (night, outcome) in done)
     {
@@ -3312,6 +3367,30 @@ static async Task<int> LoopMonthRun(string[] args)
     steps.Add(new(
         EquityBrief.Worker.Loop.MonthlyRun.Pooled,
         (_, cancellation) => new EquityBrief.Worker.Loop.PooledTest(clock, store.DatabaseFile, store.DataRoot, Console.Out).RunAsync(month, cancellation: cancellation),
+        TakesTheLock: true));
+
+    // The AI stock picker's lessons for each index under the local model's lock and pin, each written month making the index's
+    // version from them on paper; a step the model cannot be asked in is reported and the run goes on.
+    // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
+    steps.Add(new(
+        EquityBrief.Worker.Judge.PickerLessonDesk.Stage,
+        async (_, cancellation) =>
+        {
+            LocalModelSettings settings;
+
+            try
+            {
+                settings = LocalLane.Settings(configuration);
+            }
+            catch (InvalidOperationException refused)
+            {
+                return (true, "no lesson was asked: " + refused.Message);
+            }
+
+            var outcome = await new EquityBrief.Worker.Judge.PickerLessonDesk(LmStudioReadingFeed.Live(settings), settings, clock, store.DatabaseFile, store.DataRoot).RunAsync(Console.Out, cancellation);
+
+            return (true, FormattableString.Invariant($"the picker's lessons: {outcome.Outcome}"));
+        },
         TakesTheLock: true));
 
     steps.Add(new("report", (_, cancellation) => run!.ReportAsync(month, cancellation)));

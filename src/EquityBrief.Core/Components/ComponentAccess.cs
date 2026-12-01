@@ -295,6 +295,8 @@ public enum Store
     // The AI judge's weekly review of the picker and the asks it makes of the next Sunday run, which no rule reads.
     JudgeReview,
     JudgeReviewAsk,
+    // The AI stock picker's monthly lessons, which a version made from them carries and no rule reads.
+    PickerLesson,
     RunLog,
 }
 
