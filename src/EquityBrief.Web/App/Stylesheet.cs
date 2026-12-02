@@ -1946,7 +1946,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .wo-placed{margin:0;min-height:calc(2em * 1.45);font-size:13px;line-height:1.45;color:var(--ink-2)}
 .wo-card .home-plan{align-self:end;justify-self:start}
 /* A screen answered with its newest drawing while a newer one is drawn, from the operator's correction of 2026-12-01 */
-.page-earlier{margin:0 0 12px;padding:8px 12px;border:1px solid var(--wait);border-radius:6px;background:var(--wait-fill);font-size:13.5px;line-height:1.45;color:var(--ink)}
+.page-earlier{margin:0 0 12px;padding:8px 12px;border:1px solid var(--hair-2);border-radius:6px;background:var(--surface);font-size:13.5px;line-height:1.45;color:var(--ink)}
 /* The stocks bought on the latest trading day, above the waiting orders, from the operator's correction of 2026-12-01 */
 .bt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .bt-chip{font:600 12.5px var(--sans);padding:3px 9px;border:1px solid var(--up);border-radius:12px;background:var(--up-fill);color:var(--ink);font-variant-numeric:tabular-nums}

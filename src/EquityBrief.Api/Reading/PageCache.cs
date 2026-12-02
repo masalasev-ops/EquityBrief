@@ -43,7 +43,15 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
 
         var done = await Task.WhenAny(running, Task.Delay(wait ?? Wait));
 
-        return done == running && await running is { } fresh ? (fresh, false) : (kept, true);
+        // A drawing that fails within the wait fails the screen as it always has; only one still drawing is answered for.
+        if (done == running)
+        {
+            return await running is { } fresh ? (fresh, false) : (kept, true);
+        }
+
+        _ = running.ContinueWith(failed => _ = failed.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+        return (kept, true);
     }
 
     async Task<Drawing?> StartAsync(string key, Func<Task<Drawing>> draw)
@@ -75,10 +83,6 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
             }
 
             return fresh;
-        }
-        catch (Exception) when (limited)
-        {
-            return null;
         }
         finally
         {

@@ -45,6 +45,10 @@ public partial class ReadSurface
 
         Assert.Equal(("third", true), (Encoding.UTF8.GetString(after.Answer.Body), after.Earlier));
 
+        // A drawing that fails within the wait fails the screen, and is never hidden behind the earlier drawing.
+        await Task.Delay(1100);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cache.AnswerAsync("/screens/home", () => Task.FromException<PageCache.Drawing>(new InvalidOperationException("no table")), wait));
+
         // The line names when the drawing was made, in New York's time.
         Assert.Equal(
             "<p class=\"page-earlier\" data-drawn-at=\"2026-12-02T02:28:00Z\">Drawn at 9:28 pm. The store is busy, so this page is the newest drawing of it while a newer one is drawn; open it again in a minute.</p>",
