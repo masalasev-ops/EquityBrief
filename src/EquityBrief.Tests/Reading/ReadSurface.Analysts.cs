@@ -238,9 +238,9 @@ public partial class ReadSurface
             Assert.Contains("<title>Oct 26: 4 buy as fetched on 2026-10-23</title>", page, StringComparison.Ordinal);
 
             // Twelve actions, ten shown newest first and numbered, two behind the control.
-            Assert.Contains("<div class=\"firm-actions\" data-mark=\"firm-actions\" data-actions=\"12\" data-shown=\"10\"><p class=\"muted\">Showing 10 of 12 firm actions, newest first, as Yahoo answered on 2026-10-23.</p>", page, StringComparison.Ordinal);
+            Assert.Contains("<div class=\"firm-actions\" data-mark=\"firm-actions\" data-actions=\"12\" data-shown=\"10\"><p class=\"muted\"><span data-count-of=\"firm-actions\" data-count=\"12\" data-count-shown=\"10\">Showing 10 of 12</span> firm actions, newest first, as Yahoo answered on 2026-10-23.</p>", page, StringComparison.Ordinal);
             Assert.Contains("<details class=\"more-actions\"><summary>Show the other 2</summary>", page, StringComparison.Ordinal);
-            Assert.Contains("<tr data-graded=\"2026-10-12\" data-firm=\"Firm 1\" data-action=\"up\" data-target=\"21\"><td class=\"r num\">1</td><td class=\"nw\">2026-10-12</td><td>Firm 1</td><td>Upgrade</td><td>Hold to Buy</td><td class=\"r num gain\">20.00 to 21.00</td></tr>", page, StringComparison.Ordinal);
+            Assert.Contains("<tr data-graded=\"2026-10-12\" data-firm=\"Firm 1\" data-action=\"up\" data-target=\"21\" data-row-of=\"firm-actions\"><td class=\"r num\">1</td><td class=\"nw\">2026-10-12</td><td>Firm 1</td><td>Upgrade</td><td>Hold to Buy</td><td class=\"r num gain\">20.00 to 21.00</td></tr>", page, StringComparison.Ordinal);
             Assert.Contains("<td class=\"r num\">12</td><td class=\"nw\">2026-10-01</td><td>Firm 12</td><td>Maintained</td><td>Buy</td>", page, StringComparison.Ordinal);
 
             // TipRanks' sixteen ratings with the calls used and left as the newest run read them.

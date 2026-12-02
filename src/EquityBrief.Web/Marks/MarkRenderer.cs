@@ -3385,12 +3385,16 @@ public sealed partial class MarkRenderer : IComponent
         list.Append(Invariant, $"<p class=\"list-count\" data-drawn=\"{shown.Length}\" data-undrawn=\"{rows.Count - shown.Length}\">");
         var named = oneGateShort ? "one gate short" : byFilter ? "the swing filter listed" : "that fired";
 
+        // The name the list's drawn rows are counted under, each of the two lists its own.
+        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+        var counted = oneGateShort ? "names-short" : "names";
+
         // The two lists share twenty rows, the first list's drawn first, so a night whose first list fills
         // them draws none of this one and says how many it holds.
         list.Append(shown.Length == 0
             ? Formatted($"The list above fills every row the page draws, so none of the {rows.Count} names {named} is drawn. <a href=\"#/universe\">See every name on the universe page</a>")
             : rows.Count > shown.Length
-            ? Formatted($"Showing {shown.Length} of the {rows.Count} names {named}. <a href=\"#/universe\">See every name on the universe page</a>")
+            ? Formatted($"<span data-count-of=\"{counted}\" data-count=\"{rows.Count}\" data-count-shown=\"{shown.Length}\">Showing {shown.Length} of the {rows.Count} names {named}.</span> <a href=\"#/universe\">See every name on the universe page</a>")
             : rows.Count == 1
                 ? $"Showing the one name {named}."
                 : Formatted($"Showing all {rows.Count} names {named}."));
@@ -3436,7 +3440,7 @@ public sealed partial class MarkRenderer : IComponent
             // see: A pick's page heads its rule's plan as traded and draws every other way in open beneath it, headed as not traded
             list.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-fired-count=\"{row.FiredCount}\" data-strength=\"{row.Strength}\" ");
             list.Append(Invariant, $"data-day-change=\"{Change(row.DayChangePct)}\" data-trend-state=\"{Escaped(row.TrendState ?? NotClassified)}\" ");
-            list.Append(Invariant, $"data-selects=\"{Escaped(row.Ticker)}\" data-select-href=\"#/night/{row.SessionDate:yyyy-MM-dd}?name={Uri.EscapeDataString(row.Ticker)}\"{(row.RepeatOf is { } again ? Formatted($" data-repeat-of=\"{DayOf(again)}\"") : string.Empty)}>");
+            list.Append(Invariant, $"data-selects=\"{Escaped(row.Ticker)}\" data-select-href=\"#/night/{row.SessionDate:yyyy-MM-dd}?name={Uri.EscapeDataString(row.Ticker)}\" data-row-of=\"{counted}\"{(row.RepeatOf is { } again ? Formatted($" data-repeat-of=\"{DayOf(again)}\"") : string.Empty)}>");
 
             // The row's place in the order the rows are drawn in, counted from one.
             list.Append(Invariant, $"<td class=\"place\" data-place=\"{place}\">{place}</td>");
@@ -4004,7 +4008,7 @@ public sealed partial class MarkRenderer : IComponent
             // names a night could not compare, the rows the fetch passed over and
             // the members a file carried nothing for were on the page and not
             // readable on it.
-            header.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(stage.Detail))}</td></tr>");
+            header.Append(Invariant, $"<td class=\"detail\">{Escaped(EquityBrief.Core.Families.RuleWording.ScreenName(PlainDetail(stage.Detail)))}</td></tr>");
         }
 
         header.Append("</table></div>");
@@ -5119,7 +5123,7 @@ public sealed partial class MarkRenderer : IComponent
 
         region.Append(Invariant, $"<p class=\"looks\" data-first-look=\"{edge.FirstLookSessions}\" data-promotion=\"{edge.PromotionSessions}\">");
         region.Append(Invariant, $"Each candidate's first look is read at {Looks.At[0]} non-empty blocks, no earlier than {edge.FirstLookSessions} sessions after its first night, and it can retire the candidate or leave it and promotes nothing: a look is monitoring, and a rule changes only through the monthly test and your approval on the Improvement loop.</p>");
-        region.Append("<div class=\"tbl-wrap\"><table class=\"edge-table\"><tr><th>Candidate</th><th>Defined against</th><th>Sessions run</th><th class=\"num\">Blocks</th><th class=\"num\">Resolved setups</th><th>Against its null</th></tr>");
+        region.Append("<div class=\"tbl-wrap\"><table class=\"edge-table\"><tr><th>Candidate</th><th>Defined against</th><th>Sessions run</th><th class=\"num\">Blocks</th><th class=\"num\">Resolved setups</th><th>Against a plan with no edge</th></tr>");
 
         foreach (var candidate in edge.Candidates)
         {
@@ -7347,6 +7351,55 @@ public sealed partial class MarkRenderer : IComponent
     // name's, the buy, the stop and the target each whole on its cell, the trade line, the status in words,
     // the sessions held and the result as a signed multiple of the risk, or open. A table on a name's own
     // page leaves the stock out and links the night to that night's page instead.
+    // A stage's detail as a reader reads it: one a stage stores as a JSON object for a page of its own to read, the news
+    // labeller's, drawn as each field's name and value in words, a field holding nothing left out; any other as it stands.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    public static string PlainDetail(string detail)
+    {
+        // A negative figure the trained partner's step wrote rounded to nought before 24.56 stands in the run log as "-+0.0000",
+        // drawn as the nought it is.
+        detail = System.Text.RegularExpressions.Regex.Replace(detail, @"-\+(0\.0+)(?!\d)", "+$1");
+
+        if (!detail.TrimStart().StartsWith('{'))
+        {
+            return detail;
+        }
+
+        try
+        {
+            using var parsed = System.Text.Json.JsonDocument.Parse(detail);
+
+            if (parsed.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object)
+            {
+                return detail;
+            }
+
+            var words = parsed.RootElement.EnumerateObject()
+                .Where(field => field.Value.ValueKind is System.Text.Json.JsonValueKind.String or System.Text.Json.JsonValueKind.Number or System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False
+                    && field.Value.ToString() is { Length: > 0 })
+                .Select(field => SpacedName(field.Name) + " " + field.Value.ValueKind switch
+                {
+                    System.Text.Json.JsonValueKind.True => "yes",
+                    System.Text.Json.JsonValueKind.False => "no",
+                    _ => field.Value.ToString(),
+                });
+
+            return string.Join(", ", words);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return detail;
+        }
+    }
+
+    // A field's name in words: "monthCost" as "month cost".
+    static string SpacedName(string name) =>
+        string.Concat(name.Select((letter, at) => char.IsUpper(letter) && at > 0 ? " " + char.ToLowerInvariant(letter) : letter.ToString()));
+
+    // The name the trades of a picks table are counted under, which a line counting them names.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    public const string PicksCounted = "picks";
+
     public string PicksTable(IReadOnlyList<PickCell> rows, bool named, DateOnly? night = null)
     {
         var table = new StringBuilder();
@@ -7365,7 +7418,7 @@ public sealed partial class MarkRenderer : IComponent
             // A stock's ticker opens its chart page, and on the name page's own table each night its page that night.
             var page = Formatted($"#/name/{Uri.EscapeDataString(row.Ticker)}/{DayOf(row.Night)}");
 
-            table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-night=\"{DayOf(row.Night)}\" data-status=\"{row.Status}\" data-plan=\"{Escaped(row.Plan)}\"{(row.RepeatOf is { } again ? Formatted($" data-repeat-of=\"{DayOf(again)}\"") : string.Empty)}>");
+            table.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-night=\"{DayOf(row.Night)}\" data-status=\"{row.Status}\" data-plan=\"{Escaped(row.Plan)}\" data-row-of=\"{PicksCounted}\"{(row.RepeatOf is { } again ? Formatted($" data-repeat-of=\"{DayOf(again)}\"") : string.Empty)}>");
             table.Append(named
                 ? Formatted($"<td class=\"num\">{DayOf(row.Night)}</td><td class=\"c-nm\"><a class=\"nm\" href=\"{ChartOf(row.Ticker)}\"><span class=\"tk\">{Escaped(row.Ticker)}</span>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</a></td>")
                 : Formatted($"<td class=\"num\"><a href=\"{page}\">{DayOf(row.Night)}</a></td>"));
@@ -8285,7 +8338,7 @@ public sealed partial class MarkRenderer : IComponent
         var region = new StringBuilder();
 
         region.Append(Invariant, $"<div class=\"reports\" data-reports=\"{view.Reports.Count}\" data-held=\"{view.Held}\">");
-        region.Append(Invariant, $"<p class=\"list-count\" data-shown=\"{view.Reports.Count}\" data-held=\"{view.Held}\">Showing {view.Reports.Count} of {view.Held} report{(view.Held == 1 ? string.Empty : "s")}, those written over the last seven nights</p>");
+        region.Append(Invariant, $"<p class=\"list-count\" data-shown=\"{view.Reports.Count}\" data-held=\"{view.Held}\"><span data-count-of=\"reports\" data-count=\"{view.Held}\" data-count-shown=\"{view.Reports.Count}\">Showing {view.Reports.Count} of {view.Held}</span> report{(view.Held == 1 ? string.Empty : "s")}, those written over the last seven nights</p>");
 
         var why = new List<(int Place, string Line)>();
 
@@ -8302,7 +8355,7 @@ public sealed partial class MarkRenderer : IComponent
 
             foreach (var (report, place) in view.Reports.Select((report, at) => (report, at + 1)))
             {
-                region.Append(Invariant, $"<tr data-run=\"{Escaped(report.RunId)}\" data-ticker=\"{Escaped(report.Ticker)}\"><td class=\"place\">{place}</td>");
+                region.Append(Invariant, $"<tr data-run=\"{Escaped(report.RunId)}\" data-ticker=\"{Escaped(report.Ticker)}\" data-row-of=\"reports\"><td class=\"place\">{place}</td>");
                 region.Append(Invariant, $"<td><a href=\"{Escaped(nameRoute + report.Ticker)}\">{Escaped(report.Ticker)}</a></td><td>{report.Day:yyyy-MM-dd}</td><td class=\"r\" data-cost=\"{report.Cost}\">{ReportCost(report.Cost)}</td>");
 
                 foreach (var cell in report.Cells)

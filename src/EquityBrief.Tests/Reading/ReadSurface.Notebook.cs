@@ -36,11 +36,11 @@ public partial class ReadSurface
         var notebook = Blocks(small, "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
         Assert.Contains("<h2>Every idea ever tested</h2>", notebook, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-notebook=\"count\">3 ideas on the S&P 600 and your own: 1 near misses, 1 failed, 1 waiting. Showing 3 of 3, newest first.</p>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-notebook=\"count\">3 ideas on the S&P 600 and your own: 1 near misses, 1 failed, 1 waiting. <span data-count-of=\"notebook\" data-count=\"3\" data-count-shown=\"3\">Showing 3 of 3</span>, newest first.</p>", notebook, StringComparison.Ordinal);
 
         // Newest first by the day each was tested, or entered where no test dates it: the researcher's tested 20 Nov, the
         // operator's entered 15 Nov, the monthly run's tested 7 Nov.
-        Assert.Equal(["near miss", "waiting", "failed"], [.. Regex.Matches(notebook, "<tr data-verdict=\"([a-z ]+)\">").Select(match => match.Groups[1].Value)]);
+        Assert.Equal(["near miss", "waiting", "failed"], [.. Regex.Matches(notebook, "<tr data-verdict=\"([a-z ]+)\" data-row-of=\"notebook\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains("<td data-h=\"Tested\" class=\"num\">20 Nov 2026</td><td data-h=\"From\">The researcher</td>", notebook, StringComparison.Ordinal);
         Assert.Contains("only where sector_month in its highest 5 tenths.<code class=\"idea-line\">event pullback(600) · if sector_month above tenth 5 · buy next open", notebook, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">+$0.11</td><td data-h=\"From 2019\" class=\"r num\">+$0.05</td><td data-h=\"Verdict and why\"><b>Near miss</b> Reached 1 in 610, the bar 1 in 1040.</td>", notebook, StringComparison.Ordinal);
@@ -51,7 +51,7 @@ public partial class ReadSurface
         // The S&P 500's page draws its own idea and the operator's, and an index holding none draws only the operator's.
         var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500")), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        Assert.Contains("2 ideas on the S&P 500 and your own: 1 passed, 1 waiting. Showing 2 of 2, newest first.", large, StringComparison.Ordinal);
+        Assert.Contains("2 ideas on the S&P 500 and your own: 1 passed, 1 waiting. <span data-count-of=\"notebook\" data-count=\"2\" data-count-shown=\"2\">Showing 2 of 2</span>, newest first.", large, StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);

@@ -26,7 +26,7 @@ public partial class ReadSurface
 
         store.Execute("INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES ('order-changes-20261002', '2026-10-02', 'new', -1, '', '', '', 'None tonight', 0, '2026-10-03T02:00:00Z', NULL);");
         store.Execute($"INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZ', '{StatesDay}', '[]', 0, '{{}}', '[]');");
-        store.Execute($"INSERT OR REPLACE INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('M1', '{StatesDay}', '48.5', '49.5', '47.8', '49.2', 1000, 'eod', '2026-10-05T22:00:00Z');");
+        store.Execute($"INSERT OR REPLACE INTO bar (ticker, session_date, open, high, low, close, raw_close, volume, source, observed_at) VALUES ('M1', '{StatesDay}', '48.5', '49.5', '47.8', '49.2', '49.2', 1000, 'eod', '2026-10-05T22:00:00Z');");
 
         // The 4:30 pm check read M1's low at 47.80, at or under its buy price of 48.00.
         store.Execute(

@@ -413,6 +413,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Picks proof keeper"),
     ];
 
+    // From 24.56 the step that keeps each night's site sweep.
+    internal static string[] SiteSweepKeeperRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Site sweep keeper"),
+        CheckReach.Key(Scope.MatrixTable, "Site sweep keeper"),
+    ];
+
     // 24.36's desk that writes what history expected of each pick of a night and of its random draw.
     internal static string[] ReviewerDeskRows =>
     [
@@ -574,6 +581,7 @@ public partial class ComponentAccess
             .. SecondSourceFillRows,
             .. OrderChangesRows,
             .. PicksProofKeeperRows,
+            .. SiteSweepKeeperRows,
             .. ReviewerDeskRows,
 
             // The 3.1 correction, the chart's averages from the history pulled before the store's year.

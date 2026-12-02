@@ -467,9 +467,10 @@ public partial class ArchitectureConformance
         // and 1850 with the session's checks and Reached today's thirteen, and 1851 with its correction's group outside the range,
         // and 1853 with its day shown and what the night recorded, and 1858 with the picks proof keeper's two rows, its store, Home's
         // banner and the Run page's list, and 1867 with the AI judge's review's nine, and 1868 with a picker's pick's past cases,
-        // and 1874 with the picker's lessons' six, and 1875 with the store of the picker's draw.
+        // and 1874 with the picker's lessons' six, and 1875 with the store of the picker's draw, and 1880 with 24.56's site
+        // sweep keeper's two rows, its store, Home's banner and the Run page's list.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1875),
+            (789, 853, 6, 4, 855, 876, 1880),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

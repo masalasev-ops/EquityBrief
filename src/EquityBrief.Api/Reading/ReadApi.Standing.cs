@@ -48,7 +48,12 @@ public sealed partial class ReadApi
     public Task<IReadOnlyDictionary<string, StandingCloses>> FundStandingClosesAsync(IReadOnlyList<string> funds, DateOnly on, int lookBack, DateOnly? rebalance) =>
         StandingClosesAsync(FundStandingClosesOn, funds, on, lookBack, rebalance);
 
-    async Task<IReadOnlyDictionary<string, StandingCloses>> StandingClosesAsync(string query, IReadOnlyList<string> names, DateOnly on, int lookBack, DateOnly? rebalance)
+    Task<IReadOnlyDictionary<string, StandingCloses>> StandingClosesAsync(string query, IReadOnlyList<string> names, DateOnly on, int lookBack, DateOnly? rebalance) =>
+        KeptAsync(
+            "standing|" + query.GetHashCode(StringComparison.Ordinal).ToString(CultureInfo.InvariantCulture) + "|" + string.Join(",", names) + "|" + on.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + lookBack.ToString(CultureInfo.InvariantCulture) + "|" + rebalance?.DayNumber.ToString(CultureInfo.InvariantCulture),
+            () => ReadStandingClosesAsync(query, names, on, lookBack, rebalance));
+
+    async Task<IReadOnlyDictionary<string, StandingCloses>> ReadStandingClosesAsync(string query, IReadOnlyList<string> names, DateOnly on, int lookBack, DateOnly? rebalance)
     {
         var day = on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var held = new Dictionary<string, (decimal? Now, decimal? Back, decimal? AtRebalance)>(StringComparer.Ordinal);

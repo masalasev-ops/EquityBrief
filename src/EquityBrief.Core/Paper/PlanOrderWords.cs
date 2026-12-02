@@ -29,7 +29,7 @@ public static class PlanOrderWords
 
     public static string Waiting(decimal? price, DateOnly lastDay) =>
         price is { } at
-            ? FormattableString.Invariant($"{WaitingOpening} ${at.ToString("0.00", CultureInfo.InvariantCulture)}; cancelled if not filled by {Day(lastDay)}")
+            ? FormattableString.Invariant($"{WaitingOpening} ${at.ToString("#,##0.00", CultureInfo.InvariantCulture)}; cancelled if not filled by {Day(lastDay)}")
             : FormattableString.Invariant($"{WaitingOpening} a level its plan could not place tonight, so it will not fill; cancelled by {Day(lastDay)}");
 
     public static bool IsWaiting(string? why) => why is not null && why.StartsWith(WaitingOpening, StringComparison.Ordinal);

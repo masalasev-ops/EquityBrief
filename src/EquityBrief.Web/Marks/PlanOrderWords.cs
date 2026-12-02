@@ -44,12 +44,12 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
     {
         var name = Company is { Length: > 0 } company ? Ticker + ", " + CompanyWords.Short(company) : Ticker;
         var buys = Price is { } price
-            ? FormattableString.Invariant($"buys if it falls to ${price.ToString("0.00", CultureInfo.InvariantCulture)}.")
+            ? FormattableString.Invariant($"buys if it falls to ${price.ToString("#,##0.00", CultureInfo.InvariantCulture)}.")
             : "buys if it falls to a set level, which its plan could not place tonight.";
         var close = LastClose is { } last
             ? Price is { } at
                 ? " " + PlanOrderWords.ToFall(at, last)
-                : FormattableString.Invariant($" Last close ${last.ToString("0.00", CultureInfo.InvariantCulture)}.")
+                : FormattableString.Invariant($" Last close ${last.ToString("#,##0.00", CultureInfo.InvariantCulture)}.")
             : string.Empty;
 
         return FormattableString.Invariant($"{name}: {buys}{close} Placed {Listed.ToString("d MMM", CultureInfo.InvariantCulture)} by {setup.ToLowerInvariant()}; cancelled if not filled by {LastDay.ToString("d MMM", CultureInfo.InvariantCulture)}.");

@@ -279,7 +279,7 @@ public sealed class PartnerDesk(IClock clock, string databaseFile, string dataRo
 
             var detail = model is null
                 ? FormattableString.Invariant($"the {name}'s rows of {Partner.TrainFrom} to {Partner.TrainThrough} are too few for the trees to learn on: {train.Count}")
-                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's {Partner.TwoWeeks} sessions less the other fifths' {checkedYears.TopLessRest?.ToString(SignedSpread, CultureInfo.InvariantCulture) ?? "none"}, {checkedYears.Beaten} of {Partner.Shuffles} shuffled scorings as good: {Partner.Verdict(checkedYears.TopLessRest, Partner.Shuffles, checkedYears.Beaten)}; {cells.Count} cell(s) written");
+                : FormattableString.Invariant($"the {name}'s trees {model.Hash} learned on {train.Count} row(s) and checked on {check.Count}, the top fifth's {Partner.TwoWeeks} sessions less the other fifths' {(checkedYears.TopLessRest is { } topLessRest ? (Math.Round(topLessRest, 4) == 0 ? 0 : topLessRest).ToString(SignedSpread, CultureInfo.InvariantCulture) : "none")}, {checkedYears.Beaten} of {Partner.Shuffles} shuffled scorings as good: {Partner.Verdict(checkedYears.TopLessRest, Partner.Shuffles, checkedYears.Beaten)}; {cells.Count} cell(s) written");
 
             await using (var log = connection.CreateCommand())
             {

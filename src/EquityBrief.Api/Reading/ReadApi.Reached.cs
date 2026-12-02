@@ -248,7 +248,10 @@ public sealed partial class ReadApi
 
     // Every stock's typical daily move on a night as the fill step reads it, which a live book's buy reads its range from.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
-    public async Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night)
+    public Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night) =>
+        KeptAsync("typical-moves|" + night.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadTypicalMovesAsync(night));
+
+    async Task<IReadOnlyDictionary<string, double>> ReadTypicalMovesAsync(DateOnly night)
     {
         var moves = new Dictionary<string, double>(StringComparer.Ordinal);
 

@@ -1,0 +1,169 @@
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// From the operator's order of 2026-12-02, Stage C: the site sweep over constructed nights, every rule it holds shown to find a
+// planted fault of its kind, and run clean over the suite's constructed night.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+public partial class ReadSurface
+{
+    internal static string[] SiteSweepScreenRows =>
+    [
+        CheckReach.Key("15.24 Home", "The site sweep's banner"),
+        CheckReach.Key("15.10 Run", "Every page swept"),
+    ];
+
+    // The sweep over a store as the surface draws it in the suite, every page asked of the suite's own host, each answer passed
+    // through the change a test plants in it.
+    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null)
+    {
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var read = new ReadApi(store.DatabaseFile, SystemClock.ForUnitedStatesSessions());
+        var newest = await read.NewestNightAsync();
+        var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);
+
+        async Task<OrderStatusBook?> Statuses(string index)
+        {
+            if (!books.TryGetValue(index, out var book))
+            {
+                books[index] = book = newest is { } night ? await read.OrderStatusesAsync(index, night, EquityBrief.Core.Cards.AccountSettings.Example) : null;
+            }
+
+            return book;
+        }
+
+        return await SiteSweep.RunAsync(
+            async route =>
+            {
+                using var answer = await client.GetAsync(route);
+                var body = await answer.Content.ReadAsStringAsync();
+
+                return planted is null ? ((int)answer.StatusCode, body) : await planted(route, (int)answer.StatusCode, body);
+            },
+            Statuses,
+            _ => { });
+    }
+
+    // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the
+    // breakout, the fill of M1, and nothing else.
+    internal static TemporaryStore SweptNight(Action<TemporaryStore>? plant = null)
+    {
+        var store = StatesStore();
+        var who = SetupNames.WhoOf("breakout", "S&P 400");
+
+        FillM1(store);
+        store.Execute(
+            "INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES " +
+            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.NewOrders}', 0, 'MID', '{who}', 'M2', 'Buy M2', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Order = OrderRow.BuyLimit, Price = 30m, Shares = 10, Cost = 300m, AtRisk = 20m, GoodUntil = new DateOnly(2026, 10, 30) }.Json()}'), " +
+            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.Filled}', 1, 'MID', '{who}', 'M1', 'Bought M1', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Bought = 48m, Shares = 10, Stop = 45m, TakeProfit = 55m }.Json()}');");
+        plant?.Invoke(store);
+
+        return store;
+    }
+
+    [Fact]
+    public async Task TheSweepRunsCleanOverTheConstructedNight()
+    {
+        using var store = SweptNight();
+
+        var sweep = await SweepAsync(store);
+        var paper = sweep.Pages.Single(page => page.Address == "#/paper?universe=400").Html;
+
+        // The night's order changes are drawn, so their counts are held to rows and not to an empty panel.
+        Assert.Contains("data-row-of=\"oc-rules oc-rules-new\"", paper, StringComparison.Ordinal);
+        Assert.Contains("data-row-of=\"oc-rules oc-rules-filled\"", paper, StringComparison.Ordinal);
+        Assert.True(sweep.Pages.Count > 500, $"{sweep.Pages.Count} pages");
+        Assert.True(sweep.Assertions > 10000, $"{sweep.Assertions} assertions");
+        Assert.True(sweep.Findings.Count == 0, sweep.Findings.Count + " findings:\n" + string.Join("\n", sweep.Findings.Take(40).Select(finding => finding.Kind + ": " + SiteSweepResult.Line(finding))));
+    }
+
+    // A count over rows it does not equal: the night's order changes holding one order twice, which the strip counts once and
+    // the table draws twice; and an order left unsized, a leftover token.
+    [Fact]
+    public async Task TheSweepFindsARepeatedOrderAndAnUnsizedOne()
+    {
+        var who = SetupNames.WhoOf("breakout", "S&P 400");
+        using var store = SweptNight(store => store.Execute(
+            "INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES " +
+            $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.NewOrders}', 2, 'MID', '{who}', 'M2', 'Buy M2', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Order = OrderRow.BuyLimit, Price = 30m }.Json()}');"));
+
+        var sweep = await SweepAsync(store);
+        var paper = sweep.Findings.Where(finding => finding.Page.StartsWith("Paper trading (#/paper?universe=400)", StringComparison.Ordinal)).ToArray();
+
+        Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts, Index: "S&P 400" } && finding.Words.Contains("counts 1, and 2 rows are drawn under it", StringComparison.Ordinal));
+        Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words.Contains("counts 1 on the S&P 400, and 2 rows of it are drawn under it", StringComparison.Ordinal));
+        Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words.Contains("draws MID|" + who + "|M2 twice", StringComparison.Ordinal));
+        Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Tokens } && finding.Words.Contains("an order left not sized", StringComparison.Ordinal));
+    }
+
+    // A state drawn otherwise than the one read answers, a link answering 404, a page past 3 seconds, a figure drawn as a count
+    // with no mark, and a count above nought over a line saying none: each planted in what the surface answers.
+    [Fact]
+    public async Task TheSweepFindsAStateALinkATimeAnUnmarkedCountAndACountOverNone()
+    {
+        using var store = SweptNight();
+
+        var sweep = await SweepAsync(store, async (route, status, body) =>
+        {
+            // Every page marking M1 draws it not bought, which no account holds it as.
+            body = System.Text.RegularExpressions.Regex.Replace(body, "data-state=\"[^\"]+\" data-key=\"([^\"]*)\\|M1\\|", "data-state=\"not-bought\" data-key=\"$1|M1|");
+
+            if (route == "/screens/paper?universe=400")
+            {
+                body += "<a class=\"chip\" href=\"#/paper?universe=400\">Stray · 4</a>"
+                    + "<span data-count-of=\"planted\" data-count=\"3\">3 planted</span><p data-none-of=\"planted\">None.</p>";
+            }
+
+            if (route == "/screens/picks?universe=400")
+            {
+                await Task.Delay(SiteSweep.Limit + TimeSpan.FromMilliseconds(300));
+            }
+
+            return route.StartsWith("/screens/chart/M2", StringComparison.Ordinal) ? (404, string.Empty) : (status, body);
+        });
+
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.States, Index: "S&P 400" } && finding.Words.StartsWith("M1, ", StringComparison.Ordinal) && finding.Words.Contains("draws it not bought", StringComparison.Ordinal));
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Links } && finding.Page.StartsWith("A stock's chart (#/chart/M2", StringComparison.Ordinal) && finding.Words == "it answered 404, not 200");
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Slow } && finding.Page == "Past picks (#/picks?universe=400)");
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"Stray · 4\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts");
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"3 planted\" counts 3 over a line saying there are none");
+    }
+
+    // A tab's figure the page it opens does not draw, and a count above nought over a table with no row.
+    [Fact]
+    public void TheSweepFindsATabAgainstItsPageAndACountOverAnEmptyTable()
+    {
+        var opened = new SiteSweep.Drawn("#/paper?tab=open&universe=400", "S&P 400", "tab=open", 200, "<span data-count-of=\"paper-open\" data-count=\"2\" data-count-shown=\"2\">Showing 1 to 2 of 2</span><tr data-row-of=\"paper-open\"><tr data-row-of=\"paper-open\">", TimeSpan.Zero, true);
+        var drawn = new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal) { [opened.Address] = opened };
+        var tabs = "<a class=\"chip tab\" role=\"tab\" data-count-of=\"paper-open\" data-count=\"3\" data-count-away href=\"#/paper?universe=400&amp;tab=open\">Open · 3</a>"
+            + "<span data-count-of=\"filled\" data-count=\"2\">2 filled</span><table></table>";
+
+        var found = SiteSweep.Counted(tabs, "#/paper?universe=400", drawn).Select(finding => finding.Words).ToArray();
+
+        Assert.Contains("\"Open · 3\" counts 3, and the page it opens counts 2", found);
+        Assert.Contains("\"2 filled\" counts 2 over an empty table", found);
+        Assert.Equal(2, found.Length);
+    }
+
+    // The leftover tokens, each found where a page draws it and none in ordinary words.
+    [Fact]
+    public void TheSweepFindsEachLeftoverTokenAndPassesOrdinaryWords()
+    {
+        string[] planted = ["10 shares, not sized", "-+2.0%", "NaN per $1", "undefined", "null", "Cost $ ", "$1400.94"];
+
+        foreach (var text in planted)
+        {
+            Assert.Single(SiteSweep.Leftovers("<td>" + text + "</td>"));
+        }
+
+        Assert.Empty(SiteSweep.Leftovers("<td>$1,400.94 and $999.50, -2.0% and +1.1%, sized at 10 shares</td>"));
+        Assert.Empty(SiteSweep.Leftovers("<p>Pricing and cost relief still undefined.</p><p>above the within-night null's 95th percentile</p>"));
+        Assert.Single(SiteSweep.Leftovers("<td>\"why\":null,\"cost\":\"0\"</td>"));
+        Assert.Empty(SiteSweep.Leftovers("<script>let x = null; undefined;</script><style>.a{}</style><td>$12.50</td>"));
+    }
+}

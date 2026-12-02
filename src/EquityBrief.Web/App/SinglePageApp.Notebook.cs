@@ -44,7 +44,7 @@ public sealed partial class SinglePageApp
         }
 
         var counts = string.Join(", ", NotebookVerdicts.Where(one => view.Counts.GetValueOrDefault(one.Verdict) > 0).Select(one => string.Create(CultureInfo.InvariantCulture, $"{view.Counts[one.Verdict]:N0} {one.Words}")));
-        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-notebook=\"count\">{view.Total:N0} idea{(view.Total == 1 ? string.Empty : "s")} on the {Escaped(chosen.Name)} and your own: {counts}. Showing {view.Rows.Count:N0} of {view.Total:N0}, newest first.</p>"));
+        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-notebook=\"count\">{view.Total:N0} idea{(view.Total == 1 ? string.Empty : "s")} on the {Escaped(chosen.Name)} and your own: {counts}. <span data-count-of=\"notebook\" data-count=\"{view.Total}\" data-count-shown=\"{view.Rows.Count}\">Showing {view.Rows.Count:N0} of {view.Total:N0}</span>, newest first.</p>"));
 
         html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table notebook-table\"><thead><tr><th>Tested</th><th>From</th><th>The idea</th><th class=\"r\">2005 to 2018</th><th class=\"r\">From 2019</th><th>Verdict and why</th></tr></thead><tbody>");
 
@@ -52,7 +52,7 @@ public sealed partial class SinglePageApp
         {
             var waiting = row.Verdict == "waiting";
 
-            html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\"><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
+            html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
             html.Append($"<td data-h=\"The idea\">{Escaped(row.Words)}{(row.Line is { } line ? $"<code class=\"idea-line\">{Escaped(line)}</code>" : string.Empty)}</td>");
             var book = row.Family == BookFamily;
 

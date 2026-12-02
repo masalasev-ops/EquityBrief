@@ -5697,6 +5697,27 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its result and the failing night's every stock, and the banner gone after a passing night",
             ByReadSurface),
+        // From 24.56 the site sweep keeper, its store, its banner and the Run page's list.
+        [CheckReach.Key(CatalogueTable, "Site sweep keeper")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the listings and the site sweeps it reads, the site sweeps and the run log it writes and phone messages, each reconciled against the row; over a constructed night the worker's verb runs the read surface's sweep and keeps it clean, and a sweep that found something kept as its row with one message sent, a clean one after it with none, and a night with no result kept as not run",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Site sweep keeper")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Site sweeps")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a sweep that found something, a clean one and a night with no result each kept as its row",
+            ByMigration),
+        [CheckReach.Key("15.24 Home", "The site sweep's banner")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the banner read back at the top of Home beneath the proof's with each finding's line after a sweep that found something, gone after a clean one, and saying the sweep did not run after a night with no result",
+            ByReadSurface),
+        [CheckReach.Key("15.10 Run", "Every page swept")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding, and the banner gone after a clean night",
+            ByReadSurface),
         // The 24.47 correction of 2026-11-28's merge guard.
         [CheckReach.Key(CatalogueTable, "Merge guard")] = new Scoped(
             Verdict.Pass,
@@ -8754,6 +8775,8 @@ internal static class Scope
         [CheckReach.Key("15.28 Reached today", "Recorded")] = "24.53",
         [CheckReach.Key("15.24 Home", "The picks proof's banner")] = "24.53",
         [CheckReach.Key("15.10 Run", "Pages against the night's records")] = "24.53",
+        [CheckReach.Key("15.24 Home", "The site sweep's banner")] = "24.56",
+        [CheckReach.Key("15.10 Run", "Every page swept")] = "24.56",
         [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = "24.53",

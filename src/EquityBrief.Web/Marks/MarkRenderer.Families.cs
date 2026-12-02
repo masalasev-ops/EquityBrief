@@ -235,7 +235,8 @@ public sealed partial class MarkRenderer
     ];
 
     // An index's trades on Past picks, newest first, each with its result before and after its cost.
-    public string IndexTrades(IReadOnlyList<IndexTradeCell> rows, string index, DateOnly? night = null)
+    // Its rows marked as counted under the name given, where a line above counts them.
+    public string IndexTrades(IReadOnlyList<IndexTradeCell> rows, string index, DateOnly? night = null, string? counted = null)
     {
         var body = new StringBuilder();
 
@@ -251,7 +252,7 @@ public sealed partial class MarkRenderer
         foreach (var row in rows)
         {
             body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-index=\"{Escaped(index)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{DayOf(row.Listed)}\" data-ended=\"{(row.EndedOn is { } end ? DayOf(end) : "open")}\" ");
-            body.Append(Invariant, $"data-result=\"{Stated(row.Result)}\" data-cost=\"{Stated(row.Cost)}\" data-after-cost=\"{Stated(row.AfterCost)}\">");
+            body.Append(Invariant, $"data-result=\"{Stated(row.Result)}\" data-cost=\"{Stated(row.Cost)}\" data-after-cost=\"{Stated(row.AfterCost)}\"{(counted is null ? string.Empty : Formatted($" data-row-of=\"{Escaped(counted)}\""))}>");
             body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
             body.Append(Invariant, $"<td class=\"setup\" data-setup=\"{Escaped(row.Family)}\"><span class=\"tag-stack\">{Escaped(row.Setup)} · {Escaped(index)}{RevisionTags.For(row.Family, row.Listed)}</span></td>");
             body.Append(Invariant, $"<td>{DayOf(row.Listed)}</td>");

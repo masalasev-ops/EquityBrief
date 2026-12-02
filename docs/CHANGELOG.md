@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-02 - .claude/rules/checks.md, docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the site sweep, its store, its banner and its step in tools/ci.*, at 24.56
+Decision: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+Was:
+> `ci-parity`'s row ending "... The data root half is read off each script's own assignment rather than off a literal kept beside the check".
+> ARCHITECTURE, SCHEMA and RUNBOOK held no site sweep.
+Now:
+> `ci-parity`'s row adding "And from 24.56 both run the site sweep as a step after the suite, each naming the one test that runs the worker's sweep over the suite's constructed night, a test the suite holds, where a finding fails the gate".
+> ARCHITECTURE adding the site sweep keeper's catalogue and matrix rows, the store "Site sweeps", Home's row "The site sweep's banner" and the Run page's row "Every page swept"; SCHEMA adding `site_sweep` and its owner; RUNBOOK adding the paragraph on the sweep and its verbs.
+Why: the operator's order of 2026-12-02, Stage C items 10 to 12, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`: a tool draws every screen and holds its counts, states, tokens, links and times, runs in `tools/ci.*` and after each night and the picker, and says what it found on the Run page and Home's banner.
+
 ### 2026-12-02 - docs/ARCHITECTURE.html - the AI stock picker page's earlier versions and its fixed 5 read from the one read, at 24.54
 Decision: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 Was:

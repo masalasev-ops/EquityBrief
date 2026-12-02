@@ -76,5 +76,8 @@ step "build"           dotnet build EquityBrief.slnx --no-restore
 step "suite"           run_suite
 step "migrate"         ./tools/migrate
 step "migrate again"   ./tools/migrate
+# The site sweep over the suite's constructed night, a step of its own so a finding fails the gate by name.
+# see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+step "site sweep"      dotnet test src/EquityBrief.Tests --no-build --nologo --filter "FullyQualifiedName=EquityBrief.Tests.Checks.FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean"
 
 printf '\nci: green\n'

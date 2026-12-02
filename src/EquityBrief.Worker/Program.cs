@@ -144,6 +144,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
     "picks-proof" => await PicksProofVerb(),
+    "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
     _ => NoVerb(),
 };
@@ -160,6 +161,47 @@ static async Task<int> PicksProofVerb()
         .KeepAsync(Console.Out);
 
     return 0;
+}
+
+// The night's site sweep, run by the AI stock picker's process once its order changes are written and by hand: the read surface
+// built beside this worker sweeps every screen of the store this worker writes and keeps its result, which is then stored as the
+// night's row, and where it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept
+// alone.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+static async Task<int> SiteSweepVerb(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var clock = SystemClock.ForUnitedStatesSessions();
+    DateTimeOffset? from = null;
+
+    if (!args.Contains("--keep", StringComparer.Ordinal))
+    {
+        if (EquityBrief.Worker.Paper.SiteSweepKeeper.SurfaceBeside(AppContext.BaseDirectory) is not { } surface)
+        {
+            Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: no read surface is built beside this worker, so the night is kept as not run");
+            from = clock.UtcNow;
+        }
+        else
+        {
+            from = clock.UtcNow;
+            EquityBrief.Worker.Paper.SiteSweepKeeper.Sweep(surface, store.DataRoot, Console.Out);
+        }
+    }
+
+    try
+    {
+        var kept = await new EquityBrief.Worker.Paper.SiteSweepKeeper(clock, store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage))
+            .KeepAsync(Console.Out, from);
+
+        return kept is { Warns: true } ? 1 : 0;
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException failure)
+    {
+        Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: " + failure.Message);
+
+        return 1;
+    }
 }
 
 // The ntfy topic read from the worker's settings alone, the secrets file holding it, and never printed: the lines name the
@@ -1050,6 +1092,7 @@ static async Task<int> JudgePickRun(string[] args)
     {
         Console.Error.WriteLine("judge-pick: " + refusal.Message);
         await OrderChangesAfter(session, word: true);
+        await SiteSweepVerb([]);
 
         return 1;
     }
@@ -1084,6 +1127,10 @@ static async Task<int> JudgePickRun(string[] args)
     finally
     {
         await OrderChangesAfter(session, word: true);
+
+        // The sweep of every screen once the night, the picker and its order changes have all written.
+        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+        await SiteSweepVerb([]);
     }
 }
 
@@ -1986,7 +2033,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 111 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 112 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2295,6 +2342,7 @@ static int NoVerb()
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' keeps the picks proof the read surface worked after the night as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as tools/nightly does after the proof, " +
+        "'site-sweep' has the read surface built beside the worker sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +

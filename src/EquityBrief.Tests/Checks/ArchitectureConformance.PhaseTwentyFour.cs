@@ -75,6 +75,9 @@ public partial class ArchitectureConformance
         ("24.41", [.. Reading.ReadSurface.PickerReviewRows, .. SchemaColumns.PickerDrawStoreRows], []),
         ("24.42", [.. FixtureExpectations.PickerLessonRows], []),
         ("24.43", [], []),
+        ("24.54", [], []),
+        ("24.55", [], []),
+        ("24.56", [.. FixtureExpectations.SiteSweepRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -222,6 +225,17 @@ public partial class ArchitectureConformance
         // The picker feeding the rules, none of two: the researcher's work and the notebook's built-on landing as clauses of
         // their rows.
         ("24.43", -2),
+
+        // One source for every order's and trade's state, none as counted: the one read landing as clauses of the rows that
+        // stood.
+        ("24.54", 0),
+
+        // Each live rule's trading beside its history, none as counted: a report that lands no row.
+        ("24.55", 0),
+
+        // The site sweep, five of three: the keeper's catalogue and matrix rows, its store, Home's banner and the Run page's
+        // list, where the plan counted the roster's row, which landed as a clause of ci-parity's, and the two pages' rows.
+        ("24.56", 2),
     ];
 
     [Fact]
@@ -275,6 +289,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1875), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1880), (before, low, high, actual));
     }
 }

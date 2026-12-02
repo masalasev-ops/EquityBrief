@@ -64,6 +64,8 @@ public enum Store
     TrailStop,
     // Each night's picks proof: whether the pages showed every live rule's order and trade as the night's records hold it.
     PicksProof,
+    // Each night's site sweep: whether every screen held each count, state, token, link and drawing time to its rule.
+    SiteSweep,
     // The check's settling: each stock-session or stretch marked unreliable or excluded, and each close held to a source.
     UnreliableMark,
     PriceCheck,

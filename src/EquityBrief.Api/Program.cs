@@ -82,7 +82,12 @@ var copying = args.Length > 0 && args[0] == PublishedSite.Verb;
 // runs it once the night has finished.
 // see: The reconciliation holds every live rule's order and trade to what Home, Tonight and Paper trading draw, and fails on any mismatch
 var proving = args.Length > 0 && args[0] == PicksProof.Verb;
-var copyServer = copying || proving ? new InProcessServer() : null;
+
+// From the operator's order of 2026-12-02, Stage C, started with the sweep's verb the surface draws every screen inside its own
+// process as the operator's surface draws it, holds each to the sweep's rules, keeps the result under the data root and exits.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+var sweeping = args.Length > 0 && args[0] == SiteSweep.Verb;
+var copyServer = copying || proving || sweeping ? new InProcessServer() : null;
 
 if (copyServer is not null)
 {
@@ -259,7 +264,7 @@ app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value ?? string.Empty;
 
-    if (copying || proving || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
+    if (copying || proving || sweeping || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
     {
         await next();
 
@@ -283,7 +288,7 @@ app.Use(async (context, next) =>
 
 // From the same item the operator's surface draws its landing screens once when it starts, so the first screen opened after
 // a start has a drawing to answer with while its own is drawn; started with `EquityBrief:Pages:WarmOnStart` true alone.
-if (!copying && !proving && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase))
+if (!copying && !proving && !sweeping && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase))
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
@@ -3545,7 +3550,7 @@ async Task<IReadOnlyDictionary<string, (EquityBrief.Core.Cards.PaperProgress Pro
 {
     // An order no price filled counts toward no rule's record.
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-    var sources = (await PaperWork.SourcesAsync(read.Paper, reading.Code, reading.Name, reading == Universes.Large, night, yours: !copying)).Accounts;
+    var sources = (await read.PaperSourcesAsync(reading.Code, reading.Name, reading == Universes.Large, night, yours: !copying)).Accounts;
 
     return sources
         .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
@@ -3675,7 +3680,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
 {
     // The accounts worked by the core's one function over the one reader, as the worker works them.
     // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-    var worked = await PaperWork.WorkAsync(read.Paper, reading.Code, reading.Name, reading == Universes.Large, night, settings, yours: !copying);
+    var worked = await read.PaperWorkedAsync(reading.Code, reading.Name, reading == Universes.Large, night, settings, yours: !copying);
     var (sources, views, sessions, stocks) = (worked.Sources, worked.Views, worked.Sessions, worked.Stocks);
     var (planned, register, rows, provisional) = (worked.Read.Planned, worked.Read.Register, worked.Read.Rows, worked.Read.Provisional);
     Func<string, DateOnly, decimal?> Close = worked.Close;
@@ -5166,7 +5171,13 @@ static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool ru
     }
 
     var proofs = await read.PicksProofsAsync();
-    var marked = MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + (run ? MarkRenderer.ProofCard(proofs) : string.Empty);
+
+    // From the operator's order of 2026-12-02, Stage C, the newest night's sweep where it was not clean, beneath the proof's
+    // banner, and on the Run page the last 20 nights' sweeps beneath the proofs.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    var sweeps = await read.SiteSweepsAsync();
+    var marked = MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + MarkRenderer.SweepBanner(sweeps, SinglePageApp.RunRoute)
+        + (run ? MarkRenderer.ProofCard(proofs) + MarkRenderer.SweepCard(sweeps) : string.Empty);
 
     return marked.Length == 0 ? drawn : Results.Content(marked + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
 }
@@ -5281,6 +5292,63 @@ if (copyServer is not null && proving)
 
     Console.Write(said);
     Environment.ExitCode = status == 200 && said.Contains(PicksProof.Tally + " 0\n", StringComparison.Ordinal) ? 0 : PicksProof.Mismatched;
+
+    return;
+}
+
+// The site sweep, worked once over the newest night and kept under the data root, recording no start.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+if (copyServer is not null && sweeping)
+{
+    await app.StartAsync();
+
+    var read = app.Services.GetRequiredService<ReadApi>();
+    var clock = app.Services.GetRequiredService<IClock>();
+    var worked = clock.UtcNow;
+    var newest = await read.NewestNightAsync();
+    var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);
+
+    async Task<OrderStatusBook?> StatusesAsync(string index)
+    {
+        if (!books.TryGetValue(index, out var book))
+        {
+            books[index] = book = newest is { } night ? await read.OrderStatusesAsync(index, night, StatusSettings()) : null;
+        }
+
+        return book;
+    }
+
+    SiteSweepResult result;
+
+    if (newest is not { } swept)
+    {
+        Console.WriteLine($"{SiteSweep.Verb}: the store holds no night, so no page is swept");
+        result = new SiteSweepResult(DateOnly.MinValue, worked, SiteSweepResult.NotRun, 0, 0, []);
+    }
+    else if (await read.SchemaBehindAsync() is { } behind)
+    {
+        // A store behind the build draws every screen as the line saying it needs migrating, which is no page to sweep.
+        Console.WriteLine($"{SiteSweep.Verb}: the store's schema is behind the build's ({behind.Store} against {behind.Checkout}), so no page is swept");
+        result = new SiteSweepResult(swept, worked, SiteSweepResult.NotRun, 0, 0, []);
+    }
+    else
+    {
+        var sweep = await SiteSweep.RunAsync(copyServer.AskAsync, StatusesAsync, line => Console.WriteLine($"{SiteSweep.Verb}: {line}"));
+
+        result = new SiteSweepResult(swept, worked, sweep.Findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, sweep.Findings);
+    }
+
+    await app.StopAsync();
+
+    if (result.Night != DateOnly.MinValue)
+    {
+        var keptSweep = Path.Combine(app.Services.GetRequiredService<StoreLocation>().DataRoot, SiteSweepResult.KeptFile);
+
+        File.WriteAllText(keptSweep, result.Json());
+    }
+
+    Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Screens} screens drawn, {result.Assertions} assertions made, {result.Findings.Count} finding(s)"));
+    Environment.ExitCode = result.Outcome == SiteSweepResult.Clean ? 0 : SiteSweep.Found;
 
     return;
 }

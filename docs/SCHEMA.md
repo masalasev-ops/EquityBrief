@@ -239,6 +239,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `fill_odds` | FillOddsTest | none | none |
 | `trail_stop` | OrderChangesRun | none | none |
 | `picks_proof` | PicksProofKeeper | none | none |
+| `site_sweep` | SiteSweepKeeper | none | none |
 | `unreliable_mark` | SecondSourceFill | none | none |
 | `price_check` | SecondSourceFill | none | none |
 | `check_settled` | SecondSourceFill | none | none |
@@ -792,6 +793,24 @@ Grain: one row per night and each time its picks proof was kept, from migration 
 Primary key: `session_date`, `worked_at`.
 
 **Inserted by the picks proof's step alone, and never updated or deleted, its triggers refusing both: every night's proof is kept for good.** A night holds one row; the step run again over the same result writes nothing. Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it.
+
+### site_sweep
+Grain: one row per night and each time its site sweep was kept, from migration 195 at 24.56 (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules).
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the night the sweep read |
+| `worked_at` | TEXT | UTC instant the read surface started the sweep, or the step kept it where it left no result |
+| `outcome` | TEXT | `clean`, `found` or `not run`, constrained in the table |
+| `screens` | INTEGER | the pages it drew |
+| `assertions` | INTEGER | the assertions it made over them |
+| `found` | INTEGER | the count of its findings |
+| `findings` | TEXT | JSON array, each finding: its page, its index, its filter, its kind and its words |
+| `kept_at` | TEXT | UTC instant the step wrote it |
+
+Primary key: `session_date`, `worked_at`.
+
+**Inserted by the site sweep's step alone, and never updated or deleted, its triggers refusing both: every night's sweep is kept for good.** A night holds one row a sweep; the step run again over the same result writes nothing. Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it.
 
 ### unreliable_mark
 Grain: one row per run of the check's settling, stock, first session, reading and kind, from migration 179.

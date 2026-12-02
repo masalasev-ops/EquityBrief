@@ -73,9 +73,31 @@ public class CiParity
 
         // Scope, stated in advance. Reading no steps out of either file would
         // otherwise make two empty lists compare equal.
-        Assert.True(shell.Count >= 6, $"Read {shell.Count} steps from ci.sh, expected at least 6.");
+        Assert.True(shell.Count >= 7, $"Read {shell.Count} steps from ci.sh, expected at least 7.");
 
         Assert.Equal(shell, powerShell);
+    }
+
+    // From 24.56 the site sweep is a step of both, after the suite, each running the one test that runs the worker's sweep over
+    // the suite's constructed night, a test the suite holds.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    [Fact]
+    public void BothScriptsRunTheSiteSweepOverTheConstructedNightAfterTheSuite()
+    {
+        const string swept = "EquityBrief.Tests.Checks.FixtureExpectations." + nameof(FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean);
+
+        foreach (var script in new[] { "ci.sh", "ci.ps1" })
+        {
+            var text = File.ReadAllText(Repository.Tool(script));
+            var steps = StepsIn(text).ToList();
+            var line = Regex.Match(text, @"^\s*[Ss]tep\s+""site sweep"".*$", RegexOptions.Multiline);
+
+            Assert.True(steps.IndexOf("site sweep") > steps.IndexOf("suite"), $"{script} runs no site sweep after its suite.");
+            Assert.True(line.Success, $"{script} has no site sweep step.");
+            Assert.Contains("FullyQualifiedName=" + swept, line.Value, StringComparison.Ordinal);
+        }
+
+        Assert.NotNull(typeof(FixtureExpectations).GetMethod(nameof(FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean)));
     }
 
     [Fact]

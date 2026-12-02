@@ -168,6 +168,7 @@ public class StoreNeverDeleted
                 "PageBrowser.cs: Directory.Delete(profile)",
                 "Program.cs: File.WriteAllText(keptProof)",
                 "Program.cs: File.WriteAllText(keptResult)",
+                "Program.cs: File.WriteAllText(keptSweep)",
                 "ReplayCopy.cs: File.WriteAllTextAsync(newMark)",
                 "ReplayCopy.cs: File.WriteAllTextAsync(oldMark)",
                 "ResearchRunner.cs: FileOptions.DeleteOnClose(path)",
@@ -374,14 +375,15 @@ public class StoreNeverDeleted
         // A worker the suite starts reads the machine's settings, the copies' folder among them, and a night it
         // runs ends by starting the store's copy, which put the suite's store into the operator's folder on
         // 2026-10-02. Every suite source that starts the worker's own build hands it its store's worker
-        // environment, which names a copies' folder under that store's root; two such sources, stated in advance.
+        // environment, which names a copies' folder under that store's root; three such sources, stated in advance, the third
+        // from 24.56 starting the worker's site sweep over a constructed night.
         var starts = "BuildOutput(\"EquityBrief." + "Worker\"";
         var starting = Repository.SourceFiles()
             .Where(IsTheSuite)
             .Where(file => File.ReadAllText(file).Contains(starts, StringComparison.Ordinal))
             .ToArray();
 
-        Assert.Equal(["NightlyRun.NightRequest.cs", "NightlyRun.cs"], starting.Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["FixtureExpectations.SiteSweepKept.cs", "NightlyRun.NightRequest.cs", "NightlyRun.cs"], starting.Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.All(starting, file => Assert.Contains(".WorkerEnvironment()", File.ReadAllText(file), StringComparison.Ordinal));
         Assert.All(starting, file => Assert.DoesNotContain("[\"EquityBrief__DataRoot\"]", File.ReadAllText(file), StringComparison.Ordinal));
 

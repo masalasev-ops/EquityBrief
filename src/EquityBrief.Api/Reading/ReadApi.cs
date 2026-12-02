@@ -2496,7 +2496,10 @@ public sealed partial class ReadApi : IComponent
         return nights;
     }
 
-    public async Task<IReadOnlyList<ListingRow>> ListingsAsync(DateOnly sessionDate)
+    public Task<IReadOnlyList<ListingRow>> ListingsAsync(DateOnly sessionDate) =>
+        KeptAsync("listings|" + sessionDate.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadListingsAsync(sessionDate));
+
+    async Task<IReadOnlyList<ListingRow>> ReadListingsAsync(DateOnly sessionDate)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -2507,7 +2510,9 @@ public sealed partial class ReadApi : IComponent
         return await ListingsAsync(command);
     }
 
-    public async Task<IReadOnlyList<ListingRow>> ListingsAsync()
+    public Task<IReadOnlyList<ListingRow>> ListingsAsync() => KeptAsync("listings", ReadListingsAsync);
+
+    async Task<IReadOnlyList<ListingRow>> ReadListingsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -3797,7 +3802,8 @@ public sealed partial class ReadApi : IComponent
     // Every trade the live list recommended on a night up to the one given, newest first, or one name's
     // alone where a ticker is given.
     // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
-    public Task<IReadOnlyList<PickRow>> PicksAsync(DateOnly on, string? ticker = null) => Paper.PicksAsync(on, ticker);
+    public Task<IReadOnlyList<PickRow>> PicksAsync(DateOnly on, string? ticker = null) =>
+        KeptAsync("picks|" + on.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + ticker, () => Paper.PicksAsync(on, ticker));
 
     const string FamilyNightOn = "SELECT families FROM family_night WHERE session_date = $on;";
 
@@ -4520,7 +4526,10 @@ public sealed partial class ReadApi : IComponent
     ";
 
     // The stocks each version the night kept an answer for qualified on, none for a version that fired on none.
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> VersionQualifiersAsync(string index, DateOnly on)
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> VersionQualifiersAsync(string index, DateOnly on) =>
+        KeptAsync("version-qualifiers|" + index + "|" + on.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadVersionQualifiersAsync(index, on));
+
+    async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> ReadVersionQualifiersAsync(string index, DateOnly on)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -5293,7 +5302,10 @@ public sealed partial class ReadApi : IComponent
     // Every member's readings of its reported quarters on one night, and none on a night the readings did
     // not run for.
     // see: Four readings of a member's reported quarters are worked out every night by rules the measured split settled, and its state is read from sales and operating margin alone
-    public async Task<IReadOnlyList<FundamentalReadingRow>> FundamentalReadingsAsync(DateOnly on)
+    public Task<IReadOnlyList<FundamentalReadingRow>> FundamentalReadingsAsync(DateOnly on) =>
+        KeptAsync("fundamental-readings|" + on.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadFundamentalReadingsAsync(on));
+
+    async Task<IReadOnlyList<FundamentalReadingRow>> ReadFundamentalReadingsAsync(DateOnly on)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -5675,7 +5687,16 @@ public sealed partial class ReadApi : IComponent
     string OnNight(DateOnly? night) =>
         (night ?? clock.SessionDateAt(clock.UtcNow)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    public async Task<IReadOnlyList<UniverseRow>> UniverseAsync(string indexCode, DateOnly? night = null)
+    // From 24.56 an index's members on a night read once until the store is next written: a stock's page asked for them up to
+    // four times, and Home, Plans and the universe list once each.
+    public Task<IReadOnlyList<UniverseRow>> UniverseAsync(string indexCode, DateOnly? night = null)
+    {
+        var day = night ?? clock.SessionDateAt(clock.UtcNow);
+
+        return KeptAsync("universe|" + indexCode + "|" + day.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadUniverseAsync(indexCode, day));
+    }
+
+    async Task<IReadOnlyList<UniverseRow>> ReadUniverseAsync(string indexCode, DateOnly? night)
     {
         await using var connection = Open();
 
@@ -5924,7 +5945,10 @@ public sealed partial class ReadApi : IComponent
 
     // Every name's two newest stored sessions at or before a night, newest first
     // within each name.
-    public async Task<IReadOnlyList<CloseRow>> ClosesToTheNightAsync(DateOnly night)
+    public Task<IReadOnlyList<CloseRow>> ClosesToTheNightAsync(DateOnly night) =>
+        KeptAsync("closes-to|" + night.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadClosesToTheNightAsync(night));
+
+    async Task<IReadOnlyList<CloseRow>> ReadClosesToTheNightAsync(DateOnly night)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6127,7 +6151,9 @@ public sealed partial class ReadApi : IComponent
     }
 
     // Every run log row the run page reads its reports from, in the order they were written.
-    public async Task<IReadOnlyList<RunStageRow>> ReportRowsAsync()
+    public Task<IReadOnlyList<RunStageRow>> ReportRowsAsync() => KeptAsync("report-rows", ReadReportRowsAsync);
+
+    async Task<IReadOnlyList<RunStageRow>> ReadReportRowsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6161,7 +6187,9 @@ public sealed partial class ReadApi : IComponent
     }
 
     // Each version the research passes and their theme passes wrote.
-    public async Task<IReadOnlyList<WrittenVersion>> ReportVersionsAsync()
+    public Task<IReadOnlyList<WrittenVersion>> ReportVersionsAsync() => KeptAsync("report-versions", ReadReportVersionsAsync);
+
+    async Task<IReadOnlyList<WrittenVersion>> ReadReportVersionsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6670,7 +6698,7 @@ public sealed partial class ReadApi : IComponent
     // question about an instant and the answer is arithmetic over every row: a
     // retirement is a row like any other, and a query that returned only the
     // registrations would be a reader that could not see one.
-    public Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync() => Paper.RegisteredCandidatesAsync();
+    public Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync() => KeptAsync("registered-candidates", Paper.RegisteredCandidatesAsync);
 
     // The sweep answers recorded for an index before an instant, every run's, which a card reads to say its family's
     // sweep found no setting that passed the floors; and from 20.11 the figures each run stated where it stated them,

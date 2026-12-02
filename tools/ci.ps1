@@ -136,6 +136,9 @@ try {
     Step "suite"           { RunTheSuite $started }
     Step "migrate"         { & (Join-Path $PSScriptRoot 'migrate.ps1') }
     Step "migrate again"   { & (Join-Path $PSScriptRoot 'migrate.ps1') }
+    # The site sweep over the suite's constructed night, a step of its own so a finding fails the gate by name.
+    # see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    Step "site sweep"      { dotnet test src/EquityBrief.Tests --no-build --nologo --filter "FullyQualifiedName=EquityBrief.Tests.Checks.FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean" }
 
     Write-Host ''
     Write-Host 'ci: green'

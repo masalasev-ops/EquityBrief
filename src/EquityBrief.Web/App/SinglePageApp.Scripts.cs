@@ -110,7 +110,12 @@ public sealed partial class SinglePageApp
           const index = chip.getAttribute('data-oc-index');
           for (const one of panel.querySelectorAll('[data-oc-index]')) { one.classList.toggle('on', one === chip); }
           for (const row of panel.querySelectorAll('.oc-row')) { row.hidden = index !== 'all' && row.getAttribute('data-index') !== index; }
-          for (const count of panel.querySelectorAll('[data-oc-count]')) { count.querySelector('b').textContent = count.getAttribute(index === 'all' ? 'data-all' : 'data-' + index.toLowerCase()); }
+          const held = index === 'all' ? 'data-all' : 'data-' + index.toLowerCase();
+          for (const count of panel.querySelectorAll('[data-oc-count]')) { count.querySelector('b').textContent = count.getAttribute(held); }
+          for (const tally of panel.querySelectorAll('[data-oc-tally]')) { tally.textContent = tally.getAttribute(held); }
+          for (const list of panel.querySelectorAll('[data-oc-list]')) { list.hidden = list.getAttribute(held) === '0'; }
+          for (const none of panel.querySelectorAll('[data-oc-none]')) { none.hidden = none.getAttribute(held) !== '0'; }
+          for (const nones of panel.querySelectorAll('[data-oc-nones]')) { nones.hidden = !nones.querySelector('[data-oc-none]:not([hidden])'); }
         });
         document.addEventListener('click', (event) => {
           const copy = event.target.closest ? event.target.closest('[data-oc-copy]') : null;

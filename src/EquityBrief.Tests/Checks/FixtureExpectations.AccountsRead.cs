@@ -149,7 +149,7 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);
         Assert.DoesNotContain("new orders to place, ", html, StringComparison.Ordinal);
         Assert.Contains($"From the night of {OrderChanges.Day(night)}, for ", html, StringComparison.Ordinal);
-        Assert.Contains("data-oc-index=\"MID\">S&amp;P 400 · 1</button>", html, StringComparison.Ordinal);
+        Assert.Matches("data-oc-index=\"MID\" data-count-of=\"oc-[a-z0-9-]+\" data-count=\"1\" data-count-where=\"MID\">S&amp;P 400 · 1</button>", html);
         Assert.Contains("<b>Sold:</b> none", html, StringComparison.Ordinal);
         Assert.Contains("<details class=\"oc-could\"", html, StringComparison.Ordinal);
 

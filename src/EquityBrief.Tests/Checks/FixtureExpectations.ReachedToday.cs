@@ -388,7 +388,8 @@ public partial class FixtureExpectations
 
         picker = picker[..picker.IndexOf("static async Task<int> JudgeFactsRun", StringComparison.Ordinal)];
 
-        Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true\);\s*\}", picker);
+        // From 24.56 the site sweep follows the order changes in the same block, once they are written.
+        Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true\);\s*await SiteSweepVerb\(\[\]\);\s*\}", picker);
         Assert.Contains("order-changes --missing", File.ReadAllText(Path.Combine(Repository.Root, "tools/offpeak")), StringComparison.Ordinal);
     }
 }

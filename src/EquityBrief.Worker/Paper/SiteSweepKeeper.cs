@@ -1,0 +1,146 @@
+using System.Globalization;
+using EquityBrief.Core.Components;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Providers;
+using EquityBrief.Core.Time;
+using EquityBrief.Data;
+using Microsoft.Data.Sqlite;
+
+namespace EquityBrief.Worker.Paper;
+
+// A night's site sweep kept: once the read surface has swept every screen after the night and the picker, its result read
+// from the file it kept under the data root and stored as one row a night; a night whose sweep left no result for the newest
+// night stored as not run. Where the sweep was not clean, one phone message names it where a topic is saved.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string dataRoot, IPhoneMessageFeed phone) : IComponent
+{
+    public const string Stage = "site-sweep";
+
+    public static ComponentAccess Access => new(
+        Stores:
+        [
+            new StoreTouch(Store.Listing, Touch.Read),
+            new StoreTouch(Store.SiteSweep, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Insert),
+        ],
+        Feeds: [Feed.PhoneMessages]);
+
+    // A sweep started at a time named is kept only where the surface worked it since then, so a sweep stopped before it kept a
+    // result never keeps an earlier one of the same night.
+    public async Task<SiteSweepResult?> KeepAsync(TextWriter output, DateTimeOffset? sweptFrom = null, CancellationToken cancellation = default)
+    {
+        var started = clock.UtcNow;
+        var newest = await NewestNightAsync(cancellation);
+
+        if (newest is not { } night)
+        {
+            output.WriteLine($"{Stage}: the store holds no night, so no sweep is kept");
+
+            return null;
+        }
+
+        var file = Path.Combine(dataRoot, SiteSweepResult.KeptFile);
+        var kept = File.Exists(file) ? SiteSweepResult.Read(await File.ReadAllTextAsync(file, cancellation)) : null;
+        var result = kept is { } read && read.Night == night && (sweptFrom is not { } from || read.WorkedAt >= from)
+            ? read
+            : new SiteSweepResult(night, started, SiteSweepResult.NotRun, 0, 0, []);
+
+        await using (var connection = await OpenAsync(cancellation))
+        await using (var insert = connection.CreateCommand())
+        {
+            insert.CommandText = @"
+                INSERT OR IGNORE INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at)
+                VALUES ($night, $worked, $outcome, $screens, $assertions, $found, $findings, $kept);";
+            insert.Parameters.AddWithValue("$night", result.Night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            insert.Parameters.AddWithValue("$worked", Instant(result.WorkedAt));
+            insert.Parameters.AddWithValue("$outcome", result.Outcome);
+            insert.Parameters.AddWithValue("$screens", result.Screens);
+            insert.Parameters.AddWithValue("$assertions", result.Assertions);
+            insert.Parameters.AddWithValue("$found", result.Findings.Count);
+            insert.Parameters.AddWithValue("$findings", SiteSweepResult.FindingsJson(result.Findings));
+            insert.Parameters.AddWithValue("$kept", Instant(clock.UtcNow));
+            await insert.ExecuteNonQueryAsync(cancellation);
+        }
+
+        var sent = "no message: it was clean";
+
+        if (result.Warns)
+        {
+            try
+            {
+                sent = await phone.SendAsync(SiteSweepResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
+                    ? "the message sent"
+                    : "no message sent: no ntfy topic is saved";
+            }
+            catch (ProviderRefusal refusal)
+            {
+                sent = "the message not sent: " + refusal.Message;
+            }
+        }
+
+        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Findings.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s); {sent}");
+
+        await using (var connection = await OpenAsync(cancellation))
+        await using (var log = connection.CreateCommand())
+        {
+            log.CommandText = @"
+                INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
+                VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', 1, 0, $requests, '0', $detail);";
+            log.Parameters.AddWithValue("$run_id", FormattableString.Invariant($"{Stage}-{result.Night:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}"));
+            log.Parameters.AddWithValue("$stage", Stage);
+            log.Parameters.AddWithValue("$started_at", Instant(started));
+            log.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
+            log.Parameters.AddWithValue("$requests", result.Warns && phone.CanSend ? 1 : 0);
+            log.Parameters.AddWithValue("$detail", detail);
+            await log.ExecuteNonQueryAsync(cancellation);
+        }
+
+        output.WriteLine($"{Stage}: {detail}");
+
+        return result;
+    }
+
+    // The longest the surface's sweep may run; past it the sweep's process is stopped and the night is kept as not run.
+    public static readonly TimeSpan Longest = TimeSpan.FromHours(4);
+
+    // The read surface built beside this worker in the same copy, the same configuration and framework under the surface's
+    // project; none where this worker is not running from its own project's build or the surface is not built there.
+    public static string? SurfaceBeside(string workerBuild) =>
+        Cloudflare.SitePublisher.SurfaceBuildBeside(workerBuild) is { } build && File.Exists(Path.Combine(build, "EquityBrief.Api.dll")) ? build : null;
+
+    // The surface's sweep run over the store this worker writes, stopped past the longest, its lines printed once it ends.
+    public static int Sweep(string surfaceBuild, string dataRoot, TextWriter output)
+    {
+        var (exit, lines) = Cloudflare.SitePublisher.RunSurface(surfaceBuild, dataRoot, [Stage], Longest);
+
+        foreach (var line in lines)
+        {
+            output.WriteLine(line);
+        }
+
+        return exit;
+    }
+
+    async Task<DateOnly?> NewestNightAsync(CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT MAX(session_date) FROM listing;";
+
+        return await select.ExecuteScalarAsync(cancellation) is string day
+            ? DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    async Task<SqliteConnection> OpenAsync(CancellationToken cancellation)
+    {
+        var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+
+        await connection.OpenAsync(cancellation);
+
+        return connection;
+    }
+
+    static string Instant(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+}

@@ -41,9 +41,9 @@ public partial class ReadSurface
 
         // A line written before its figures were stored draws its rule and its words in its group's table.
         Assert.Contains("data-changes=\"2\"", card, StringComparison.Ordinal);
-        Assert.Contains("<h3>New orders</h3><span class=\"oc-count\">1</span>", card, StringComparison.Ordinal);
+        Assert.Matches("<h3>New orders</h3><span class=\"oc-count\" data-oc-tally data-count-of=\"oc-[a-z0-9-]+-new\" data-count=\"1\"[^>]*>1</span>", card);
         Assert.Matches("data-ticker=\"AAA\"[^>]*>.*?<td data-label=\"Rule\" data-as-worded>Bounce in an uptrend</td><td data-label=\"Order\" class=\"oc-order\">Buy at \\$50\\.00, last day Tue 1 Dec</td>", card);
-        Assert.Contains("<h3>Sold</h3><span class=\"oc-count\">1</span>", card, StringComparison.Ordinal);
+        Assert.Matches("<h3>Sold</h3><span class=\"oc-count\" data-oc-tally data-count-of=\"oc-[a-z0-9-]+-sold\" data-count=\"1\"[^>]*>1</span>", card);
         Assert.Matches("data-ticker=\"FFF\"[^>]*>.*?<td data-label=\"Rule\" data-as-worded>New high</td><td data-label=\"What it sold at\">Sold at \\$33\\.00 on its take-profit, \\+10\\.0%</td>", card);
         Assert.Contains("<b>Filled:</b> none", card, StringComparison.Ordinal);
         Assert.DoesNotContain("<h3>" + OrderChanges.DiffersHeading + "</h3>", card, StringComparison.Ordinal);
