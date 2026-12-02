@@ -193,6 +193,8 @@ public sealed partial class MarkRenderer
     {
         var figure = entry.Group switch
         {
+            // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+            PlanEntryView.Waiting when entry.Order?.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } => Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel),
             PlanEntryView.Waiting => WaitingFigure(entry, night),
             PlanEntryView.Held => HeldFigure(entry),
             PlanEntryView.BoughtToday => Formatted($"Bought on {night.ToString("d MMM", Invariant)}<br><small>{(entry.Order?.Paid is { } paid ? "at $" + Price(paid) : "its fill not stored")}</small>"),
@@ -201,7 +203,7 @@ public sealed partial class MarkRenderer
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
         var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(PlanHref(entry.Ticker, universeWord))}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(PlanHref(entry.Ticker, universeWord))}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
     }
 
     static string NewFigure(PlanEntryView entry)

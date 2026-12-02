@@ -35,6 +35,11 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     // Those orders, each with its price and its last session, which Tonight names as a group of their own.
     public IReadOnlyList<WaitingOrderView> StillWaitingOrders { get; init; } = [];
 
+    // From the operator's correction of 2026-12-01 the orders of earlier nights the account bought on the latest trading day,
+    // which every page draws in a group of their own above the waiting orders.
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public IReadOnlyList<WaitingOrderView> BoughtTodayOrders { get; init; } = [];
+
     // From the operator's answers of 2026-11-16 the stocks of tonight's new picks whose live rule's own order waits for a price,
     // by family, which every count of tonight's buys counts apart as bought only on a dip.
     public IReadOnlySet<(string Family, string Ticker)> PlacedTonight { get; init; } = new HashSet<(string Family, string Ticker)>();

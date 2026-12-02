@@ -47,6 +47,64 @@ public static partial class PicksProof
     // From the operator's correction of 2026-11-25 Paper trading's "Last 5 trading days" tab too, every page of it.
     public sealed record DrawnPages(string Home, string Plans, IReadOnlyDictionary<DateOnly, string> Nights, IReadOnlyDictionary<string, string> PaperWaiting, string PaperRecent = "");
 
+    // From the operator's correction of 2026-12-01, item 3: every order and trade each page marks with a state, held to the one
+    // read of each order's state, every account's, the running revisions', each picker account's, each version's and the
+    // trained partner's. A page drawing a state the read does not answer, or drawing one the read holds nothing for, is named
+    // with the page, the stock, who placed it and both states. Reached today is held to not recorded yet while the night writes.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    const string StatePattern = "data-state=\"([^\"]+)\" data-key=\"([^\"]+)\"";
+
+    public static IReadOnlyList<PicksProofLine> States(string index, IReadOnlyList<(string Page, string Html)> pages, OrderStatusBook book)
+    {
+        var lines = new List<PicksProofLine>();
+        var seen = new HashSet<(string Page, string Key, string State)>();
+
+        foreach (var (page, html) in pages)
+        {
+            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(html, StatePattern))
+            {
+                var drawn = WebUtility.HtmlDecode(match.Groups[1].Value);
+                var key = WebUtility.HtmlDecode(match.Groups[2].Value);
+
+                if (!seen.Add((page, key, drawn)))
+                {
+                    continue;
+                }
+
+                var parts = key.Split('|');
+
+                if (parts.Length != 3 || !DateOnly.TryParseExact(parts[2], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var listed))
+                {
+                    lines.Add(new PicksProofLine(index, string.Empty, $"{page} marks an element with a key the read cannot name: {key}"));
+
+                    continue;
+                }
+
+                var said = book.Of(parts[0], parts[1], listed);
+
+                if (said is null && book.Recorded)
+                {
+                    lines.Add(new PicksProofLine(index, parts[1], $"{parts[1]}, {parts[0]}, placed {listed:d MMM}: {page} draws it {OrderStatuses.Label(drawn).ToLowerInvariant()} and no account holds it"));
+
+                    continue;
+                }
+
+                var expected = said is null || (page == ReachedPage && !book.Recorded) ? OrderStatus.NotRecorded : said.Kind;
+
+                // A buy drawn of a trade the account has sold since is drawn as it was then.
+                if (drawn != expected && !(drawn == OrderStatus.Bought && expected == OrderStatus.Sold))
+                {
+                    lines.Add(new PicksProofLine(index, parts[1], $"{parts[1]}, {parts[0]}, placed {listed:d MMM}: {page} draws it {OrderStatuses.Label(drawn).ToLowerInvariant()} and the account says {OrderStatuses.Label(expected).ToLowerInvariant()}"));
+                }
+            }
+        }
+
+        return lines;
+    }
+
+    // The page names the states part reads.
+    public const string ReachedPage = "Reached today";
+
     // A row of Plans' list: its group, its setup, its stock and the night its plan was placed.
     // see: Plans' rows each carry the night their plan was placed, and the picks proof reads them by it
     const string PlanRowPattern = "<a class=\"pl-row[^\"]*\" href=\"[^\"]*\" data-plan-id=\"[^\"]*\" data-g=\"([^\"]+)\" data-ticker=\"([^\"]+)\" data-family=\"([^\"]+)\" data-listed=\"([^\"]+)\"";

@@ -95,7 +95,10 @@ public partial class ReadSurface
         Assert.Contains("<li class=\"cx\" data-ticker=\"FERG\" data-family=\"drift\" data-on=\"2026-11-24\">", notes, StringComparison.Ordinal);
 
         // Paper trading's own lists take the cancelled order out of the waiting.
-        Assert.DoesNotContain(PlanScreen.StillWaiting(planned, AgreeNight), order => order.Ticker == "FERG");
+        var statuses = new OrderStatusBook(AgreeNight, true, OrderStatuses.Of(new IndexOrders("GSPC", "S&P 500", planned, [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)), AgreeNight, true));
+
+        Assert.DoesNotContain(PlanScreen.StillWaiting(planned, AgreeNight, statuses), order => order.Ticker == "FERG");
+        Assert.Contains(PlanScreen.StillWaiting(planned, AgreeNight, statuses), order => order.Ticker == "EBAY");
     }
 
     // The reconciliation over constructed pages: EBAY waiting from 20 Nov drawn on Home, Plans and Paper trading, MRNA placed

@@ -23,17 +23,10 @@ public sealed partial class ReadApi
         WHERE r.session_date = $day AND r.index_code = $index
         ORDER BY r.slot, r.run_id;";
 
-    // The night's order changes for the day on the index, from its newest run, which the Recorded column reads.
-    const string NightLines = @"
-        SELECT list, who, ticker, words FROM order_change
-        WHERE index_code = $index
-          AND run_id = (SELECT run_id FROM order_change WHERE session_date = $day ORDER BY written_at DESC, run_id DESC LIMIT 1)
-        ORDER BY list, place;";
-
     // How many trading days before the current day the read-only copy holds.
     public const int CopyDays = 20;
 
-    public async Task<ReachedView> ReachedAsync(string index, DateTimeOffset now, TimeZoneInfo zone, DateOnly? chosen = null, int? daysBefore = null)
+    public async Task<ReachedView> ReachedAsync(string index, DateTimeOffset now, TimeZoneInfo zone, DateOnly? chosen = null, int? daysBefore = null, EquityBrief.Core.Cards.AccountSettings? settings = null)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var next = ReachChecks.NextAfter(now, zone);
@@ -41,7 +34,6 @@ public sealed partial class ReadApi
         DateOnly? first = null;
         DateOnly? checkedLast = null;
         var rows = new List<(string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor)>();
-        var lines = new Dictionary<(string Who, string Ticker), List<NightLine>>();
         var dayBar = new Dictionary<string, (decimal Open, decimal Low, decimal High)>(StringComparer.Ordinal);
         DateOnly day;
 
@@ -103,30 +95,6 @@ public sealed partial class ReadApi
                     Money(14)));
             }
 
-            // Once the night has written the day, what its order changes recorded for each stock under each who.
-            if (newest is { } written && written >= day && rows.Count > 0)
-            {
-                await using var night = connection.CreateCommand();
-
-                night.CommandText = NightLines;
-                night.Parameters.AddWithValue("$day", Stamp(day));
-                night.Parameters.AddWithValue("$index", index);
-
-                await using var read = await night.ExecuteReaderAsync();
-
-                while (await read.ReadAsync())
-                {
-                    var key = (read.GetString(1), read.GetString(2));
-
-                    if (!lines.TryGetValue(key, out var held))
-                    {
-                        lines[key] = held = [];
-                    }
-
-                    held.Add(new NightLine(read.GetString(0), read.GetString(3)));
-                }
-            }
-
             // Once the night has written the day the day's bar is the record, so each row's open and its day's low and high are
             // read from it.
             // see: Once the night has written the day every figure Reached today draws for a row is read from the day's bar and the night's fill
@@ -156,6 +124,10 @@ public sealed partial class ReadApi
             return new ReachedView(day, session, newest, null, next, 0, 0, [], [], [], []) { Today = today, Current = day == current, First = first, Days = days };
         }
 
+        // Once the day's bars are stored, what the account recorded for each row, read from the one read of each order's state:
+        // not recorded yet until the night's order changes have written the day.
+        // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+        var statuses = recorded ? await OrderStatusesAsync(index, day, settings ?? EquityBrief.Core.Cards.AccountSettings.Example) : null;
         var lastRun = rows[^1].Run;
         var newestRows = rows.Where(row => row.Run == lastRun).ToArray();
         var buys = new List<ReachedRowView>();
@@ -176,8 +148,8 @@ public sealed partial class ReadApi
         ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen, bool opened = false)
         {
             var barred = dayBar.TryGetValue(row.Ticker, out var bar);
-            var record = recorded
-                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, row.Ticker, row.Who, lines.TryGetValue((row.Who, row.Ticker), out var night) ? night : [])
+            var record = statuses is { } book
+                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, book.Recorded ? book.Of(row.Who, row.Ticker, row.Listed) : null)
                 : null;
             var open = OpenOf(row);
 

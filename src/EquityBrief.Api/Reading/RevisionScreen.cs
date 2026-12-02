@@ -21,7 +21,8 @@ public static class RevisionScreen
         DateOnly night,
         IReadOnlyList<DateOnly> sessions,
         Func<string, DateOnly, decimal?> close,
-        Func<string, string?> company)
+        Func<string, string?> company,
+        OrderStatusBook? statuses = null)
     {
         var waiting = new Dictionary<string, List<WaitingRowView>>(StringComparer.Ordinal);
         var left = new Dictionary<string, List<LeftOrderView>>(StringComparer.Ordinal);
@@ -46,22 +47,23 @@ public static class RevisionScreen
             {
                 covered.Add((row.Ticker, row.Listed));
                 var last = PlannedTrades.LastDay(row.Listed, row.Order.Window);
+                var status = statuses?.OfFamily(row.Family, row.Ticker, row.Listed);
 
                 if (row.Fill is not null && row.EndedOn is null && PlannedTrades.TakeProfitFromWords(row) is { } placedBy)
                 {
                     profitFrom[ProfitKey(KeyOf(row.Listed), row.Ticker, row.Listed)] = placedBy;
                 }
 
-                // An order that left the list unbought, whatever its step stored: its plan placed no price, its revision was
-                // replaced, or its window passed.
-                if (LeftUnbought(row, night, sessions) is { } gone)
+                // An order that left the list unbought, as the account answers it: its plan placed no price, its revision was
+                // replaced, its window passed, or the account bought none of it.
+                if (Unbought(row, night, sessions, status) is { } gone)
                 {
                     if (gone.On >= since && gone.On <= night)
                     {
-                        Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, gone.On, false, gone.Words, RevisionAt(row.Listed)));
+                        Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, gone.On, false, gone.Words, RevisionAt(row.Listed)) { Status = status });
                     }
                 }
-                else if (PlannedTrades.IsWaiting(row))
+                else if (Waits(row, status))
                 {
                     var exit = PlannedTrades.ExitOf(row);
 
@@ -77,11 +79,11 @@ public static class RevisionScreen
                         row.Order.Level is null ? null : last,
                         row.Order.Level is null ? null : ExchangeClosures.SessionsUntil(night, last),
                         row.Order.Level is null ? EquityBrief.Core.Cards.PaperAccount.Waiting : row.Order.PlacesNoPrice() ? PlanOrderWords.NotFilledOf(row.Order) : null,
-                        RevisionAt(row.Listed)) { TakeProfitFrom = PlannedTrades.TakeProfitFromWords(row) });
+                        RevisionAt(row.Listed)) { TakeProfitFrom = PlannedTrades.TakeProfitFromWords(row), Status = status });
                 }
-                else if (row.FilledOn is { } filled && filled >= since && filled <= night && row.Fill is { } fill && PlannedTrades.BuysAtAPrice(row))
+                else if (BoughtOf(row, status) is var (filled, fill) && filled >= since && filled <= night && PlannedTrades.BuysAtAPrice(row))
                 {
-                    Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, filled, true, LeftOrderView.BoughtWords(row.Ticker, filled, fill, PlannedTrades.Price(row)), RevisionAt(row.Listed)));
+                    Add(left, KeyOf(row.Listed), new LeftOrderView(row.Ticker, filled, true, LeftOrderView.BoughtWords(row.Ticker, filled, fill, PlannedTrades.Price(row)), RevisionAt(row.Listed)) { Status = status });
                 }
             }
 
@@ -113,7 +115,7 @@ public static class RevisionScreen
     // of 2026-11-24, item 5, every live rule's buy at the open and every sale, each revision's, the Fundamentals family's
     // among them, read from the same trades as Paper trading.
     // see: Home's left notes name every live rule's buy and sale and every order that left unbought, with why
-    public static IReadOnlyList<LeftOrderView> LeftOf(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, IReadOnlyList<DateOnly> sessions, IReadOnlyList<PaperAccountSource>? accounts = null)
+    public static IReadOnlyList<LeftOrderView> LeftOf(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, IReadOnlyList<DateOnly> sessions, IReadOnlyList<PaperAccountSource>? accounts = null, OrderStatusBook? statuses = null)
     {
         DateOnly[] recent = [.. sessions.Where(session => session <= night).OrderDescending().Take(LeftOrderView.Sessions)];
         var since = recent.Length > 0 ? recent.Min() : night;
@@ -122,7 +124,9 @@ public static class RevisionScreen
 
         foreach (var row in planned.Where(row => row.Live).GroupBy(row => (row.Family, row.Ticker, row.Listed)).Select(group => group.First()))
         {
-            if (row.FilledOn is { } filled && row.Fill is { } fill && PlannedTrades.BuysAtAPrice(row))
+            var status = statuses?.OfFamily(row.Family, row.Ticker, row.Listed);
+
+            if (BoughtOf(row, status) is var (filled, fill) && PlannedTrades.BuysAtAPrice(row))
             {
                 noted.Add((row.Ticker, filled));
 
@@ -133,11 +137,12 @@ public static class RevisionScreen
                         Family = row.Family,
                         Listed = row.Listed,
                         Price = fill,
-                        Result = BoughtResult(fill, PlannedTrades.Price(row), row.EndedOn is { } ended && ended <= night),
+                        Result = BoughtResult(fill, PlannedTrades.Price(row), status is { Kind: OrderStatus.Sold } || (status is null && row.EndedOn is { } ended && ended <= night)),
+                        Status = status,
                     });
                 }
             }
-            else if (LeftUnbought(row, night, sessions) is { } gone && gone.On >= since && gone.On <= night)
+            else if (Unbought(row, night, sessions, status) is { } gone && gone.On >= since && gone.On <= night)
             {
                 var unplaced = row.Order.PlacesNoPrice();
 
@@ -148,6 +153,7 @@ public static class RevisionScreen
                     Unplaced = unplaced,
                     Price = unplaced ? null : PlannedTrades.Price(row),
                     Result = Why(row.Ticker, gone.Words),
+                    Status = status,
                 });
             }
         }
@@ -176,6 +182,16 @@ public static class RevisionScreen
 
                 var under = UnderOf(listed);
 
+                // A trade the account has not bought, or the night has not finished writing, is no buy and no sale here: the
+                // account's answer from the one read of every order's state rules over the trades the store holds.
+                // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+                var status = statuses?.OfFamily(account.Family, trade.Ticker, listed);
+
+                if (status is { Kind: OrderStatus.NotRecorded or OrderStatus.NotBought or OrderStatus.Waiting })
+                {
+                    continue;
+                }
+
                 if (trade.Bought >= since && trade.Bought <= night && noted.Add((trade.Ticker, trade.Bought)))
                 {
                     var soldSince = trade.Ended is { } sold && sold <= night;
@@ -187,6 +203,7 @@ public static class RevisionScreen
                         Price = trade.Buy,
                         Result = "At the open. " + (soldSince ? "Sold since." : "Now under Open trades."),
                         Under = under,
+                        Status = status,
                     });
                 }
 
@@ -200,6 +217,7 @@ public static class RevisionScreen
                         Price = sale,
                         Result = trade.Buy > 0m ? FormattableString.Invariant($"{(sale / trade.Buy - 1m) * 100m:+0.0;-0.0;0.0}% on its buy of ${trade.Buy:N2}.") : "Sold.",
                         Under = under,
+                        Status = status,
                     });
                 }
             }
@@ -225,6 +243,24 @@ public static class RevisionScreen
 
         return reason.Length == 0 ? reason : char.ToUpperInvariant(reason[0]) + reason[1..];
     }
+
+    // An order's state as the account answers it in the one read of each order's state, which every list here reads: whether it
+    // still waits, not recorded yet counting as waiting; the day and the price the account bought it at; and why and when it
+    // left unbought. Where the read holds no state for it, its plan's own reading stands.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    static bool Waits(PlannedTradeRow row, OrderStatus? status) =>
+        status is null ? PlannedTrades.IsWaiting(row) : status.Kind is OrderStatus.Waiting or OrderStatus.NotRecorded;
+
+    static (DateOnly On, decimal Paid)? BoughtOf(PlannedTradeRow row, OrderStatus? status) =>
+        status is null
+            ? row.FilledOn is { } filled && row.Fill is { } fill ? (filled, fill) : null
+            : status is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } on, Paid: { } paid } ? (on, paid) : null;
+
+    static (DateOnly On, string Words)? Unbought(PlannedTradeRow row, DateOnly night, IReadOnlyList<DateOnly> sessions, OrderStatus? status) =>
+        status is null ? LeftUnbought(row, night, sessions)
+        : status.Kind == OrderStatus.NotBought
+            ? LeftUnbought(row, night, sessions) is { } planned ? planned : (status.On ?? night, row.Ticker + " not bought: " + status.Reason + ".")
+            : null;
 
     // Why an order of a live rule's plan left the waiting list unbought, and on which session; none while it waits and once it
     // is bought: its plan placed no price, on its own night; its revision was replaced, on the session its fill row said so;

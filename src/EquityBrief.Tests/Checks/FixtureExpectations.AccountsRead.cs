@@ -54,9 +54,10 @@ public partial class FixtureExpectations
         var picker = new PickerAccountOrders(OrderChanges.Picker + " on the S&P 500", [new PickerOrder("IDXX", ChangePrevious, null, idxx, null, null) { Skipped = PaperAccount.UnderTheCash }]);
         IndexOrders[] indices = [new IndexOrders("GSPC", "S&P 500", [], [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [picker] }];
         var stored = OrderChanges.Of(night, ChangePrevious, indices).Changes;
-        var idxxRecorded = AccountProof.RecordedOf(ReachChecks.Reached, 730.11m, new TimeOnly(10, 0), "IDXX", picker.Who, stored);
+        var book = new OrderStatusBook(night, true, OrderStatuses.Of(indices[0], night, true));
+        var idxxRecorded = AccountProof.RecordedOf(ReachChecks.Reached, 730.11m, new TimeOnly(10, 0), book.Of(picker.Who, "IDXX", ChangePrevious));
 
-        Assert.Equal("Not bought in your account: no cash at the open", idxxRecorded);
+        Assert.Equal("Not bought: no cash at the open", idxxRecorded);
         Assert.Empty(AccountProof.Check(night, indices, stored, [new AccountProof.ReachedBuy("GSPC", picker.Who, "IDXX", idxxRecorded)]));
 
         // A fill line naming the shares a close would size, 51, against the account's 66.

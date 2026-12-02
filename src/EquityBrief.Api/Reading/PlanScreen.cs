@@ -76,26 +76,49 @@ public static class PlanScreen
         LiveBuying(planned).Where(row => row.Listed == night).GroupBy(row => (row.Family, row.Ticker)).ToDictionary(group => group.Key, group => group.First());
 
     // The orders from nights before the one drawn still waiting for their price, each with its price and its last session,
-    // in the order they were listed, which Home, Tonight and Past picks draw as a group of their own.
-    // From the operator's order of 2026-11-28 an order that filled on the night stays on the list that night, saying it was bought
-    // and at what price, and leaves it the night after.
-    // see: A waiting order's fill odds are how often the ledger's past orders of its rule this far away with as long left filled before their last day
-    public static IReadOnlyList<WaitingOrderView> StillWaiting(IReadOnlyList<PlannedTradeRow> planned, DateOnly night) =>
+    // in the order they were listed, which Home, Tonight and Past picks draw as a group of their own. Whether an order still
+    // waits is the account's answer read from the one read of each order's state: waiting, or not recorded yet while the night
+    // writes; a stock bought leaves the list and stands in the group of the day's buys.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public static IReadOnlyList<WaitingOrderView> StillWaiting(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, OrderStatusBook statuses) =>
     [
         .. LiveBuying(planned)
-            .Where(row => ((IsWaiting(row) && !row.Order.PlacesNoPrice()) || (row.FilledOn == night && row.Fill is not null)) && row.Listed < night)
-            .OrderBy(row => row.Listed)
-            .ThenBy(row => row.Place)
-            .Select(row => new WaitingOrderView(row.Family, row.Ticker, row.Listed, Price(row), LastDay(row.Listed, row.Order.Window))
+            .Where(row => row.Listed < night && !row.Order.PlacesNoPrice())
+            .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)))
+            .Where(one => one.Status is { Kind: OrderStatus.Waiting or OrderStatus.NotRecorded })
+            .OrderBy(one => one.Row.Listed)
+            .ThenBy(one => one.Row.Place)
+            .Select(one => Viewed(one.Row, one.Status)),
+    ];
+
+    // The live rules' orders from earlier nights the account bought on the latest trading day, the night drawn, each with what
+    // it paid, its shares and the exits set on the trade, in the order they were listed.
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public static IReadOnlyList<WaitingOrderView> BoughtOn(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, OrderStatusBook statuses) =>
+    [
+        .. LiveBuying(planned)
+            .Where(row => row.Listed < night)
+            .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)))
+            .Where(one => one.Status is { Kind: OrderStatus.Bought or OrderStatus.Sold } bought && bought.BoughtOn == night)
+            .OrderBy(one => one.Row.Listed)
+            .ThenBy(one => one.Row.Place)
+            .Select(one => Viewed(one.Row, one.Status) with
             {
-                // From the operator's answers of 2026-11-16 the stop and the sale its card draws, as a pick's card works them.
-                Stop = CardScreen.PlanOf(row.Order).Stop,
-                Sale = CardScreen.PlanOf(row.Order).Sale,
-                Typical = row.Order.TypicalDay,
-                Bought = row.FilledOn == night && row.Fill is { } paid ? FillOdds.BoughtLine(night, paid) : null,
-                Paid = row.FilledOn == night ? row.Fill : null,
+                Bought = one.Status!.Words,
+                Paid = one.Status.Paid,
             }),
     ];
+
+    // From the operator's answers of 2026-11-16 the stop and the sale its card draws, as a pick's card works them.
+    static WaitingOrderView Viewed(PlannedTradeRow row, OrderStatus? status) =>
+        new(row.Family, row.Ticker, row.Listed, Price(row), LastDay(row.Listed, row.Order.Window))
+        {
+            Stop = CardScreen.PlanOf(row.Order).Stop,
+            Sale = CardScreen.PlanOf(row.Order).Sale,
+            Typical = row.Order.TypicalDay,
+            Status = status,
+        };
 
     // A waiting card's fill odds as of a night: its distance above its buy price in the typical daily move its plan was placed
     // with, the trading days it has left after the night, and the cell of its rule's past orders on the index matching both.

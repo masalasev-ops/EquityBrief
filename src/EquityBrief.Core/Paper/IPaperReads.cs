@@ -39,4 +39,27 @@ public interface IPaperReads
 
     // From 24.23 the presses on the case for promotion and the night's answers to them, whose carries the accounts read.
     Task<(IReadOnlyList<PromotionPressRow> Presses, IReadOnlyList<PromotionSwapRow> Answers)> PromotionSwapsAsync();
+
+    // From the 24.53 correction of 2026-12-01 what the AI stock picker's accounts and every order's state are worked from.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    Task<IReadOnlyList<StoredPick>> PickerPicksAsync(string index, DateOnly from, DateOnly night, string? suffix, bool partner);
+
+    Task<IReadOnlyList<int>> PaperVersionsAsync(string index, DateOnly from, DateOnly night);
+
+    Task<IReadOnlyDictionary<string, IReadOnlyList<PickerBar>>> PickerBarsAsync(IReadOnlyCollection<string> tickers, DateOnly from, DateOnly night);
+
+    Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), double>> PickerCostsAsync(IReadOnlyCollection<string> tickers, DateOnly from);
+
+    Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night);
+
+    Task<IReadOnlyList<TrailStopRow>> TrailStopsBeforeAsync(string index, DateOnly from, DateOnly night);
+
+    Task<(DateOnly? First, DateOnly? Newest)> WrittenNightsAsync();
 }
+
+// One pick of an AI stock picker account as stored: its night, rank, stock, hold, take-profit shape, the close it was picked
+// at, the stock's typical daily move and the prompt version it was made under.
+public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key);
+
+// One day bar a picker account is walked over: its session and its open, close and low as statistics.
+public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low);

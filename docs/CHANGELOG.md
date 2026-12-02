@@ -7,6 +7,24 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-01 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - one read of every order's state, read by every page, the day's buys apart from the waiting orders, and a slow screen answered with its newest drawing, at the 24.53 correction
+Decision: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+Decision: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+Decision: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it
+Was:
+> RUNBOOK's "Opening the screens" starting the surface with `dotnet run --project src/EquityBrief.Api -c Release`, saying nothing of a screen slow to draw.
+> the Paper reads row reading "... reading pins, run log, promotion presses, promotion swaps" and ending "... (see: The monthly run stores each case standing from Paper trading's accounts in Core, and the local run writes its words)", reading none of the picker's accounts.
+> section 15's Reached today row "Recorded" saying the column is "read from that night's own order changes".
+> section 15's Home row "Tonight's ideas" drawing "the orders from earlier nights still waiting ... as cards nearest their buy price first" with no group of the day's buys.
+> section 15's Home row "What has happened since" read "off its trade as the newest night stores it".
+Now:
+> the Paper reads row reads each AI stock picker account's picks, their bars and round trips, each stock's typical daily move, the trailing stops and the nights the order changes wrote, so the order changes, the picks proof and the one read of every order's state work every account by one function; a night is recorded once the order changes have written it.
+> the Recorded column is read from the one read, "Not recorded yet" while the night writes and never "Not bought".
+> Home draws an order the night has not finished writing as not recorded yet, and the day's buys in a group of their own above the waiting orders, "Bought on 1 Dec", with chips and cards of their own.
+> the line on what has happened since is read from the one read as of the newest night.
+> RUNBOOK starts the surface with `-- --EquityBrief:Pages:WarmOnStart=true` and says a screen whose drawing passes 20 seconds answers with its newest drawing and when that was drawn.
+Why: the operator's correction order of 2026-12-01, items 1 to 4, 6, 7 and 9, word for word in `prompts/2026-12-01-24.53-correction-one-source-of-order-states.md`, after Reached today read ELV as not bought at 9:31 pm while the night was still writing.
+
 ### 2026-12-01 - docs/SCHEMA.md - the book test run writes the notebook, at 24.37's first part
 Decision: A book idea is ranked by its readings' weighted tenths and held within the tenth cap, judged in points a month against the index's members
 Was:

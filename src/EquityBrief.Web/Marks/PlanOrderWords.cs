@@ -28,7 +28,12 @@ public sealed record WaitingOrderView(string Family, string Ticker, DateOnly Lis
 
     public string? Odds { get; init; }
 
+    // Where the account bought it on the latest trading day, its state's words; none while it waits.
     public string? Bought { get; init; }
+
+    // The account's state of the order, read from the one read of each order's state, which its card is marked with.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
 
     public string Words => PlanOrderWords.Waiting(Price, LastDay);
 

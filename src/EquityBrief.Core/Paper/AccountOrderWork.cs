@@ -1,0 +1,193 @@
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Judge;
+using EquityBrief.Core.Loop;
+using EquityBrief.Core.Prices;
+using EquityBrief.Core.Providers;
+
+namespace EquityBrief.Core.Paper;
+
+// Every account's orders and trades on an index as of a night, worked once from the store's rows through the one reader: each
+// live rule's and book's account walked by Paper trading's own function, each live rule's orders at a price, and each of the
+// AI stock picker's accounts, its running version's, each paper version's and the trained partner's, walked as its page walks
+// it. The night's order changes, the picks proof and the read surface's one read of each order's state all work the accounts
+// here, so no two of them can work an account differently.
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+// see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
+public static class AccountOrderWork
+{
+    // The indices whose accounts are worked, the S&P 500's first.
+    public static IReadOnlyList<string> Indices { get; } = ["GSPC", FundHoldings.MidCapIndex, FundHoldings.SmallCapIndex];
+
+    // The sessions of the picker's picks read back: a pick holds at most a quarter, so half a year of nights covers every pick
+    // still open.
+    public const int PickerDays = 190;
+
+    // Each index's orders on a night as the paper accounts hold them, with each open trailing trade's stop as the night raised
+    // it, which the order changes store.
+    public static async Task<(IReadOnlyList<IndexOrders> Indices, IReadOnlyList<(string Index, TrailStopRow Row)> Raised)> IndicesAsync(IPaperReads reads, DateOnly night, AccountSettings settings)
+    {
+        var indices = new List<IndexOrders>();
+        var raised = new List<(string Index, TrailStopRow Row)>();
+
+        foreach (var index in Indices)
+        {
+            var (orders, tonight) = await IndexAsync(reads, index, night, settings);
+
+            indices.Add(orders);
+            raised.AddRange(tonight.Select(row => (index, row)));
+        }
+
+        return (indices, raised);
+    }
+
+    // One index's orders on a night: the live rules' orders at a price, each live account's trades and the stocks it kept, the
+    // picker's accounts and the trailing stops; with each open trailing trade's stop as the night raised it.
+    public static async Task<(IndexOrders Orders, IReadOnlyList<TrailStopRow> Raised)> IndexAsync(IPaperReads reads, string index, DateOnly night, AccountSettings settings)
+    {
+        var name = Candidates.OwnStepCandidate.NameOf(index);
+        var worked = await PaperWork.WorkAsync(reads, index, name, index is not (FundHoldings.MidCapIndex or FundHoldings.SmallCapIndex), night, settings, yours: false);
+        var sources = worked.Sources.ToDictionary(source => source.Key, StringComparer.Ordinal);
+        var accounts = worked.Views
+            .Where(view => view.Head)
+            .Select(view => new AccountOrders(
+                SetupNames.WhoOf(view.Family, name),
+                sources.TryGetValue(view.Key, out var source) && source.Book,
+                [.. (view.Walk?.Trades ?? []).Where(taken => taken.Skipped is null).Select(taken => taken.Trade)],
+                source?.Unfilled ?? [],
+                view.Family)
+            {
+                Walked = view.Walk?.Trades ?? [],
+                Settings = settings,
+                Worth = view.Walk is { } walk ? walk.Cash + walk.Invested : null,
+            })
+            .ToArray();
+        var closes = worked.Closes.Where(pair => pair.Key.Session == night).ToDictionary(pair => pair.Key.Ticker, pair => pair.Value, StringComparer.Ordinal);
+
+        // From the operator's answers of 2026-11-28, item 4: each open trailing trade's stop as tonight raised it, and the stops
+        // earlier nights stored, which a sale is read against.
+        // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
+        var calendar = worked.Closes.Keys.Select(key => key.Session).Distinct().Order().ToArray();
+        var raised = new List<TrailStopRow>();
+
+        foreach (var account in accounts.Where(account => !account.Book && account.Family is not null))
+        {
+            raised.AddRange(TrailStops.Of(account.Family!, account.Taken, night, calendar, worked.Close));
+        }
+
+        var pickers = await PickerAccountsAsync(reads, index, name, night, settings);
+
+        return (new IndexOrders(index, name, worked.Read.Planned, accounts, pickers.Count > 0 ? pickers[0].Orders : [], closes, await reads.TrailStopsBeforeAsync(index, night.AddDays(-PickerDays), night))
+        {
+            Moves = await reads.TypicalMovesAsync(night),
+            PickerAccounts = pickers,
+        }, raised);
+    }
+
+    // The picker's accounts on the index, each its own: its running version's under "the AI stock picker", each paper
+    // version's under its own name and the trained partner's, each walked as its page walks it; an account with no pick none.
+    // see: The order changes and Reached today draw each account in a section of its own, the rules first
+    public static async Task<IReadOnlyList<PickerAccountOrders>> PickerAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings)
+    {
+        var accounts = new List<PickerAccountOrders>();
+        var (running, worth) = await PickerWalkedAsync(reads, index, night, settings: settings);
+
+        accounts.Add(new PickerAccountOrders(OrderChanges.Picker + " on the " + name, running, settings, worth));
+
+        foreach (var number in await reads.PaperVersionsAsync(index, night.AddDays(-PickerDays), night))
+        {
+            var (orders, paperWorth) = await PickerWalkedAsync(reads, index, night, suffix: Suffix(number), settings: settings);
+
+            if (orders.Count > 0)
+            {
+                accounts.Add(new PickerAccountOrders(OrderChanges.VersionWho(number, name), orders, settings, paperWorth));
+            }
+        }
+
+        var (partner, partnerWorth) = await PickerWalkedAsync(reads, index, night, partner: true, settings: settings);
+
+        if (partner.Count > 0)
+        {
+            accounts.Add(new PickerAccountOrders(OrderChanges.PartnerWhoOn(name), partner, settings, partnerWorth));
+        }
+
+        return accounts;
+    }
+
+    // The run ending a paper version's picks are stored under.
+    public static string Suffix(int number) => FormattableString.Invariant($"-paper-{number}");
+
+    // One picker account's picks, the running version's, a paper version's by its run's ending, or the partner's, each placed
+    // in its range with its round trip read off the member readings' cost; and where settings are given the account walked as
+    // its page walks it, each pick's shares or why it bought none, with the account's worth after its last session.
+    // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
+    public static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> PickerWalkedAsync(IPaperReads reads, string index, DateOnly night, bool partner = false, string? suffix = null, AccountSettings? settings = null, Action<PaperWalk, PaperWalk>? walks = null)
+    {
+        var picks = await reads.PickerPicksAsync(index, night.AddDays(-PickerDays), night, suffix, partner);
+
+        if (picks.Count == 0)
+        {
+            return ([], null);
+        }
+
+        var live = picks.OrderByDescending(pick => pick.Night).First().Key;
+        var kept = picks.Where(pick => pick.Key == live).ToArray();
+        string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
+        var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
+        var costs = await reads.PickerCostsAsync(tickers, kept.Min(pick => pick.Night));
+
+        decimal? RoundTrip(string ticker, DateOnly on, decimal buy) =>
+            costs.TryGetValue((ticker, on), out var percent) ? PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
+
+        var orders = new List<PickerOrder>();
+
+        foreach (var pick in kept)
+        {
+            var range = JudgeAccounts.RangeOf(pick.Night, pick.Close, pick.Typical);
+            var distance = partner ? PartnerPicks.StopMoves * pick.Typical : JudgeAccounts.RiskOf(pick.Hold, pick.Typical);
+            decimal? stop = range is { } at && distance is { } away ? Statistic.ToPrice(at.Ceiling - away) : null;
+
+            if (!bars.TryGetValue(pick.Ticker, out var rows) || rows.ToList().FindIndex(row => row.Session == pick.Night) is var from && from < 0)
+            {
+                orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, null, null, null) { Stop = stop });
+
+                continue;
+            }
+
+            var after = rows.Skip(from).ToArray();
+            var held = new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]);
+            var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
+            DateOnly? decided = placed.NotBought switch
+            {
+                BuyRanges.Below when held.Sessions.Count > 1 => held.Sessions[1],
+                BuyRanges.Above when held.Sessions.Count > BuyRanges.OrderSessions => held.Sessions[BuyRanges.OrderSessions],
+                _ => null,
+            };
+
+            orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, decided) { Stop = placed.Trade?.Stop ?? stop });
+        }
+
+        if (settings is null)
+        {
+            return (orders, null);
+        }
+
+        // The account walked over every session its stocks' bars hold from its first night, as its page walks it.
+        var sessions = bars.Values.SelectMany(list => list.Select(row => row.Session)).Distinct().Order().ToArray();
+        var closes = bars.ToDictionary(pair => pair.Key, pair => pair.Value.ToDictionary(row => row.Session, row => row.Close), StringComparer.Ordinal);
+
+        decimal? Close(string ticker, DateOnly session) =>
+            closes.TryGetValue(ticker, out var held) && held.TryGetValue(session, out var close) ? Statistic.ToPrice(close) : null;
+
+        PaperTrade[] trades = [.. orders.Where(order => order.NotBought is null).Select(order => order.Trade).OfType<PaperTrade>()];
+        var walk = PickerAccounts.Walk(settings, trades, sessions, Close);
+
+        PickerOrder Walked(PickerOrder order) =>
+            order.Trade is { } trade && walk.Trades.FirstOrDefault(one => one.Trade.Ticker == trade.Ticker && one.Trade.Bought == trade.Bought && one.Trade.Place == trade.Place) is { } taken
+                ? order with { Shares = taken.Skipped is null ? taken.Shares : null, Skipped = taken.Skipped }
+                : order;
+
+        walks?.Invoke(walk, PickerAccounts.Before(settings, trades, sessions, Close));
+
+        return ([.. orders.Select(Walked)], walk.Cash + walk.Invested);
+    }
+}

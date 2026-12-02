@@ -55,6 +55,12 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             new StoreTouch(Store.RunLog, Touch.Read),
             new StoreTouch(Store.PromotionPress, Touch.Read),
             new StoreTouch(Store.PromotionSwap, Touch.Read),
+            new StoreTouch(Store.JudgePick, Touch.Read),
+            new StoreTouch(Store.JudgeRun, Touch.Read),
+            new StoreTouch(Store.JudgePin, Touch.Read),
+            new StoreTouch(Store.PartnerPick, Touch.Read),
+            new StoreTouch(Store.TrailStop, Touch.Read),
+            new StoreTouch(Store.OrderChange, Touch.Read),
         ],
         Feeds: []);
 

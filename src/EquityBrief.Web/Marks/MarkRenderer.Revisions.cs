@@ -144,7 +144,11 @@ public sealed partial class MarkRenderer
         var running = revision is null || revision.Running;
         var key = running ? head.Key : EarlierKey(head.Key, revision!.Number);
         var before = revision is null ? null : head.Revisions.LastOrDefault(one => one.Number < revision.Number);
-        var trades = running ? page.Traded.GetValueOrDefault(head.Key) ?? [] : [.. (page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Version == revision!.Name)];
+        IReadOnlyList<PaperBoughtView> trades = running ? page.Traded.GetValueOrDefault(head.Key) ?? [] : [.. (page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Version == revision!.Name)];
+
+        // Each trade marked with the account's state from the one read.
+        // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+        trades = page.Statuses is { } statuses ? [.. trades.Select(trade => trade with { Status = statuses.OfFamily(head.Family, trade.Ticker, trade.Listed) })] : trades;
         var waiting = page.Waiting.GetValueOrDefault(key) ?? [];
         var left = page.Left.GetValueOrDefault(key) ?? [];
 
@@ -272,7 +276,7 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}>"));
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}{App.SinglePageApp.StateMarks(row.Sold ? EquityBrief.Core.Paper.OrderStatus.Sold : row.Bought ? EquityBrief.Core.Paper.OrderStatus.Bought : EquityBrief.Core.Paper.OrderStatus.NotBought, row.Status)}>"));
             html.Append(FormattableString.Invariant($"<td class=\"num\">{row.On:d MMM}</td>"));
             html.Append(StockCell(row.Ticker, null, null));
             html.Append(FormattableString.Invariant($"<td><span class=\"recent-kind\" data-kind=\"{row.Kind}\">{Escaped(row.KindWords)}</span></td>"));
@@ -421,9 +425,11 @@ public sealed partial class MarkRenderer
         {
             var position = trade.Open!;
 
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\">"));
+            var unwritten = trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded };
+
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)}>"));
             html.Append(StockTd(trade.Ticker, trade.Company));
-            html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{trade.Bought:d MMM yyyy}</span></td>"));
+            html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
             html.Append(trade.Stop is { } stop ? MoneyTd(stop) : FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
             html.Append(TakesProfitTd(trade, placedBy?.Invoke(trade.Ticker, trade.Listed)));
             html.Append(MoneyTd(position.Now));
@@ -443,10 +449,15 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-placed=\"{row.Placed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(row.TakeProfit)}\">"));
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-placed=\"{row.Placed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(row.TakeProfit)}\"{App.SinglePageApp.WaitingMarks(row.Status)}>"));
             html.Append(StockTd(row.Ticker, row.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{row.Placed:d MMM}</td>"));
-            html.Append(row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
+
+            // An order the night has not finished writing says so in its price's cell, its price beneath.
+            // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+            html.Append(row.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded }
+                ? FormattableString.Invariant($"<td class=\"r\" data-not-recorded>{Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel)}{(row.BuyPrice is { } waiting ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(Dollars(waiting))}</span>") : string.Empty)}</td>")
+                : row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
             html.Append(MoneyTd(row.LastClose, row.AboveBuy is { } above ? FormattableString.Invariant($"{Math.Abs(above) * 100:0.0}% {(above >= 0 ? "above" : "below")}") : null));
             html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null));
             html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null)) :MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit"));

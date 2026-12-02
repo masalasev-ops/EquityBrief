@@ -25548,3 +25548,44 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none beyond the first part's.
+
+### 24.53 - correction: one read of every order's state for every page, the day's buys apart from the waiting orders, and a slow screen answered with its newest drawing   2026-12-01
+
+Ordered:    the operator's correction order of the night of 2026-12-01, items 1 to 9, word for word in
+            `prompts/2026-12-01-24.53-correction-one-source-of-order-states.md`. Three decisions written, two narrowing
+            earlier ones.
+Found:      at 9:31 pm Reached today read ELV as not bought while the night wrote: Home read the fill step's rows, Reached
+            today the night's order changes not yet written, and the picker's pages a walk of their own. The night's records,
+            once written at 10:32 pm: ELV bought by the short-term dip at $375.74, 16 shares; MCK, REGN and EL not bought by
+            the AI stock picker's account for want of cash, OKTA and AIZ because it held them; its paper version 1 bought
+            REGN at $972.16, 10 shares, and AIZ at $325.51, 30 shares. Each not-bought is its account's own reason, so the
+            fill step holds no fault and no day is written again. The site: started at 6:46 pm and first opened at 9:28 pm,
+            it took 267 s to draw Home and over 300 the Run page while the picker read the same disk; no write held the
+            store, Home taking 43 s and then 10 with no night running.
+Corrected:  one function in the core works every account on an index as of a day, the picker's three kinds among them, from
+            the reader the night's order changes read, and answers each order and trade waiting, bought, not bought, sold or
+            not recorded yet, a day recorded once the order changes have written it; Home, Plans, Reached today, Paper
+            trading's tabs and open trades, Home's past nights and the picker's and the partner's cards read it, each element
+            marked with the state it is drawn as, and the picks proof holds every mark to the read. A stock bought on the
+            latest trading day leaves the waiting orders for a group of its own above them. A screen whose drawing passes 20
+            seconds answers with its newest drawing and when that was drawn, the surface drawing its landing screens as it
+            starts with `EquityBrief:Pages:WarmOnStart`.
+Tests:      5 new: every page over a store taken through bars stored, the rules' fills written and the night finished;
+            an order the plan filled that the account did not buy; Reached today's words for each state by hand; and the
+            page cache's two. Widened or restated: Home's past nights, the order sizes, the account proof, the picks agreeing,
+            and Reached today's days, whose store holds no account and so reads not recorded yet.
+Measured:   Paper trading over the finished constructed night drawn by main's build and by this one, 138 pages and tabs of
+            the three indices, 300 table rows, read back the same row by row with the state marks set aside, and its
+            screenshots at 1440 and a true 390 in both palettes the same to the byte; Home differs only by the day's buys.
+Mutated:    m146, the rule stated before the run: no page draws an order's state it worked out for itself; Home's and
+            Plans' waiting orders read from the plan's own fill in place of the read, red in the every-page test with the
+            proof naming "Home draws it waiting and the account says bought" and in the not-bought test. m147, the same rule:
+            the past nights' line read from the plan's fill, red in the hand-worked test. Each reverted before the run below.
+Claims:     1875, none added: each change landing as a clause of its row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4278 of 4278 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    a paper version's cards on the picker's page keep their own walk, the read naming its versions by number and the
+            page by its order; the bought card draws a trailing trade's stop alone.

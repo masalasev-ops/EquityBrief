@@ -210,19 +210,21 @@ public sealed partial class SinglePageApp
         }
 
         var again = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is not null).ToArray();
-        var orders = (groups?.StillWaitingOrders ?? [])
-            // An order bought on the night stands under "Bought today" and never under the orders still waiting.
-            // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
-            .Select(order => new PlanEntryView(order.Bought is null ? PlanEntryView.Waiting : PlanEntryView.BoughtToday, order.Family, order.Ticker)
+        // An order the account bought on the latest trading day stands under "Bought today" and never under the orders still
+        // waiting, each group read from the one read of each order's state.
+        // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+        var orders = (groups?.StillWaitingOrders ?? []).Select(order => (Group: PlanEntryView.Waiting, Order: order))
+            .Concat((groups?.BoughtTodayOrders ?? []).Select(order => (Group: PlanEntryView.BoughtToday, Order: order)))
+            .Select(one => new PlanEntryView(one.Group, one.Order.Family, one.Order.Ticker)
             {
-                Company = order.Company,
-                Card = placed?.GetValueOrDefault(TonightExtras.Key(order.Family, order.Ticker, order.Listed)),
-                Order = order,
-                Since = order.Listed,
-                Listed = order.Listed,
-                MetAgain = again.Any(card => card.Ticker == order.Ticker && card.HeldAgain is { Waiting: true }),
-                Again = again.FirstOrDefault(card => card.Ticker == order.Ticker && card.HeldAgain is { Waiting: true }),
-                Close = order.LastClose,
+                Company = one.Order.Company,
+                Card = placed?.GetValueOrDefault(TonightExtras.Key(one.Order.Family, one.Order.Ticker, one.Order.Listed)),
+                Order = one.Order,
+                Since = one.Order.Listed,
+                Listed = one.Order.Listed,
+                MetAgain = again.Any(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true }),
+                Again = again.FirstOrDefault(card => card.Ticker == one.Order.Ticker && card.HeldAgain is { Waiting: true }),
+                Close = one.Order.LastClose,
             })
             .OrderBy(entry => entry.Gap ?? decimal.MaxValue)
             .ThenBy(entry => entry.Ticker, StringComparer.Ordinal)

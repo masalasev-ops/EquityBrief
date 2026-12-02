@@ -1945,6 +1945,19 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .wo-plan .buy{color:var(--ink)} .home-prices.wo-plan div[data-plan]{flex-wrap:wrap}
 .wo-placed{margin:0;min-height:calc(2em * 1.45);font-size:13px;line-height:1.45;color:var(--ink-2)}
 .wo-card .home-plan{align-self:end;justify-self:start}
+/* A screen answered with its newest drawing while a newer one is drawn, from the operator's correction of 2026-12-01 */
+.page-earlier{margin:0 0 12px;padding:8px 12px;border:1px solid var(--wait);border-radius:6px;background:var(--wait-fill);font-size:13.5px;line-height:1.45;color:var(--ink)}
+/* The stocks bought on the latest trading day, above the waiting orders, from the operator's correction of 2026-12-01 */
+.bt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.bt-chip{font:600 12.5px var(--sans);padding:3px 9px;border:1px solid var(--up);border-radius:12px;background:var(--up-fill);color:var(--ink);font-variant-numeric:tabular-nums}
+.bt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.bt-card{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);min-width:0}
+.bt-card.fam-edge{border-left-width:4px}
+.bt-card a.home-ticker{align-self:flex-start;text-decoration:none;color:var(--ink)}
+.bt-state{font-size:12px;font-weight:600;color:var(--up)}
+.bt-box{margin:0;padding:8px 10px;border:1px solid var(--up);border-radius:6px;background:var(--up-fill);font-size:13.5px;line-height:1.45;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.bt-money{margin:0;font-size:13px;line-height:1.45;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.bt-card .home-plan{align-self:flex-start}
 /* A waiting order whose stock met the rules again, and the stocks met again while a bought trade holds them, from the operator's correction of 2026-11-23 */
 .wo-again{display:inline-block;font:600 11px var(--sans);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 7px;white-space:nowrap}
 .wo-chip .wo-again{margin-left:6px}
