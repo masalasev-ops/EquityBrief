@@ -118,7 +118,8 @@ public static class AccountProof
 
     static string Shares(long shares) => shares.ToString("#,0", CultureInfo.InvariantCulture) + (shares == 1 ? " share" : " shares");
 
-    // Reached today's Recorded words for a buy row, as its page reads them from the night's lines.
-    public static string RecordedOf(string state, decimal price, TimeOnly slot, string ticker, string who, IReadOnlyList<OrderChange> stored) =>
-        ReachRecords.Of(ReachChecks.Buy, state, false, price, null, slot, ticker, who, [.. stored.Where(change => change.Who == who && change.Ticker == ticker).Select(change => new NightLine(change.List, change.Shown))]).Words;
+    // Reached today's Recorded words for a buy row, as its page reads them from the one read of each order's state.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public static string RecordedOf(string state, decimal price, TimeOnly slot, OrderStatus? status) =>
+        ReachRecords.Of(ReachChecks.Buy, state, false, price, null, slot, status).Words;
 }

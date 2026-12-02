@@ -1,0 +1,287 @@
+using System.Globalization;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Loop;
+using EquityBrief.Core.Prices;
+
+namespace EquityBrief.Core.Paper;
+
+// What became of one order or trade of one account as of a day, the one answer every page draws: its index, who placed it, its
+// stock, the night that placed it, and exactly one of waiting, bought, not bought, sold, or not recorded yet. A waiting order
+// carries its buy price, none where it buys at the next open, and its last day; a bought trade the day it was bought, the
+// price paid, its shares and the exits set on it; a sale the day, its price, its shares and what it sold on; a stock not
+// bought the account's own reason and the day it was decided; and one the night has not finished writing the night it waits
+// on. Only an account says bought, not bought or sold, and no record is never read as not bought.
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+public sealed record OrderStatus(string Index, string Who, string Ticker, DateOnly Listed, string Kind)
+{
+    public const string Waiting = "waiting";
+
+    public const string Bought = "bought";
+
+    public const string NotBought = "not-bought";
+
+    public const string Sold = "sold";
+
+    public const string NotRecorded = "not-recorded";
+
+    public static IReadOnlyList<string> Kinds { get; } = [Waiting, Bought, NotBought, Sold, NotRecorded];
+
+    // The live rule's family for a rule's or a book's account, none for an AI stock picker account's.
+    public string? Family { get; init; }
+
+    public decimal? Price { get; init; }
+
+    public bool Ranged { get; init; }
+
+    public DateOnly? LastDay { get; init; }
+
+    // The day it was bought, sold or decided not bought; the night it waits on where not recorded yet.
+    public DateOnly? On { get; init; }
+
+    public DateOnly? BoughtOn { get; init; }
+
+    public decimal? Paid { get; init; }
+
+    public long? Shares { get; init; }
+
+    public decimal? SoldAt { get; init; }
+
+    public string? Reason { get; init; }
+
+    // A stock not bought's reason as the account's walk names it, which a page matching the walk's own reasons reads.
+    public string? RawReason { get; init; }
+
+    public decimal? Stop { get; init; }
+
+    public decimal? TakeProfit { get; init; }
+
+    // The account's own words for its shares and money: what a buy cost and risked, or what a sale made after its round trip.
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+    public string? Money { get; init; }
+
+    public string Words => OrderStatuses.Words(this);
+
+    public string Label => OrderStatuses.Label(Kind);
+}
+
+// Every order and trade of every account on an index as of a day, worked from the accounts the night's order changes work,
+// and the words every page draws each in. A night is recorded once its order changes, the night's last writer after the AI
+// stock picker, are written for it or a later night; until then every order still waiting or placed that night and everything
+// bought, sold or not bought on the day reads as not recorded yet, whatever the bars already stored say, and a page saying
+// whether a trade bought earlier is still open on the day says not recorded yet too.
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+public static class OrderStatuses
+{
+    public const string WaitingLabel = "Waiting";
+
+    public const string BoughtLabel = "Bought";
+
+    public const string NotBoughtLabel = "Not bought";
+
+    public const string SoldLabel = "Sold";
+
+    public const string NotRecordedLabel = "Not recorded yet";
+
+    // The key a page marks an order's or a trade's element with beside its state, which the picks proof reads back: who
+    // placed it, its stock and the night that placed it.
+    public static string Key(string who, string ticker, DateOnly listed) =>
+        who + "|" + ticker + "|" + listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static string Label(string kind) => kind switch
+    {
+        OrderStatus.Waiting => WaitingLabel,
+        OrderStatus.Bought => BoughtLabel,
+        OrderStatus.NotBought => NotBoughtLabel,
+        OrderStatus.Sold => SoldLabel,
+        _ => NotRecordedLabel,
+    };
+
+    // Whether the night of a day has finished writing its records, from the first and newest nights the order changes wrote:
+    // a day before the first was written before the order changes existed, and a store that never wrote them has no night
+    // waiting on them.
+    public static bool Recorded(DateOnly day, DateOnly? first, DateOnly? newest) =>
+        newest is not { } written || day < first || day <= written;
+
+    public static IReadOnlyList<OrderStatus> Of(IndexOrders index, DateOnly day, bool recorded)
+    {
+        var states = new List<OrderStatus>();
+        var buying = PlannedTrades.LiveBuying(index.Planned).Where(row => row.Listed <= day).ToArray();
+        var planned = buying.Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
+
+        // Each live rule's order at a price: the account's walk where it holds the trade, else its plan's own fate.
+        foreach (var row in buying)
+        {
+            var who = SetupNames.WhoOf(row.Family, index.Name);
+            var account = index.Accounts.FirstOrDefault(one => one.Family == row.Family);
+            var walked = account?.Walked.FirstOrDefault(one => one.Trade.Ticker == row.Ticker && one.Trade.ListedOn == row.Listed);
+            var state = new OrderStatus(index.Index, who, row.Ticker, row.Listed, OrderStatus.Waiting) { Family = row.Family };
+
+            if (walked is not null)
+            {
+                states.Add(Traded(state, walked, account!.Book, index, row.Family));
+            }
+            else if (OrderChanges.NotPlacedWhy(index, row) is { } unplaced)
+            {
+                states.Add(state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(unplaced), RawReason = unplaced, On = row.Listed });
+            }
+            else if (row.Fill is { } fill && row.FilledOn is { } filled)
+            {
+                states.Add(row.EndedOn is { } sold && row.Sale is { } sale
+                    ? state with { Kind = OrderStatus.Sold, BoughtOn = filled, Paid = fill, On = sold, SoldAt = sale }
+                    : state with { Kind = OrderStatus.Bought, BoughtOn = filled, Paid = fill, On = filled, Stop = PlannedTrades.StopOf(row), TakeProfit = PlannedTrades.TakeProfitOf(row) });
+            }
+            else if (row.NotFilled)
+            {
+                states.Add(state with { Kind = OrderStatus.NotBought, Reason = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), RawReason = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), On = row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window) });
+            }
+            else
+            {
+                states.Add(state with { Price = PlannedTrades.Price(row), LastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window) });
+            }
+        }
+
+        // Each live account's trades and the stocks it kept for the next open or a book's range, its orders at a price above.
+        foreach (var account in index.Accounts)
+        {
+            foreach (var walked in account.Walked.Where(one => one.Trade.ListedOn <= day && !planned.Contains((account.Family ?? string.Empty, one.Trade.Ticker, one.Trade.ListedOn))))
+            {
+                states.Add(Traded(new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting) { Family = account.Family }, walked, account.Book, index, account.Family));
+            }
+
+            foreach (var (ticker, listed, why) in account.Unfilled.Where(one => one.Listed <= day && !planned.Contains((account.Family ?? string.Empty, one.Ticker, one.Listed))))
+            {
+                var state = new OrderStatus(index.Index, account.Who, ticker, listed, OrderStatus.Waiting) { Family = account.Family };
+                var range = account.Book ? index.RangeOf(account.Family, ticker, listed) : null;
+
+                states.Add(why == PaperAccount.Waiting
+                    ? state with
+                    {
+                        Price = range is { } top ? Statistic.ToPrice(top.Ceiling) : null,
+                        Ranged = range is not null,
+                        LastDay = PlanOrderWords.LastDay(listed, range is null ? 1 : BuyRanges.OrderSessions),
+                    }
+                    : state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, 1) });
+            }
+        }
+
+        // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range did
+        // not buy; one its account had no cash for or held already; and the rest bought or sold.
+        foreach (var picker in index.PickerAccounts ?? [new PickerAccountOrders(OrderChanges.Picker + " on the " + index.Name, index.Picker)])
+        {
+            foreach (var pick in picker.Orders.Where(pick => pick.Night <= day))
+            {
+                var state = new OrderStatus(index.Index, picker.Who, pick.Ticker, pick.Night, OrderStatus.Waiting);
+
+                if (OrderChanges.PlacesNoOrder(picker.Orders, pick, pick.Night))
+                {
+                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(PaperAccount.HeldAlready), RawReason = PaperAccount.HeldAlready, On = pick.Night });
+                }
+                else if (pick.NotBought is { } side)
+                {
+                    states.Add(state with { Kind = OrderStatus.NotBought, Reason = BuyRanges.NotBoughtWords(side), RawReason = side == BuyRanges.Above ? Judge.JudgeAccounts.OpenedAbove : Judge.JudgeAccounts.OpenedBelow, On = pick.NotBoughtOn ?? PlanOrderWords.LastDay(pick.Night, 1) });
+                }
+                else if (pick.Trade is { } trade && trade.Bought <= day)
+                {
+                    states.Add(pick.Skipped is { } why
+                        ? state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought }
+                        : trade.Ended is { } ended && ended <= day && trade.Sale is { } sale
+                            ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null }
+                            : state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = trade.Bought, Stop = trade.Stop, TakeProfit = trade.Target, Money = pick.Shares is { } held ? OrderChanges.BoughtMoney(held, trade) : null });
+                }
+                else
+                {
+                    states.Add(state with
+                    {
+                        Price = pick.Range is { } range ? Statistic.ToPrice(range.Ceiling) : null,
+                        Ranged = pick.Range is not null,
+                        LastDay = PlanOrderWords.LastDay(pick.Night, pick.Range is null ? 1 : BuyRanges.OrderSessions),
+                    });
+                }
+            }
+        }
+
+        return recorded ? states : [.. states.Select(state => Unrecorded(state, day))];
+    }
+
+    // A state as a night not yet finished writing leaves it: anything still waiting on the day or placed on it, or bought, sold
+    // or decided not bought on it, waits on that night; a trade bought on an earlier night stays bought.
+    static OrderStatus Unrecorded(OrderStatus state, DateOnly day) =>
+        state.Kind is OrderStatus.Waiting || state.On == day
+            ? new OrderStatus(state.Index, state.Who, state.Ticker, state.Listed, OrderStatus.NotRecorded) { Family = state.Family, On = day }
+            : state;
+
+    // A trade an account's walk holds: none of it bought and why, bought and open, or sold.
+    static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family)
+    {
+        var trade = walked.Trade;
+
+        if (walked.Skipped is { } why)
+        {
+            return state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought };
+        }
+
+        if (trade.Ended is { } ended && trade.Sale is { } sale)
+        {
+            var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? ended);
+
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade) };
+        }
+
+        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade) };
+    }
+
+    // An account's reason in the words its state reads.
+    public static string ReasonOf(string why) => why switch
+    {
+        PaperAccount.UnderTheCash => "no cash at the open",
+        PaperAccount.HeldAlready => "the account holds this stock already",
+        OrderGates.OpenedUnder => "it opened at or under its stop",
+        OrderGates.TooClose => "its stop was too close to its buy price, so it was not placed",
+        _ => why,
+    };
+
+    // A state in the words every page draws it in.
+    public static string Words(OrderStatus state) => state.Kind switch
+    {
+        OrderStatus.Waiting => (state.Price is { } price
+            ? (state.Ranged ? "Waiting: buys in its range up to $" : "Waiting: buys at $") + Dollars(price)
+            : "Waiting: buys at the next open")
+            + (state.LastDay is { } last ? ", last day " + Day(last) : string.Empty),
+        OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares),
+        OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.Reason is { } why ? ", on " + why : string.Empty),
+        OrderStatus.NotBought => "Not bought: " + (state.Reason ?? "no reason recorded"),
+        _ => "Not recorded yet: the night of " + Day(state.On!.Value) + " has not finished writing it",
+    };
+
+    static string Shares(long? shares) =>
+        shares is { } held ? ", " + held.ToString("#,0", CultureInfo.InvariantCulture) + (held == 1 ? " share" : " shares") : string.Empty;
+
+    static string Dollars(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
+
+    static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
+}
+
+// One index's states as of a day, looked up by who placed it, its stock and its night, or for a live rule by its family.
+public sealed class OrderStatusBook(DateOnly day, bool recorded, IReadOnlyList<OrderStatus> states)
+{
+    readonly Dictionary<(string Who, string Ticker, DateOnly Listed), OrderStatus> byWho = states
+        .GroupBy(state => (state.Who, state.Ticker, state.Listed))
+        .ToDictionary(group => group.Key, group => group.First());
+
+    readonly Dictionary<(string Family, string Ticker, DateOnly Listed), OrderStatus> byFamily = states
+        .Where(state => state.Family is not null)
+        .GroupBy(state => (state.Family!, state.Ticker, state.Listed))
+        .ToDictionary(group => group.Key, group => group.First());
+
+    public static OrderStatusBook Empty(DateOnly day) => new(day, true, []);
+
+    public DateOnly Day { get; } = day;
+
+    public bool Recorded { get; } = recorded;
+
+    public IReadOnlyList<OrderStatus> States { get; } = states;
+
+    public OrderStatus? Of(string who, string ticker, DateOnly listed) => byWho.GetValueOrDefault((who, ticker, listed));
+
+    public OrderStatus? OfFamily(string family, string ticker, DateOnly listed) => byFamily.GetValueOrDefault((family, ticker, listed));
+}

@@ -32,6 +32,13 @@ public sealed record PaperAccounts(
     public IReadOnlyList<PlannedTradeRow> Planned { get; init; } = [];
 
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
+
+    // The orders of earlier nights the account bought on the night, and every order's and trade's state on the index as of the
+    // night, which every page draws its states from.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public IReadOnlyList<WaitingOrderView> BoughtToday { get; init; } = [];
+
+    public OrderStatusBook? Statuses { get; init; }
 }
 
 // Paper trading's page over the accounts the core works: the keys its link carries, the variants registered after the

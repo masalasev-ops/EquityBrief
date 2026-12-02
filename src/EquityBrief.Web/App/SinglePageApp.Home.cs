@@ -73,6 +73,11 @@ public sealed record HomeView(
     // the heading does not count and a line beneath it names.
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
 
+    // From the operator's correction of 2026-12-01 the orders of earlier nights the account bought on the night drawn, the
+    // latest trading day, in a group of their own above the waiting orders.
+    // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+    public IReadOnlyList<WaitingOrderView> BoughtToday { get; init; } = [];
+
     // The orders that left the waiting list in the last five trading days, and each family's revisions, which every pick's
     // tag names the one that placed it from.
     public IReadOnlyList<LeftOrderView> LeftOrders { get; init; } = [];
@@ -562,6 +567,7 @@ public sealed partial class SinglePageApp
         // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
         var (waitingAgain, heldAgain) = MetAgainOf(view);
 
+        region.Append(MarkRenderer.BoughtGroup(view.BoughtToday, view.Reading.Name, view.Night, IdeaTag, plain: marks.Copying));
         region.Append(MarkRenderer.WaitingCarousel(view.StillWaiting, view.Reading.Name, view.Night, null, marks.Copying ? null : waitingAgain, IdeaTag, plain: marks.Copying));
 
         // From the operator's correction of 2026-11-25 the last five trading days' moves in one line, their list on Paper trading.

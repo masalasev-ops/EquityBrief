@@ -235,9 +235,10 @@ public sealed partial class MarkRenderer
         // The orders earlier nights placed still waiting for their price, a group of their own, in none of the counts above,
         // drawn as Home draws them.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        if ((view.Groups ?? line.Groups) is { } waiting && (waiting.StillWaitingOrders.Count > 0 || waiting.LeftOrders.Count > 0))
+        if ((view.Groups ?? line.Groups) is { } waiting && (waiting.StillWaitingOrders.Count > 0 || waiting.BoughtTodayOrders.Count > 0 || waiting.LeftOrders.Count > 0))
         {
-            body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"still-waiting\">{WaitingCarousel(waiting.StillWaitingOrders, line.Index, view.Night, waiting.LeftOrders, plain: Copying)}</div>");
+            // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
+            body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"still-waiting\">{BoughtGroup(waiting.BoughtTodayOrders, line.Index, view.Night, plain: Copying)}{WaitingCarousel(waiting.StillWaitingOrders, line.Index, view.Night, waiting.LeftOrders, plain: Copying)}</div>");
         }
 
         body.Append(OneStepLine(line));

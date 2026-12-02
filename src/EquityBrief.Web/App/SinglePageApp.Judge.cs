@@ -22,6 +22,11 @@ public sealed record JudgeCardView(int Rank, int Of, string Ticker, string? Comp
 
     public JudgeHeld? Held { get; init; }
 
+    // The account's state of the pick from the one read of each order's state, which its card is marked with and its held
+    // trade is read from; none where the read holds no state for it.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public Core.Paper.OrderStatus? Status { get; init; }
+
     // On a card of the earlier version that picked across the three indices, the index its stock belongs to.
     public string? Index { get; init; }
 
@@ -723,7 +728,7 @@ public sealed partial class SinglePageApp
             ? string.Create(CultureInfo.InvariantCulture, $"Pick {pick.Rank} of {pick.Of} on the night of ") + on.ToString("d MMM", CultureInfo.InvariantCulture) + (pick.Index is not null ? ", a stock of the " + chosen.Name : string.Empty)
             : string.Create(CultureInfo.InvariantCulture, $"Pick {pick.Rank} of {pick.Of} tonight, ") + chosen.Name;
 
-        html.Append($"<article class=\"home-idea judge-card\" data-ticker=\"{Escaped(pick.Ticker)}\">");
+        html.Append($"<article class=\"home-idea judge-card\" data-ticker=\"{Escaped(pick.Ticker)}\"{StateMarks(DrawnState(pick), pick.Status)}>");
         html.Append($"<div class=\"home-idea-h\"><div><div class=\"judge-rank\">{Escaped(place)}</div><div class=\"home-ticker\"><a href=\"{MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></div><div class=\"home-co\">{Escaped(pick.Company ?? string.Empty)}</div></div><span class=\"tag-stack\"><span class=\"ai-tag\">AI stock picker</span><span class=\"ai-note\">Not one of the rules' buys</span></span></div>");
         html.Append($"<p class=\"judge-saw\">It saw: {Escaped(pick.Sector is null or JudgeFacts.NotOnFile ? "no sector on file" : pick.Sector)}, {Escaped(SizeWords(pick.Size))}. No name, ticker or date.</p>");
 
@@ -732,7 +737,11 @@ public sealed partial class SinglePageApp
             html.Append($"<p class=\"judge-rule\" data-qualified=\"{rule.Made.ToString(CultureInfo.InvariantCulture)}\">{Escaped(QualifiedWords(rule.Made, rule.Words))}</p>");
         }
 
-        if (version is not null)
+        if (pick.Status is { Kind: Core.Paper.OrderStatus.NotRecorded } unwritten)
+        {
+            html.Append($"<p class=\"judge-since\" data-not-recorded>{Escaped(unwritten.Words)}.</p>");
+        }
+        else if (version is not null)
         {
             html.Append($"<p class=\"judge-since\" data-since>{Escaped(HeldWords(pick, version))}</p>");
         }

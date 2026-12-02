@@ -275,8 +275,10 @@ public sealed partial class SinglePageApp
         return html.ToString();
     }
 
-    // What the night recorded for a row: a fill or a sale linking to its trade, an order not bought by the night's reason, a
-    // trade still open; and where the night read it otherwise than the checks, the words saying so.
+    // What the account recorded for a row, as the one read of each order's state answers it: a buy or a sale linking to its
+    // trade, an order not bought by the account's reason, one still waiting, a trade still open, or not recorded yet while the
+    // night writes; and where the account read it otherwise than the checks, the words saying so.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     static string RecordedCell(ReachedRowView row, UniverseChoice chosen)
     {
         if (row.Recorded is not { } recorded)
@@ -284,15 +286,13 @@ public sealed partial class SinglePageApp
             return Invariant($"<td class=\"rt-rec\" data-recorded=\"none\">{NoFigure}</td>");
         }
 
-        var state = recorded.Price is not null ? recorded.Sold ? "sold" : "bought"
-            : recorded.Words.StartsWith("Not bought", StringComparison.Ordinal) ? "not-bought"
-            : "open";
+        var state = recorded.Recorded;
         var words = recorded.Price is not null
             ? Invariant($"<a href=\"{Escaped(TradeLink(row, chosen))}\">{Escaped(recorded.Words)}</a>")
             : Escaped(recorded.Words);
         var otherwise = recorded.Otherwise is { } said ? Invariant($"<small class=\"rt-differs\" data-differs>{Escaped(said)}</small>") : string.Empty;
 
-        return Invariant($"<td class=\"rt-rec\" data-recorded=\"{state}\">{words}{otherwise}</td>");
+        return Invariant($"<td class=\"rt-rec\" data-recorded=\"{state}\" data-state=\"{Escaped(DrawnState(recorded))}\" data-key=\"{Escaped(StateKey(row.Who, row.Ticker, row.Listed))}\">{words}{otherwise}</td>");
     }
 
     // A trade the night recorded opens Paper trading's last five trading days on the index, the picker's and the trained

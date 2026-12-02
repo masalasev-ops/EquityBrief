@@ -227,6 +227,91 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// From the operator's correction of 2026-12-01, item 6: a screen whose drawing passes 20 seconds answers with its newest
+// drawing, saying when it was drawn, while the new one is drawn behind it in a scope of its own; on the operator's surface
+// alone, never the read-only copy's, the picks proof's or a press's.
+// see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it
+var pages = new PageCache(app.Services.GetRequiredService<IClock>(), app.Services.GetRequiredService<IClock>().SessionZone);
+
+async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
+{
+    using var scope = app.Services.CreateScope();
+    using var body = new MemoryStream();
+    var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+
+    drawn.Request.Method = HttpMethods.Get;
+    drawn.Request.Path = path;
+    drawn.Request.QueryString = query;
+    drawn.Response.Body = body;
+
+    foreach (var (name, value) in values)
+    {
+        drawn.Request.RouteValues[name] = value;
+    }
+
+    drawn.SetEndpoint(endpoint);
+    await endpoint.RequestDelegate!(drawn);
+
+    return new PageCache.Drawing(drawn.Response.StatusCode, drawn.Response.ContentType, body.ToArray(), pages.Now);
+}
+
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+
+    if (copying || proving || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
+    {
+        await next();
+
+        return;
+    }
+
+    var values = new RouteValueDictionary(context.Request.RouteValues);
+    var (answer, earlier) = await pages.AnswerAsync(path + context.Request.QueryString.Value, () => DrawAsync(endpoint, path, context.Request.QueryString, values));
+    var html = answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true;
+
+    context.Response.StatusCode = answer.Status;
+    context.Response.ContentType = answer.ContentType;
+
+    if (earlier && html)
+    {
+        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt));
+    }
+
+    await context.Response.Body.WriteAsync(answer.Body);
+});
+
+// From the same item the operator's surface draws its landing screens once when it starts, so the first screen opened after
+// a start has a drawing to answer with while its own is drawn; started with `EquityBrief:Pages:WarmOnStart` true alone.
+if (!copying && !proving && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+    {
+        var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
+        (string Pattern, string Path, string Query)[] warmed =
+        [
+            .. Universes.Offered.Select(universe => ("/screens/home/{night?}", "/screens/home", "?" + Universes.Query + "=" + universe.Word)),
+            ("/screens/reached", "/screens/reached", string.Empty),
+            ("/screens/paper", "/screens/paper", string.Empty),
+        ];
+
+        foreach (var (pattern, warmPath, warmQuery) in warmed)
+        {
+            if (endpoints.FirstOrDefault(one => one.RoutePattern.RawText == pattern) is { } warmEndpoint)
+            {
+                try
+                {
+                    await pages.AnswerAsync(warmPath + warmQuery, () => DrawAsync(warmEndpoint, warmPath, new QueryString(warmQuery.Length == 0 ? null : warmQuery), []));
+                }
+                catch (Exception)
+                {
+                    // A screen that cannot be drawn at the start is drawn when it is first opened.
+                }
+            }
+        }
+    }));
+}
+
 app.MapGet("/", (SinglePageApp page) =>
     Results.Content(page.Shell("EquityBrief", Lane(builder.Configuration)), "text/html; charset=utf-8"));
 
@@ -282,7 +367,7 @@ app.MapGet("/marks/level-chart/{ticker}", async (
 // prove is that the test agrees with itself.
 app.MapGet("/screens/name/{ticker}", async (string ticker, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
 {
-    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying);
+    var name = await NameAsync(read, marks, page, caps, clock, ticker, builder.Configuration["EquityBrief:IndexCode"] ?? "GSPC", export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
 
     // The link to the file, outside the region, so the file does not carry it.
     return Results.Content(await EarlierHoldingNoteAsync(read, ticker, await read.IndexOfAsync(ticker, name.AsOf ?? clock.SessionDateAt(clock.UtcNow)), name.AsOf) + ReportExporter.Link(ticker) + name.Region, "text/html; charset=utf-8");
@@ -304,7 +389,7 @@ app.MapGet("/screens/name/{ticker}/{date}", async (string ticker, string date, R
 
     if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var asked))
     {
-        var tonight = await NameAsync(read, marks, page, caps, clock, ticker, index, export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying);
+        var tonight = await NameAsync(read, marks, page, caps, clock, ticker, index, export: copying, cardContext: await CardContextAsync(read, store, copying), live: !copying, statusSettings: StatusSettings());
 
         return Results.Content(
             SinglePageApp.NotANight(date) + ReportExporter.Link(ticker) + tonight.Region,
@@ -499,7 +584,7 @@ app.MapGet(ReportProof.Route, async (string? index, string? format, ReadApi read
 });
 
 // The name screen's region, read here and composed by the app, for the page and for the file.
-static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, string ticker, string index, bool export, DateOnly? on = null, CardContext? cardContext = null, bool live = true)
+static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, string ticker, string index, bool export, DateOnly? on = null, CardContext? cardContext = null, bool live = true, EquityBrief.Core.Cards.AccountSettings? statusSettings = null)
 {
     var session = RegularSession.On(clock.SessionDateAt(clock.UtcNow), clock.SessionZone);
     var bars = await read.BarsAsync(ticker, DateOnly.MinValue, on ?? DateOnly.MaxValue);
@@ -816,7 +901,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         // From the operator's order of 2026-11-14 an order from an earlier night still waiting to buy the stock, with tonight's
         // close, which the page's opening line names.
         waitingOrder: night is { } waitingOn && await read.IndexOfAsync(ticker, waitingOn) is { } waitingIndex
-            && PlanScreen.StillWaiting(await read.PlannedTradesAsync(waitingIndex, waitingOn), waitingOn).FirstOrDefault(order => order.Ticker == ticker) is { } stillWaiting
+            && PlanScreen.StillWaiting(await read.PlannedTradesAsync(waitingIndex, waitingOn), waitingOn, await read.OrderStatusesAsync(waitingIndex, waitingOn, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example)).FirstOrDefault(order => order.Ticker == ticker) is { } stillWaiting
             ? stillWaiting with { LastClose = bars.Count > 0 ? bars[^1].Close : null }
             : null);
 
@@ -2746,6 +2831,21 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
                 await TabRows(string.Empty, MarkRenderer.RecentTab));
             var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras, out var plainExtras);
 
+            // Every state each page marks held to the one read of each order's state as of the night.
+            // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+            var states = PicksProof.States(universe.Code,
+            [
+                ("Home", pages.Home),
+                ("Plans", pages.Plans),
+                ("Paper trading's waiting tabs", string.Concat(waiting.Values)),
+                ("Paper trading's last 5 trading days", pages.PaperRecent),
+                (PicksProof.ReachedPage, await Drawn("/screens/reached", query)),
+                ("The AI stock picker", await Drawn("/screens/judge/{night?}", query)),
+            ], await read.OrderStatusesAsync(universe.Code, newest, StatusSettings()));
+
+            extras = [.. extras, .. states.Select(line => line.Words)];
+            plainExtras = [.. plainExtras, .. states];
+
             indexes.Add((universe.Name, lines, extras));
             plain.Add((universe.Code, lines, extras, plainExtras));
         }
@@ -2930,12 +3030,12 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
     // Each rule's and variant's waiting orders and those that left its list.
     if (paper is { } ordered && night is { } orderedOn)
     {
-        drawn = RevisionScreen.WithOrders(drawn, ordered.Sources, ordered.Planned, orderedOn, ordered.Sessions ?? [], ordered.Close, ticker => ordered.Stocks?.GetValueOrDefault(ticker)?.Company);
+        drawn = RevisionScreen.WithOrders(drawn, ordered.Sources, ordered.Planned, orderedOn, ordered.Sessions ?? [], ordered.Close, ticker => ordered.Stocks?.GetValueOrDefault(ticker)?.Company, ordered.Statuses);
         drawn = drawn with { Plans = RevisionScreen.Plans(ordered.Sources, await read.RegisteredCandidatesAsync(), reading.Code) };
 
         // From the operator's correction of 2026-11-25 the rows Home's line counts, the one list Home's line reads.
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
-        drawn = drawn with { Recent = ordered.Groups?.LeftOrders ?? [], IndexName = reading.Name, Revisions = ordered.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) };
+        drawn = drawn with { Recent = ordered.Groups?.LeftOrders ?? [], IndexName = reading.Name, Revisions = ordered.Groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal), Statuses = ordered.Statuses };
     }
 
     // From 21.20 the variants registered after the newest night, which no night has read yet.
@@ -3376,7 +3476,7 @@ async Task<IResult> HomeAsync(
     {
         var tradesSince = await read.PlannedTradesAsync(reading.Code, through);
 
-        since = HomeSince.Of(tradesSince, dated, await read.ClosesOnAsync([.. tradesSince.Where(row => row.Listed == dated).Select(row => row.Ticker).Distinct()], through));
+        since = HomeSince.Of(tradesSince, dated, await read.OrderStatusesAsync(reading.Code, through, StatusSettings()), await read.ClosesOnAsync([.. tradesSince.Where(row => row.Listed == dated).Select(row => row.Ticker).Distinct()], through));
     }
 
     // From the operator's correction of 2026-11-23 the company of each stock met again while a bought trade holds it, which its
@@ -3410,6 +3510,7 @@ async Task<IResult> HomeAsync(
         // see: On a night the monthly books reshuffle Home names their buys apart from the new picks and says they come from the reshuffle
         Reshuffled = [.. SinglePageApp.PlanlessBuys(reading.Word, null, heavyweights, quality).Select(buy => (buy.Family, buy.Ticker))],
         StillWaiting = paper.StillWaiting,
+        BoughtToday = paper.BoughtToday,
         LeftOrders = paper.Groups?.LeftOrders ?? [],
         Revisions = RevisionTags.Of(paper.Views),
         Judge = copying ? null : await JudgeViewAsync(read, store, reading, withRules: false, drawnNight: pastNight is null ? null : dated),
@@ -3420,7 +3521,7 @@ async Task<IResult> HomeAsync(
         // What the session's checks saw reach its price today, on the app's newest Home alone and never the copy's, whose
         // own Reached today is published again after each check.
         // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
-        Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone),
+        Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone, settings: StatusSettings()),
 
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
         HeldAgain = heldAgain,
@@ -3477,7 +3578,18 @@ static IReadOnlyList<FamilyCardView> WithRecords(IReadOnlyList<FamilyCardView> c
 // it without the rules' accounts, which it does not draw. From 24.24 worked for one index: its members, its live rules and
 // its fund alone.
 // see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5
+// Each of its cards' state is the account's answer from the one read of each order's state as of the newest night.
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLocation store, UniverseChoice within, bool withRules = true, DateOnly? drawnNight = null, bool tiles = false)
+{
+    var built = await JudgeBuiltAsync(read, store, within, withRules, drawnNight, tiles);
+
+    return await read.NewestNightAsync() is { } newest
+        ? JudgeScreen.Stated(built, await read.OrderStatusesAsync(within.Code, newest, StatusSettings()), within.Name)
+        : built;
+}
+
+async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLocation store, UniverseChoice within, bool withRules = true, DateOnly? drawnNight = null, bool tiles = false)
 {
     var settings = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
     var runs = await read.JudgeRunsAsync();
@@ -3553,6 +3665,12 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLoca
     };
 }
 
+// The account settings the one read of each order's state works the accounts on, as the night's order changes work them:
+// the operator's own, and the example account's on the read-only copy.
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+EquityBrief.Core.Cards.AccountSettings StatusSettings() =>
+    (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(app.Services.GetRequiredService<StoreLocation>().DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+
 async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings)
 {
     // The accounts worked by the core's one function over the one reader, as the worker works them.
@@ -3563,13 +3681,18 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
     Func<string, DateOnly, decimal?> Close = worked.Close;
     Func<DateOnly, decimal?> Fund = worked.Fund;
     var standings = await HoldingStandingsAsync(read, reading, night, sources, rows, register, provisional, stocks);
-    var stillWaiting = PlanScreen.StillWaiting(planned, night);
+
+    // Whether each order still waits or was bought on the night is the account's answer from the one read of each order's state.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    var statuses = await read.OrderStatusesAsync(reading.Code, night, StatusSettings());
+    var stillWaiting = PlanScreen.StillWaiting(planned, night, statuses);
+    var boughtToday = PlanScreen.BoughtOn(planned, night, statuses);
 
     // From the operator's order of 2026-11-14 each waiting order named with its company and the night's stored close, which
-    // its row states with how far above its price it stands.
-    if (stillWaiting.Count > 0)
+    // its row states with how far above its price it stands; and each bought on the night named and given its placing card.
+    if (stillWaiting.Count + boughtToday.Count > 0)
     {
-        string[] waitingOn = [.. stillWaiting.Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
+        string[] waitingOn = [.. stillWaiting.Concat(boughtToday).Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
         var named = await read.PaperStocksAsync(waitingOn, night);
         var lastCloses = await read.ClosesAsync(waitingOn, night);
 
@@ -3582,7 +3705,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
         var placingContext = copying ? CardContext.None : CardContext.None with { Odds = await read.PlanOddsAsync() };
 
-        foreach (var placedOn in stillWaiting.Select(order => order.Listed).Distinct())
+        foreach (var placedOn in stillWaiting.Concat(boughtToday).Select(order => order.Listed).Distinct())
         {
             foreach (var row in await read.DecisionCardsAsync(reading.Code, placedOn))
             {
@@ -3590,12 +3713,15 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
             }
         }
 
-        stillWaiting = [.. stillWaiting.Select(order => order with
+        WaitingOrderView Named(WaitingOrderView order) => order with
         {
             Company = named.TryGetValue(order.Ticker, out var stock) ? stock.Company : null,
             LastClose = lastCloses.TryGetValue((order.Ticker, night), out var last) ? last : null,
             Placing = placing.GetValueOrDefault((order.Listed, order.Family, order.Ticker)),
-        })];
+        };
+
+        stillWaiting = [.. stillWaiting.Select(Named)];
+        boughtToday = [.. boughtToday.Select(Named)];
 
         // From the operator's order of 2026-11-28 each with how often its rule's past orders this far away with as long left
         // filled, or the price it was bought at where it filled on the night.
@@ -3614,11 +3740,13 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         Fund,
         standings,
         PaperScreen.Averaged(views, settings, sessions, night, Close, Fund),
-        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources), Revisions = RevisionTags.Of(views) })
+        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
     {
         Books = await BookLinesAsync(read, reading, night, sources, register, standings),
         Planned = planned,
         StillWaiting = stillWaiting,
+        BoughtToday = boughtToday,
+        Statuses = statuses,
     };
 }
 
@@ -4251,7 +4379,7 @@ app.MapGet("/screens/reached", async (HttpRequest request, ReadApi read, SingleP
     var route = day is { } shown ? SinglePageApp.ReachedRoute + "?" + SinglePageApp.ReachedDayKey + "=" + Cards.Day(shown) : SinglePageApp.ReachedRoute;
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), route) : string.Empty;
 
-    return Results.Content(page.ReachedRegion(await read.ReachedAsync(within.Code, clock.UtcNow, clock.SessionZone, day, copying ? ReadApi.CopyDays : null), within, selector), "text/html; charset=utf-8");
+    return Results.Content(page.ReachedRegion(await read.ReachedAsync(within.Code, clock.UtcNow, clock.SessionZone, day, copying ? ReadApi.CopyDays : null, StatusSettings()), within, selector), "text/html; charset=utf-8");
 });
 
 app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, SinglePageApp page) =>

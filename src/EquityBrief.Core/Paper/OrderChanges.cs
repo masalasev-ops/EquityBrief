@@ -265,25 +265,11 @@ public static class OrderChanges
         // open, and each of the picker's picks of tonight with its range.
         AccountOrders? AccountOf(string family) => index.Accounts.FirstOrDefault(account => account.Family == family);
 
-        // An order listed from the first night the rule binds is not placed where its account holds the stock or waits on an
-        // earlier order for it.
-        // see: No account holds one stock twice or places an order for a stock it holds or waits on
-        bool HoldsOrWaits(PlannedTradeRow row) =>
-            row.Listed >= OneHoldingFrom
-            && ((AccountOf(row.Family) is { } account && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == row.Ticker && one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night)))
-                || buying.Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && PlannedTrades.IsWaiting(other)));
-
-        foreach (var row in buying.Where(row => row.Listed == night && !row.Order.PlacesNoPrice() && PlannedTrades.Price(row) is not null && !HoldsOrWaits(row)).OrderBy(row => row.Place))
+        foreach (var row in buying.Where(row => row.Listed == night && !row.Order.PlacesNoPrice() && PlannedTrades.Price(row) is not null && NotPlacedWhy(index, row) is null).OrderBy(row => row.Place))
         {
             var price = PlannedTrades.Price(row)!.Value;
             var account = AccountOf(row.Family);
             var stop = StopFromTheBuy(row, price);
-
-            // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
-            if (row.Listed >= OrderGates.TooCloseFrom && OrderGates.StopTooClose(price, stop, row.Order.TypicalDay))
-            {
-                continue;
-            }
             var sized = SizeWords(account?.Settings, account?.Worth, price, stop);
             var lastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window);
             var last = Day(lastDay);
@@ -504,6 +490,26 @@ public static class OrderChanges
         }
     }
 
+    // Why a live rule's order at a price listed on its night was not placed, none where it was: from the first night the rule
+    // binds its account holds the stock or waits on an earlier order for it; or its stop sits too close under its buy price.
+    // see: No account holds one stock twice or places an order for a stock it holds or waits on
+    // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+    public static string? NotPlacedWhy(IndexOrders index, PlannedTradeRow row)
+    {
+        var night = row.Listed;
+
+        if (night >= OneHoldingFrom
+            && ((index.Accounts.FirstOrDefault(account => account.Family == row.Family) is { } account && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == row.Ticker && one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night)))
+                || PlannedTrades.LiveBuying(index.Planned).Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && PlannedTrades.IsWaiting(other))))
+        {
+            return PaperAccount.HeldAlready;
+        }
+
+        return PlannedTrades.Price(row) is { } price && row.Listed >= OrderGates.TooCloseFrom && OrderGates.StopTooClose(price, StopFromTheBuy(row, price), row.Order.TypicalDay)
+            ? OrderGates.TooClose
+            : null;
+    }
+
     // A pick its account holds or still waits on from the first night the rule binds places no order, so no list names it
     // and no check of the sessions after watches it.
     // see: No account holds one stock twice or places an order for a stock it holds or waits on
@@ -680,15 +686,22 @@ public static class OrderChanges
     static string SoldWords(PaperTrade trade, string who, bool book, decimal? raised = null)
     {
         var sale = trade.Sale!.Value;
-        var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal)
+        var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
+
+        return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
+    }
+
+    // What a sold trade sold on, as its sale's line and its state name it.
+    public static string SoldWhy(PaperTrade trade, bool book, decimal? raised = null)
+    {
+        var sale = trade.Sale!.Value;
+
+        return PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal)
             ? raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop"
             : (trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
             : "its time limit";
-        var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
-
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {why}, {made:+0.0;-0.0;0.0}%");
     }
 
     public const string RulesHeading = "The rules' orders";

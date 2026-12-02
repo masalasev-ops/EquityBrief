@@ -47,6 +47,10 @@ public sealed record PaperBoughtView(
     // Whether no night's order changes told the operator to place this buy before the open it was bought at.
     // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
     public bool Untold { get; init; }
+
+    // The account's state of the trade from the one read of every order's state, which its row is marked with.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -76,6 +80,10 @@ public sealed record PaperPageView(
     // From 24.47 the night's order changes on the three indices as the night wrote them, none where it wrote none.
     // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
     public EquityBrief.Core.Paper.OrderSummary? OrderChanges { get; init; }
+
+    // Every order's and trade's state on the index as of the night drawn, from the one read, which each row is marked with.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public EquityBrief.Core.Paper.OrderStatusBook? Statuses { get; init; }
 
     // From 23.2 the newest pooled run's verdicts across the three indices, which the scorecard draws beside the index's own.
     public IReadOnlyList<LoopPooledRow> Pooled { get; init; } = [];

@@ -24,6 +24,45 @@ public static class JudgeScreen
     // index's, and is drawn once in a region of its own.
     static bool Within(string? runIndex, string index) => string.Equals(runIndex, index, StringComparison.Ordinal);
 
+    // The page's cards with each one's state from the one read of each order's state: the running version's picks under the
+    // picker's account and the trained partner's under its own, each card's held trade read from the account's answer, bought,
+    // sold, not bought by its reason, still waiting, or not recorded yet while the night writes. A card the read holds no state
+    // for, a version's from before the running one, keeps what its own account's walk drew.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public static JudgeView Stated(JudgeView view, OrderStatusBook book, string indexName)
+    {
+        var running = Core.Paper.OrderChanges.Picker + " on the " + indexName;
+        var partner = Core.Paper.OrderChanges.PartnerWhoOn(indexName);
+
+        JudgeCardView Of(JudgeCardView card, string who, DateOnly? night) =>
+            (card.Night ?? night) is { } on && book.Of(who, card.Ticker, on) is { } status
+                ? card with { Status = status, Held = HeldOf(card, status) }
+                : card;
+
+        JudgeVersionView? Version(JudgeVersionView? version, string who) =>
+            version is null ? null : version with { Picks = [.. version.Picks.Select(card => Of(card, who, null))] };
+
+        return view with
+        {
+            Picks = [.. view.Picks.Select(card => Of(card, running, view.Shown ?? view.Night))],
+            PicksFrom = Version(view.PicksFrom, running),
+            FixedFive = view.FixedFive,
+            Partner = Version(view.Partner, partner),
+        };
+    }
+
+    // A card's held trade as the account's state answers it.
+    static JudgeHeld? HeldOf(JudgeCardView card, OrderStatus status) => status switch
+    {
+        { Kind: OrderStatus.NotBought } => (card.Held ?? new JudgeHeld(status.On ?? card.Night ?? status.Listed, card.LastClose, null, null, null, null, null, null, null))
+            with { Skipped = status.RawReason ?? status.Reason, Shares = null },
+        { Kind: OrderStatus.Bought, BoughtOn: { } bought, Paid: { } paid } => (card.Held ?? new JudgeHeld(bought, paid, status.Stop, status.TakeProfit, null, null, null, null, null))
+            with { Bought = bought, Paid = paid, Skipped = null, Ended = null, Sold = null, Result = null, Shares = status.Shares },
+        { Kind: OrderStatus.Sold, BoughtOn: { } bought, Paid: { } paid, On: { } sold, SoldAt: { } sale } => (card.Held ?? new JudgeHeld(bought, paid, status.Stop, status.TakeProfit, null, sold, sale, null, null))
+            with { Bought = bought, Paid = paid, Skipped = null, Ended = sold, Sold = sale, Shares = status.Shares },
+        _ => null,
+    };
+
     public static JudgeView Build(
         string within,
         IReadOnlyList<JudgeRunRow> runs,

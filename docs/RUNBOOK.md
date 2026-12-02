@@ -211,10 +211,10 @@ Load with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.nightly.plist`,
 The screens are one page the read surface serves from the store the night writes. From the repository root, in a terminal left open:
 
 ```
-dotnet run --project src/EquityBrief.Api -c Release
+dotnet run --project src/EquityBrief.Api -c Release -- --EquityBrief:Pages:WarmOnStart=true
 ```
 
-then open `http://localhost:5152/` in a browser, the address `src/EquityBrief.Api/Properties/launchSettings.json` gives it. The page's own links reach every screen: tonight's list at `#/`, the index at `#/universe`, one name's page and report at `#/name/<TICKER>`, and one night's run page at `#/run/<YYYY-MM-DD>`. Ctrl+C in the terminal stops it.
+then open `http://localhost:5152/` in a browser, the address `src/EquityBrief.Api/Properties/launchSettings.json` gives it. The page's own links reach every screen: tonight's list at `#/`, the index at `#/universe`, one name's page and report at `#/name/<TICKER>`, and one night's run page at `#/run/<YYYY-MM-DD>`. Ctrl+C in the terminal stops it. With `WarmOnStart` the surface draws Home on each index, Reached today and Paper trading once as it starts, so the first of them opened has a drawing to answer with; any screen whose drawing then takes more than 20 seconds, as Home's can on the spinning disk while a night writes or just after one, answers with its newest drawing and a line saying when that was drawn, and the new drawing replaces it once done (see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it).
 
 **It runs from a Release build of `main`.** A branch is worked on in this same checkout, and its gates and tests build Debug, so a build for a branch never rewrites the files the page runs from. After a merge the checkout is back on `main`, and the page is stopped and started again the same way to serve what merged. Where the merge carries a migration, the page is started again only once the store holds it: `tools/migrate` applies it while nothing writes, the history read stopped for it and started again after, since a page whose checkout reads a newer schema than the store's draws nothing.
 

@@ -38,7 +38,9 @@ public partial class FixtureExpectations
             Settings = AccountSettings.Example,
             Worth = 100_000m,
         };
-        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [new IndexOrders("GSPC", "S&P 500", [row], [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal))]);
+        IndexOrders index = new("GSPC", "S&P 500", [row], [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [index]);
+        var book = new OrderStatusBook(ChangeNight, true, OrderStatuses.Of(index, ChangeNight, true));
 
         Assert.Equal(
             "EBAY, Bounce in an uptrend on the S&P 500: buy 66 shares at $111.33, about $7,348, risking $996 (1% of the account), last day Tue 1 Dec",
@@ -47,7 +49,7 @@ public partial class FixtureExpectations
         var fill = summary.Of(OrderChanges.Filled).Single();
 
         Assert.Equal("EBAY, Bounce in an uptrend on the S&P 500: bought at $111.33; 66 shares, $7,348, risking $996; set the stop at $96.24 and the take-profit at $141.50", fill.Shown);
-        Assert.Equal("Bought at $111.33: 66 shares, $7,348, risking $996", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 111.33m, 111.00m, new TimeOnly(10, 0), "EBAY", fill.Who, [new NightLine(OrderChanges.Filled, fill.Shown)]).Words);
+        Assert.Equal("Bought at $111.33: 66 shares, $7,348, risking $996", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 111.33m, 111.00m, new TimeOnly(10, 0), book.Of(fill.Who, "EBAY", listed)).Words);
 
         // The phone message carries the plain words alone, never an account's size.
         Assert.DoesNotContain("shares", OrderChanges.Message(summary), StringComparison.Ordinal);
@@ -67,18 +69,20 @@ public partial class FixtureExpectations
                 new PickerOrder("IDXX", ChangePrevious, null, idxx, null, null) { Skipped = PaperAccount.UnderTheCash },
                 new PickerOrder("DLTR", new DateOnly(2026, 11, 17), null, dltr, null, null) { Shares = 60 },
             ]);
-        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [new IndexOrders("GSPC", "S&P 500", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [picker] }]);
+        IndexOrders index = new("GSPC", "S&P 500", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [picker] };
+        var summary = OrderChanges.Of(ChangeNight, ChangePrevious, [index]);
+        var book = new OrderStatusBook(ChangeNight, true, OrderStatuses.Of(index, ChangeNight, true));
 
         Assert.Empty(summary.Of(OrderChanges.Filled));
         var ended = Assert.Single(summary.Of(OrderChanges.Ended));
 
         Assert.Equal("IDXX, the AI stock picker on the S&P 500: Not bought in your account: no cash at the open", ended.Shown);
-        Assert.Equal("Not bought in your account: no cash at the open", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 730.11m, 729m, new TimeOnly(10, 0), "IDXX", ended.Who, [new NightLine(OrderChanges.Ended, ended.Shown)]).Words);
+        Assert.Equal("Not bought: no cash at the open", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 730.11m, 729m, new TimeOnly(10, 0), book.Of(ended.Who, "IDXX", ChangePrevious)).Words);
 
         var sold = Assert.Single(summary.Of(OrderChanges.Sold));
 
         Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 on its stop, -4.8%; 60 shares, -$446.40", sold.Shown);
-        Assert.Equal(("Closed under its stop, sold at $148.06: 60 shares, -$446.40", true), ReachRecords.Of(ReachChecks.Stop, ReachChecks.Below, false, 149m, 147m, new TimeOnly(15, 0), "DLTR", sold.Who, [new NightLine(OrderChanges.Sold, sold.Shown)]) is var record ? (record.Words, record.Sold) : default);
+        Assert.Equal(("Closed under its stop, sold at $148.06: 60 shares, -$446.40", true), ReachRecords.Of(ReachChecks.Stop, ReachChecks.Below, false, 149m, 147m, new TimeOnly(15, 0), book.Of(sold.Who, "DLTR", new DateOnly(2026, 11, 17))) is var record ? (record.Words, record.Sold) : default);
     }
 
     [Fact]

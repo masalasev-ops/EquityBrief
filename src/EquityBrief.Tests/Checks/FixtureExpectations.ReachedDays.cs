@@ -99,16 +99,16 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("Last checked at", shownAfter, StringComparison.Ordinal);
         Assert.Contains("<th>Recorded</th>", shownAfter, StringComparison.Ordinal);
 
-        // AAA bought at its price, linking to Paper trading's last five trading days; BBB's take-profit read reached and not
-        // sold, said in plain words; CCC under its stop at the check and closed above it; DDD not bought, by the night's reason.
-        Assert.Equal(("Bought at $50.00", 50m, (string?)null), (after.Buys[0].Recorded!.Words, after.Buys[0].Recorded!.Price!.Value, after.Buys[0].Recorded!.Otherwise));
-        Assert.Contains("<td class=\"rt-rec\" data-recorded=\"bought\"><a href=\"#/paper?universe=500&amp;tab=recent\">Bought at $50.00</a></td>", shownAfter, StringComparison.Ordinal);
-        Assert.Equal(
-            ("Still open", "The 10 am check read its day's high at $81.00, at or over its take-profit of $80.00, and the night's bars did not sell it."),
-            (after.TakeProfits[0].Recorded!.Words, after.TakeProfits[0].Recorded!.Otherwise));
-        Assert.Contains("<td class=\"rt-rec\" data-recorded=\"open\">Still open<small class=\"rt-differs\" data-differs>The 10 am check read its day's high at $81.00", shownAfter, StringComparison.Ordinal);
-        Assert.Equal("Still open: closed above its stop", after.Below[0].Recorded!.Words);
-        Assert.Equal("Not bought: opened above its range", after.NotYet[0].Recorded!.Words);
+        // From the correction of 2026-12-01 each row's Recorded words are its account's, read from the one read of every order's
+        // state: this store holds the night's lines and no account of these orders, so the read answers none of them and each
+        // row reads not recorded yet, never bought or not bought from the night's lines. What an account records is worked in
+        // ReadSurface.OrderStates over a store and in FixtureExpectations.OrderSizes by hand.
+        // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+        Assert.All([after.Buys[0], after.TakeProfits[0], after.Below[0], after.NotYet[0]], row => Assert.Equal(OrderStatuses.NotRecordedLabel, row.Recorded!.Words));
+        Assert.Null(after.Buys[0].Recorded!.Price);
+        Assert.Contains($"<td class=\"rt-rec\" data-recorded=\"not-recorded\" data-state=\"not-recorded\"", shownAfter, StringComparison.Ordinal);
+        Assert.DoesNotContain("Bought at $50.00", shownAfter, StringComparison.Ordinal);
+        Assert.DoesNotContain("Not bought: opened above its range", shownAfter, StringComparison.Ordinal);
         Assert.Equal(string.Empty, SinglePageApp.HomeReachedLine(after, Universes.Large));
 
         // Thursday before its first check: still Wednesday's rows.
@@ -127,7 +127,7 @@ public partial class FixtureExpectations
         Assert.Equal((day.AddDays(1), false, true), (thursday.Day, thursday.Written, thursday.Current));
         Assert.Contains("<h1 class=\"rt-h\">Reached today</h1>", Read(thursday), StringComparison.Ordinal);
         Assert.Contains($"href=\"#/reached?day=2026-12-02\"", Read(thursday), StringComparison.Ordinal);
-        Assert.Equal((day, true, false, "AAA", "Bought at $50.00"), (wednesday.Day, wednesday.Written, wednesday.Current, wednesday.Buys[0].Ticker, wednesday.Buys[0].Recorded!.Words));
+        Assert.Equal((day, true, false, "AAA", OrderStatuses.NotRecordedLabel), (wednesday.Day, wednesday.Written, wednesday.Current, wednesday.Buys[0].Ticker, wednesday.Buys[0].Recorded!.Words));
         Assert.Contains("<span>Recorded by the night's run.</span>", shownWednesday, StringComparison.Ordinal);
         Assert.Contains("<h1 class=\"rt-h\">Reached on 2 Dec</h1>", shownWednesday, StringComparison.Ordinal);
     }
@@ -193,7 +193,7 @@ public partial class FixtureExpectations
         // 2 Dec as its checks saw it: its buy first seen by the 10 am check, its not reached from the newest, 3 pm, check.
         var earlier = await read.ReachedAsync("GSPC", now, NewYork, first);
 
-        Assert.Equal((new TimeOnly(10, 0), new TimeOnly(15, 0), "Bought at $50.00"), (earlier.Buys[0].Slot, earlier.Last!.Value, earlier.Buys[0].Recorded!.Words));
+        Assert.Equal((new TimeOnly(10, 0), new TimeOnly(15, 0), OrderStatuses.NotRecordedLabel), (earlier.Buys[0].Slot, earlier.Last!.Value, earlier.Buys[0].Recorded!.Words));
 
         var between = Read(await read.ReachedAsync("GSPC", now, NewYork, new DateOnly(2026, 12, 3)));
         var beforeAny = Read(await read.ReachedAsync("GSPC", now, NewYork, new DateOnly(2026, 12, 1)));

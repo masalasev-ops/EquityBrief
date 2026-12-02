@@ -122,6 +122,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         var day = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var stored = new List<OrderChange>();
         var reached = new List<AccountProof.ReachedBuy>();
+        var checks = new List<(string Index, string Who, string Ticker, string State, decimal Price, TimeOnly Slot, DateOnly Listed)>();
 
         await using (var connection = await OpenAsync(cancellation))
         {
@@ -143,7 +144,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
             await using (var select = connection.CreateCommand())
             {
                 select.CommandText = @"
-                    SELECT index_code, who, ticker, state, price, slot FROM reach_check
+                    SELECT index_code, who, ticker, state, price, slot, listed FROM reach_check
                     WHERE session_date = $night AND kind = $kind AND run_id = (SELECT MAX(run_id) FROM reach_check WHERE session_date = $night);";
                 select.Parameters.AddWithValue("$night", day);
                 select.Parameters.AddWithValue("$kind", Core.Quotes.ReachChecks.Buy);
@@ -152,10 +153,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
 
                 while (await rows.ReadAsync(cancellation))
                 {
-                    var (who, ticker) = (rows.GetString(1), rows.GetString(2));
-
-                    reached.Add(new AccountProof.ReachedBuy(rows.GetString(0), who, ticker,
-                        AccountProof.RecordedOf(rows.GetString(3), Money.FromStorage(rows.GetString(4)), Core.Quotes.ReachChecks.SlotOf(rows.GetString(5)), ticker, who, stored)));
+                    checks.Add((rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3), Money.FromStorage(rows.GetString(4)), Core.Quotes.ReachChecks.SlotOf(rows.GetString(5)), DateOnly.ParseExact(rows.GetString(6), "yyyy-MM-dd", CultureInfo.InvariantCulture)));
                 }
             }
         }
@@ -166,6 +164,15 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         }
 
         var (indices, _) = await new OrderChangesRun(clock, databaseFile, dataRoot, new NoPhones()).IndicesAsync(night, cancellation);
+
+        // Reached today's Recorded column as its page reads it, from the one read of each order's state the night has written.
+        // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+        var books = indices.ToDictionary(index => index.Index, index => new OrderStatusBook(night, true, OrderStatuses.Of(index, night, true)), StringComparer.Ordinal);
+
+        foreach (var (index, who, ticker, state, price, slot, listed) in checks)
+        {
+            reached.Add(new AccountProof.ReachedBuy(index, who, ticker, AccountProof.RecordedOf(state, price, slot, books.TryGetValue(index, out var book) ? book.Of(who, ticker, listed) : null)));
+        }
 
         return AccountProof.Check(night, indices, stored, reached);
     }

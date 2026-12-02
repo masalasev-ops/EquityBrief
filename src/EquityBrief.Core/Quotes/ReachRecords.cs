@@ -1,4 +1,3 @@
-using System.Globalization;
 using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Core.Quotes;
@@ -6,72 +5,86 @@ namespace EquityBrief.Core.Quotes;
 // One line of a night's order changes for one stock under one who on one index: its list and its words.
 public sealed record NightLine(string List, string Words);
 
-// What the night's run recorded for one row of Reached today: its words, the price it bought or sold at where it traded,
-// whether a trade was sold, and where the night read the row otherwise than the checks, the words saying so.
-public sealed record ReachRecord(string Words, decimal? Price, bool Sold, string? Otherwise);
+// What the account recorded for one row of Reached today: its words, the price it bought or sold at where it traded,
+// whether a trade was sold, and where the account reads the row otherwise than the checks, the words saying so.
+public sealed record ReachRecord(string Words, decimal? Price, bool Sold, string? Otherwise)
+{
+    // The account's state of the order or trade, as the one read answers it, which the page marks its cell with.
+    public string Status { get; init; } = OrderStatus.NotRecorded;
 
-// What the night recorded for each order and trade the day's checks read, from that night's own order changes: a fill as
-// "Bought at $x", a sale as "Sold at $x", an order the night did not fill by the night's reason, a trade under its stop that
-// closed above it as still open, and where the night and the checks differ, the row says so as the order changes do. The
-// night's run stays the record; the checks' rows are never rewritten to agree with it.
+    // The cell's mark: bought, sold, not bought, waiting, a trade still open, or not recorded yet.
+    public string Recorded => Status switch
+    {
+        OrderStatus.Bought when Price is null => "open",
+        _ => Status,
+    };
+}
+
+// What the account recorded for each order and trade the day's checks read, read from the one read of every order's state
+// and never worked out here: a buy as "Bought at $x", a sale as "Sold at $x", an order the account did not buy by the
+// account's own reason, one still waiting as still waiting, a trade under its stop that closed above it as still open, and
+// one the night has not finished writing as not recorded yet; where the account and the checks differ, the row says so. The
+// checks' rows are never rewritten to agree with it.
 // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 public static class ReachRecords
 {
     public const string Heading = "Recorded";
 
     public const string StillWaiting = "Not bought: still waiting";
 
-    public const string UnderFloor = "Not bought: it opened under its floor";
-
     public const string StillOpen = "Still open";
 
     public const string AboveItsStop = "Still open: closed above its stop";
 
+    public const string NotRecorded = OrderStatuses.NotRecordedLabel;
+
     const string NotBought = "Not bought: ";
 
-    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, string ticker, string who, IReadOnlyList<NightLine> lines)
+    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status) =>
+        Worded(kind, state, outside, price, seen, slot, status) with { Status = status?.Kind ?? OrderStatus.NotRecorded };
+
+    static ReachRecord Worded(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status)
     {
+        if (status is null or { Kind: OrderStatus.NotRecorded })
+        {
+            return new ReachRecord(NotRecorded, null, false, null);
+        }
+
         if (kind == ReachChecks.Buy)
         {
-            var fill = lines.FirstOrDefault(line => line.List == OrderChanges.Filled);
-            var filled = fill is null ? null : PriceAfter(fill.Words, OrderChanges.BoughtAt);
-
-            if (fill is not null && filled is { } bought)
+            if (status.Kind is OrderStatus.Bought or OrderStatus.Sold && status.Paid is { } bought)
             {
                 var otherwise = state == ReachChecks.Reached ? null
-                    : outside ? "The checks read it opening under its floor, and the night's bars bought it."
-                    : "No check read its buy price reached, and the night's bars bought it.";
+                    : outside ? "The checks read it opening under its floor, and the account bought it."
+                    : "No check read its buy price reached, and the account bought it.";
 
-                return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + MoneyAfter(fill.Words, OrderChanges.BoughtAt), bought, false, otherwise);
+                return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + Money(status), bought, false, otherwise);
             }
 
-            var words = lines.FirstOrDefault(line => line.List == OrderChanges.Ended) is { } ended ? NotBoughtWords(ReasonOf(ended.Words, ticker, who))
-                : outside ? UnderFloor
-                : StillWaiting;
+            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : StillWaiting;
 
             return new ReachRecord(
                 words,
                 null,
                 false,
                 state == ReachChecks.Reached && seen is { } low
-                    ? $"The {ReachChecks.Words(slot)} check read its day's low at ${OrderChanges.Price(low)}, at or under its buy price of ${OrderChanges.Price(price)}, and the night's bars did not fill it."
+                    ? $"The {ReachChecks.Words(slot)} check read its day's low at ${OrderChanges.Price(low)}, at or under its buy price of ${OrderChanges.Price(price)}, and the account did not buy it."
                     : null);
         }
 
-        var sale = lines.FirstOrDefault(line => line.List == OrderChanges.Sold);
-
-        if (sale is not null && PriceAfter(sale.Words, OrderChanges.SoldAt) is { } sold)
+        if (status.Kind == OrderStatus.Sold && status.SoldAt is { } sold)
         {
-            var onTarget = sale.Words.Contains(" on its take-profit,", StringComparison.Ordinal);
-            var onStop = sale.Words.Contains(" on its stop,", StringComparison.Ordinal);
+            var onTarget = status.Reason == "its take-profit";
+            var onStop = status.Reason == "its stop";
             var otherwise = state is ReachChecks.Reached or ReachChecks.Below ? null
-                : onTarget ? "No check read its take-profit reached, and the night's bars sold it there."
-                : onStop ? "No check read it under its stop, and the night's close sold it there."
+                : onTarget ? "No check read its take-profit reached, and the account sold it there."
+                : onStop ? "No check read it under its stop, and the account sold it at the close."
                 : null;
 
-            // A trade the night sold under its stop reads so, and never as still below it.
+            // A trade the account sold under its stop reads so, and never as still below it.
             // see: A trade the night sold is drawn as sold on every page and never as below its stop
-            return new ReachRecord((onStop ? "Closed under its stop, sold at $" : "Sold at $") + OrderChanges.Price(sold) + MoneyAfter(sale.Words, OrderChanges.SoldAt), sold, true, otherwise);
+            return new ReachRecord((onStop ? "Closed under its stop, sold at $" : "Sold at $") + OrderChanges.Price(sold) + SaleMoney(status), sold, true, otherwise);
         }
 
         if (kind == ReachChecks.Stop && state == ReachChecks.Below)
@@ -84,55 +97,17 @@ public static class ReachRecords
             null,
             false,
             kind == ReachChecks.TakeProfit && state == ReachChecks.Reached && seen is { } high
-                ? $"The {ReachChecks.Words(slot)} check read its day's high at ${OrderChanges.Price(high)}, at or over its take-profit of ${OrderChanges.Price(price)}, and the night's bars did not sell it."
+                ? $"The {ReachChecks.Words(slot)} check read its day's high at ${OrderChanges.Price(high)}, at or over its take-profit of ${OrderChanges.Price(price)}, and the account did not sell it."
                 : null);
     }
 
-    // The price a fill's or a sale's line names after its words, as the order changes write it.
-    public static decimal? PriceAfter(string words, string named)
-    {
-        var at = words.IndexOf(named, StringComparison.Ordinal);
-
-        if (at < 0)
-        {
-            return null;
-        }
-
-        var start = at + named.Length;
-        var end = start;
-
-        while (end < words.Length && (char.IsDigit(words[end]) || words[end] is ',' or '.'))
-        {
-            end++;
-        }
-
-        return decimal.TryParse(words[start..end].TrimEnd('.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var price) ? price : null;
-    }
-
-    // The shares and money a fill's or a sale's line names after its price, as the order changes write them: ": 66 shares,
-    // $7,348, risking $996"; empty where the line names none.
+    // The account's shares and money after a buy's or a sale's price: ": 66 shares, $7,348, risking $996" or ": 60 shares,
+    // -$446.40"; empty where the account states none.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
-    public static string MoneyAfter(string words, string named)
-    {
-        var at = words.IndexOf(named, StringComparison.Ordinal);
-        var money = at < 0 ? null : words[at..].Split("; ", StringSplitOptions.None).FirstOrDefault(part => part.Contains(" shares, ", StringComparison.Ordinal));
+    static string Money(OrderStatus status) => status.Kind == OrderStatus.Bought && status.Money is { } money ? ": " + money : string.Empty;
 
-        return money is null ? string.Empty : ": " + money;
-    }
+    static string SaleMoney(OrderStatus status) => status.Money is { } money ? ": " + money : string.Empty;
 
-    // A line's reason after its stock and who, as the order changes write it.
-    static string ReasonOf(string words, string ticker, string who)
-    {
-        var opening = ticker + ", " + who + ": ";
-
-        return words.StartsWith(opening, StringComparison.Ordinal) ? words[opening.Length..]
-            : words.IndexOf(": ", StringComparison.Ordinal) is var cut and >= 0 ? words[(cut + 2)..]
-            : words;
-    }
-
-    // A reason in the column's words: one already saying it was not bought keeps its words, others are said after it.
-    static string NotBoughtWords(string reason) =>
-        reason.StartsWith("not bought", StringComparison.OrdinalIgnoreCase)
-            ? char.ToUpperInvariant(reason[0]) + reason[1..]
-            : NotBought + reason;
+    // A reason in the column's words, after "Not bought: ".
+    static string NotBoughtWords(string? reason) => NotBought + (reason ?? "no reason recorded");
 }
