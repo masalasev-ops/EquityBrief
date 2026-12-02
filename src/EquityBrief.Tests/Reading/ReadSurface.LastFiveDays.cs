@@ -124,13 +124,13 @@ public partial class ReadSurface
             }
         }
 
-        var rows = Regex.Matches(tab.ToString(), "<tr data-ticker=\"[^\"]+\" data-kind=\"([^\"]+)\" data-family=\"[^\"]+\" data-on=\"([^\"]+)\">").ToArray();
+        var rows = Regex.Matches(tab.ToString(), "<tr data-ticker=\"[^\"]+\" data-kind=\"([^\"]+)\" data-family=\"[^\"]+\" data-on=\"([^\"]+)\"[^>]*>").ToArray();
 
         Assert.Contains($"aria-selected=\"true\" aria-pressed=\"true\" data-tab-name=\"{MarkRenderer.RecentTab}\"", paper, StringComparison.Ordinal);
         Assert.Contains("across every rule and every revision on the S&P 500", paper, StringComparison.Ordinal);
         Assert.Contains("data-bought=\"9\" data-sold=\"1\" data-cancelled=\"0\" data-not-placed=\"0\">In the last 5 trading days: 9 bought, 1 sold. <a", line.Value, StringComparison.Ordinal);
         Assert.Equal(10, rows.Length);
-        Assert.Matches("<tr data-ticker=\"B0\" data-kind=\"sold\" data-family=\"breakout\" data-on=\"2026-09-30\">.*?>53\\.00<.*?\\+6\\.0.*?on its buy of \\$50\\.00\\.", tab.ToString());
+        Assert.Matches("<tr data-ticker=\"B0\" data-kind=\"sold\" data-family=\"breakout\" data-on=\"2026-09-30\"[^>]*>.*?>53\\.00<.*?\\+6\\.0.*?on its buy of \\$50\\.00\\.", tab.ToString());
 
         foreach (var (kind, at) in LeftOrderView.Kinds.Select((kind, at) => (kind, at)))
         {
