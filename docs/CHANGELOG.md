@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-02 - docs/BUILD_PLAN.md - 24.54 to 24.58, five stages before the rest of 24.37 and 24.38, at the 24.0 planning amendment
+Was:
+> phase 24's stages ending at 24.53
+> the visible output: "... At 24.46 Tonight redesigned, every plan at its own address."
+> the claims phase 24 predicts: "- about 13 at 24.53, the reach checks' row, section 17's two rows, 15.28's eight rows of Reached today, Home's line and Paper trading's mark."
+> the restated pair: "... The pair moves because the corrections the operator ordered added rows; no stage's scope moves with it."
+> the finishing order: "... then 24.41, 24.42 and 24.43; then 24.37a, 24.38a and 24.38b; then 24.44 with a fresh session's sign-off; and 24.45 after the sign-off."
+> 24.44's done condition: "... every screenshot is read back against the store, and the entry names the operating rows it opened and the sign-offs still owed."
+Now:
+> the visible output adding "At 24.55 each live rule's trading since 16 Nov beside its tested history, in a report. At 24.56 the site sweep's findings on the Run page and Home's banner. At 24.57 Paper trading as four pages. At 24.58 Plans opening on the filter that holds a plan, and one page for each stock."
+> the claims adding none at 24.54 and 24.55, about 3 at 24.56, about 4 at 24.57 and about 4 at 24.58, and the pair's sentence "The operator's order of 2026-12-02 adds 24.54 to 24.58, counting about 11, so about 1,905 after 24.45, inside the same range."
+> "... then 24.41, 24.42 and 24.43; then 24.37a; then, on the operator's order of 2026-12-02 kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, 24.54, 24.55, 24.56, 24.57 and 24.58 in that order; then 24.37b, 24.38a and 24.38b; then 24.44 with a fresh session's sign-off, 24.56's sweep clean over the operator's store on the night before it; and 24.45 after the sign-off."
+> "... every screenshot is read back against the store, 24.56's sweep is clean over the operator's store on the night before the sign-off, and the entry names ..."
+> 24.54, one source for the state of every order and trade; 24.55, each live rule's trading since 16 Nov beside its tested history; 24.56, the site sweep and one pass fixing what it finds; 24.57, Paper trading as four pages; and 24.58, Plans following where it was opened from and one page for each stock; each with its done condition
+Why: the operator's order of 2026-12-02, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`.
+
 ### 2026-12-01 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - one read of every order's state, read by every page, the day's buys apart from the waiting orders, and a slow screen answered with its newest drawing, at the 24.53 correction
 Decision: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 Decision: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it

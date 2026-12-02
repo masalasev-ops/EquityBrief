@@ -25589,3 +25589,20 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    a paper version's cards on the picker's page keep their own walk, the read naming its versions by number and the
             page by its order; the bought card draws a trailing trade's stop alone.
+
+### 24.0 planning - amendment: 24.54 to 24.58, five stages before the rest of 24.37 and 24.38   2026-12-02
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.36, 24.37a, 24.39 to 24.43 and 24.46 to 24.53 with their corrections; in progress, this
+            amendment; next, 24.54, 24.55, 24.56, 24.57 and 24.58 in that order, then 24.37b, 24.38a and 24.38b, then 24.44.
+Ruled:      the operator's order of 2026-12-02, Stages A to E, kept word for word in
+            `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, with their mockups
+            `prompts/2026-12-01-paper-trading-four-pages-mockup.html` and `prompts/2026-12-02-one-page-per-stock-mockup.html`.
+            Stage A's read landed first as the 24.53 correction of 2026-12-01, whose entry answers its items 6 and 7; 24.54
+            builds what that correction carried and shows every page the order names reading the read alone.
+Planned:    `BUILD_PLAN.md`'s 24.54 to 24.58 with their done conditions, their lines among the phase's visible output, about 11
+            claims in the phase's count, their place in the finishing order and 24.56's sweep in 24.44's done condition.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures below stated before that run: all six steps,
+            0 warnings, 0 errors, 4278 of 4278 tests ran with none failed, migrations 0 to 194 with none pending, schema
+            version 194, against `data-ci` and never `data`.
+Carried:    none.
