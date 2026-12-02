@@ -318,6 +318,10 @@ public sealed partial class SinglePageApp
     static string MoneyCells(JudgeHeld held) =>
         string.Create(CultureInfo.InvariantCulture, $"<td data-shares>{(held.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "none")}</td><td>{(held.Cost is { } cost ? Dollars(cost) : "none")}</td><td>{(held.Risk is { } risk ? Dollars(risk) : "none")}</td>");
 
+    // From 24.54 a pick's row carries the state it is drawn as and the one read's key for it, as a pick's card does.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    static string RowOf(JudgeCardView pick) => "<tr data-row" + StateMarks(DrawnState(pick), pick.Status) + ">";
+
     static string Stock(JudgeCardView pick) =>
         $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{(pick.Company is { Length: > 0 } company ? $"<small>{Escaped(company)}</small>" : string.Empty)}</td>";
 
@@ -345,7 +349,7 @@ public sealed partial class SinglePageApp
             double? since = held.Now is { } now && held.Paid > 0m ? Core.Prices.Statistic.FromRatio((now / held.Paid) - 1m) : null;
             var limit = JudgeMenu.HoldOf(pick.Hold)?.Sessions;
 
-            return "<tr data-row>" + Stock(pick)
+            return RowOf(pick) + Stock(pick)
                 + $"<td>{DayOf(pick.Night)}</td>"
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
                 + MoneyCells(held)
@@ -426,7 +430,7 @@ public sealed partial class SinglePageApp
             ? string.Empty
             : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
                 + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead><tbody>"
-                + string.Concat(unbought.Select(pick => "<tr data-row>" + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
+                + string.Concat(unbought.Select(pick => RowOf(pick) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
                 + "</tbody></table></div></details>";
 
         const string End = "</div></section>";
@@ -437,7 +441,7 @@ public sealed partial class SinglePageApp
             string.Create(CultureInfo.InvariantCulture, $"{waiting.Length} waiting within their {Core.Loop.BuyRanges.OrderSessions} days"),
             null,
             "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Where it stands</th>",
-            rows.Select(pick => "<tr data-row>" + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"),
+            rows.Select(pick => RowOf(pick) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"),
             Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href()),
             "No order of this account is waiting.");
 
@@ -465,7 +469,7 @@ public sealed partial class SinglePageApp
             var held = pick.Held!;
             double? result = held.Sold is { } sold && held.Paid > 0m ? Core.Prices.Statistic.FromRatio((sold / held.Paid) - 1m) : null;
 
-            return "<tr data-row>" + Stock(pick)
+            return RowOf(pick) + Stock(pick)
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
                 + MoneyCells(held)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"

@@ -25606,3 +25606,36 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             0 warnings, 0 errors, 4278 of 4278 tests ran with none failed, migrations 0 to 194 with none pending, schema
             version 194, against `data-ci` and never `data`.
 Carried:    none.
+
+### 24.54 - one source for the state of every order and trade: the AI stock picker page's earlier versions and its fixed 5 read from the one read   2026-12-02
+
+Ordered:    the operator's order of 2026-12-02, Stage A, word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`.
+            Its read, every other page reading it, the day's buys apart and items 6 and 7 landed as the 24.53 correction of
+            2026-12-01, whose entry answers the six stocks of that night and the site's slow answers; this builds what it
+            carried.
+Built:      the one read holds the AI stock picker page's own accounts beside those the order changes list: each earlier
+            prompt version of the running standing on an index and the running version's fixed 5, worked from every pick the
+            running versions ranked by the function that works the running version's account, the order changes listing
+            none of them. The picker's page reads each earlier version's and the fixed 5's cards, and its record's, from the
+            read, and every row of the trades tab carries the state it is drawn as and the read's key, as a card does.
+Tests:      1 new: over a constructed S&P 500 picker with an earlier version and a fixed 5, the read's answer for each worked
+            by hand, the order changes' accounts holding neither, and the picks tab and the three accounts' trades tabs
+            marked with the read's keys, the picks proof finding no state the read does not answer.
+Measured:   Paper trading over two constructed stores, the S&P 400's finished night and the picker's, drawn by main's build
+            and by this one: 800 pages and tabs of the three indices reached from each index's page, 400 a store, holding 515
+            table rows, the same to the byte. Screenshots at 1440 and a true 390 in both palettes of the picker's picks tab,
+            its three trades tabs and two of Paper trading's tabs, 24 in all, none wider than its window.
+Mutated:    the rule, stated before the run: no AI stock picker page draws a card's or a row's state its own walk worked out.
+            m148 the earlier versions left as the page walked them: red. m149 the fixed 5 left as the page walked it: red. m150
+            the trades tab's rows drawn with no state: survived at first, the rows' keys standing on the cards of its past
+            nights as well, a missing property; the test then named each row's marks and m150 went red. Each filtered to the
+            test and reverted before the run below.
+Claims:     1875, none added: each change landing as a clause of a row that stood.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4279 of 4279 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the version that picked across the three indices before 24.24 is no index's and its cards keep their own walk;
+            and where an index's newest version has run and picked nothing, the read takes the version before it as the
+            running one, so that version's cards keep their own walk until the newest picks.

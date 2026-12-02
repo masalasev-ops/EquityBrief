@@ -25,9 +25,11 @@ public static class JudgeScreen
     static bool Within(string? runIndex, string index) => string.Equals(runIndex, index, StringComparison.Ordinal);
 
     // The page's cards with each one's state from the one read of each order's state: the running version's picks under the
-    // picker's account and the trained partner's under its own, each card's held trade read from the account's answer, bought,
-    // sold, not bought by its reason, still waiting, or not recorded yet while the night writes. A card the read holds no state
-    // for, a version's from before the running one, keeps what its own account's walk drew.
+    // picker's account, the trained partner's under its own, and from 24.54 each earlier version's and the fixed 5's under the
+    // page's own accounts the read names by their prompt version; each card's held trade read from the account's answer,
+    // bought, sold, not bought by its reason, still waiting, or not recorded yet while the night writes. A card the read holds
+    // no state for, the version that picked across the three indices before 24.24 and so is no index's, keeps what its own
+    // account's walk drew.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public static JudgeView Stated(JudgeView view, OrderStatusBook book, string indexName)
     {
@@ -42,11 +44,18 @@ public static class JudgeScreen
         JudgeVersionView? Version(JudgeVersionView? version, string who) =>
             version is null ? null : version with { Picks = [.. version.Picks.Select(card => Of(card, who, null))] };
 
+        JudgeVersionView Own(JudgeVersionView version) =>
+            version.Prompt is not { } prompt
+                ? version
+                : Version(version, version.Variant is null ? Core.Paper.OrderChanges.EarlierWho(prompt, indexName) : Core.Paper.OrderChanges.FixedFiveWho(prompt, indexName))!;
+
         return view with
         {
             Picks = [.. view.Picks.Select(card => Of(card, running, view.Shown ?? view.Night))],
             PicksFrom = Version(view.PicksFrom, running),
-            FixedFive = view.FixedFive,
+            Record = Version(view.Record, running),
+            FixedFive = view.FixedFive is { } five ? Own(five) : null,
+            Earlier = [.. view.Earlier.Select(Own)],
             Partner = Version(view.Partner, partner),
         };
     }
@@ -222,6 +231,7 @@ public static class JudgeScreen
             return new JudgeVersionView(number, one.First, one.Last, cards, JudgeScore.Of(results), walk.Values)
             {
                 Variant = fixedFive ? JudgeNight.FixedFive : null,
+                Prompt = one.Key.Contains(KeyMark, StringComparison.Ordinal) ? one.Key[..one.Key.LastIndexOf(KeyMark, StringComparison.Ordinal)] : null,
                 Walk = walk,
                 Before = PickerAccounts.Before(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close),
             };

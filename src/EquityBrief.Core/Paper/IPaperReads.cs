@@ -46,6 +46,9 @@ public interface IPaperReads
 
     Task<IReadOnlyList<int>> PaperVersionsAsync(string index, DateOnly from, DateOnly night);
 
+    // From 24.54 every pick the running standing's versions ranked, for the picker page's earlier versions and its fixed 5.
+    Task<IReadOnlyList<StoredPick>> PickerRankedPicksAsync(string index, DateOnly from, DateOnly night);
+
     Task<IReadOnlyDictionary<string, IReadOnlyList<PickerBar>>> PickerBarsAsync(IReadOnlyCollection<string> tickers, DateOnly from, DateOnly night);
 
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), double>> PickerCostsAsync(IReadOnlyCollection<string> tickers, DateOnly from);
@@ -58,8 +61,8 @@ public interface IPaperReads
 }
 
 // One pick of an AI stock picker account as stored: its night, rank, stock, hold, take-profit shape, the close it was picked
-// at, the stock's typical daily move and the prompt version it was made under.
-public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key);
+// at, the stock's typical daily move, the prompt version it was made under and whether it was in the best quarter.
+public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key, bool InQuarter = true);
 
 // One day bar a picker account is walked over: its session and its open, close and low as statistics.
 public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low);

@@ -79,6 +79,12 @@ public sealed record IndexOrders(
     // see: The order changes and Reached today draw each account in a section of its own, the rules first
     public IReadOnlyList<PickerAccountOrders>? PickerAccounts { get; init; }
 
+    // From 24.54 the accounts the AI stock picker's page draws beside those, each earlier version of its running standing and
+    // the running version's fixed 5, worked by the same function and answered by the one read of each order's state, and never
+    // listed among the order changes, which place none of their orders.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public IReadOnlyList<PickerAccountOrders> PageAccounts { get; init; } = [];
+
     // Each stock's typical daily move on the night, which a live book's buy in its range reads its range from.
     public IReadOnlyDictionary<string, double> Moves { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
 
@@ -719,6 +725,12 @@ public static class OrderChanges
         string.Create(CultureInfo.InvariantCulture, $"version {made} of the AI stock picker on the {indexName}{PaperOnly}");
 
     public static string PartnerWhoOn(string indexName) => $"{PartnerWho} on the {indexName}{PaperOnly}";
+
+    // From 24.54 the picker page's own accounts in the one read, each by the prompt version its picks were made under: an
+    // earlier version of the running standing, and the running version's fixed 5.
+    public static string EarlierWho(string prompt, string indexName) => $"{Picker} on the {indexName}, its version under prompt {prompt}{PaperOnly}";
+
+    public static string FixedFiveWho(string prompt, string indexName) => $"{Picker} on the {indexName}, a fixed 5 under prompt {prompt}{PaperOnly}";
 
     // The account a line belongs to, by who placed it: the rules', the picker's running versions', the trained partner's, or
     // a paper version's own under its name.
