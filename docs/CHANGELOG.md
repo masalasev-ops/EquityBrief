@@ -19,7 +19,7 @@ Was:
 > section 15's Home row "What has happened since" read "off its trade as the newest night stores it".
 Now:
 > the Paper reads row reads each AI stock picker account's picks, their bars and round trips, each stock's typical daily move, the trailing stops and the nights the order changes wrote, so the order changes, the picks proof and the one read of every order's state work every account by one function; a night is recorded once the order changes have written it.
-> the Recorded column is read from the one read, "Not recorded yet" while the night writes and never "Not bought".
+> the Recorded column is read from the one read, "Not recorded yet" while the night writes and never "Not bought", each of its words a clause of its own.
 > Home draws an order the night has not finished writing as not recorded yet, and the day's buys in a group of their own above the waiting orders, "Bought on 1 Dec", with chips and cards of their own.
 > the line on what has happened since is read from the one read as of the newest night.
 > RUNBOOK starts the surface with `-- --EquityBrief:Pages:WarmOnStart=true` and says a screen whose drawing passes 20 seconds answers with its newest drawing and when that was drawn.
