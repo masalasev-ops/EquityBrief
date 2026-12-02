@@ -25639,3 +25639,98 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the version that picked across the three indices before 24.24 is no index's and its cards keep their own walk;
             and where an index's newest version has run and picked nothing, the read takes the version before it as the
             running one, so that version's cards keep their own walk until the newest picks.
+
+### 24.55 - each live rule's trading since 16 Nov beside its tested history, read-only   2026-12-02
+
+Ordered:    the operator's order of 2026-12-02, Stage B, items 8 and 9, word for word in
+            `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`. Changes nothing.
+Read:       on 2026-12-02 between 15:15 and 15:25 ET, with no writer running, through a read-only connection: the live rows of
+            `rule_night`, `quality_night` and `improving_night` from 2026-11-16 with each night's market gate; `setup_night`'s
+            night rows from 2026-11-16 and its rows by month from 2019 for the ledger's setups; `dip_night`; the newest
+            per-rule test's units in `loop_rule_unit` from 2019; `order_change` of 2026-12-01; the live books' holdings in
+            `quality_holding`, `heavyweight_rule_holding` and `index_heavyweight_rule_holding` with their stocks' closes and
+            typical daily moves; and Paper trading's rule tabs from the app on main, whose counts are the running revision's
+            account from its start. Eleven tables read held the same rows after as before and the store's last write did not
+            move.
+Report:     one row a live rule, 11 nights from 16 Nov to 1 Dec. Market: the nights its market check let it buy. Near: the
+            ledger's setups at the family's loose gates and at the live rule's own setting, summed over the nights. Picks:
+            listed by the rule's nights. Orders: the running revision's account, placed, filled, expired, waiting and open.
+            History: 2019 to 2026, the ledger's live passes a month as picks and the per-rule test's trades a month as fills.
+            Quiet: the share of 16-day stretches of its tested history with no new trade.
+            S&P 500
+            - Breakout, revision 4 from 16 Nov: market 11 of 11; near 26 loose, 0 at its setting; picks 0; no order.
+              History 15.6 picks and 22.0 fills a month; quiet 25%.
+            - Bounce in an uptrend, revision 7 from 16 Nov: 11 of 11; 271 and 63; picks 28; placed 29, filled 8, expired 1,
+              waiting 20, open 8. History 49.8 and 40.8; quiet 12%.
+            - Drift after earnings, revision 4 from 16 Nov: 11 of 11; 7 and 4; picks 5; placed 5, filled 0, waiting 5.
+              History 24.6 and 48.8; quiet 13%.
+            - Short-term dip, revision 4 from 16 Nov: 11 of 11; 5 passed its step, which the ledger does not read; picks 5;
+              placed 4, filled 1, expired 1, waiting 2, open 1. History 10.0 fills a month; quiet 56%.
+            - Sector heavyweights, revision 3 from 1 Dec, revision 2 of 16 to 30 Nov making no trade: no ledger; its first
+              reshuffle picked 3 on 1 Dec, placed 3, all waiting.
+            - Quality at a fair price, revision 4 from 1 Dec, revision 3 making no trade: picked 2 on 1 Dec, placed 2, waiting.
+            - Fundamentals, revision 3 from 1 Dec: near 239 and 9; revision 2 bought 2 from 16 to 30 Nov; no order since.
+              History 0.9 picks a month.
+            S&P 400
+            - Breakout, revision 3 from 16 Nov: 11 of 11; 26 and 0; picks 0; no order. History 18.0 and 22.8; quiet 18%.
+            - Pullback, revision 3 from 16 Nov: 11 of 11; 166 and 14; picks 4; placed 6, filled 0, waiting 6. History 12.4
+              and 15.8; quiet 13%.
+            - Drift after earnings, revision 4 from 16 Nov: 9 of 11; 6 and 1; picks 3; placed 3, filled 0, waiting 3.
+              History 25.1 and 39.4; quiet 19%.
+            - Short-term dip, revision 4 from 16 Nov: 11 of 11; 1 passed; picks 1; placed 1, filled 0, waiting 1. History
+              11.5 fills a month; quiet 29%.
+            - Sector heavyweights, revision 3 from 1 Dec, revision 2 making no trade: picked 10 on 1 Dec, placed 10, waiting.
+            - Quality at a fair price, revision 3 from 1 Dec, revision 2 making no trade: picked 4, placed 4, waiting.
+            - Fundamentals, revision 4 from 1 Dec: near 129 and 2; revision 3 bought 4 from 16 to 30 Nov. History 3.6 picks a
+              month.
+            S&P 600
+            - Breakout, revision 3 from 16 Nov: 11 of 11; 36 and 1; picks 1; placed 1, filled 0, waiting 1. History 17.5 and
+              21.0; quiet 24%.
+            - Pullback, revision 3 from 16 Nov: 11 of 11; 237 and 16; picks 10; placed 11, filled 6, expired 1, waiting 4,
+              open 6. History 8.8 and 12.0; quiet 13%.
+            - Drift after earnings, revision 2 from 16 Nov: 11 of 11; 7 and 1; picks 2; placed 2, filled 1, waiting 1, open 1.
+              History 13.4 and 22.4; quiet 22%.
+            - Short-term dip, revision 4 from 16 Nov: 11 of 11; 1 passed; picks 1; placed 1, filled 1 and sold. History 5.6
+              fills a month; quiet 49%.
+            - Sector heavyweights, revision 3 from 1 Dec, revision 2 making no trade: picked 5 on 1 Dec, placed 5, waiting.
+            - Quality at a fair price, revision 3 from 1 Dec, revision 2 making no trade: picked 4, placed 4, waiting.
+            - Fundamentals, revision 4 from 1 Dec: near 153 and 9; revision 3 bought 1 from 16 to 30 Nov. History 4.1 picks a
+              month.
+Quiet:      the rules with no fill since 16 Nov are the S&P 500's breakout and drift, the S&P 400's breakout, pullback, drift and
+            dip, and the S&P 600's breakout. Each went 16 days or more with no new trade in 13% to 29% of its tested history,
+            so a stretch of 12 trading days with none sits within its usual quiet spells. The two breakouts with no pick at all
+            show why in the ledger: of 26 setups at the family's loose gates on each, none met the live rule's own setting.
+            The others placed 16 orders that are still waiting.
+Books:      Sector heavyweights and Quality at a fair price placed their first reshuffle's orders on the night of 1 Dec on
+            every index, each order buying in its range: on the S&P 500 AMZN, BLK and PANW, and MU and PSX; on the S&P 400 H,
+            ELF, CHYM, GKOS, ROIV, ATI, CSL, ENTG, JHX and RGLD, and CGNX, DINO, FNB and HL; on the S&P 600 MHK, SEI, VCTR, RAL
+            and VSAT, and AUB, DK, FHB and MMI. Each line on the order changes reads "not sized" for its shares.
+MU:         Quality at a fair price on the S&P 500 sets its stop 4 typical daily moves under the top of its buy range and
+            takes profit on half its shares at 3 times that risk above it. MU's typical daily move on 1 Dec was $65.61, about 9%
+            of its price, so its stop sits 4 x 65.61 = $262.43 under $764.38 at $501.95, and its take-profit
+            3 x 262.43 = $787.29 above it at $1,551.67, drawn $1,551.70. ADSK, TXT and AVGO, bought on 23 Oct, sit the same 4
+            moves under. The stop and take-profit are stored on a holding once it is bought, so the 1 Dec buys hold none yet.
+Over 3x:    the live book plans whose take-profit stands more than 3 times the stock's typical 63-day move, that move the
+            median of its 63-session changes over its stored closes since 2025-09-01, among the 92 open holdings that store a
+            take-profit, 20 of Quality, 22 of the heavyweights and 50 of Fundamentals: Quality on the S&P 500 ADSK 4.1, AVGO
+            3.2, BX 3.6, TXT 5.6; on the S&P 400 GATX 3.3; on the S&P 600 KALU 3.7, PIPR 3.1; Sector heavyweights on the S&P
+            500 AMZN 3.6; on the S&P 400 ATI 3.3, CSL 7.0, ENTG 6.7, H 3.3, JHX 4.1; Fundamentals on the S&P 400 AFG 3.6, AVNT
+            4.2, BC 6.0, BJ 6.1, CELH 4.4, CNO 3.6, COLB 5.6, COLM 4.2, ENS 3.6, ESNT 6.9, KEX 5.9, LAMR 4.3, LOPE 10.4, MAT 6.1,
+            NJR 4.0, OGS 3.2, OHI 4.9, ORA 3.2, SARO 3.6, SSD 6.2, VIAV 4.0, VLY 4.1, WMG 4.1, YETI 3.9. MU's plan reads 3.2 by
+            its card. Where a book sets its stop 4 typical daily moves under and takes profit at 3 times that risk, as Quality
+            on the S&P 500 does, the take-profit stands 12 typical daily moves above the buy, several times what a quiet stock
+            moves in 63 sessions.
+Worked:     the S&P 600's short-term dip by hand from its rows: 11 nights each with the market gate passing every member it
+            read; one pick, ACIW on 18 Nov; bought on 19 Nov at its limit of $49.78 and sold on 1 Dec at $50.36 on its 7 days at
+            most; its tab's counts 0 open, 0 waiting, 1 closed, 0 left, the same.
+Not read:   the reason for each pick not placed since 16 Nov stands on no page before 24.57's "Picks not placed, and why"; the
+            picks and orders above come from two sources, the nights' lists and the accounts, and differ by one or two where an
+            account carries an order its revision took over.
+Mutated:    none: the stage adds no code and no assertion.
+Claims:     1875, none added.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all six steps, 0 warnings, 0 errors, 4279 of 4279 tests ran with none failed, migrations 0 to 194
+            with none pending, schema version 194, against `data-ci` and never `data`; the phase report 70 tables, 1875
+            claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    "not sized" on every book order on the order changes, to 24.56's sweep.
