@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-02 - docs/ARCHITECTURE.html - the AI stock picker page's earlier versions and its fixed 5 read from the one read, at 24.54
+Decision: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+Was:
+> the Paper reads row ending "... and until then every order still waiting or bought that day reads as not recorded yet on every page (see: ...)", reading the running version's, each paper version's and the trained partner's picks alone.
+> section 15's row "An earlier version's picks" ending "... from 24.49 its region keeping its summary with a link to its trades, its cards drawn on the trades tab's past nights".
+> section 15's row "A fixed 5" ending "... a link to its trades in place of its chart and its cards, which the trades tab draws".
+Now:
+> the Paper reads row adding "from 24.54 also every pick the running standing's versions ranked on an index, in the best quarter or not, so the AI stock picker page's earlier versions and its fixed 5 are worked by the same function, each an account of the one read that the order changes do not list".
+> "An earlier version's picks" adding "from 24.54 each card's and each trades tab row's state read from the one read of every order's state, which holds the account by the prompt version its picks were made under".
+> "A fixed 5" adding "from 24.54 each of its rows' states read from the one read of every order's state, which holds it as an account of its own beside the order changes' and lists none of its orders among them".
+Why: the operator's order of 2026-12-02, Stage A item 2, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`: the AI stock picker's pages and every version's read their states from the one read and from nothing else, which the 24.53 correction of 2026-12-01 left owed for the page's earlier versions and its fixed 5.
+
 ### 2026-12-02 - docs/BUILD_PLAN.md - 24.54 to 24.58, five stages before the rest of 24.37 and 24.38, at the 24.0 planning amendment
 Was:
 > phase 24's stages ending at 24.53

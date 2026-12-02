@@ -22,6 +22,15 @@ public sealed partial class PaperReads
           AND (($suffix IS NULL AND (r.standing IS NULL OR r.standing = 'running')) OR ($suffix IS NOT NULL AND r.run_id LIKE '%' || $suffix))
         ORDER BY p.session_date, p.rank;";
 
+    const string PickerRankedRead = @"
+        SELECT p.session_date, p.rank, p.ticker, p.hold, p.take_profit, p.last_close, p.typical_move, n.prompt_version, p.in_quarter
+        FROM judge_pick p
+        JOIN judge_run r ON r.run_id = p.run_id
+        LEFT JOIN judge_pin n ON n.id = r.pin_id
+        WHERE r.index_code = $index AND p.session_date >= $from AND p.session_date <= $night AND p.run_id NOT LIKE 'judge-replay-%'
+          AND (r.standing IS NULL OR r.standing = 'running')
+        ORDER BY p.session_date, p.rank;";
+
     static readonly string PartnerPicksRead = $@"
         SELECT session_date, rank, ticker, '{PartnerPicks.Hold}', '{PartnerPicks.Shape}', last_close, typical_move, ''
         FROM partner_pick
@@ -76,6 +85,36 @@ public sealed partial class PaperReads
             }
 
             picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7)));
+        }
+
+        return picks;
+    }
+
+    // Every pick the running standing's versions ranked on an index from a night to a night, whatever its prompt version and
+    // whether or not it was in the best quarter, each marked so: what the picker page's earlier versions and its fixed 5 are
+    // worked from, a pick with no typical move left out.
+    public async Task<IReadOnlyList<StoredPick>> PickerRankedPicksAsync(string index, DateOnly from, DateOnly night)
+    {
+        var picks = new List<StoredPick>();
+
+        await using var connection = Open();
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = PickerRankedRead;
+        select.Parameters.AddWithValue("$index", index);
+        select.Parameters.AddWithValue("$from", Text(from));
+        select.Parameters.AddWithValue("$night", Text(night));
+
+        await using var rows = await select.ExecuteReaderAsync();
+
+        while (await rows.ReadAsync())
+        {
+            if (rows.IsDBNull(6))
+            {
+                continue;
+            }
+
+            picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7), rows.GetInt64(8) == 1));
         }
 
         return picks;

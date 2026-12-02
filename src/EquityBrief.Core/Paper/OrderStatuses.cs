@@ -166,7 +166,7 @@ public static class OrderStatuses
 
         // Each of the AI stock picker's accounts: a pick its account holds or waits on places no order; a pick its range did
         // not buy; one its account had no cash for or held already; and the rest bought or sold.
-        foreach (var picker in index.PickerAccounts ?? [new PickerAccountOrders(OrderChanges.Picker + " on the " + index.Name, index.Picker)])
+        foreach (var picker in (index.PickerAccounts ?? [new PickerAccountOrders(OrderChanges.Picker + " on the " + index.Name, index.Picker)]).Concat(index.PageAccounts))
         {
             foreach (var pick in picker.Orders.Where(pick => pick.Night <= day))
             {

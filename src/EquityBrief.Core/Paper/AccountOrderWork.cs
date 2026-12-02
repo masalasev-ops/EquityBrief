@@ -80,6 +80,7 @@ public static class AccountOrderWork
         {
             Moves = await reads.TypicalMovesAsync(night),
             PickerAccounts = pickers,
+            PageAccounts = await PageAccountsAsync(reads, index, name, night, settings),
         }, raised);
     }
 
@@ -130,7 +131,43 @@ public static class AccountOrderWork
         }
 
         var live = picks.OrderByDescending(pick => pick.Night).First().Key;
-        var kept = picks.Where(pick => pick.Key == live).ToArray();
+
+        return await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks);
+    }
+
+    // From 24.54 the picker page's own accounts on the index: each earlier prompt version of its running standing, its picks in
+    // the best quarter, and the newest version's fixed 5, every pick its second round ranked; each worked by the function the
+    // running version's account is, under the settings it is sized on.
+    // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+    public static async Task<IReadOnlyList<PickerAccountOrders>> PageAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings)
+    {
+        var picks = await reads.PickerRankedPicksAsync(index, night.AddDays(-PickerDays), night);
+
+        if (picks.Count == 0)
+        {
+            return [];
+        }
+
+        var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
+        var accounts = new List<PickerAccountOrders>();
+
+        foreach (var earlier in picks.Where(pick => pick.Key != newest && pick.InQuarter).GroupBy(pick => pick.Key, StringComparer.Ordinal).OrderBy(group => group.Min(pick => pick.Night)))
+        {
+            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null);
+
+            accounts.Add(new PickerAccountOrders(OrderChanges.EarlierWho(earlier.Key, name), orders, settings, worth));
+        }
+
+        var (five, fiveWorth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null);
+
+        accounts.Add(new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), five, settings, fiveWorth));
+
+        return accounts;
+    }
+
+    // One picker account's picks placed and walked.
+    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks)
+    {
         string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
         var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
         var costs = await reads.PickerCostsAsync(tickers, kept.Min(pick => pick.Night));
