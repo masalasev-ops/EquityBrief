@@ -188,7 +188,10 @@ public sealed partial class ReadApi
     // closes' span whose closes show no step of its size; the night's rule over the same rows. From 24.11 each with its
     // cause, read beside the dividends the night stored.
     // see: A split is read only where a split table holds it and the closes step by it, and a step no table holds is listed and never read
-    public async Task<IReadOnlyList<SplitStepRow>> SplitStepsOnAsync(DateOnly session)
+    public Task<IReadOnlyList<SplitStepRow>> SplitStepsOnAsync(DateOnly session) =>
+        KeptAsync("split-steps|" + session.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadSplitStepsOnAsync(session));
+
+    async Task<IReadOnlyList<SplitStepRow>> ReadSplitStepsOnAsync(DateOnly session)
     {
         await using var connection = Open();
 

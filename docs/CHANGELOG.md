@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/RUNBOOK.md and docs/ARCHITECTURE.html - each screen answered from its newest drawing, and the night's copy given a read surface where it holds none, at 24.56
+Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+Was:
+> RUNBOOK's "With `WarmOnStart` the surface draws Home on each index, Reached today and Paper trading once as it starts, so the first of them opened has a drawing to answer with; any screen whose drawing then takes more than 20 seconds, as Home's can on the spinning disk while a night writes or just after one, answers with its newest drawing and a line saying when that was drawn, and the new drawing replaces it once done (see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it)."
+> RUNBOOK's "From the operator's correction of 2026-11-24 the copy builds the read surface beside the worker, and once the night's worker has finished ...".
+> ARCHITECTURE's section 15.2 held no word on a screen answering from a drawing.
+Now:
+> RUNBOOK says the surface draws its main screens and the last 20 nights' as it starts and again after each night, the picker and each fill check, when a drawing answers at once, when one past 2.5 seconds is answered for, and what drops every drawing.
+> RUNBOOK says the night builds the read surface into a copy already built that holds none.
+> ARCHITECTURE's section 15.2 adding the paragraph that a screen says when it was drawn where it answers from a drawing.
+Why: the operator's ruling of 2026-12-02 and 2026-12-03, word for word in `prompts/2026-12-02-24.56-answers-on-slow-pages.md`, after the first sweep over their store found 325 pages past 3 seconds; and the pages proof of 2 Dec, which did not run because the night reused a copy the 4:40 pm local run had built with no read surface in it.
+
 ### 2026-12-02 - .claude/rules/checks.md, docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the site sweep, its store, its banner and its step in tools/ci.*, at 24.56
 Decision: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 Was:

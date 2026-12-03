@@ -29,6 +29,18 @@ public sealed partial class ReadApi
 
     static readonly ConcurrentDictionary<(string File, string What, DateTime Written), Lazy<Task<object>>> Answers = new();
 
+    // What is kept over this store now, by name; and every answer over it but those named let go, so the rows read for an earlier
+    // night's screens are not held once they are drawn while the newest night's, which every plan's page reads, still are.
+    public IReadOnlySet<string> KeptNow() => Answers.Keys.Where(key => key.File == databaseFile).Select(key => key.What).ToHashSet(StringComparer.Ordinal);
+
+    public void LetGo(IReadOnlySet<string> but)
+    {
+        foreach (var kept in Answers.Keys.Where(key => key.File == databaseFile && !but.Contains(key.What)).ToArray())
+        {
+            Answers.TryRemove(kept, out _);
+        }
+    }
+
     async Task<T> KeptAsync<T>(string what, Func<Task<T>> read)
         where T : class
     {

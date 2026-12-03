@@ -70,6 +70,7 @@ public static partial class SiteSweep
     public static async Task<Sweep> RunAsync(
         Func<string, Task<(int Status, string Body)>> surface,
         Func<string, Task<OrderStatusBook?>> statuses,
+        DateOnly earliest,
         Action<string> say)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
@@ -112,20 +113,7 @@ public static partial class SiteSweep
 
         var findings = new List<SiteSweepFinding>();
         var assertions = 0;
-        var nights = new Dictionary<(string Family, string Index), HashSet<string>>();
-
-        // A dated view drawn where its kind has drawn fewer than 20 nights on its index, or this night already.
-        bool Within(string day, string link, string index)
-        {
-            var family = (DatedFamily(link), IndexOf(link, index));
-
-            if (!nights.TryGetValue(family, out var held))
-            {
-                nights[family] = held = new HashSet<string>(StringComparer.Ordinal);
-            }
-
-            return held.Contains(day) || (held.Count < ReachedDays && held.Add(day));
-        }
+        var first = earliest.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         // Each page held to its rules as soon as it is drawn, every finding said as it is found, so a sweep stopped short still
         // names what it found; a count whose rows its link opens is held once every page is drawn.
@@ -188,8 +176,8 @@ public static partial class SiteSweep
                 var linked = SiteCopy.PathOf(link);
 
                 // Each view of an earlier night, Reached today's days, Home's and Plans' nights, the Run page's and the picker's,
-                // as many as a picker offers within the 20 trading days before the newest: each earlier night was swept on its own.
-                if (DatedView(link) is { } dated && !Within(dated, link, page.Index))
+                // from the 20th trading day before the newest: each night before it was swept on its own.
+                if (DatedView(link) is { } dated && string.CompareOrdinal(dated, first) < 0)
                 {
                     continue;
                 }
@@ -337,11 +325,12 @@ public static partial class SiteSweep
 
             var expected = count.Shown ?? count.Figure;
 
-            if (count.Figure > 0 && drawnRows == 0 && nones.Contains(count.Of))
+            // A list a filter empties says so, "Showing 0 of 137", and is held to the nought it shows.
+            if (expected > 0 && drawnRows == 0 && nones.Contains(count.Of))
             {
                 yield return (SiteSweepResult.Counts, $"\"{count.Words}\" counts {count.Figure} over a line saying there are none");
             }
-            else if (count.Figure > 0 && drawnRows == 0)
+            else if (expected > 0 && drawnRows == 0)
             {
                 yield return (SiteSweepResult.Counts, $"\"{count.Words}\" counts {count.Figure} over an empty table");
             }
@@ -448,10 +437,11 @@ public static partial class SiteSweep
     }
 
     // The words a page draws that no page should: "not sized" on an order, a plus or minus doubled, NaN, undefined, null, a
-    // dollar sign with no figure and a dollar figure of four digits or more without its thousands comma.
+    // dollar sign with no figure and a dollar figure of four digits or more without its thousands comma. The words of a link out
+    // of the app are a publisher's own title, "If You Invested $1000 in MasterCard a Decade Ago", and are left out.
     public static IEnumerable<string> Leftovers(string html)
     {
-        var text = Visible(html);
+        var text = Visible(Titles().Replace(html, " "));
 
         foreach (var (pattern, said) in TokenRules)
         {
@@ -494,7 +484,7 @@ public static partial class SiteSweep
             ? WebUtility.HtmlDecode(found.Groups["value"].Value)
             : null;
 
-    static string OnIndex(string screen, UniverseChoice index) =>
+    public static string OnIndex(string screen, UniverseChoice index) =>
         SiteCopy.Canonical(index == Universes.Large ? screen : screen + "?" + Universes.Query + "=" + index.Word);
 
     static string IndexOf(string address, string fallback) =>
@@ -523,15 +513,6 @@ public static partial class SiteSweep
         var keyed = FilterOf(address).Split(", ").FirstOrDefault(pair => NightIn().IsMatch(pair));
 
         return keyed is not null ? NightIn().Match(keyed).Value : NightIn().Match(SiteCopy.PathOf(address)) is { Success: true } found ? found.Value : null;
-    }
-
-    // The kind of dated view an address is: its screen, the first part of its path, with its query's keys less the night's.
-    static string DatedFamily(string address)
-    {
-        var path = SiteCopy.PathOf(address);
-        var screen = path.IndexOf('/', 2) is var cut and > 0 ? path[..cut] : path;
-
-        return screen + "?" + string.Join("&", FilterOf(address).Split(", ").Where(pair => !NightIn().IsMatch(pair)));
     }
 
     [GeneratedRegex("\\d{4}-\\d{2}-\\d{2}", RegexOptions.CultureInvariant)]
@@ -603,6 +584,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<(?:style|script)\\b.*?</(?:style|script)>|<template\\b.*?</template>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex Hidden();
+
+    [GeneratedRegex("<a\\b[^>]*\\bhref=\"https?://[^>]*>.*?</a>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex Titles();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

@@ -46,6 +46,7 @@ public partial class ReadSurface
                 return planted is null ? ((int)answer.StatusCode, body) : await planted(route, (int)answer.StatusCode, body);
             },
             Statuses,
+            MainScreens.EarliestNight(await read.NightsAsync()),
             _ => { });
     }
 
@@ -148,6 +149,13 @@ public partial class ReadSurface
         Assert.Contains("\"Open · 3\" counts 3, and the page it opens counts 2", found);
         Assert.Contains("\"2 filled\" counts 2 over an empty table", found);
         Assert.Equal(2, found.Length);
+
+        // A list a filter empties says it shows none of them, over a line saying so; one saying it shows some is found.
+        static string[] Filtered(int shown) =>
+            [.. SiteSweep.Counted($"<p data-count-of=\"picks\" data-count=\"137\" data-count-shown=\"{shown}\">Showing {shown} of 137 rows</p><p data-none-of=\"picks\">No pick reads that way.</p>", "#/picks?status=time", new Dictionary<string, SiteSweep.Drawn>()).Select(finding => finding.Words)];
+
+        Assert.Empty(Filtered(0));
+        Assert.Equal(["\"Showing 5 of 137 rows\" counts 137 over a line saying there are none"], Filtered(5));
     }
 
     // The leftover tokens, each found where a page draws it and none in ordinary words.
@@ -164,6 +172,11 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.Leftovers("<td>$1,400.94 and $999.50, -2.0% and +1.1%, sized at 10 shares</td>"));
         Assert.Empty(SiteSweep.Leftovers("<p>Pricing and cost relief still undefined.</p><p>above the within-night null's 95th percentile</p>"));
         Assert.Single(SiteSweep.Leftovers("<td>\"why\":null,\"cost\":\"0\"</td>"));
+
+        // A publisher's title, the words of a link out of the app, is read for no token; the same words in the app's own are.
+        Assert.Empty(SiteSweep.Leftovers("<a class=\"news-title\" href=\"https://example.com/a\">If You Invested $1000 in MasterCard a Decade Ago</a>"));
+        Assert.Single(SiteSweep.Leftovers("<a href=\"#/name/MA\">If You Invested $1000 in MasterCard a Decade Ago</a>"));
+        Assert.Single(SiteSweep.Leftovers("<a href=\"https://example.com/a\">A title</a> <td>$1400.94</td> <a href=\"https://example.com/b\">Another</a>"));
         Assert.Empty(SiteSweep.Leftovers("<script>let x = null; undefined;</script><style>.a{}</style><td>$12.50</td>"));
     }
 }

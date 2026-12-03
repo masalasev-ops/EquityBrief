@@ -131,7 +131,8 @@ if [ "$check" = 1 ]; then
     echo "nightly: copy $copy, ${built:+built already}${built:-to build}"
     echo "nightly: data root $data"
     echo "nightly: secrets read from $secrets, none copied"
-    echo "nightly: then the picks proof on the copy's read surface"
+    if [ -n "$(surface_in "$copy")" ]; then surface="built already"; else surface="to build"; fi
+    echo "nightly: then the picks proof on the copy's read surface, $surface"
     rm -f "$data/night.refused"
     exit 0
 fi
@@ -156,6 +157,13 @@ if [ -z "$built" ]; then
     note="$note, built in $((SECONDS - started)) s"
 else
     note="$note, build reused"
+fi
+
+# A copy the local run, the off-peak run or the monthly run made holds the worker alone, so the
+# surface the picks proof and the site sweep run on is built into it here. One that does not build
+# costs the proof, which says so below, and never the night.
+if [ -z "$(surface_in "$copy")" ]; then
+    dotnet build "$copy/src/EquityBrief.Api" -c Release --nologo -v quiet || echo "nightly: the read surface of $short did not build" >&2
 fi
 
 touch "$copy"

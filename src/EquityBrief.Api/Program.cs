@@ -232,11 +232,16 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// From the operator's correction of 2026-12-01, item 6: a screen whose drawing passes 20 seconds answers with its newest
-// drawing, saying when it was drawn, while the new one is drawn behind it in a scope of its own; on the operator's surface
-// alone, never the read-only copy's, the picks proof's or a press's.
-// see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it
-var pages = new PageCache(app.Services.GetRequiredService<IClock>(), app.Services.GetRequiredService<IClock>().SessionZone);
+// From the operator's answer of 2026-12-02: the operator's surface, started with `EquityBrief:Pages:WarmOnStart` true, answers
+// a screen with its kept drawing while nothing has been written since it was drawn, and with its newest drawing where a new one
+// passes the wait, saying when it was drawn; never the read-only copy's, the picks proof's or a press's. The sweep runs so too,
+// since it times what the operator waits for.
+// see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+var answering = sweeping || (!copying && !proving && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase));
+var pages = new PageCache(
+    app.Services.GetRequiredService<IClock>(),
+    app.Services.GetRequiredService<IClock>().SessionZone,
+    () => MainScreens.Standing(app.Services.GetRequiredService<StoreLocation>().DataRoot, PhaseReportFile(builder, checkout), app.Services.GetRequiredService<IClock>()));
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -264,7 +269,21 @@ app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value ?? string.Empty;
 
-    if (copying || proving || sweeping || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
+    // A press that wrote drops every drawing. The quote, the analysts and the ratings a page asks for by itself are no press, and
+    // their answers are drawn by their own routes.
+    if (answering && !WriteGuard.Reads(context.Request.Method))
+    {
+        await next();
+
+        if (!path.StartsWith(SinglePageApp.QuoteRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.AnalystsRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.RatingsRoute, StringComparison.Ordinal))
+        {
+            pages.Pressed();
+        }
+
+        return;
+    }
+
+    if (!answering || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
     {
         await next();
 
@@ -272,7 +291,7 @@ app.Use(async (context, next) =>
     }
 
     var values = new RouteValueDictionary(context.Request.RouteValues);
-    var (answer, earlier) = await pages.AnswerAsync(path + context.Request.QueryString.Value, () => DrawAsync(endpoint, path, context.Request.QueryString, values));
+    var (answer, earlier, stands) = await pages.AnswerAsync(MainScreens.KeyOf(path, context.Request.QueryString.Value), () => DrawAsync(endpoint, path, context.Request.QueryString, values));
     var html = answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true;
 
     context.Response.StatusCode = answer.Status;
@@ -280,40 +299,80 @@ app.Use(async (context, next) =>
 
     if (earlier && html)
     {
-        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt));
+        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt, stands));
     }
 
     await context.Response.Body.WriteAsync(answer.Body);
 });
 
-// From the same item the operator's surface draws its landing screens once when it starts, so the first screen opened after
-// a start has a drawing to answer with while its own is drawn; started with `EquityBrief:Pages:WarmOnStart` true alone.
-if (!copying && !proving && !sweeping && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase))
+// Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
+// The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
+// menu opens are kept, since every plan of the newest night reads them.
+async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsync()
+{
+    var took = new List<(string Address, TimeSpan Took)>();
+    var read = app.Services.GetRequiredService<ReadApi>();
+    var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
+    IReadOnlySet<string>? newest = null;
+
+    foreach (var address in MainScreens.Addresses(await read.NightsAsync()))
+    {
+        if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
+        {
+            newest ??= read.KeptNow();
+            read.LetGo(newest);
+        }
+
+        if (SinglePageApp.ServerRouteOf(address) is not { } route)
+        {
+            continue;
+        }
+
+        var cut = route.IndexOf('?', StringComparison.Ordinal);
+        var (path, query) = cut < 0 ? (route, string.Empty) : (route[..cut], route[cut..]);
+
+        if (MainScreens.EndpointOf(endpoints, path) is not { } drawn)
+        {
+            continue;
+        }
+
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        try
+        {
+            await pages.RedrawAsync(MainScreens.KeyOf(path, query), () => DrawAsync(drawn.Endpoint, path, new QueryString(query.Length == 0 ? null : query), drawn.Values));
+        }
+        catch (Exception)
+        {
+            // A screen that cannot be drawn now is drawn when it is next opened, and fails there as it always has.
+        }
+
+        took.Add((address, timer.Elapsed));
+    }
+
+    if (newest is not null)
+    {
+        read.LetGo(newest);
+    }
+
+    return took;
+}
+
+// The main screens drawn as the operator's surface starts, and again once a night, the picker, a fill check or a press has
+// written and the store has been left alone for two minutes.
+if (answering && !sweeping)
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
-        var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
-        (string Pattern, string Path, string Query)[] warmed =
-        [
-            .. Universes.Offered.Select(universe => ("/screens/home/{night?}", "/screens/home", "?" + Universes.Query + "=" + universe.Word)),
-            ("/screens/reached", "/screens/reached", string.Empty),
-            ("/screens/paper", "/screens/paper", string.Empty),
-        ];
+        var clock = app.Services.GetRequiredService<IClock>();
+        var store = app.Services.GetRequiredService<StoreLocation>().DatabaseFile;
 
-        foreach (var (pattern, warmPath, warmQuery) in warmed)
-        {
-            if (endpoints.FirstOrDefault(one => one.RoutePattern.RawText == pattern) is { } warmEndpoint)
-            {
-                try
-                {
-                    await pages.AnswerAsync(warmPath + warmQuery, () => DrawAsync(warmEndpoint, warmPath, new QueryString(warmQuery.Length == 0 ? null : warmQuery), []));
-                }
-                catch (Exception)
-                {
-                    // A screen that cannot be drawn at the start is drawn when it is first opened.
-                }
-            }
-        }
+        await MainScreens.KeepDrawnAsync(
+            () => clock.UtcNow - File.GetLastWriteTimeUtc(store),
+            async () => (await app.Services.GetRequiredService<ReadApi>().NewestWorkAsync(), pages.Presses),
+            RedrawMainScreensAsync,
+            stopping => Task.Delay(MainScreens.Asked, stopping),
+            app.Lifetime.ApplicationStopping);
     }));
 }
 
@@ -1840,11 +1899,14 @@ static async Task<(IReadOnlyList<PassCost> Passes, DateOnly From, DateOnly Throu
 // about which file is the report.
 static string? PhaseReport(WebApplicationBuilder builder, string? checkout)
 {
-    var path = builder.Configuration["EquityBrief:PhaseReport"]
-        ?? Path.Combine(checkout ?? builder.Environment.ContentRootPath, "artifacts", "phase-report.json");
+    var path = PhaseReportFile(builder, checkout);
 
     return File.Exists(path) ? File.ReadAllText(path) : null;
 }
+
+static string PhaseReportFile(WebApplicationBuilder builder, string? checkout) =>
+    builder.Configuration["EquityBrief:PhaseReport"]
+        ?? Path.Combine(checkout ?? builder.Environment.ContentRootPath, "artifacts", "phase-report.json");
 
 // Whether the exchange traded on a day, for tonight's notice, and a day the closure table
 // cannot place is one it did not, rather than a page that fails to draw for a night nobody
@@ -5290,7 +5352,7 @@ if (copyServer is not null && proving)
         }
     }
 
-    Console.Write(said);
+    Console.Write(status == 200 ? said : FormattableString.Invariant($"{PicksProof.Verb}: its page answered {status}, so no proof was worked\n"));
     Environment.ExitCode = status == 200 && said.Contains(PicksProof.Tally + " 0\n", StringComparison.Ordinal) ? 0 : PicksProof.Mismatched;
 
     return;
@@ -5333,7 +5395,13 @@ if (copyServer is not null && sweeping)
     }
     else
     {
-        var sweep = await SiteSweep.RunAsync(copyServer.AskAsync, StatusesAsync, line => Console.WriteLine($"{SiteSweep.Verb}: {line}"));
+        // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers.
+        var main = await RedrawMainScreensAsync();
+
+        Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
+            + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));
+
+        var sweep = await SiteSweep.RunAsync(copyServer.AskAsync, StatusesAsync, MainScreens.EarliestNight(await read.NightsAsync()), line => Console.WriteLine($"{SiteSweep.Verb}: {line}"));
 
         result = new SiteSweepResult(swept, worked, sweep.Findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, sweep.Findings);
     }

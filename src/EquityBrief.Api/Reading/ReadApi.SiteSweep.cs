@@ -8,6 +8,25 @@ namespace EquityBrief.Api.Reading;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 public sealed partial class ReadApi
 {
+    // The newest row of the runs whose writing changes what the pages draw: the night's close, its proof, the picker's order
+    // changes, a fill check and the sweep. The main screens are drawn again once it moves.
+    // see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+    const string NewestWork = @"
+        SELECT run_id || ' ' || stage FROM run_log
+        WHERE stage IN ('close', 'picks-proof', 'order-changes', 'fill-check', 'site-sweep')
+        ORDER BY rowid DESC
+        LIMIT 1;";
+
+    public async Task<string?> NewestWorkAsync()
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = NewestWork;
+
+        return await command.ExecuteScalarAsync() as string;
+    }
+
     const string SiteSweepRows = @"
         SELECT session_date, worked_at, outcome, screens, assertions, findings FROM site_sweep AS sweep
         WHERE worked_at = (SELECT MAX(worked_at) FROM site_sweep AS newer WHERE newer.session_date = sweep.session_date)

@@ -5495,7 +5495,10 @@ public sealed partial class ReadApi : IComponent
 
     // Every candidate's picks and the live list's up to a night, as the shadow column stored them.
     // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
-    public async Task<IReadOnlyList<ShadowPickRow>> ShadowPicksAsync(DateOnly on)
+    public Task<IReadOnlyList<ShadowPickRow>> ShadowPicksAsync(DateOnly on) =>
+        KeptAsync("shadow-picks|" + on.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadShadowPicksAsync(on));
+
+    async Task<IReadOnlyList<ShadowPickRow>> ReadShadowPicksAsync(DateOnly on)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -5546,7 +5549,10 @@ public sealed partial class ReadApi : IComponent
     // counted by the swing readings' own rule over the names holding a close and the average that
     // session, oldest first; fewer than asked for where the store holds fewer.
     // see: The market on the Run page is named in one word by a stated rule that moves no gate
-    public async Task<IReadOnlyList<BreadthPoint>> BreadthLineAsync(DateOnly on, int sessions)
+    public Task<IReadOnlyList<BreadthPoint>> BreadthLineAsync(DateOnly on, int sessions) =>
+        KeptAsync(string.Create(CultureInfo.InvariantCulture, $"breadth-line|{on.DayNumber}|{sessions}"), () => ReadBreadthLineAsync(on, sessions));
+
+    async Task<IReadOnlyList<BreadthPoint>> ReadBreadthLineAsync(DateOnly on, int sessions)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6772,7 +6778,9 @@ public sealed partial class ReadApi : IComponent
     public Task<IReadOnlyList<EquityBrief.Core.Candidates.FamilyReplayRow>> FamilyReplaysAsync() => Paper.FamilyReplaysAsync();
 
     // Every setup a registered candidate produced, for the run page's record region.
-    public async Task<IReadOnlyList<CandidateSetupRow>> CandidateSetupsAsync()
+    public Task<IReadOnlyList<CandidateSetupRow>> CandidateSetupsAsync() => KeptAsync("candidate-setups", ReadCandidateSetupsAsync);
+
+    async Task<IReadOnlyList<CandidateSetupRow>> ReadCandidateSetupsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6861,7 +6869,9 @@ public sealed partial class ReadApi : IComponent
 
     // The candidates each night evaluated, which is what a candidate's first night and its family
     // are read from.
-    public async Task<IReadOnlyList<CandidateNightRow>> CandidateNightsAsync()
+    public Task<IReadOnlyList<CandidateNightRow>> CandidateNightsAsync() => KeptAsync("candidate-nights", ReadCandidateNightsAsync);
+
+    async Task<IReadOnlyList<CandidateNightRow>> ReadCandidateNightsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

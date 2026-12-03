@@ -250,6 +250,21 @@ public partial class NightlyRun
         AssertNames(Path.Combine(checkout.Data, NightBuild.CopiesFolder, Short(second)) + ", built already", reused.StandardOutput);
         Assert.Equal(build, NightBuild.WorkerBuild(checkout.Data, second));
 
+        // One the local run made holds no read surface, which the night builds into it before the proof that runs on it: the
+        // night of 2 Dec 2026 reused such a copy, and its proof did not run.
+        Assert.Contains("nightly: then the picks proof on the copy's read surface, to build\n", reused.StandardOutput.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+
+        var surface = Path.Combine(checkout.Data, NightBuild.CopiesFolder, Short(second), "src", "EquityBrief.Api", "bin", "Release", Repository.Framework);
+
+        Directory.CreateDirectory(surface);
+        File.WriteAllText(Path.Combine(surface, "EquityBrief.Api.dll"), "a surface built already");
+        Assert.Contains("nightly: then the picks proof on the copy's read surface, built already\n", checkout.Check().StandardOutput.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+
+        var script = File.ReadAllText(Path.Combine(Repository.Root, "tools", "nightly")).ReplaceLineEndings("\n");
+        var missing = script.IndexOf("if [ -z \"$(surface_in \"$copy\")\" ]; then\n    dotnet build \"$copy/src/EquityBrief.Api\" -c Release", StringComparison.Ordinal);
+
+        Assert.True(missing > script.IndexOf("note=\"$note, build reused\"", StringComparison.Ordinal) && missing < script.IndexOf("dotnet \"$built\" nightly", StringComparison.Ordinal), $"the surface is built at {missing}");
+
         // The rest of a night whose commit the repository no longer holds is refused by name.
         File.WriteAllText(Path.Combine(checkout.Data, NightBuild.CommitFileName), "0123456789abcdef0123456789abcdef01234567\n");
 

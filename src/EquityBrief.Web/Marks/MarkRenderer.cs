@@ -4084,7 +4084,7 @@ public sealed partial class MarkRenderer : IComponent
         foreach (var stage in failed)
         {
             region.Append(Invariant, $"<p class=\"failed\" data-stage=\"{Escaped(stage.Stage)}\" data-outcome=\"{Escaped(stage.Outcome)}\">");
-            region.Append(Invariant, $"{Escaped(stage.Stage)}: {Escaped(stage.Outcome)}. {Escaped(stage.Detail)}</p>");
+            region.Append(Invariant, $"{Escaped(stage.Stage)}: {Escaped(stage.Outcome)}. {Escaped(PlainDetail(stage.Detail))}</p>");
         }
 
         return region.ToString();
