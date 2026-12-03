@@ -25801,4 +25801,5 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 195, against `data-ci` and never `data`; the phase report 70 tables, 1880
             claims, 1880 passing, none out of scope and none unexamined, 1895 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
-Carried:    none.
+Carried:    the 3 seconds timed on the disk the store stands on. The second and third runs read a copy on the SSD; the sweep the
+            night of 3 Dec runs once the picker has finished reads the store itself on E:, and what it finds is a correction here.
