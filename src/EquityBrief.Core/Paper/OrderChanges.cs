@@ -307,7 +307,10 @@ public static class OrderChanges
                 }
 
                 // A live book's buy in its range names its price and its shares at its ceiling.
-                var holdings = account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null);
+                // A book's first orders, with no trade taken yet to read its holdings off, are sized across the most holdings a
+                // book can hold, as Home sizes the same buy, rather than left unsized.
+                var holdings = account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null)
+                    ?? (account.Book ? PaperBooks.BookHoldings : null);
                 var ranged = account.Book ? index.RangeOf(account.Family, ticker, night) : null;
                 var buy = ranged is { } range
                     ? BookRanges.OrderWords(Statistic.ToPrice(range.Ceiling), range.Floor is { } floor ? Statistic.ToPrice(floor) : null)

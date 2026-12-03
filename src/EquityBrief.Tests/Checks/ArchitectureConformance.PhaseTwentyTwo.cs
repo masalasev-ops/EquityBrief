@@ -315,6 +315,9 @@ public partial class ArchitectureConformance
 
         // And the store of the picker's draw of each night.
         .. SchemaColumns.PickerDrawStoreRows,
+
+        // And the site sweep: the keeper's catalogue and matrix rows, its store, Home's banner and the Run page's list.
+        .. FixtureExpectations.SiteSweepRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

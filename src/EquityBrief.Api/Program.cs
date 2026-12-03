@@ -82,7 +82,12 @@ var copying = args.Length > 0 && args[0] == PublishedSite.Verb;
 // runs it once the night has finished.
 // see: The reconciliation holds every live rule's order and trade to what Home, Tonight and Paper trading draw, and fails on any mismatch
 var proving = args.Length > 0 && args[0] == PicksProof.Verb;
-var copyServer = copying || proving ? new InProcessServer() : null;
+
+// From the operator's order of 2026-12-02, Stage C, started with the sweep's verb the surface draws every screen inside its own
+// process as the operator's surface draws it, holds each to the sweep's rules, keeps the result under the data root and exits.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+var sweeping = args.Length > 0 && args[0] == SiteSweep.Verb;
+var copyServer = copying || proving || sweeping ? new InProcessServer() : null;
 
 if (copyServer is not null)
 {
@@ -227,11 +232,16 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// From the operator's correction of 2026-12-01, item 6: a screen whose drawing passes 20 seconds answers with its newest
-// drawing, saying when it was drawn, while the new one is drawn behind it in a scope of its own; on the operator's surface
-// alone, never the read-only copy's, the picks proof's or a press's.
-// see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it
-var pages = new PageCache(app.Services.GetRequiredService<IClock>(), app.Services.GetRequiredService<IClock>().SessionZone);
+// From the operator's answer of 2026-12-02: the operator's surface, started with `EquityBrief:Pages:WarmOnStart` true, answers
+// a screen with its kept drawing while nothing has been written since it was drawn, and with its newest drawing where a new one
+// passes the wait, saying when it was drawn; never the read-only copy's, the picks proof's or a press's. The sweep runs so too,
+// since it times what the operator waits for.
+// see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+var answering = sweeping || (!copying && !proving && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase));
+var pages = new PageCache(
+    app.Services.GetRequiredService<IClock>(),
+    app.Services.GetRequiredService<IClock>().SessionZone,
+    () => MainScreens.Standing(app.Services.GetRequiredService<StoreLocation>().DataRoot, PhaseReportFile(builder, checkout), app.Services.GetRequiredService<IClock>()));
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -259,7 +269,21 @@ app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value ?? string.Empty;
 
-    if (copying || proving || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
+    // A press that wrote drops every drawing. The quote, the analysts and the ratings a page asks for by itself are no press, and
+    // their answers are drawn by their own routes.
+    if (answering && !WriteGuard.Reads(context.Request.Method))
+    {
+        await next();
+
+        if (!path.StartsWith(SinglePageApp.QuoteRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.AnalystsRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.RatingsRoute, StringComparison.Ordinal))
+        {
+            pages.Pressed();
+        }
+
+        return;
+    }
+
+    if (!answering || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
     {
         await next();
 
@@ -267,7 +291,7 @@ app.Use(async (context, next) =>
     }
 
     var values = new RouteValueDictionary(context.Request.RouteValues);
-    var (answer, earlier) = await pages.AnswerAsync(path + context.Request.QueryString.Value, () => DrawAsync(endpoint, path, context.Request.QueryString, values));
+    var (answer, earlier, stands) = await pages.AnswerAsync(MainScreens.KeyOf(path, context.Request.QueryString.Value), () => DrawAsync(endpoint, path, context.Request.QueryString, values));
     var html = answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true;
 
     context.Response.StatusCode = answer.Status;
@@ -275,40 +299,80 @@ app.Use(async (context, next) =>
 
     if (earlier && html)
     {
-        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt));
+        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt, stands));
     }
 
     await context.Response.Body.WriteAsync(answer.Body);
 });
 
-// From the same item the operator's surface draws its landing screens once when it starts, so the first screen opened after
-// a start has a drawing to answer with while its own is drawn; started with `EquityBrief:Pages:WarmOnStart` true alone.
-if (!copying && !proving && string.Equals(builder.Configuration["EquityBrief:Pages:WarmOnStart"], "true", StringComparison.OrdinalIgnoreCase))
+// Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
+// The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
+// menu opens are kept, since every plan of the newest night reads them.
+async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsync()
+{
+    var took = new List<(string Address, TimeSpan Took)>();
+    var read = app.Services.GetRequiredService<ReadApi>();
+    var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
+    IReadOnlySet<string>? newest = null;
+
+    foreach (var address in MainScreens.Addresses(await read.NightsAsync()))
+    {
+        if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
+        {
+            newest ??= read.KeptNow();
+            read.LetGo(newest);
+        }
+
+        if (SinglePageApp.ServerRouteOf(address) is not { } route)
+        {
+            continue;
+        }
+
+        var cut = route.IndexOf('?', StringComparison.Ordinal);
+        var (path, query) = cut < 0 ? (route, string.Empty) : (route[..cut], route[cut..]);
+
+        if (MainScreens.EndpointOf(endpoints, path) is not { } drawn)
+        {
+            continue;
+        }
+
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        try
+        {
+            await pages.RedrawAsync(MainScreens.KeyOf(path, query), () => DrawAsync(drawn.Endpoint, path, new QueryString(query.Length == 0 ? null : query), drawn.Values));
+        }
+        catch (Exception)
+        {
+            // A screen that cannot be drawn now is drawn when it is next opened, and fails there as it always has.
+        }
+
+        took.Add((address, timer.Elapsed));
+    }
+
+    if (newest is not null)
+    {
+        read.LetGo(newest);
+    }
+
+    return took;
+}
+
+// The main screens drawn as the operator's surface starts, and again once a night, the picker, a fill check or a press has
+// written and the store has been left alone for two minutes.
+if (answering && !sweeping)
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
-        var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
-        (string Pattern, string Path, string Query)[] warmed =
-        [
-            .. Universes.Offered.Select(universe => ("/screens/home/{night?}", "/screens/home", "?" + Universes.Query + "=" + universe.Word)),
-            ("/screens/reached", "/screens/reached", string.Empty),
-            ("/screens/paper", "/screens/paper", string.Empty),
-        ];
+        var clock = app.Services.GetRequiredService<IClock>();
+        var store = app.Services.GetRequiredService<StoreLocation>().DatabaseFile;
 
-        foreach (var (pattern, warmPath, warmQuery) in warmed)
-        {
-            if (endpoints.FirstOrDefault(one => one.RoutePattern.RawText == pattern) is { } warmEndpoint)
-            {
-                try
-                {
-                    await pages.AnswerAsync(warmPath + warmQuery, () => DrawAsync(warmEndpoint, warmPath, new QueryString(warmQuery.Length == 0 ? null : warmQuery), []));
-                }
-                catch (Exception)
-                {
-                    // A screen that cannot be drawn at the start is drawn when it is first opened.
-                }
-            }
-        }
+        await MainScreens.KeepDrawnAsync(
+            () => clock.UtcNow - File.GetLastWriteTimeUtc(store),
+            async () => (await app.Services.GetRequiredService<ReadApi>().NewestWorkAsync(), pages.Presses),
+            RedrawMainScreensAsync,
+            stopping => Task.Delay(MainScreens.Asked, stopping),
+            app.Lifetime.ApplicationStopping);
     }));
 }
 
@@ -1835,11 +1899,14 @@ static async Task<(IReadOnlyList<PassCost> Passes, DateOnly From, DateOnly Throu
 // about which file is the report.
 static string? PhaseReport(WebApplicationBuilder builder, string? checkout)
 {
-    var path = builder.Configuration["EquityBrief:PhaseReport"]
-        ?? Path.Combine(checkout ?? builder.Environment.ContentRootPath, "artifacts", "phase-report.json");
+    var path = PhaseReportFile(builder, checkout);
 
     return File.Exists(path) ? File.ReadAllText(path) : null;
 }
+
+static string PhaseReportFile(WebApplicationBuilder builder, string? checkout) =>
+    builder.Configuration["EquityBrief:PhaseReport"]
+        ?? Path.Combine(checkout ?? builder.Environment.ContentRootPath, "artifacts", "phase-report.json");
 
 // Whether the exchange traded on a day, for tonight's notice, and a day the closure table
 // cannot place is one it did not, rather than a page that fails to draw for a night nobody
@@ -3545,7 +3612,7 @@ async Task<IReadOnlyDictionary<string, (EquityBrief.Core.Cards.PaperProgress Pro
 {
     // An order no price filled counts toward no rule's record.
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-    var sources = (await PaperWork.SourcesAsync(read.Paper, reading.Code, reading.Name, reading == Universes.Large, night, yours: !copying)).Accounts;
+    var sources = (await read.PaperSourcesAsync(reading.Code, reading.Name, reading == Universes.Large, night, yours: !copying)).Accounts;
 
     return sources
         .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
@@ -3675,7 +3742,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
 {
     // The accounts worked by the core's one function over the one reader, as the worker works them.
     // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-    var worked = await PaperWork.WorkAsync(read.Paper, reading.Code, reading.Name, reading == Universes.Large, night, settings, yours: !copying);
+    var worked = await read.PaperWorkedAsync(reading.Code, reading.Name, reading == Universes.Large, night, settings, yours: !copying);
     var (sources, views, sessions, stocks) = (worked.Sources, worked.Views, worked.Sessions, worked.Stocks);
     var (planned, register, rows, provisional) = (worked.Read.Planned, worked.Read.Register, worked.Read.Rows, worked.Read.Provisional);
     Func<string, DateOnly, decimal?> Close = worked.Close;
@@ -5166,7 +5233,13 @@ static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool ru
     }
 
     var proofs = await read.PicksProofsAsync();
-    var marked = MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + (run ? MarkRenderer.ProofCard(proofs) : string.Empty);
+
+    // From the operator's order of 2026-12-02, Stage C, the newest night's sweep where it was not clean, beneath the proof's
+    // banner, and on the Run page the last 20 nights' sweeps beneath the proofs.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    var sweeps = await read.SiteSweepsAsync();
+    var marked = MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + MarkRenderer.SweepBanner(sweeps, SinglePageApp.RunRoute)
+        + (run ? MarkRenderer.ProofCard(proofs) + MarkRenderer.SweepCard(sweeps) : string.Empty);
 
     return marked.Length == 0 ? drawn : Results.Content(marked + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
 }
@@ -5279,8 +5352,71 @@ if (copyServer is not null && proving)
         }
     }
 
-    Console.Write(said);
+    Console.Write(status == 200 ? said : FormattableString.Invariant($"{PicksProof.Verb}: its page answered {status}, so no proof was worked\n"));
     Environment.ExitCode = status == 200 && said.Contains(PicksProof.Tally + " 0\n", StringComparison.Ordinal) ? 0 : PicksProof.Mismatched;
+
+    return;
+}
+
+// The site sweep, worked once over the newest night and kept under the data root, recording no start.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+if (copyServer is not null && sweeping)
+{
+    await app.StartAsync();
+
+    var read = app.Services.GetRequiredService<ReadApi>();
+    var clock = app.Services.GetRequiredService<IClock>();
+    var worked = clock.UtcNow;
+    var newest = await read.NewestNightAsync();
+    var books = new Dictionary<string, OrderStatusBook?>(StringComparer.Ordinal);
+
+    async Task<OrderStatusBook?> StatusesAsync(string index)
+    {
+        if (!books.TryGetValue(index, out var book))
+        {
+            books[index] = book = newest is { } night ? await read.OrderStatusesAsync(index, night, StatusSettings()) : null;
+        }
+
+        return book;
+    }
+
+    SiteSweepResult result;
+
+    if (newest is not { } swept)
+    {
+        Console.WriteLine($"{SiteSweep.Verb}: the store holds no night, so no page is swept");
+        result = new SiteSweepResult(DateOnly.MinValue, worked, SiteSweepResult.NotRun, 0, 0, []);
+    }
+    else if (await read.SchemaBehindAsync() is { } behind)
+    {
+        // A store behind the build draws every screen as the line saying it needs migrating, which is no page to sweep.
+        Console.WriteLine($"{SiteSweep.Verb}: the store's schema is behind the build's ({behind.Store} against {behind.Checkout}), so no page is swept");
+        result = new SiteSweepResult(swept, worked, SiteSweepResult.NotRun, 0, 0, []);
+    }
+    else
+    {
+        // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers.
+        var main = await RedrawMainScreensAsync();
+
+        Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
+            + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));
+
+        var sweep = await SiteSweep.RunAsync(copyServer.AskAsync, StatusesAsync, MainScreens.EarliestNight(await read.NightsAsync()), line => Console.WriteLine($"{SiteSweep.Verb}: {line}"));
+
+        result = new SiteSweepResult(swept, worked, sweep.Findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, sweep.Findings);
+    }
+
+    await app.StopAsync();
+
+    if (result.Night != DateOnly.MinValue)
+    {
+        var keptSweep = Path.Combine(app.Services.GetRequiredService<StoreLocation>().DataRoot, SiteSweepResult.KeptFile);
+
+        File.WriteAllText(keptSweep, result.Json());
+    }
+
+    Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Screens} screens drawn, {result.Assertions} assertions made, {result.Findings.Count} finding(s)"));
+    Environment.ExitCode = result.Outcome == SiteSweepResult.Clean ? 0 : SiteSweep.Found;
 
     return;
 }

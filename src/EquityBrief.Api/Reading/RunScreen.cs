@@ -821,6 +821,12 @@ public static class RunScreen
     // see: A night on a day the exchange did not trade fetches nothing and exits clean
     public const string NoSession = "no session";
 
+    // The words the analysts' and the ratings' asks, the local run, the AI stock picker's picks and the quote end on once each
+    // has done its work; before 24.56 the region called each of them a stage that failed. Stated as `NoSession` is, the read
+    // surface holding no reference to the worker, and asserted to be the worker's own.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    public static IReadOnlyList<string> DidItsWork { get; } = ["answered", "finished", "picked", "quoted"];
+
     //
     // A stage whose detail is a record carrying the reason it came to, as a research pass writes
     // it, is drawn with that reason, so the line is the pass's own words rather than its record:
@@ -833,6 +839,7 @@ public static class RunScreen
                 && !string.Equals(stage.Outcome, Ok, StringComparison.Ordinal)
                 && !string.Equals(stage.Outcome, "started", StringComparison.Ordinal)
                 && !string.Equals(stage.Outcome, NoSession, StringComparison.Ordinal)
+                && !DidItsWork.Contains(stage.Outcome, StringComparer.Ordinal)
                 && !(string.Equals(stage.Stage, QueueStage, StringComparison.Ordinal) && string.Equals(stage.Outcome, QueueAtItsLimit, StringComparison.Ordinal)))
             .Select(stage => ReasonOf(stage.Detail) is { } reason ? stage with { Detail = reason } : stage),
     ];

@@ -219,7 +219,7 @@ public partial class ReadSurface
             Assert.Contains($"<a class=\"chip\" data-filter=\"status\" data-value=\"{status}\" aria-pressed=\"false\" href=\"#/picks?status={status}\">{words}<span class=\"n\">1</span></a>", page, StringComparison.Ordinal);
         }
 
-        Assert.Contains("<p class=\"list-count\" data-shown=\"5\" data-trades=\"5\">Showing 5 of 5 trades</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"list-count\" data-shown=\"5\" data-trades=\"5\" data-count-of=\"picks\" data-count=\"5\" data-count-shown=\"5\">Showing 5 of 5 trades</p>", page, StringComparison.Ordinal);
 
         // Newest night first and the list's own order within it.
         Assert.Equal(

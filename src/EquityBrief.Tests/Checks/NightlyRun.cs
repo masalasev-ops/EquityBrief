@@ -2436,6 +2436,36 @@ public partial class NightlyRun
             [new EquityBrief.Web.Marks.StageRow(row.Stage, DateTimeOffset.UnixEpoch, 0, 0, 0, 0, "0", row.Outcome, row.Detail)]));
     }
 
+    // The words a run ends on once it has done its work are the worker's own, and none is a stage that failed: the Run page of
+    // 2 Dec 2026 said "8 stage(s) failed" over the picker's picks, the analysts' answers and the local run's finish.
+    [Fact]
+    public void ARunThatDidItsWorkIsNoStageThatFailed()
+    {
+        Assert.Equal(
+            new[] { EquityBrief.Worker.Analysts.AnalystJob.Answered, EquityBrief.Worker.Analysts.RatingsJob.Answered, EquityBrief.Worker.Local.LocalRun.Finished, EquityBrief.Worker.Judge.JudgePicker.Picked, EquityBrief.Worker.Quotes.QuoteJob.Quoted }.Distinct(),
+            EquityBrief.Api.Reading.RunScreen.DidItsWork);
+
+        EquityBrief.Web.Marks.StageRow Row(string stage, string outcome, string detail) => new(stage, DateTimeOffset.UnixEpoch, 0, 0, 0, 0, "0", outcome, detail);
+
+        EquityBrief.Web.Marks.StageRow[] stages =
+        [
+            .. EquityBrief.Api.Reading.RunScreen.DidItsWork.Select(word => Row("a run", word, "{}")),
+            Row("treasury", "partial", "no 10-year was read"),
+            Row("local-run", "failed", "{\"outcome\":\"failed\",\"why\":null,\"fetched\":0,\"medianSeconds\":null}"),
+        ];
+
+        var failed = EquityBrief.Api.Reading.RunScreen.Failed(stages);
+
+        Assert.Equal(["treasury", "local-run"], failed.Select(stage => stage.Stage));
+
+        // A detail stored as a record is drawn in words, a field holding nothing left out.
+        var region = new EquityBrief.Web.Marks.MarkRenderer().FailedStages(failed);
+
+        Assert.Contains("<p data-failed=\"2\">2 stage(s) failed</p>", region, StringComparison.Ordinal);
+        Assert.Contains("local-run: failed. outcome failed, fetched 0</p>", region, StringComparison.Ordinal);
+        Assert.Empty(EquityBrief.Api.Reading.SiteSweep.Leftovers(region));
+    }
+
     [Fact]
     public void TheClosureTableAgreesWithTheCapturedCalendarAndRefusesPastItsRange()
     {

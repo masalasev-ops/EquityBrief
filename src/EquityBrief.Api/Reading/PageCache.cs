@@ -4,19 +4,20 @@ using EquityBrief.Core.Time;
 
 namespace EquityBrief.Api.Reading;
 
-// From the operator's correction of 2026-12-01, item 6: a screen is drawn from the store as it stands, and while a drawing takes
-// longer than the wait below, as it does on a spinning disk while a night writes or just after one, the newest drawing of the
-// same screen answers instead, saying when it was drawn, and the new drawing replaces it once done. A screen never drawn waits
-// for its drawing. One drawing of a screen runs at a time, and at most two of all screens behind answers already given, so a
-// page left open never piles drawings onto the night's disk. It keeps drawings in memory alone, the newest few, and writes no
-// store.
-// see: A screen whose drawing passes 20 seconds answers with its newest drawing and says when that was drawn, and the new one replaces it
-public sealed class PageCache(IClock clock, TimeZoneInfo zone)
+// From the operator's answer of 2026-12-02 on the sweep's slow pages: the store changes after a night, the picker and a fill
+// check, so the screens drawn right after each are kept and answer at once while nothing has been written since, saying when
+// they were drawn. A screen written over since is drawn from the store as it stands, and where that drawing passes the wait
+// below its newest drawing answers instead, saying so, and the new one replaces it once done. A screen never drawn waits for
+// its drawing. One drawing of a screen runs at a time, and at most two of all screens behind answers already given, so a page
+// left open never piles drawings onto the night's disk. A press that writes drops every drawing, so no screen answers a press
+// with how it stood before it. It keeps drawings in memory alone and writes no store.
+// see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null)
 {
-    public static readonly TimeSpan Wait = TimeSpan.FromSeconds(20);
+    public static readonly TimeSpan Wait = TimeSpan.FromSeconds(2.5);
 
-    // The screens kept, the newest drawn first.
-    public const int Kept = 64;
+    // The screens kept beside those drawn again after each night and fill check, the newest drawn first.
+    public const int Kept = 128;
 
     public const int Behind = 2;
 
@@ -24,21 +25,45 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
 
     readonly ConcurrentDictionary<string, Task<Drawing?>> drawing = new(StringComparer.Ordinal);
 
+    readonly ConcurrentDictionary<string, bool> main = new(StringComparer.Ordinal);
+
     readonly SemaphoreSlim behind = new(Behind, Behind);
 
-    // One screen as drawn: its status, its type, its body and when it was drawn.
-    public sealed record Drawing(int Status, string? ContentType, byte[] Body, DateTimeOffset DrawnAt);
+    int presses;
 
-    // A screen's answer: its drawing where it comes within the wait; otherwise its newest earlier drawing with the line saying
-    // when, the new one going on behind; and with none earlier, its drawing however long it takes.
-    public async Task<(Drawing Answer, bool Earlier)> AnswerAsync(string key, Func<Task<Drawing>> draw, TimeSpan? wait = null)
+    // One screen as drawn: its status, its type, its body, when it was drawn and what it was drawn from, as `standing` named
+    // the store, the files beside it and the day before its drawing began.
+    public sealed record Drawing(int Status, string? ContentType, byte[] Body, DateTimeOffset DrawnAt, string? Standing = null);
+
+    // A screen's answer: its drawing; whether it was drawn before it was asked for; and whether nothing has been written since.
+    public sealed record Answered(Drawing Answer, bool Earlier, bool Stands);
+
+    // How many presses have written since the surface started.
+    public int Presses => Volatile.Read(ref presses);
+
+    // A press that wrote: no drawing made before it answers again, and one being drawn when it landed is not kept.
+    public void Pressed()
     {
-        var running = drawing.GetOrAdd(key, _ => StartAsync(key, draw));
+        Interlocked.Increment(ref presses);
+        drawings.Clear();
+    }
+
+    // A screen's answer: the kept drawing where nothing has been written since; otherwise its drawing where it comes within the
+    // wait; otherwise its newest earlier drawing, the new one going on behind; and with none earlier, its drawing however long
+    // it takes.
+    public async Task<Answered> AnswerAsync(string key, Func<Task<Drawing>> draw, TimeSpan? wait = null)
+    {
+        if (drawings.GetValueOrDefault(key) is { Standing: { } drawnFrom } stands && drawnFrom == standing?.Invoke())
+        {
+            return new Answered(stands, true, true);
+        }
+
+        var running = Running(key, draw, limited: true);
         var kept = drawings.GetValueOrDefault(key);
 
         if (kept is null)
         {
-            return (await running ?? await draw(), false);
+            return new Answered(await running ?? await draw(), false, false);
         }
 
         var done = await Task.WhenAny(running, Task.Delay(wait ?? Wait));
@@ -46,37 +71,59 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
         // A drawing that fails within the wait fails the screen as it always has; only one still drawing is answered for.
         if (done == running)
         {
-            return await running is { } fresh ? (fresh, false) : (kept, true);
+            return await running is { } fresh ? new Answered(fresh, false, false) : new Answered(kept, true, false);
         }
 
         _ = running.ContinueWith(failed => _ = failed.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
-        return (kept, true);
+        return new Answered(kept, true, false);
     }
 
-    async Task<Drawing?> StartAsync(string key, Func<Task<Drawing>> draw)
+    // One of the main screens drawn again where what it was drawn from has been written since, and kept whatever is drawn after
+    // it.
+    public async Task RedrawAsync(string key, Func<Task<Drawing>> draw)
+    {
+        main[key] = true;
+
+        if (drawings.GetValueOrDefault(key) is { Standing: { } drawnFrom } && drawnFrom == standing?.Invoke())
+        {
+            return;
+        }
+
+        await Running(key, draw, limited: false);
+    }
+
+    Task<Drawing?> Running(string key, Func<Task<Drawing>> draw, bool limited)
+    {
+        // A drawing begun before a press is another drawing than one begun after it.
+        var pressed = Presses;
+        var asked = pressed.ToString(CultureInfo.InvariantCulture) + "|" + key;
+
+        return drawing.GetOrAdd(asked, _ => StartAsync(asked, key, pressed, draw, limited && drawings.ContainsKey(key)));
+    }
+
+    async Task<Drawing?> StartAsync(string asked, string key, int pressed, Func<Task<Drawing>> draw, bool limited)
     {
         // The drawing is held as running before any of it runs, so one that ends at once is never left behind as running.
         await Task.Yield();
 
-        var limited = drawings.ContainsKey(key);
-
         if (limited && !await behind.WaitAsync(0))
         {
-            drawing.TryRemove(key, out _);
+            drawing.TryRemove(asked, out _);
 
             return null;
         }
 
         try
         {
-            var fresh = await draw();
+            var from = standing?.Invoke();
+            var fresh = await draw() with { Standing = from };
 
-            if (fresh.Status == 200)
+            if (fresh.Status == 200 && pressed == Presses)
             {
                 drawings[key] = fresh;
 
-                foreach (var old in drawings.OrderByDescending(pair => pair.Value.DrawnAt).Skip(Kept).Select(pair => pair.Key).ToArray())
+                foreach (var old in drawings.Where(pair => !main.ContainsKey(pair.Key)).OrderByDescending(pair => pair.Value.DrawnAt).Skip(Kept).Select(pair => pair.Key).ToArray())
                 {
                     drawings.TryRemove(old, out _);
                 }
@@ -86,7 +133,7 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
         }
         finally
         {
-            drawing.TryRemove(key, out _);
+            drawing.TryRemove(asked, out _);
 
             if (limited)
             {
@@ -97,9 +144,18 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone)
 
     public DateTimeOffset Now => clock.UtcNow;
 
-    // The line an earlier drawing answers with, in New York's time.
-    public string EarlierLine(DateTimeOffset drawnAt) =>
-        "<p class=\"page-earlier\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\">"
-        + "Drawn at " + TimeZoneInfo.ConvertTime(drawnAt, zone).ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant().Replace(" ", " ", StringComparison.Ordinal)
-        + ". The store is busy, so this page is the newest drawing of it while a newer one is drawn; open it again in a minute.</p>";
+    // The line a drawing made before it was asked for answers with, in New York's time, its day named where it is not today.
+    public string EarlierLine(DateTimeOffset drawnAt, bool stands)
+    {
+        var there = TimeZoneInfo.ConvertTime(drawnAt, zone);
+        var now = TimeZoneInfo.ConvertTime(clock.UtcNow, zone);
+        var day = there.Date == now.Date ? string.Empty : " on " + there.ToString("d MMM", CultureInfo.InvariantCulture);
+        var time = there.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant().Replace(" ", " ", StringComparison.Ordinal);
+
+        return "<p class=\"page-earlier" + (stands ? " stands" : string.Empty) + "\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\" data-stands=\"" + (stands ? "true" : "false") + "\">"
+            + "Drawn at " + time + day
+            + (stands
+                ? ". Nothing has changed since.</p>"
+                : ". Something has changed since, and a newer page is being drawn; open it again in a minute.</p>");
+    }
 }

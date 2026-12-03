@@ -321,7 +321,10 @@ public sealed partial class ReadApi
     }
 
     // Each member's typical daily move on each night named.
-    public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), double>> JudgeTypicalsAsync(IReadOnlyList<DateOnly> nights)
+    public Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), double>> JudgeTypicalsAsync(IReadOnlyList<DateOnly> nights) =>
+        KeptAsync("judge-typicals|" + string.Join(",", nights.Select(night => night.DayNumber.ToString(CultureInfo.InvariantCulture))), () => ReadJudgeTypicalsAsync(nights));
+
+    async Task<IReadOnlyDictionary<(string Ticker, DateOnly Night), double>> ReadJudgeTypicalsAsync(IReadOnlyList<DateOnly> nights)
     {
         var moves = new Dictionary<(string, DateOnly), double>();
 

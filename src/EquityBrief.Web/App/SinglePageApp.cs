@@ -4613,8 +4613,8 @@ public sealed partial class SinglePageApp : IComponent
         // drawn with their mark and counted as no trade.
         // see: A repeat listing made before the rule reached the filter is marked and counted once
         body.Append(summary.Repeats == 0
-            ? Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\">Showing {shown.Count} of {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")}</p>")
-            : Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\" data-repeats=\"{summary.Repeats}\">Showing {shown.Count} of {summary.Listed + summary.Repeats} rows: {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")} and {summary.Repeats} listed again while an earlier trade was open</p>"));
+            ? Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{summary.Listed}\" data-count-shown=\"{shown.Count}\">Showing {shown.Count} of {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")}</p>")
+            : Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\" data-repeats=\"{summary.Repeats}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{summary.Listed + summary.Repeats}\" data-count-shown=\"{shown.Count}\">Showing {shown.Count} of {summary.Listed + summary.Repeats} rows: {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")} and {summary.Repeats} listed again while an earlier trade was open</p>"));
         // The trades a setup on provisional settings listed are followed like any other and are in no share.
         // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
         if (summary.Provisional > 0)
@@ -4623,7 +4623,7 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         body.Append(shown.Count == 0
-            ? "<p class=\"degraded\" data-shown=\"none\">No trade stands in this status yet.</p>"
+            ? Invariant($"<p class=\"degraded\" data-shown=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade stands in this status yet.</p>")
             : marks.PicksTable(shown, named: true, night));
         body.Append(Cards.Key(
             "How to read the trade line.",
@@ -4871,11 +4871,11 @@ public sealed partial class SinglePageApp : IComponent
         var body = new StringBuilder();
 
         body.Append(marks.SetupChips(setup, setups, universe.Word));
-        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
+        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
         body.Append(setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, universe.Name) : string.Empty);
         body.Append(trades.Count == 0
-            ? Invariant($"<p class=\"degraded\" data-picks=\"none\">No trade has been listed on the {Escaped(universe.Possessive)} lists yet. Each night its families pass a stock, the first five a setup are listed and followed here from that close on.</p>")
-            : marks.IndexTrades(trades, universe.Name, night));
+            ? Invariant($"<p class=\"degraded\" data-picks=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade has been listed on the {Escaped(universe.Possessive)} lists yet. Each night its families pass a stock, the first five a setup are listed and followed here from that close on.</p>")
+            : marks.IndexTrades(trades, universe.Name, night, MarkRenderer.PicksCounted));
         body.Append(Cards.Key(
             "How to read it.",
             "A trade is listed on the night its list drew it and stays open until a close reaches its target, a close falls through its stop or trailing stop, or its sessions run out. Its result is what it made in multiples of what it risked; its cost is its round trip at the published spread for its size and price, in the same units, and the result after cost is what the index's tests read."

@@ -155,6 +155,15 @@ public sealed partial class SinglePageApp
 
         int Count(string list, string? index) => own.Where(change => change.List == list && (index is null || change.Index == index)).Select(change => (change.Index, change.Who, change.Ticker)).Distinct().Count();
 
+        // From the operator's order of 2026-12-02, Stage C: every count the panel draws carries its figure on every index, and
+        // every row it counts the names of the counts it falls under, so the site sweep holds each to the rows drawn and an
+        // index chip shows each list's own count, its table or its line saying none.
+        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+        string ByIndex(string list) =>
+            Invariant($" data-all=\"{Count(list, null)}\"") + string.Concat(OrderIndices.Select(code => Invariant($" data-{code.ToLowerInvariant()}=\"{Count(list, code)}\"")));
+
+        string Counting(string list) => Invariant($" data-count-of=\"oc-{key}-{list}\" data-count=\"{Count(list, null)}\"") + ByIndex(list);
+
         html.Append(Invariant($"<div class=\"oc-panel\" role=\"tabpanel\" data-oc-panel=\"{key}\"{(hidden ? " hidden" : string.Empty)}>"));
 
         // The index chips, each with how many lines of the tab it holds.
@@ -163,35 +172,42 @@ public sealed partial class SinglePageApp
 
         foreach (var code in OrderIndices)
         {
-            html.Append(Invariant($"<button type=\"button\" class=\"oc-chip\" data-oc-index=\"{code}\">{Escaped(IndexName(code))} · {own.Count(change => change.Index == code).ToString(CultureInfo.InvariantCulture)}</button>"));
+            var lines = own.Count(change => change.Index == code).ToString(CultureInfo.InvariantCulture);
+
+            html.Append(Invariant($"<button type=\"button\" class=\"oc-chip\" data-oc-index=\"{code}\" data-count-of=\"oc-{key}\" data-count=\"{lines}\" data-count-where=\"{code}\">{Escaped(IndexName(code))} · {lines}</button>"));
         }
 
         html.Append("</div><div class=\"oc-strip\">");
 
         foreach (var (list, words) in Strip)
         {
-            var byIndex = string.Concat(OrderIndices.Select(code => Invariant($" data-{code.ToLowerInvariant()}=\"{Count(list, code)}\"")));
-
-            html.Append(Invariant($"<div class=\"oc-n oc-n-{list}\" data-oc-count=\"{list}\" data-all=\"{Count(list, null)}\"{byIndex}><b>{Count(list, null)}</b><span>{Escaped(words)}</span></div>"));
+            html.Append(Invariant($"<div class=\"oc-n oc-n-{list}\" data-oc-count=\"{list}\"{Counting(list)}><b>{Count(list, null)}</b><span>{Escaped(words)}</span></div>"));
         }
 
         html.Append("</div>");
 
-        var nones = new List<string>();
+        var nones = new List<(string List, string Heading)>();
+
+        string Section(string list) => Invariant($"<div class=\"oc-list\" data-oc-list=\"{list}\"{ByIndex(list)}>");
+
+        string Row(OrderChange change, OrderRow row) => RowOpen(change, row, Invariant($"oc-{key} oc-{key}-{change.List}"));
+
+        string Group(string? tag, string heading, string list, string? lede) => GroupOf(tag, heading, Counting(list), Count(list, null), lede);
 
         // New orders.
         var placing = own.Where(change => change.List == OrderChanges.NewOrders).ToArray();
 
         if (placing.Length > 0)
         {
-            html.Append(Group("Place", "New orders", placing.Length, "Buy orders to put in before the open. Each fills only if the price comes down to it, or for a ranged buy, opens in its range."));
+            html.Append(Section(OrderChanges.NewOrders));
+            html.Append(Group("Place", "New orders", OrderChanges.NewOrders, "Buy orders to put in before the open. Each fills only if the price comes down to it, or for a ranged buy, opens in its range."));
             html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-new\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">At risk</th><th>Good until</th></tr></thead><tbody>");
 
             foreach (var change in placing)
             {
                 var row = RowOf(change);
 
-                html.Append(RowOpen(change, row));
+                html.Append(Row(change, row));
                 html.Append(StockCell(change));
                 html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td>"));
                 html.Append(row.Order is { } order
@@ -203,26 +219,25 @@ public sealed partial class SinglePageApp
                 html.Append(Invariant($"<td data-label=\"Good until\">{(row.GoodUntil is { } until ? OrderChanges.Day(until) : "the open")}</td></tr>"));
             }
 
-            html.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div></div>");
         }
-        else
-        {
-            nones.Add("New orders");
-        }
+
+        nones.Add((OrderChanges.NewOrders, "New orders"));
 
         // Fills, with the exits to set.
         var filled = own.Where(change => change.List == OrderChanges.Filled).ToArray();
 
         if (filled.Length > 0)
         {
-            html.Append(Group("Set exits", "Filled on " + OrderChanges.Day(summary.Night), filled.Length, "Bought during the session. Put in the stop and the take-profit as sell orders."));
+            html.Append(Section(OrderChanges.Filled));
+            html.Append(Group("Set exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. Put in the stop and the take-profit as sell orders."));
             html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sell if it closes below</th><th>Take profit</th></tr></thead><tbody>");
 
             foreach (var change in filled)
             {
                 var row = RowOf(change);
 
-                html.Append(RowOpen(change, row));
+                html.Append(Row(change, row));
                 html.Append(StockCell(change));
                 html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Bought\" class=\"r num\">{(row.Bought is { } paid ? OrderRow.Money(paid) : string.Empty)}</td>"));
@@ -234,12 +249,10 @@ public sealed partial class SinglePageApp
                         : Invariant($"<td data-label=\"Stop: sell if it closes below\" class=\"oc-stop\">{(row.Stop is { } stop ? OrderRow.Money(stop) : "none")}</td><td data-label=\"Take profit\" class=\"oc-aim\">{(row.TakeProfit is { } aim ? OrderRow.Money(aim) : "none")}</td></tr>"));
             }
 
-            html.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div></div>");
         }
-        else
-        {
-            nones.Add("Filled");
-        }
+
+        nones.Add((OrderChanges.Filled, "Filled"));
 
         // Sales, orders to remove and the check's differences, a table each where they hold a row.
         foreach (var (list, heading, column) in new[]
@@ -251,57 +264,60 @@ public sealed partial class SinglePageApp
         {
             var lines = own.Where(change => change.List == list).ToArray();
 
+            nones.Add((list, heading));
+
             if (lines.Length == 0)
             {
-                nones.Add(heading);
-
                 continue;
             }
 
-            html.Append(Group(null, heading, lines.Length, null));
+            html.Append(Section(list));
+            html.Append(Group(null, heading, list, null));
             html.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-{list}\"><thead><tr><th>Stock</th><th>Rule</th><th>{Escaped(column)}</th></tr></thead><tbody>"));
 
             foreach (var change in lines)
             {
                 var row = RowOf(change);
 
-                html.Append(RowOpen(change, row));
+                html.Append(Row(change, row));
                 html.Append(StockCell(change));
                 html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"{Escaped(column)}\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
             }
 
-            html.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div></div>");
         }
 
-        if (nones.Count > 0)
-        {
-            html.Append(Invariant($"<p class=\"oc-nones\" data-oc-nones>{string.Join(" · ", nones.Select(name => Invariant($"<b>{Escaped(name)}:</b> none")))}</p>"));
-        }
+        // Each list's line saying none, shown where it holds no line on the index chosen, the whole line hidden where every list
+        // holds one.
+        var noneShown = nones.Any(none => Count(none.List, null) == 0);
+
+        html.Append(Invariant($"<p class=\"oc-nones\" data-oc-nones{(noneShown ? string.Empty : " hidden")}>"));
+        html.Append(string.Join(string.Empty, nones.Select(none => Invariant($"<span class=\"oc-none\" data-oc-none=\"{none.List}\" data-none-of=\"oc-{key}-{none.List}\"{ByIndex(none.List)}{(Count(none.List, null) == 0 ? string.Empty : " hidden")}><b>{Escaped(none.Heading)}:</b> none</span>"))));
+        html.Append("</p>");
 
         // The orders that could fill at the next open, closed until clicked.
         var near = own.Where(change => change.List == OrderChanges.CouldFill).ToArray();
 
-        html.Append(Invariant($"<details class=\"oc-could\" data-oc-could=\"{near.Length}\"><summary><b>Could fill at the next open ({near.Length})</b> · waiting orders within one typical day's move of their buy price, nearest first. Opens on a click.</summary>"));
+        html.Append(Invariant($"<details class=\"oc-could\" data-oc-could=\"{near.Length}\"><summary><b>Could fill at the next open (<span data-oc-tally{Counting(OrderChanges.CouldFill)}>{Count(OrderChanges.CouldFill, null)}</span>)</b> · waiting orders within one typical day's move of their buy price, nearest first. Opens on a click.</summary>"));
 
         if (near.Length > 0)
         {
+            html.Append(Section(OrderChanges.CouldFill));
             html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-could-fill\"><thead><tr><th>Stock</th><th>Rule</th><th>How far</th></tr></thead><tbody>");
 
             foreach (var change in near)
             {
                 var row = RowOf(change);
 
-                html.Append(RowOpen(change, row));
+                html.Append(Row(change, row));
                 html.Append(StockCell(change));
                 html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"How far\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
             }
 
-            html.Append("</tbody></table></div>");
+            html.Append("</tbody></table></div></div>");
         }
-        else
-        {
-            html.Append("<p class=\"empty\">None tonight.</p>");
-        }
+
+        html.Append(Invariant($"<p class=\"empty\" data-oc-none=\"{OrderChanges.CouldFill}\" data-none-of=\"oc-{key}-{OrderChanges.CouldFill}\"{ByIndex(OrderChanges.CouldFill)}{(near.Length == 0 ? string.Empty : " hidden")}>None tonight.</p>"));
 
         html.Append("</details></div>");
 
@@ -312,13 +328,13 @@ public sealed partial class SinglePageApp
     static OrderRow RowOf(OrderChange change) =>
         change.Row ?? new OrderRow { Rule = OrderChanges.RuleOf(change.Who), Note = OrderChanges.NoteOf(change.Shown, change.Ticker, change.Who) };
 
-    static string Group(string? tag, string heading, int count, string? lede) =>
-        Invariant($"<div class=\"oc-group\">{(tag is null ? string.Empty : Invariant($"<span class=\"oc-tag\">{Escaped(tag)}</span>"))}<h3>{Escaped(heading)}</h3><span class=\"oc-count\">{count}</span></div>")
+    static string GroupOf(string? tag, string heading, string counting, int count, string? lede) =>
+        Invariant($"<div class=\"oc-group\">{(tag is null ? string.Empty : Invariant($"<span class=\"oc-tag\">{Escaped(tag)}</span>"))}<h3>{Escaped(heading)}</h3><span class=\"oc-count\" data-oc-tally{counting}>{count}</span></div>")
         + (lede is null ? string.Empty : Invariant($"<p class=\"oc-glede\">{Escaped(lede)}</p>"));
 
-    // A row with its index and the lines a broker is given for it, which the copy reads.
-    static string RowOpen(OrderChange change, OrderRow row) =>
-        Invariant($"<tr class=\"oc-row\" data-index=\"{Escaped(change.Index)}\" data-ticker=\"{Escaped(change.Ticker)}\" data-broker=\"{Escaped(string.Join("\n", row.BrokerLines(change.Ticker)))}\">");
+    // A row with its index and the lines a broker is given for it, which the copy reads, and the counts it falls under.
+    static string RowOpen(OrderChange change, OrderRow row, string counted) =>
+        Invariant($"<tr class=\"oc-row\" data-index=\"{Escaped(change.Index)}\" data-ticker=\"{Escaped(change.Ticker)}\" data-broker=\"{Escaped(string.Join("\n", row.BrokerLines(change.Ticker)))}\" data-row-of=\"{counted}\" data-row-key=\"{Escaped(change.Index + "|" + change.Who + "|" + change.Ticker)}\">");
 
     static string StockCell(OrderChange change) =>
         Invariant($"<td class=\"oc-stock\" data-label=\"Stock\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(change.Ticker)}\">{Escaped(change.Ticker)}</a><small>{(change.Company is { Length: > 0 } company ? Escaped(company) + " · " : string.Empty)}{Escaped(IndexName(change.Index))}</small></td>");

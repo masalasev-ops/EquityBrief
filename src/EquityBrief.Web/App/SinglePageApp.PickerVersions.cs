@@ -43,7 +43,7 @@ public sealed partial class SinglePageApp
             return html.Append($"<p class=\"empty\" data-rules=\"none\" data-summary>{Escaped(view.NoOwnRuleLine ?? NoOwnRule)} Each rule code keeps for the {Escaped(chosen.Name)} will show here as a row that unfolds into five tabs: How it chooses, Why each step, How it did, Example trades and What changed.</p>").ToString();
         }
 
-        html.Append(CultureInfo.InvariantCulture, $"<p data-summary>Showing {view.OwnVersions.Count} of {view.OwnVersions.Count} versions made from its own rules, newest first.</p><ol class=\"own-rules\">");
+        html.Append(CultureInfo.InvariantCulture, $"<p data-summary data-count-of=\"own-rules\" data-count=\"{view.OwnVersions.Count}\" data-count-shown=\"{view.OwnVersions.Count}\">Showing {view.OwnVersions.Count} of {view.OwnVersions.Count} versions made from its own rules, newest first.</p><ol class=\"own-rules\">");
 
         foreach (var version in view.OwnVersions.OrderByDescending(one => one.Made))
         {
@@ -67,7 +67,7 @@ public sealed partial class SinglePageApp
         var id = $"own-{chosen.Word}-{made}";
         var html = new StringBuilder();
 
-        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\"><details><summary><span class=\"own-rule-h\">Version {made}, {Escaped(StandingWords(version.Standing))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
+        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\" data-row-of=\"own-rules\"><details><summary><span class=\"own-rule-h\">Version {made}, {Escaped(StandingWords(version.Standing))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
 
         if (version.Failing is { } failing)
         {

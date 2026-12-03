@@ -94,5 +94,5 @@ public static class Management
             : FormattableString.Invariant($"Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or {Loop.TakeProfit.MiddleMultiple:0.#} times the risk above the buy."),
     ];
 
-    static string Price(decimal price) => price.ToString("0.00", CultureInfo.InvariantCulture);
+    static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 }

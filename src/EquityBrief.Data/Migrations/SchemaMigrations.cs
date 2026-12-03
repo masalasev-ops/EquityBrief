@@ -815,7 +815,31 @@ public static class SchemaMigrations
         new Migration(192, "create picker_lesson, and add picker_version.lesson_id", CreatePickerLesson),
         new Migration(193, "add order_change.row, each line's figures as its table draws them", AddOrderChangeRow),
         new Migration(194, "create picker_draw, the AI stock picker's random draw of each index-night with its seed", CreatePickerDraw),
+        new Migration(195, "create site_sweep, each night's sweep of every screen against the sweep's rules", CreateSiteSweep),
     ];
+
+    // Each night's site sweep as the worker keeps it once the read surface has worked it: the night, when it was worked, whether
+    // it was clean, found something or did not run, the screens it drew, the assertions it made, its count of findings and each
+    // finding in plain words. Kept for good: its triggers refuse an update and a delete.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    const string CreateSiteSweep = @"
+        CREATE TABLE site_sweep (
+            session_date  TEXT NOT NULL,
+            worked_at     TEXT NOT NULL,
+            outcome       TEXT NOT NULL CHECK (outcome IN ('clean', 'found', 'not run')),
+            screens       INTEGER NOT NULL CHECK (screens >= 0),
+            assertions    INTEGER NOT NULL CHECK (assertions >= 0),
+            found         INTEGER NOT NULL CHECK (found >= 0),
+            findings      TEXT NOT NULL,
+            kept_at       TEXT NOT NULL,
+            PRIMARY KEY (session_date, worked_at)
+        ) STRICT;
+
+        CREATE TRIGGER site_sweep_takes_inserts_alone_on_change BEFORE UPDATE ON site_sweep
+        BEGIN SELECT RAISE(ABORT, 'site_sweep takes inserts alone.'); END;
+
+        CREATE TRIGGER site_sweep_takes_inserts_alone_on_delete BEFORE DELETE ON site_sweep
+        BEGIN SELECT RAISE(ABORT, 'site_sweep takes inserts alone.'); END;";
 
     // The AI stock picker's random draw of an index-night: the seed its order was hashed from, the members drawn and how many
     // the every-session table held that night. Inserted once a night by the reviewer desk and never updated or deleted.

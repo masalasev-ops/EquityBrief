@@ -1,0 +1,126 @@
+using System.Globalization;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Core.Time;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Cloudflare;
+using Microsoft.AspNetCore.Routing.Template;
+
+namespace EquityBrief.Api.Reading;
+
+// The screens the operator's surface draws as it starts and again after each night, the picker and each fill check, so each
+// answers from its drawing: every screen the site sweep starts from on each index, the screens drawn once for all three, and
+// Home, Plans on each index and the Run page at the addresses of the newest night and the 20 before it, which a picker of
+// nights links by its date.
+// see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+public static class MainScreens
+{
+    // How long the store is left unwritten before the screens are drawn again, so a run still writing is never read behind.
+    public static readonly TimeSpan Settled = TimeSpan.FromMinutes(2);
+
+    // How often the surface asks whether anything the pages draw was written.
+    public static readonly TimeSpan Asked = TimeSpan.FromSeconds(30);
+
+    // The earliest night whose screens are drawn again and swept, the 20th before the newest, or the first held.
+    public static DateOnly EarliestNight(IReadOnlyList<DateOnly> nights) =>
+        nights.Count == 0 ? DateOnly.MaxValue : nights.OrderDescending().Take(SiteSweep.ReachedDays + 1).Min();
+
+    // Each screen's address in the app: those the menu opens on each index, then each night's, the newest first and its Home
+    // first among them, since a night's screens read the same rows.
+    public static IReadOnlyList<string> Addresses(IReadOnlyList<DateOnly> nights)
+    {
+        var from = EarliestNight(nights);
+        var dated = nights.Where(night => night >= from).OrderDescending().Select(night => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToArray();
+
+        return
+        [
+            .. Universes.Offered.SelectMany(index => SiteSweep.IndexScreens.Select(screen => SiteSweep.OnIndex(screen, index))),
+            .. SiteSweep.SharedScreens.Select(SiteCopy.Canonical),
+            .. dated.SelectMany(day => (string[])
+            [
+                SinglePageApp.HomeNightRoute + day,
+                .. Universes.Offered.Select(index => SiteSweep.OnIndex(SinglePageApp.NightRoute + day, index)),
+                SinglePageApp.RunRoute + day,
+            ]),
+        ];
+    }
+
+    // The screens drawn once, and again each time a run or a press has written since and the store has been left alone for as
+    // long as it settles in, until the surface stops.
+    public static async Task KeepDrawnAsync(Func<TimeSpan> unwritten, Func<Task<(string? Work, int Presses)>> newest, Func<Task> redraw, Func<CancellationToken, Task> wait, CancellationToken stopping)
+    {
+        (string? Work, int Presses)? drawn = null;
+
+        while (!stopping.IsCancellationRequested)
+        {
+            try
+            {
+                if (drawn is null || unwritten() >= Settled)
+                {
+                    var now = await newest();
+
+                    if (drawn != now)
+                    {
+                        await redraw();
+                        drawn = now;
+                    }
+                }
+            }
+            catch (Exception) when (!stopping.IsCancellationRequested)
+            {
+                // A store that cannot be read now, as while a writer holds it, is asked again at the next look.
+            }
+
+            try
+            {
+                await wait(stopping);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+    }
+
+    // The name one screen's drawing is kept under: its path and its query, less the S&P 500 named, which is the index a screen
+    // naming none draws.
+    public static string KeyOf(string path, string? query)
+    {
+        var pairs = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(pair => pair != Universes.Query + "=" + Universes.Large.Word)
+            .ToArray();
+
+        return path.TrimEnd('/') + (pairs.Length == 0 ? string.Empty : "?" + string.Join("&", pairs));
+    }
+
+    // What a drawing stands on: the newest write to any file of the data root's own folder, the store among them, or to the
+    // phase report, and the day. None while the exchange's session is open, when a page may draw a live quote, so every page is
+    // then drawn as it is asked for.
+    public static string? Standing(string dataRoot, string phaseReport, IClock clock)
+    {
+        if (RegularSession.IsOpen(clock.UtcNow, clock.SessionZone) || !Directory.Exists(dataRoot))
+        {
+            return null;
+        }
+
+        var written = new DirectoryInfo(dataRoot).EnumerateFiles().Select(file => file.LastWriteTimeUtc.Ticks).DefaultIfEmpty(0).Max();
+        var reported = File.Exists(phaseReport) ? File.GetLastWriteTimeUtc(phaseReport).Ticks : 0;
+
+        return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}");
+    }
+
+    // The endpoint a screen's path is answered by, with the values its pattern reads out of the path.
+    public static (RouteEndpoint Endpoint, RouteValueDictionary Values)? EndpointOf(IEnumerable<RouteEndpoint> endpoints, string path)
+    {
+        foreach (var endpoint in endpoints.Where(one => one.RoutePattern.RawText?.StartsWith("/screens/", StringComparison.Ordinal) == true))
+        {
+            var values = new RouteValueDictionary();
+
+            if (new TemplateMatcher(TemplateParser.Parse(endpoint.RoutePattern.RawText!.TrimStart('/')), new RouteValueDictionary()).TryMatch(path, values))
+            {
+                return (endpoint, values);
+            }
+        }
+
+        return null;
+    }
+}

@@ -244,6 +244,9 @@ public partial class ReadSurface
             // Home's and the Run page's banner while the newest night's picks proof has not passed, and the Run page's list.
             .. PicksProofScreenRows,
 
+            // From 24.56 Home's and the Run page's banner while the newest night's site sweep was not clean, and the Run page's list.
+            .. SiteSweepScreenRows,
+
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 
@@ -4846,7 +4849,7 @@ public partial class ReadSurface
 
         foreach (var row in rows)
         {
-            Assert.Matches($"<tr data-ticker=\"{row.Ticker}\"[^>]* data-selects=\"{row.Ticker}\" data-select-href=\"#/night/{on}\\?name={row.Ticker}\">", list);
+            Assert.Matches($"<tr data-ticker=\"{row.Ticker}\"[^>]* data-selects=\"{row.Ticker}\" data-select-href=\"#/night/{on}\\?name={row.Ticker}\"[^>]*>", list);
             Assert.Contains($"<td class=\"c-nm\"><a class=\"name-link\" href=\"{SinglePageApp.ChartRoute}{row.Ticker}\">{row.Ticker}</a>", list, StringComparison.Ordinal);
             Assert.DoesNotContain($" href=\"#/night/{on}?name={row.Ticker}\"", list, StringComparison.Ordinal);
         }

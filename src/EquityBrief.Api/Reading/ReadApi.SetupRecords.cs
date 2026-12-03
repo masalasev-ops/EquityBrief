@@ -38,7 +38,9 @@ public sealed partial class ReadApi
             GROUP BY l.index_code, l.family)
         GROUP BY r.index_code, r.family;";
 
-    public async Task<SetupRecords> SetupRecordsAsync()
+    public Task<SetupRecords> SetupRecordsAsync() => KeptAsync("setup-records", ReadSetupRecordsAsync);
+
+    async Task<SetupRecords> ReadSetupRecordsAsync()
     {
         var records = new List<SetupLongRecord>();
         var longTest = new Dictionary<(string Index, string Family), (double Edge, int Picks)>();

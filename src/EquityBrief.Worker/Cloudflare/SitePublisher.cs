@@ -261,6 +261,31 @@ public sealed class SitePublisher(
         File.WriteAllText(report, string.Join('\n', lines) + "\n", new UTF8Encoding(false));
     }
 
+    // The read surface built beside the worker run with a verb of its own over the store the worker writes, from 24.56 the site
+    // sweep's, to its end or past the bound, its lines in the order printed; the one place but the copy's that starts it.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    public static (int ExitCode, IReadOnlyList<string> Lines) RunSurface(string surfaceBuild, string dataRoot, IReadOnlyList<string> arguments, TimeSpan most)
+    {
+        var start = new ProcessStartInfo("dotnet")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            WorkingDirectory = surfaceBuild,
+        };
+
+        start.ArgumentList.Add(Path.Combine(surfaceBuild, SurfaceAssembly));
+
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment[EquityBrief.Core.Configuration.StoreLocation.DataRootKey.Replace(":", "__", StringComparison.Ordinal)] = dataRoot;
+
+        return Run(start, most);
+    }
+
     // The read surface run to its end, its lines in the order printed, stopped where it runs past the bound.
     static (int ExitCode, IReadOnlyList<string> Lines) Run(ProcessStartInfo start, TimeSpan most)
     {

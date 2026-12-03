@@ -292,7 +292,7 @@ public static class PlanOdds
         var percent = Statistic.FromPrice(probable - buy) / Statistic.FromPrice(buy) * 100;
         var under = probable < buy;
 
-        return (label, probable, under, string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(percent):0.0}% {(under ? "down" : "up")} · most setups like it ended between ${PriceAt(buy, ends.Low, typical):0.00} and ${PriceAt(buy, ends.High, typical):0.00}"));
+        return (label, probable, under, string.Create(CultureInfo.InvariantCulture, $"{Math.Abs(percent):0.0}% {(under ? "down" : "up")} · most setups like it ended between ${PriceAt(buy, ends.Low, typical):#,##0.00} and ${PriceAt(buy, ends.High, typical):#,##0.00}"));
     }
 
     // The words the row's value reads under the fewest past cases or before they are stored.

@@ -1,0 +1,71 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+
+namespace EquityBrief.Api.Reading;
+
+// From 24.56 a read that a drawing asks for more than once, or that Home, Plans and each plan's own page all ask for on the
+// same night, answered once until the store's file is next written, every drawing and request sharing that answer: the site
+// sweep found Home, Plans and each plan's page past 3 seconds on the operator's store, reading the same rows again a dozen
+// times. An answer is kept by what was read, with what it was read for, the day the clock is in and the store's last write,
+// so no page draws an answer older than the store or worked for another day; the newest few hundred are kept and an answer
+// that failed is not.
+// see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+public sealed partial class ReadApi
+{
+    const int AnswersKept = 400;
+
+    // Every account on an index as of a night, worked by the core's one function over the one reader, as Home, Plans, Paper
+    // trading and each plan's page each work them, once until the store is next written.
+    public Task<EquityBrief.Core.Paper.PaperWorked> PaperWorkedAsync(string code, string name, bool large, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings, bool yours) =>
+        KeptAsync(
+            "paper-worked|" + code + "|" + night.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + settings + "|" + (yours ? "yours" : "example"),
+            () => EquityBrief.Core.Paper.PaperWork.WorkAsync(Paper, code, name, large, night, settings, yours));
+
+    // The accounts' sources on an index as of a night, once until the store is next written.
+    public Task<EquityBrief.Core.Paper.PaperSources> PaperSourcesAsync(string code, string name, bool large, DateOnly night, bool yours) =>
+        KeptAsync(
+            "paper-sources|" + code + "|" + night.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + (yours ? "yours" : "example"),
+            () => EquityBrief.Core.Paper.PaperWork.SourcesAsync(Paper, code, name, large, night, yours));
+
+    static readonly ConcurrentDictionary<(string File, string What, DateTime Written), Lazy<Task<object>>> Answers = new();
+
+    // What is kept over this store now, by name; and every answer over it but those named let go, so the rows read for an earlier
+    // night's screens are not held once they are drawn while the newest night's, which every plan's page reads, still are.
+    public IReadOnlySet<string> KeptNow() => Answers.Keys.Where(key => key.File == databaseFile).Select(key => key.What).ToHashSet(StringComparer.Ordinal);
+
+    public void LetGo(IReadOnlySet<string> but)
+    {
+        foreach (var kept in Answers.Keys.Where(key => key.File == databaseFile && !but.Contains(key.What)).ToArray())
+        {
+            Answers.TryRemove(kept, out _);
+        }
+    }
+
+    async Task<T> KeptAsync<T>(string what, Func<Task<T>> read)
+        where T : class
+    {
+        // The day the clock is in is part of what was read, since a read worked as of today answers differently tomorrow.
+        var key = (databaseFile, what + "|" + clock.SessionDateAt(clock.UtcNow).DayNumber.ToString(CultureInfo.InvariantCulture), File.GetLastWriteTimeUtc(databaseFile));
+        var kept = Answers.GetOrAdd(key, _ => new Lazy<Task<object>>(async () => await read()));
+
+        if (Answers.Count > AnswersKept || Answers.Keys.Any(other => other.File == databaseFile && other.Written < key.Item3))
+        {
+            foreach (var stale in Answers.Keys.Where(other => other.File == databaseFile && other.Written < key.Item3).ToArray())
+            {
+                Answers.TryRemove(stale, out _);
+            }
+
+            foreach (var oldest in Answers.Keys.Where(other => other != key).OrderBy(other => other.Written).Take(Math.Max(0, Answers.Count - AnswersKept)).ToArray())
+            {
+                Answers.TryRemove(oldest, out _);
+            }
+        }
+
+        var answer = kept.Value;
+
+        // An answer that failed is not kept, so the next read reads it again.
+        _ = answer.ContinueWith(_ => Answers.TryRemove(key, out var _), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+
+        return (T)await answer;
+    }
+}

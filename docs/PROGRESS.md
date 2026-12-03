@@ -25734,3 +25734,72 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1875 passing, none out of scope and none unexamined, 1890 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    "not sized" on every book order on the order changes, to 24.56's sweep.
+
+### 24.56 - the site sweep, and one pass fixing what it finds   2026-12-03
+
+Ordered:    the operator's order of 2026-12-02, Stage C, items 10 to 12, word for word in
+            `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, and their answers on the slow pages, word for word in
+            `prompts/2026-12-02-24.56-answers-on-slow-pages.md`.
+Built:      - The sweep. `SiteSweep` in the read surface, started with the verb `site-sweep`, draws every screen of each index as
+              the shell asks for it, every tab, filter, account, version and page each links, and the views of the 20 nights
+              before the newest, and asks every link once; it holds each page's counts to its rows, its order and trade states to
+              the one read, its words to the leftover tokens, its answer to 200 and its time to 3 seconds. Every count a page
+              draws names what it counts and every row it counts the same name; a count with no name is itself a finding.
+            - Where it runs. A step of `tools/ci.ps1` and `tools/ci.sh` over the suite's constructed night; and once the AI stock
+              picker's process has written the night's order changes, by the worker's `site-sweep`, which stores the night's
+              row of `site_sweep`, migration 195, inserts alone, and sends one phone message where it was not clean. Home and the
+              Run page open on a banner while the newest is not clean, and the Run page lists the last 20.
+            - Pages answered from a drawing. The operator's surface answers a screen at once from its kept drawing while nothing
+              has been written since, and from its newest where a new one passes 2.5 seconds, saying when it was drawn; it draws
+              its 144 main screens as it starts and again after each night, the picker and each fill check, and a press that
+              writes drops every drawing. The sweep times pages through that answer.
+            - Slow reads cut. The accounts' walks and the reads Home, Plans, each plan's page and the Run page ask for more than
+              once are answered once until the store is next written: Plans from 3 to 7 seconds to 1 to 2 over a copy of the
+              store, each plan's page to about 2, Home to 2, the Run page from 14 to 7 and then to its reads alone.
+First run:  over a copy of the operator's store at the night of 1 Dec, on 2026-12-02 from 4:45 to 6:04 pm ET on E:: 4,049 screens
+            drawn, 50,988 assertions, 2,918 findings on 2,502 pages. Each kind, and its fix:
+            - 1,602 counts: 1,527 figures drawn as counts with no name, now named on Paper trading, Past picks, the universe list,
+              the reports, the notebook and the analysts' pages; the order changes' strip and chips counting across the indices
+              over one index's rows, each now counted on its index, the operator's "Filled 2" over an empty table; Past picks'
+              list counting rows it repeats; and Paper trading's tabs of several cards counting one another's rows.
+            - 991 tokens: 619 "not sized", every book order on the order changes, which now takes its shares from the book's equal
+              parts; 360 dollar figures with no thousands comma in the plan odds' line, the order's words and the managed sale;
+              nine records drawn raw and two signs doubled, "-+0.0000", on the Run page and in the trained partner's row; and one
+              word in a sentence read as a token, the rule made narrower.
+            - 325 pages past 3 seconds, the fixes above.
+            The operator's "Could fill at the next open" and "To remove" drawn twice were one section drawn once for the page and
+            again for the index, now drawn once.
+Second run: over a fresh copy on the SSD at the night of 2 Dec, on 2026-12-03 from 4:59 to 5:26 pm ET: 3,937 screens, 55,381
+            assertions, 14 findings. Two stages' raw records on the Run page, and beneath them "8 stage(s) failed" over stages that
+            had done their work, the picker's picks, the analysts' answers and the local run's finish, which no longer count as
+            failed; two pages of the newest night at its own date past 3 seconds, now among the main screens; two lists a filter
+            empties, "Showing 0 of 137", which the sweep now holds to the nought they show; and eight publishers' titles, "If You
+            Invested $1000 in MasterCard a Decade Ago", which it now leaves out as no words of the page's.
+Third run:  over the same copy on the final build, from 5:38 to 6:04 pm ET: clean, 3,937 screens, 55,381 assertions and no finding.
+            Its 144 main screens were drawn first in 5.6 minutes, the slowest the Run page in 16.2 seconds.
+The proof:  on 2 Dec the pages proof did not run and Home's banner said so. The 4:40 pm local run had built that day's copy of
+            main with the worker alone, and the night reused it, so it held no read surface. The night now builds the surface
+            into a copy that holds none. The proof of 2 Dec run again over the copy of the store passed: 78, 69 and 49 orders and
+            trades on the three indices, 0 mismatches.
+Test data:  the constructed night draws 562 screens and makes 17,227 assertions, clean.
+Expected:   the constructed night's counts, states and times are derived from its rows by hand in the sweep's tests, and the
+            main screens' count, 3 indices of 10, 9 shared and 21 nights of 5, from the menu and the order.
+Mutated:    the rule, stated before the runs: each property this checkpoint adds broken once, filtered to its tests, reverted
+            before anything was committed. 28 of 28 red. The first 11: a count off its rows, off its index's rows, over none, with
+            no name, off the page its tab opens; a state off the one read; an unsized order; a dead link; the limit ten times as
+            long; the banner never drawn; and the step taken out of `tools/ci.sh`. Then 17: a drawing written over still standing;
+            a press keeping the drawings; one begun before a press kept; a main screen dropped with the oldest; a slow drawing
+            waited for; the redraw not waiting for the store to settle; a drawing standing in the session; nineteen nights drawn;
+            a fill check moving no redraw; the surface dropping nothing on a press; a page's own ask dropping every drawing; a
+            run that did its work counted as failed; a failed stage's record drawn raw; a publisher's title read for tokens; a
+            title swallowing the rest of the page; a filter showing none found as a count over none; and the night building no
+            surface into a reused copy.
+Claims:     1880, five added: the site sweep keeper's catalogue and matrix rows, the store's row, Home's banner and the Run
+            page's list.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4297 of 4297 tests ran with none failed, migrations 0 to 195
+            with none pending, schema version 195, against `data-ci` and never `data`; the phase report 70 tables, 1880
+            claims, 1880 passing, none out of scope and none unexamined, 1895 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the 3 seconds timed on the disk the store stands on. The second and third runs read a copy on the SSD; the sweep the
+            night of 3 Dec runs once the picker has finished reads the store itself on E:, and what it finds is a correction here.

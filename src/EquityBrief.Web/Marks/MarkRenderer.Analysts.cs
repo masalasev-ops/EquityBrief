@@ -120,20 +120,22 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"firm-actions\" data-mark=\"firm-actions\" data-actions=\"{actions.Count}\" data-shown=\"{shown}\">"));
-        html.Append(Formatted($"<p class=\"muted\">Showing {shown} of {actions.Count} firm actions, newest first, as Yahoo answered on {asked}.</p>"));
-        html.Append(ActionsTable(actions.Take(shown), 1));
+        html.Append(Formatted($"<p class=\"muted\"><span data-count-of=\"firm-actions\" data-count=\"{actions.Count}\" data-count-shown=\"{shown}\">Showing {shown} of {actions.Count}</span> firm actions, newest first, as Yahoo answered on {asked}.</p>"));
+        html.Append(ActionsTable(actions.Take(shown), 1, counted: true));
 
         if (actions.Count > shown)
         {
             html.Append(Formatted($"<details class=\"more-actions\"><summary>Show the other {actions.Count - shown}</summary>"));
-            html.Append(ActionsTable(actions.Skip(shown), shown + 1));
+            html.Append(ActionsTable(actions.Skip(shown), shown + 1, counted: false));
             html.Append("</details>");
         }
 
         return html.Append("</div>").ToString();
     }
 
-    string ActionsTable(IEnumerable<YahooAction> actions, int first)
+    // The first table's rows are the ones the line above counts as shown; the folded rest are not.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    string ActionsTable(IEnumerable<YahooAction> actions, int first, bool counted)
     {
         var table = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table actions-table\"><thead><tr><th class=\"r\">#</th><th>Day</th><th>Firm</th><th>Action</th><th>Rating</th><th class=\"r\">Target</th></tr></thead><tbody>");
         var at = first;
@@ -148,7 +150,7 @@ public sealed partial class MarkRenderer
                 : action.PriorTarget is { } before && before != now ? Formatted($"{Figures.Price(before)} to {Figures.Price(now)}")
                 : Figures.Price(now);
 
-            table.Append(Formatted($"<tr data-graded=\"{DayOf(Day(action.GradedAt))}\" data-firm=\"{Escaped(action.Firm)}\" data-action=\"{Escaped(action.Action)}\"{(action.Target is { } stated ? Formatted($" data-target=\"{stated.ToString(Invariant)}\"") : string.Empty)}>"));
+            table.Append(Formatted($"<tr data-graded=\"{DayOf(Day(action.GradedAt))}\" data-firm=\"{Escaped(action.Firm)}\" data-action=\"{Escaped(action.Action)}\"{(action.Target is { } stated ? Formatted($" data-target=\"{stated.ToString(Invariant)}\"") : string.Empty)}{(counted ? " data-row-of=\"firm-actions\"" : string.Empty)}>"));
             table.Append(Formatted($"<td class=\"r num\">{at}</td><td class=\"nw\">{DayOf(Day(action.GradedAt))}</td><td>{Escaped(action.Firm)}</td><td>{ActionWord(action.Action)}</td><td>{grade}</td><td class=\"r num {moved}\">{aimed}</td></tr>"));
             at++;
         }

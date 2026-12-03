@@ -160,12 +160,12 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-10"));
 
         Assert.Contains("data-fold=\"reports\"", page, StringComparison.Ordinal);
-        Assert.Contains("<tr data-run=\"" + EclRun + "\" data-ticker=\"ECL\">", page, StringComparison.Ordinal);
+        Assert.Contains("<tr data-run=\"" + EclRun + "\" data-ticker=\"ECL\" data-row-of=\"reports\">", page, StringComparison.Ordinal);
         Assert.Contains("data-section=\"" + ClaimRules.TwoCasesSection + "\" data-outcome=\"" + ReportsView.OnRetry + "\" data-cost=\"0.0050\"", page, StringComparison.Ordinal);
         Assert.Contains("data-section=\"" + ClaimRules.CauseSection + "\" data-outcome=\"" + ReportsView.FirstTime + "\" data-cost=\"0.0010\"", page, StringComparison.Ordinal);
         Assert.Contains("ECL, Cycle: " + CycleDeclined, page, StringComparison.Ordinal);
         Assert.Contains("ECL, Risks: " + NameScreen.Refused(RisksRefused), page, StringComparison.Ordinal);
-        Assert.Contains("Showing 1 of 1 report, those written over the last seven nights", page, StringComparison.Ordinal);
+        Assert.Contains("<span data-count-of=\"reports\" data-count=\"1\" data-count-shown=\"1\">Showing 1 of 1</span> report, those written over the last seven nights", page, StringComparison.Ordinal);
     }
 
     // A run of reports on consecutive days, newest last, each warranting the sections it is given and writing each at
@@ -230,7 +230,7 @@ public partial class ReadSurface
         Assert.Contains("data-section=\"" + ClaimRules.CauseSection + "\" data-reports=\"20\" data-first=\"10\" data-left-out=\"10\"", drawn, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r\">10 of 20</td><td class=\"r\">10 of 20</td>", drawn, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r\">3 of 3</td><td class=\"r\">0 of 3</td>", drawn, StringComparison.Ordinal);
-        Assert.Contains("Showing 7 of 22 reports", drawn, StringComparison.Ordinal);
+        Assert.Contains("Showing 7 of 22</span> reports", drawn, StringComparison.Ordinal);
     }
 
     // The short version written last from the accepted claims is rated on a row of its own beside the ones written before,

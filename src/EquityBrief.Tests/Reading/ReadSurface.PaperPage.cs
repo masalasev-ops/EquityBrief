@@ -449,8 +449,8 @@ public partial class ReadSurface
         // Open by default, newest first: O2 bought Wednesday, then Tuesday's O1 and S1, bought at a tenth of the account from
         // the 19.4 correction of 2026-11-07, and O3, in the family order.
         Assert.Equal(["O2", "O1", "S1", "O3"], Regex.Matches(page, "<tr data-ticker=\"([A-Z0-9]+)\" data-family=\"[a-z]+\" data-account=\"[^\"]+\" data-bought=\"[^\"]+\" data-standing=").Select(match => match.Groups[1].Value));
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" href=\"#/paper?universe=400\" aria-pressed=\"true\">Open · 4</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" href=\"#/paper?universe=400&bought=closed\" aria-pressed=\"false\">Closed · 2</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-open\" data-count=\"4\" href=\"#/paper?universe=400\" aria-pressed=\"true\">Open · 4</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-closed\" data-count=\"2\" data-count-away href=\"#/paper?universe=400&bought=closed\" aria-pressed=\"false\">Closed · 2</a>", page, StringComparison.Ordinal);
 
         // O1 at 117, three under its target on a move of 4: near its target; 1.70 risks and 17 per cent, four trading days of
         // its twenty held, its Tuesday buy the first, as the walk counts its time limit from its fill; its company named and

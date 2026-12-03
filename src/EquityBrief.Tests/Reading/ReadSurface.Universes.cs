@@ -303,7 +303,7 @@ public partial class ReadSurface
         Assert.Contains("<label class=\"universe-pick\" data-universe=\"400\">", picks, StringComparison.Ordinal);
         Assert.Equal(
             [("M1", "breakout", "open", "none", "none"), ("M3", "pullback", "2026-10-01", "2", "1.98")],
-            Regex.Matches(picks, "<tr data-ticker=\"([^\"]+)\" data-index=\"S&P 400\" data-family=\"([^\"]+)\" data-listed=\"[^\"]+\" data-ended=\"([^\"]+)\" data-result=\"([^\"]+)\" data-cost=\"[^\"]+\" data-after-cost=\"([^\"]+)\">")
+            Regex.Matches(picks, "<tr data-ticker=\"([^\"]+)\" data-index=\"S&P 400\" data-family=\"([^\"]+)\" data-listed=\"[^\"]+\" data-ended=\"([^\"]+)\" data-result=\"([^\"]+)\" data-cost=\"[^\"]+\" data-after-cost=\"([^\"]+)\" data-row-of=\"picks\">")
                 .Select(match => (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value, match.Groups[4].Value, match.Groups[5].Value)));
         Assert.Contains("<td class=\"setup\" data-setup=\"pullback\"><span class=\"tag-stack\">Pullback · S&P 400</span></td>", picks, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r num\"><span class=\"gain\">+2.00</span></td><td class=\"r num\">0.02</td><td class=\"r num\"><span class=\"gain\">+1.98</span></td>", picks, StringComparison.Ordinal);

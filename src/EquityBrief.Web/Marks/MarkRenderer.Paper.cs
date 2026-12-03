@@ -577,14 +577,19 @@ public sealed partial class MarkRenderer
     // What the live and provisional rules bought: the open and closed tabs and the family chips, each kept in the link with
     // the card held in place, the trades of the tab chosen newest first, the stocks not bought with each linking to its
     // chart, the trades of earlier versions folded, and the line about entries.
+    // The name the open or the closed trades of the running revisions are counted under.
+    static string BoughtCounted(bool closed) => closed ? "paper-bought-closed" : "paper-bought-open";
+
     public string PaperBought(PaperPageView page, PaperLink link)
     {
         var html = new StringBuilder();
         var families = page.Accounts.Where(account => account.Head).Select(account => account.Family).Distinct().OrderBy(SetupFamilies.OrderOf).ToArray();
 
         html.Append("<div class=\"paper-tabs\" role=\"group\" aria-label=\"Open or closed trades\">");
-        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" href=\"{Escaped((link with { Closed = false }).Href)}\" aria-pressed=\"{Flag(!link.Closed)}\">Open · {page.Open.Count}</a>");
-        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" href=\"{Escaped((link with { Closed = true }).Href)}\" aria-pressed=\"{Flag(link.Closed)}\">Closed · {page.Closed.Count}</a>");
+        // The chosen tab's figure held to the rows it draws, and the other's to the count its own view draws.
+        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" data-count-of=\"{BoughtCounted(false)}\" data-count=\"{page.Open.Count}\"{(link.Closed ? " data-count-away" : string.Empty)} href=\"{Escaped((link with { Closed = false }).Href)}\" aria-pressed=\"{Flag(!link.Closed)}\">Open · {page.Open.Count}</a>");
+        html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.BoughtKey}\" data-count-of=\"{BoughtCounted(true)}\" data-count=\"{page.Closed.Count}\"{(link.Closed ? string.Empty : " data-count-away")} href=\"{Escaped((link with { Closed = true }).Href)}\" aria-pressed=\"{Flag(link.Closed)}\">Closed · {page.Closed.Count}</a>");
         html.Append("</div>");
         html.Append("<div class=\"paper-chips\" role=\"group\" aria-label=\"The families whose trades are drawn\"><span class=\"chips-label\">Show</span>");
         html.Append(Invariant, $"<a class=\"chip\" data-filter=\"{PaperLink.ShowKey}\" href=\"{Escaped((link with { Show = null }).Href)}\" aria-pressed=\"{Flag(link.Show is null)}\">Every family</a>");
@@ -711,7 +716,7 @@ public sealed partial class MarkRenderer
     {
         if (trades.Count == 0)
         {
-            return "<p class=\"degraded\" data-bought=\"none\">No trade of these rules is open.</p>";
+            return Formatted($"<p class=\"degraded\" data-bought=\"none\" data-none-of=\"{BoughtCounted(false)}\">No trade of these rules is open.</p>");
         }
 
         var html = new StringBuilder();
@@ -732,7 +737,7 @@ public sealed partial class MarkRenderer
             var open = trade.Open;
             var book = trade.Stop is null;
 
-            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">");
+            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\" data-row-of=\"{BoughtCounted(false)}\">");
             html.Append(StockCell(trade.Ticker, trade.Company, Copying ? null : AlsoHeld(trade.AlsoHeld)));
             html.Append(FamilyCell(trade.Family));
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
@@ -791,7 +796,7 @@ public sealed partial class MarkRenderer
     {
         if (trades.Count == 0)
         {
-            return "<p class=\"degraded\" data-bought=\"none\">No trade of these rules has closed yet.</p>";
+            return Formatted($"<p class=\"degraded\" data-bought=\"none\" data-none-of=\"{BoughtCounted(true)}\">No trade of these rules has closed yet.</p>");
         }
 
         var html = new StringBuilder();
@@ -811,7 +816,7 @@ public sealed partial class MarkRenderer
             var closed = trade.Closed;
             var book = trade.Stop is null;
 
-            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-ended=\"{(trade.Ended is { } end ? DayOf(end) : "none")}\" data-edge=\"{(closed?.Edge is { } held ? held.ToString("R", Invariant) : "none")}\">");
+            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-account=\"{Escaped(trade.Account)}\" data-bought=\"{DayOf(trade.Bought)}\" data-ended=\"{(trade.Ended is { } end ? DayOf(end) : "none")}\" data-edge=\"{(closed?.Edge is { } held ? held.ToString("R", Invariant) : "none")}\" data-row-of=\"{BoughtCounted(true)}\">");
             html.Append(StockCell(trade.Ticker, trade.Company, null));
             html.Append(FamilyCell(trade.Family));
             html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}<span class=\"pb-day\">{DayOf(trade.Bought)}</span>{UntoldMark(trade)}</td>");
