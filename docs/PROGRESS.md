@@ -25775,8 +25775,8 @@ Second run: over a fresh copy on the SSD at the night of 2 Dec, on 2026-12-03 fr
             failed; two pages of the newest night at its own date past 3 seconds, now among the main screens; two lists a filter
             empties, "Showing 0 of 137", which the sweep now holds to the nought they show; and eight publishers' titles, "If You
             Invested $1000 in MasterCard a Decade Ago", which it now leaves out as no words of the page's.
-Third run:  over the same copy on the final build, the same evening: not yet recorded.
-Over E::    the same sweep over a copy on the disk the store stands on, 2026-12-04, 6:30 to 9:30 am ET: not yet recorded.
+Third run:  over the same copy on the final build, from 5:38 to 6:04 pm ET: clean, 3,937 screens, 55,381 assertions and no finding.
+            Its 144 main screens were drawn first in 5.6 minutes, the slowest the Run page in 16.2 seconds.
 The proof:  on 2 Dec the pages proof did not run and Home's banner said so. The 4:40 pm local run had built that day's copy of
             main with the worker alone, and the night reused it, so it held no read surface. The night now builds the surface
             into a copy that holds none. The proof of 2 Dec run again over the copy of the store passed: 78, 69 and 49 orders and
