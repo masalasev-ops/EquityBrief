@@ -362,6 +362,19 @@ public partial class ReadSurface
         Assert.Equal(page, answered[(answered.IndexOf("</p>", StringComparison.Ordinal) + 4)..]);
         Assert.Contains("Nothing has changed since.", answered, StringComparison.Ordinal);
 
+        // An ask a page makes by itself is no press, and the drawing stands through one that writes nothing; any other post drops
+        // it whatever it came to, so the next answer is drawn after it.
+        using (await WatchPress(client, EquityBrief.Web.App.SinglePageApp.AnalystsRoute + "M2", fromThePage: false))
+        {
+            Assert.StartsWith("<p class=\"page-earlier stands\"", await client.GetStringAsync("/screens/watch"), StringComparison.Ordinal);
+        }
+
+        using (var refused = await WatchPress(client, EquityBrief.Web.App.SinglePageApp.WatchPostRoute + "M2", fromThePage: false))
+        {
+            Assert.Equal(System.Net.HttpStatusCode.Forbidden, refused.StatusCode);
+            Assert.Equal(page, await client.GetStringAsync("/screens/watch"));
+        }
+
         // A press that writes: the next answer is drawn after it, and holds what it wrote.
         var member = (await new ReadApi(store.DatabaseFile, clock).UniverseAsync("GSPC", new DateOnly(2026, 10, 5)))[0].Ticker;
 
