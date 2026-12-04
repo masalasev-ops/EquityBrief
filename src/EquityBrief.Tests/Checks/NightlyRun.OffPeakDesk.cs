@@ -141,12 +141,34 @@ public partial class NightlyRun
         Assert.Equal(["two lines\tin one"], died.Lines.Select(line => line.Text));
         Assert.Equal(string.Empty, OffPeakLog.StandingOn(root.Path));
 
-        // The next run is a file of its own and the newest, the earlier one's left as it was.
+        // The next run is a file of its own and the newest, the one that died kept.
         clock.UtcNow = clock.UtcNow.AddHours(1);
 
         Assert.Equal(0, await new OffPeakDesk(clock, root.Path, TextWriter.Null, (_, _) => Task.FromResult(0)).RunAsync());
         Assert.Equal(clock.UtcNow, OffPeakLog.Newest(root.Path)!.Started);
-        Assert.Equal(2, Directory.GetFiles(Path.Combine(root.Path, OffPeakLog.FolderName), "*.log").Length);
+        Assert.Equal(["20261204T150000Z", "20261204T160000Z"], Kept());
+
+        string[] Kept() => [.. Directory.GetFiles(Path.Combine(root.Path, OffPeakLog.FolderName), "*.log").Select(file => Path.GetFileNameWithoutExtension(file)).Order(StringComparer.Ordinal)];
+
+        // That run ended with every step at nought, so it goes as the next starts; that next one's first step stops, so it stays as
+        // the one after it starts, beside the run that died.
+        clock.UtcNow = clock.UtcNow.AddHours(1);
+
+        var step = 0;
+
+        Assert.Equal(0, await new OffPeakDesk(clock, root.Path, TextWriter.Null, (_, _) => Task.FromResult(step++ == 0 ? 5 : 0)).RunAsync());
+        Assert.Equal(["20261204T150000Z", "20261204T170000Z"], Kept());
+
+        clock.UtcNow = clock.UtcNow.AddHours(1);
+
+        Assert.Equal(0, await new OffPeakDesk(clock, root.Path, TextWriter.Null, (_, _) => Task.FromResult(0)).RunAsync());
+        Assert.Equal(["20261204T150000Z", "20261204T170000Z", "20261204T180000Z"], Kept());
+
+        // Thirty days and an hour after the first began, it goes and the one of two hours later stays.
+        clock.UtcNow = new DateTimeOffset(2027, 1, 3, 16, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(0, await new OffPeakDesk(clock, root.Path, TextWriter.Null, (_, _) => Task.FromResult(0)).RunAsync());
+        Assert.Equal(["20261204T170000Z", "20270103T160000Z"], Kept());
     }
 
     // A step's process for itself, over the platform's own program and no worker, so no store is near: what it prints on either

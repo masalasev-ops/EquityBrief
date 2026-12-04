@@ -35,6 +35,11 @@ public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTra
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public IReadOnlyList<PaperTaken> Walked { get; init; } = [];
 
+    // Its rule's earlier revisions' trades as each revision's own account took them, the shares each bought or why it bought none,
+    // which no line of the night's order changes reads.
+    // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
+    public IReadOnlyList<PaperTaken> EarlierWalked { get; init; } = [];
+
     public AccountSettings? Settings { get; init; }
 
     public decimal? Worth { get; init; }
@@ -509,7 +514,7 @@ public static class OrderChanges
 
         if (night >= OneHoldingFrom
             && ((index.Accounts.FirstOrDefault(account => account.Family == row.Family) is { } account && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == row.Ticker && one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night)))
-                || PlannedTrades.LiveBuying(index.Planned).Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && PlannedTrades.IsWaiting(other))))
+                || PlannedTrades.LiveBuying(index.Planned).Any(other => other.Family == row.Family && other.Ticker == row.Ticker && other.Listed < row.Listed && DecidedOn(other) > night && !other.Order.PlacesNoPrice() && NotPlacedWhy(index, other) is null)))
         {
             return PaperAccount.HeldAlready;
         }
@@ -526,7 +531,16 @@ public static class OrderChanges
         pick.Night >= OneHoldingFrom
         && orders.Any(other => other != pick && other.Ticker == pick.Ticker && other.Night < pick.Night
             && ((other.Shares is not null && other.Trade is { } held && held.Bought <= night && (held.Ended is null || held.Ended > night))
-                || (other.Trade is null && other.NotBought is null)));
+                || (DecidedOn(other) > night && !PlacesNoOrder(orders, other, other.Night))));
+
+    // The session a pick's order was bought or ended unbought on, its last while it waits, so every night before it the account
+    // waited on it whatever came of it after.
+    // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+    public static DateOnly DecidedOn(PickerOrder order) =>
+        order.Trade?.Bought ?? order.NotBoughtOn ?? Judge.PickerAccounts.LastDay(order.Night, order.Range is not null);
+
+    public static DateOnly DecidedOn(PlannedTradeRow row) =>
+        row.FilledOn ?? (row.NotFilled ? row.WhyOn : null) ?? PlannedTrades.LastDay(row.Listed, row.Order.Window);
 
     // The stop a rule's order is sized against: the one its plan places from the price the order buys at, as its fill places
     // it; the stop its listing stored where its plan places none from the buy.

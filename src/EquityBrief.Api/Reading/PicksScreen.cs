@@ -41,6 +41,30 @@ public static class PicksScreen
             ? [.. cells.Where(cell => cell.Family == asked)]
             : cells;
 
+    // An index's trades as their accounts took them: one its account's walk bought none of is not bought, with the reason and no
+    // end and no result, and one bought while the account held the stock already says so.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public static IReadOnlyList<IndexTradeCell> AsTaken(IReadOnlyList<IndexTradeCell> cells, OrderStatusBook book) =>
+    [
+        .. cells.Select(cell => book.OfFamily(cell.Family, cell.Ticker, cell.Listed) is not { } status
+            ? cell
+            : status.Untaken is { } why && cell.NotBought is null
+                ? cell with { NotBought = OrderStatuses.ReasonOf(why), Untaken = true, EndedOn = null, Result = null, Cost = null, AfterCost = null, FiredWhy = null, Sale = null }
+                : cell with { Again = status.AgainNote }),
+    ];
+
+    // The sector heavyweights' holdings alike, by the rebalance that chose each.
+    public static IReadOnlyList<HeavyweightPickCell> AsTaken(IReadOnlyList<HeavyweightPickCell> holdings, OrderStatusBook book) =>
+    [
+        .. holdings.Select(holding => book.OfFamily(HeavyweightRule.Name, holding.Ticker, holding.Bought)?.Untaken is { } why
+            ? holding with { NotBought = OrderStatuses.ReasonOf(why), Sold = null, SaleClose = null, Reason = null, Result = null, CutReturn = null, Edge = null }
+            : holding),
+    ];
+
+    // The index trades their accounts bought, which alone a stock can be held on.
+    public static IReadOnlyList<IndexTradeRow> TakenOnly(IReadOnlyList<IndexTradeRow> trades, OrderStatusBook book) =>
+        [.. trades.Where(trade => book.OfFamily(trade.Family, trade.Ticker, trade.Listed)?.Untaken is null)];
+
     // The setups the page has listed a trade under, in the page's order, each with its trades, a listing
     // that repeated a trade still open counted in none, and the short-term dip's after them where its list has kept one.
     public static IReadOnlyList<(string Family, string Label, int Trades)> Setups(IReadOnlyList<PickCell> cells, int dips = 0) =>
@@ -189,6 +213,7 @@ public static class PicksScreen
             .SelectMany(account => account.Trades.Select(one => one.Trade)
                 .Concat((account.Earlier ?? []).Select(one => one.Trade))
                 .Concat(account.Same.Select(one => one.Trade))
+                .Where(account.Takes)
                 .Select(trade => (account.Family, Trade: trade)))
             .Count(one => one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night) && !rows.Contains((one.Trade.Ticker, one.Family, one.Trade.ListedOn)));
     }
@@ -310,11 +335,14 @@ public static class PicksScreen
         // A trade a setup on provisional settings listed is in neither the share nor the average: its
         // setup's record starts at its freeze.
         // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
-        var decided = finished.Where(cell => !cell.Provisional && ForwardReturnSeries.IsScored(Outcome(cell.Status), cell.BreakEven)).ToArray();
+        // The share is the rule's record, over every trade its rule listed, its account's cash deciding none of it.
+        // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+        var listed = counted.Where(cell => Planned(cell) is PickStatus.Target or PickStatus.Stopped or PickStatus.Time).ToArray();
+        var decided = listed.Where(cell => !cell.Provisional && ForwardReturnSeries.IsScored(Outcome(Planned(cell)), cell.BreakEven)).ToArray();
         var nights = decided.Select(cell => cell.Night).Distinct().Count();
         var met = decided.Length >= ReasonVerdict.MinimumResolved && nights >= ReasonVerdict.MinimumSessions;
 
-        var results = finished.Where(cell => !cell.Provisional && cell.Result is not null).Select(cell => cell.Result!.Value).ToArray();
+        var results = listed.Where(cell => !cell.Provisional && cell.Result is not null).Select(cell => cell.Result!.Value).ToArray();
 
         return new PicksSummary(
             counted.Length,
@@ -328,7 +356,7 @@ public static class PicksScreen
             nights,
             ReasonVerdict.MinimumResolved,
             ReasonVerdict.MinimumSessions,
-            met ? 100.0 * decided.Count(cell => cell.Status == PickStatus.Target) / decided.Length : null,
+            met ? 100.0 * decided.Count(cell => Planned(cell) == PickStatus.Target) / decided.Length : null,
             met ? decided.Average(cell => cell.BreakEven!.Value) : null,
             met && results.Length > 0 ? results.Average() : null,
             cells.Count - counted.Length,
@@ -340,8 +368,13 @@ public static class PicksScreen
             counted.Count(cell => cell.Status == PickStatus.NotFilled))
         {
             Night = drawn == DateOnly.MinValue ? null : drawn,
+            NotBought = counted.Count(cell => cell.Status == PickStatus.NotBought),
+            DecidedAtTarget = decided.Count(cell => Planned(cell) == PickStatus.Target),
         };
     }
+
+    // What its rule's plan made of a trade, whether or not its account bought it.
+    static string Planned(PickCell cell) => cell.OfPlan ?? cell.Status;
 
     // The stored outcome a status stands for, which the run page's own test of a scored setup reads.
     static string? Outcome(string status) => status switch

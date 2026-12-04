@@ -137,7 +137,7 @@ public partial class ReadSurface
         Assert.Contains("data-count=\"4\" data-count-shown=\"4\">Showing 4 of 4 open trades</p>", page, StringComparison.Ordinal);
 
         // A group a rule in the menu's order, the pullback's three costing 1,000, 950 and 1,000 and the breakout's one 1,000.
-        Assert.Matches("data-on-group=\"pullback\" data-open=\"3\">.*?<span>3 open trades</span><span data-invested=\"2950\">\\$2,950 invested</span>.*?data-on-group=\"breakout\" data-open=\"1\">.*?<span>1 open trade</span><span data-invested=\"1000\">\\$1,000 invested</span>", page.ReplaceLineEndings(" "));
+        Assert.Matches("data-on-group=\"pullback\" data-open=\"3\">.*?<span data-count-of=\"held-pullback\" data-count=\"3\">3 open trades</span><span data-invested=\"2950\">\\$2,950 invested</span>.*?data-on-group=\"breakout\" data-open=\"1\">.*?<span data-count-of=\"held-breakout\" data-count=\"1\">1 open trade</span><span data-invested=\"1000\">\\$1,000 invested</span>", page.ReplaceLineEndings(" "));
 
         foreach (var (ticker, shares, cost) in new[] { ("O1", "10", "$1,000"), ("S1", "10", "$1,000"), ("O2", "19", "$950"), ("O3", "25", "$1,000") })
         {
@@ -165,8 +165,9 @@ public partial class ReadSurface
 
     // From the operator's order of 2026-12-04: Accounts' open trades, a group a rule in the menu's order. The pullback holds seven,
     // each 10 shares at 10 up 10% but the newest down 20%: 100 less 20 and six of 10, $700 invested and $40 made, 5.7%; its sixth
-    // and seventh stand behind the press. The drift holds one its earlier revision's account had no cash for, which says so in
-    // place of its shares and is in neither sum. The breakout holds none. Beside them the chips and the line the script moves, in
+    // and seventh stand behind the press. The drift's account bought none of three picks, two for want of cash and one of a stock
+    // it held: in no count, total or return, each reason a line of its own beneath the group opening to its rows, and the one whose
+    // plan has ended in none. The breakout holds none. Beside them the chips and the line the script moves, in
     // the app's shell and the read-only copy's alike.
     [Fact]
     public void AccountsGroupsTheOpenTradesByRuleWithTheFirstFiveOfEachShown()
@@ -179,33 +180,55 @@ public partial class ReadSurface
         var page = new PaperPageView([Head("drift"), Head("pullback"), Head("breakout")], [], [], [], new PaperNotBought([]), [], null)
         {
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-pullback"] = [.. Enumerable.Range(1, 7).Select(at => Trade("pullback", "P" + at, at, at == 7 ? -0.2 : 0.1))] },
-            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-drift"] = [Trade("drift", "D1", 3, 0.5, null, "Revision 2", PaperAccount.UnderTheCash)] },
+            NotTaken = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
+            {
+                ["list-drift"] =
+                [
+                    Trade("drift", "D1", 3, 0.5, null, "Revision 2", PaperAccount.UnderTheCash),
+                    Trade("drift", "D2", 4, 0.5, null, "Revision 2", PaperAccount.UnderTheCash),
+                    Trade("drift", "D3", 5, 0.5, null, null, PaperAccount.HeldAlready),
+                    Trade("drift", "D4", 2, 0.5, null, null, PaperAccount.UnderTheCash) with { Open = null },
+                ],
+            },
         };
         var html = WebUtility.HtmlDecode(MarkRenderer.OpenNow(page, new PaperLink("600")));
         string Group(string family) => Regex.Match(html, $"<section class=\"on-group\" data-on-group=\"{family}\".*?</section>", RegexOptions.Singleline).Value;
 
         Assert.Equal(["pullback", "breakout", "drift"], Regex.Matches(html, "data-on-group=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Equal([string.Empty, "pullback", "breakout", "drift"], Regex.Matches(html, "data-on-rule=\"([a-z]*)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("data-count=\"8\" data-count-shown=\"8\">Showing 6 of 8 open trades</p>", html, StringComparison.Ordinal);
+        Assert.Contains("data-count=\"7\" data-count-shown=\"7\">Showing 5 of 7 open trades</p>", html, StringComparison.Ordinal);
 
         var pullback = Group("pullback");
 
-        Assert.Contains("<span>7 open trades</span><span data-invested=\"700\">$700 invested</span>", pullback, StringComparison.Ordinal);
+        Assert.Contains("<span data-count-of=\"held-pullback\" data-count=\"7\">7 open trades</span><span data-invested=\"700\">$700 invested</span>", pullback, StringComparison.Ordinal);
         Assert.Matches("data-result=\"[0-9.]+\"><[^>]+>\\+\\$40</[^>]+> \\(<[^>]+>\\+5\\.7%</[^>]+>\\) so far", pullback);
         Assert.Contains("<a href=\"#/paper/rule/pullback?universe=600\">This rule's page</a>", pullback, StringComparison.Ordinal);
         Assert.Equal(["P7", "P6", "P5", "P4", "P3", "P2 hidden", "P1 hidden"], Regex.Matches(pullback, "<tr class=\"held-now\" data-ticker=\"([A-Z0-9]+)\"[^>]*?( data-on-more hidden)?>").Select(match => match.Groups[1].Value + (match.Groups[2].Success ? " hidden" : string.Empty)));
         Assert.Contains("data-on-all aria-expanded=\"false\" data-all=\"Show all 7\" data-few=\"Show the newest 5\">Show all 7</button>", pullback, StringComparison.Ordinal);
 
-        Assert.Contains("<span class=\"on-none\">No open trades</span><a href=", Group("breakout"), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"on-none\" data-count-of=\"held-breakout\" data-count=\"0\">No open trades</span><a href=", Group("breakout"), StringComparison.Ordinal);
         Assert.DoesNotContain("<table", Group("breakout"), StringComparison.Ordinal);
 
         var drift = Group("drift");
 
-        Assert.Contains("<span>1 open trade, 1 its account had no cash to buy</span><span data-invested=\"0\">$0 invested</span>", drift, StringComparison.Ordinal);
+        Assert.Contains("data-open=\"0\"", drift, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"on-none\" data-count-of=\"held-drift\" data-count=\"0\">No open trades</span>", drift, StringComparison.Ordinal);
         Assert.DoesNotContain("data-result", drift, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"row-note\">revision 2</span>", drift, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r\" colspan=\"2\" data-not-bought>Not bought: no cash</td>", drift, StringComparison.Ordinal);
+        Assert.DoesNotContain("held-now", drift, StringComparison.Ordinal);
         Assert.DoesNotContain("data-on-all", drift, StringComparison.Ordinal);
+        Assert.DoesNotContain("%", drift, StringComparison.Ordinal);
+        Assert.DoesNotContain("$0", drift, StringComparison.Ordinal);
+
+        (string Says, string[] Stocks)[] lines =
+        [
+            .. Regex.Matches(drift, "<details class=\"on-untaken\" data-untaken=\"[0-9]+\"><summary data-count-of=\"([a-z0-9-]+)\" data-count=\"([0-9]+)\" data-count-shown=\"\\2\">([^<]+)</summary>(.*?)</details>", RegexOptions.Singleline)
+                .Select(match => (match.Groups[3].Value, Regex.Matches(match.Groups[4].Value, "<tr class=\"not-taken\" data-ticker=\"([A-Z0-9]+)\"[^>]*data-row-of=\"" + match.Groups[1].Value + "\">").Select(row => row.Groups[1].Value).ToArray())),
+        ];
+
+        Assert.Equal(["2 picks it had no cash to buy", "1 pick of a stock it held already"], lines.Select(line => line.Says));
+        Assert.Equal(["D2", "D1"], lines[0].Stocks);
+        Assert.Equal(["D3"], lines[1].Stocks);
+        Assert.Contains("<span class=\"row-note\">revision 2</span>", drift, StringComparison.Ordinal);
 
         foreach (var shell in new[] { new SinglePageApp().Shell("EquityBrief"), EquityBrief.Web.Cloudflare.SiteCopy.Shell(new DateOnly(2026, 12, 3), new Dictionary<string, string>(StringComparer.Ordinal)) })
         {
@@ -282,7 +305,7 @@ public partial class ReadSurface
 
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
-        Assert.Contains("<span class=\"tile-held\">13 open (1 bought under revision 1) · 12 closed</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"tile-held\">13 open (1 bought under revision 1) · 12 closed</span>", CountMarks.Off(accounts), StringComparison.Ordinal);
         Assert.Contains("<span class=\"tile-quiet\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
         Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"held-now\" ").Count);
         Assert.Contains("<tr class=\"held-now\" data-ticker=\"O99\"", accounts, StringComparison.Ordinal);
@@ -353,7 +376,7 @@ public partial class ReadSurface
     [Fact]
     public void EachAiAccountsCardOpensItsOwnTrades()
     {
-        var cards = MarkRenderer.PickerCards([new PickerCardView("record", "The AI stock picker", 0.012, 0.004, 6, false), new PickerCardView("partner", "The trained partner", null, null, 0, true)], "400");
+        var cards = CountMarks.Off(MarkRenderer.PickerCards([new PickerCardView("record", "The AI stock picker", 0.012, 0.004, 6, false), new PickerCardView("partner", "The trained partner", null, null, 0, true)], "400"));
 
         Assert.Contains("data-account=\"record\" data-open=\"6\" data-return=\"0.012\" href=\"#/picker/trades?universe=400&amp;account=record\"><span class=\"picker-name\">The AI stock picker</span><b><span class=\"gain\">+1.2%</span></b><span>6 open</span><span class=\"tile-open\">Its trades</span></a>", cards, StringComparison.Ordinal);
         Assert.Contains("<span class=\"picker-name\">The trained partner</span><b>no return yet</b><span>paper only · 0 open</span>", cards, StringComparison.Ordinal);

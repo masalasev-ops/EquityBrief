@@ -1,0 +1,168 @@
+using System.Net;
+using EquityBrief.Api.Passes;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Configuration;
+using EquityBrief.Core.Research;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Checks;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// read-surface, the operator's order of 2026-12-04: Home and the Run page say the morning after that an off-peak run wrote no
+// report it was due to, or could not write one, and that the store was not copied.
+// see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
+public partial class ReadSurface
+{
+    static readonly StoreCopyRead NeverCopied = new(null);
+
+    static StoreCopyRead Copied(string madeAt) => new(new StoreCopyView(UtcAt(madeAt), "a copy", "backups", 2, null, null));
+
+    // AMZN asked for by the night of Tuesday 1 December 2026, at 8:03 in the evening in New York, with the research model's peak
+    // windows ending at 04:00 and 10:00 UTC: its run is due at 04:05 UTC, 11:05 that night, and it is late two hours after.
+    [Fact]
+    public void AReportNoOffPeakRunWroteIsSaidTheMorningAfterWithWhy()
+    {
+        using var root = new TemporaryDirectory();
+
+        var amzn = FromTheNight("AMZN", "2026-12-02T01:03:12Z");
+        var ko = FromTheNight("KO", "2026-12-02T01:03:12Z");
+        var morning = UtcAt("2026-12-02T13:00:00Z");
+
+        IReadOnlyList<MorningNotice> Of(DateTimeOffset now, params RequestRow[] rows) =>
+            MorningNotices.Of(rows, OffPeakLog.Newest(root.Path), NeverCopied, [Peaked], now, NewYork);
+
+        Assert.Empty(Of(UtcAt("2026-12-02T06:04:59Z"), amzn));
+        Assert.Equal(
+            new MorningNotice(MorningNotices.ReportWaits, "A research report is late.", "AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. No off-peak run has been kept, so its scheduled task may be switched off."),
+            Assert.Single(Of(UtcAt("2026-12-02T06:05:00Z"), amzn)));
+
+        // A run before it was asked for is none since; two reports are named together; one being written, or a run going, says nothing.
+        RunKept(root.Path, "2026-12-01T10:05:00Z", [], []).Dispose();
+
+        var two = Assert.Single(Of(morning, amzn, ko));
+
+        Assert.Equal(("2 research reports are late.", "AMZN and KO were due in the off-peak run at 11:05 pm ET on 1 Dec. No off-peak run has started since the one due at 11:05 pm ET on 1 Dec, so its scheduled task may be switched off."), (two.Opening, two.Says));
+        Assert.Empty(Of(morning, amzn, FromTheNight("KO", "2026-12-02T01:03:12Z", ResearchRequests.Writing)));
+        Assert.Empty(Of(morning, FromTheNight("AMZN", "2026-12-02T01:03:12Z", ResearchRequests.Withdrawn)));
+
+        using (RunKept(root.Path, "2026-12-02T04:05:00Z", [(OffPeakSteps.Drain, "2026-12-02T05:00:00Z", null, 0)], []))
+        {
+            Assert.Empty(Of(morning, amzn));
+        }
+
+        Assert.EndsWith("The off-peak run started at 11:05 pm ET on 1 Dec was stopped before its end.", Assert.Single(Of(morning, amzn)).Says, StringComparison.Ordinal);
+
+        using (var failed = RunKept(root.Path, "2026-12-02T10:05:00Z", [(OffPeakSteps.Drain, "2026-12-02T10:30:00Z", "2026-12-02T10:31:00Z", 4)], []))
+        {
+            failed.Ended(UtcAt("2026-12-02T11:00:00Z"));
+        }
+
+        Assert.EndsWith("The off-peak run started at 5:05 am ET stopped on an error, 4, while writing the queued reports.", Assert.Single(Of(morning, amzn)).Says, StringComparison.Ordinal);
+
+        using (var clean = RunKept(root.Path, "2026-12-02T10:06:00Z", [(OffPeakSteps.Drain, "2026-12-02T10:30:00Z", "2026-12-02T10:31:00Z", 0)], []))
+        {
+            clean.Ended(UtcAt("2026-12-02T11:00:00Z"));
+        }
+
+        Assert.EndsWith("The off-peak run started at 5:06 am ET ended without writing it.", Assert.Single(Of(morning, amzn)).Says, StringComparison.Ordinal);
+    }
+
+    // SEZL's pass stopped on an error at 05:35 UTC on 1 December, half past midnight in New York: said for a day, and not once it is
+    // asked for again.
+    [Fact]
+    public void AReportARunCouldNotWriteIsSaidForADay()
+    {
+        var sezl = new RequestRow("SEZL", UtcAt("2026-12-01T00:57:52Z"), ResearchRequests.FromNight, "paid", ResearchRequests.Refused, UtcAt("2026-12-01T05:35:41Z"), null, "the pass stopped on an error.");
+
+        IReadOnlyList<MorningNotice> Of(string now, params RequestRow[] rows) => MorningNotices.Of(rows, null, NeverCopied, [Peaked], UtcAt(now), NewYork);
+
+        Assert.Equal(
+            new MorningNotice(MorningNotices.ReportRefused, "A research report was not written.", "SEZL, tried at 12:35 am ET: the pass stopped on an error."),
+            Assert.Single(Of("2026-12-01T13:00:00Z", sezl)));
+        Assert.Single(Of("2026-12-02T05:35:41Z", sezl));
+        Assert.Empty(Of("2026-12-02T05:35:42Z", sezl));
+        Assert.Empty(Of("2026-12-01T13:00:00Z", sezl, FromTheNight("SEZL", "2026-12-01T12:00:00Z", ResearchRequests.Written)));
+    }
+
+    // The store's copy is due at 07:00 UTC from Tuesday to Saturday, 2 in the morning in New York. Copied last on 21 November, it is
+    // said from 09:00 UTC on Tuesday the 24th, the first morning a copy was missed, until one is made.
+    [Fact]
+    public void AStoreNotCopiedAtItsRunIsSaidTheFirstMorning()
+    {
+        static IReadOnlyList<MorningNotice> Of(string now, StoreCopyRead copies) => MorningNotices.Of([], null, copies, [Peaked], UtcAt(now), NewYork);
+
+        var last = Copied("2026-11-21T07:04:00Z");
+
+        Assert.Empty(Of("2026-11-24T08:59:59Z", last));
+        Assert.Equal(
+            new MorningNotice(MorningNotices.StoreNotCopied, "The store was not copied.", "Its copy was due at 2:00 am ET. No copy has started since, so its scheduled task may be switched off. The newest copy is from 21 Nov 2026."),
+            Assert.Single(Of("2026-11-24T09:00:00Z", last)));
+        Assert.Empty(Of("2026-11-24T13:00:00Z", Copied("2026-11-24T07:20:00Z")));
+
+        // No copy is due on a Sunday or a Monday, so Saturday's stands for both.
+        Assert.Empty(Of("2026-11-23T20:00:00Z", last));
+
+        // One waiting or copying is no notice; one ended before it finished, and one that made none, are said with why.
+        var view = last.Newest!;
+
+        Assert.Empty(Of("2026-11-24T13:00:00Z", new(view with { StartedAt = UtcAt("2026-11-24T07:00:00Z") })));
+        Assert.Contains("The copy started at 2:00 am ET was ended before it finished. ", Assert.Single(Of("2026-11-24T13:00:00Z", new(view with { StartedAt = UtcAt("2026-11-24T07:00:00Z"), Gone = true }))).Says, StringComparison.Ordinal);
+        Assert.Contains("The copy tried at 2:01 am ET was not made: the disk was full. ", Assert.Single(Of("2026-11-24T13:00:00Z", new(view with { FailedAt = UtcAt("2026-11-24T07:01:00Z"), Failed = "the disk was full" }))).Says, StringComparison.Ordinal);
+
+        // A store no copy has been recorded of is the Run page's own line.
+        Assert.Empty(Of("2026-11-24T13:00:00Z", NeverCopied));
+    }
+
+    // Both notices at the top of Home and of the Run page, and neither once AMZN is written and a copy made; and a page kept before a
+    // run's time is drawn again after it though nothing was written between.
+    [Fact]
+    public async Task HomeAndTheRunPageOpenOnWhatARunOvernightDidNotDo()
+    {
+        using var store = SweptNight();
+
+        store.Execute("INSERT INTO research_request (ticker, asked_at, asked_from, lane, state) VALUES ('AMZN', '2026-12-02T01:03:12Z', 'night', 'paid', 'outstanding');");
+        CopyRow(store, "2026-11-21T07:04:00Z");
+
+        // Each surface starts a minute after the one before, since a start is a row of its own instant.
+        var starts = 0;
+
+        async Task<string> Page(string route)
+        {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-02T13:00:00Z").AddMinutes(starts++), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync(route));
+        }
+
+        foreach (var route in new[] { "/screens/home", "/screens/run" })
+        {
+            var page = await Page(route);
+
+            Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"report-waits\"><p><b>A research report is late.</b> AMZN was due in the off-peak run at 11:05 pm ET on 1 Dec. ", page, StringComparison.Ordinal);
+            Assert.Contains("<p><a href=\"#/queue\">See the queue and the run's log.</a></p></section><section class=\"proof-banner\" role=\"alert\" data-morning=\"store-not-copied\"><p><b>The store was not copied.</b> Its copy was due at 2:00 am ET. ", page, StringComparison.Ordinal);
+        }
+
+        store.Execute("UPDATE research_request SET state = 'written', settled_at = '2026-12-02T12:00:00Z' WHERE ticker = 'AMZN';");
+        CopyRow(store, "2026-12-02T07:04:00Z");
+
+        Assert.DoesNotContain("data-morning", await Page("/screens/home"), StringComparison.Ordinal);
+
+        string? At(string instant) => MainScreens.Standing(store.Root, Path.Combine(store.Root, "none.json"), FixedClock.At(UtcAt(instant), SessionZones.UnitedStates), [Peaked]);
+
+        Assert.Equal(At("2026-12-02T06:06:00Z"), At("2026-12-02T08:59:00Z"));
+        Assert.NotEqual(At("2026-12-02T06:04:00Z"), At("2026-12-02T06:06:00Z"));
+        Assert.NotEqual(At("2026-12-02T08:59:00Z"), At("2026-12-02T09:01:00Z"));
+    }
+
+    static void CopyRow(TemporaryStore store, string at)
+    {
+        var name = StoreCopies.NameAt(UtcAt(at));
+
+        store.Execute(
+            "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) " +
+            $"VALUES ('backup-{at}', '{StoreCopies.Stage}', '{at}', '{at}', 'ok', 0, 0, 0, '0', '{{\"copy\":\"{name}\",\"folder\":\"backups\",\"kept\":[\"{name}\"]}}');");
+    }
+}

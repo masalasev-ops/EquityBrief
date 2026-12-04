@@ -318,6 +318,43 @@ public partial class FixtureExpectations
         }
     }
 
+    // Wednesday 2 and Thursday 3 December 2026: the year kept starts on 2 and then 3 December 2025, and from Friday 4 December a
+    // year back is a Thursday, so Monday 7 December's year starts on Monday 8 December 2025.
+    // see: A chart finding on the first session of the store's year is compared as that and never by its date
+    [Fact]
+    public void AFindingOnTheYearsFirstSessionIsTheOneOfTheNightBeforeAndIsNotNewEachNight()
+    {
+        var (wednesday, thursday, friday, monday) = (new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 4), new DateOnly(2026, 12, 7));
+
+        Assert.Equal(new DateOnly(2025, 12, 2), ChartCheck.YearStart(wednesday));
+        Assert.Equal(new DateOnly(2025, 12, 3), ChartCheck.YearStart(thursday));
+        Assert.Equal(new DateOnly(2025, 12, 8), ChartCheck.YearStart(monday));
+        Assert.Null(ChartCheck.YearStart(new DateOnly(2025, 12, 31)));
+
+        static (string, string, string, DateOnly) Found(string ticker, string kind, int month, int day, int year = 2025) => (ticker, kind == "no history" ? "c" : "a", kind, new DateOnly(year, month, day));
+
+        IReadOnlyList<string> New(DateOnly night, DateOnly before, (string, string, string, DateOnly)[] found, (string, string, string, DateOnly)[] held) =>
+            [.. ChartCheck.New(found, night, held, before, one => one).Select(one => one.Item1 + " " + one.Item3)];
+
+        var held = new[] { Found("AMAT", "sma200 below on daily", 12, 2), Found("NEWCO", "no history", 12, 2), Found("MID", "sma200 below on daily", 12, 3), Found("OLD", "sma50 above on daily", 3, 4, 2026) };
+
+        // The same stock's finding a session on, with the year; one that stood dated on that session already; and one on any other day.
+        Assert.Empty(New(thursday, wednesday, [Found("AMAT", "sma200 below on daily", 12, 3), Found("NEWCO", "no history", 12, 3), Found("MID", "sma200 below on daily", 12, 3), Found("OLD", "sma50 above on daily", 3, 4, 2026)], held));
+
+        // Another stock's, another kind's, and the same stock's and kind's on a session that is not the year's first are new.
+        Assert.Equal(
+            ["GEV sma200 below on daily", "AMAT sma200 above on daily", "AMAT sma200 below on daily"],
+            New(thursday, wednesday, [Found("GEV", "sma200 below on daily", 12, 3), Found("AMAT", "sma200 above on daily", 12, 3), Found("AMAT", "sma200 below on daily", 12, 4)], held));
+
+        // Over a weekend the year's first session moves two sessions at once.
+        Assert.Empty(New(monday, friday, [Found("AMAT", "sma200 below on daily", 12, 8)], [Found("AMAT", "sma200 below on daily", 12, 4)]));
+
+        // The proof page's list is the night's own.
+        ChartProofRow Row(string night, string ticker, string session) => new(night, ticker, "a", "sma200 below on daily", session, ticker);
+
+        Assert.Equal(["GEV"], ChartProof.Fresh([Row("2026-12-02", "AMAT", "2025-12-02"), Row("2026-12-03", "AMAT", "2025-12-03"), Row("2026-12-03", "GEV", "2025-12-03")]).Select(row => row.Ticker));
+    }
+
     [Fact]
     public void TheProofPageListsWhatIsNewSinceTheNightBeforeFirst()
     {

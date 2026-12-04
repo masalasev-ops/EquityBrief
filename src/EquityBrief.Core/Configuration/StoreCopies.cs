@@ -58,6 +58,24 @@ public static class StoreCopies
         }
     }
 
+    // The newest instant at or before the one given at which the copy's own run was due.
+    public static DateTimeOffset? DueBy(DateTimeOffset instant)
+    {
+        var day = DateOnly.FromDateTime(instant.UtcDateTime);
+
+        for (var back = 0; back <= 7; back++, day = day.AddDays(-1))
+        {
+            var run = new DateTimeOffset(day.ToDateTime(RunsAt, DateTimeKind.Utc));
+
+            if (run <= instant && RunsOn.Contains(day.DayOfWeek))
+            {
+                return run;
+            }
+        }
+
+        return null;
+    }
+
     // A copy written and not yet checked and named, which a copy that did not finish leaves behind.
     public const string Unfinished = ".partial";
 

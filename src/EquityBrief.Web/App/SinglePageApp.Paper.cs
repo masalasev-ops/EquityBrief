@@ -122,7 +122,7 @@ public sealed partial class SinglePageApp
 
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary(MarkRenderer.PaperBoughtSaid(page)) + marks.PaperBought(page, link),
+            MarkRenderer.CardSummary(MarkRenderer.PaperBoughtSaid(page), counts: true) + marks.PaperBought(page, link),
             title: "What the system bought",
             lede: "The live and provisional rules' trades, newest first, each bought at the open after the night that listed it and sized from that night's close and stop.",
             stamp: Cards.Night(night),

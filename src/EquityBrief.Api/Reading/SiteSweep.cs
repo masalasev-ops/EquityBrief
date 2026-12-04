@@ -73,7 +73,9 @@ public static partial class SiteSweep
         Func<string, Task<(int Status, string Body)>> surface,
         Func<string, Task<OrderStatusBook?>> statuses,
         DateOnly earliest,
-        Action<string> say)
+        Action<string> say,
+        IReadOnlyList<SitePress>? presses = null,
+        Func<SitePress, Task<(int Status, string Body)>>? press = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -204,6 +206,15 @@ public static partial class SiteSweep
             assertions += away.Length;
         }
 
+        if (press is not null && presses is { Count: > 0 } asked)
+        {
+            var times = new List<(SitePress Press, TimeSpan Took)>();
+
+            Found(await SitePresses.TimeAsync(asked, press, (one, took) => times.Add((one, took))));
+            assertions += asked.Count * 2;
+            say(string.Create(CultureInfo.InvariantCulture, $"{asked.Count} presses made, the slowest ") + string.Join(", ", times.OrderByDescending(one => one.Took).Take(3).Select(one => string.Create(CultureInfo.InvariantCulture, $"{one.Press.Words} in {one.Took.TotalSeconds:0.0} s"))));
+        }
+
         if (skipped > 0)
         {
             findings.Add(new SiteSweepFinding("the sweep", string.Empty, string.Empty, SiteSweepResult.Links,
@@ -254,7 +265,12 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.States, line.Words);
             }
 
-            made++;
+            foreach (var unsized in Unsized(page.Html, book))
+            {
+                Say(SiteSweepResult.Money, unsized);
+            }
+
+            made += 2;
         }
 
         return (found, made);
@@ -269,12 +285,17 @@ public static partial class SiteSweep
     // figure above nought, and a count or a line saying none drawn there at all.
     static string? AwayWords(CountMark count, IReadOnlyDictionary<string, Drawn> drawn)
     {
-        if (count.Away is not { } link || !drawn.TryGetValue(SiteCopy.Canonical(WebUtility.HtmlDecode(link)), out var there) || there.Status != 200)
+        if (count.Away is not { } link || !drawn.TryGetValue(SiteCopy.Canonical(WebUtility.HtmlDecode(link)), out var there))
+        {
+            return count is { Away: { } unread, At: true } ? $"\"{count.Words}\" counts {count.Figure}, and the sweep drew no page at {unread} to hold it to" : null;
+        }
+
+        if (there.Status != 200)
         {
             return null;
         }
 
-        var stated = Counts(there.Html).FirstOrDefault(other => other.Of == count.Of && other.Away is null);
+        var stated = Counts(there.Html).FirstOrDefault(other => other.Of == count.Of && other.Away is null && !other.Same);
         var saysNone = VisibleNones(there.Html).Contains(count.Of);
 
         return stated is not null && stated.Figure != count.Figure ? $"\"{count.Words}\" counts {count.Figure}, and the page it opens counts {stated.Figure}"
@@ -302,6 +323,21 @@ public static partial class SiteSweep
                 if (away && AwayWords(count, drawn) is { } words)
                 {
                     yield return (SiteSweepResult.Counts, words);
+                }
+
+                continue;
+            }
+
+            // A figure stated again beside its list, in a header or a tile, is the list's own count; a nought needs no list.
+            if (count.Same)
+            {
+                var own = counts.FirstOrDefault(other => other.Of == count.Of && other.Away is null && !other.Same);
+
+                if ((own?.Figure ?? drawnRows) != count.Figure)
+                {
+                    yield return (SiteSweepResult.Counts, own is null
+                        ? $"\"{count.Words}\" counts {count.Figure}, and the page draws no list of them"
+                        : $"\"{count.Words}\" counts {count.Figure}, and its list counts {own.Figure}");
                 }
 
                 continue;
@@ -339,7 +375,7 @@ public static partial class SiteSweep
             yield return (SiteSweepResult.Counts, $"a line saying there are none sits over {rows[none].Count} {(rows[none].Count == 1 ? "row" : "rows")} of {none}");
         }
 
-        foreach (var unheld in Unmarked(html))
+        foreach (var unheld in Unmarked(html).Concat(Accounted(address) ? UnmarkedTrades(html) : []))
         {
             yield return (SiteSweepResult.Counts, $"\"{unheld}\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts");
         }
@@ -353,8 +389,14 @@ public static partial class SiteSweep
             .ToHashSet(StringComparer.Ordinal);
 
     // A count as a page marks it: what it counts, its figure, how many of them this page shows where it shows one page of them,
-    // the link it opens where its rows are drawn there, and its words.
-    public sealed record CountMark(string Of, int Figure, int? Shown, string? Away, string Words);
+    // the link it opens, or the address it names, where its rows are drawn there, its words, and whether it states again the
+    // count of a list its own page draws.
+    public sealed record CountMark(string Of, int Figure, int? Shown, string? Away, string Words)
+    {
+        public bool Same { get; init; }
+
+        public bool At { get; init; }
+    }
 
     public static IReadOnlyList<CountMark> Counts(string html) =>
     [
@@ -364,9 +406,10 @@ public static partial class SiteSweep
             var of = Attribute(attributes, "data-count-of") ?? string.Empty;
             var figure = int.TryParse(Attribute(attributes, "data-count"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
             int? shown = int.TryParse(Attribute(attributes, "data-count-shown"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var some) ? some : null;
-            var away = attributes.Contains("data-count-away", StringComparison.Ordinal) ? Attribute(attributes, "href") : null;
+            var at = Attribute(attributes, "data-count-at");
+            var away = at ?? (attributes.Contains("data-count-away", StringComparison.Ordinal) ? Attribute(attributes, "href") : null);
 
-            return new CountMark(of, figure, shown, away, Plain(match.Groups["text"].Value));
+            return new CountMark(of, figure, shown, away, Plain(match.Groups["text"].Value)) { Same = attributes.Contains("data-count-same", StringComparison.Ordinal), At = at is not null };
         }),
     ];
 
@@ -409,6 +452,55 @@ public static partial class SiteSweep
         foreach (Match match in OfWords().Matches(Visible(CountElement().Replace(html, " "))))
         {
             yield return match.Value;
+        }
+    }
+
+    // The pages that count an account's trades and orders, where every such count is held to its rows: paper trading's accounts and
+    // its rules, the AI stock picker's page and its trades.
+    static bool Accounted(string address) =>
+        SiteCopy.PathOf(address) is var path
+        && (path is SinglePageApp.PaperAccountsRoute or SinglePageApp.PickerTabRoute or SinglePageApp.PickerTradesRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal));
+
+    // Every count of open, waiting or closed trades drawn with no mark naming its rows; a figure its page says is the record's and
+    // not a list's, the trades a verdict needs or the picks measured on their own, carries its own mark.
+    // see: Every count of an account's trades is held to the rows it counts, and every open trade and waiting order to its shares and money
+    static IEnumerable<string> UnmarkedTrades(string html) =>
+        TradesCounted().Matches(Visible(RecordCount().Replace(CountElement().Replace(html, " "), " "))).Select(match => match.Value.Trim());
+
+    // Every open trade and waiting order a page draws a row or a card of with no shares, with shares other than its account's, or
+    // with no money beside them. A one-line link to its plan, whose page states them, and a past day's event are neither.
+    // see: Every count of an account's trades is held to the rows it counts, and every open trade and waiting order to its shares and money
+    public static IEnumerable<string> Unsized(string html, OrderStatusBook book)
+    {
+        var states = book.States.ToLookup(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed), StringComparer.Ordinal);
+
+        foreach (Match match in StatedElement().Matches(html))
+        {
+            if (match.Groups["tag"].Value == "a" || match.Groups["attrs"].Value.Contains("data-event", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
+            var named = key.Split('|') is { Length: 3 } parts ? parts[1] + " of " + parts[2] + ", " + parts[0] : key;
+            var body = match.Groups["body"].Value;
+            var what = match.Groups["state"].Value == OrderStatus.Bought ? "open trade" : "waiting order";
+            var drawn = SharesCell().Match(body) is { Success: true } cell ? cell.Groups["shares"].Value
+                : SharesWords().Match(Plain(body)) is { Success: true } words ? words.Groups["shares"].Value
+                : null;
+
+            if (drawn is null)
+            {
+                yield return $"the {what} {named} is drawn with no shares";
+            }
+            else if (states[key].Select(state => state.Shares).FirstOrDefault() is { } own && own.ToString("#,0", CultureInfo.InvariantCulture) != drawn)
+            {
+                yield return $"the {what} {named} is drawn with {drawn} shares, and its account holds {own:#,0}";
+            }
+            else if (!MoneyFigure().IsMatch(Plain(body)))
+            {
+                yield return $"the {what} {named} is drawn with no money beside its shares";
+            }
         }
     }
 
@@ -551,6 +643,24 @@ public static partial class SiteSweep
 
     [GeneratedRegex("data-state=\"[^\"]+\" data-key=\"", RegexOptions.CultureInvariant)]
     private static partial Regex StateMark();
+
+    [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b(?<attrs>[^>]*\\bdata-state=\"(?<state>bought|waiting)\" data-key=\"(?<key>[^\"]*)\"[^>]*)>(?<body>.*?)</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex StatedElement();
+
+    [GeneratedRegex("\\bdata-shares[^>]*>\\s*(?<shares>\\d[\\d,]*)\\s*<", RegexOptions.CultureInvariant)]
+    private static partial Regex SharesCell();
+
+    [GeneratedRegex("\\b(?<shares>\\d[\\d,]*) shares?\\b", RegexOptions.CultureInvariant)]
+    private static partial Regex SharesWords();
+
+    [GeneratedRegex("\\$\\d", RegexOptions.CultureInvariant)]
+    private static partial Regex MoneyFigure();
+
+    [GeneratedRegex("(?<![\\d.,$%-])(?<!\\bof )\\b\\d[\\d,]* (?:open|waiting|closed)\\b(?: (?:trades?|orders?)\\b)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TradesCounted();
+
+    [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b[^>]*\\bdata-record-count\\b[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex RecordCount();
 
     [GeneratedRegex("<(?<tag>a|button|span|li)\\b(?<attrs>[^>]*\\b(?:role=\"tab\"|class=\"[^\"]*\\b(?:chip|badge|count|tab)\\b[^\"]*\")[^>]*)>(?<text>.*?)</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex TabOrChip();

@@ -70,13 +70,14 @@ public sealed partial class MarkRenderer
             var closed = (page.Traded.GetValueOrDefault(head.Key) ?? []).Count(trade => trade.Closed is not null);
             var waiting = (page.Waiting.GetValueOrDefault(head.Key) ?? []).Count;
             var quiet = QuietWords(head, held.Count, closed, waiting, page.MarketNights.GetValueOrDefault(head.Family));
+            var opens = Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href);
 
-            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" data-waiting=\"{waiting}\" title=\"{Escaped(head.Words)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
+            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" data-waiting=\"{waiting}\" title=\"{Escaped(head.Words)}\" href=\"{opens}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
             html.Append(FormattableString.Invariant($"<span class=\"fam-tag\" data-family=\"{Escaped(head.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span>{Escaped(FamilyName(head.Family))}</span>"));
             // The rule's own return the largest figure, its index's fund over the same days beneath it and smaller.
             html.Append(FormattableString.Invariant($"<b>{(head.Walk?.Return is { } made ? PaperPercent(made) : "no return yet")}</b>{TileFund(head.Walk, fund?.Fund)}"));
             html.Append(FormattableString.Invariant($"<span class=\"rev-tile\">{Escaped(head.Revision?.Tag ?? "Not yet registered: its starting settings")}</span>"));
-            html.Append(FormattableString.Invariant($"<span class=\"tile-held\">{Escaped(TileHeldWords(held))}{(waiting > 0 ? FormattableString.Invariant($" · {waiting} waiting") : string.Empty)} · {closed} closed</span>{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"tile-quiet\" data-quiet>{Escaped(quiet)}</span>"))}<span class=\"tile-open\">Open the rule</span></a>"));
+            html.Append(FormattableString.Invariant($"<span class=\"tile-held\">{App.SinglePageApp.CountSame(HeldCounted(head.Family), held.Count, TileHeldWords(held))}{(waiting > 0 ? " · " + App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")) : string.Empty)} · {App.SinglePageApp.CountAt(TabCount(ClosedTab), closed, opens, FormattableString.Invariant($"{closed} closed"))}</span>{(HeldTwice(held) is { } twice ? FormattableString.Invariant($"<span class=\"tile-quiet\" data-held-twice>{Escaped(twice)}</span>") : string.Empty)}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"tile-quiet\" data-quiet>{Escaped(quiet)}</span>"))}<span class=\"tile-open\">Open the rule</span></a>"));
         }
 
         html.Append("</div>");
@@ -110,7 +111,7 @@ public sealed partial class MarkRenderer
 
         // Each trade marked with the account's state from the one read.
         // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
-        trades = page.Statuses is { } statuses ? [.. trades.Select(trade => trade with { Status = statuses.OfFamily(head.Family, trade.Ticker, trade.Listed) })] : trades;
+        trades = [.. trades.Select(trade => Stated(page, trade))];
         var waiting = page.Waiting.GetValueOrDefault(key) ?? [];
         var left = page.Left.GetValueOrDefault(key) ?? [];
 
@@ -146,18 +147,30 @@ public sealed partial class MarkRenderer
             {
                 var multiple = notes.FirstOrDefault(note => note is not null && note.EndsWith(": no band above on its night", StringComparison.Ordinal))?.Split(':')[0];
 
-                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from data-no-band=\"{noBand}\" data-band=\"{band}\">Of its {noBand + band} open {(noBand + band == 1 ? "trade and order" : "trades and orders")}, {band} {(band == 1 ? "takes" : "take")} profit at the band above read on its night, and {noBand} at {Escaped(multiple ?? "the multiple of the risk")}, its night having read no band above. Each row below says which.</p>"));
+                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\" data-take-profit-from data-no-band=\"{noBand}\" data-band=\"{band}\">Of its trades and orders below, {band} {(band == 1 ? "takes" : "take")} profit at the band above read on its night, and {noBand} at {Escaped(multiple ?? "the multiple of the risk")}, its night having read no band above. Each row says which.</p>"));
             }
         }
 
         html.Append(RevisionTiles(running ? head : null, trades, waiting));
+        html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
 
         using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
 
-        html.Append(Lists(trades, waiting, left, link, null, null, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, ticker, listed)), running ? page.Recent : null, page.IndexName, running ? page.Unbought.FirstOrDefault(one => one.Family == head.Family)?.NotBought ?? new PaperNotBought([]) : null));
+        html.Append(Lists(trades, waiting, left, link, null, null, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, ticker, listed)), running ? page.Recent : null, page.IndexName, running ? page.Unbought.FirstOrDefault(one => one.Family == head.Family)?.NotBought ?? new PaperNotBought([]) : UntakenOf(page, head, revision!.Name)));
 
         return html.Append("</div>").ToString();
     }
+
+    // An earlier revision's picks its own account never bought, each with the account's reason.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    static PaperNotBought UntakenOf(PaperPageView page, PaperAccountView head, string revision) =>
+        new(
+        [
+            .. (page.NotTaken.GetValueOrDefault(head.Key) ?? [])
+                .Where(trade => trade.Version == revision)
+                .GroupBy(trade => trade.NotBought!, StringComparer.Ordinal)
+                .Select(group => new PaperUnbought(group.Key, [.. group.Select(trade => (trade.Ticker, trade.Listed))])),
+        ]);
 
     public static string EarlierKey(string account, int revision) => account + "#" + revision.ToString(Invariant);
 
@@ -208,7 +221,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<div data-tile=\"fund\"><b>{(walk.FundReturn is { } fund ? PaperPercent(fund) : "not read")}</b><span>The index's fund over the same days</span></div>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{open} open · {waiting.Count} waiting</b><span>{closed.Length} closed: {took} took profit, {stopped} stopped</span></div>"));
+        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span></div>"));
         html.Append(FormattableString.Invariant($"<div data-tile=\"made\"><b>{(risks.Length > 0 ? FormattableString.Invariant($"{(risks.Average() >= 0 ? "+" : "-")}${Math.Abs(risks.Average()):0.00}") : "none yet")}</b><span>made per $1 risked, closed trades</span></div>"));
 
         if (head?.CountLine is { } count)
@@ -238,7 +251,7 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}{App.SinglePageApp.StateMarks(row.Sold ? EquityBrief.Core.Paper.OrderStatus.Sold : row.Bought ? EquityBrief.Core.Paper.OrderStatus.Bought : EquityBrief.Core.Paper.OrderStatus.NotBought, row.Status)} data-row-of=\"{counted}\">"));
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-kind=\"{row.Kind}\" data-family=\"{Escaped(row.Family ?? string.Empty)}\" data-on=\"{DayOf(row.On)}\"{(row.Under is { } under ? FormattableString.Invariant($" data-under=\"{Escaped(under)}\"") : string.Empty)}{App.SinglePageApp.StateMarks(row.Sold ? EquityBrief.Core.Paper.OrderStatus.Sold : row.Bought ? EquityBrief.Core.Paper.OrderStatus.Bought : EquityBrief.Core.Paper.OrderStatus.NotBought, row.Status)} data-event data-row-of=\"{counted}\">"));
             html.Append(FormattableString.Invariant($"<td class=\"num\">{row.On:d MMM}</td>"));
             html.Append(StockCell(row.Ticker, null, null));
             html.Append(FormattableString.Invariant($"<td><span class=\"recent-kind\" data-kind=\"{row.Kind}\">{Escaped(row.KindWords)}</span></td>"));
@@ -406,15 +419,13 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{counted}\">"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
-            html.Append(SharesOf(trade) is null && trade.NotBought is { } why
-                ? FormattableString.Invariant($"<td class=\"r\" colspan=\"2\" data-not-bought>{Escaped(NotBoughtWords(why))}</td>")
-                : SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
+            html.Append(SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
             html.Append(trade.Stop is { } stop ? MoneyTd(stop) : FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
             html.Append(TakesProfitTd(trade, placedBy?.Invoke(trade.Ticker, trade.Listed)));
             html.Append(MoneyTd(position.Now));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Risks is { } risks ? Escaped(PerRisk(risks)) + " risked" : string.Empty)}{(position.Fraction is { } fraction ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(fraction)}</span>") : string.Empty)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Held is { } held ? held.ToString(Invariant) : "-")}{(trade.Cap is { } cap ? FormattableString.Invariant($" of {cap}") : string.Empty)}</td>"));
-            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}</td>"));
+            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}{AgainNote(trade.Status?.AgainNote)}</td>"));
             html.Append(AgainstTd(against, trade.Ticker, trade.Listed));
             html.Append("</tr>");
         }
@@ -461,7 +472,7 @@ public sealed partial class MarkRenderer
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{trade.Bought:d MMM}</span></td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Sale is { } sale ? "$" + Figures.Price(sale) : "-")}<span class=\"row-note\">{(trade.Ended is { } end ? end.ToString("d MMM", Invariant) : string.Empty)}</span></td>"));
-            html.Append(FormattableString.Invariant($"<td>{Escaped(Capitalised(ended.Ending))}</td>"));
+            html.Append(FormattableString.Invariant($"<td>{Escaped(Capitalised(ended.Ending))}{AgainNote(trade.Status?.AgainNote)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Risks is { } risks ? Escaped(PerRisk(risks)) + " risked" : string.Empty)}{(ended.Fraction is { } fraction ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(fraction)}</span>") : string.Empty)}</td>"));
             html.Append(AgainstTd(against, trade.Ticker, trade.Listed));
             html.Append("</tr>");

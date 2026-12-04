@@ -193,8 +193,9 @@ public static class PickStatus
     public const string ToBuy = PickStates.ToBuy;
     public const string Waiting = PickStates.Waiting;
     public const string NotFilled = PickStates.NotFilled;
+    public const string NotBought = PickStates.NotBought;
 
-    public static IReadOnlyList<string> Filters { get; } = [Open, ToBuy, Target, Stopped, Time];
+    public static IReadOnlyList<string> Filters { get; } = [Open, ToBuy, Target, Stopped, Time, NotBought];
 
     // A pick to buy is bought at the open of the trading calendar's next session after its night, named from the calendar.
     public static string Words(string status, DateOnly? night = null) => status switch
@@ -203,6 +204,7 @@ public static class PickStatus
         ToBuy => "To buy at " + MarkRenderer.OpenDay(night) + " open",
         Waiting => "Waiting for its price",
         NotFilled => "Not filled, no trade",
+        NotBought => "Not bought",
         Target => "Reached target",
         Stopped => "Stopped out",
         Time => "Ran out of time",
@@ -252,7 +254,17 @@ public sealed record PicksSummary(
     // fired trade sold at, named from the trading calendar.
     public DateOnly? Night { get; init; }
 
+    // The picks its rules' accounts never bought, in none of the counts of open and finished trades above.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public int NotBought { get; init; }
+
+    // The trades the share counts as reaching their target, the rule's record over every trade it listed, bought or not.
+    public int? DecidedAtTarget { get; init; }
+
     public int Finished => Target + Stopped + Time;
+
+    // The trades bought: neither waiting to be bought, nor left unfilled, nor never bought by its account.
+    public int Bought => Listed - ToBuy - PlacedTonight - StillWaiting - NotFilled - NotBought;
 
     public int Of(string status) => status switch
     {
@@ -261,6 +273,7 @@ public sealed record PicksSummary(
         PickStatus.Target => Target,
         PickStatus.Stopped => Stopped,
         PickStatus.Time => Time,
+        PickStatus.NotBought => NotBought,
         _ => Missing,
     };
 }
@@ -7400,6 +7413,11 @@ public sealed partial class MarkRenderer : IComponent
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     public const string PicksCounted = "picks";
 
+    // What a row says where its account held the stock already when it was bought.
+    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    public static string AgainNote(string? said) =>
+        said is null ? string.Empty : Formatted($"<span class=\"row-note\" data-bought-again>{Escaped(said)}</span>");
+
     public string PicksTable(IReadOnlyList<PickCell> rows, bool named, DateOnly? night = null)
     {
         var table = new StringBuilder();
@@ -7453,11 +7471,11 @@ public sealed partial class MarkRenderer : IComponent
             // The status, and on a listing that repeated a trade still open, the mark saying so: the row is
             // drawn as the night stored it and counted in no total.
             // see: A repeat listing made before the rule reached the filter is marked and counted once
-            table.Append(Invariant, $"<td class=\"status\">{(row.FiredWords is { } fired ? Formatted($"{Escaped(TradeGroupsView.SellsWords(night))}: {Escaped(fired)}") : PickStatus.Words(row.Status, row.Night))}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{(row.RepeatOf is { } repeated ? Formatted($"<span class=\"listed-again\" data-repeat-of=\"{DayOf(repeated)}\">listed again while the trade from {DayOf(repeated)} was open</span>") : string.Empty)}</td>");
+            table.Append(Invariant, $"<td class=\"status\">{(row.FiredWords is { } fired ? Formatted($"{Escaped(TradeGroupsView.SellsWords(night))}: {Escaped(fired)}") : PickStatus.Words(row.Status, row.Night))}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{(row.RepeatOf is { } repeated ? Formatted($"<span class=\"listed-again\" data-repeat-of=\"{DayOf(repeated)}\">listed again while the trade from {DayOf(repeated)} was open</span>") : string.Empty)}{(row.NotTaken is { } untaken ? ": " + Escaped(untaken) : string.Empty)}{AgainNote(row.Again)}</td>");
             table.Append(Invariant, $"<td class=\"r num\" data-sessions=\"{(row.Sessions is { } counted ? counted.ToString(Invariant) : "none")}\">{(row.Sessions is { } sessions ? sessions.ToString(Invariant) : "<span class=\"degraded\">not counted</span>")}</td>");
             table.Append(row.Status == PickStatus.Open
                 ? "<td class=\"r res open\" data-result=\"open\">open</td>"
-                : row.Result is { } result
+                : row.NotTaken is null && row.Result is { } result
                     ? Formatted($"<td class=\"r res {Hue(result)}\" data-result=\"{result.ToString("R", Invariant)}\">{Unsigned(result, 2).ToString("+0.00;-0.00;0.00", Invariant)} &#215;</td>")
                     : "<td class=\"r res\" data-result=\"none\"><span class=\"degraded\">none</span></td>");
             table.Append("</tr>");
@@ -7492,6 +7510,7 @@ public sealed partial class MarkRenderer : IComponent
             .. summary.PlacedTonight > 0 ? [(PlanOrderWords.NewTonightHeading, summary.PlacedTonight)] : Array.Empty<(string, int)>(),
             .. summary.StillWaiting > 0 ? [(PlanOrderWords.StillWaitingHeading, summary.StillWaiting)] : Array.Empty<(string, int)>(),
             .. summary.NotFilled > 0 ? [(PlanOrderWords.NotFilledHeading, summary.NotFilled)] : Array.Empty<(string, int)>(),
+            .. summary.NotBought > 0 ? [("Not bought by its account", summary.NotBought)] : Array.Empty<(string, int)>(),
         ];
 
         foreach (var (words, count) in new[] { (PickStatus.Words(PickStatus.ToBuy, summary.Night), summary.ToBuy) }.Concat(waiting).Concat([("Still open", summary.Open), ("Finished", summary.Finished), ("Reached target", summary.Target), ("Stopped out", summary.Stopped), ("Ran out of time", summary.Time)]))
@@ -7549,7 +7568,7 @@ public sealed partial class MarkRenderer : IComponent
         counts.Append("</svg>");
         counts.Append(Invariant, $"<div class=\"rb-legend\"><span><i class=\"rb-key-t\"></i>reached target {summary.Target}</span><span><i class=\"rb-key-s\"></i>stopped out {summary.Stopped}</span><span><i class=\"rb-key-o\"></i>ran out of time {summary.Time}</span><span>of {summary.Finished} finished</span></div>");
         counts.Append("<dl class=\"three\">");
-        counts.Append(Invariant, $"<div><dt>Reached target first</dt><dd>{share.ToString("0.0", Invariant)}%</dd><small>{summary.Target} of the {summary.Decided} decided at the target or the stop</small></div>");
+        counts.Append(Invariant, $"<div><dt>Reached target first</dt><dd>{share.ToString("0.0", Invariant)}%</dd><small>{summary.DecidedAtTarget ?? summary.Target} of the {summary.Decided} decided at the target or the stop</small></div>");
         counts.Append(Invariant, $"<div><dt>Needed to break even</dt><dd>{(summary.BreakEven is { } needed ? needed.ToString("0.0", Invariant) + "%" : "none")}</dd><small>the mean of each decided trade's own bar</small></div>");
         counts.Append(Invariant, $"<div><dt>Average result</dt><dd>{(summary.AverageResult is { } average ? SignedFigure(average, 2, Unsigned(average, 2).ToString("+0.00;-0.00;0.00", Invariant) + " &#215; risk") : "none")}</dd><small>per finished trade</small></div>");
         counts.Append("</dl></div>");
@@ -7601,7 +7620,7 @@ public sealed partial class MarkRenderer : IComponent
         filters.Append("<nav class=\"universe-filters picks-filters\" aria-label=\"Filter the trades\"><span class=\"chips-label\">Status</span>");
         filters.Append(Invariant, $"<a class=\"chip\" data-filter=\"status\" data-value=\"all\" aria-pressed=\"{Flag(lit is null)}\" href=\"#/picks{(kept.Length > 0 ? "?" + kept : string.Empty)}\">All<span class=\"n\">{summary.Listed}</span></a>");
 
-        foreach (var each in PickStatus.Filters)
+        foreach (var each in PickStatus.Filters.Where(one => one != PickStatus.NotBought || summary.NotBought > 0 || one == lit))
         {
             filters.Append(Invariant, $"<a class=\"chip\" data-filter=\"status\" data-value=\"{each}\" aria-pressed=\"{Flag(each == lit)}\" href=\"#/picks?{(kept.Length > 0 ? kept + "&" : string.Empty)}status={each}\">{PickStatus.Chip(each)}<span class=\"n\">{summary.Of(each)}</span></a>");
         }
@@ -7620,7 +7639,7 @@ public sealed partial class MarkRenderer : IComponent
         var counted = earlier.Where(pick => pick.RepeatOf is null).ToArray();
         var repeats = earlier.Count - counted.Length;
 
-        var groups = new[] { PickStatus.Open, PickStatus.Target, PickStatus.Stopped, PickStatus.Time, PickStatus.Missing }
+        var groups = new[] { PickStatus.Open, PickStatus.Target, PickStatus.Stopped, PickStatus.Time, PickStatus.NotBought, PickStatus.Missing }
             .Select(status => (Status: status, Count: counted.Count(pick => pick.Status == status)))
             .Where(group => group.Count > 0)
             .Select(group => (group.Status == PickStatus.Open ? "still open" : PickStatus.Words(group.Status).ToLowerInvariant()) + " " + Times(group.Count));
@@ -8153,7 +8172,7 @@ public sealed partial class MarkRenderer : IComponent
     // tiles Past picks draws: how many it listed, how many are open and how many decided against the count a share waits on.
     // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
     public string TradesLine(PicksSummary summary, string picks) =>
-        Formatted($"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{summary.Open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">The pullback's trades under every version, part of {TradeGroupsView.SystemWords}: {summary.Listed - summary.ToBuy} bought, {summary.Open} still open{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {summary.Decided} decided of the {summary.MinimumDecided} a share waits on{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. <a href=\"{Escaped(picks)}\">Open their trade log &#8594;</a> This version's alone are on <a href=\"#/paper\">Paper trading</a>.</p>");
+        Formatted($"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{summary.Open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">The pullback's trades under every version, part of {TradeGroupsView.SystemWords}: {summary.Bought} bought, {summary.Open} still open{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {summary.Decided} decided of the {summary.MinimumDecided} a share waits on{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. <a href=\"{Escaped(picks)}\">Open their trade log &#8594;</a> This version's alone are on <a href=\"#/paper\">Paper trading</a>.</p>");
 
     // Is the list finding new stocks, section 15.10's fifth region: a bar for each evening up to the night, the
     // part new that evening and the part also on the list the evening before, and the night's split in words.

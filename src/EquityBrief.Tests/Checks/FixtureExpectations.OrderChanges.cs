@@ -210,7 +210,14 @@ public partial class FixtureExpectations
         Assert.Contains("- AAA, Bounce in an uptrend on the S&P 500: low $49.50, at or under its buy at $50.00", output.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain("- BBB", output.ToString(), StringComparison.Ordinal);
         Assert.Equal("AAA 49.5, BBB 81", (string)One(store, "SELECT group_concat(ticker || ' ' || low, ', ') FROM (SELECT ticker, low FROM fill_check ORDER BY ticker);")!);
-        Assert.Contains("no message sent: no ntfy topic is saved", (string)One(store, "SELECT detail FROM run_log WHERE stage = 'fill-check';")!, StringComparison.Ordinal);
+
+        // No phone messages set up is no news: neither what the check prints nor its row says anything of a message or of ntfy.
+        foreach (var words in new[] { output.ToString(), (string)One(store, "SELECT detail FROM run_log WHERE stage = 'fill-check';")! })
+        {
+            Assert.DoesNotContain("message", words, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("ntfy", words, StringComparison.OrdinalIgnoreCase);
+        }
+
         Assert.Equal(0, handler.Sent);
         Assert.Equal(1, feed.Requests);
         Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => store.Execute("DELETE FROM fill_check;"));

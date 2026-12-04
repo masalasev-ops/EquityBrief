@@ -1,0 +1,206 @@
+using System.Net;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Returns;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// From the operator's order of 2026-12-04: a pick its account never bought is in no count of open or closed trades, no total and
+// no return on any page, and is drawn apart with the account's reason; and a stock an account bought twice before the check that
+// stops a second buy keeps both trades, the second saying so on every page that draws it.
+// see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+// see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+public partial class ReadSurface
+{
+    static readonly DateOnly UntakenNight = new(2026, 11, 30);
+
+    static OrderStatus Untaken(string family, string ticker, DateOnly listed, string why) =>
+        new("GSPC", SetupNames.WhoOf(family, "S&P 500"), ticker, listed, OrderStatus.NotBought) { Family = family, Untaken = why };
+
+    // Eleven trades of 100 shares at 100 want 10,000 each of an account of 100,000: the eleventh finds no cash. Walked with it and
+    // without it the account's cash, worth each session, return and its ten trades are the same to the cent, the stock it never
+    // bought doubling by the last session and moving none of them.
+    [Fact]
+    public void AnAccountsWorthReturnAndCashNeverCountAPickItNeverBought()
+    {
+        DateOnly[] days = [.. Enumerable.Range(2, 13).Select(day => new DateOnly(2026, 11, day))];
+        PaperTrade Trade(int at) => new("T" + at, days[at - 1], 100m, 99.9m, null, null, null, 1, Listed: days[at - 1].AddDays(-1));
+        PaperWalk Walked(int trades) =>
+            PaperAccount.Walk(AccountSettings.Example with { PositionCap = PaperAccount.AccountCap }, [.. Enumerable.Range(1, trades).Select(Trade)], days, (ticker, session) => ticker == "T11" && session == days[^1] ? 200m : session == days[^1] ? 101m : 100m);
+
+        var with = Walked(11);
+        var without = Walked(10);
+
+        Assert.Equal((0L, PaperAccount.UnderTheCash), with.Trades.Where(one => one.Trade.Ticker == "T11").Select(one => (one.Shares, one.Skipped)).Single());
+        Assert.Equal(without.Values, with.Values);
+        Assert.Equal((without.Cash, without.Invested, without.Return), (with.Cash, with.Invested, with.Return));
+        Assert.Equal(PaperAccount.Held(without, days[^1]), PaperAccount.Held(with, days[^1]));
+
+        // Ten stocks of 100 shares up a dollar: 1,000 on 100,000.
+        Assert.Equal(101_000m, with.Values[^1].Value);
+    }
+
+    // Five of the S&P 500's pullback's trades, one open, one at its target and one stopped out that the account bought, and an open
+    // one and one at its target it had no cash for: the counts hold the three, the two stand apart with no end, sale, sessions or
+    // result, and the rule's own record still reads the target both reached.
+    [Fact]
+    public void PastPicksCountsWhatTheAccountBoughtAndDrawsTheRestAsNotBought()
+    {
+        PickCell Cell(string ticker, string status, double? result = null) =>
+            new(ticker, null, new DateOnly(2026, 11, 20), "plan", 100m, 95m, 110m, status, 4, result, 1.05, result is null ? null : UntakenNight, result is null ? null : 10, UntakenNight, 105m, 40);
+
+        PickCell[] cells =
+        [
+            Cell("HELD", PickStatus.Open),
+            Cell("WON", PickStatus.Target, 2),
+            Cell("LOST", PickStatus.Stopped, -1),
+            Cell("CASH", PickStatus.Open),
+            Cell("CASHWON", PickStatus.Target, 2),
+        ];
+        var listed = new DateOnly(2026, 11, 20);
+        var book = new OrderStatusBook(UntakenNight, true, [Untaken("pullback", "CASH", listed, PaperAccount.UnderTheCash), Untaken("pullback", "CASHWON", listed, PaperAccount.UnderTheCash), Untaken("drift", "HELD", listed, PaperAccount.UnderTheCash)]);
+        var taken = PickCells.AsTaken(cells, book);
+        var summary = PicksScreen.Summary(taken, UntakenNight);
+
+        Assert.Equal([PickStatus.Open, PickStatus.Target, PickStatus.Stopped, PickStatus.NotBought, PickStatus.NotBought], taken.Select(cell => cell.Status));
+        Assert.Equal((5, 1, 1, 1, 2, 3, 2), (summary.Listed, summary.Open, summary.Target, summary.Stopped, summary.Finished, summary.Bought, summary.NotBought));
+        Assert.Equal((3, 2), (summary.Decided, summary.DecidedAtTarget));
+        Assert.All(taken.Where(cell => cell.NotTaken is not null), cell => Assert.Equal((null, null, null, "no cash at the open"), (cell.EndedOn, cell.Along, cell.Sessions, cell.NotTaken)));
+        Assert.Single(PicksScreen.Filtered(taken, PickStatus.Open));
+
+        var table = WebUtility.HtmlDecode(new MarkRenderer().PicksTable(taken, named: true, UntakenNight));
+        var row = Assert.Single(Blocks(table, "<tr data-ticker=\"CASHWON\".*?</tr>"));
+
+        Assert.Contains("<td class=\"status\">Not bought: no cash at the open</td>", row, StringComparison.Ordinal);
+        Assert.Contains("data-result=\"none\"", row, StringComparison.Ordinal);
+        Assert.Contains("data-result=\"2\"", Assert.Single(Blocks(table, "<tr data-ticker=\"WON\".*?</tr>")), StringComparison.Ordinal);
+    }
+
+    // An S&P 600's table alike: the trade its account never bought is neither open nor ended and has no result, and no stock is held
+    // on it; and a sector heavyweight's holding the account never bought is neither held nor sold.
+    [Fact]
+    public void AnIndexsTradeItsAccountNeverBoughtIsNeitherOpenNorEndedAndHoldsNoStock()
+    {
+        var listed = new DateOnly(2026, 11, 20);
+        IndexTradeCell Cell(string ticker, DateOnly? ended, double? result) => new(ticker, null, "drift", "Earnings drift", listed, 100m, 95m, 110m, false, ended, result, 0.1, result - 0.1);
+        var book = new OrderStatusBook(UntakenNight, true, [Untaken("drift", "CASH", listed, PaperAccount.UnderTheCash), Untaken("drift", "SOLD", listed, PaperAccount.HeldAlready), Untaken(HeavyweightRule.Name, "BIG", listed, PaperAccount.UnderTheCash)]);
+        var taken = PicksScreen.AsTaken([Cell("HELD", null, null), Cell("CASH", null, null), Cell("SOLD", UntakenNight, 1.5)], book);
+
+        Assert.Equal(["HELD"], taken.Where(cell => cell.Open).Select(cell => cell.Ticker));
+        Assert.Equal((null, null, null, null, "the account holds this stock already"), (taken[2].EndedOn, taken[2].Result, taken[2].Cost, taken[2].AfterCost, taken[2].NotBought));
+        Assert.Contains("<td>not bought: no cash at the open</td>", WebUtility.HtmlDecode(new MarkRenderer().IndexTrades(taken, "S&P 600", UntakenNight)), StringComparison.Ordinal);
+
+        HeavyweightPickCell[] holdings = [new("BIG", "Energy", listed, 50m, UntakenNight, 60m, "lost its lead", 0.2, 0.1, 0.1), new("LEAD", "Energy", listed, 50m, null, null, null, null, null, null)];
+        var held = PicksScreen.AsTaken(holdings, book);
+
+        Assert.Equal("1 sold and 1 held", HeavyweightPickCell.Counts(holdings));
+        Assert.Equal("0 sold and 1 held, 1 not bought by its account", HeavyweightPickCell.Counts(held));
+        Assert.Contains("<td>not bought</td><td>no cash at the open</td>", new MarkRenderer().HeavyweightPicks(held), StringComparison.Ordinal);
+    }
+
+    // Every group's count, the trades a table draws no row of and the line of an earlier version's holding, over a drift account
+    // whose running revision bought one of its two trades and whose earlier revision bought one of its two: two of the system's four
+    // stand, one of each revision, at the mean return of the two it bought.
+    [Fact]
+    public void EveryGroupsCountHoldsOnlyWhatTheAccountsBought()
+    {
+        var bought = new DateOnly(2026, 11, 20);
+        PaperTrade Trade(string ticker) => new(ticker, bought, 100m, 95m, null, null, null, 1, Listed: bought.AddDays(-1), Target: 110m);
+        var account = new PaperAccountSource("list-drift", DriftRule.Name, PaperAccountView.Live, "Live", "words", null, false, [(Trade("NEW"), null), (Trade("NEWCASH"), null)], bought)
+        {
+            Earlier = [(Trade("OLD"), null, "Revision 1"), (Trade("OLDCASH"), null, "Revision 1")],
+        };
+        var view = new PaperAccountView("list-drift", DriftRule.Name, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 2, 0, null, bought);
+        var book = new OrderStatusBook(UntakenNight, true, [.. new[] { "NEWCASH", "OLDCASH" }.Select(ticker => Untaken(DriftRule.Name, ticker, bought.AddDays(-1), PaperAccount.UnderTheCash))]);
+        var sources = PaperBooks.WithUntaken([account], [view], book);
+        decimal? Close(string ticker, DateOnly session) => ticker.EndsWith("CASH", StringComparison.Ordinal) ? 200m : ticker == "NEW" ? 110m : 120m;
+
+        var all = TradeGroups.Of([account], UntakenNight, Close, [], "GSPC");
+        var groups = TradeGroups.Of(sources, UntakenNight, Close, [], "GSPC");
+
+        Assert.Equal((4, 2, 2), (all.System.Open, all.ThisVersion.Open, all.EarlierVersions.Open));
+        Assert.Equal((2, 1, 1), (groups.System.Open, groups.ThisVersion.Open, groups.EarlierVersions.Open));
+        Assert.Equal(0.15, groups.System.MeanReturn!.Value, 10);
+        Assert.Equal(2, PicksScreen.Unrowed(sources, [], [DriftRule.Name], UntakenNight));
+        Assert.Single(TradeGroups.EarlierHoldings(sources, "OLD", UntakenNight));
+        Assert.Empty(TradeGroups.EarlierHoldings(sources, "OLDCASH", UntakenNight));
+    }
+
+    // MSCI and MO on the S&P 500's pullback as the account bought them in November, each a second time while it held the first, and
+    // beside them a stock sold before it was bought again and one held once: the second trades of the two alone say so, on the states
+    // every page reads, on the stock's plans, on Past picks and on Accounts, whose header says the account holds two stocks twice. A
+    // second trade listed from the night the check binds is bought by no walk and says why instead.
+    [Fact]
+    public void AStockBoughtTwiceBeforeTheCheckKeepsBothTradesAndTheSecondSaysSo()
+    {
+        const string Says = "Bought again before the check that stops a second buy began, on 1 Dec 2026";
+
+        PaperTrade Trade(string ticker, int listed, int bought, decimal at, int? ended = null) =>
+            new(ticker, new DateOnly(2026, 11, bought), at, at * 0.9m, ended is { } day ? new DateOnly(2026, 11, day) : null, ended is null ? null : at * 1.1m, null, 1, Listed: new DateOnly(2026, 11, listed), Target: at * 1.2m);
+        PaperTrade[] trades =
+        [
+            Trade("MO", 18, 19, 74.44m), Trade("MO", 25, 27, 74.95m),
+            Trade("MSCI", 17, 20, 618.47m), Trade("MSCI", 24, 25, 631m),
+            Trade("SOLD", 10, 11, 50m, 18), Trade("SOLD", 19, 20, 55m),
+            Trade("ONCE", 19, 20, 40m),
+        ];
+        var who = SetupNames.WhoOf("pullback", "S&P 500");
+        var rules = new AccountOrders(who, false, trades, [], "pullback") { Walked = [.. trades.Select((trade, at) => new PaperTaken(trade, 10 + at, null))] };
+        var index = new IndexOrders("GSPC", "S&P 500", [], [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+        var states = OrderStatuses.Of(index, UntakenNight, true);
+
+        Assert.Equal(Says, OrderStatuses.AgainWords);
+        Assert.Equal([("MO", new DateOnly(2026, 11, 25)), ("MSCI", new DateOnly(2026, 11, 24))], states.Where(state => state.AgainNote == Says).Select(state => (state.Ticker, state.Listed)).Order());
+        Assert.Equal(7, states.Count(state => state.Kind is OrderStatus.Bought or OrderStatus.Sold));
+
+        // The night still being written keeps the mark on a trade an earlier night recorded.
+        Assert.Equal(2, OrderStatuses.Of(index, UntakenNight, false).Count(state => state.BoughtAgain));
+
+        // Past picks' row of each.
+        var book = new OrderStatusBook(UntakenNight, true, states);
+        PickCell Cell(int listed) => new("MSCI", null, new DateOnly(2026, 11, listed), "plan", 620m, 555m, 700m, PickStatus.Open, 4, null, 1.0, null, null, UntakenNight, 620m, 40);
+        var table = WebUtility.HtmlDecode(new MarkRenderer().PicksTable(PickCells.AsTaken([Cell(24), Cell(17)], book), named: true, UntakenNight));
+
+        Assert.Contains(Says, Assert.Single(Blocks(table, "<tr data-ticker=\"MSCI\" data-night=\"2026-11-24\".*?</tr>")), StringComparison.Ordinal);
+        Assert.DoesNotContain(Says, Assert.Single(Blocks(table, "<tr data-ticker=\"MSCI\" data-night=\"2026-11-17\".*?</tr>")), StringComparison.Ordinal);
+
+        // Accounts' rows and header, and the rule's own page's.
+        var head = new PaperAccountView("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 7, 1, null, new DateOnly(2026, 11, 16));
+        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
+        {
+            Statuses = book,
+            Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
+            {
+                ["list-pullback"] =
+                [
+                    .. trades.Where(trade => trade.Ended is null).Select(trade => new PaperBoughtView("list-pullback", "pullback", trade.Ticker, null, trade.ListedOn, trade.Bought, trade.Buy, trade.Stop, trade.Target, false, 63, null, new PaperPosition(trade.Buy, trade.Buy, trade.Stop, 0, 0, 5, "on track"), null, [], null) { Shares = 10 }),
+                ],
+            },
+        };
+        var accounts = WebUtility.HtmlDecode(MarkRenderer.OpenNow(page, new PaperLink("500")));
+        var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, null, new PaperLink("500")));
+
+        Assert.Contains("<span data-held-twice>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("data-held-twice>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);
+        Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(accounts, "<tr class=\"held-now\".*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
+        Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(rule, "<tr data-ticker=.*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
+        Assert.Null(MarkRenderer.HeldTwice([]));
+
+        // The stock's own plans.
+        var plans = StockPlans.Of("MSCI", book, 620m, [], null, null, _ => null, "500").Every;
+
+        Assert.Contains(plans, plan => plan.Listed == new DateOnly(2026, 11, 24) && plan.What!.EndsWith(". " + Says, StringComparison.Ordinal));
+        Assert.DoesNotContain(plans, plan => plan.Listed == new DateOnly(2026, 11, 17) && plan.What!.Contains(Says, StringComparison.Ordinal));
+    }
+
+    static string TickerAndNight(string row)
+    {
+        var found = System.Text.RegularExpressions.Regex.Match(row, "data-ticker=\"([A-Z]+)\".*?data-listed=\"([0-9-]+)\"");
+
+        return found.Groups[1].Value + " " + found.Groups[2].Value;
+    }
+}

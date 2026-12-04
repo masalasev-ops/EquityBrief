@@ -11,7 +11,7 @@ public static class CaseScreen
     public static IReadOnlyList<PromotionRowView> Rows(
         string index,
         string indexName,
-        PaperAccounts accounts,
+        EquityBrief.Core.Paper.PaperWorked accounts,
         IReadOnlyList<RuleTestYearRow> longYears,
         DateOnly night,
         IReadOnlyDictionary<string, OwnExitView>? ownExits = null,

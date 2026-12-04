@@ -66,6 +66,11 @@ public sealed record PaperTrade(
     public decimal? ExitStop { get; init; }
 }
 
+// An order an account could place: its stock, the night that listed it, and the session it was bought on or, where it was not
+// bought, its last, so the account waited on it on every night before that one.
+// see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+public readonly record struct PaperOrder(string Ticker, DateOnly Listed, DateOnly Decided);
+
 // What became of one trade in an account: the shares it bought, none where it was skipped, and why it was skipped.
 public sealed record PaperTaken(PaperTrade Trade, long Shares, string? Skipped);
 
@@ -150,7 +155,8 @@ public static partial class PaperAccount
         IReadOnlyList<DateOnly> sessions,
         Func<string, DateOnly, decimal?> close,
         Func<DateOnly, decimal?>? fund = null,
-        DateOnly? oneHoldingFrom = null)
+        DateOnly? oneHoldingFrom = null,
+        IReadOnlyList<PaperOrder>? unbought = null)
     {
         var cash = account.Size;
         var open = new List<(PaperTrade Trade, long Shares)>();
@@ -159,6 +165,23 @@ public static partial class PaperAccount
         DateOnly? markedFrom = null;
 
         static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
+
+        static bool StopTooClose(PaperTrade trade) =>
+            trade.ListedOn >= Paper.OrderGates.TooCloseFrom && Paper.OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay);
+
+        // The first night whose order the account places none of for a stock it holds or waits on that night, and every order it
+        // could have placed, bought or not.
+        DateOnly? ordersFrom = oneHoldingFrom is { } holdingFrom ? (holdingFrom > Paper.OrderChanges.OneHoldingFrom ? holdingFrom : Paper.OrderChanges.OneHoldingFrom) : null;
+        var orders = (ordersFrom is null ? [] : trades.Where(trade => !StopTooClose(trade)).Select(trade => new PaperOrder(trade.Ticker, trade.ListedOn, trade.Bought)).Concat(unbought ?? []))
+            .ToLookup(order => order.Ticker, StringComparer.Ordinal);
+
+        // Whether the account placed no order for a stock on a night: it held the stock that night, or waited on an earlier order
+        // for it.
+        // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+        bool NotOrdered(string ticker, DateOnly listed) =>
+            listed >= ordersFrom
+            && (taken.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && one.Trade.Bought <= listed && (one.Trade.Ended is not { } ended || ended > listed))
+                || orders[ticker].Any(order => order.Listed < listed && order.Decided > listed && !NotOrdered(ticker, order.Listed)));
 
         foreach (var session in sessions)
         {
@@ -173,7 +196,7 @@ public static partial class PaperAccount
             {
                 // A trade listed from the night given, of a stock the account holds, is skipped.
                 // see: No account holds one stock twice or places an order for a stock it holds or waits on
-                if (oneHoldingFrom is { } from && trade.ListedOn >= from && open.Any(position => position.Trade.Ticker == trade.Ticker))
+                if ((oneHoldingFrom is { } from && trade.ListedOn >= from && open.Any(position => position.Trade.Ticker == trade.Ticker)) || NotOrdered(trade.Ticker, trade.ListedOn))
                 {
                     taken.Add(new PaperTaken(trade, 0, HeldAlready));
 
@@ -183,7 +206,7 @@ public static partial class PaperAccount
                 // An order whose stop sits too close under its buy price is never placed, and a buy at or under its stop buys
                 // nothing.
                 // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
-                if (trade.ListedOn >= Paper.OrderGates.TooCloseFrom && Paper.OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay))
+                if (StopTooClose(trade))
                 {
                     taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.TooClose));
 

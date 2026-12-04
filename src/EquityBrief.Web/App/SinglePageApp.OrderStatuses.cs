@@ -17,6 +17,14 @@ public sealed partial class SinglePageApp
             ? string.Empty
             : $" data-state=\"{Escaped(drawn)}\" data-key=\"{Escaped(StateKey(status.Who, status.Ticker, status.Listed))}\"";
 
+    // A waiting order's shares, what they cost and what they lose at its stop as its account would buy them, a ranged buy worked at
+    // its top price; none where its account sizes none.
+    // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+    public static string? WaitingMoney(OrderStatus? status) =>
+        status is { Kind: OrderStatus.Waiting, Shares: > 0, Money: { Length: > 0 } money }
+            ? (status.Ranged ? "At its top price: " : "If it buys: ") + money + "."
+            : null;
+
     // A picker card as it is drawn: not recorded yet, still waiting with no trade, not bought, sold, or bought and open.
     public static string DrawnState(JudgeCardView pick) =>
         pick.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded

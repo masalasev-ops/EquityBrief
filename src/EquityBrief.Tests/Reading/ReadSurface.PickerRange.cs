@@ -90,7 +90,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("in this version's own account and walked to their exits", five, StringComparison.Ordinal);
 
         // Its account's figure: BBB's small move rounds to nothing, read as 0.0% and never as -0.0%.
-        Assert.Contains("Its own account: 0.0% since Wed 25 Nov, 1 open, 0 closed.", five, StringComparison.Ordinal);
+        Assert.Contains("Its own account: 0.0% since Wed 25 Nov, 1 open, 0 closed.", CountMarks.Off(five), StringComparison.Ordinal);
 
         // From item 12, a variant's card waiting to buy says how it buys in the approved words: within its range from the range's
         // first night, at the open before it.

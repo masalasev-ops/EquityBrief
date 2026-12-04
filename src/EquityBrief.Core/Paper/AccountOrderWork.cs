@@ -57,6 +57,7 @@ public static class AccountOrderWork
                 view.Family)
             {
                 Walked = view.Walk?.Trades ?? [],
+                EarlierWalked = source is null ? [] : [.. PaperBooks.EarlierTaken(source, settings, worked.Sessions, night, worked.Close).Values],
                 Settings = settings,
                 Worth = view.Walk is { } walk ? walk.Cash + walk.Invested : null,
             })
@@ -193,14 +194,8 @@ public static class AccountOrderWork
             var after = rows.Skip(from).ToArray();
             var held = new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
-            DateOnly? decided = placed.NotBought switch
-            {
-                BuyRanges.Below when held.Sessions.Count > 1 => held.Sessions[1],
-                BuyRanges.Above when held.Sessions.Count > BuyRanges.OrderSessions => held.Sessions[BuyRanges.OrderSessions],
-                _ => null,
-            };
 
-            orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, decided) { Stop = placed.Trade?.Stop ?? stop });
+            orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop });
         }
 
         if (settings is null)
@@ -216,7 +211,7 @@ public static class AccountOrderWork
             closes.TryGetValue(ticker, out var held) && held.TryGetValue(session, out var close) ? Statistic.ToPrice(close) : null;
 
         PaperTrade[] trades = [.. orders.Where(order => order.NotBought is null).Select(order => order.Trade).OfType<PaperTrade>()];
-        var walk = PickerAccounts.Walk(settings, trades, sessions, Close);
+        var walk = PickerAccounts.Walk(settings, trades, sessions, Close, [.. orders.Where(order => order.Trade is null).Select(order => new PaperOrder(order.Ticker, order.Night, OrderChanges.DecidedOn(order)))]);
 
         PickerOrder Walked(PickerOrder order) =>
             order.Trade is { } trade && walk.Trades.FirstOrDefault(one => one.Trade.Ticker == trade.Ticker && one.Trade.Bought == trade.Bought && one.Trade.Place == trade.Place) is { } taken

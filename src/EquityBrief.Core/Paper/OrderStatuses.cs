@@ -51,6 +51,17 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // A stock not bought's reason as the account's walk names it, which a page matching the walk's own reasons reads.
     public string? RawReason { get; init; }
 
+    // Why its account's walk bought none of a trade its rule's plan filled, as the walk names it, kept while the night is still
+    // being written; none for every other order.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public string? Untaken { get; init; }
+
+    // Whether it is a second trade of a stock its account held already, bought before the check that stops one began.
+    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    public bool BoughtAgain { get; init; }
+
+    public string? AgainNote => BoughtAgain ? OrderStatuses.AgainWords : null;
+
     public decimal? Stop { get; init; }
 
     public decimal? TakeProfit { get; init; }
@@ -85,6 +96,10 @@ public static class OrderStatuses
     public const string SoldLabel = "Sold";
 
     public const string NotRecordedLabel = "Not recorded yet";
+
+    // What every page says of a second trade of a stock its account held already, bought before the check that stops one.
+    public static string AgainWords { get; } =
+        "Bought again before the check that stops a second buy began, on " + OrderChanges.OneHoldingFrom.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
     // The key a page marks an order's or a trade's element with beside its state, which the picks proof reads back: who
     // placed it, its stock and the night that placed it.
@@ -137,7 +152,7 @@ public static class OrderStatuses
         {
             var who = SetupNames.WhoOf(row.Family, index.Name);
             var account = index.Accounts.FirstOrDefault(one => one.Family == row.Family);
-            var walked = account?.Walked.FirstOrDefault(one => one.Trade.Ticker == row.Ticker && one.Trade.ListedOn == row.Listed);
+            var walked = account?.Walked.Concat(account.EarlierWalked).FirstOrDefault(one => one.Trade.Ticker == row.Ticker && one.Trade.ListedOn == row.Listed);
             var state = new OrderStatus(index.Index, who, row.Ticker, row.Listed, OrderStatus.Waiting) { Family = row.Family };
 
             if (walked is not null)
@@ -171,10 +186,13 @@ public static class OrderStatuses
             }
         }
 
-        // Each live account's trades and the stocks it kept for the next open or a book's range, its orders at a price above.
+        // Each live account's trades, its rule's earlier revisions' after them, and the stocks it kept for the next open or a book's
+        // range, its orders at a price above.
         foreach (var account in index.Accounts)
         {
-            foreach (var walked in account.Walked.Where(one => one.Trade.ListedOn <= day && !planned.Contains((account.Family ?? string.Empty, one.Trade.Ticker, one.Trade.ListedOn))))
+            var own = account.Walked.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).ToHashSet();
+
+            foreach (var walked in account.Walked.Concat(account.EarlierWalked.Where(one => !own.Contains((one.Trade.Ticker, one.Trade.ListedOn)))).Where(one => one.Trade.ListedOn <= day && !planned.Contains((account.Family ?? string.Empty, one.Trade.Ticker, one.Trade.ListedOn))))
             {
                 states.Add(Traded(new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting) { Family = account.Family }, walked, account.Book, index, account.Family));
             }
@@ -242,8 +260,23 @@ public static class OrderStatuses
             }
         }
 
-        return recorded ? states : [.. states.Select(state => Unrecorded(state, day))];
+        OrderStatus[] marked = [.. states.Select(state => state with { BoughtAgain = IsBoughtAgain(state, states) })];
+
+        return recorded ? marked : [.. marked.Select(state => Unrecorded(state, day))];
     }
+
+    // Whether a trade listed before the night that stops a second buy was bought while the same rule or account held the stock
+    // already, on a trade an earlier night listed.
+    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    static bool IsBoughtAgain(OrderStatus state, IReadOnlyList<OrderStatus> states) =>
+        state is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } bought }
+        && state.Listed < OrderChanges.OneHoldingFrom
+        && states.Any(held => held.Who == state.Who
+            && held.Ticker == state.Ticker
+            && held.Listed < state.Listed
+            && held is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } first }
+            && first <= bought
+            && (held.Kind == OrderStatus.Bought || held.On > bought));
 
     // A state as a night not yet finished writing leaves it: anything still waiting on the day or placed on it, or bought, sold
     // or decided not bought on it, waits on that night; a trade bought on an earlier night stays bought, and one of those sold on
@@ -253,8 +286,8 @@ public static class OrderStatuses
         state.Kind is not OrderStatus.Waiting && state.On != day
             ? state
             : new OrderStatus(state.Index, state.Who, state.Ticker, state.Listed, OrderStatus.NotRecorded) { Family = state.Family, On = day } is var unwritten && state.BoughtOn is { } bought && bought < day
-                ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares }
-                : unwritten;
+                ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares, BoughtAgain = state.BoughtAgain }
+                : unwritten with { Untaken = state.Untaken };
 
     // A waiting order with its stop and what its account would buy at its price: its shares, what they cost and what they lose at
     // its stop, sized as the night's order changes size it; none where its price or its account is not read.
@@ -275,7 +308,7 @@ public static class OrderStatuses
 
         if (walked.Skipped is { } why)
         {
-            return state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought };
+            return state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought, Untaken = why };
         }
 
         if (trade.Ended is { } ended && trade.Sale is { } sale)

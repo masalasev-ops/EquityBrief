@@ -31,6 +31,32 @@ public interface IPhoneMessageFeed
     Task<bool> SendAsync(string title, string text, CancellationToken cancellation = default);
 }
 
+// What a run says of its messages: one sent, or one that failed and why. No phone messages set up is how the tool stands and no
+// news, so a run with no topic saved says nothing of messages; the site's banner is the notice.
+// see: A command says nothing of phone messages while no topic is saved
+public static class PhoneMessages
+{
+    public const string Sent = "the message sent";
+
+    public const string NotSent = "the message not sent: ";
+
+    // The words of a message sent or failed, none where no topic is saved.
+    public static async Task<string?> SendAsync(IPhoneMessageFeed phone, string title, string text, CancellationToken cancellation = default)
+    {
+        try
+        {
+            return await phone.SendAsync(title, text, cancellation) ? Sent : null;
+        }
+        catch (ProviderRefusal refusal)
+        {
+            return NotSent + refusal.Message;
+        }
+    }
+
+    // Those words at the end of a run's own line.
+    public static string After(params IEnumerable<string?> said) => string.Concat(said.OfType<string>().Distinct(StringComparer.Ordinal).Select(words => "; " + words));
+}
+
 // ntfy over the network: one request a message, posted to the topic at ntfy.sh, its title in a header. A topic not saved
 // sends nothing, and a refusal names ntfy and never the topic.
 public sealed class NtfyMessages(HttpClient client, NtfyTopic? topic) : IPhoneMessageFeed

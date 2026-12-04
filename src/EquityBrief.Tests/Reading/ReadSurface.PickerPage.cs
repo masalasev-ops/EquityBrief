@@ -163,9 +163,9 @@ public partial class ReadSurface
             Assert.Contains($"<a href=\"#/picker?universe={Universes.ByCode(code)!.Word}\" data-index=\"{code}\" class=\"on\" aria-current=\"page\">", tiles, StringComparison.Ordinal);
             Assert.Single(Regex.Matches(tiles, "class=\"on\""));
             Assert.Contains("<span>S&P 500, large caps" + (code == "GSPC" ? " (showing)" : string.Empty) + "</span>", tiles, StringComparison.Ordinal);
-            Assert.Contains("<b>0.0%</b><span>2 open · 0 closed · picked 2 tonight</span>", tiles, StringComparison.Ordinal);
+            Assert.Contains("<b>0.0%</b><span>2 open · 0 closed · picked 2 tonight</span>", CountMarks.Off(tiles), StringComparison.Ordinal);
             // From the 24.25 correction an index that ran and marked none has started; it holds no trade yet.
-            Assert.Contains("<b>No trade yet</b><span>0 open · 0 closed · picked 0 tonight</span>", tiles, StringComparison.Ordinal);
+            Assert.Contains("<b>No trade yet</b><span>0 open · 0 closed · picked 0 tonight</span>", CountMarks.Off(tiles), StringComparison.Ordinal);
         }
 
         // Tonight's carousel on the S&P 500: a chip for each pick in rank order, both bought; the place of each with arrows to

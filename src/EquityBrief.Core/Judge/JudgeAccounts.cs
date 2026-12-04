@@ -9,8 +9,11 @@ namespace EquityBrief.Core.Judge;
 public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens, double[] Closes, double[]? Lows = null);
 
 // A pick as its account places it: the trade where it was bought, and where its range did not buy it, the side of the range
-// it opened on; neither while it waits for its open or its order.
-public sealed record JudgePlaced(PaperTrade? Trade, string? NotBought);
+// it opened on and the session that decided it; neither while it waits for its open or its order.
+public sealed record JudgePlaced(PaperTrade? Trade, string? NotBought)
+{
+    public DateOnly? DecidedOn { get; init; }
+}
 
 // What the median random account and its middle band stood at on a session.
 public sealed record JudgeBand(DateOnly Session, decimal Low, decimal Median, decimal High);
@@ -119,7 +122,7 @@ public static class JudgeAccounts
 
             if (filled.NotBought is { } side)
             {
-                return new JudgePlaced(null, side);
+                return new JudgePlaced(null, side) { DecidedOn = bars.Sessions[side == BuyRanges.Above ? BuyRanges.OrderSessions : 1] };
             }
 
             if (filled.Fill is not { } got)

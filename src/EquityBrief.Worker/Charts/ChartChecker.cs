@@ -120,12 +120,15 @@ public sealed class ChartChecker(IClock clock, string databaseFile) : IComponent
         var (night, stocks, findings) = await FindingsAsync(connection, indexCode, session, wider, cancellation);
 
         var previous = await PreviousAsync(connection, night, cancellation);
-        var known = previous is null ? null : await KeysAsync(connection, previous, cancellation);
-        var fresh = known is null
+        var fresh = previous is null
             ? []
-            : findings
-                .Where(row => row.Finding.Flag != ChartCheck.Note && !known.Contains(Key(row.Ticker, row.Finding)))
-                .Select(row => FormattableString.Invariant($"{row.Ticker} {row.Finding.Flag} {row.Finding.Kind} {Text(row.Finding.Session)}"))
+            : ChartCheck.New(
+                    findings.Where(row => row.Finding.Flag != ChartCheck.Note).Select(row => (row.Ticker, row.Finding.Flag, row.Finding.Kind, row.Finding.Session)),
+                    night,
+                    await HeldAsync(connection, previous, cancellation),
+                    Date(previous),
+                    one => one)
+                .Select(row => FormattableString.Invariant($"{row.Ticker} {row.Flag} {row.Kind} {Text(row.Session)}"))
                 .ToArray();
 
         await using var transaction = await connection.BeginTransactionAsync(cancellation);
@@ -232,8 +235,6 @@ public sealed class ChartChecker(IClock clock, string databaseFile) : IComponent
         FormattableString.Invariant($", {outcome.PulledYears} of them in the pulled years, {outcome.Notes} note(s), no request; {outcome.New.Count} new since the night before") +
         (outcome.New.Count == 0 ? string.Empty : ": " + string.Join("; ", outcome.New.Take(NewNamed)) + (outcome.New.Count > NewNamed ? FormattableString.Invariant($" and {outcome.New.Count - NewNamed} more, at /proof/charts") : string.Empty));
 
-    static string Key(string ticker, ChartFinding finding) => string.Join('|', ticker, finding.Flag, finding.Kind, Text(finding.Session));
-
     async Task AppendAsync(SqliteConnection connection, string runId, DateTimeOffset started, int rows, string outcome, string detail, CancellationToken cancellation)
     {
         await using var command = connection.CreateCommand();
@@ -267,9 +268,9 @@ public sealed class ChartChecker(IClock clock, string databaseFile) : IComponent
         return await command.ExecuteScalarAsync(cancellation) as string;
     }
 
-    static async Task<HashSet<string>> KeysAsync(SqliteConnection connection, string night, CancellationToken cancellation)
+    static async Task<IReadOnlyList<(string Ticker, string Flag, string Kind, DateOnly Session)>> HeldAsync(SqliteConnection connection, string night, CancellationToken cancellation)
     {
-        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var held = new List<(string Ticker, string Flag, string Kind, DateOnly Session)>();
 
         await using var command = connection.CreateCommand();
         command.CommandText = RowsOfNight;
@@ -279,10 +280,10 @@ public sealed class ChartChecker(IClock clock, string databaseFile) : IComponent
 
         while (await reader.ReadAsync(cancellation))
         {
-            keys.Add(string.Join('|', reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+            held.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), Date(reader.GetString(3))));
         }
 
-        return keys;
+        return held;
     }
 
     static async Task<Dictionary<string, (string? Name, string? Joined)>> MembersAsync(SqliteConnection connection, string indexCode, IReadOnlyList<string>? wider, DateOnly session, CancellationToken cancellation)

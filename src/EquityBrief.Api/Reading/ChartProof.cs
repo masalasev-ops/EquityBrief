@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using EquityBrief.Core.Chart;
@@ -31,12 +32,15 @@ public static class ChartProof
             return [];
         }
 
-        var before = rows.Where(row => row.Night == nights[0]).Select(Key).ToHashSet(StringComparer.Ordinal);
-
-        return [.. rows.Where(row => row.Night == nights[^1] && !before.Contains(Key(row)))];
+        return ChartCheck.New(
+            rows.Where(row => row.Night == nights[^1]),
+            Date(nights[^1]),
+            rows.Where(row => row.Night == nights[0]),
+            Date(nights[0]),
+            row => (row.Ticker, row.Flag, row.Kind, Date(row.Session)));
     }
 
-    static string Key(ChartProofRow row) => string.Join('|', row.Ticker, row.Flag, row.Kind, row.Session);
+    static DateOnly Date(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     public static string Page(IReadOnlyList<ChartProofRow> rows)
     {

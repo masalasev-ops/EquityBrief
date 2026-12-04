@@ -41,9 +41,18 @@ public static class PickerAccounts
     // The account's settings under the correction: its own size and risk, a tenth of it at most in one stock.
     public static AccountSettings Capped(AccountSettings settings) => settings with { PositionCap = PaperAccount.AccountCap };
 
-    // The record: the account's trades walked from its first night under the capped settings, a stock held twice never.
-    public static PaperWalk Walk(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close) =>
-        PaperAccount.Walk(Capped(settings), trades, sessions, close, oneHoldingFrom: DateOnly.MinValue);
+    // The record: the account's trades walked from its first night under the capped settings, a stock held twice never, and from
+    // the first night the rule binds only a stock it ordered, read with its picks no range bought.
+    public static PaperWalk Walk(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, IReadOnlyList<PaperOrder>? unbought = null) =>
+        PaperAccount.Walk(Capped(settings), trades, sessions, close, oneHoldingFrom: DateOnly.MinValue, unbought: unbought);
+
+    // A pick's order where no trade came of it, to the session that decided it or its last while it waits; none where it was
+    // bought.
+    public static PaperOrder? Unbought(string ticker, DateOnly night, JudgePlaced placed) =>
+        placed.Trade is not null ? null : new PaperOrder(ticker, night, placed.DecidedOn ?? LastDay(night, JudgeAccounts.WidthsOn(night) is not null));
+
+    // The last session a pick's order waits: a ranged one's order sessions, and the next open's alone for one with no range.
+    public static DateOnly LastDay(DateOnly night, bool ranged) => Paper.PlanOrderWords.LastDay(night, ranged ? Loop.BuyRanges.OrderSessions : 1);
 
     // The walk as it stood before the correction, to the night of 30 Nov: the settings' own cap, a stock held twice allowed.
     public static PaperWalk Before(AccountSettings settings, IReadOnlyList<PaperTrade> trades, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close) =>

@@ -1,0 +1,123 @@
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// The site sweep holding every count of an account's trades to the rows it counts, and every open trade and waiting order to its
+// account's shares and money: each broken on purpose and found.
+// see: Every count of an account's trades is held to the rows it counts, and every open trade and waiting order to its shares and money
+public partial class ReadSurface
+{
+    static string[] CountsOn(string html, string address, params SiteSweep.Drawn[] drawn) =>
+        [.. SiteSweep.Counted(html, address, drawn.ToDictionary(page => page.Address, StringComparer.Ordinal)).Select(finding => finding.Words)];
+
+    // The picker's header on the S&P 400 of 2026-12-04, "10 open trades" over a list of nine, and each other way a count can stand
+    // beside rows it does not count: over no list, with no mark naming what it counts, and against the page it opens.
+    [Fact]
+    public void TheSweepFindsACountOfAnAccountsTradesThatDiffersFromItsRows()
+    {
+        const string trades = SinglePageApp.PickerTradesRoute + "?universe=400";
+        var rows = string.Concat(Enumerable.Range(1, 9).Select(at => $"<tr data-row-of=\"{SinglePageApp.OpenCounted}\"><td>S{at}</td></tr>"));
+        var list = $"<h2 data-count-of=\"{SinglePageApp.OpenCounted}\" data-count=\"9\" data-count-shown=\"9\">9 open trades</h2><table>{rows}</table>";
+
+        string Header(int count) => "<p>Cash $1.00 · " + SinglePageApp.CountSame(SinglePageApp.OpenCounted, count, $"{count} open trades") + "</p>";
+
+        Assert.Equal(["\"10 open trades\" counts 10, and its list counts 9"], CountsOn(Header(10) + list, trades));
+        Assert.Empty(CountsOn(Header(9) + list, trades));
+
+        // Over no list of them, where a nought needs none.
+        Assert.Equal(["\"2 open trades\" counts 2, and the page draws no list of them"], CountsOn(Header(2), trades));
+        Assert.Empty(CountsOn(Header(0), trades));
+
+        // A figure of trades with no mark, on each page that counts an account's trades and on no other; one saying it is the
+        // record's own passes.
+        foreach (var address in new[] { trades, SinglePageApp.PickerTabRoute, SinglePageApp.PaperAccountsRoute + "?universe=600", SinglePageApp.PaperRuleRoute + "drift" })
+        {
+            Assert.Equal(["\"26 open\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"], CountsOn("<span>26 open</span>", address));
+            Assert.Equal(["\"3 waiting\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"], CountsOn("<span>3 waiting</span>", address));
+            Assert.Equal(["\"4 closed trades\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"], CountsOn("<span>4 closed trades</span>", address));
+            Assert.Empty(CountsOn("<span data-record-count>26 open, 4 closed trades</span><b>49 of 50 closed trades</b>", address));
+        }
+
+        Assert.Empty(CountsOn("<span>26 open</span>", "#/run"));
+
+        // A figure whose rows another page draws is held to that page, and a page the sweep never drew is found.
+        var opened = new SiteSweep.Drawn(trades, "S&P 400", string.Empty, 200, list, TimeSpan.Zero, true);
+
+        string Tile(int count) => "<a href=\"x\">" + SinglePageApp.CountAt(SinglePageApp.OpenCounted, count, trades, $"{count} open") + "</a>";
+
+        Assert.Empty(CountsOn(Tile(9), SinglePageApp.PickerTabRoute, opened));
+        Assert.Equal(["\"10 open\" counts 10, and the page it opens counts 9"], CountsOn(Tile(10), SinglePageApp.PickerTabRoute, opened));
+        Assert.Equal([$"\"9 open\" counts 9, and the sweep drew no page at {trades} to hold it to"], CountsOn(Tile(9), SinglePageApp.PickerTabRoute));
+    }
+
+    // Over the constructed night, two open trades and one waiting order of the S&P 400's breakout: a card's count raised by one, an
+    // open trade's shares taken out and another page's raised by one, a waiting order's shares and money taken out, and a figure of
+    // trades planted with no mark, each found on the page it stands on and nothing else found.
+    [Fact]
+    public async Task TheSweepFindsATradeWithNoSharesAnotherAccountsSharesAndAWaitingOrderWithNoMoney()
+    {
+        using var store = SweptNight();
+        var planted = new List<string>();
+
+        string Broken(string body, string pattern, string with, string what)
+        {
+            var changed = Regex.Replace(body, pattern, with, RegexOptions.Singleline);
+
+            if (changed != body)
+            {
+                planted.Add(what);
+            }
+
+            return changed;
+        }
+
+        var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
+        {
+            "/screens/paper/accounts?universe=400" => Broken(
+                Broken(body, "(<tr class=\"held-now\"[^>]*data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r\">-</td>", "shares out"),
+                "<span data-count-of=\"held-breakout\" data-count=\"2\" data-count-same>2 open",
+                "<span data-count-of=\"held-breakout\" data-count=\"3\" data-count-same>3 open",
+                "count raised") + "<p>19 open trades</p>",
+            "/screens/paper/rule/breakout?universe=400" => Broken(body, "(data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r num\" data-shares=\"999\">999</td>", "shares raised"),
+            "/screens/home?universe=400" => Broken(body, "<p class=\"bt-money\" data-row=\"money\">[^<]*</p>", "<p class=\"bt-money\" data-row=\"money\"></p>", "money out"),
+            _ => body,
+        })));
+
+        Assert.Equal(["count raised", "money out", "shares out", "shares raised"], planted.Order(StringComparer.Ordinal));
+
+        // M1 as its account bought it: a tenth of its worth at the 50.00 its plan was set at, the account a little under its
+        // $100,000 once M3's buy paid its costs, so 199 shares.
+        var book = await new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.SystemClock.ForUnitedStatesSessions()).OrderStatusesAsync("MID", DateOnly.Parse(StatesDay, System.Globalization.CultureInfo.InvariantCulture), EquityBrief.Core.Cards.AccountSettings.Example);
+        var listed = DateOnly.Parse(IndexNight, System.Globalization.CultureInfo.InvariantCulture);
+        var own = book.OfFamily("breakout", "M1", listed)!.Shares;
+
+        Assert.Equal(199, own);
+
+        string[] expected =
+        [
+            "count: Paper trading's accounts (#/paper/accounts?universe=400): \"19 open trades\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts",
+            "count: Paper trading's accounts (#/paper/accounts?universe=400): \"3 open\" counts 3, and its list counts 2",
+            "money: Home (#/?universe=400): the waiting order M2 of 2026-09-30, New high on the S&P 400 is drawn with no shares",
+            "money: Paper trading's accounts (#/paper/accounts?universe=400): the open trade M1 of 2026-10-02, New high on the S&P 400 is drawn with no shares",
+            $"money: Paper trading, a rule (#/paper/rule/breakout?universe=400): the open trade M1 of 2026-10-02, New high on the S&P 400 is drawn with 999 shares, and its account holds {own}",
+        ];
+
+        Assert.Equal(string.Join("\n", expected), string.Join("\n", sweep.Findings.Where(finding => finding.Kind != SiteSweepResult.Slow).Select(finding => $"{finding.Kind}: {finding.Page}: {finding.Words}").Order(StringComparer.Ordinal)));
+
+        // Shares with no money beside them, over the one read's own states.
+        var key = OrderStatuses.Key(SetupNames.WhoOf("breakout", "S&P 400"), "M1", listed);
+
+        string[] Over(string tag, string marks, string body) => [.. SiteSweep.Unsized($"<{tag} data-state=\"bought\" data-key=\"{key}\"{marks}>{body}</{tag}>", book)];
+
+        Assert.Equal(["the open trade M1 of 2026-10-02, New high on the S&P 400 is drawn with no money beside its shares"], Over("p", string.Empty, $"{own} shares at 48.00"));
+        Assert.Empty(Over("p", string.Empty, $"{own} shares, $9,600"));
+
+        // A one-line link to the plan, whose page states them, and a past day's event are no open trade drawn.
+        Assert.Empty(Over("a", string.Empty, "M1"));
+        Assert.Empty(Over("p", " data-event", "M1 bought"));
+    }
+}

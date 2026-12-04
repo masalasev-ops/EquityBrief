@@ -1973,7 +1973,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .oc-nones{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;color:var(--ink-2);font-size:13.5px} .oc-nones b{color:var(--ink)} .oc-nones[hidden],.oc-none[hidden],.oc-list[hidden]{display:none} .oc-could{padding:12px 0;border-top:1px solid var(--hair);color:var(--ink-2);font-size:14px} .oc-could>summary{cursor:pointer} .oc-could b{color:var(--ink)}
 @media (max-width:700px){.oc-tabs{display:grid;grid-template-columns:1fr 1fr;overflow:visible} .oc-tab{white-space:normal;padding:10px 8px 9px} .oc-strip{grid-template-columns:repeat(2,minmax(0,1fr))} .oc-n:nth-child(odd){border-left:0} .oc-n{border-top:1px solid var(--hair)} .oc-n:first-child,.oc-n:nth-child(2){border-top:0} .oc-tbl thead{display:none} .oc-tbl,.oc-tbl tbody{display:block} .oc-tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--hair)} .oc-tbl td{border:0;padding:0;text-align:left!important;white-space:normal!important} .oc-tbl td.oc-stock,.oc-tbl td[colspan]{grid-column:1/-1} .oc-tbl td:not(.oc-stock)::before{content:attr(data-label);display:block;font:600 10.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}}
 @media print{body *{visibility:hidden} .oc-card,.oc-card *{visibility:visible} .oc-card{position:absolute;left:0;top:0;width:100%} .oc-actions,.oc-tabs,.oc-chips{display:none} .oc-could{display:none}}
-.wo-card{display:grid;grid-template-rows:subgrid;grid-row:span 12;row-gap:8px;align-items:start;position:relative;padding:14px 16px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);min-width:0}
+.wo-card{display:grid;grid-template-rows:subgrid;grid-row:span 13;row-gap:8px;align-items:start;position:relative;padding:14px 16px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);min-width:0}
 .wo-card.fam-edge{border-left-width:4px}
 .wo-card[hidden],.wo-chip[hidden]{display:none}
 .wo-card a.home-ticker{justify-self:start;text-decoration:none;color:var(--ink)}
@@ -2020,7 +2020,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 @media (max-width:1100px){.wo-track{grid-auto-columns:calc((100% - 24px)/3)}}
 @media (max-width:600px){.wo-track{grid-auto-columns:84%}.wo-placed{font-size:12px}}
 /* waiting by setup: begin. Waiting to buy's row of setup chips and its cards' own rows; every class they write is selected here alone. */
-.waiting-orders .wo-track,.waiting-orders .wo-grid{grid-template-rows:repeat(12,auto)}
+.waiting-orders .wo-track,.waiting-orders .wo-grid{grid-template-rows:repeat(13,auto)}
 .wo-card .odds .glance>div{grid-template-columns:1fr;gap:3px}
 .wo-card .odds .mbar b{display:none}
 .wo-card .odds .mcap{display:block}
@@ -2100,6 +2100,8 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .on-h a{margin-left:auto;color:var(--ink);font-weight:600}
 .on-group .tbl-wrap{margin-top:8px}
 .on-all{margin-top:8px;font:600 13.5px var(--sans);padding:6px 14px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+.on-untaken{margin-top:10px}
+.on-untaken>summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
 @media (max-width:700px){.on-h a{margin-left:0;flex-basis:100%}.on-h h3{flex-basis:100%}}
 p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .row-note{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:normal}

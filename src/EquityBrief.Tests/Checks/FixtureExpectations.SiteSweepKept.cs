@@ -190,6 +190,7 @@ public partial class FixtureExpectations
 
         Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
+        Assert.Contains($"{SiteSweep.Verb}: 17 presses made, the slowest ", said, StringComparison.Ordinal);
 
         var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 250) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
 

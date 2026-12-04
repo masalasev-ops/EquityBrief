@@ -210,6 +210,14 @@ public sealed record IndexTradeCell(
     public bool Selling => FiredWhy is not null;
 
     public bool Open => (EndedOn is null && NotBought is null) || Selling;
+
+    // A trade its rule's plan filled and its account bought none of, which no count and no return reads.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public bool Untaken { get; init; }
+
+    // What its row says where its account held the stock already when it was bought.
+    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    public string? Again { get; init; }
 }
 
 // How an S&P 400's or 600's night went, as its Run page states it: the members read, the index's own breadth against
@@ -251,7 +259,7 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-index=\"{Escaped(index)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{DayOf(row.Listed)}\" data-ended=\"{(row.EndedOn is { } end ? DayOf(end) : "open")}\" ");
+            body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-index=\"{Escaped(index)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{DayOf(row.Listed)}\" data-ended=\"{(row.Untaken ? PickStatus.NotBought : row.EndedOn is { } end ? DayOf(end) : "open")}\" ");
             body.Append(Invariant, $"data-result=\"{Stated(row.Result)}\" data-cost=\"{Stated(row.Cost)}\" data-after-cost=\"{Stated(row.AfterCost)}\"{(counted is null ? string.Empty : Formatted($" data-row-of=\"{Escaped(counted)}\""))}>");
             body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
             body.Append(Invariant, $"<td class=\"setup\" data-setup=\"{Escaped(row.Family)}\"><span class=\"tag-stack\">{Escaped(row.Setup)} · {Escaped(index)}{RevisionTags.For(row.Family, row.Listed)}</span></td>");
@@ -260,14 +268,14 @@ public sealed partial class MarkRenderer
             body.Append(PriceCell("stop", row.Stop, null));
             body.Append(PriceCell("target", row.Target, row.Trailing ? "trailing" : null));
             body.Append(row.FiredWhy is { } why
-                ? Formatted($"<td><b>{Escaped(TradeGroupsView.SellsWords(night))}</b>: {Escaped(why)}</td>")
+                ? Formatted($"<td><b>{Escaped(TradeGroupsView.SellsWords(night))}</b>: {Escaped(why)}{AgainNote(row.Again)}</td>")
                 : row.EndedOn is { } ended
-                ? Formatted($"<td>ended {DayOf(ended)}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}</td>")
+                ? Formatted($"<td>ended {DayOf(ended)}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{AgainNote(row.Again)}</td>")
                 : row.ToBuy ? Formatted($"<td>{Escaped(TradeGroupsView.ToBuyWords(row.Listed))}</td>")
                 : PlanOrderWords.IsWaiting(row.NotBought) ? Formatted($"<td data-plan=\"waiting\">{Escaped(row.NotBought!)}</td>")
                 : PlanOrderWords.IsNotFilled(row.NotBought) ? Formatted($"<td data-plan=\"not-filled\">{Escaped(row.NotBought!)}</td>")
                 : row.NotBought is { } refused ? Formatted($"<td>not bought: {Escaped(refused)}</td>")
-                : "<td><b>open</b></td>");
+                : Formatted($"<td><b>open</b>{AgainNote(row.Again)}</td>"));
             body.Append(Invariant, $"<td class=\"r num\">{Multiple(row.Result)}</td><td class=\"r num\">{(row.Cost is { } cost ? Unsigned(cost, 2).ToString("0.00", Invariant) : "<span class=\"degraded\">none yet</span>")}</td><td class=\"r num\">{Multiple(row.AfterCost)}</td></tr>");
         }
 

@@ -319,7 +319,7 @@ public partial class ArchitectureConformance
         // And the site sweep: the keeper's catalogue and matrix rows, its store, Home's banner and the Run page's list.
         .. FixtureExpectations.SiteSweepRows,
 
-        // And the queue page's off-peak run.
+        // And the queue page's off-peak run and Home's line of what a run overnight did not do.
         .. Reading.ReadSurface.OffPeakRunRows,
 
         // And Paper trading's four pages.

@@ -83,7 +83,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         if (!word)
         {
-            output.WriteLine($"{Stage}: nothing written or sent; give '--word' to write them and send the message");
+            output.WriteLine($"{Stage}: nothing written; give '--word' to write them");
 
             return summary;
         }
@@ -93,21 +93,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         await WriteAsync(runId, summary, started, cancellation);
         await WriteRaisedAsync(runId, night, raisedTonight, started, cancellation);
 
-        string sent;
-
-        try
-        {
-            sent = quiet ? "written again, no message sent"
-                : await phone.SendAsync(FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation)
-                ? "the message sent"
-                : "no message sent: no ntfy topic is saved";
-        }
-        catch (ProviderRefusal refusal)
-        {
-            sent = "the message not sent: " + refusal.Message;
-        }
-
-        var detail = FormattableString.Invariant($"{summary.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{summary.Of(list.List).Count} {list.List}"))}; {sent}");
+        var sent = quiet ? "written again" : await PhoneMessages.SendAsync(phone, FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation);
+        var detail = FormattableString.Invariant($"{summary.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{summary.Of(list.List).Count} {list.List}"))}{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, summary.Changes.Count, detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");

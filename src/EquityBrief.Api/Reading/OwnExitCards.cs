@@ -1,4 +1,5 @@
 using EquityBrief.Core.Books;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Families;
 using EquityBrief.Web.Marks;
 
@@ -14,6 +15,32 @@ public static class OwnExitCards
     public const string ImprovingTurn = "where its score falls under the hold floor, at its time limit, or when it leaves the index";
     public const string LeadingTurn = "at a rebalance where it no longer leads its sector, or when it leaves the index";
     public const string AverageTurn = "at a close under its 200-day average, or when it leaves the index";
+
+    // Quality at a fair price's and the Fundamentals family's own exits on an index as of a night, as their cards draw them, for a
+    // page that draws neither card: the live rule's nights alone are read.
+    public static async Task<OwnExitView?> QualityOfAsync(ReadApi read, string index, DateOnly night, IReadOnlyList<CandidateRow> register)
+    {
+        var rule = await read.QualityCardRuleAsync(index, night);
+
+        return rule == ReadApi.QualityProvisional || LiveSince(register, rule) is not { } since
+            ? null
+            : await QualityAsync(read, index, rule, since, night, (await read.QualityNightAsync(index, night, rule))?.Settings);
+    }
+
+    public static async Task<OwnExitView?> ImprovingOfAsync(ReadApi read, string index, DateOnly night, IReadOnlyList<CandidateRow> register)
+    {
+        var rule = await read.ImprovingCardRuleAsync(index, night);
+
+        return rule == ReadApi.ImprovingProvisional || LiveSince(register, rule) is not { } since
+            ? null
+            : await ImprovingAsync(read, index, rule, since, night, (await read.ImprovingNightAsync(index, night, rule))?.Settings);
+    }
+
+    // The day a rule was last registered.
+    static DateOnly? LiveSince(IReadOnlyList<CandidateRow> register, string rule) =>
+        register.Where(row => row.Candidate == rule && row.Event == CandidateFamily.Registered).OrderBy(row => row.RegisteredAt).LastOrDefault() is { } registered
+            ? DateOnly.FromDateTime(registered.RegisteredAt.UtcDateTime)
+            : null;
 
     public static async Task<OwnExitView?> QualityAsync(ReadApi read, string index, string rule, DateOnly? liveSince, DateOnly night, string? settings)
     {
