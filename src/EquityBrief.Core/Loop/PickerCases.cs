@@ -57,13 +57,11 @@ public static class PickerCases
         public Pool(IReadOnlyList<SimilarSetup> cases, int readings)
         {
             this.cases = cases;
-            columns = [.. Enumerable.Range(0, readings).Select(at => cases.Select(one => one.Readings[at]).Order().ToArray())];
+            columns = new double[readings][];
             places = new double[cases.Count][];
 
-            for (var row = 0; row < cases.Count; row++)
-            {
-                places[row] = [.. Enumerable.Range(0, readings).Select(at => SimilarSetups.Place(columns[at], cases[row].Readings[at]))];
-            }
+            Parallel.For(0, readings, at => columns[at] = [.. cases.Select(one => one.Readings[at]).Order()]);
+            Parallel.For(0, cases.Count, row => places[row] = [.. Enumerable.Range(0, readings).Select(at => SimilarSetups.Place(columns[at], cases[row].Readings[at]))]);
         }
 
         public int Count => cases.Count;
@@ -78,7 +76,7 @@ public static class PickerCases
             }
 
             double[] own = [.. Enumerable.Range(0, candidate.Count).Select(at => SimilarSetups.Place(columns[at], candidate[at]))];
-            var order = new List<(int Row, double Distance)>(cases.Count);
+            var all = new List<(int Row, (double Distance, int Row) Place)>(cases.Count);
 
             for (var row = 0; row < cases.Count; row++)
             {
@@ -96,23 +94,20 @@ public static class PickerCases
                     sum += gap * gap;
                 }
 
-                order.Add((row, Math.Sqrt(sum)));
+                all.Add((row, (Math.Sqrt(sum), row)));
             }
 
-            order.Sort((one, other) => one.Distance.CompareTo(other.Distance) is var by && by != 0 ? by
+            // Taken nearest first from a heap and never sorted whole: an index's pool is millions of cases and a match keeps 250.
+            var nearest = new PriorityQueue<int, (double Distance, int Row)>(all, Comparer<(double Distance, int Row)>.Create((one, other) =>
+                one.Distance.CompareTo(other.Distance) is var by && by != 0 ? by
                 : string.CompareOrdinal(cases[one.Row].Ticker, cases[other.Row].Ticker) is var named && named != 0 ? named
-                : cases[one.Row].Session.CompareTo(cases[other.Row].Session));
+                : cases[one.Row].Session.CompareTo(cases[other.Row].Session)));
 
             var taken = new Dictionary<string, List<int>>(StringComparer.Ordinal);
             var (kept, reached, total) = (0, 0, 0.0);
 
-            foreach (var (row, _) in order)
+            while (kept < SimilarSetups.Nearest && nearest.TryDequeue(out var row, out _))
             {
-                if (kept == SimilarSetups.Nearest)
-                {
-                    break;
-                }
-
                 var one = cases[row];
 
                 if (taken.TryGetValue(one.Ticker, out var sessions) && sessions.Any(session => Math.Abs(session - one.Session) < SimilarSetups.TickerSessions))

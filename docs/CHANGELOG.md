@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the review takes an index at a time and reads its sessions once, at 24.41's correction
+Decision: The off-peak run writes the queued reports before it reviews the nights, and reviews every night holding a listed pick and no review
+Was:
+> ARCHITECTURE's reviewer desk row and RUNBOOK's reviewer each reading "every index-night holding a listed pick that no review holds, oldest first, since".
+Now:
+> Each says an index at a time and each index's oldest first, its stocks on every session read once and three months a read.
+Why: the S&P 500's night of 2026-12-01 took 72 minutes, the index's whole history read again for each of the AI stock picker's plans on it and held from a writer while it was.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the off-peak run on the queue page and its review last, at 24.56's correction
 Decision: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes; and The off-peak run writes the queued reports before it reviews the nights, and reviews every night holding a listed pick and no review
 Was:

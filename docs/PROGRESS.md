@@ -26355,3 +26355,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1902
             claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.41 - correction: an index's past sessions read once for every night and plan the picker's picks are matched under   2026-12-04
+
+Found:      the review of one night, the S&P 500's 1 December, took 72 minutes in the operator's off-peak run of that morning, from 10:55
+            am ET to 12:07 pm, with eight index-nights behind it. For each plan of the AI stock picker's picks it read the index's
+            stocks on every session from 2005 again, in one statement, and the index's prices with them; and for each of the 105
+            stocks matched it sorted every one of those sessions to keep 250. A writer waits ten minutes for a read, so a review going
+            at 7 pm could have failed the night.
+Built:      - The review takes an index at a time and each index's oldest first, and reads that index's sessions and prices once for all
+              its nights, holds and shapes; the picker's own process reads them once for all its versions' holds the same way.
+            - The sessions are read three months a statement, so a writer waits for one of those and not for the whole.
+            - A match takes the nearest from a heap and never sorts the whole; the places are worked on every core.
+            - The run's log says when it reads an index's sessions, which a person following the run sees.
+            No figure moves: two nights reviewed together write the rows each writes alone.
+Not measured: the review's new time over the store, which the next off-peak run's log states.
+Tests:      2 new: two nights of one index and one of another over three plans, read once an index, against each night alone and the cases
+            counted by hand; and a match against the whole pool sorted.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 9 of 9 red, two after the pool the
+            test matched over was made larger than a match keeps and one after a second drop of the same index was taken out: the
+            index read again for every night; another index's sessions kept; the nights taken across the indices; every hold
+            matched among the first's cases; a case still open on the night; three months read alone; a month left out between two
+            reads; ties the other way; furthest first.
+Claims:     1902, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4403 of 4403 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1902
+            claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
