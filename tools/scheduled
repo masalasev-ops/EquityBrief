@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# What the scheduler calls for every job but the night, which keeps its own words on the run log: it runs the job and keeps what
+# the job prints in a file of its own, <data root>/logs/<job>/<UTC start>.log. A run that ends at nought has its file renamed to
+# <UTC start>.clean.log, which the job's next run removes as it starts; one that ends otherwise, or that is stopped before it ends,
+# keeps its file 30 days. It ends with what the job ended with.
+#
+# A job is a script beside this one, or a verb of the worker, which runs from the checkout's own Release build.
+#
+#   tools/scheduled offpeak                 run tools/offpeak
+#   tools/scheduled localrun --slot early   run tools/localrun with its own arguments
+#   tools/scheduled fill-check --word       run the worker's fill-check verb
+# see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
+cd "$root" || exit 1
+
+data="${EquityBrief__DataRoot:-$root/data}"
+case "$data" in
+    /*|[A-Za-z]:*) ;;
+    *) data="$root/$data" ;;
+esac
+
+job="${1:-}"
+
+case "$job" in
+    "" | *[!a-z-]*)
+        echo "scheduled: name the job to run, a script beside this one or a verb of the worker" >&2
+        exit 1
+        ;;
+esac
+
+shift
+
+logs="$data/logs/$job"
+mkdir -p "$logs" || exit 1
+
+rm -f "$logs"/*.clean.log
+find "$logs" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +
+
+started="$(date -u +%Y%m%dT%H%M%SZ)"
+log="$logs/$started.log"
+
+if [ -f "$root/tools/$job" ]; then
+    bash "$root/tools/$job" "$@" > "$log" 2>&1
+else
+    dotnet run --no-build --project src/EquityBrief.Worker -c Release -- "$job" "$@" > "$log" 2>&1
+fi
+
+ended=$?
+
+if [ "$ended" = 0 ]; then
+    mv "$log" "$logs/$started.clean.log"
+fi
+
+exit "$ended"
