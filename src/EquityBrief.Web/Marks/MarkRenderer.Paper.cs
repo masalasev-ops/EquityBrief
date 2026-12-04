@@ -51,6 +51,9 @@ public sealed record PaperBoughtView(
     // The account's state of the trade from the one read of every order's state, which its row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
+
+    // The shares its account's walk bought, none for a trade no walk took.
+    public long? Shares { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -84,6 +87,14 @@ public sealed record PaperPageView(
     // Every order's and trade's state on the index as of the night drawn, from the one read, which each row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatusBook? Statuses { get; init; }
+
+    // From 24.57 your own trades' rows, the AI accounts' cards, and each family's nights with whether its market check let it
+    // buy, which a quiet rule's card says it is quiet by.
+    public IReadOnlyList<PaperBoughtView> Yours { get; init; } = [];
+
+    public IReadOnlyList<PickerCardView> Pickers { get; init; } = [];
+
+    public IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>> MarketNights { get; init; } = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal);
 
     // From 23.2 the newest pooled run's verdicts across the three indices, which the scorecard draws beside the index's own.
     public IReadOnlyList<LoopPooledRow> Pooled { get; init; } = [];
@@ -177,8 +188,6 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
     public const string SpanKey = "span";
 
     public const string RecentValue = "30";
-
-    public const string Route = EquityBrief.Web.App.SinglePageApp.PaperRoute;
 
     public const string FamilyKey = "family";
 

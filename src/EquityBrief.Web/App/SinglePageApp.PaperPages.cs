@@ -30,6 +30,30 @@ public sealed partial class SinglePageApp
 
     public const string PaperMineEntry = "Your trades";
 
+    // The server route of the four pages, a page's part, a rule and what of it is drawn each in its place.
+    public const string PaperServerPattern = "/screens/paper/{part?}/{ruled?}/{shown?}";
+
+    // The parts the server draws the four pages by, as each address names its own.
+    public const string OrdersPart = "orders";
+
+    public const string AccountsPartName = "accounts";
+
+    public const string RulePartName = "rule";
+
+    public const string MinePartName = "mine";
+
+    public static IReadOnlyList<string> PaperParts { get; } = [OrdersPart, AccountsPartName, RulePartName, MinePartName];
+
+    // The page's name at its top: its own, and a rule's page its rule's.
+    static string PaperHeading(string? part, PaperPageView page, string rule) => part switch
+    {
+        OrdersPart => PaperOrdersEntry,
+        AccountsPartName => PaperAccountsEntry,
+        RulePartName => MarkRenderer.FamilyName(page.Accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(account => account.Family) is var families && families.Contains(rule) ? rule : families.FirstOrDefault() ?? rule),
+        MinePartName => PaperMineEntry,
+        _ => PaperMenu,
+    };
+
     // The keys an address of the one page named a rule's part by, and those it named every rule's accounts by.
     public static IReadOnlyList<string> OldRuleKeys { get; } =
         [PaperLink.RuleKey, PaperLink.PickKey, PaperLink.TabKey, PaperLink.PageKey, PaperLink.UnfoldKey, PaperLink.VariantTabKey, PaperLink.VariantPageKey, PaperLink.VariantsKey];

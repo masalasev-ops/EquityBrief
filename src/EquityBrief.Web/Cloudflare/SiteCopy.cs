@@ -39,7 +39,7 @@ public static partial class SiteCopy
         (SinglePageApp.TonightRoute, SinglePageApp.PlansEntry, "tonight", SinglePageApp.LatestMenu),
         (SinglePageApp.ReachedRoute, SinglePageApp.ReachedEntry, "reached", SinglePageApp.LatestMenu),
         (SinglePageApp.UniverseRoute, "Universe", "universe", null),
-        (SinglePageApp.PaperRoute, "Paper trading", "paper", null),
+        (SinglePageApp.PaperAccountsRoute, "Paper trading", "paper-accounts", null),
         (SinglePageApp.ResearchedRoute, "Reports", "researched", null),
         (SinglePageApp.PicksRoute, "Past picks", "picks", null),
     ];
@@ -200,7 +200,7 @@ public static partial class SiteCopy
             }
         }
 
-        return path is SinglePageApp.UniverseRoute or SinglePageApp.PicksRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperRoute
+        return path is SinglePageApp.UniverseRoute or SinglePageApp.PicksRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperAccountsRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)
             ? "/screens/" + path[2..] + query
             : null;
     }

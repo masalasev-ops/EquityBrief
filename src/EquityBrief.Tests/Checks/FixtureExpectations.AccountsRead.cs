@@ -117,27 +117,41 @@ public partial class FixtureExpectations
             new IndexOrders("SML", "S&P 600", [], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [Picker(OrderChanges.PartnerWhoOn("S&P 600"), "KSS")] },
         ];
         var summary = OrderChanges.Of(night, ChangePrevious, indices);
-        var html = SinglePageApp.OrderChangesCard(summary, night);
+        var html = SinglePageApp.OrderChangesCard(summary, night, "GSPC");
         var last = PlanOrderWords.LastDay(night, 3).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
         var ranged = PlanOrderWords.LastDay(night, BuyRanges.OrderSessions).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
 
-        IReadOnlyList<string> Copied(string tab)
-        {
-            var panel = Regex.Match(html, $"<div class=\"oc-panel\" role=\"tabpanel\" data-oc-panel=\"{tab}\".*?</details></div>", RegexOptions.Singleline).Value;
+        string Panel(string tab, string index) =>
+            Regex.Match(SinglePageApp.OrderChangesCard(summary, night, index), $"<div class=\"oc-panel\" role=\"tabpanel\" data-oc-panel=\"{tab}\".*?</details></div>", RegexOptions.Singleline).Value;
 
-            return [.. Regex.Matches(panel, "data-broker=\"([^\"]*)\"").SelectMany(match => System.Net.WebUtility.HtmlDecode(match.Groups[1].Value).Split('\n', StringSplitOptions.RemoveEmptyEntries))];
-        }
+        IReadOnlyList<string> Copied(string tab, string index) =>
+            [.. Regex.Matches(Panel(tab, index), "data-broker=\"([^\"]*)\"").SelectMany(match => System.Net.WebUtility.HtmlDecode(match.Groups[1].Value).Split('\n', StringSplitOptions.RemoveEmptyEntries))];
+
+        // "Copy all three indices" on a tab, the same whichever index the page reads: each index's lines under its name, and one
+        // with none left out.
+        string AllCopied(string tab, string index) => System.Net.WebUtility.HtmlDecode(Regex.Match(Panel(tab, index), "data-oc-all=\"([^\"]*)\"").Groups[1].Value);
 
         string Ranged(string ticker) => $"Buy 306 {ticker} at the open if at or under $21.26; above it, a limit at $21.26 for 2 days; under $18.96, no trade good until {ranged}";
 
-        Assert.Equal([$"Buy 66 EBAY limit $111.33 good until {last}"], Copied("rules"));
-        Assert.Equal([Ranged("VFC")], Copied("picker"));
-        Assert.Equal([Ranged("KSS")], Copied("partner"));
+        // Each tab draws the orders of the index the page reads and no other's, and no page draws an index chip.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        Assert.Equal([$"Buy 66 EBAY limit $111.33 good until {last}"], Copied("rules", "GSPC"));
+        Assert.Empty(Copied("rules", "MID"));
+        Assert.Equal([Ranged("VFC")], Copied("picker", "MID"));
+        Assert.Empty(Copied("picker", "GSPC"));
+        Assert.Equal([Ranged("KSS")], Copied("partner", "SML"));
+        Assert.Equal("S&P 400\n" + Ranged("VFC"), AllCopied("picker", "GSPC"));
+        Assert.Equal($"S&P 500\nBuy 66 EBAY limit $111.33 good until {last}", AllCopied("rules", "SML"));
+        Assert.Equal(
+            $"S&P 500\nBuy 66 EBAY limit $111.33 good until {last}\n\nS&P 400\n{Ranged("VFC")}\n\nS&P 600\n{Ranged("KSS")}",
+            SinglePageApp.AllIndicesLines(summary.Changes.Where(change => change.Ticker is "EBAY" or "VFC" or "KSS").Reverse()));
+        Assert.DoesNotContain("data-oc-index", html, StringComparison.Ordinal);
+        Assert.Contains($"<button type=\"button\" class=\"oc-btn\" data-oc-copy-all>{SinglePageApp.CopyAllLabel}</button>", html, StringComparison.Ordinal);
         // Each paper version a tab of its own, out of the running picker's, which holds its own orders alone; the partner's tab
         // always drawn; every new order sized; and no line above the tabs counting the night.
         // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
-        Assert.Equal([Ranged("APP")], Copied("ai-picker-version-1"));
-        Assert.Equal([Ranged("SIRI")], Copied("ai-picker-version-2"));
+        Assert.Equal([Ranged("APP")], Copied("ai-picker-version-1", "GSPC"));
+        Assert.Equal([Ranged("SIRI")], Copied("ai-picker-version-2", "MID"));
         Assert.Equal(
             ["rules", "picker", "partner", "ai-picker-version-1", "ai-picker-version-2"],
             Regex.Matches(html, "data-oc-tab=\"([a-z0-9-]+)\"").Select(match => match.Groups[1].Value));
@@ -149,7 +163,6 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("Tonight: ", html, StringComparison.Ordinal);
         Assert.DoesNotContain("new orders to place, ", html, StringComparison.Ordinal);
         Assert.Contains($"From the night of {OrderChanges.Day(night)}, for ", html, StringComparison.Ordinal);
-        Assert.Matches("data-oc-index=\"MID\" data-count-of=\"oc-[a-z0-9-]+\" data-count=\"1\" data-count-where=\"MID\">S&amp;P 400 · 1</button>", html);
         Assert.Contains("<b>Sold:</b> none", html, StringComparison.Ordinal);
         Assert.Contains("<details class=\"oc-could\"", html, StringComparison.Ordinal);
 

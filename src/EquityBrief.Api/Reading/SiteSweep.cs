@@ -44,7 +44,8 @@ public static partial class SiteSweep
     // The screens of each index the sweep starts from, as first drawn.
     public static readonly IReadOnlyList<string> IndexScreens =
     [
-        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperRoute,
+        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute,
+        SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
         SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
@@ -60,7 +61,8 @@ public static partial class SiteSweep
     static bool Followed(string path) =>
         IndexScreens.Contains(path) || path == SinglePageApp.LoopRoute || path == SinglePageApp.LedgerRoute
         || path.StartsWith(Web.Marks.MarkRenderer.PlanRoute, StringComparison.Ordinal)
-        || path.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal);
+        || path.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal)
+        || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal);
 
     // A page as the sweep drew it: its address, the index and filter it was drawn under, its answer and how long it took.
     public sealed record Drawn(string Address, string Index, string Filter, int Status, string Html, TimeSpan Took, bool Newest);
@@ -535,7 +537,10 @@ public static partial class SiteSweep
             SinglePageApp.TonightRoute => "Plans",
             SinglePageApp.ReachedRoute => "Reached today",
             SinglePageApp.PicksRoute => "Past picks",
-            SinglePageApp.PaperRoute => "Paper trading",
+            SinglePageApp.PaperOrdersRoute => "Paper trading's orders",
+            SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
+            SinglePageApp.PaperMineRoute => "Paper trading's your trades",
+            _ when path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal) => "Paper trading, a rule",
             SinglePageApp.ResearchedRoute => "Researched",
             SinglePageApp.UniverseRoute => "Universe",
             SinglePageApp.PickerTabRoute => "The AI stock picker",
