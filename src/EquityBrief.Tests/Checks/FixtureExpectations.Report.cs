@@ -788,6 +788,23 @@ public partial class FixtureExpectations
         Assert.Throws<FormatException>(() => TreasuryYields.Parse("Date,\"10 Yr\"\n10/09/2026,n/a\n"));
     }
 
+    // The Treasury's site as it has answered since 2026-12-01: 404 to a request naming no client, and the table to one naming any.
+    sealed class TreasurySite(string table) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(request.Headers.UserAgent.Count == 0
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
+                : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(table) });
+    }
+
+    [Fact]
+    public async Task TheTreasurysTableIsAskedForByAClientThatNamesItself()
+    {
+        using var client = new HttpClient(new TreasurySite("Date,\"3 Mo\",\"10 Yr\"\n12/03/2026,4.34,4.95\n")) { BaseAddress = new Uri(TreasuryParYieldFeed.BaseAddress) };
+
+        Assert.Equal([(new DateOnly(2026, 12, 3), 4.95)], (await new TreasuryParYieldFeed(client).YearAsync(2026)).Select(row => (row.Session, row.TenYear)));
+    }
+
     // A Treasury feed that refuses, as the live feed does an answer it was not sent.
     sealed class RefusingTreasuryFeed : ITreasuryYieldFeed
     {

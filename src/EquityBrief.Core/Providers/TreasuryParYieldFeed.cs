@@ -12,7 +12,10 @@ public sealed class TreasuryParYieldFeed(HttpClient client, ProviderRequest? req
 
     public const string Endpoint = "resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv";
 
-    readonly ProviderRequest request = request ?? new ProviderRequest(RetryPolicy.Standard);
+    // From 2026-12-01 the site answers 404 to a request naming no client, and the table to one naming any.
+    public const string Agent = "daily-yield-reader/1.0";
+
+    readonly ProviderRequest request =request ?? new ProviderRequest(RetryPolicy.Standard);
 
     public int Requests { get; private set; }
 
@@ -44,11 +47,11 @@ public sealed class TreasuryParYieldFeed(HttpClient client, ProviderRequest? req
     {
         try
         {
-            using var response = await client
-                .GetAsync(
-                    FormattableString.Invariant($"{Endpoint}/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"),
-                    cancellation)
-                .ConfigureAwait(false);
+            using var asked = new HttpRequestMessage(HttpMethod.Get, FormattableString.Invariant($"{Endpoint}/{year}/all?type=daily_treasury_yield_curve&field_tdr_date_value={year}&page&_format=csv"));
+
+            asked.Headers.TryAddWithoutValidation("User-Agent", Agent);
+
+            using var response = await client.SendAsync(asked, cancellation).ConfigureAwait(false);
 
             return response.IsSuccessStatusCode
                 ? await response.Content.ReadAsStringAsync(cancellation).ConfigureAwait(false)
