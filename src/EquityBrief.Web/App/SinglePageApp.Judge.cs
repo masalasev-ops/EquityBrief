@@ -319,6 +319,9 @@ public sealed record PickerVersionView(int Made, string Standing, string Words, 
 
     public bool CanStop { get; init; }
 
+    // What a press on it that counted said, while the night that answers it has not run; none otherwise.
+    public string? Pressed { get; init; }
+
     public string? Failing { get; init; }
 
     public IReadOnlyList<string> Added { get; init; } = [];

@@ -241,7 +241,9 @@ var answering = sweeping || (!copying && !proving && string.Equals(builder.Confi
 var pages = new PageCache(
     app.Services.GetRequiredService<IClock>(),
     app.Services.GetRequiredService<IClock>().SessionZone,
-    () => MainScreens.Standing(app.Services.GetRequiredService<StoreLocation>().DataRoot, PhaseReportFile(builder, checkout), app.Services.GetRequiredService<IClock>()));
+    () => MainScreens.Standing(app.Services.GetRequiredService<StoreLocation>().DataRoot, PhaseReportFile(builder, checkout), app.Services.GetRequiredService<IClock>()),
+    // Set by the suite alone, which holds the surface to no wait at all, as a busy disk does.
+    double.TryParse(builder.Configuration["EquityBrief:Pages:WaitSeconds"], NumberStyles.Float, CultureInfo.InvariantCulture, out var waits) ? TimeSpan.FromSeconds(waits) : null);
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -269,16 +271,21 @@ app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value ?? string.Empty;
 
-    // A press that wrote drops every drawing. The quote, the analysts and the ratings a page asks for by itself are no press, and
-    // their answers are drawn by their own routes.
+    // A press that wrote drops every drawing, once it has written and before its answer leaves. The quote, the analysts and the
+    // ratings a page asks for by itself are no press, and their answers are drawn by their own routes.
     if (answering && !WriteGuard.Reads(context.Request.Method))
     {
-        await next();
-
         if (!path.StartsWith(SinglePageApp.QuoteRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.AnalystsRoute, StringComparison.Ordinal) && !path.StartsWith(SinglePageApp.RatingsRoute, StringComparison.Ordinal))
         {
-            pages.Pressed();
+            context.Response.OnStarting(() =>
+            {
+                pages.Pressed();
+
+                return Task.CompletedTask;
+            });
         }
+
+        await next();
 
         return;
     }
@@ -291,15 +298,16 @@ app.Use(async (context, next) =>
     }
 
     var values = new RouteValueDictionary(context.Request.RouteValues);
-    var (answer, earlier, stands) = await pages.AnswerAsync(MainScreens.KeyOf(path, context.Request.QueryString.Value), () => DrawAsync(endpoint, path, context.Request.QueryString, values));
-    var html = answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true;
+    var answered = await pages.AnswerAsync(MainScreens.KeyOf(path, context.Request.QueryString.Value), () => DrawAsync(endpoint, path, context.Request.QueryString, values));
+    var answer = answered.Answer;
 
     context.Response.StatusCode = answer.Status;
     context.Response.ContentType = answer.ContentType;
 
-    if (earlier && html)
+    // The search's list of stocks is no page and carries no line.
+    if (answer.Status == StatusCodes.Status200OK && path != "/screens/find" && answer.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true)
     {
-        await context.Response.WriteAsync(pages.EarlierLine(answer.DrawnAt, stands));
+        await context.Response.WriteAsync(pages.DrawnLine(answered));
     }
 
     await context.Response.Body.WriteAsync(answer.Body);

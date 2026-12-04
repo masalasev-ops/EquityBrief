@@ -12,7 +12,8 @@ namespace EquityBrief.Api.Reading;
 // left open never piles drawings onto the night's disk. A press that writes drops every drawing, so no screen answers a press
 // with how it stood before it. It keeps drawings in memory alone and writes no store.
 // see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
-public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null)
+// see: A press has its page drawn afresh before the page shows again, and every page says when it was drawn
+public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null, TimeSpan? waits = null)
 {
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(2.5);
 
@@ -41,7 +42,8 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
     // How many presses have written since the surface started.
     public int Presses => Volatile.Read(ref presses);
 
-    // A press that wrote: no drawing made before it answers again, and one being drawn when it landed is not kept.
+    // A press that wrote, told before its answer leaves, since the page asks for itself again the moment it has that answer: no
+    // drawing made before it answers again, and one being drawn when it landed is not kept.
     public void Pressed()
     {
         Interlocked.Increment(ref presses);
@@ -66,7 +68,7 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
             return new Answered(await running ?? await draw(), false, false);
         }
 
-        var done = await Task.WhenAny(running, Task.Delay(wait ?? Wait));
+        var done = await Task.WhenAny(running, Task.Delay(wait ?? waits ?? Wait));
 
         // A drawing that fails within the wait fails the screen as it always has; only one still drawing is answered for.
         if (done == running)
@@ -146,18 +148,20 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
 
     public DateTimeOffset Now => clock.UtcNow;
 
-    // The line a drawing made before it was asked for answers with, in New York's time, its day named where it is not today.
-    public string EarlierLine(DateTimeOffset drawnAt, bool stands)
+    // The line a screen answers with: when it was drawn, in New York's time, its day named where it is not today; and where its
+    // drawing was made before it was asked for, whether anything has been written since.
+    public string DrawnLine(Answered answered)
     {
+        var drawnAt = answered.Answer.DrawnAt;
         var there = TimeZoneInfo.ConvertTime(drawnAt, zone);
         var now = TimeZoneInfo.ConvertTime(clock.UtcNow, zone);
         var day = there.Date == now.Date ? string.Empty : " on " + there.ToString("d MMM", CultureInfo.InvariantCulture);
         var time = there.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant().Replace(" ", " ", StringComparison.Ordinal);
 
-        return "<p class=\"page-earlier" + (stands ? " stands" : string.Empty) + "\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\" data-stands=\"" + (stands ? "true" : "false") + "\">"
+        return "<p class=\"page-earlier" + (!answered.Earlier || answered.Stands ? " stands" : string.Empty) + "\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\" data-stands=\"" + (!answered.Earlier ? "now" : answered.Stands ? "true" : "false") + "\">"
             + "Drawn at " + time + day
-            + (stands
-                ? ". Nothing has changed since.</p>"
+            + (!answered.Earlier ? ".</p>"
+                : answered.Stands ? ". Nothing has changed since.</p>"
                 : ". Something has changed since, and a newer page is being drawn; open it again in a minute.</p>");
     }
 }

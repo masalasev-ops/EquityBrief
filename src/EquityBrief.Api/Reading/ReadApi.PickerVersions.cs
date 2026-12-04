@@ -25,9 +25,14 @@ public sealed record PickerVersionStored(string Index, int Made, string? RuleLin
 // Where a version stood from a night, in the order written.
 public sealed record PickerVersionStanding(string Index, int Made, string Standing, DateOnly From, int Order);
 
+// A press on a version that counted, with the night that answers it and what the page said of it.
+public sealed record PickerVersionPressed(string Index, int Made, DateOnly FirstNight, string Said);
+
 // The picker's versions, where they stood and how many of its rules each index has tried.
 public sealed record PickerVersionsRead(IReadOnlyList<PickerVersionStored> Versions, IReadOnlyList<PickerVersionStanding> Standings, IReadOnlyDictionary<string, int> Tried, DateOnly Today)
 {
+    public IReadOnlyList<PickerVersionPressed> Presses { get; init; } = [];
+
     public static readonly PickerVersionsRead None = new([], [], new Dictionary<string, int>(StringComparer.Ordinal), DateOnly.MinValue);
 
     // Where each of an index's versions stands on a day: its newest standing from that day or before, a stopped one among them.
@@ -55,6 +60,8 @@ public sealed partial class ReadApi
     const string PickerVersionStandings = "SELECT index_code, made, standing, from_session FROM picker_version_event ORDER BY id;";
 
     const string PickerRulesTried = "SELECT index_code, COUNT(*) FROM notebook WHERE source = 'the picker' AND index_code IS NOT NULL GROUP BY index_code;";
+
+    const string PickerPressesCounted = "SELECT index_code, made, first_night, said FROM picker_version_press WHERE counted = 1 ORDER BY id;";
 
     public async Task<PickerVersionsRead> PickerVersionsAsync()
     {
@@ -118,7 +125,21 @@ public sealed partial class ReadApi
             }
         }
 
-        return new PickerVersionsRead(versions, standings, tried, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));
+        var presses = new List<PickerVersionPressed>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = PickerPressesCounted;
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                presses.Add(new PickerVersionPressed(reader.GetString(0), reader.GetInt32(1), Day(reader.GetString(2)), reader.GetString(3)));
+            }
+        }
+
+        return new PickerVersionsRead(versions, standings, tried, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime)) { Presses = presses };
     }
 
     // A press of Promote or Stop on a version: always written, as the operator's word, with whether it counted and what it

@@ -97,6 +97,12 @@ public sealed partial class SinglePageApp
 
     public const string FilledHeading = "Order filled at";
 
+    // A buy's own fill, its heading covering one the account bought and one it did not, and each cell saying which it is.
+    // see: Reached today says what an order the account did not buy would have filled at, and its lights are the height of the capitals beside them
+    public const string FillHeading = "Fill price";
+
+    public const string WouldHaveFilled = "Would have filled at";
+
     public const string AtCheckHeading = "Price at the check";
 
     // Where a row's open, its day's low or high and what it paid were read from, said at the end of its small line.
@@ -186,11 +192,11 @@ public sealed partial class SinglePageApp
 
         if (view.Written)
         {
-            html.Append(Invariant($"<div class=\"rt-status\" data-reached-state=\"written\"><i class=\"lamp off\" style=\"--d:16px\" aria-hidden=\"true\"></i><span>{RecordedLine}{(view.Current ? " The next check is " + Short(view.Next.Day) + " at " + ReachChecks.Words(view.Next.Slot) + " ET." : string.Empty)}</span></div>"));
+            html.Append(Invariant($"<div class=\"rt-status\" data-reached-state=\"written\"><i class=\"lamp off\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i><span>{RecordedLine}{(view.Current ? " The next check is " + Short(view.Next.Day) + " at " + ReachChecks.Words(view.Next.Slot) + " ET." : string.Empty)}</span></div>"));
         }
         else
         {
-            html.Append(Invariant($"<div class=\"rt-status\"><i class=\"lamp\" style=\"--d:16px\" aria-hidden=\"true\"></i><span>Last checked at <b>{ReachChecks.Words(last)}</b>{(view.Current && view.Next.Day == view.Day ? " · next check at " + ReachChecks.Words(view.Next.Slot) : string.Empty)} · {view.Orders} waiting {(view.Orders == 1 ? "order" : "orders")} and {view.Trades} open {(view.Trades == 1 ? "trade" : "trades")} checked</span></div>"));
+            html.Append(Invariant($"<div class=\"rt-status\"><i class=\"lamp\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i><span>Last checked at <b>{ReachChecks.Words(last)}</b>{(view.Current && view.Next.Day == view.Day ? " · next check at " + ReachChecks.Words(view.Next.Slot) : string.Empty)} · {view.Orders} waiting {(view.Orders == 1 ? "order" : "orders")} and {view.Trades} open {(view.Trades == 1 ? "trade" : "trades")} checked</span></div>"));
         }
 
         if (view.Buys.Count + view.TakeProfits.Count + view.Below.Count + view.Outside.Count == 0)
@@ -225,7 +231,7 @@ public sealed partial class SinglePageApp
             if (buys.Length > 0)
             {
                 html.Append(Group("buy", "lamp", string.Empty, "Reached its buy price", "The day's low came down to the buy price. An order placed before the open would have filled.", buys.Length, buys.Length == 1 ? "stock" : "stocks",
-                    ["Stock", "Picked", FilledHeading, AtCheckHeading, SeenByHeading], buys, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written));
+                    ["Stock", "Picked", FillHeading, AtCheckHeading, SeenByHeading], buys, chosen, row => Picked(row, chosen), row => BuyWords(row, "day low"), "See the plan", written, fill: FillWords));
             }
 
             if (outside.Length > 0)
@@ -256,7 +262,7 @@ public sealed partial class SinglePageApp
         html.Append(Invariant($"<p class=\"rt-two\" data-reached-two>{Escaped(TwoPrices)}</p>"));
 
         // Everything else checked that day, closed until clicked.
-        html.Append(Invariant($"<details class=\"grp quiet\" data-group=\"not-yet\"><summary class=\"gh\"><i class=\"lamp off\" style=\"--d:22px\" aria-hidden=\"true\"></i><div><b>Not reached yet</b><span>Everything else checked {(view.Named ? "on " + day : "today")}, still away from its price. Opens on a click.</span></div><em>{view.NotYet.Count} not reached</em></summary>"));
+        html.Append(Invariant($"<details class=\"grp quiet\" data-group=\"not-yet\"><summary class=\"gh\"><i class=\"lamp off\" style=\"--d:{GroupLight}\" aria-hidden=\"true\"></i><div><b>Not reached yet</b><span>Everything else checked {(view.Named ? "on " + day : "today")}, still away from its price. Opens on a click.</span></div><em>{view.NotYet.Count} not reached</em></summary>"));
 
         if (view.NotYet.Count > 0)
         {
@@ -264,7 +270,7 @@ public sealed partial class SinglePageApp
 
             foreach (var row in view.NotYet)
             {
-                html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\"><td><i class=\"lamp off\" style=\"--d:16px\" aria-hidden=\"true\"></i></td><td>{Stock(row)}</td><td>{Escaped(row.HeldSince is null ? Picked(row, chosen) : Held(row, chosen))}</td><td>{Escaped(Watching(row.Kind))}</td><td class=\"num\">${Figures.Price(row.Price)}</td>{(written ? RecordedCell(row, chosen) : string.Empty)}</tr>"));
+                html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\"><td></td><td>{Stock(row, "lamp off")}</td><td>{Escaped(row.HeldSince is null ? Picked(row, chosen) : Held(row, chosen))}</td><td>{Escaped(Watching(row.Kind))}</td><td class=\"num\">${Figures.Price(row.Price)}</td>{(written ? RecordedCell(row, chosen) : string.Empty)}</tr>"));
             }
 
             html.Append("</tbody></table></div>");
@@ -320,11 +326,11 @@ public sealed partial class SinglePageApp
 
     static string Dollars(decimal? price) => price is { } held ? "$" + Figures.Price(held) : NoFigure;
 
-    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false)
+    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false, Func<ReachedRowView, string>? fill = null)
     {
         var html = new StringBuilder();
 
-        html.Append(Invariant($"<section class=\"grp{tone}\" data-group=\"{key}\"><div class=\"gh\"><i class=\"{lamp}\" style=\"--d:22px\" aria-hidden=\"true\"></i><div><b>{Escaped(title)}</b><span>{Escaped(meaning)}</span></div><em>{count} {unit}</em></div>"));
+        html.Append(Invariant($"<section class=\"grp{tone}\" data-group=\"{key}\"><div class=\"gh\"><i class=\"{lamp}\" style=\"--d:{GroupLight}\" aria-hidden=\"true\"></i><div><b>{Escaped(title)}</b><span>{Escaped(meaning)}</span></div><em>{count} {unit}</em></div>"));
         html.Append("<div class=\"tbl-wrap\"><table class=\"rt\"><thead><tr><th></th>");
 
         foreach (var heading in written ? headings.Append(ReachRecords.Heading) : headings)
@@ -336,8 +342,8 @@ public sealed partial class SinglePageApp
 
         foreach (var row in rows)
         {
-            html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td><i class=\"{lamp}\" style=\"--d:18px\" aria-hidden=\"true\"></i></td><td>{Stock(row)}</td><td>{Escaped(when(row))}</td>"));
-            html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\">{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
+            html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td></td><td>{Stock(row, lamp)}</td><td>{Escaped(when(row))}</td>"));
+            html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
             html.Append(written ? RecordedCell(row, chosen) : string.Empty);
             html.Append(Invariant($"<td><a href=\"{Escaped(LinkOf(row, chosen))}\">{go}</a></td></tr>"));
         }
@@ -347,8 +353,19 @@ public sealed partial class SinglePageApp
         return html.ToString();
     }
 
-    static string Stock(ReachedRowView row) =>
-        Invariant($"<b>{Escaped(row.Ticker)}</b>{(row.Company is { Length: > 0 } company ? Invariant($"<small>{Escaped(company)}</small>") : string.Empty)}");
+    // The height of a row's capital letters and of a group's heading's.
+    const string RowLight = "11px";
+
+    const string GroupLight = "13px";
+
+    // What a buy's fill was: the account's own, or, where the night recorded that the account did not buy it, what an order placed
+    // before the open would have paid.
+    static string FillWords(ReachedRowView row) =>
+        row.Recorded is { Price: null } recorded && recorded.Status != Core.Paper.OrderStatus.NotRecorded ? WouldHaveFilled : FilledHeading;
+
+    // The stock's name with its light beside it, the light's centre on the name's own line however many lines the row holds.
+    static string Stock(ReachedRowView row, string lamp) =>
+        Invariant($"<b><i class=\"{lamp}\" style=\"--d:{RowLight}\" aria-hidden=\"true\"></i>{Escaped(row.Ticker)}</b>{(row.Company is { Length: > 0 } company ? Invariant($"<small>{Escaped(company)}</small>") : string.Empty)}");
 
     // Who placed it in the page's words: its setup without the index the page already names, or the AI stock picker or the
     // trained partner named as such.

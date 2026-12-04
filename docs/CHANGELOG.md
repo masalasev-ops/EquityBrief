@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html - Reached today's lights and its fill price, at 24.53's correction
+Decision: Reached today says what an order the account did not buy would have filled at, and its lights are the height of the capitals beside them
+Was:
+> Section 15.28's row "Reached its buy price" ending "the check that first saw it in the words "the 3 pm check"; and a link to its plan", and its row "The lights" reading "each row and group opening on the glossy light in its silver rim, green on a price reached and amber below a stop and dark otherwise; glowing a few seconds the first time a browser draws it lit and still under reduced motion".
+Now:
+> The first adding the column headed Fill price with each cell's words, and the second the light's height, its place and nothing outside its own edge.
+Why: the operator's order of 2026-12-04.
+
+### 2026-12-04 - docs/ARCHITECTURE.html - a press's page drawn afresh, a slow page called slow and a picker version's press drawn, at 24.56's correction
+Decision: A press has its page drawn afresh before the page shows again, and every page says when it was drawn
+Was:
+> Section 15's paragraph on a drawing ending "and a press that writes drops every one."; section 15.24's row "The site sweep's banner" reading "its opening that some pages drew something wrong after last night's run with how many things it found on how many of the pages it drew;"; and section 15.26's row "Its own rules" ending "until the picker writes one".
+Now:
+> The press dropping each before its answer leaves and a page drawn as it is asked for saying its time; the banner's opening and count parting a page that drew something wrong from one that was slow; and a press on a version that counted drawn as waiting in the place of its button.
+Why: the operator's order of 2026-12-04, after two reports taken out of the queue stood among those waiting and two slow pages were called wrong.
+
 ### 2026-12-04 - .claude/rules/checks.md - architecture-conformance states phase 24's pair
 Decision: none; 24.44's done condition, the pair checked against the actual
 Was:

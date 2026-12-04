@@ -44,22 +44,56 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // The findings the banner names before it points to the Run page.
     public const int BannerLines = 3;
 
-    public const string Opening = "Some pages drew something wrong after last night's run.";
+    // A page past its time to answer is slow and never wrong, and is worded and counted apart from a page that drew a fault.
+    public const string DrewWrong = "Some pages drew something wrong after last night's run.";
+
+    public const string WereSlow = "Some pages were slow after last night's run.";
+
+    public const string NotSwept = "The pages were not checked after last night's run.";
 
     public const string PhoneTitle = "The site sweep";
 
     public bool Warns => Outcome != Clean;
 
-    // The sentence after the opening: how many findings on how many pages, or that the sweep did not run.
-    public string Lead => Outcome == NotRun
-        ? "Last night's sweep of the pages did not run, so nothing says whether every page drew its counts, states and links right."
-        : string.Create(CultureInfo.InvariantCulture, $"The sweep found {Findings.Count:N0} {(Findings.Count == 1 ? "thing" : "things")} wrong on {Pages:N0} {(Pages == 1 ? "page" : "pages")} of the {Screens:N0} it drew:");
+    IReadOnlyList<SiteSweepFinding> Faults => [.. Findings.Where(finding => finding.Kind != Slow)];
+
+    // The opening: that pages drew something wrong, where one did; that pages were slow, where that is all it found; or that the
+    // sweep did not run.
+    public string Opening => Outcome == NotRun ? NotSwept : Faults.Count > 0 ? DrewWrong : WereSlow;
+
+    // The sentence after the opening: how many faults on how many pages and how many slow pages, or that the sweep did not run.
+    public string Lead
+    {
+        get
+        {
+            if (Outcome == NotRun)
+            {
+                return "Last night's sweep of the pages did not run, so nothing says whether every page drew its counts, states and links right.";
+            }
+
+            static string Of(int count, string one) => string.Create(CultureInfo.InvariantCulture, $"{count:N0} {one}{(count == 1 ? string.Empty : "s")}");
+
+            var (wrong, slow) = (PagesOf(Faults), PagesOf([.. Findings.Where(finding => finding.Kind == Slow)]));
+            var found = new[] { wrong > 0 ? Of(Faults.Count, "thing") + " wrong on " + Of(wrong, "page") : null, slow > 0 ? Of(slow, "slow page") : null }.OfType<string>();
+
+            return string.Create(CultureInfo.InvariantCulture, $"The sweep found {string.Join(" and ", found)} of the {Screens:N0} it drew:");
+        }
+    }
 
     // The pages named, each counted once.
-    public int Pages => Findings.Select(finding => finding.Page).Distinct(StringComparer.Ordinal).Count();
+    static int PagesOf(IReadOnlyList<SiteSweepFinding> findings) => findings.Select(finding => finding.Page).Distinct(StringComparer.Ordinal).Count();
 
-    // The lines the banner draws, each finding as one line naming the page, the index, the filter and what disagreed.
-    public IReadOnlyList<string> Shown => [.. Findings.Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+    // The night's row on the Run page.
+    public string Result => Outcome switch
+    {
+        Clean => "Every page held",
+        NotRun => "The sweep did not run",
+        _ => Faults.Count > 0 ? "Pages drew something wrong" : "Slow pages",
+    };
+
+    // The lines the banner draws, each finding as one line naming the page, the index, the filter and what disagreed, the faults
+    // before the slow pages.
+    public IReadOnlyList<string> Shown => [.. Findings.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
 
     public static string Line(SiteSweepFinding finding) =>
         finding.Page

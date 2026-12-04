@@ -884,7 +884,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.JudgeReview, Touch.Read),
             new StoreTouch(Store.JudgeReviewAsk, Touch.Read),
             new StoreTouch(Store.PickerVersionEvent, Touch.Read),
-            new StoreTouch(Store.PickerVersionPress, Touch.Insert),
+            new StoreTouch(Store.PickerVersionPress, Touch.Read | Touch.Insert),
             new StoreTouch(Store.IdeaBox, Touch.Read | Touch.Insert),
             new StoreTouch(Store.IdeaBoxAnswer, Touch.Read),
             new StoreTouch(Store.IdeaBoxConfirm, Touch.Read | Touch.Insert),

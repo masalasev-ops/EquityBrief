@@ -56,10 +56,15 @@ public partial class ReadSurface
         // has been written since.
         Assert.Equal(
             "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\">Drawn at 9:28 pm. Nothing has changed since.</p>",
-            cache.EarlierLine(at, stands: true));
+            cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: true, Stands: true)));
         Assert.Equal(
             "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm on 30 Nov. Something has changed since, and a newer page is being drawn; open it again in a minute.</p>",
-            cache.EarlierLine(at.AddDays(-1), stands: false));
+            cache.DrawnLine(new PageCache.Answered(Drawn("x", at.AddDays(-1)), Earlier: true, Stands: false)));
+
+        // One drawn as it was asked for says when, and nothing more.
+        Assert.Matches(
+            "^<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"now\">Drawn at 9:28.pm\\.</p>$",
+            cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: false, Stands: false)));
     }
 
     [Fact]
@@ -374,7 +379,7 @@ public partial class ReadSurface
 
         await Task.Delay(TimeSpan.FromSeconds(10));
 
-        Assert.DoesNotContain("page-earlier", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
+        Assert.Contains("data-stands=\"now\"", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
 
         // The run ended, and the store, which the surface wrote its own start to, last written an hour before by the fixed clock.
         picker.Dispose();
@@ -383,13 +388,13 @@ public partial class ReadSurface
         // The S&P 400's Home was asked by nobody, so a drawing of it is the surface's own.
         var drawn = string.Empty;
 
-        for (var tries = 0; tries < 300 && !drawn.StartsWith("<p class=\"page-earlier stands\"", StringComparison.Ordinal); tries++)
+        for (var tries = 0; tries < 300 && !drawn.Contains("data-stands=\"true\"", StringComparison.Ordinal); tries++)
         {
             await Task.Delay(tries == 0 ? MainScreens.Asked + TimeSpan.FromSeconds(10) : TimeSpan.FromMilliseconds(500));
             drawn = await client.GetStringAsync("/screens/home?universe=400");
         }
 
-        Assert.StartsWith("<p class=\"page-earlier stands\"", drawn, StringComparison.Ordinal);
+        Assert.Contains("data-stands=\"true\"", drawn, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -556,13 +561,17 @@ public partial class ReadSurface
         // it whatever it came to, so the next answer is drawn after it.
         using (await WatchPress(client, EquityBrief.Web.App.SinglePageApp.AnalystsRoute + "M2", fromThePage: false))
         {
-            Assert.StartsWith("<p class=\"page-earlier stands\"", await client.GetStringAsync("/screens/watch"), StringComparison.Ordinal);
+            Assert.Contains("data-stands=\"true\"", await client.GetStringAsync("/screens/watch"), StringComparison.Ordinal);
         }
 
         using (var refused = await WatchPress(client, EquityBrief.Web.App.SinglePageApp.WatchPostRoute + "M2", fromThePage: false))
         {
             Assert.Equal(System.Net.HttpStatusCode.Forbidden, refused.StatusCode);
-            Assert.Equal(page, await client.GetStringAsync("/screens/watch"));
+
+            var anew = await client.GetStringAsync("/screens/watch");
+
+            Assert.Contains("data-stands=\"now\"", anew, StringComparison.Ordinal);
+            Assert.Equal(page, anew[(anew.IndexOf("</p>", StringComparison.Ordinal) + 4)..]);
         }
 
         // A press that writes: the next answer is drawn after it, and holds what it wrote.
@@ -574,7 +583,7 @@ public partial class ReadSurface
 
         var after = await client.GetStringAsync("/screens/watch");
 
-        Assert.DoesNotContain("page-earlier", after, StringComparison.Ordinal);
+        Assert.Contains("data-stands=\"now\"", after, StringComparison.Ordinal);
         Assert.DoesNotContain($"data-ticker=\"{member}\"", page, StringComparison.Ordinal);
         Assert.Contains($"data-ticker=\"{member}\"", after, StringComparison.Ordinal);
     }
