@@ -1,0 +1,181 @@
+using System.Globalization;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Prices;
+using EquityBrief.Web.Marks;
+
+namespace EquityBrief.Api.Reading;
+
+// A night a rule met a stock it already held or waited on, as its card said so: the family and the night.
+public sealed record MetAgainNight(string Family, DateOnly Night);
+
+// The nearest a stock came to a setup on a night: the setup, the night, how many of its checks it missed, and the first missed.
+public sealed record NearestNight(string Family, DateOnly Night, int Missed, string Step, string? Reason);
+
+// A stock's plans and trades in every account, read off the one read of every order's state and nothing worked out again: a card
+// for each still live, a row for every time one was placed, a met-again night where no order was placed for it, and where none
+// is live the closest the stock came.
+// see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+// see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
+public static class StockPlans
+{
+    public static StockPlansView Of(
+        string ticker,
+        OrderStatusBook book,
+        decimal? close,
+        IReadOnlyList<MetAgainNight> metAgain,
+        NearestNight? nearest,
+        string? chosen,
+        Func<OrderStatus, string?> odds,
+        string universeWord)
+    {
+        var states = book.States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
+        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, universeWord)).ToList();
+
+        // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing.
+        foreach (var again in metAgain.Where(again => !states.Any(state => state.Family == again.Family && state.Listed == again.Night)))
+        {
+            var standing = states.FirstOrDefault(state => state.Family == again.Family && state.Listed < again.Night && state.Kind != OrderStatus.NotBought);
+
+            plans.Add(new StockPlanView(OrderStatuses.PlanWord(SetupNames.ShortOf(again.Family), again.Night) + "-again", SetupNames.ShortOf(again.Family), OrderStatus.NotBought, again.Night)
+            {
+                Family = again.Family,
+                What = MetAgainWords(standing),
+                Result = standing is { Kind: OrderStatus.Sold } or null ? "no trade" : "open",
+                Flag = "met again",
+            });
+        }
+
+        StockPlanView[] every = [.. plans.OrderByDescending(plan => plan.Listed).ThenBy(plan => plan.Family is null ? 1 : 0).ThenBy(plan => plan.Rule, StringComparer.Ordinal)];
+        StockPlanView[] live = [.. every.Where(plan => plan.Live).OrderBy(plan => plan.Picker).ThenByDescending(plan => plan.Listed)];
+
+        return new StockPlansView(
+            ticker,
+            live,
+            every,
+            live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
+            live.Length == 0 ? Closest(nearest) : null);
+    }
+
+    // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
+    public static string Closest(NearestNight? nearest)
+    {
+        if (nearest is not { } near)
+        {
+            return "No night of the last 60 stored how close it came to a setup.";
+        }
+
+        var setup = SetupNames.ShortOf(near.Family);
+        var short_ = near.Missed == 1 ? "one check short" : near.Missed.ToString(CultureInfo.InvariantCulture) + " checks short";
+        var why = ReaderWords.MissedBy(near.Family, near.Step, near.Reason) ?? (near.Reason is { Length: > 0 } ? near.Reason : near.Step);
+
+        return $"Closest it came in the last 60 nights: {short_} of {char.ToLowerInvariant(setup[0])}{setup[1..]} on {Day(near.Night)}. {char.ToUpperInvariant(why[0])}{why[1..].TrimEnd('.')}.";
+    }
+
+    static string MetAgainWords(OrderStatus? standing) => standing switch
+    {
+        { Kind: OrderStatus.Waiting or OrderStatus.NotRecorded, BoughtOn: null } => $"Met the rules again; its order of {Day(standing.Listed)} still waiting",
+        { Kind: OrderStatus.Bought or OrderStatus.NotRecorded or OrderStatus.Sold } => $"Met the rules again while its trade of {Day(standing.BoughtOn ?? standing.Listed)} was held",
+        _ => "Met the rules again; no second order was placed",
+    };
+
+    static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord)
+    {
+        var rule = OrderChanges.RuleOf(state.Who);
+        var picker = state.Family is null;
+        var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
+        var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
+        double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((now / paid) - 1m) : null;
+        var (what, result, hue) = Happened(state, states, soFar);
+
+        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), rule + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
+        {
+            Family = state.Family,
+            Live = live,
+            Picker = picker,
+            State = state.Kind switch
+            {
+                OrderStatus.Waiting => "Waiting to buy",
+                OrderStatus.Bought => "Bought " + Day(state.BoughtOn!.Value),
+                _ => OrderStatuses.Label(state.Kind),
+            },
+            Placed = (picker ? "Picked " + Day(state.Listed) + " in its own account" : "Placed " + Day(state.Listed))
+                + (live && again is { } met ? $" · met the rules again {Day(met)}, no second order" : string.Empty),
+            BuyLabel = state.Kind switch
+            {
+                OrderStatus.Bought => "Bought at",
+                OrderStatus.Waiting when state.Ranged => "Buys up to",
+                OrderStatus.Waiting when state.Price is not null => "Buy limit",
+                _ => "Buys",
+            },
+            BuyWords = state.Kind switch
+            {
+                OrderStatus.Bought => "$" + Dollars(state.Paid!.Value),
+                OrderStatus.Waiting when state.Price is { } price => "$" + Dollars(price) + (state.LastDay is { } last ? " until " + Day(last) : string.Empty),
+                OrderStatus.Waiting => "at the next open",
+                _ => "not recorded yet",
+            },
+            Money = state.Kind is OrderStatus.NotRecorded ? null : state.Money,
+            Buy = state.Paid ?? state.Price,
+            Stop = state.Stop,
+            TakeProfit = state.TakeProfit,
+            SoFar = soFar,
+            Odds = state.Kind == OrderStatus.Waiting ? odds(state) : null,
+            PlanHref = state is { Kind: OrderStatus.Waiting, Family: not null } ? MarkRenderer.PlanHref(state.Ticker, universeWord) : null,
+            What = what,
+            Result = result,
+            Hue = hue,
+            Flag = picker ? (state.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? "partner pick" : "AI pick") : state.Kind switch
+            {
+                OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",
+                OrderStatus.Bought or OrderStatus.Sold => "bought",
+                _ => state.RawReason == Core.Cards.PaperAccount.HeldAlready ? "met again" : "no trade",
+            },
+            Until = state.Kind is OrderStatus.Sold or OrderStatus.NotBought ? state.On : null,
+            StatusKey = OrderStatuses.Key(state.Who, state.Ticker, state.Listed),
+        };
+    }
+
+    // What became of one plan in words, what it came to, and that figure's hue.
+    static (string What, string Result, string? Hue) Happened(OrderStatus state, IReadOnlyList<OrderStatus> states, double? soFar)
+    {
+        switch (state.Kind)
+        {
+            case OrderStatus.Waiting:
+                return ("Waiting to buy" + (state.Price is { } price ? " at $" + Dollars(price) : " at the next open"), "open", null);
+
+            case OrderStatus.NotRecorded:
+                return (state.BoughtOn is { } held ? $"Bought {Day(held)} at ${Dollars(state.Paid!.Value)}" : "Not recorded yet", "open", null);
+
+            case OrderStatus.Bought:
+                return ($"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}", soFar is { } far ? Signed(far) + " so far" : "open", soFar is { } at ? at >= 0 ? "gain" : "loss" : null);
+
+            case OrderStatus.Sold:
+                var made = state.Paid is { } paid && paid > 0m ? Statistic.FromRatio((state.SoldAt!.Value / paid) - 1m) : 0;
+                double? risked = state.Paid is { } bought && state.Stop is { } stop && bought > stop ? Statistic.FromRatio((state.SoldAt!.Value - bought) / (bought - stop)) : null;
+
+                return (
+                    $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " on " + why : string.Empty)}",
+                    risked is { } each ? (each >= 0 ? "+$" : "-$") + Math.Abs(each).ToString("0.00", CultureInfo.InvariantCulture) + " per $1 risked" : Signed(made),
+                    made >= 0 ? "gain" : "loss");
+
+            default:
+                if (state.RawReason == Core.Cards.PaperAccount.HeldAlready)
+                {
+                    var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && other.Kind != OrderStatus.NotBought);
+
+                    return (MetAgainWords(standing), standing is null or { Kind: OrderStatus.Sold } ? "no trade" : "open", null);
+                }
+
+                var reason = state.Reason ?? "no reason recorded";
+
+                return (state.RawReason == OrderGates.TooClose ? "Not placed: " + reason.Replace(", so it was not placed", string.Empty, StringComparison.Ordinal) : $"Not bought{(state.On is { } on ? " by " + Day(on) : string.Empty)}: {reason}", "no trade", null);
+        }
+    }
+
+    static string Signed(double share) => (share >= 0 ? "+" : "-") + Math.Abs(share * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+
+    static string Dollars(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
+
+    static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
+}

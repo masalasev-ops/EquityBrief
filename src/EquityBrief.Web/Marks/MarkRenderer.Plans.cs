@@ -58,6 +58,10 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
     public decimal? Gap => EquityBrief.Core.Paper.PlanOrderWords.Gap(Order?.Price, Order?.LastClose);
 }
 
+// What of the list an address names: the filter, the entry of a stock the list holds more than once, and the earlier night whose
+// page the list stands on, none on the newest night's.
+public sealed record PlansAsked(string? List = null, string? Of = null, DateOnly? Past = null);
+
 // From the operator's order of 2026-11-26 Tonight holds one list of every stock the rules hold a plan for, in three groups,
 // and one plan design for every kind, each plan at its own address.
 // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
@@ -99,25 +103,79 @@ public sealed partial class MarkRenderer
     // The waiting orders the list shows before the rest are folded behind one line.
     public const int WaitingShown = 5;
 
+    // An entry's word in its address, its group and its setup.
+    static string EntryWord(PlanEntryView entry) => entry.Group + "-" + entry.Family;
+
     // The entry a plan's address names: the first in the list's order holding the ticker, or the list's first.
     public static PlanEntryView? Chosen(IReadOnlyList<PlanEntryView> entries, string? ticker) =>
         entries.FirstOrDefault(entry => string.Equals(entry.Ticker, ticker, StringComparison.OrdinalIgnoreCase)) ?? entries.FirstOrDefault();
 
     // Every plan from the latest night: the filter with each group's count, the list in its three groups, and beside it the plan chosen,
     // each other plan drawn and hidden until its row is chosen; full screen on a phone where the address names one.
-    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null, EquityBrief.Core.Cards.AccountSettings? account = null)
+    public string EveryPlan(IReadOnlyList<PlanEntryView> entries, DateOnly night, string universeWord, string? named, string? fallback = null, IReadOnlyDictionary<string, string>? levels = null, IReadOnlyList<PlanEntryView>? addressed = null, EquityBrief.Core.Cards.AccountSettings? account = null, PlansAsked? asked = null)
     {
         sizedOn = account ?? EquityBrief.Core.Cards.AccountSettings.Example;
         var body = new StringBuilder();
         addressed ??= [];
 
+        // The filter the address names, or the one that holds the plan it names; every plan where it names neither.
+        // see: A plan opens on the filter that holds it with its row marked and its place said, and every filter and plan has an address of its own
+        var filter = asked?.List is { } word && (word == EveryList || PlanGroups.Any(group => group.Group == word)) ? word : null;
+        var within = filter is null or EveryList ? entries : [.. entries.Where(entry => entry.Group == filter)];
+
         // A plan the address names among the books' holdings, drawn at its address alone, where no listed plan holds the stock.
         var chosen = (named is not null && !entries.Any(entry => string.Equals(entry.Ticker, named, StringComparison.OrdinalIgnoreCase))
             ? addressed.FirstOrDefault(entry => string.Equals(entry.Ticker, named, StringComparison.OrdinalIgnoreCase))
-            : null) ?? Chosen(entries, named ?? fallback);
+            : null)
+            ?? (asked?.Of is { } of ? entries.FirstOrDefault(entry => EntryWord(entry) == of && string.Equals(entry.Ticker, named, StringComparison.OrdinalIgnoreCase)) : null)
+            ?? (named is null && filter is not (null or EveryList) ? within.FirstOrDefault() : Chosen(within.Any(entry => string.Equals(entry.Ticker, named, StringComparison.OrdinalIgnoreCase)) ? within : entries, named ?? fallback));
+        var shownList = filter ?? (named is not null && chosen is not null && entries.Contains(chosen) ? chosen.Group : EveryList);
+
+        // A stock the list holds twice names its entry beside its ticker from the second on, so each plan has an address of its own.
+        var first = entries.GroupBy(entry => entry.Ticker, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        string AddressOf(PlanEntryView entry)
+        {
+            var href = asked?.Past is { } past
+                ? WithQuery(App.SinglePageApp.NightRoute + past.ToString("yyyy-MM-dd", Invariant) + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord)), "plan", entry.Ticker)
+                : PlanHref(entry.Ticker, universeWord);
+
+            return first[entry.Ticker] == entry ? href : WithQuery(href, EntryKey, EntryWord(entry));
+        }
+
+        // The list's own address, and a filter's.
+        var baseHref = (asked?.Past is { } pastNight ? App.SinglePageApp.NightRoute + pastNight.ToString("yyyy-MM-dd", Invariant) : App.SinglePageApp.TonightRoute)
+            + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord));
+
+        // The stock's one page with this plan shown on it, the plain page on the read-only copy and for a plan its night named no
+        // night of.
+        // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+        var indexName = App.Universes.Offered.FirstOrDefault(index => index.Word == universeWord)?.Name ?? App.Universes.Large.Name;
+
+        string StockPage(PlanEntryView entry) =>
+            !Copying && (entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null)) is { } placed
+                ? WithQuery(ChartOf(entry.Ticker), PlanKey, EquityBrief.Core.Paper.OrderStatuses.PlanWord(EquityBrief.Core.Paper.SetupNames.WhoOf(entry.Family, indexName), placed))
+                : ChartOf(entry.Ticker);
+
+        // Where a plan sits in the list shown, for the plan opened, and in its own group for each other.
+        ListPlace? PlaceOf(PlanEntryView entry)
+        {
+            if (!entries.Contains(entry))
+            {
+                return null;
+            }
+
+            var list = entry == chosen ? shownList : entry.Group;
+            var rows = entries.Where(one => list == EveryList || one.Group == list).ToArray();
+            var at = Array.IndexOf(rows, entry);
+            string Step(PlanEntryView one) => list == EveryList && !Copying ? WithQuery(AddressOf(one), ListKey, EveryList) : AddressOf(one);
+
+            return at < 0 ? null : new ListPlace(list == EveryList ? "All" : PlanGroups.First(group => group.Group == list).Filter, at + 1, rows.Length, at > 0 ? Step(rows[at - 1]) : null, at + 1 < rows.Length ? Step(rows[at + 1]) : null);
+        }
+
         var counts = PlanGroups.ToDictionary(group => group.Group, group => entries.Count(entry => entry.Group == group.Group), StringComparer.Ordinal);
 
-        body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-bought=\"{counts[PlanEntryView.BoughtToday]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\">");
+        body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-bought=\"{counts[PlanEntryView.BoughtToday]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\" data-ld=\"{Escaped(baseHref)}\" data-ld-shown=\"{shownList}\">");
         body.Append("<div class=\"card-h\"><div><h2>Every plan from the latest night</h2></div></div><div class=\"card-b\">");
         var reshuffled = entries.Count(entry => entry.Planless is not null && entry.Family is EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name);
 
@@ -130,14 +188,22 @@ public sealed partial class MarkRenderer
         }
 
         body.Append("<div class=\"pl-filter\" role=\"tablist\">");
-        body.Append(Invariant, $"<button type=\"button\" class=\"on\" data-plan-filter=\"all\">All <span class=\"n\">{entries.Count}</span></button>");
 
-        foreach (var (group, filter, _) in PlanGroups)
+        // Each filter a link to its own address; on the read-only copy, which holds no filtered page of its own, a button the same
+        // script answers. A filter holding nothing is neither.
+        foreach (var (list, words, count) in PlanGroups.Select(group => (group.Group, group.Filter, counts[group.Group])).Prepend((EveryList, "All", entries.Count)))
         {
-            body.Append(Invariant, $"<button type=\"button\" data-plan-filter=\"{group}\"{(counts[group] == 0 ? " disabled" : string.Empty)}>{Escaped(filter)} <span class=\"n\">{counts[group]}</span></button>");
+            var on = list == shownList ? " class=\"on\" aria-selected=\"true\"" : string.Empty;
+            var said = Formatted($"{Escaped(words)} <span class=\"n\">{count}</span>");
+
+            body.Append(Copying || count == 0
+                ? Formatted($"<button type=\"button\" role=\"tab\"{on} data-ld-list=\"{list}\" data-ld-words=\"{Escaped(words)}\"{(count == 0 ? " disabled" : string.Empty)}>{said}</button>")
+                : Formatted($"<a role=\"tab\"{on} data-ld-list=\"{list}\" data-ld-words=\"{Escaped(words)}\" href=\"{Escaped(list == EveryList ? baseHref : WithQuery(baseHref, ListKey, list))}\">{said}</a>"));
         }
 
-        body.Append("</div><div class=\"pl-grid\"><div class=\"pl-list\" aria-label=\"Plans\">");
+        var long_ = shownList == PlanEntryView.Waiting || (chosen is not null && entries.Where(entry => entry.Group == PlanEntryView.Waiting).Skip(WaitingShown).Contains(chosen));
+
+        body.Append(Invariant, $"</div><div class=\"pl-grid\"><div class=\"pl-list{(long_ ? " all" : string.Empty)}\" aria-label=\"Plans\" data-ld-rows>");
 
         foreach (var (group, _, heading) in PlanGroups)
         {
@@ -150,18 +216,20 @@ public sealed partial class MarkRenderer
 
             var onDip = group == PlanEntryView.New && rows.All(entry => entry.OnDip);
 
-            body.Append(Invariant, $"<div class=\"pl-g\" data-g=\"{group}\">{Escaped(heading + (onDip ? ", bought only on a dip" : string.Empty))}</div>");
+            var hidden = shownList == EveryList || shownList == group ? string.Empty : " hidden";
+
+            body.Append(Invariant, $"<div class=\"pl-g\" data-g=\"{group}\"{hidden}>{Escaped(heading + (onDip ? ", bought only on a dip" : string.Empty))}</div>");
 
             foreach (var (entry, at) in rows.Select((entry, at) => (entry, at)))
             {
                 var extra = group == PlanEntryView.Waiting && at >= WaitingShown;
 
-                body.Append(PlanRow(entry, universeWord, night, entry == chosen, extra));
+                body.Append(PlanRow(entry, AddressOf(entry), night, entry == chosen, extra, hidden));
             }
 
             if (group == PlanEntryView.Waiting && rows.Length > WaitingShown)
             {
-                body.Append(Invariant, $"<button type=\"button\" class=\"pl-more\" data-g=\"waiting\">and {rows.Length - WaitingShown} more, in the same order</button>");
+                body.Append(Invariant, $"<button type=\"button\" class=\"pl-more\" data-g=\"waiting\"{hidden}>and {rows.Length - WaitingShown} more, in the same order</button>");
             }
         }
 
@@ -169,7 +237,7 @@ public sealed partial class MarkRenderer
 
         foreach (var entry in entries.Concat(addressed.Where(held => !entries.Any(entry => entry.Ticker == held.Ticker))))
         {
-            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker)));
+            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry)));
         }
 
         return body.Append("</div></div></section>").ToString();
@@ -189,7 +257,7 @@ public sealed partial class MarkRenderer
     // far a waiting order is from its price and its days left, a held trade's move since it was bought; and the night its plan
     // was placed, which the picks proof reads it by.
     // see: Plans' rows each carry the night their plan was placed, and the picks proof reads them by it
-    static string PlanRow(PlanEntryView entry, string universeWord, DateOnly night, bool on, bool extra)
+    static string PlanRow(PlanEntryView entry, string href, DateOnly night, bool on, bool extra, string hidden)
     {
         var figure = entry.Group switch
         {
@@ -203,7 +271,7 @@ public sealed partial class MarkRenderer
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
         var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(PlanHref(entry.Ticker, universeWord))}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
     }
 
     static string NewFigure(PlanEntryView entry)
@@ -262,7 +330,7 @@ public sealed partial class MarkRenderer
 
     // One plan, the same design for every kind: its header, its buy condition, the price line, the four plan figures, why it is
     // here, and tabs for sizing and exits, why it qualified, what could go wrong, its setup's record and the operator's trade.
-    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null)
+    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null)
     {
         var body = new StringBuilder();
         var card = entry.Card;
@@ -271,14 +339,15 @@ public sealed partial class MarkRenderer
         var revision = RevisionTags.For(entry.Family, entry.Group == PlanEntryView.Waiting && entry.Order is { } placed ? placed.Listed : DateOnly.MaxValue, order: entry.Group == PlanEntryView.Waiting);
 
         body.Append(Invariant, $"<article class=\"pl-plan fam-edge{(shown ? " on" : string.Empty)}\" id=\"{Escaped(entry.Id)}\" data-plan=\"{Escaped(entry.Ticker)}\" data-g=\"{entry.Group}\" data-family=\"{Escaped(entry.Family)}\" data-card-night=\"{(card is null ? "none" : DayOf(card.Night))}\"{(shown ? string.Empty : " hidden")}>");
-        body.Append("<button type=\"button\" class=\"pl-back\">← All plans</button>");
+        body.Append("<button type=\"button\" class=\"pl-back\" data-ld-back>← All plans</button>");
+        body.Append(place is { } sits ? PlaceNav(sits) : string.Empty);
         body.Append("<header class=\"pp-h\"><div>");
         body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> <span class=\"pp-co\">{Escaped(company ?? string.Empty)}</span></h3>");
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
         var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>")));
 
         body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
-        body.Append(Invariant, $"</div><div class=\"pp-links\"><a href=\"{ChartRoute}{Uri.EscapeDataString(entry.Ticker)}\">Chart</a><a href=\"#/name/{Uri.EscapeDataString(entry.Ticker)}\">The stock's full page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
+        body.Append(Invariant, $"</div><div class=\"pp-links\"><a class=\"open-stock\" href=\"{Escaped(stockHref ?? ChartOf(entry.Ticker))}\">Open {Escaped(entry.Ticker)}'s page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
 
         if (entry.Group == PlanEntryView.Waiting && card is null)
         {

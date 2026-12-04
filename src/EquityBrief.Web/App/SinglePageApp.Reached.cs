@@ -367,7 +367,7 @@ public sealed partial class SinglePageApp
 
     // A live rule's order opens its plan, the picker's and the partner's their page, and a trade its stock's own page.
     static string LinkOf(ReachedRowView row, UniverseChoice chosen) =>
-        row.HeldSince is not null ? "#/name/" + Uri.EscapeDataString(row.Ticker)
+        row.HeldSince is not null ? MarkRenderer.WithQuery(MarkRenderer.ChartOf(row.Ticker), MarkRenderer.PlanKey, Core.Paper.OrderStatuses.PlanWord(row.Who, row.Listed))
         : row.Rule ? MarkRenderer.PlanHref(row.Ticker, chosen.Word)
         : PickerTabRoute + (chosen == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + chosen.Word);
 }

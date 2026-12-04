@@ -1,0 +1,442 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Cloudflare;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Cloudflare;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// From the operator's order of 2026-12-02, Stage E, item 17: a stock has one page, its chart page, opening on every plan and trade of
+// it in every account off the one read of every order's state, the chart drawing the one chosen and a flag on each night it was
+// picked, every time it qualified beneath; its own provisional plan only where none is live; and a trail saying where it was opened
+// from. The mockup's three cases, worked by hand.
+// see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+public partial class ReadSurface
+{
+    internal static string[] StockPageRows =>
+    [
+        CheckReach.Key("15.22 Chart", "Its plans and trades now"),
+        CheckReach.Key("15.22 Chart", "Its flags"),
+        CheckReach.Key("15.22 Chart", "Every time it qualified"),
+        CheckReach.Key("15.7 Tonight", "A plan's place in its list"),
+    ];
+
+    static readonly DateOnly StockNight = new(2026, 12, 2);
+
+    static OrderStatus StockState(string who, DateOnly listed, string kind, string? family) => new("GSPC", who, "COP", listed, kind) { Family = family };
+
+    // COP on 2 Dec: the pullback's order of 27 Nov waiting at 117.27, met again on 1 Dec as its card said and on 2 Dec as its account
+    // held the place; the picker's pick of 25 Nov bought at 110 and up a tenth; and three ended: an order of 12 Nov that never filled,
+    // a drift order of 10 Nov never placed, and a pullback trade of 3 Nov bought at 100 with its stop at 95 and sold at 112.
+    static OrderStatusBook StockBook()
+    {
+        var pullback = SetupNames.WhoOf("pullback", "S&P 500");
+        var drift = SetupNames.WhoOf("drift", "S&P 500");
+
+        return new OrderStatusBook(StockNight, true,
+        [
+            StockState(pullback, new(2026, 11, 27), OrderStatus.Waiting, "pullback") with { Price = 117.27m, LastDay = new(2026, 12, 26), Stop = 109.10m, TakeProfit = 131.40m, Shares = 85, Money = "85 shares, $9,968, risking $694" },
+            StockState(pullback, StockNight, OrderStatus.NotBought, "pullback") with { RawReason = Core.Cards.PaperAccount.HeldAlready, Reason = "the account holds this stock already", On = StockNight },
+            StockState(OrderChanges.Picker + " on the S&P 500", new(2026, 11, 25), OrderStatus.Bought, null) with { BoughtOn = new(2026, 11, 27), Paid = 110m, Shares = 45, Stop = 104m, TakeProfit = 125m, On = new(2026, 11, 27), Money = "45 shares, $4,950, risking $270" },
+            StockState(pullback, new(2026, 11, 12), OrderStatus.NotBought, "pullback") with { Reason = "its price never came down to it", RawReason = "its price never came down to it", On = new(2026, 11, 20) },
+            StockState(drift, new(2026, 11, 10), OrderStatus.NotBought, "drift") with { Reason = "its stop was too close to its buy price, so it was not placed", RawReason = OrderGates.TooClose, On = new(2026, 11, 10) },
+            StockState(pullback, new(2026, 11, 3), OrderStatus.Sold, "pullback") with { BoughtOn = new(2026, 11, 4), Paid = 100m, Shares = 100, Stop = 95m, TakeProfit = 112m, On = new(2026, 11, 9), SoldAt = 112m, Reason = "its take-profit" },
+            new OrderStatus("GSPC", pullback, "PSX", new(2026, 11, 27), OrderStatus.Waiting) { Family = "pullback", Price = 50m },
+        ]);
+    }
+
+    static StockPlansView StockOf(OrderStatusBook book, string? chosen = null, NearestNight? nearest = null) =>
+        StockPlans.Of("COP", book, 121m, [new MetAgainNight("pullback", new(2026, 12, 1))], nearest, chosen, state => state.Kind == OrderStatus.Waiting ? "Past orders like it filled 62% of the time." : null, "500");
+
+    [Fact]
+    public void EachPlanAndTradeOfAStockIsACardAndEveryTimeItWasPickedARow()
+    {
+        var stock = StockOf(StockBook());
+        const string Order = "bounce-in-an-uptrend-on-the-s-p-500-2026-11-27";
+        const string Pick = "the-ai-stock-picker-on-the-s-p-500-2026-11-25";
+
+        // The rule's order first and chosen, the picker's own account after it; no other stock's.
+        Assert.Equal([Order, Pick], stock.Live.Select(plan => plan.Key));
+        Assert.Equal(Order, stock.Chosen);
+        Assert.Equal(Pick, StockOf(StockBook(), Pick).Chosen);
+        Assert.Equal(Order, StockOf(StockBook(), "a-plan-no-longer-live").Chosen);
+        Assert.Null(stock.Closest);
+
+        var cards = WebUtility.HtmlDecode(new MarkRenderer().StockPlans(stock));
+        var order = Regex.Match(cards, "<article class=\"sk-plan on.*?</article>").Value;
+        var pick = Regex.Match(cards, "<article class=\"sk-plan\".*?</article>").Value;
+
+        Assert.Contains($"data-plan-set=\"{Order}\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\" data-state=\"waiting\" data-key=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\"", order, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\">Placed 27 Nov · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
+        Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
+        Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP\">The full plan</a>", order, StringComparison.Ordinal);
+        Assert.DoesNotContain("So far", order, StringComparison.Ordinal);
+
+        Assert.Contains("data-kind=\"bought\">Bought 27 Nov</p><h3>The AI stock picker</h3><p class=\"sk-placed\">Picked 25 Nov in its own account</p>", pick, StringComparison.Ordinal);
+        Assert.Contains("<dt>Bought at</dt><dd>$110.00</dd><dt>On its account</dt><dd>45 shares, $4,950, risking $270</dd>", pick, StringComparison.Ordinal);
+
+        // 121 over 110 is a tenth up.
+        Assert.Contains("<dt>So far</dt><dd><span class=\"gain\">+10.0%</span></dd>", pick, StringComparison.Ordinal);
+        Assert.Contains("Press to show it on the chart", pick, StringComparison.Ordinal);
+
+        // Every time it was picked, the newest first, the rest than five folded: (112 - 100) / (100 - 95) is 2.40 for each $1 risked.
+        Assert.Equal(
+            [
+                "2 Dec | Bounce in an uptrend | Met the rules again; its order of 27 Nov still waiting | open",
+                "1 Dec | Bounce in an uptrend | Met the rules again; its order of 27 Nov still waiting | open",
+                "27 Nov | Bounce in an uptrend | Waiting to buy at $117.27 | open",
+                "25 Nov | The AI stock picker | Bought 27 Nov at $110.00 | +10.0% so far",
+                "12 Nov | Bounce in an uptrend | Not bought by 20 Nov: its price never came down to it | no trade",
+                "10 Nov | Strong earnings | Not placed: its stop was too close to its buy price | no trade",
+                "3 Nov | Bounce in an uptrend | Bought 4 Nov at $100.00, sold 9 Nov at $112.00 on its take-profit | +$2.40 per $1 risked",
+            ],
+            stock.Every.Select(plan => $"{plan.Listed:d MMM} | {plan.Rule} | {plan.What} | {plan.Result}"));
+
+        var history = WebUtility.HtmlDecode(new MarkRenderer().EveryTimeItQualified(stock));
+
+        Assert.Contains("data-qualified=\"7\">7 times since 3 Nov.</p>", history, StringComparison.Ordinal);
+        Assert.Equal(5, Regex.Matches(history[..history.IndexOf("<details", StringComparison.Ordinal)], "<tr data-plan-of=").Count);
+        Assert.Contains("<details class=\"qualified-more\"><summary>2 earlier</summary>", history, StringComparison.Ordinal);
+    }
+
+    // No plan live: the line saying so with the closest it came, by how many checks, on which night and which check; or that none is
+    // stored. The provisional plan of the page's own stands in its own card, labelled, and only here.
+    [Fact]
+    public void AStockWithNoLivePlanSaysTheClosestItCameAndLabelsItsOwn()
+    {
+        var empty = new OrderStatusBook(StockNight, true, []);
+        var near = StockPlans.Of("COP", empty, 121m, [], new NearestNight("breakout", new(2026, 11, 14), 1, Core.Families.BreakoutRule.Volume, "volume 0.8 times its average, under 1.5"), null, _ => null, "500");
+        var missed = ReaderWords.Missed("breakout", Core.Families.BreakoutRule.Volume)!;
+
+        Assert.Equal($"Closest it came in the last 60 nights: one check short of new high on 14 Nov. {char.ToUpperInvariant(missed[0])}{missed[1..]}.", near.Closest);
+        Assert.Contains("data-live=\"0\"><b>No plan or trade on any account.</b> Closest it came", new MarkRenderer().StockPlans(near), StringComparison.Ordinal);
+        Assert.Contains("2 checks short of", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);
+        Assert.EndsWith("Its own reason.", StockPlans.Closest(new NearestNight("breakout", new(2026, 11, 14), 2, "a step with no words", "its own reason")), StringComparison.Ordinal);
+        Assert.Equal("No night of the last 60 stored how close it came to a setup.", StockPlans.Closest(null));
+        Assert.Contains("data-qualified=\"0\">No rule and no account has picked it since the accounts began.</p>", new MarkRenderer().EveryTimeItQualified(near), StringComparison.Ordinal);
+        Assert.Equal("If you want in: a plan of its own, not a rule's", MarkRenderer.OwnPlanHeading);
+    }
+
+    // COP as it stood on 2 Dec 2026, its order waiting, no rule listing it and no trade held: the page's own plan, which its brief
+    // worked, stands nowhere on the page; and with nothing live it stands in its own card and not in the brief.
+    [Fact]
+    public void ThePagesOwnPlanNeverStandsBesideALiveOne()
+    {
+        var brief = new BriefView("Summary.", [new BriefPanel("chart", "The chart says", [new BriefLine("trend", "Trend.")]), new BriefPanel("way-in", "If you want in", [new BriefLine("stop", "Its stop: a daily close below 122.65.")])], [], null) { OwnPlan = true };
+
+        string Page(StockPlansView stock) => WebUtility.HtmlDecode(new SinglePageApp().ChartRegion(
+            new MarkRenderer(), new ChartPageView("COP", "daily", [], [], [], [], [], null, [], null, Brief: brief) { Stock = stock }, [], null, null, null, null, null, null));
+
+        var live = Page(StockOf(StockBook()));
+
+        Assert.DoesNotContain("122.65", live, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"own-plan\"", live, StringComparison.Ordinal);
+        Assert.Contains("data-panel=\"chart\"", live, StringComparison.Ordinal);
+
+        var none = Page(StockPlans.Of("COP", new OrderStatusBook(StockNight, true, []), 121m, [], null, null, _ => null, "500"));
+
+        Assert.Single(Regex.Matches(none, "122\\.65"));
+        Assert.Contains("122.65", Regex.Match(none, "<ul class=\"own-plan\".*?</ul>").Value, StringComparison.Ordinal);
+    }
+
+    // The closest a stock came, read off the answers its index's families stored: the fewest checks missed, the newest of those, no
+    // night past the one drawn, no other stock's, no answer that passed and none of a rule no page names.
+    [Fact]
+    public async Task TheClosestAStockCameIsTheFewestChecksMissedOnTheNewestNight()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        static string Gates(params (string Name, bool Passed)[] gates) =>
+            Core.Families.FamilyRule.GatesJson([.. gates.Select(gate => new Core.Filter.Gate(gate.Name, gate.Passed, gate.Passed ? string.Empty : "why " + gate.Name, new Dictionary<string, string>()))]).Replace("'", "''", StringComparison.Ordinal);
+
+        void Night(string night) => store.Execute($"INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZ', '{night}', '[]', 0, '[]', '[]');");
+        void Answer(string night, string ticker, string family, bool passed, string gates) =>
+            store.Execute($"INSERT INTO index_family_result (index_code, session_date, ticker, family, passed, gates) VALUES ('MID', '{night}', '{ticker}', '{family}', {(passed ? 1 : 0)}, '{gates}');");
+
+        foreach (var night in new[] { "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03" })
+        {
+            Night(night);
+        }
+
+        Answer("2026-11-27", "M1", "breakout", false, Gates(("market", true), ("volume", false)));
+        Answer("2026-11-30", "M1", "breakout", false, Gates(("market", true), ("high", false)));
+        Answer("2026-12-01", "M1", "breakout", false, Gates(("market", false), ("volume", false)));
+        Answer("2026-12-01", "M1", "pullback", true, Gates(("market", true)));
+        Answer("2026-12-01", "M1", Core.Families.FundamentalsRule.Name, false, Gates(("growth", false)));
+        Answer("2026-12-02", "M2", "breakout", false, Gates(("volume", false)));
+        Answer("2026-12-03", "M1", "breakout", false, Gates(("volume", false)));
+
+        var read = new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions());
+
+        Assert.Equal(new NearestNight("breakout", new(2026, 11, 30), 1, "high", "why high"), await read.NearestSetupAsync("MID", "M1", new(2026, 12, 2)));
+        Assert.Equal(new NearestNight("breakout", new(2026, 12, 3), 1, "volume", "why volume"), await read.NearestSetupAsync("MID", "M1", new(2026, 12, 3)));
+        Assert.Null(await read.NearestSetupAsync("SML", "M1", new(2026, 12, 3)));
+
+        // The S&P 500's are the swing filter's and the other families' own tables.
+        store.Execute($"INSERT INTO family_result (session_date, ticker, family, passed, missed, exclusions, gates) VALUES ('2026-12-01', 'AAA', 'drift', 0, 1, '[]', '{Gates(("report", true), ("revenue", false))}');");
+        Assert.Equal(new NearestNight("drift", new(2026, 12, 1), 1, "revenue", "why revenue"), await read.NearestSetupAsync("GSPC", "AAA", new(2026, 12, 3)));
+    }
+
+    // A flag stands over the candle of the night it was picked, its faint lines running from that candle to the one its plan ended on,
+    // or the chart's edge where it has not; and a night the chart does not hold draws none.
+    [Fact]
+    public void AFlagsLinesRunFromItsNightToTheDayItsPlanEnded()
+    {
+        var first = new DateOnly(2026, 11, 2);
+        var candles = Enumerable.Range(0, 10).Select(at => new ChartCandle(first.AddDays(at), first.AddDays(at), 100m, 110m, 90m, 105m, 1000, null, null, null)).ToArray();
+        var svg = new MarkRenderer().CandleChart("COP", "daily", candles, [], [], [],
+        [
+            new ChartFlag("ended", first.AddDays(2), "bought", "sold", 100m, 95m, 108m, first.AddDays(6)),
+            new ChartFlag("open", first.AddDays(8), "waiting", "waiting", 99m, 94m, null, null),
+            new ChartFlag("before", first.AddDays(-5), "bought", "sold", 100m, 95m, 108m, first),
+        ]);
+        double At(int candle) => double.Parse(Regex.Match(svg, $"<g class=\"candle\" data-at=\"{candle}\".*? data-x=\"([0-9.]+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        (double From, double To)[] Lines(string key) =>
+            [.. Regex.Matches(Regex.Match(svg, $"<g class=\"pick-faint\" data-flag-lines=\"{key}\".*?</g>").Value, " x1=\"([0-9.]+)\" y1=\"[0-9.]+\" x2=\"([0-9.]+)\"").Select(line => (double.Parse(line.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), double.Parse(line.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))];
+
+        Assert.Equal([(At(2), At(6)), (At(2), At(6)), (At(2), At(6))], Lines("ended"));
+        Assert.Equal(2, Lines("open").Length);
+        Assert.All(Lines("open"), line => Assert.True(line.From == At(8) && line.To > At(9), $"{line}"));
+        Assert.Empty(Lines("before"));
+        Assert.Equal(["open", "ended"], Regex.Matches(svg, "<g class=\"pick-flag\" data-flag=\"([a-z]+)\"").Select(flag => flag.Groups[1].Value));
+        Assert.Contains("<title>4 Nov · bought. Press to draw its plan faintly.</title>", svg, StringComparison.Ordinal);
+    }
+
+    // The trail by where each address was opened from, worked from the menu by hand; nothing for an address naming none or another site's.
+    [Theory]
+    [InlineData("#/", "Home|#/")]
+    [InlineData("#/home/2026-12-01?universe=400", "Home|#/home/2026-12-01?universe=400")]
+    [InlineData("#/plans/COP?list=waiting", "Plans|#/plans;Waiting to buy|#/plans/COP?list=waiting")]
+    [InlineData("#/plans/M2?universe=400&list=held", "Plans|#/plans?universe=400;Already held|#/plans/M2?universe=400&list=held")]
+    [InlineData("#/plans?list=all", "Plans|#/plans")]
+    [InlineData("#/night/2026-12-01?plan=COP", "Plans|#/plans;2026-12-01|#/night/2026-12-01?plan=COP")]
+    [InlineData("#/universe?sector=Energy", "Universe|#/universe;Energy|#/universe?sector=Energy")]
+    [InlineData("#/universe", "Universe|#/universe")]
+    [InlineData("#/reached", "Reached today|#/reached")]
+    [InlineData("#/paper/rule/breakout?universe=400", "Paper trading|#/paper/accounts?universe=400;Breakout|#/paper/rule/breakout?universe=400")]
+    [InlineData("#/paper/mine", "Paper trading|#/paper/accounts;Your trades|#/paper/mine")]
+    [InlineData("#/picker", "AI stock picker|#/picker")]
+    [InlineData("#/picker/trades?universe=600", "AI stock picker|#/picker?universe=600;Trades|#/picker/trades?universe=600")]
+    [InlineData("#/chart/PSX?from=%23%2F", "PSX|#/chart/PSX")]
+    [InlineData("#/watch", "Watch list|#/watch")]
+    [InlineData("#/nowhere", "")]
+    [InlineData("https://elsewhere.invalid/", "")]
+    [InlineData("", "")]
+    public void AStocksTrailNamesWhereItsPageWasOpenedFrom(string from, string steps)
+    {
+        Assert.Equal(steps, string.Join(";", StockTrails.Of(from).Select(step => step.Words + "|" + step.Href)));
+        Assert.Equal(steps.Length == 0, MarkRenderer.StockTrail("COP", from).Length == 0);
+    }
+
+    // The S&P 400's night of 2 Oct with the nine sessions before it stored for every member, each between 49 and 51, over every order's
+    // price: M2's breakout order of 30 Sep waiting and met again that night, its sector heavyweights' holding of the night beside it;
+    // M1 picked once, that night; and the S&P 600's S1 never.
+    static TemporaryStore StockPageStore()
+    {
+        var store = PlanTradesStore();
+
+        MetAgainCard(store);
+
+        foreach (var session in new[] { "2026-09-21", "2026-09-22", "2026-09-23", "2026-09-24", "2026-09-25", "2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01" })
+        {
+            store.Execute(
+                "INSERT OR IGNORE INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) " +
+                $"SELECT ticker, '{session}', '50', '51', '49', '50', 900000, 'test', '{session}T21:00:00Z', '50' FROM membership;");
+        }
+
+        return store;
+    }
+
+    // The three cases over that night. Each card, its lines on the chart, its flags and its rows; and the page's own plan on S1's alone.
+    [Fact]
+    public async Task TheStocksPageIsReadBackForAStockPickedSeveralTimesOnceAndNever()
+    {
+        using var store = StockPageStore();
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        async Task<string> Page(string address) => WebUtility.HtmlDecode(await client.GetStringAsync(SinglePageApp.ServerRouteOf(address)!));
+
+        const string key = "new-high-on-the-s-p-400-2026-09-30";
+        var m2 = await Page("#/chart/M2?plan=" + key + "&from=" + Uri.EscapeDataString("#/plans/M2?universe=400&list=waiting"));
+
+        // The order's state itself carries its stop and its size, which every page reads off the one read.
+        var waiting = (await new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions()).OrderStatusesAsync("MID", new(2026, 10, 2), Core.Cards.AccountSettings.Example)).OfFamily("breakout", "M2", new(2026, 9, 30))!;
+
+        Assert.Equal((OrderStatus.Waiting, 47.50m, 44.50m, 210L), (waiting.Kind, waiting.Price!.Value, waiting.Stop!.Value, waiting.Shares!.Value));
+
+        // Two live, the order the address names chosen; with none named the newest.
+        Assert.Contains("<div class=\"sk-plans\" data-live=\"2\">", m2, StringComparison.Ordinal);
+        Assert.Contains("data-plan-set=\"sector-heavyweights-on-the-s-p-400-2026-10-02\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\"", await Page("#/chart/M2"), StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/plans?universe=400\">Plans</a> › <a href=\"#/plans/M2?universe=400&list=waiting\">Waiting to buy</a> › <b>M2</b>", m2, StringComparison.Ordinal);
+        Assert.Contains($"<article class=\"sk-plan on fam-edge\" data-family=\"breakout\" data-plan-set=\"{key}\"", m2, StringComparison.Ordinal);
+        // Sized on the example account of $100,000 risking 1% with a tenth of it at most in one stock: $10,000 at $47.50 is 210 shares,
+        // $9,975, and 210 x (47.50 - 44.50) is $630, its plan's stop 1.5 typical days of 2.00 under the buy.
+        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On your account</dt><dd>210 shares, $9,975, risking $630</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$44.50</span>", m2, StringComparison.Ordinal);
+        Assert.Contains("Placed 30 Sep · met the rules again 2 Oct, no second order", m2, StringComparison.Ordinal);
+        Assert.Matches($"<g class=\"plan-set on\" data-plan-lines=\"{key}\"><line class=\"plan-line plan-buy\" data-rule=\"New high\" data-kind=\"buy\" data-price=\"47.5\"", m2);
+        Assert.Matches("<g class=\"pick-flag\" data-flag=\"" + key + "\" data-kind=\"waiting\" data-session=\"2026-09-30\"", m2);
+        Assert.Contains("Met the rules again; its order of 30 Sep still waiting", m2, StringComparison.Ordinal);
+
+        // No plan beside a live one but the live ones': neither the page's own nor a trade no card stands for, the rule's own trade of
+        // 10 Sep that its account never took.
+        Assert.DoesNotContain("id=\"own-plan\"", m2, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-panel=\"way-in\"", m2, StringComparison.Ordinal);
+
+        // The panel first, then the chart, then every time it qualified, then the page as it stood.
+        Assert.Equal(
+            ["stock-plans", "chart", "qualified", "brief"],
+            Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
+
+        var m1 = await Page("#/chart/M1");
+
+        Assert.Contains("data-live=\"1\"", m1, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$48.00 until 9 Oct</dd>", m1, StringComparison.Ordinal);
+        Assert.DoesNotContain("sk-trail", m1, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"own-plan\"", m1, StringComparison.Ordinal);
+
+        var none = await Page("#/chart/S1?from=" + Uri.EscapeDataString("#/universe?sector=Energy"));
+
+        Assert.Contains("<b>No plan or trade on any account.</b>", none, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/universe\">Universe</a> › <a href=\"#/universe?sector=Energy\">Energy</a> › <b>S1</b>", none, StringComparison.Ordinal);
+        Assert.Contains("data-qualified=\"0\"", none, StringComparison.Ordinal);
+        Assert.Contains(MarkRenderer.OwnPlanHeading, none, StringComparison.Ordinal);
+        Assert.DoesNotContain("<g class=\"pick-flag\"", none, StringComparison.Ordinal);
+        Assert.DoesNotContain("<g class=\"plan-set", none, StringComparison.Ordinal);
+    }
+
+    // In a browser: a plan opened on Plans opens its stock's page with that plan shown and its trail and its place in the list it came
+    // from; a step opens the list's next stock and keeps the trail; a flag's press draws its plan faintly and another takes it away;
+    // and back returns to the plan. A second card's press swaps the lines and the address.
+    [Fact]
+    public async Task AStocksPageOpenedFromItsPlanCarriesItsTrailItsStepsAndItsLines()
+    {
+        using var store = StockPageStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
+        {
+            if (!url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            using var response = await client.GetAsync(new Uri(url).PathAndQuery);
+
+            return ((int)response.StatusCode, response.Content.Headers.ContentType?.ToString() ?? "text/html; charset=utf-8", await response.Content.ReadAsByteArrayAsync());
+        }
+
+        await using var browser = await PageBrowser.OpenAsync(Answer);
+
+        Assert.True(browser is not null, "no browser was found, so the stock's page went undriven");
+
+        const string Drive = """
+            (async () => {
+              const until = async (what, ready) => { for (let tries = 0; tries < 300; tries++) { if (ready()) { return; } await new Promise((done) => setTimeout(done, 50)); } throw new Error('waited for ' + what); };
+              const page = (ticker) => until(ticker, () => document.querySelector('.chart-page[data-ticker="' + ticker + '"]') && !document.querySelector('[data-ld]'));
+              const trail = () => document.querySelector('.sk-steps').textContent;
+              const place = () => { const at = document.querySelector('[data-trail-at]'); return at ? at.textContent : ''; };
+              await until('the plan', () => document.querySelector('.pl-plan.on .open-stock'));
+              const planAt = location.hash;
+              const listed = [...document.querySelectorAll('[data-ld-row]')].filter((row) => !row.hidden).map((row) => row.getAttribute('data-ticker'));
+              document.querySelector('.pl-plan.on .open-stock').click();
+              await page('M2');
+              const first = { hash: location.hash, trail: trail(), place: place(), listed: listed, on: document.querySelector('[data-plan-set].on').getAttribute('data-plan-set') };
+              const flag = document.querySelector('[data-flag]');
+              const faint = () => getComputedStyle(document.querySelector('[data-flag-lines="' + flag.getAttribute('data-flag') + '"]')).display;
+              const before = faint();
+              flag.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              const drawn = faint();
+              flag.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              const gone = faint();
+              history.back();
+              await until('the plan again', () => location.hash === planAt && document.querySelector('.pl-plan.on'));
+              document.querySelector('[data-ld-list="all"]').click();
+              document.querySelector('.pl-plan.on .open-stock').click();
+              await until('a stock', () => document.querySelector('.chart-page') && document.querySelector('[data-trail-at]'));
+              const every = { ticker: document.querySelector('.chart-page').getAttribute('data-ticker'), trail: trail(), place: place(), steps: [...document.querySelectorAll('[data-trail-list] a')].map((step) => step.textContent).join() };
+              document.querySelectorAll('[data-trail-list] a')[0].click();
+              await until('the next', () => document.querySelector('.chart-page') && document.querySelector('.chart-page').getAttribute('data-ticker') !== every.ticker && document.querySelector('[data-trail-at]'));
+              const next = { ticker: document.querySelector('.chart-page').getAttribute('data-ticker'), trail: trail(), place: place() };
+              return JSON.stringify({ first: first, before: before, drawn: drawn, gone: gone, every: every, next: next });
+            })()
+            """;
+
+        foreach (var window in SiteCopy.Windows)
+        {
+            using var driven = JsonDocument.Parse(await browser.EvaluateAsync(PlansOrigin + "/#/plans/M2?universe=400", window, Drive));
+            var root = driven.RootElement;
+            string Of(string step, string name) => root.GetProperty(step).GetProperty(name).ToString();
+            var listed = root.GetProperty("first").GetProperty("listed").GetArrayLength();
+
+            Assert.Equal("#/chart/M2?plan=new-high-on-the-s-p-400-2026-09-30&from=" + Uri.EscapeDataString("#/plans/M2?universe=400&list=waiting"), Of("first", "hash"));
+            Assert.Equal(("Plans › Waiting to buy › M2", "new-high-on-the-s-p-400-2026-09-30"), (Of("first", "trail"), Of("first", "on")));
+            Assert.Equal(listed < 2 ? string.Empty : $"1 of {listed}", Of("first", "place"));
+            Assert.Equal(("none", "inline", "none"), (root.GetProperty("before").GetString(), root.GetProperty("drawn").GetString(), root.GetProperty("gone").GetString()));
+            Assert.Equal("Plans › " + Of("every", "ticker"), Of("every", "trail"));
+            Assert.StartsWith("1 of ", Of("every", "place"), StringComparison.Ordinal);
+
+            // The first of the list steps on alone.
+            Assert.Equal("Next ›", Of("every", "steps"));
+            Assert.Equal("Plans › " + Of("next", "ticker"), Of("next", "trail"));
+            Assert.Equal("2" + Of("every", "place")[1..], Of("next", "place"));
+        }
+    }
+
+    // Two live plans on one chart: a card's press swaps which lines stand and the address naming it, in the browser alone.
+    [Fact]
+    public async Task ACardsPressSwapsTheLinesOnTheChart()
+    {
+        using var store = StockPageStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        string[] live = ["sector-heavyweights-on-the-s-p-400-2026-10-02", "new-high-on-the-s-p-400-2026-09-30"];
+
+        async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
+        {
+            if (!url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            using var response = await client.GetAsync(new Uri(url).PathAndQuery);
+
+            return ((int)response.StatusCode, response.Content.Headers.ContentType?.ToString() ?? "text/html; charset=utf-8", await response.Content.ReadAsByteArrayAsync());
+        }
+
+        await using var browser = await PageBrowser.OpenAsync(Answer);
+
+        Assert.True(browser is not null, "no browser was found, so the cards went unpressed");
+
+        const string Drive = """
+            (async () => {
+              const until = async (ready) => { for (let tries = 0; tries < 300; tries++) { if (ready()) { return; } await new Promise((done) => setTimeout(done, 50)); } throw new Error('the page was not drawn'); };
+              await until(() => document.querySelectorAll('[data-plan-set]').length === 2);
+              const shown = () => [...document.querySelectorAll('[data-plan-lines]')].filter((lines) => getComputedStyle(lines).display !== 'none').map((lines) => lines.getAttribute('data-plan-lines'));
+              const before = [...new Set(shown())];
+              document.querySelectorAll('[data-plan-set]')[1].click();
+              const after = [...new Set(shown())];
+              return JSON.stringify({ before: before, after: after, hash: location.hash, weekly: document.querySelector('.intervals a[data-interval="weekly"]').getAttribute('href'), words: [...document.querySelectorAll('[data-shown-words]')].map((one) => one.textContent), pressed: [...document.querySelectorAll('[data-plan-set]')].map((one) => one.getAttribute('aria-pressed')) });
+            })()
+            """;
+
+        using var driven = JsonDocument.Parse(await browser.EvaluateAsync(PlansOrigin + "/#/chart/M2", SiteCopy.Windows[0], Drive));
+        string Said(string name) => driven.RootElement.GetProperty(name).ToString();
+
+        Assert.Equal($"[\"{live[0]}\"]", Said("before"));
+        Assert.Equal($"[\"{live[1]}\"]", Said("after"));
+        Assert.Equal("#/chart/M2?plan=" + live[1], Said("hash"));
+        Assert.Equal("#/chart/M2?interval=weekly&plan=" + live[1], Said("weekly"));
+        Assert.Equal("[\"Press to show it on the chart\",\"Shown on the chart\"]", Said("words"));
+        Assert.Equal("[\"false\",\"true\"]", Said("pressed"));
+    }
+}

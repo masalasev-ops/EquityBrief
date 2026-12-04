@@ -2889,7 +2889,7 @@ public sealed partial class MarkRenderer : IComponent
             : FormattableString.Invariant($"<section class=\"late-bars\" data-asks=\"{asks.Count(ask => ask.AskedAt is not null)}\"><h2>Members missing from the night's day file</h2><ol>") +
               string.Concat(asks.Select(ask =>
                   $"<li data-ticker=\"{Escaped(ask.Ticker)}\" data-stage=\"{Escaped(ask.Stage)}\" data-outcome=\"{Escaped(ask.Outcome)}\">" +
-                  $"<a href=\"#/name/{Escaped(ask.Ticker)}\">{Escaped(ask.Ticker)}</a>, " +
+                  $"<a href=\"{Escaped(ChartOf(ask.Ticker))}\">{Escaped(ask.Ticker)}</a>, " +
                   (ask.AskedAt is { } at
                       ? (ask.Stage == EquityBrief.Core.Bars.LateBars.AtTheFetch ? "asked at the end of the fetch at " : "asked in the off-peak run at ") + Escaped(at)
                       : ask.Stage == EquityBrief.Core.Bars.LateBars.AtTheFetch ? "not asked at the end of the fetch" : "not asked in the off-peak run") +

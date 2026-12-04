@@ -321,6 +321,9 @@ public partial class ArchitectureConformance
 
         // And Paper trading's four pages.
         .. Reading.ReadSurface.PaperFourPageRows,
+
+        // And a plan's place in its list and a stock's one page.
+        .. Reading.ReadSurface.StockPageRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

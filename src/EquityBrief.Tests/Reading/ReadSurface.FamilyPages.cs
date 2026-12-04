@@ -349,10 +349,10 @@ public partial class ReadSurface
         Assert.Contains("<tr data-low-edge=\"95.5\" data-high-edge=\"97.25\"><td class=\"num\">95.50 to 97.25</td><td>the price reaching the zone</td><td>a daily close below 94.00, where the whole position is wrong</td></tr>", levels, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\">110.00 to 112.00</td><td>sell 1/1 of the position</td></tr>", levels, StringComparison.Ordinal);
         Assert.DoesNotContain("level-summary", planned, StringComparison.Ordinal);
-        // From 24.46 the plan's header links the chart and the stock's full page.
+        // From 24.58 the plan's header links the stock's one page, with this plan shown.
         var header = Plans(page).Single(plan => plan.Ticker == "F3" && plan.Group == "new").Header;
 
-        Assert.Contains("<a href=\"#/chart/F3\">Chart</a><a href=\"#/name/F3\">The stock's full page</a>", header, StringComparison.Ordinal);
+        Assert.Matches("<a class=\"open-stock\" href=\"#/chart/F3\\?plan=bounce-in-an-uptrend-on-the-s-p-500-[0-9-]+\">Open F3's page</a>", header);
 
         // A pick whose night stored no plan, F1 among the six, its few bars starting after the store's and giving no level, says
         // why in the plan's place. A stock with its full history and no plan stored says that, which PlainWords holds.

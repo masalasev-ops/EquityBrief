@@ -76,7 +76,7 @@ public partial class ReadSurface
                 Assert.Matches("^<article class=\"pl-plan fam-edge on\" [^>]*data-card-night=\"[^\"]+\">", article);
                 Assert.Single(Regex.Matches(page, "<article class=\"pl-plan[^\"]* on\""));
                 Assert.Equal(Regex.Matches(page, "<article class=\"pl-plan").Count - 1, Regex.Matches(page, "<article class=\"pl-plan[^>]* hidden>").Count);
-                Assert.Contains($"<a href=\"#/chart/{ticker}\">Chart</a>", article, StringComparison.Ordinal);
+                Assert.Contains($"<a class=\"open-stock\" href=\"#/chart/{ticker}?plan=new-high-on-the-s-p-400-{(group == "new" ? IndexNight : "2026-09-30")}\">Open {ticker}'s page</a>", article, StringComparison.Ordinal);
                 Assert.Contains(group == "new" ? "data-state=\"new\">New · picked " : "data-state=\"waiting\">Waiting since 30 Sep · met the rules again tonight", article, StringComparison.Ordinal);
             }
 

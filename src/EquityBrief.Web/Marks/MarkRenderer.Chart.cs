@@ -9,7 +9,22 @@ public sealed record ChartCandle(DateOnly First, DateOnly Last, decimal Open, de
 
 // A rule listing the stock tonight as the chart's lines: the rule's name, the evening's close its plan is set at, which
 // the pick buys from at the next open, and its stop and its target where it sets them.
-public sealed record ChartPlan(string Rule, decimal Buy, decimal? Stop, decimal? Target);
+public sealed record ChartPlan(string Rule, decimal Buy, decimal? Stop, decimal? Target)
+{
+    // From 24.58 the word of the stock's plan or trade the lines belong to, whose card shows and hides them, none where no card
+    // does; whether they are the ones shown; and what the line it buys at says.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    public string? Key { get; init; }
+
+    public bool Shown { get; init; } = true;
+
+    public string? BuyWords { get; init; }
+}
+
+// From 24.58 one time a rule or an account picked the stock, as the chart flags it: the word of its plan, the night, what the flag
+// says beside its day, and the lines a press draws faintly, the price it buys or bought at, its stop and its take-profit up to the
+// day it ended, or the newest candle's where it has not.
+public sealed record ChartFlag(string Key, DateOnly Session, string Words, string Kind, decimal? Buy, decimal? Stop, decimal? Target, DateOnly? Until);
 
 // The chart page's chart, drawn on the server as every mark is.
 // see: Marks are defined once and every screen draws from that list
@@ -107,7 +122,8 @@ public sealed partial class MarkRenderer
         IReadOnlyList<ChartCandle> candles,
         IReadOnlyList<ChartBand> bands,
         IReadOnlyList<ChartPlan> plans,
-        IReadOnlyList<ChartEvent> events)
+        IReadOnlyList<ChartEvent> events,
+        IReadOnlyList<ChartFlag>? flags = null)
     {
         if (candles.Count < FewestBars)
         {
@@ -130,9 +146,12 @@ public sealed partial class MarkRenderer
         var withLevels = ChartScale.Fit([.. prices, .. edges]);
 
         return edges.Any(edge => edge < axis.Low || edge > axis.High)
-            ? Drawn(ticker, interval, candles, bands, plans, events, axis, "candle-chart candle-chart-plain") + Drawn(ticker, interval, candles, bands, plans, events, withLevels, "candle-chart candle-chart-levels")
-            : Drawn(ticker, interval, candles, bands, plans, events, axis, "candle-chart");
+            ? Drawn(ticker, interval, candles, bands, plans, events, flags ?? [], axis, "candle-chart candle-chart-plain") + Drawn(ticker, interval, candles, bands, plans, events, flags ?? [], withLevels, "candle-chart candle-chart-levels")
+            : Drawn(ticker, interval, candles, bands, plans, events, flags ?? [], axis, "candle-chart");
     }
+
+    // The flags a chart draws the words of beside their poles, the newest; every other's words are its title's alone.
+    const int FlagsNamed = 6;
 
     string Drawn(
         string ticker,
@@ -141,6 +160,7 @@ public sealed partial class MarkRenderer
         IReadOnlyList<ChartBand> bands,
         IReadOnlyList<ChartPlan> plans,
         IReadOnlyList<ChartEvent> events,
+        IReadOnlyList<ChartFlag> flags,
         PriceAxis axis,
         string classes)
     {
@@ -309,13 +329,18 @@ public sealed partial class MarkRenderer
 
         // A listing rule's plan as rules across the pane, the buy and the target in the gain's green and the stop in the
         // loss's red, each named in the column with the rule's name.
-        var named = new List<(double Y, string Text, string Kind)>();
+        var named = new List<(double Y, string Text, string Kind, ChartPlan Plan)>();
+
+        static string SetOf(ChartPlan plan) =>
+            Formatted($"<g class=\"plan-set{(plan.Shown ? " on" : string.Empty)}\"{(plan.Key is { } key ? Formatted($" data-plan-lines=\"{Escaped(key)}\"") : string.Empty)}>");
 
         foreach (var plan in plans)
         {
+            svg.Append(SetOf(plan));
+
             foreach (var (kind, price, words) in new (string Kind, decimal? Price, string Words)[]
             {
-                ("buy", plan.Buy, Formatted($"{plan.Rule} buys at the next open, planned from {Price(plan.Buy)}")),
+                ("buy", plan.Buy, plan.BuyWords ?? Formatted($"{plan.Rule} buys at the next open, planned from {Price(plan.Buy)}")),
                 ("stop", plan.Stop, plan.Stop is { } stop ? Formatted($"{plan.Rule} stop {Price(stop)}") : string.Empty),
                 ("target", plan.Target, plan.Target is { } target ? Formatted($"{plan.Rule} target {Price(target)}") : string.Empty),
             })
@@ -329,8 +354,64 @@ public sealed partial class MarkRenderer
 
                 svg.Append(Invariant, $"<line class=\"plan-line plan-{kind}\" data-rule=\"{Escaped(plan.Rule)}\" data-kind=\"{kind}\" data-price=\"{at.ToString(Invariant)}\" ");
                 svg.Append(Invariant, $"x1=\"{Margin}\" y1=\"{Number(y)}\" x2=\"{Width - Margin}\" y2=\"{Number(y)}\"{(kind == "buy" ? " stroke-dasharray=\"6 3\"" : string.Empty)}><title>{Escaped(words)}</title></line>");
-                named.Add((y, Formatted($"{(kind == "buy" ? "buy" : kind)} {Price(at)}"), kind));
+                named.Add((y, Formatted($"{(kind == "buy" ? "buy" : kind)} {Price(at)}"), kind, plan));
             }
+
+            svg.Append("</g>");
+        }
+
+        // A flag on each night a rule or an account picked the stock, over the candle holding it, the newest few named beside their
+        // poles; and behind each the lines a press draws faintly, from that candle to the one it ended on.
+        var flagged = flags
+            .Select(flag => (Flag: flag, At: IndexHolding(candles, flag.Session)))
+            .Where(pair => pair.At >= 0)
+            .OrderByDescending(pair => pair.Flag.Session)
+            .ToArray();
+
+        if (flagged.Length > 0)
+        {
+            svg.Append(Invariant, $"<g class=\"pick-flags\" data-flags=\"{flagged.Length}\">");
+
+            var wordsAt = new List<(double X, double Y)>();
+
+            foreach (var (flag, at) in flagged)
+            {
+                var x = Centre(at);
+                var foot = At(axis, PlotValue(candles[at].High)) - 4;
+                var top = Math.Max(10, foot - 24);
+                var until = flag.Until is { } ended && IndexHolding(candles, ended) is >= 0 and var endedAt ? Math.Max(Centre(endedAt), x + slot) : Width - Margin;
+                var words = flag.Session.ToString("d MMM", Invariant) + " · " + flag.Words;
+
+                svg.Append(Invariant, $"<g class=\"pick-faint\" data-flag-lines=\"{Escaped(flag.Key)}\" clip-path=\"url(#{clip})\">");
+
+                foreach (var (kind, price) in new (string, decimal?)[] { ("buy", flag.Buy), ("stop", flag.Stop), ("target", flag.Target) })
+                {
+                    if (price is { } drawnAt)
+                    {
+                        var y = At(axis, PlotValue(drawnAt));
+
+                        svg.Append(Invariant, $"<line class=\"plan-{kind}\" data-price=\"{drawnAt.ToString(Invariant)}\" x1=\"{Number(x)}\" y1=\"{Number(y)}\" x2=\"{Number(until)}\" y2=\"{Number(y)}\" stroke-dasharray=\"3 4\"><title>{Escaped(words)}: {(kind == "target" ? "take profit" : kind)} {Price(drawnAt)}</title></line>");
+                    }
+                }
+
+                // Two flags' words never over one another: one whose place is taken is its pole and its title alone.
+                var said = wordsAt.Count < FlagsNamed && !wordsAt.Any(other => Math.Abs(other.Y - top) < 14 && Math.Abs(other.X - x) < (words.Length * LegendCharacter) + 14);
+
+                if (said)
+                {
+                    wordsAt.Add((x, top));
+                }
+
+                var left = x + 12 + (words.Length * LegendCharacter) > Width - Margin;
+
+                svg.Append(Invariant, $"</g><g class=\"pick-flag\" data-flag=\"{Escaped(flag.Key)}\" data-kind=\"{Escaped(flag.Kind)}\" data-session=\"{flag.Session:yyyy-MM-dd}\" data-at=\"{at}\" role=\"button\" tabindex=\"0\" aria-pressed=\"false\"><title>{Escaped(words)}. Press to draw its plan faintly.</title>");
+                svg.Append(Invariant, $"<rect class=\"pick-hit\" x=\"{Number(x - 8)}\" y=\"{Number(top - 4)}\" width=\"22\" height=\"{Number(foot - top + 8)}\" fill=\"transparent\"/>");
+                svg.Append(Invariant, $"<line x1=\"{Number(x)}\" y1=\"{Number(foot)}\" x2=\"{Number(x)}\" y2=\"{Number(top)}\"/><path d=\"M{Number(x)} {Number(top)}l9 4l-9 4z\"/>");
+                svg.Append(said ? Formatted($"<text class=\"pick-flag-t\" x=\"{Number(left ? x - 5 : x + 12)}\" y=\"{Number(top + 8)}\" text-anchor=\"{(left ? "end" : "start")}\">{Escaped(words)}</text>") : string.Empty);
+                svg.Append("</g>");
+            }
+
+            svg.Append("</g>");
         }
 
         // Each report and ex-dividend date on the candle whose sessions hold it.
@@ -373,15 +454,26 @@ public sealed partial class MarkRenderer
 
         var placed = new List<double> { now };
 
-        foreach (var (y, text, kind) in named.OrderBy(price => Math.Abs(price.Y - now)))
+        // The prices of the plan shown keep their places from the gridlines'; a plan its card has yet to show keeps its own from the
+        // close's and its others' alone, since the two are never drawn together.
+        foreach (var plan in plans)
         {
-            if (y < 8 || y > PriceHeight - 4 || placed.Any(other => Math.Abs(other - y) < 18))
+            var taken = plan.Shown ? placed : [now];
+
+            svg.Append(SetOf(plan));
+
+            foreach (var (y, text, kind, _) in named.Where(price => price.Plan == plan).OrderBy(price => Math.Abs(price.Y - now)))
             {
-                continue;
+                if (y < 8 || y > PriceHeight - 4 || taken.Any(other => Math.Abs(other - y) < 18))
+                {
+                    continue;
+                }
+
+                taken.Add(y);
+                svg.Append(Invariant, $"<text class=\"m-tick plan-tick-{kind}\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(y + 5)}\">{Escaped(text)}</text>");
             }
 
-            placed.Add(y);
-            svg.Append(Invariant, $"<text class=\"m-tick plan-tick-{kind}\" x=\"{Width + ColumnLabelAt}\" y=\"{Number(y + 5)}\">{Escaped(text)}</text>");
+            svg.Append("</g>");
         }
 
         // Each gridline's price, where no price named above stands in its place.

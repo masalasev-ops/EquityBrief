@@ -268,13 +268,21 @@ public partial class ReadSurface
     }
 
     // A chart page's brief, read back off the rendered page: its summary, each panel's lines and each chip's state and words.
+    // The lines of the brief and, from 24.58, of the page's own provisional plan, which stands in a card of its own above the chart
+    // and only where no rule's plan and no trade is live.
+    internal static IReadOnlyDictionary<string, string> BriefLinesOf(string page) =>
+        Regex.Matches(
+                Regex.Match(page, "<div class=\"brief-read\".*?<p class=\"brief-foot\">", RegexOptions.Singleline).Value + Regex.Match(page, "<ul class=\"own-plan\".*?</ul>", RegexOptions.Singleline).Value,
+                "<li data-line=\"([^\"]+)\"[^>]*>(.*?)</li>")
+            .ToDictionary(match => match.Groups[1].Value, match => Regex.Replace(match.Groups[2].Value, "<[^>]+>", string.Empty), StringComparer.Ordinal);
+
     static (string Summary, IReadOnlyDictionary<string, string> Lines, IReadOnlyList<string> Chips) BriefOfPage(string page)
     {
         var brief = Assert.Single(Blocks(page, "<div class=\"brief-read\".*?<p class=\"brief-foot\">"));
 
         return (
             Regex.Match(brief, "<p class=\"brief-summary\" data-summary>(.*?)</p>").Groups[1].Value,
-            Regex.Matches(brief, "<li data-line=\"([^\"]+)\"[^>]*>(.*?)</li>").ToDictionary(match => match.Groups[1].Value, match => Regex.Replace(match.Groups[2].Value, "<[^>]+>", string.Empty), StringComparer.Ordinal),
+            BriefLinesOf(page),
             [.. Regex.Matches(brief, "data-family=\"([^\"]+)\" data-state=\"([^\"]+)\"><span[^>]*></span>([^<]*)</span>").Select(match => $"{match.Groups[1].Value}|{match.Groups[2].Value}|{match.Groups[3].Value}")]);
     }
 
@@ -457,7 +465,7 @@ public partial class ReadSurface
         Assert.Contains($"<li data-line=\"size\">Your account is not set: <a href=\"{MarkRenderer.AccountRoute}\">set your account's size and risk</a> to see a size.</li>", drawn, StringComparison.Ordinal);
         Assert.Contains("data-family=\"dip\" data-state=\"short\">", drawn, StringComparison.Ordinal);
         Assert.Contains("<p class=\"brief-watch\">Watch for: its report on 2026-11-05 falls inside a typical hold.</p>", drawn, StringComparison.Ordinal);
-        Assert.EndsWith($"<p class=\"brief-foot\"><span>{MarkRenderer.BriefFooter}</span> <a href=\"#/name/XYZ\">The stock's full page</a></p></div>", drawn, StringComparison.Ordinal);
+        Assert.EndsWith($"<p class=\"brief-foot\"><span>{MarkRenderer.BriefFooter}</span> <a href=\"#/name/XYZ\">Its report page</a></p></div>", drawn, StringComparison.Ordinal);
         Assert.Equal("Written by code from tonight's stored figures. No model judged it, and nothing here picks it.", MarkRenderer.BriefFooter);
 
         // No condition holding: no line of what to watch for at all.

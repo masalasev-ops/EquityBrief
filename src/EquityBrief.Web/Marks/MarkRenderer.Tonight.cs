@@ -398,7 +398,7 @@ public sealed partial class MarkRenderer
 
         var (picks, _) = PicksWords(view);
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-plan-filter=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks)}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.New}\" data-glance=\"new\"><span class=\"g-k\">New ideas</span><span class=\"g-v\">{newIdeas}</span><span class=\"g-s\">{Escaped(picks)}</span></button>");
 
         var waiting = plans.Where(plan => plan.Group == PlanEntryView.Waiting).ToArray();
         var nearest = waiting.Select(plan => plan.Gap).OfType<decimal>().DefaultIfEmpty().Min();
@@ -406,12 +406,12 @@ public sealed partial class MarkRenderer
             ? "No order from an earlier night waits for its price."
             : Formatted($"Orders from earlier nights.{(waiting.Any(plan => plan.Gap is not null) ? Formatted($" The nearest needs to fall {Math.Max(nearest, 0m) * 100:0.0}% from its last close to reach its buy price.") : string.Empty)}");
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-plan-filter=\"{PlanEntryView.Waiting}\" data-glance=\"waiting\"><span class=\"g-k\">Waiting to buy</span><span class=\"g-v\">{waiting.Length}</span><span class=\"g-s\">{Escaped(waits)}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Waiting}\" data-glance=\"waiting\"><span class=\"g-k\">Waiting to buy</span><span class=\"g-v\">{waiting.Length}</span><span class=\"g-s\">{Escaped(waits)}</span></button>");
 
         var (_, why) = OpenWords(view);
         var again = plans.Count(plan => plan.Group == PlanEntryView.Held);
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-plan-filter=\"{PlanEntryView.Held}\" data-glance=\"open\"><span class=\"g-k\">Open trades</span><span class=\"g-v\">{groups?.System.Open ?? line.OpenTrades}</span><span class=\"g-s\">{Escaped(why + (again == 0 ? string.Empty : " " + Counted(again, "met the rules again.", "met the rules again.")))}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Held}\" data-glance=\"open\"><span class=\"g-k\">Open trades</span><span class=\"g-v\">{groups?.System.Open ?? line.OpenTrades}</span><span class=\"g-s\">{Escaped(why + (again == 0 ? string.Empty : " " + Counted(again, "met the rules again.", "met the rules again.")))}</span></button>");
 
         var left = groups?.LeftOrders ?? [];
         var counts = LeftOrderView.Kinds.ToDictionary(kind => kind, kind => left.Count(row => row.Kind == kind), StringComparer.Ordinal);

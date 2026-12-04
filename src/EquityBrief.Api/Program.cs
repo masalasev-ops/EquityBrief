@@ -476,7 +476,7 @@ app.MapGet("/screens/name/{ticker}/{date}", async (string ticker, string date, R
 // chart at the interval the link names and the grid of stored figures, each read as tonight's page reads it so the two
 // pages draw one figure alike. Only the interval shown is read, so the daily chart reads no pulled bar.
 // see: Every link that opens a stock opens its chart page first, and the chart page links to its report with the controls that write it again
-app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, string? universe, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
+app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, string? universe, string? plan, string? from, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
 {
     var shown = EquityBrief.Core.Chart.ChartSeries.Read(interval);
     var today = clock.SessionDateAt(clock.UtcNow);
@@ -582,6 +582,39 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
                 report.Insiders,
                 report.Stated),
             Grid = ChartScreen.WithFiledMultiple(view.Grid, score),
+        };
+    }
+
+    // From 24.58 the stock's plans and trades in every account, off the one read of every order's state, with its rules' past orders
+    // beside a waiting one; and only where none is live the closest the stock came. The read-only copy draws none of it.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    if (!copying && night is { } plansOn && indexCode is { } plansCode && Universes.ByCode(plansCode) is { } plansIndex)
+    {
+        var statuses = await read.OrderStatusesAsync(plansCode, plansOn, StatusSettings());
+        decimal? closedAt = bars.Count > 0 ? bars[^1].Close : null;
+        var fillOdds = await read.FillOddsAsync(plansCode);
+        var waiting = PlanScreen.StillWaiting(await read.PlannedTradesAsync(plansCode, plansOn), plansOn, statuses)
+            .Where(order => order.Ticker == ticker)
+            .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds))
+            .ToArray();
+        var isLive = statuses.States.Any(state => state.Ticker == ticker && state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
+        var stock = StockPlans.Of(
+            ticker,
+            statuses,
+            closedAt,
+            await read.MetAgainNightsAsync(plansCode, ticker, plansOn),
+            isLive ? null : await read.NearestSetupAsync(plansCode, ticker, plansOn),
+            plan,
+            state => waiting.FirstOrDefault(order => order.Family == state.Family && order.Listed == state.Listed)?.Odds is { } line ? MarkRenderer.OddsAfterTheDistance(line, true) : null,
+            plansIndex.Word);
+
+        view = view with
+        {
+            Stock = stock,
+            From = from,
+            Plans = stock.Live.Count == 0
+                ? view.Plans
+                : [.. stock.Live.Where(one => one.Buy is not null).Select(one => new ChartPlan(one.Rule, one.Buy!.Value, one.Stop, one.TakeProfit) { Key = one.Key, Shown = one.Key == stock.Chosen, BuyWords = $"{one.Rule}: {one.BuyLabel.ToLowerInvariant()} {one.BuyWords}" })],
         };
     }
 
@@ -1021,6 +1054,10 @@ static async Task<IReadOnlyList<FamilyPickRow>> PicksOfTheName(ReadApi read, str
 // A stock's cards on a night as its page and its chart page draw them: from 22.13 none of the fundamentals-first family's,
 // its rule running out of sight.
 // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
+// The filter and the entry of a stock the address of Plans names, and the earlier night whose page it is.
+static PlansAsked PlansAskedOf(HttpRequest request, DateOnly night, DateOnly? newest) =>
+    new(request.Query[MarkRenderer.ListKey].FirstOrDefault(), request.Query[MarkRenderer.EntryKey].FirstOrDefault(), night == newest ? null : night);
+
 static async Task<IReadOnlyList<DecisionCardRow>> CardsOfTheName(ReadApi read, string ticker, DateOnly night) =>
     [.. (await read.DecisionCardsOfAsync(ticker, night)).Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
 
@@ -2247,6 +2284,7 @@ async Task<IResult> TonightScreenAsync(
         var indexMoves = await read.TypicalMovesAsync(dated);
         var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
@@ -2680,6 +2718,7 @@ async Task<IResult> TonightScreenAsync(
         ? null
         : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,

@@ -1554,6 +1554,20 @@ th.tipped:hover .head-tip,th.tipped:focus-within .head-tip{display:block}
 .chart-box dt{color:var(--soft);font-weight:400} .chart-box dd{margin:0;text-align:right}
 @media (max-width:640px){.chart-box{top:4px;font-size:12px;line-height:1.25;padding:5px 8px} .chart-box dl{grid-template-columns:auto auto auto auto;gap:0 10px} .chart-box dt:nth-of-type(n+5){grid-column:1 / 4} .chart-box dd:nth-of-type(n+5){grid-column:4}}
 .candle-chart .vol-up{fill:var(--up)} .candle-chart .vol-down{fill:var(--down)} .candle-chart .vol-flat{fill:var(--muted)}
+.plan-set:not(.on),.pick-faint:not(.on){display:none}
+.pick-faint{opacity:.6} .pick-faint line{stroke-width:1.4}
+.pick-flag{cursor:pointer} .pick-flag line{stroke:var(--ink-2);stroke-width:1.2} .pick-flag path{fill:var(--ink-2)} .pick-flag-t{font:11px var(--sans);fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.pick-flag[aria-pressed="true"] line{stroke:var(--ink)} .pick-flag[aria-pressed="true"] path,.pick-flag[aria-pressed="true"] .pick-flag-t{fill:var(--ink)}
+.sk-trail{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:13.5px;margin:0 0 10px} .sk-trail .ld-pos{margin:0} .sk-trail .ld-pos[hidden]{display:none}
+.sk-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.sk-plan{background:var(--plot);border:1px solid var(--hair);border-left:5px solid var(--hair-2);border-radius:8px;padding:12px 14px;cursor:pointer;min-width:0}
+.sk-plan.on{outline:2px solid var(--ink);outline-offset:-1px}
+.sk-plan h3{margin:6px 0 2px;font:600 16px var(--sans)} .sk-plan p{margin:0} .sk-placed,.sk-odds{font-size:13px;color:var(--ink-2)}
+.sk-state{display:inline-block;font:600 12px var(--sans);border:1px solid var(--hair-2);border-radius:6px;padding:2px 8px}
+.sk-plan dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.sk-shown{font-size:13px;margin-top:6px}
+@media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}}
+.own-plan{margin:8px 0 0;padding-left:18px} .chart-flags-said{font-size:13px;margin:0 0 6px}
 .candle-chart .plan-line{stroke-width:1.6} .candle-chart .plan-buy,.candle-chart .plan-target{stroke:var(--up)} .candle-chart .plan-stop{stroke:var(--down)}
 .candle-chart .plan-tick-buy,.candle-chart .plan-tick-target{fill:var(--up)} .candle-chart .plan-tick-stop{fill:var(--down)}
 .candle-chart .candle-hit{cursor:crosshair}
@@ -2109,8 +2123,13 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .tn-markets .strip-line{margin:0 0 6px}
 .tn-check{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
 .pl-filter{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
-.pl-filter button{font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;cursor:pointer}
-.pl-filter button.on{border:2px solid var(--ink);background:var(--plot);padding:4px 11px}
+.pl-filter button,.pl-filter a{text-decoration:none;font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.pl-list [hidden]{display:none}
+.pl-list.all .pl-more{display:none}
+.ld-pos{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:0 0 8px}
+.ld-step{font:600 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:4px 10px;text-decoration:none;white-space:nowrap}
+.ld-step[aria-disabled]{opacity:.45}
+.pl-filter button.on,.pl-filter a.on{border:2px solid var(--ink);background:var(--plot);padding:4px 11px}
 .pl-filter button[disabled]{opacity:.5;cursor:default}
 .pl-filter .n{font:700 11.5px var(--sans);background:var(--plot);border-radius:999px;padding:1px 6px;margin-left:4px}
 .pl-grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:18px;align-items:start}

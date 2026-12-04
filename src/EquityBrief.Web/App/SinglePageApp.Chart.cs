@@ -64,7 +64,15 @@ public sealed record ChartPageView(
     ChartGraphs? Graphs = null,
     BriefView? Brief = null,
     FundamentalsView? Fundamentals = null,
-    IReadOnlyList<ChartNote>? Notes = null);
+    IReadOnlyList<ChartNote>? Notes = null)
+{
+    // From 24.58 the stock's plans and trades in every account and every time it was picked, none on the read-only copy; and where
+    // the page was opened from.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    public StockPlansView? Stock { get; init; }
+
+    public string? From { get; init; }
+}
 
 // The chart page, which every link opening a stock opens first, and the masthead it shares with the name page.
 // see: Every link that opens a stock opens its chart page first, and the chart page links to its report with the controls that write it again
@@ -181,13 +189,43 @@ public sealed partial class SinglePageApp
         string? entryCheck = null)
     {
         var ticker = view.Ticker;
-        var kept = universe is { Length: > 0 } index ? "&universe=" + Uri.EscapeDataString(index) : string.Empty;
+        var kept = (universe is { Length: > 0 } index ? "&universe=" + Uri.EscapeDataString(index) : string.Empty)
+            + (view.From is { Length: > 0 } opened ? "&" + MarkRenderer.FromKey + "=" + Uri.EscapeDataString(opened) : string.Empty);
         var region = new StringBuilder();
 
         region.Append(FormattableString.Invariant($"<section class=\"chart-page\" data-ticker=\"{Escaped(ticker)}\" data-interval=\"{Escaped(view.Interval)}\">"));
         region.Append(marks.PricesSuspect(ticker, suspect));
         region.Append(marks.DividendWaits(ticker, dividendWaits));
+        region.Append(MarkRenderer.StockTrail(ticker, view.From));
         region.Append(Masthead(ticker, bars, mast, quote, quoteSession, asksForQuotes: true, night: null, suspect, watched, string.Empty));
+
+        // From 24.58 the stock's plans and trades in every account first, the chart drawing the one chosen, and every time it was
+        // picked beneath it; its own provisional plan beside them only where none is live. Everything else keeps its order below.
+        // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+        var brief = view.Brief;
+        var opening = string.Empty;
+
+        if (view.Stock is { } stock)
+        {
+            region.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "stock-plans", region: "chart-page-plans"));
+
+            // The panel of a way in stays where it reads a plan or a trade whose card stands above, or where no card does and it reads a
+            // rule's; the page's own leaves it, for a card of its own where no plan is live and for none where one is.
+            var own = brief?.Panels.FirstOrDefault(panel => panel.Key == "way-in");
+
+            if (own is not null && (brief!.OwnPlan || (stock.Live.Count > 0 && !stock.Live.Any(plan => brief.Reads is { } read && plan.Family == read.Family && plan.Listed == read.Listed))))
+            {
+                brief = brief with { Panels = [.. brief.Panels.Where(panel => panel != own)] };
+            }
+
+            region.Append(stock.Live.Count == 0 && own is not null && brief!.OwnPlan ? Cards.Computed("A plan of its own", marks.OwnPlan(own), title: MarkRenderer.OwnPlanHeading, stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "own-plan", region: "chart-page-own-plan") : string.Empty);
+            region.Append(ChartCard(marks, view, bars, ticker, kept));
+            region.Append(Cards.Computed("Every time it qualified", marks.EveryTimeItQualified(stock), title: "Every time it qualified", stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "qualified", region: "chart-page-qualified"));
+        }
+        else
+        {
+            opening = ChartCard(marks, view, bars, ticker, kept);
+        }
 
         // The report: a link to it with the day it was written, its standing and the controls that write it again, or that
         // none is written and the name page's request.
@@ -197,10 +235,10 @@ public sealed partial class SinglePageApp
 
         // From 22.4 the brief read under the report line and above the chart, every line written by code.
         // see: The chart page opens on a brief read written by code from stored figures, and no rule reads it
-        if (view.Brief is { } brief)
+        if (brief is { } read)
         {
             region.Append(entryCheck ?? string.Empty);
-            region.Append(Cards.Computed("In brief", marks.BriefRead(ticker, brief), title: FormattableString.Invariant($"{Escaped(ticker)} in brief"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "brief", region: "chart-page-brief"));
+            region.Append(Cards.Computed("In brief", marks.BriefRead(ticker, read), title: FormattableString.Invariant($"{Escaped(ticker)} in brief"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "brief", region: "chart-page-brief"));
         }
 
         // From 22.8 the fundamentals card beneath the brief read, every line written by code from the stored scorecard.
@@ -210,44 +248,9 @@ public sealed partial class SinglePageApp
             region.Append(Cards.Computed("Fundamentals", marks.Fundamentals(ticker, fundamentals), title: FormattableString.Invariant($"{Escaped(ticker)}'s fundamentals"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "fundamentals", region: "chart-page-fundamentals"));
         }
 
-        var chart = new StringBuilder();
-
-        chart.Append("<div class=\"chart-controls\"><nav class=\"intervals\" aria-label=\"The chart's interval\">");
-
-        foreach (var (word, label) in Intervals)
-        {
-            var current = string.Equals(word, view.Interval, StringComparison.Ordinal);
-
-            chart.Append(FormattableString.Invariant($"<a class=\"interval{(current ? " on" : string.Empty)}\" data-interval=\"{word}\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}?interval={word}{kept}\"{(current ? " aria-current=\"page\"" : string.Empty)}>{label}</a>"));
-        }
-
-        chart.Append("</nav>");
-        chart.Append(view.Bands.Count > 0
-            ? "<button type=\"button\" class=\"btn-2 bands-toggle\" data-bands-toggle aria-pressed=\"false\">Show the night's levels</button>"
-            : "<span class=\"muted bands-none\">No level stored for the night</span>");
-        chart.Append("</div>");
-
-        chart.Append(view.Candles.Count > 0
-            ? FormattableString.Invariant($"<p class=\"chart-reading\" aria-live=\"polite\">{MarkRenderer.ChartReading(view.Candles, view.Candles.Count - 1)}</p>")
-            : string.Empty);
-        chart.Append("<div class=\"chart-wrap\"><div class=\"fig chart-fig\">").Append(marks.CandleChart(ticker, view.Interval, view.Candles, view.Bands, view.Plans, view.Events)).Append("</div><div class=\"chart-box\" hidden></div></div>");
-
-        chart.Append(ChartNotes(view.Notes ?? []));
-
-        foreach (var gap in view.Gaps)
-        {
-            chart.Append(FormattableString.Invariant($"<p class=\"chart-gap\" data-after=\"{gap.After:yyyy-MM-dd}\" data-before=\"{gap.Before:yyyy-MM-dd}\">No daily row is stored between {gap.After:yyyy-MM-dd} and {gap.Before:yyyy-MM-dd}, so the chart draws no candle there.</p>"));
-        }
-
-        chart.Append(view.Before is { } before ? FormattableString.Invariant($"<p class=\"chart-before\">{Escaped(before)}</p>") : string.Empty);
-        chart.Append(Cards.Key(
-            "How to read it.",
-            "A candle is a session on the daily chart, a week from Monday to Friday on the weekly one and a calendar month on the monthly one: its body runs from the first session's open to the last session's close, hollow where it closed up and filled where it closed down, and its line from the highest high to the lowest low. The three lines are the 20, 50 and 200 session averages, named above the chart with their values at the candle under the pointer. Beneath, each bar is the volume traded, green where the candle closed above the one before and red where it closed below. R marks a report, D an ex-dividend date and ! a session marked a bad print. Where a rule lists the stock tonight, its buy at the next open, its stop and its target are drawn across the chart with the rule's name. The toggle shows the levels the night computed, green for support below the price and orange for resistance above it. The weekly and monthly charts read the history pulled before the stored year at the stored prices.",
-            "The chart draws what the store holds and decides nothing. Open the report for what the rules made of the stock."));
+        region.Append(opening);
 
         var last = bars.Count > 0 ? bars[^1].SessionDate : (DateOnly?)null;
-
-        region.Append(Cards.Computed("The chart", chart.ToString(), title: FormattableString.Invariant($"{Escaped(ticker)}, {view.Interval}"), stamp: Cards.Night(last), id: "chart", region: "chart-page-chart"));
 
         // From 20.12 the graphs beneath the chart, each from a figure the report reads, and from 20.13 the analysts as Yahoo
         // answered when the page opened and TipRanks on its press.
@@ -302,6 +305,57 @@ public sealed partial class SinglePageApp
         region.Append("</section>");
 
         return region.ToString();
+    }
+
+    // The chart's card: its interval links, its levels' toggle, the line the pointer reads, the chart with the plan shown and a flag
+    // on each night the stock was picked, the real events and the holes beneath it, and how to read it.
+    static string ChartCard(MarkRenderer marks, ChartPageView view, IReadOnlyList<ChartBar> bars, string ticker, string kept)
+    {
+        var chart = new StringBuilder();
+
+        chart.Append("<div class=\"chart-controls\"><nav class=\"intervals\" aria-label=\"The chart's interval\">");
+
+        foreach (var (word, label) in Intervals)
+        {
+            var current = string.Equals(word, view.Interval, StringComparison.Ordinal);
+
+            chart.Append(FormattableString.Invariant($"<a class=\"interval{(current ? " on" : string.Empty)}\" data-interval=\"{word}\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}?interval={word}{kept}\"{(current ? " aria-current=\"page\"" : string.Empty)}>{label}</a>"));
+        }
+
+        chart.Append("</nav>");
+        chart.Append(view.Bands.Count > 0
+            ? "<button type=\"button\" class=\"btn-2 bands-toggle\" data-bands-toggle aria-pressed=\"false\">Show the night's levels</button>"
+            : "<span class=\"muted bands-none\">No level stored for the night</span>");
+        chart.Append("</div>");
+
+        chart.Append(view.Candles.Count > 0
+            ? FormattableString.Invariant($"<p class=\"chart-reading\" aria-live=\"polite\">{MarkRenderer.ChartReading(view.Candles, view.Candles.Count - 1)}</p>")
+            : string.Empty);
+
+        ChartFlag[] flags = [.. (view.Stock?.Every ?? []).Select(plan => new ChartFlag(plan.Key, plan.Listed, plan.Flag, plan.Kind, plan.Buy, plan.Stop, plan.TakeProfit, plan.Until))];
+
+        chart.Append(flags.Length > 0 ? "<p class=\"chart-flags-said muted\">Flags: each time it was picked. Press one to draw that plan faintly.</p>" : string.Empty);
+        chart.Append("<div class=\"chart-wrap\"><div class=\"fig chart-fig\">").Append(marks.CandleChart(ticker, view.Interval, view.Candles, view.Bands, view.Plans, view.Events, flags)).Append("</div><div class=\"chart-box\" hidden></div></div>");
+
+        chart.Append(ChartNotes(view.Notes ?? []));
+
+        foreach (var gap in view.Gaps)
+        {
+            chart.Append(FormattableString.Invariant($"<p class=\"chart-gap\" data-after=\"{gap.After:yyyy-MM-dd}\" data-before=\"{gap.Before:yyyy-MM-dd}\">No daily row is stored between {gap.After:yyyy-MM-dd} and {gap.Before:yyyy-MM-dd}, so the chart draws no candle there.</p>"));
+        }
+
+        chart.Append(view.Before is { } before ? FormattableString.Invariant($"<p class=\"chart-before\">{Escaped(before)}</p>") : string.Empty);
+
+        var planned = view.Stock is null
+            ? "Where a rule lists the stock tonight, its buy at the next open, its stop and its target are drawn across the chart with the rule's name."
+            : "The plan or trade chosen above is drawn across the chart: the price it buys or bought at, its stop and its take-profit. A flag stands on each night a rule or an account picked the stock.";
+
+        chart.Append(Cards.Key(
+            "How to read it.",
+            "A candle is a session on the daily chart, a week from Monday to Friday on the weekly one and a calendar month on the monthly one: its body runs from the first session's open to the last session's close, hollow where it closed up and filled where it closed down, and its line from the highest high to the lowest low. The three lines are the 20, 50 and 200 session averages, named above the chart with their values at the candle under the pointer. Beneath, each bar is the volume traded, green where the candle closed above the one before and red where it closed below. R marks a report, D an ex-dividend date and ! a session marked a bad print. " + planned + " The toggle shows the levels the night computed, green for support below the price and orange for resistance above it. The weekly and monthly charts read the history pulled before the stored year at the stored prices.",
+            "The chart draws what the store holds and decides nothing. Open the report for what the rules made of the stock."));
+
+        return Cards.Computed("The chart", chart.ToString(), title: FormattableString.Invariant($"{Escaped(ticker)}, {view.Interval}"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "chart", region: "chart-page-chart");
     }
 
     // From 20.13 the routes a chart page asks for its analysts on, Yahoo's when it opens and TipRanks' on its press, each

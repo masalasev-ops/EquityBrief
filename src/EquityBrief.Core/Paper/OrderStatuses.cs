@@ -91,6 +91,26 @@ public static class OrderStatuses
     public static string Key(string who, string ticker, DateOnly listed) =>
         who + "|" + ticker + "|" + listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+    // The word a stock's page names one of its plans by in its address: who placed it, then the night it was placed.
+    public static string PlanWord(string who, DateOnly listed)
+    {
+        var word = new System.Text.StringBuilder();
+
+        foreach (var letter in who.ToLowerInvariant())
+        {
+            if (char.IsAsciiLetterOrDigit(letter))
+            {
+                word.Append(letter);
+            }
+            else if (word.Length > 0 && word[^1] != '-')
+            {
+                word.Append('-');
+            }
+        }
+
+        return word.ToString().TrimEnd('-') + "-" + listed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    }
+
     public static string Label(string kind) => kind switch
     {
         OrderStatus.Waiting => WaitingLabel,
@@ -140,7 +160,14 @@ public static class OrderStatuses
             }
             else
             {
-                states.Add(state with { Price = PlannedTrades.Price(row), LastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window) });
+                var price = PlannedTrades.Price(row);
+
+                states.Add(Sized(
+                    state with { Price = price, LastDay = PlannedTrades.LastDay(row.Listed, row.Order.Window), TakeProfit = PlannedTrades.TakeProfitOf(row) },
+                    account?.Settings,
+                    account?.Worth,
+                    price,
+                    price is { } at ? OrderChanges.StopFromTheBuy(row, at) : null));
             }
         }
 
@@ -158,12 +185,18 @@ public static class OrderStatuses
                 var range = account.Book ? index.RangeOf(account.Family, ticker, listed) : null;
 
                 states.Add(why == PaperAccount.Waiting
-                    ? state with
-                    {
-                        Price = range is { } top ? Statistic.ToPrice(top.Ceiling) : null,
-                        Ranged = range is not null,
-                        LastDay = PlanOrderWords.LastDay(listed, range is null ? 1 : BuyRanges.OrderSessions),
-                    }
+                    ? Sized(
+                        state with
+                        {
+                            Price = range is { } top ? Statistic.ToPrice(top.Ceiling) : null,
+                            Ranged = range is not null,
+                            LastDay = PlanOrderWords.LastDay(listed, range is null ? 1 : BuyRanges.OrderSessions),
+                        },
+                        account.Settings,
+                        account.Worth,
+                        range is { } ceiling ? Statistic.ToPrice(ceiling.Ceiling) : index.Closes.TryGetValue(ticker, out var closed) ? closed : null,
+                        null,
+                        account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null) ?? (account.Book ? PaperBooks.BookHoldings : null))
                     : state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, 1) });
             }
         }
@@ -189,17 +222,22 @@ public static class OrderStatuses
                     states.Add(pick.Skipped is { } why
                         ? state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = trade.Bought }
                         : trade.Ended is { } ended && ended <= day && trade.Sale is { } sale
-                            ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null }
+                            ? state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = ended, SoldAt = sale, Stop = trade.Stop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, false), Money = pick.Shares is { } sold ? OrderChanges.SoldMoney(sold, trade) : null }
                             : state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = pick.Shares, On = trade.Bought, Stop = trade.Stop, TakeProfit = trade.Target, Money = pick.Shares is { } held ? OrderChanges.BoughtMoney(held, trade) : null });
                 }
                 else
                 {
-                    states.Add(state with
-                    {
-                        Price = pick.Range is { } range ? Statistic.ToPrice(range.Ceiling) : null,
-                        Ranged = pick.Range is not null,
-                        LastDay = PlanOrderWords.LastDay(pick.Night, pick.Range is null ? 1 : BuyRanges.OrderSessions),
-                    });
+                    states.Add(Sized(
+                        state with
+                        {
+                            Price = pick.Range is { } range ? Statistic.ToPrice(range.Ceiling) : null,
+                            Ranged = pick.Range is not null,
+                            LastDay = PlanOrderWords.LastDay(pick.Night, pick.Range is null ? 1 : BuyRanges.OrderSessions),
+                        },
+                        picker.Settings,
+                        picker.Worth,
+                        pick.Range is { } top ? Statistic.ToPrice(top.Ceiling) : null,
+                        pick.Stop));
                 }
             }
         }
@@ -218,6 +256,18 @@ public static class OrderStatuses
                 ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares }
                 : unwritten;
 
+    // A waiting order with its stop and what its account would buy at its price: its shares, what they cost and what they lose at
+    // its stop, sized as the night's order changes size it; none where its price or its account is not read.
+    static OrderStatus Sized(OrderStatus state, AccountSettings? settings, decimal? worth, decimal? buy, decimal? stop, int? holdings = null) =>
+        buy is { } price && OrderChanges.PlanOf(settings, worth, price, stop, holdings) is { } plan
+            ? state with
+            {
+                Stop = stop,
+                Shares = plan.Shares,
+                Money = plan.Shares.ToString("#,0", CultureInfo.InvariantCulture) + (plan.Shares == 1 ? " share, " : " shares, ") + OrderChanges.Dollars(plan.Value) + (plan.WholeAtRisk ? string.Empty : ", risking " + OrderChanges.Dollars(plan.AtRisk)),
+            }
+            : state with { Stop = stop };
+
     // A trade an account's walk holds: none of it bought and why, bought and open, or sold.
     static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family)
     {
@@ -232,7 +282,7 @@ public static class OrderStatuses
         {
             var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? ended);
 
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade) };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade) };
         }
 
         return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade) };

@@ -250,6 +250,9 @@ public partial class ReadSurface
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 
+            // From 24.58 a plan's place in its list and a stock's one page.
+            .. StockPageRows,
+
             // 24.17, the case for promotion and a press on it.
             .. PromotionCaseRows,
 
