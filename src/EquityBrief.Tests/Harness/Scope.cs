@@ -5718,6 +5718,23 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding, and the banner gone after a clean night",
             ByReadSurface),
+        // From 24.57 Paper trading as four pages.
+        [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store every section the one page drew read back on one of the four pages and on no other, each under its own name; each old address moved to the page holding what it named, by the server and by the shell's script; the menu holding the four; and no page drawing an index chip",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = new Scoped(
+            Verdict.Pass,
+            "a card counting a trade an earlier revision bought and naming it, a rule with no trades since its revision started saying the nights it was read and how many its market check let it buy, counted over constructed rows by hand, and each AI account's card opening its own trades",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store each trade open now read back with its rule, what it paid, its shares and what they cost, worked by hand from the account's own settings",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store a rule's lists read back each with its count, ten rows a page and the address naming the list whose page it turns, the last five trading days, what left the waiting list and the picks not placed closed until the address names them",
+            ByReadSurface),
         // The 24.47 correction of 2026-11-28's merge guard.
         [CheckReach.Key(CatalogueTable, "Merge guard")] = new Scoped(
             Verdict.Pass,
@@ -8777,6 +8794,10 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "Pages against the night's records")] = "24.53",
         [CheckReach.Key("15.24 Home", "The site sweep's banner")] = "24.56",
         [CheckReach.Key("15.10 Run", "Every page swept")] = "24.56",
+        [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
+        [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
+        [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",
+        [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = "24.57",
         [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = "24.53",

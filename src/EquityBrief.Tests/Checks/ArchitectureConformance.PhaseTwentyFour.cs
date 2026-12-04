@@ -78,6 +78,7 @@ public partial class ArchitectureConformance
         ("24.54", [], []),
         ("24.55", [], []),
         ("24.56", [.. FixtureExpectations.SiteSweepRows], []),
+        ("24.57", [.. Reading.ReadSurface.PaperFourPageRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -236,6 +237,9 @@ public partial class ArchitectureConformance
         // The site sweep, five of three: the keeper's catalogue and matrix rows, its store, Home's banner and the Run page's
         // list, where the plan counted the roster's row, which landed as a clause of ci-parity's, and the two pages' rows.
         ("24.56", 2),
+
+        // Paper trading's four pages, four of four.
+        ("24.57", 0),
     ];
 
     [Fact]
@@ -289,6 +293,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1880), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1884), (before, low, high, actual));
     }
 }

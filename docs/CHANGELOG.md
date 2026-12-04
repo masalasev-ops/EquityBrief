@@ -7,6 +7,19 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/ARCHITECTURE.html - Paper trading as four pages, at 24.57
+Decision: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+Was:
+> Section 15.3's routes holding "`#/paper`, which `#/account` still opens".
+> Section 15.2's paragraph on the bar ending at the menu of the latest ideas, and Figure 15.1's key's part 1 "The bar at every width: the brand; Tonight, Universe, Paper trading and the Loop with its badge; the Research and Records menus".
+> Section 15.21's route "`#/paper`, from 19.2 in the account page's place in the header's menu, `#/account` still opening it, with the index, the family whose variants the chart adds, the tab and the family of the trades drawn, and the families the variants' part and the scorecard read in the hash so a view is a link."
+> The row "Order changes" opening "from 24.47 at the top of the page and the same on every index: the night's order changes on the three indices", and the row "Your own trades" ending "saying how a trade is taken and that no test reads them".
+> Figure 15.6's description "the Rule and Show controls with the revision's card, its plan and its tabs", its drawing's "RULE", "Breakout ▾", "SHOW", "Revision n, running now ▾", "Left the waiting list · n", its variants' rows opening on ▸ and "Press a row to unfold its change, its tiles and its own four tabs beneath it.", and its caption "Paper trading and its parts in the order the page draws them".
+> Its key's part 2 "a press opening that rule below; and beneath them the chart", part 3 "The Rule and Show controls, each kept in the link, and the revision Show draws" with "its four tabs, Open, Waiting to buy, Closed and Left the waiting list" and "a fifth tab on the running revision's card named Last 5 trading days", and part 5 "a press unfolding its change, its tiles and its own four tabs beneath its row".
+Now:
+> Section 15.3 naming the four addresses and that the old ones still open; section 15.2 saying the bar's Paper trading is a menu of the four pages and the index menu the only index control; section 15.21's route naming the four, a paragraph saying what each draws, and the rows "Four pages and their addresses", "A rule's card on Accounts", "Every trade open now" and "A rule's lists"; the two rows saying what they draw from 24.57; and Figure 15.6, its drawing, its caption and its key drawn as the pages are.
+Why: the operator's order of 2026-12-02, Stage D items 13 to 15, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, built to the approved mockup `prompts/2026-12-01-paper-trading-four-pages-mockup.html`.
+
 ### 2026-12-03 - docs/RUNBOOK.md and docs/ARCHITECTURE.html - each screen answered from its newest drawing, and the night's copy given a read surface where it holds none, at 24.56
 Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
 Was:

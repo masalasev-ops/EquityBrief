@@ -16,6 +16,14 @@ namespace EquityBrief.Tests.Reading;
 // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
 public partial class ReadSurface
 {
+    internal static string[] PaperFourPageRows =>
+    [
+        CheckReach.Key("15.21 Paper trading", "Four pages and their addresses"),
+        CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts"),
+        CheckReach.Key("15.21 Paper trading", "Every trade open now"),
+        CheckReach.Key("15.21 Paper trading", "A rule's lists"),
+    ];
+
     // Every section the one page drew, by the card it stands in, and the page of the four it stands on.
     static readonly (string Card, string Part)[] PaperSections =
     [
