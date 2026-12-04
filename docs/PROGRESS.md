@@ -25994,20 +25994,23 @@ Built:      - The reports' words. `filing-text` asks the SEC once for each quart
             - An idea may read a recipe by its number. `tools/remedies/2026-12-04-24.38-the-new-readings-recipes.txt` enters the four.
 Found:      the readings' days to the next report are counted in the history to the day the report came, which no night of it could
             have known; the event works the day from the past reports alone. The night's premium read the long calendar, which no
-            night may, and now reads its own. And the card read a company's name off a column that does not exist.
+            night may, and now reads its own. The card read a company's name off a column that does not exist. And 24.30's
+            run would have read an index's 3 million rows in one statement, holding every writer out, and written them a stock at
+            a time across every session; it reads a year a statement and writes in the table's order, as the tester's read of every
+            member now does.
 Measured:   24.37b's two times, owed before the Sunday run of 6 December, writing nothing. The model: 38 asks for the week's setups
             and its three books in 99 s, the picker's rules in 7 s and the review in 6 s, the card at 63 C. One book's walk: 411 s on
             the S&P 500, 239 s on the S&P 400 and 556 s on the S&P 600, its reading of the index in each, so about 20 minutes a week.
 Expected:   Apple's 10-Q of January 2026 against its January 2025's, 0.006943788160812869, worked outside the code over the two
             captured reports' words; the three operations, the day expected, the crowding and the card's record, by hand.
 Mutated:    the rule, stated before the runs: each rule this part adds broken once, filtered to its tests over a baseline that
-            passed, reverted before anything was committed. 34 of 34 red, two once an assertion was added, having survived: a report
-            made after the session, and a day before a report already made. The first sweep is set aside: the figure's write was
+            passed, reverted before anything was committed. 38 of 38 red, three once an assertion was added, having survived: a report
+            made after the session, a day before a report already made, and a line's own days read as another's. The first sweep is set aside: the figure's write was
             broken by a rename, so its own test failed whatever was mutated, and the sweep now runs the untouched tree first.
 Claims:     1901, eight added: the filing text pull's catalogue and matrix rows and its store, section 17's reports' words and stocks
             about to report, section 18's report refused, 15.7's card and 15.25's coverage.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 4376 of 4376 tests ran with none failed, migrations 0 to 197
+            before that run: all seven steps, 0 warnings, 0 errors, 4377 of 4377 tests ran with none failed, migrations 0 to 197
             with none pending, schema version 197, against `data-ci` and never `data`; the phase report 70 tables, 1901
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.

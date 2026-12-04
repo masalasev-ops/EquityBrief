@@ -17,6 +17,8 @@ public sealed partial class IdeaTestRun
     // The catalogue's typical daily move as a share of the close, which a premium setup's stop is set by.
     const string MoveShare = "move_share";
 
+    readonly Dictionary<string, List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> beforeReports = new(StringComparer.Ordinal);
+
     // The setups an idea's event offers: a family's as the ledgers hold them, or every member on its days before a report.
     Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> OfferedAsync(IdeaLine idea, PlanPointTest.Walker walker, CancellationToken cancellation) =>
         idea.Before is null ? SetupsAsync(idea, cancellation) : PremiumAsync(idea, walker, cancellation);
@@ -42,22 +44,36 @@ public sealed partial class IdeaTestRun
         }
 
         var standing = new Dictionary<(string Ticker, DateOnly Session), double?>();
+        var days = new HashSet<(string Ticker, DateOnly Session)>();
 
         foreach (var one in walker.Stocks)
         {
             DateOnly[] sessions = [.. one.Bars.Select(bar => bar.Session)];
             double[] volumes = [.. one.Bars.Select(bar => Core.Prices.Statistic.FromVolume(bar.Volume))];
+            var reports = SetupLedger.ReportDaysOf(filings, one);
 
-            foreach (var (day, crowding) in StandingBefore(SetupLedger.ReportDaysOf(filings, one), sessions, volumes, idea.Before!.Value))
+            foreach (var (day, crowding) in StandingBefore(reports, sessions, volumes, idea.Before!.Value))
             {
                 standing.TryAdd((one.Name.Ticker, day), crowding);
             }
+
+            foreach (var weekdays in IdeaGrammar.DaysBefore)
+            {
+                days.UnionWith(ExpectedReport.DaysBefore(reports, weekdays).Select(day => (one.Name.Ticker, day)));
+            }
         }
 
-        var catalogue = ReadingsOf(idea).Where(IdeaGrammar.Readings.Contains).Append(CompanyValue).Append(MoveShare).Distinct(StringComparer.Ordinal).ToArray();
+        string[] catalogue = [.. ReadingsOf(idea).Where(IdeaGrammar.Readings.Contains).Append(CompanyValue).Append(MoveShare).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        var read = idea.Index + " " + string.Join(' ', catalogue);
         var rows = new List<(PlanPointTest.FlaggedSetup, IdeaSetup)>();
 
-        foreach (var (flagged, setup) in await EveryMemberAsync(idea.Index, catalogue, cancellation))
+        // The index's members on any day a line of the event may stand on, read once a run for the lines that read the same.
+        if (!beforeReports.TryGetValue(read, out var members))
+        {
+            beforeReports[read] = members = await EveryMemberAsync(idea.Index, catalogue, cancellation, (ticker, session) => days.Contains((ticker, session)));
+        }
+
+        foreach (var (flagged, setup) in members)
         {
             if (!standing.TryGetValue((setup.Ticker, setup.Session), out var crowding) || PremiumOf(idea, flagged, setup, crowding, reading => recipes[reading].TryGetValue((setup.Ticker, setup.Session), out var held) ? held : null) is not { } offered)
             {

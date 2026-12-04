@@ -420,22 +420,27 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
         var members = new Dictionary<string, bool[]>(StringComparer.Ordinal);
         var fields = places.ToDictionary(place => place, _ => new Dictionary<string, double?[]>(StringComparer.Ordinal));
 
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = "SELECT ticker, session_date"
-            + string.Concat(places.Select((place, column) => $", json_extract(readings, $p{column})"))
-            + " FROM session_reading WHERE index_code = $index;";
-        command.Parameters.AddWithValue("$index", index);
-
-        for (var column = 0; column < places.Length; column++)
-        {
-            command.Parameters.AddWithValue($"$p{column}", FormattableString.Invariant($"$[{places[column]}]"));
-        }
-
         var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
 
-        await using (var reader = await command.ExecuteReaderAsync(cancellation))
+        // A year a statement, so no read holds the store from a writer for longer than a year's rows take.
+        foreach (var year in calendar.Select(session => session.Year).Distinct())
         {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = "SELECT ticker, session_date"
+                + string.Concat(places.Select((place, column) => $", json_extract(readings, $p{column})"))
+                + " FROM session_reading WHERE index_code = $index AND session_date >= $from AND session_date < $until;";
+            command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$from", FormattableString.Invariant($"{year}-01-01"));
+            command.Parameters.AddWithValue("$until", FormattableString.Invariant($"{year + 1}-01-01"));
+
+            for (var column = 0; column < places.Length; column++)
+            {
+                command.Parameters.AddWithValue($"$p{column}", FormattableString.Invariant($"$[{places[column]}]"));
+            }
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
             while (await reader.ReadAsync(cancellation))
             {
                 var ticker = reader.GetString(0);
@@ -492,6 +497,24 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
         return (ticker, session) => held.TryGetValue(ticker, out var own) ? own[session] : null;
     }
 
+    // A recipe's figures in the order its table is keyed by, each session's members by ticker, so a run adds to the table's end
+    // and never goes back over every session once a chunk.
+    public static IEnumerable<(string Ticker, int At, double Value)> InKeyOrder(int sessions, IReadOnlyDictionary<string, double?[]> figures)
+    {
+        var members = figures.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToArray();
+
+        for (var at = 0; at < sessions; at++)
+        {
+            foreach (var (ticker, held) in members)
+            {
+                if (held[at] is { } value)
+                {
+                    yield return (ticker, at, value);
+                }
+            }
+        }
+    }
+
     // A recipe's figures on an index written a chunk at a time under the drain's lock, its run's row last.
     async Task<(int Figures, int Members, DateOnly? First, DateOnly? Last)> WriteAsync(long recipe, string index, IReadOnlyList<DateOnly> calendar, IReadOnlyDictionary<string, double?[]> figures, string runId, int checkedCount, CancellationToken cancellation)
     {
@@ -499,11 +522,7 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
         var members = new HashSet<string>(StringComparer.Ordinal);
         DateOnly? first = null;
         DateOnly? last = null;
-        var rows = figures
-            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .SelectMany(pair => pair.Value.Select((value, at) => (Ticker: pair.Key, At: at, Value: value)))
-            .Where(one => one.Value is not null)
-            .ToArray();
+        var rows = InKeyOrder(calendar.Count, figures).ToArray();
 
         for (var from = 0; from <= rows.Length; from += Chunk)
         {
@@ -517,7 +536,7 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
             {
                 insert.Parameters["$session"].Value = calendar[at].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 insert.Parameters["$ticker"].Value = ticker;
-                insert.Parameters["$value"].Value = value!.Value;
+                insert.Parameters["$value"].Value = value;
                 await insert.ExecuteNonQueryAsync(cancellation);
                 count++;
                 members.Add(ticker);

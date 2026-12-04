@@ -39,7 +39,9 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
 
     // From 24.32 every member of an index on every session the every-session table holds, with the company value its costs are
     // read by and the readings the rules given read, a stock-session the check marked skipped.
-    const string EveryMember = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index ORDER BY session_date, ticker;";
+    const string EveryMember = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index AND session_date >= $from AND session_date < $until ORDER BY session_date, ticker;";
+
+    const string Span = "SELECT (SELECT MIN(session_date) FROM session_reading WHERE index_code = $index), (SELECT MAX(session_date) FROM session_reading WHERE index_code = $index);";
 
     // The catalogue's place of each reading, which the every-session table's readings list holds in that order.
     static readonly IReadOnlyDictionary<string, int> Places = Core.Ledger.LedgerReadings.All.Select((reading, at) => (reading.Column, at)).ToDictionary(one => one.Column, one => one.at, StringComparer.Ordinal);
@@ -156,50 +158,72 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
     }
 
     // Every member of the index on every session the every-session table holds, with the readings named, a stock-session the
-    // check marked unreliable skipped.
-    async Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> EveryMemberAsync(string index, IReadOnlyList<string> readings, CancellationToken cancellation)
+    // check marked unreliable skipped, and where `keep` is given those it names alone.
+    async Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> EveryMemberAsync(string index, IReadOnlyList<string> readings, CancellationToken cancellation, Func<string, DateOnly, bool>? keep = null)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = string.Format(CultureInfo.InvariantCulture, EveryMember, string.Concat(readings.Select((_, at) => FormattableString.Invariant($", json_extract(readings, $place{at})"))));
-        command.Parameters.AddWithValue("$index", index);
-
-        for (var at = 0; at < readings.Count; at++)
-        {
-            command.Parameters.AddWithValue(FormattableString.Invariant($"$place{at}"), FormattableString.Invariant($"$[{Places[readings[at]]}]"));
-        }
 
         var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
         var rows = new List<(PlanPointTest.FlaggedSetup, IdeaSetup)>();
+        var (first, last) = (0, -1);
 
-        await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-        while (await reader.ReadAsync(cancellation))
+        await using (var span = connection.CreateCommand())
         {
-            var (ticker, session) = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+            span.CommandText = Span;
+            span.Parameters.AddWithValue("$index", index);
 
-            // A stock-session the check marked unreliable or excluded is skipped.
-            // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
-            if (marked.Skips(ticker, session))
+            await using var reader = await span.ExecuteReaderAsync(cancellation);
+
+            if (await reader.ReadAsync(cancellation) && !reader.IsDBNull(0))
             {
-                continue;
+                (first, last) = (int.Parse(reader.GetString(0)[..4], CultureInfo.InvariantCulture), int.Parse(reader.GetString(1)[..4], CultureInfo.InvariantCulture));
             }
+        }
 
-            var values = new Dictionary<string, double>(StringComparer.Ordinal);
+        // A year a statement, so no read holds the store from a writer for longer than a year's rows take.
+        for (var year = first; year <= last; year++)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = string.Format(CultureInfo.InvariantCulture, EveryMember, string.Concat(readings.Select((_, at) => FormattableString.Invariant($", json_extract(readings, $place{at})"))));
+            command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$from", FormattableString.Invariant($"{year}-01-01"));
+            command.Parameters.AddWithValue("$until", FormattableString.Invariant($"{year + 1}-01-01"));
 
             for (var at = 0; at < readings.Count; at++)
             {
-                if (!reader.IsDBNull(2 + at))
-                {
-                    values[readings[at]] = reader.GetDouble(2 + at);
-                }
+                command.Parameters.AddWithValue(FormattableString.Invariant($"$place{at}"), FormattableString.Invariant($"$[{Places[readings[at]]}]"));
             }
 
-            rows.Add((
-                new PlanPointTest.FlaggedSetup(PickerRules.Family, ticker, session, 0, 0, null, null, 0, values.TryGetValue(CompanyValue, out var worth) ? worth : null),
-                new IdeaSetup(ticker, session, values)));
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                var (ticker, day) = (reader.GetString(0), reader.GetString(1));
+                var session = DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                // A stock-session the check marked unreliable or excluded is skipped.
+                // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
+                if (marked.Skips(ticker, session) || keep?.Invoke(ticker, session) == false)
+                {
+                    continue;
+                }
+
+                var values = new Dictionary<string, double>(StringComparer.Ordinal);
+
+                for (var at = 0; at < readings.Count; at++)
+                {
+                    if (!reader.IsDBNull(2 + at))
+                    {
+                        values[readings[at]] = reader.GetDouble(2 + at);
+                    }
+                }
+
+                rows.Add((
+                    new PlanPointTest.FlaggedSetup(PickerRules.Family, ticker, session, 0, 0, null, null, 0, values.TryGetValue(CompanyValue, out var worth) ? worth : null),
+                    new IdeaSetup(ticker, session, values)));
+            }
         }
 
         return rows;

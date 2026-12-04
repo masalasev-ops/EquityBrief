@@ -175,6 +175,30 @@ public partial class FixtureExpectations
         Assert.Equal(["2010-01-20|0.1"], Query(store, "SELECT MIN(session_date) || '|' || ROUND(value, 9) FROM recipe_reading WHERE recipe_id = 3;"));
     }
 
+    // A run reads a year a statement and writes its figures in its table's order, so a change over five sessions reads across the
+    // year's end and a chunk adds to the table's end.
+    [Fact]
+    public async Task ARecipesRunReadsAcrossAYearsEndAndWritesItsFiguresInTheTablesOwnOrder()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var desk = new RecipeDesk(new SweepClock(new DateTimeOffset(2026, 12, 5, 13, 0, 0, TimeSpan.Zero)), store.DatabaseFile, store.Root, TextWriter.Null, (_, _) => Task.CompletedTask);
+        var calendar = Weekdays(new DateOnly(2009, 12, 28), 8);
+
+        foreach (var (session, at) in calendar.Select((session, at) => (session, at)))
+        {
+            store.Execute($"INSERT INTO session_reading (index_code, session_date, ticker, readings, pin, source) VALUES ('SML', '{On(session)}', 'A', '{SetupLedger.ReadingsText(WithRsi(at * 2)[..LedgerReadings.Count])}', '{LedgerReadings.Version}', 'build');");
+        }
+
+        Assert.Equal(0, await desk.EnterAsync("change(rsi, 5)", "words", RecipeDesk.OperatorSource));
+        Assert.Equal(0, await desk.RunAsync("SML", word: true));
+
+        // By hand: 28 December to 6 January, the 6th to the 8th session 10 above the one five before.
+        Assert.Equal(["2010-01-04|10.0", "2010-01-05|10.0", "2010-01-06|10.0"], Query(store, "SELECT session_date || '|' || value FROM recipe_reading ORDER BY session_date;"));
+        Assert.Equal(
+            [("A", 0, 1.0), ("B", 0, 2.0), ("B", 1, 3.0), ("A", 2, 4.0)],
+            RecipeDesk.InKeyOrder(3, new Dictionary<string, double?[]> { ["B"] = [2, 3, null], ["A"] = [1, null, 4] }));
+    }
+
     static string On(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     static readonly DateOnly[] ReportedOn = [new(2025, 1, 30), new(2025, 5, 1), new(2025, 7, 31), new(2025, 10, 30)];
@@ -272,8 +296,8 @@ public partial class FixtureExpectations
         }
     }
 
-    // The weekdays from 2024 to a week past the 10th before the report expected on 29 January 2026.
-    static DateOnly[] PremiumSessions => [.. Enumerable.Range(0, 800).Select(new DateOnly(2024, 1, 1).AddDays).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && day <= new DateOnly(2026, 1, 22))];
+    // The weekdays from 2024 to 21 January 2026, the 6th before the report expected on the 29th.
+    static DateOnly[] PremiumSessions => [.. Enumerable.Range(0, 800).Select(new DateOnly(2024, 1, 1).AddDays).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && day <= new DateOnly(2026, 1, 21))];
 
     static string PremiumReadings()
     {
@@ -305,16 +329,18 @@ public partial class FixtureExpectations
             store.Execute($"INSERT INTO long_print (ticker, event_date, timing, read_from, run_id) VALUES ('AAA', '{On(day)}', 'after', 'provider', 'r');");
         }
 
-        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('AAA', '2026-01-22', '100', '101', '99', '100', 1000, 'eod', '2026-01-22T22:00:00Z');");
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('AAA', '2026-01-21', '100', '101', '99', '100', 1000, 'eod', '2026-01-21T22:00:00Z');");
 
         var run = new IdeaTestRun(FixedClock.At(new DateTimeOffset(2026, 12, 5, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root, TextWriter.Null);
 
         // By hand: AAA stands 10 weekdays before the report expected on 29 January 2026 on the 15th alone, its April's and later days
         // past the history; its three last reports each traded as its usual day, so its crowding reads 1 and the cut above the 8th
-        // tenth, of one figure, keeps none of it, where a line with no condition buys it.
+        // tenth, of one figure, keeps none of it, where a line with no condition buys it. The 7th before stands on the 20th, and the
+        // 5th on the 22nd, past the history.
         Assert.Equal((1, 0), await Measured(PremiumLine));
         Assert.Equal((1, 1), await Measured(PremiumLine.Replace(" · if report_crowding above tenth 8", string.Empty, StringComparison.Ordinal)));
-        Assert.Equal((1, 1), await Measured(PremiumLine.Replace(" · if report_crowding above tenth 8", string.Empty, StringComparison.Ordinal).Replace("10 days before", "5 days before", StringComparison.Ordinal)));
+        Assert.Equal((1, 1), await Measured(PremiumLine.Replace(" · if report_crowding above tenth 8", string.Empty, StringComparison.Ordinal).Replace("10 days before", "7 days before", StringComparison.Ordinal)));
+        Assert.Equal((0, 0), await Measured(PremiumLine.Replace("10 days before", "5 days before", StringComparison.Ordinal)));
 
         async Task<(int, int)> Measured(string line)
         {
