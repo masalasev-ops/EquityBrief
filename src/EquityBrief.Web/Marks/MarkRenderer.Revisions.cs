@@ -31,7 +31,10 @@ public sealed partial class MarkRenderer
 
     public const string RecentTabName = "Last 5 trading days";
 
-    public static IReadOnlyList<string> RevisionTabs { get; } = [OpenTab, WaitingTab, ClosedTab, LeftTab, RecentTab];
+    // From 24.57 the picks a rule's account placed no order for, each with the account's reason.
+    public const string NotPlacedTab = "not-placed";
+
+    public static IReadOnlyList<string> RevisionTabs { get; } = [OpenTab, WaitingTab, ClosedTab, LeftTab, RecentTab, NotPlacedTab];
 
     public const string RunningWords = "Running now";
 
@@ -190,9 +193,9 @@ public sealed partial class MarkRenderer
 
         html.Append(RevisionTiles(running ? head : null, trades, waiting));
 
-        using var tags = running && link.Tab == RecentTab ? RevisionTags.Use(link.Universe, page.Revisions) : null;
+        using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
 
-        html.Append(Tabbed(trades, waiting, left, link.Tab, link.Page, tab => link with { Tab = tab, Page = 1 }, number => link with { Page = number }, null, null, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, ticker, listed)), running ? page.Recent : null, page.IndexName));
+        html.Append(Lists(trades, waiting, left, link, null, null, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(key, ticker, listed)), running ? page.Recent : null, page.IndexName, running ? page.Unbought.FirstOrDefault(one => one.Family == head.Family)?.NotBought ?? new PaperNotBought([]) : null));
 
         return html.Append("</div>").ToString();
     }
@@ -292,71 +295,75 @@ public sealed partial class MarkRenderer
 
     static string PerRisk(double risks) => FormattableString.Invariant($"{(risks >= 0 ? "+" : "-")}${Math.Abs(risks):0.00} per $1");
 
-    // The four tabs, one list showing at a time, each list ten rows a page in its stated order. A variant's rows each say what
-    // the running revision did with the same stock.
-    static string Tabbed(
+    // A rule's, a variant's or an earlier revision's lists as its page draws them from 24.57: Open, Waiting to buy and Closed a
+    // section each with its count, then what left its waiting list, the last five trading days across every rule and its picks
+    // not placed and why, each closed until a click or where the link names it. Each list draws ten rows a page in its stated
+    // order, the link naming the list whose page it turns. A variant's rows each say what the running revision did with the
+    // same stock.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+    static string Lists(
         IReadOnlyList<PaperBoughtView> trades,
         IReadOnlyList<WaitingRowView> waiting,
         IReadOnlyList<LeftOrderView> left,
-        string? chosen,
-        int page,
-        Func<string, PaperLink> tabLink,
-        Func<int, PaperLink> pageLink,
+        PaperLink link,
         Func<string, DateOnly, string>? against,
         string? revisionName,
         Func<string, DateOnly, string?>? placedBy = null,
         IReadOnlyList<LeftOrderView>? recent = null,
-        string? indexName = null)
+        string? indexName = null,
+        PaperNotBought? notPlaced = null)
     {
-        var tab = chosen is { } named && RevisionTabs.Contains(named) && (named != RecentTab || recent is not null) ? named : OpenTab;
         PaperBoughtView[] open = [.. trades.Where(trade => trade.Open is not null).OrderBy(NearestSale).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)];
         PaperBoughtView[] closed = [.. trades.Where(trade => trade.Closed is not null).OrderByDescending(trade => trade.Ended).ThenBy(trade => trade.Ticker, StringComparer.Ordinal)];
         var html = new StringBuilder();
 
-        // Each card's counts named by the card, its open tab's own address and the revision it reads, the same on every page of
-        // it, so a page drawing two cards' tabs holds each card's counts to its own rows.
-        var card = CardCode(tabLink(OpenTab).Href + "|" + revisionName);
-        string Counted(string name) => TabCount(name) + "-" + card;
+        string List<T>(string name, IReadOnlyList<T> rows, string order, Func<IReadOnlyList<T>, string> draw) =>
+            Paged(rows, link.Tab == name ? link.Page : 1, order, number => link with { Tab = name, Page = number }, TabCount(name), draw);
 
-        html.Append(FormattableString.Invariant($"<div class=\"tabset\" role=\"tablist\" data-tab=\"{tab}\">"));
+        // A list's count, held to the rows its page draws.
+        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+        string Count<T>(string name, IReadOnlyList<T> rows) =>
+            FormattableString.Invariant($"<em class=\"count\" data-count-of=\"{TabCount(name)}\" data-count=\"{rows.Count}\" data-count-shown=\"{Shown(rows.Count, link.Tab == name ? link.Page : 1)}\">{rows.Count}</em>");
 
-        (string, string, int)[] tabs = [(OpenTab, "Open", open.Length), (WaitingTab, "Waiting to buy", waiting.Count), (ClosedTab, "Closed", closed.Length), (LeftTab, "Left the waiting list", left.Count), .. recent is null ? Array.Empty<(string, string, int)>() : [(RecentTab, RecentTabName, recent.Count)]];
+        void Section<T>(string name, string words, string said, IReadOnlyList<T> rows, string order, Func<IReadOnlyList<T>, string> draw) =>
+            html.Append(FormattableString.Invariant($"<section class=\"rule-list\" data-list=\"{name}\"><div class=\"rule-list-h\"><h3>{words}</h3>{Count(name, rows)}</div><p class=\"sub-l\">{said}</p>{List(name, rows, order, draw)}</section>"));
 
-        foreach (var (name, words, count) in tabs)
+        void Fold<T>(string name, string words, string said, IReadOnlyList<T> rows, string order, Func<IReadOnlyList<T>, string> draw) =>
+            html.Append(FormattableString.Invariant($"<details class=\"rule-list\" data-list=\"{name}\"{(link.Tab == name ? " open" : string.Empty)}><summary><b>{words}</b> ({Count(name, rows)})</summary><p class=\"sub-l\">{said}</p>{List(name, rows, order, draw)}</details>"));
+
+        Section(OpenTab, "Open", "Bought and still held, each selling by the plan above. Nearest to its stop or its take-profit first.", open, "nearest to a sale first", rows => OpenRows(rows, against, revisionName, placedBy, TabCount(OpenTab)));
+        Section(WaitingTab, "Waiting to buy", "Placed on earlier nights and not bought yet. Nearest to its buy price first.", waiting, "nearest to its buy price first", rows => WaitingRows(rows, against, revisionName, TabCount(WaitingTab)));
+        Section(ClosedTab, "Closed", "Newest first.", closed, "newest first", rows => ClosedRows(rows, against, revisionName, TabCount(ClosedTab)));
+
+        if (recent is not null)
         {
-            // Each tab's figure is the count its own page draws, held there to the rows it draws.
-            // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
-            html.Append(FormattableString.Invariant($"<a class=\"chip tab\" role=\"tab\" aria-selected=\"{(name == tab ? "true" : "false")}\" aria-pressed=\"{(name == tab ? "true" : "false")}\" data-tab-name=\"{name}\" data-count-of=\"{Counted(name)}\" data-count=\"{count}\" data-count-away href=\"{Escaped(tabLink(name).Href)}\">{words} · {count}</a>"));
+            Fold(RecentTab, RecentTabName, FormattableString.Invariant($"Every buy, sale, cancelled order and order not placed in the last {LeftOrderView.Sessions} trading days, across every rule and every revision on the {Escaped(indexName is { Length: > 0 } index ? index : "index")}. Newest first."), recent, "newest first", rows => RecentRows(rows, TabCount(RecentTab)));
         }
 
-        html.Append("</div>");
+        Fold(LeftTab, "Left the waiting list", FormattableString.Invariant($"Orders that left the waiting list in the last {LeftOrderView.Sessions} trading days."), left, "newest first", rows => "<ul class=\"left-list\">" + string.Concat(rows.Select(row => FormattableString.Invariant($"<li class=\"{(row.Bought ? "bt" : "cx")}\" data-ticker=\"{Escaped(row.Ticker)}\" data-row-of=\"{TabCount(LeftTab)}\">{Escaped(row.Words)}</li>"))) + "</ul>");
 
-        switch (tab)
+        // The picks its account did not place an order for or buy, each with the account's own reason, newest first.
+        if (notPlaced is { } unbought)
         {
-            case OpenTab:
-                html.Append("<p class=\"sub-l\">Bought and still held, each selling by the plan above. Nearest to its stop or its take-profit first.</p>");
-                html.Append(Paged(open, page, "nearest to a sale first", pageLink, Counted(OpenTab), rows => OpenRows(rows, against, revisionName, placedBy, Counted(OpenTab))));
-                break;
-            case WaitingTab:
-                html.Append("<p class=\"sub-l\">Placed on earlier nights and not bought yet. Nearest to its buy price first.</p>");
-                html.Append(Paged(waiting, page, "nearest to its buy price first", pageLink, Counted(WaitingTab), rows => WaitingRows(rows, against, revisionName, Counted(WaitingTab))));
-                break;
-            case ClosedTab:
-                html.Append("<p class=\"sub-l\">Newest first.</p>");
-                html.Append(Paged(closed, page, "newest first", pageLink, Counted(ClosedTab), rows => ClosedRows(rows, against, revisionName, Counted(ClosedTab))));
-                break;
-            case RecentTab:
-                html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Every buy, sale, cancelled order and order not placed in the last {LeftOrderView.Sessions} trading days, across every rule and every revision on the {Escaped(indexName is { Length: > 0 } index ? index : "index")}. Newest first.</p>"));
-                html.Append(Paged(recent!, page, "newest first", pageLink, Counted(RecentTab), rows => RecentRows(rows, Counted(RecentTab))));
-                break;
-            default:
-                html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Orders that left the waiting list in the last {LeftOrderView.Sessions} trading days.</p>"));
-                html.Append(Paged(left, page, "newest first", pageLink, Counted(LeftTab), rows => "<ul class=\"left-list\">" + string.Concat(rows.Select(row => FormattableString.Invariant($"<li class=\"{(row.Bought ? "bt" : "cx")}\" data-ticker=\"{Escaped(row.Ticker)}\" data-row-of=\"{Counted(LeftTab)}\">{Escaped(row.Words)}</li>"))) + "</ul>"));
-                break;
+            (string Ticker, DateOnly Listed, string Why)[] picks =
+            [
+                .. unbought.Reasons.Where(reason => !PlanOrderWords.IsWaiting(reason.Why))
+                    .SelectMany(reason => reason.Stocks.Select(stock => (stock.Ticker, stock.Listed, reason.Why)))
+                    .OrderByDescending(pick => pick.Listed).ThenBy(pick => pick.Ticker, StringComparer.Ordinal),
+            ];
+
+            Fold(NotPlacedTab, "Picks not placed, and why", "Every pick of this revision its account did not buy or place an order for, with the account's own reason. Newest first.", picks, "newest first", rows =>
+                "<div class=\"tbl-wrap\"><table class=\"list-table not-placed\"><thead><tr><th>Stock</th><th>Picked</th><th>Why it was not placed</th></tr></thead><tbody>"
+                + string.Concat(rows.Select(pick => FormattableString.Invariant($"<tr data-ticker=\"{Escaped(pick.Ticker)}\" data-listed=\"{pick.Listed:yyyy-MM-dd}\" data-row-of=\"{TabCount(NotPlacedTab)}\">{StockTd(pick.Ticker, null)}<td>{pick.Listed:d MMM}</td><td>{Escaped(Capitalised(pick.Why))}</td></tr>")))
+                + "</tbody></table></div>");
         }
 
         return html.ToString();
     }
+
+    // How many rows a page of a list draws, its page held within the pages it has.
+    static int Shown(int rows, int page) =>
+        Math.Max(0, Math.Min(RowsAPage, rows - ((Math.Clamp(page, 1, Math.Max(1, (rows + RowsAPage - 1) / RowsAPage)) - 1) * RowsAPage)));
 
     // How near an open trade stands to a sale: the smaller of its distance above its stop and below its take-profit as a share
     // of its last close; none read last.
@@ -385,19 +392,6 @@ public sealed partial class MarkRenderer
     // A list's page of at most ten rows, the rows it shows counted above its Previous and Next; one with none says so.
     // The name a tab's figure and its rows are counted under.
     static string TabCount(string tab) => "paper-" + tab;
-
-    // A short code naming a card, the same wherever the same words name it: FNV-1a over its words.
-    static string CardCode(string words)
-    {
-        var hash = 2166136261u;
-
-        foreach (var letter in words)
-        {
-            hash = unchecked((hash ^ letter) * 16777619u);
-        }
-
-        return hash.ToString("x8", Invariant);
-    }
 
     static string Paged<T>(IReadOnlyList<T> rows, int page, string order, Func<int, PaperLink> pageLink, string counted, Func<IReadOnlyList<T>, string> draw)
     {
@@ -750,65 +744,28 @@ public sealed partial class MarkRenderer
             : string.Empty;
 
         var headTrades = page.Traded.GetValueOrDefault(head.Key) ?? [];
-        var headWaiting = page.Waiting.GetValueOrDefault(head.Key) ?? [];
-
-        string Against(string ticker, DateOnly listed) =>
-            headTrades.FirstOrDefault(trade => trade.Ticker == ticker && trade.Listed == listed) is { } same
-                ? same.Open is not null ? "Holds it too" : FormattableString.Invariant($"Took it too, sold {same.Ended:d MMM}")
-                : headWaiting.FirstOrDefault(order => order.Ticker == ticker && order.Placed == listed) is { } order
-                    ? order.BuyPrice is { } buy ? FormattableString.Invariant($"Waits to buy it at ${Figures.Price(buy)}") : "Buys it at the next open"
-                    : "Did not take it";
-
         var html = new StringBuilder("<div class=\"revision-variants\" data-as-worded>");
 
         html.Append(none);
-        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Press a variant's row to unfold its trades under it; press again to fold it away.</p>"));
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr><th>Variant, named by how it differs from {Escaped(name.ToLowerInvariant())} (press one to unfold it)</th><th class=\"r\">Trades</th><th class=\"r\">Trades {Escaped(name.ToLowerInvariant())} did not take</th><th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<p class=\"sub-l\">Each variant is {Escaped(name.ToLowerInvariant())} with one thing changed, traded only on paper and never as picks. A variant that does better can become the next revision only at a monthly run, on your word. Each opens on a page of its own.</p>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table vtable\" data-variants=\"{variants.Length}\"><thead><tr><th>Variant, named by how it differs from {Escaped(name.ToLowerInvariant())}</th><th class=\"r\">Trades</th><th class=\"r\">Trades {Escaped(name.ToLowerInvariant())} did not take</th><th class=\"r vres\">Result so far</th><th class=\"vpast\">On past years</th></tr></thead><tbody>"));
 
         foreach (var variant in variants)
         {
-            var open = link.Unfold == variant.Key;
             var trades = page.Traded.GetValueOrDefault(variant.Key) ?? [];
             // A stock the running revision only waits for, or never listed, it has not taken.
             var alone = trades.Count(trade => !headTrades.Any(same => same.Ticker == trade.Ticker && same.Listed == trade.Listed));
             double[] ended = [.. trades.Where(trade => trade.Closed?.Risks is not null).Select(trade => trade.Closed!.Risks!.Value)];
-            var toggle = link with { Unfold = open ? null : variant.Key, VariantTab = null, VariantPage = 1, Pick = null };
+            var own = link with { Rule = head.Family, Pick = variant.Key, Tab = null, Page = 1 };
 
-            html.Append(FormattableString.Invariant($"<tr class=\"vrow{(open ? " open" : string.Empty)}\" data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-trades=\"{trades.Count}\" data-changes=\"{ChangesOf(variant)}\" id=\"variant-{Escaped(variant.Key)}\">"));
+            html.Append(FormattableString.Invariant($"<tr class=\"vrow\" data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-trades=\"{trades.Count}\" data-changes=\"{ChangesOf(variant)}\" id=\"variant-{Escaped(variant.Key)}\">"));
             var also = AlsoDiffers(variant);
 
-            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(toggle.Href)}\" aria-expanded=\"{(open ? "true" : "false")}\"><span class=\"car\">{(open ? "▾" : "▸")}</span><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{AccountNote(variant)}<a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">trade log</a></td>"));
+            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{AccountNote(variant)}<a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">trade log</a></td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Count}</td><td class=\"r num\">{alone}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num vres\" data-return=\"{(variant.Walk?.Return is { } held ? held.ToString("R", Invariant) : "none")}\"><span class=\"vres-line\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</span>{(variant.Walk?.Return is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)} on the account</span>") : string.Empty)}{(variant.TooFew is { } few ? FormattableString.Invariant($"<span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"vpast\"><span class=\"pill\"{(variant.Adjusted is { } p ? FormattableString.Invariant($" title=\"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}</td>"));
             html.Append("</tr>");
-
-            if (open)
-            {
-                var waiting = page.Waiting.GetValueOrDefault(variant.Key) ?? [];
-                var left = page.Left.GetValueOrDefault(variant.Key) ?? [];
-
-                html.Append("<tr class=\"vdetail\"><td colspan=\"5\"><div class=\"vx\">");
-                html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.</div>"));
-
-                if (also.Count > 0)
-                {
-                    foreach (var change in also)
-                    {
-                        html.Append(FormattableString.Invariant($"<div class=\"k chg\">Also differs<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(change.Sentence)}. It was registered before {Escaped(name.ToLowerInvariant())} took this part, and differs in it until it is registered again on {Escaped(name.ToLowerInvariant())}'s plan.</div>"));
-                    }
-
-                    html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {Escaped(name.ToLowerInvariant())}.</div></div>"));
-                }
-                else
-                {
-                    html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {Escaped(name.ToLowerInvariant())}: what it looks for, how it buys, when it sells at a loss, when it takes profit and its time limit.</div></div>"));
-                }
-                html.Append(RevisionTiles(variant, trades, waiting));
-                html.Append(Tabbed(trades, waiting, left, link.VariantTab, link.VariantPage, tab => link with { VariantTab = tab, VariantPage = 1 }, number => link with { VariantPage = number }, Against, name, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(variant.Key, ticker, listed))));
-                html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Each tab works as on {Escaped(name.ToLowerInvariant())}'s card, every row saying what {Escaped(name.ToLowerInvariant())} did with the same stock. <a href=\"{Escaped(toggle.Href)}\">Fold it away</a></p>"));
-                html.Append("</div></td></tr>");
-            }
         }
 
         // A variant registered after the newest night, which no night has read yet: its change and its first night.
@@ -821,6 +778,50 @@ public sealed partial class MarkRenderer
 
         return html.ToString();
     }
+
+    // A variant's own page: what it changes from the running revision, its tiles and its lists, every row saying what the running
+    // revision did with the same stock.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+    public string VariantCard(PaperPageView page, PaperAccountView head, PaperAccountView variant, PaperLink link)
+    {
+        var headTrades = page.Traded.GetValueOrDefault(head.Key) ?? [];
+        var headWaiting = page.Waiting.GetValueOrDefault(head.Key) ?? [];
+        var trades = page.Traded.GetValueOrDefault(variant.Key) ?? [];
+        var waiting = page.Waiting.GetValueOrDefault(variant.Key) ?? [];
+        var name = head.Revision?.Name ?? "The rule";
+        var lower = Escaped(name.ToLowerInvariant());
+        var also = AlsoDiffers(variant);
+
+        string Against(string ticker, DateOnly listed) =>
+            headTrades.FirstOrDefault(trade => trade.Ticker == ticker && trade.Listed == listed) is { } same
+                ? same.Open is not null ? "Holds it too" : FormattableString.Invariant($"Took it too, sold {same.Ended:d MMM}")
+                : headWaiting.FirstOrDefault(order => order.Ticker == ticker && order.Placed == listed) is { } order
+                    ? order.BuyPrice is { } buy ? FormattableString.Invariant($"Waits to buy it at ${Figures.Price(buy)}") : "Buys it at the next open"
+                    : "Did not take it";
+
+        var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-changes=\"{ChangesOf(variant)}\">"));
+
+        html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.</div>"));
+
+        foreach (var change in also)
+        {
+            html.Append(FormattableString.Invariant($"<div class=\"k chg\">Also differs<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(change.Sentence)}. It was registered before {lower} took this part, and differs in it until it is registered again on {lower}'s plan.</div>"));
+        }
+
+        html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {lower}{(also.Count > 0 ? "." : ": what it looks for, how it buys, when it sells at a loss, when it takes profit and its time limit.")}</div></div>"));
+        html.Append(RevisionTiles(variant, trades, waiting));
+        html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock. <a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">Its trade log</a></p>"));
+        html.Append(Lists(trades, waiting, page.Left.GetValueOrDefault(variant.Key) ?? [], link, Against, name, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(variant.Key, ticker, listed))));
+
+        return html.Append("</div>").ToString();
+    }
+
+    // The rules as links in place of a choice, each opening its own page, the one drawn marked.
+    public static string RuleLinks(IReadOnlyList<PaperAccountView> accounts, string chosen, PaperLink link) =>
+        "<nav class=\"rule-links\" aria-label=\"The rules\" data-as-worded>"
+        + string.Concat(accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(head =>
+            FormattableString.Invariant($"<a class=\"rule-link\" data-family=\"{Escaped(head.Family)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\"{(head.Family == chosen ? " aria-current=\"page\"" : string.Empty)}>{Escaped(FamilyName(head.Family))}</a>")))
+        + "</nav>";
 
     // The top of a stock's own page: each open trade and waiting order the rules' revisions hold on it, the revision, when it
     // was bought or placed, its price, stop and one take-profit, its days left and where it stands; nothing where none holds it.

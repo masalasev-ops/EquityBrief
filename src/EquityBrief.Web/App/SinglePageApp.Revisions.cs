@@ -91,7 +91,10 @@ public sealed partial class SinglePageApp
     // The link key Past picks keeps the chosen trade log under.
     public const string PaperScreenAccountKey = "account";
 
-    string RevisionsLayout(
+    // Accounts: the account each rule trades a copy of with the form behind its press; the line of every running revision
+    // together, the chart and a card a rule; the AI accounts' cards; every trade open now; the folds of every account's trades
+    // together and of each account's own; and how to read them, closed.
+    string AccountsPart(
         MarkRenderer marks,
         DateOnly? night,
         PaperPageView page,
@@ -104,27 +107,45 @@ public sealed partial class SinglePageApp
         var region = new StringBuilder();
         var accounts = page.Accounts;
         var walked = settings ?? example;
-        var heads = accounts.Where(account => account.Head).OrderBy(account => EquityBrief.Core.Families.SetupFamilies.OrderOf(account.Family)).ToArray();
 
         region.Append(Cards.Computed(
             "Paper trading",
             MarkRenderer.CardSummary("Each rule buys its picks on paper in its own copy of an account of your size, so you can see what it bought, how each trade stands and how it has done.") + line
-                + Invariant($"<details class=\"paper-change\"{(walked is null ? " open" : string.Empty)}><summary>Change the account</summary>{AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap)}</details>")
-                + Invariant($"<p class=\"paper-what\">{Escaped(RevisionsWhat)}</p>"),
+                + Invariant($"<details class=\"paper-change\"{(walked is null ? " open" : string.Empty)}><summary>Change the account</summary>{AccountForm(settings?.Size, settings?.Risk, settings?.Cap, proposedCap)}</details>"),
             title: "Each rule's trades, in your money",
             region: "account"));
 
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary("The revision of each rule running now, whose picks you see on Home and Tonight. Press a rule to open it below.")
-                + Guide(PaperGuide)
-                + MarkRenderer.RunningTiles(accounts, page.Combined, page.Fund, link, page.Traded)
+            MarkRenderer.CardSummary("The revision of each rule running now, whose picks you see on Home and Tonight. Each card opens its rule.")
                 + (walked is null ? "<p class=\"degraded\" data-paper-chart=\"unset\">Set your account above to draw the accounts.</p>" : marks.PaperChart(accounts, link.Family, page.Combined, link, page.FundCloses, page.Fund?.Fund))
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>")),
+                + MarkRenderer.RunningTiles(accounts, page, link)
+                + MarkRenderer.PickerCards(page.Pickers, link.Universe),
             title: "Every rule, the revision running now",
             stamp: Cards.Night(night),
             region: "paper-chart"));
+
+        region.Append(Cards.Computed(
+            "Paper trading",
+            MarkRenderer.CardSummary("Every trade each rule holds tonight, whatever revision bought it, with its shares and what they cost.") + MarkRenderer.OpenNow(page)
+                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
+                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>")),
+            title: "Every trade open now, all rules",
+            stamp: Cards.Night(night),
+            region: "paper-open-now"));
+
+        region.Append(Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat)}</p><p class=\"guide-b\">{Escaped(PaperGuide)}</p></details>"));
+
+        return region.ToString();
+    }
+
+    // A rule's page: the rules as links; the revision running now, or the variant or the earlier revision the address names;
+    // and for the running revision how it has done, its variants and its earlier revisions, each opening a page of its own.
+    string RulePart(MarkRenderer marks, DateOnly? night, PaperPageView page, PaperLink link)
+    {
+        var region = new StringBuilder();
+        var accounts = page.Accounts;
+        var heads = accounts.Where(account => account.Head).OrderBy(account => EquityBrief.Core.Families.SetupFamilies.OrderOf(account.Family)).ToArray();
 
         if ((heads.FirstOrDefault(head => head.Family == link.Rule) ?? heads.FirstOrDefault()) is not { } chosen)
         {
@@ -139,11 +160,31 @@ public sealed partial class SinglePageApp
             ? chosen.Revisions.FirstOrDefault(revision => revision.Number == number && !revision.Running)
             : null;
         var pickKept = pickedVariant is not null || pickedRevision is not null ? link.Pick : null;
-        var drawnLink = link with { Rule = chosen.Family, Pick = pickKept, Unfold = pickedVariant?.Key ?? link.Unfold };
+        var drawnLink = link with { Rule = chosen.Family, Pick = pickKept };
         var revision = pickedRevision ?? chosen.Revision;
         var name = revision?.Name ?? "its starting settings";
+        var family = MarkRenderer.FamilyName(chosen.Family);
 
-        region.Append(MarkRenderer.RuleShowControls(accounts, chosen, pickKept));
+        region.Append(MarkRenderer.RuleLinks(accounts, chosen.Family, link));
+
+        // A variant's or an earlier revision's page names the rule it belongs to and links back to it.
+        if (pickKept is not null)
+        {
+            region.Append(Invariant($"<p class=\"rule-back\"><a href=\"{Escaped((drawnLink with { Pick = null, Tab = null, Page = 1 }).Href)}\">Back to {Escaped(family)}, {Escaped(chosen.Revision?.Tag is { } tag ? Uncapitalised(tag) : "its starting settings")}</a></p>"));
+        }
+
+        if (pickedVariant is not null)
+        {
+            region.Append(Cards.Computed(
+                family,
+                MarkRenderer.CardSummary(Invariant($"A copy of {(chosen.Revision?.Name ?? "the rule").ToLowerInvariant()} with one thing changed, traded on paper beside it and never as picks.")) + marks.VariantCard(page, chosen, pickedVariant, drawnLink),
+                title: family + ", variant: " + Uncapitalised(MarkRenderer.VariantName(pickedVariant)),
+                stamp: Cards.Night(night),
+                region: "paper-revision"));
+
+            return region.ToString();
+        }
+
         region.Append(Cards.Computed(
             MarkRenderer.FamilyName(chosen.Family),
             Invariant($"<p class=\"card-summary\" data-summary>The plan {Escaped(name.ToLowerInvariant())} follows, its trades and how it has done. Every price on this card comes from the plan below.</p>") + marks.RevisionCard(page, chosen, revision, drawnLink),
@@ -177,15 +218,22 @@ public sealed partial class SinglePageApp
                 region: "paper-variants"));
         }
 
-        var you = accounts.FirstOrDefault(account => account.Standing == PaperAccountView.You);
+        return region.ToString();
+    }
 
-        region.Append(Cards.Computed(
+    static string Uncapitalised(string words) =>
+        words.Length == 0 || (words.Length > 1 && char.IsUpper(words[1])) ? words : char.ToLowerInvariant(words[0]) + words[1..];
+
+    // Your trades: the trades you marked as taken on a pick's card, apart from the system's.
+    static string MinePart(MarkRenderer marks, DateOnly? night, PaperPageView page, PaperLink link)
+    {
+        var you = page.Accounts.FirstOrDefault(account => account.Standing == PaperAccountView.You);
+
+        return Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary(MarkRenderer.PaperYoursSaid(you)) + marks.PaperYours(you, link.Universe),
+            MarkRenderer.CardSummary(MarkRenderer.PaperYoursSaid(you)) + marks.PaperYours(you, link.Universe) + MarkRenderer.YourRows(page.Yours),
             title: "Your own trades",
             stamp: Cards.Night(night),
-            region: "paper-yours"));
-
-        return region.ToString();
+            region: "paper-yours");
     }
 }

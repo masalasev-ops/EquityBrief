@@ -61,8 +61,22 @@ public sealed partial class SinglePageApp
 
     static string IndexName(string code) => Universes.ByCode(code)?.Name ?? code;
 
-    public static string OrderChangesCard(OrderSummary? summary, DateOnly? night)
+    public const string CopyAllLabel = "Copy all three indices";
+
+    // The open tab's lines for a broker on each of the three indices, each index's under its name and one with none left out,
+    // which the one control joining the three copies.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+    public static string AllIndicesLines(IEnumerable<OrderChange> own) =>
+        string.Join("\n\n", OrderIndices
+            .Select(code => (Code: code, Lines: own.Where(change => change.Index == code).SelectMany(change => RowOf(change).BrokerLines(change.Ticker)).Where(line => line.Length > 0).ToArray()))
+            .Where(index => index.Lines.Length > 0)
+            .Select(index => IndexName(index.Code) + "\n" + string.Join("\n", index.Lines)));
+
+    // The night's order changes on the index the page reads.
+    public static string OrderChangesCard(OrderSummary? written, DateOnly? night, string index)
     {
+        var summary = written is null ? null : written with { Changes = [.. written.Changes.Where(change => change.Index == index)] };
+
         if (summary is null)
         {
             return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"none\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{MarkRenderer.CardSummary("Tonight's order changes are not written yet.")}<p class=\"oc-none\" data-order-changes=\"none\">No order changes are written for {(night is { } day ? day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : "this night")} yet. They are written after the AI stock picker's picks, at the end of each night.</p></div></section>");
@@ -75,12 +89,12 @@ public sealed partial class SinglePageApp
         // see: The order changes draw a tab for each account and each paper version, and no line above the tabs
         body.Append(MarkRenderer.CardSummary(Invariant($"From the night of {OrderChanges.Day(summary.Night)}, for {OrderChanges.Day(open)}'s open.")));
         body.Append("<p class=\"lede oc-lede\">Every figure read from the paper accounts, each sized on its own account's worth at its risk a trade and at most 10% in one stock.</p>");
-        body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
+        body.Append(Invariant($"<div class=\"oc-actions\"><button type=\"button\" class=\"oc-btn\" data-oc-copy>{Escaped(CopyLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-copy-all>{Escaped(CopyAllLabel)}</button><button type=\"button\" class=\"oc-btn\" data-oc-print{ReaderText.AsWordedMark}>{Escaped(PrintLabel)}</button><span class=\"oc-copied\" data-oc-copied hidden>Copied</span></div>"));
 
         (string Key, string Name, bool PaperOnly)[] tabs =
         [
             .. OrderTabs,
-            .. summary.Changes.Select(change => OrderTabFor(change.Who)).Where(tab => !OrderTabs.Any(fixedTab => fixedTab.Key == tab.Key)).Distinct().OrderBy(tab => tab.Name, StringComparer.Ordinal),
+            .. written!.Changes.Select(change => OrderTabFor(change.Who)).Where(tab => !OrderTabs.Any(fixedTab => fixedTab.Key == tab.Key)).Distinct().OrderBy(tab => tab.Name, StringComparer.Ordinal),
         ];
 
         body.Append("<div class=\"oc-tabs\" role=\"tablist\">");
@@ -96,7 +110,7 @@ public sealed partial class SinglePageApp
 
         foreach (var (key, _, _) in tabs)
         {
-            body.Append(OrderPanel(key, [.. summary.Changes.Where(change => OrderTabOf(change.Who) == key)], summary, key != tabs[0].Key));
+            body.Append(OrderPanel(key, [.. summary.Changes.Where(change => OrderTabOf(change.Who) == key)], summary, key != tabs[0].Key, AllIndicesLines(written.Changes.Where(change => OrderTabOf(change.Who) == key))));
         }
 
         return Invariant($"<section class=\"card oc-card\" id=\"order-changes\" data-card=\"order-changes\" data-changes=\"{summary.Changes.Count.ToString(CultureInfo.InvariantCulture)}\"><div class=\"card-h\"><div><h2>Order changes</h2></div></div><div class=\"card-b\">{body}</div></section>");
@@ -149,50 +163,34 @@ public sealed partial class SinglePageApp
         (OrderChanges.CouldFill, "could fill at the next open"),
     ];
 
-    static string OrderPanel(string key, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden)
+    static string OrderPanel(string key, IReadOnlyList<OrderChange> own, OrderSummary summary, bool hidden, string allIndices)
     {
         var html = new StringBuilder();
 
-        int Count(string list, string? index) => own.Where(change => change.List == list && (index is null || change.Index == index)).Select(change => (change.Index, change.Who, change.Ticker)).Distinct().Count();
+        int Count(string list) => own.Where(change => change.List == list).Select(change => (change.Index, change.Who, change.Ticker)).Distinct().Count();
 
-        // From the operator's order of 2026-12-02, Stage C: every count the panel draws carries its figure on every index, and
-        // every row it counts the names of the counts it falls under, so the site sweep holds each to the rows drawn and an
-        // index chip shows each list's own count, its table or its line saying none.
+        // From the operator's order of 2026-12-02, Stage C: every count the panel draws names what it counts, and every row it
+        // counts the same name, so the site sweep holds each to the rows drawn.
         // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
-        string ByIndex(string list) =>
-            Invariant($" data-all=\"{Count(list, null)}\"") + string.Concat(OrderIndices.Select(code => Invariant($" data-{code.ToLowerInvariant()}=\"{Count(list, code)}\"")));
+        string Counting(string list) => Invariant($" data-count-of=\"oc-{key}-{list}\" data-count=\"{Count(list)}\"");
 
-        string Counting(string list) => Invariant($" data-count-of=\"oc-{key}-{list}\" data-count=\"{Count(list, null)}\"") + ByIndex(list);
-
-        html.Append(Invariant($"<div class=\"oc-panel\" role=\"tabpanel\" data-oc-panel=\"{key}\"{(hidden ? " hidden" : string.Empty)}>"));
-
-        // The index chips, each with how many lines of the tab it holds.
-        html.Append("<div class=\"oc-chips\">");
-        html.Append(Invariant($"<button type=\"button\" class=\"oc-chip on\" data-oc-index=\"all\">All indices</button>"));
-
-        foreach (var code in OrderIndices)
-        {
-            var lines = own.Count(change => change.Index == code).ToString(CultureInfo.InvariantCulture);
-
-            html.Append(Invariant($"<button type=\"button\" class=\"oc-chip\" data-oc-index=\"{code}\" data-count-of=\"oc-{key}\" data-count=\"{lines}\" data-count-where=\"{code}\">{Escaped(IndexName(code))} · {lines}</button>"));
-        }
-
-        html.Append("</div><div class=\"oc-strip\">");
+        html.Append(Invariant($"<div class=\"oc-panel\" role=\"tabpanel\" data-oc-panel=\"{key}\" data-oc-all=\"{Escaped(allIndices)}\"{(hidden ? " hidden" : string.Empty)}>"));
+        html.Append("<div class=\"oc-strip\">");
 
         foreach (var (list, words) in Strip)
         {
-            html.Append(Invariant($"<div class=\"oc-n oc-n-{list}\" data-oc-count=\"{list}\"{Counting(list)}><b>{Count(list, null)}</b><span>{Escaped(words)}</span></div>"));
+            html.Append(Invariant($"<div class=\"oc-n oc-n-{list}\" data-oc-count=\"{list}\"{Counting(list)}><b>{Count(list)}</b><span>{Escaped(words)}</span></div>"));
         }
 
         html.Append("</div>");
 
         var nones = new List<(string List, string Heading)>();
 
-        string Section(string list) => Invariant($"<div class=\"oc-list\" data-oc-list=\"{list}\"{ByIndex(list)}>");
+        string Section(string list) => Invariant($"<div class=\"oc-list\" data-oc-list=\"{list}\">");
 
         string Row(OrderChange change, OrderRow row) => RowOpen(change, row, Invariant($"oc-{key} oc-{key}-{change.List}"));
 
-        string Group(string? tag, string heading, string list, string? lede) => GroupOf(tag, heading, Counting(list), Count(list, null), lede);
+        string Group(string? tag, string heading, string list, string? lede) => GroupOf(tag, heading, Counting(list), Count(list), lede);
 
         // New orders.
         var placing = own.Where(change => change.List == OrderChanges.NewOrders).ToArray();
@@ -287,18 +285,20 @@ public sealed partial class SinglePageApp
             html.Append("</tbody></table></div></div>");
         }
 
-        // Each list's line saying none, shown where it holds no line on the index chosen, the whole line hidden where every list
-        // holds one.
-        var noneShown = nones.Any(none => Count(none.List, null) == 0);
+        // A line naming each list that holds nothing on the index.
+        var without = nones.Where(none => Count(none.List) == 0).ToArray();
 
-        html.Append(Invariant($"<p class=\"oc-nones\" data-oc-nones{(noneShown ? string.Empty : " hidden")}>"));
-        html.Append(string.Join(string.Empty, nones.Select(none => Invariant($"<span class=\"oc-none\" data-oc-none=\"{none.List}\" data-none-of=\"oc-{key}-{none.List}\"{ByIndex(none.List)}{(Count(none.List, null) == 0 ? string.Empty : " hidden")}><b>{Escaped(none.Heading)}:</b> none</span>"))));
-        html.Append("</p>");
+        if (without.Length > 0)
+        {
+            html.Append("<p class=\"oc-nones\" data-oc-nones>");
+            html.Append(string.Concat(without.Select(none => Invariant($"<span class=\"oc-none\" data-oc-none=\"{none.List}\" data-none-of=\"oc-{key}-{none.List}\"><b>{Escaped(none.Heading)}:</b> none</span>"))));
+            html.Append("</p>");
+        }
 
         // The orders that could fill at the next open, closed until clicked.
         var near = own.Where(change => change.List == OrderChanges.CouldFill).ToArray();
 
-        html.Append(Invariant($"<details class=\"oc-could\" data-oc-could=\"{near.Length}\"><summary><b>Could fill at the next open (<span data-oc-tally{Counting(OrderChanges.CouldFill)}>{Count(OrderChanges.CouldFill, null)}</span>)</b> · waiting orders within one typical day's move of their buy price, nearest first. Opens on a click.</summary>"));
+        html.Append(Invariant($"<details class=\"oc-could\" data-oc-could=\"{near.Length}\"><summary><b>Could fill at the next open (<span data-oc-tally{Counting(OrderChanges.CouldFill)}>{Count(OrderChanges.CouldFill)}</span>)</b> · waiting orders within one typical day's move of their buy price, nearest first. Opens on a click.</summary>"));
 
         if (near.Length > 0)
         {
@@ -317,7 +317,10 @@ public sealed partial class SinglePageApp
             html.Append("</tbody></table></div></div>");
         }
 
-        html.Append(Invariant($"<p class=\"empty\" data-oc-none=\"{OrderChanges.CouldFill}\" data-none-of=\"oc-{key}-{OrderChanges.CouldFill}\"{ByIndex(OrderChanges.CouldFill)}{(near.Length == 0 ? string.Empty : " hidden")}>None tonight.</p>"));
+        if (near.Length == 0)
+        {
+            html.Append(Invariant($"<p class=\"empty\" data-oc-none=\"{OrderChanges.CouldFill}\" data-none-of=\"oc-{key}-{OrderChanges.CouldFill}\">None tonight.</p>"));
+        }
 
         html.Append("</details></div>");
 
