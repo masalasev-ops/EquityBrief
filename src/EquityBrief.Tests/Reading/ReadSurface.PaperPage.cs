@@ -802,9 +802,7 @@ public partial class ReadSurface
         // A trade taken from a card filled at 50 on the Wednesday over a stop at 45: one per cent of 10,000 buys 20 shares,
         // 1,000, paying half its round trip at the buy, the published table's 0.129 per cent at each end for a company valued
         // at none, 0.645; at 52 on the night they are worth 1,040 beside 8,999.355 in cash, a return of 0.0039355.
-        store.Execute(
-            "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap) VALUES " +
-            "('YT', '2026-09-30T15:00:00Z', 'GSPC', 'pullback', '2026-09-29', NULL, '50', '2026-09-30', 0, 1, '45', '60', NULL, 20);");
+        store.Execute(YourTrade);
         PickBar(store, "YT", "2026-09-30", "50");
         PickBar(store, "YT", TheSwitch, "52");
 
@@ -815,5 +813,18 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"paper-count\">1 trade · 0 decided</span>", yours, StringComparison.Ordinal);
         Assert.Contains("<a class=\"paper-log\" href=\"#/picks?universe=500&account=you\">trade log</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
+
+        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries and 4 per cent so far at 52,
+        // and none closed.
+        var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
+
+        Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Pullback</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span></td></tr>", mine);
+        Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
+
+    // One trade of yours taken from the pullback's card, filled at 50 over a stop at 45 with its take-profit at 60.
+    const string YourTrade =
+        "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap) VALUES " +
+        "('YT', '2026-09-30T15:00:00Z', 'GSPC', 'pullback', '2026-09-29', NULL, '50', '2026-09-30', 0, 1, '45', '60', NULL, 20);";
 }

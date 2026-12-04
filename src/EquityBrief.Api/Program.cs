@@ -3178,6 +3178,20 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         LongPooled = await read.PooledAsync(history: EquityBrief.Core.Loop.LongTest.Long),
     };
 
+    // Your trades name the rule whose card each was taken from, its take-profit, its trailing stop and its time limit, as the
+    // trade you took stores them.
+    if (drawn.Yours.Count > 0)
+    {
+        var taken = (await read.TakenTradesAsync()).Where(trade => trade.Index == reading.Code).ToArray();
+
+        drawn = drawn with
+        {
+            Yours = [.. drawn.Yours.Select(trade => taken.FirstOrDefault(one => one.Ticker == trade.Ticker && one.FillDate == trade.Bought && one.Fill == trade.Buy) is { } own
+                ? trade with { Family = own.Family, Listed = own.Night, Target = own.Target, Trails = own.Trail is not null, Cap = own.Cap }
+                : trade)],
+        };
+    }
+
     // Accounts' own figures: the AI accounts' cards, and the nights each family's market check let it buy since the earliest
     // revision running started, which a quiet rule's card reads.
     if (!copying && night is { } accountsOn && part is null or SinglePageApp.AccountsPartName)
@@ -3198,7 +3212,7 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
     }
 
     return Results.Content(
-        (part is null or SinglePageApp.AccountsPartName ? SinglePageApp.PickerPaperLine(reading) : string.Empty) + page.PaperRegion(
+        (part is null || (part == SinglePageApp.AccountsPartName && drawn.Pickers.Count == 0) ? SinglePageApp.PickerPaperLine(reading) : string.Empty) + page.PaperRegion(
             marks,
             reading,
             night,

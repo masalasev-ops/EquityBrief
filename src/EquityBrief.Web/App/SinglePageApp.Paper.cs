@@ -49,7 +49,14 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            night is null ? "No night is stored yet" : Invariant($"Every rule's paper account on the {Escaped(reading.Name)}, as of the close of {drawn}")));
+            night is null ? "No night is stored yet" : Escaped((marks.Copying ? null : part) switch
+            {
+                OrdersPart => Invariant($"What to place at your broker before the open and what changed, from the night of {drawn}"),
+                AccountsPartName => Invariant($"Each rule trades its own copy of your account: how each stands and every trade open now, as of the close of {drawn}"),
+                MinePartName => Invariant($"The trades you marked as taken on a pick's card, apart from the system's, as of the close of {drawn}"),
+                RulePartName => Invariant($"The rule's plan, its trades and how it has done, as of the close of {drawn}"),
+                _ => Invariant($"Every rule's paper account on the {reading.Name}, as of the close of {drawn}"),
+            })));
         region.Append(selector);
 
         // Until the operator saves an account, every account is walked on the example and the page says so at its top.

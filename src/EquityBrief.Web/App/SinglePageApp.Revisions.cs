@@ -130,12 +130,11 @@ public sealed partial class SinglePageApp
             "Paper trading",
             MarkRenderer.CardSummary("Every trade each rule holds tonight, whatever revision bought it, with its shares and what they cost.") + MarkRenderer.OpenNow(page)
                 + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>")),
+                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>"))
+                + Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat + " " + PaperGuide)}</p></details>"),
             title: "Every trade open now, all rules",
             stamp: Cards.Night(night),
             region: "paper-open-now"));
-
-        region.Append(Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat)}</p><p class=\"guide-b\">{Escaped(PaperGuide)}</p></details>"));
 
         return region.ToString();
     }
