@@ -245,6 +245,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `price_check` | SecondSourceFill | none | none |
 | `check_settled` | SecondSourceFill | none | none |
 | `long_fact` | LongFactPull | none | LongFactPull |
+| `filing_text` | FilingTextPull | none | FilingTextPull |
 | `long_setup` | SetupLedger | none | SetupLedger |
 | `long_reading` | SetupLedger | none | SetupLedger |
 | `long_outlier` | SetupLedger | none | SetupLedger |
@@ -891,6 +892,24 @@ Grain: one row per filer, concept and period of the long history's facts, as fir
 Primary key: `cik`, `concept`, `period_start`, `period_end`.
 
 **The long history's facts, read by no night, card, hook or family** (see: The long history's facts are the SEC's figures before the standing table's first, kept as first filed apart from it). From 23.5 `long-facts --write` reads a capture folder the long fact pull kept, asking nothing of anyone, and writes the table whole, the run before's rows removed in the same transaction, with its row on `run_log`. It reads `long_filing`, `company` and `pulled_company` for the filers to read and `filed_fact` for the figures a predecessor and its company's new filer state in common, and moves no row of either (see: A company that re-filed under a new SEC number carries its predecessor's facts up to the day its new filer's first report starts). `long-facts --measure` reads it with `long_span`, `long_filing`, `long_print`, `pulled_surprise`, `long_bar`, `long_market_bar`, `long_holding`, `filed_fact`, `membership`, `company`, `pulled_company` and `bar`, and writes nothing.
+
+### filing_text
+Grain: one row per quarterly or annual report filed from 2018-01-01 of a stock an index held, whose words and those of the same quarter's report a year before are kept, from 24.38.
+
+| Column | Type | Notes |
+|---|---|---|
+| `cik` | TEXT | the filer's number, as `long_filing` carries it |
+| `accession` | TEXT | the report's accession |
+| `form` | TEXT | `10-Q` or `10-K` |
+| `reported` | TEXT | the day its period ended |
+| `filed` | TEXT | the day it was filed |
+| `against` | TEXT | the accession of the report it is read against, the same filer's of the same form whose period ended within 20 days of a year before |
+| `moved` | REAL | one minus the cosine similarity of the two reports' word counts, 0 where the words stand exactly as often and 1 where they share none |
+| `run_id` | TEXT | the run that wrote it |
+
+Primary key: `cik`, `accession`.
+
+**Written whole by the filing text pull off its capture folder, the run before's rows removed in the same transaction, asking nothing of anyone** (see: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before). `filing-text --capture` reads `long_filing` and `long_span` for the reports to ask the SEC for. A recipe reads it on test as `filing_text_change`, a member's figure on a session its newest report's filed before that session, and the History page counts it; no rule and no night reads it.
 
 ### long_setup
 Grain: one row per index, family, stock and session of 2005 to 2018 a family's loose gates passed the stock on over the long history.
@@ -3145,7 +3164,7 @@ Grain: one row per survivor, session and stock it was walked to while it queued,
 
 Primary key: `survivor_id`, `session_date`, `ticker`.
 
-**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read. Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere.
+**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read. Read by the read surface for the Improvement loop page, and from 24.38 for Tonight's card of the stocks about to report, which says none of them is a buy, and drawn among no buys anywhere (see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading).
 
 ### survivor_book_night
 Grain: one row per night a passed book idea ran on paper, from 24.37b.
@@ -3253,7 +3272,7 @@ Grain: one row per recipe, index, session and member holding a figure of it, fro
 
 Primary key: `recipe_id`, `index_code`, `session_date`, `ticker`. A table without a row id.
 
-**Inserted by the recipe desk alone, and never updated or deleted** (see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue). Worked over `session_reading`'s lists alone, a session and the sessions before it; written only where the figures of the sessions a run checks, spread evenly over the index's span, worked again with every later session removed, are the same. Read by no rule: its figures are a reading on test.
+**Inserted by the recipe desk alone, and never updated or deleted** (see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue). Worked over `session_reading`'s lists alone, a session and the sessions before it; written only where the figures of the sessions a run checks, spread evenly over the index's span, worked again with every later session removed, are the same. From 24.38 a recipe reading a stock's industry as it stood reads it off `long_holding`, `pulled_company` and `member_reading`, and one reading the reports' words off `filing_text` and `long_filing` (see: A stock's industry as it stood is the funds' schedules' heading to 2018-09-30 and the provider's GICS industry after it). Read by no rule: its figures are a reading on test, which from 24.38 the idea test run and the survivors' desk read for an idea naming the recipe by its number (see: An idea may read a recipe by its number and waits to run until its setup reads recipes).
 
 ### data_request
 Grain: one row per piece of data a recipe asked for that the store lacks, from 24.30.

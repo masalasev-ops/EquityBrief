@@ -18,7 +18,7 @@ namespace EquityBrief.Worker.Loop;
 // figures, its verdict and why. It moves no pick, plan, rule or version.
 // see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
 // see: An idea is one line of a closed grammar that code parses into one canonical line and tests with no build session
-public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRoot, TextWriter output)
+public sealed partial class IdeaTestRun(IClock clock, string databaseFile, string dataRoot, TextWriter output)
 {
     public const string Verb = "idea-test";
 
@@ -28,6 +28,8 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.RecipeReading, Touch.Read),
+            new StoreTouch(Store.LongFiling, Touch.Read),
             new StoreTouch(Store.UnreliableMark, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Read),
             new StoreTouch(Store.Notebook, Touch.Insert),
@@ -222,12 +224,19 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
     // passed, from the long ledger to 2018 and the standing ledger after, each with the readings its conditions and order read.
     public static string SetupsSql(IdeaLine idea) =>
         string.Join(" UNION ALL ", new[] { ("long_setup", string.Empty), ("setup", " AND session_date >= $standing") }.Select(table =>
-            $"SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value{string.Concat(ReadingsOf(idea).Select(reading => ", " + reading))} "
+            $"SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value{string.Concat(ReadingsOf(idea).Select(reading => ", " + ColumnOf(reading, table.Item1)))} "
             + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{(idea.Loose ? string.Empty : " AND live_pass = 1")}{table.Item2}"))
         + " ORDER BY session_date, ticker;";
 
+    // A reading's figure on a table's setup: the catalogue's own column, or from 24.38 the recipe's as its run worked it.
+    // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
+    public static string ColumnOf(string reading, string table) =>
+        IdeaGrammar.RecipeOf(reading) is { } recipe
+            ? FormattableString.Invariant($"(SELECT value FROM recipe_reading r WHERE r.recipe_id = {recipe} AND r.index_code = {table}.index_code AND r.session_date = {table}.session_date AND r.ticker = {table}.ticker)")
+            : reading;
+
     public static IReadOnlyList<string> ReadingsOf(IdeaLine idea) =>
-        [.. idea.Conditions.Select(condition => condition.Reading).Concat(idea.OrderBy is { } order ? [order] : []).Concat(idea.Filter is null ? [] : IdeaFilter.Readings).Distinct(StringComparer.Ordinal).Where(IdeaGrammar.Readings.Contains)];
+        [.. idea.Conditions.Select(condition => condition.Reading).Concat(idea.OrderBy is { } order ? [order] : []).Concat(idea.Filter is null ? [] : IdeaFilter.Readings).Distinct(StringComparer.Ordinal).Where(IdeaGrammar.Reads)];
 
     // The plan a line walks, the one its survivor's variant registers.
     public static PlanCombination CombinationOf(IdeaLine idea) => Survivors.PlanOf(idea);
@@ -247,7 +256,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
 
         timer.Restart();
 
-        var setups = await SetupsAsync(idea, cancellation);
+        var setups = await OfferedAsync(idea, walker, cancellation);
         var cuts = IdeaTester.CutsOf(setups.Select(one => one.Setup), ReadingsOf(idea));
         var chosen = IdeaTester.Selected(idea, setups.Select(one => one.Setup), cuts).ToHashSet();
         var combination = CombinationOf(idea);
@@ -392,7 +401,7 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
                     }
 
                     var idea = ideas[at];
-                    var setups = await SetupsAsync(idea, cancellation);
+                    var setups = await OfferedAsync(idea, walker, cancellation);
                     var cuts = IdeaTester.CutsOf(setups.Select(one => one.Setup), ReadingsOf(idea));
                     chosenOn[at] = cuts;
                     var chosen = IdeaTester.Selected(idea, setups.Select(one => one.Setup), cuts).ToHashSet();

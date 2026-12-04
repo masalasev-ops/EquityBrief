@@ -39,7 +39,7 @@ public partial class PlainWords
     internal static readonly (string Page, string From, string[] Regions, bool Whole)[] Covered =
     [
         (BriefPage, "22.5", ["chart-page-brief"], false),
-        (TonightPage, "22.6", ["market-strip", "one-minute", "plans", "close-to-buy", "setups", "family", "heavyweights", "quality", "improving", "words"], true),
+        (TonightPage, "22.6", ["market-strip", "one-minute", "plans", "close-to-buy", "setups", "on-test", "family", "heavyweights", "quality", "improving", "words"], true),
         (FundamentalsPage, "22.8", ["chart-page-fundamentals", "fundamentals"], false),
         (PaperPage, "21.13", ["order-changes", "account", "paper-chart", "paper-open-now", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours"], true),
         (LoopPage, "21.13", ["loop-none", "loop-headline", "loop-passed", "loop-summary", "loop-pullback", "loop-breakout", "loop-drift", "loop-dip", "loop-heavyweight", "loop-quality", "loop-improving", "loop-decisions", "loop-alarm", "loop-long", "loop-survivors", "loop-research", "loop-notebook", "loop-recipes", "loop-ranges", "loop-pullbacks", "loop-idea-box", "loop-stuck"], true),

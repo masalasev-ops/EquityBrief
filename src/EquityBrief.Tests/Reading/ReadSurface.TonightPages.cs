@@ -77,6 +77,9 @@ public partial class ReadSurface
         using (var quality = UniversesStore())
         {
             QualityNightsOn(quality);
+            quality.Execute($"INSERT INTO survivor (notebook_id, index_code, family, line, cuts, passed_on, entered_at, run_id) VALUES (1, 'MID', 'premium', '{OnTestLine}', '{{}}', '2026-09-30', '2026-09-30T23:00:00Z', 'r');");
+            quality.Execute("INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES (1, '2026-09-30T23:00:00Z', 'queued', NULL, 'w', 'r');");
+            quality.Execute($"INSERT INTO survivor_pick (survivor_id, session_date, ticker, last_close, typical_move, run_id) VALUES (1, '{IndexNight}', 'M1', '50', 1.0, 'r');");
             await Read("Quality at a fair price holding stocks", quality, $"/screens/tonight/{IndexNight}?universe=400");
         }
 

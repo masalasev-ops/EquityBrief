@@ -280,6 +280,9 @@ public partial class ReadSurface
             // The survivors and the queue on the Improvement loop page.
             .. SurvivorRows,
 
+            // Tonight's stocks about to report and the History page's reports' words.
+            .. OnTestRows,
+
             // This week's research on the Improvement loop page.
             .. WeeklyResearchRows,
 

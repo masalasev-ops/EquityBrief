@@ -5,10 +5,13 @@ namespace EquityBrief.Core.Loop;
 
 // From 24.30 a reading recipe: a new reading made from fields the store holds, one line of a closed set of operations a
 // session at a time: a change over a number of sessions, a ratio of two terms, an average over a number of sessions, a
-// rank within the index or the industry, and a difference from its own history. A term is a field of the ledger's
-// catalogue or an operation over terms, at most two operations deep, each span from a closed list. A recipe stands apart
-// from the pinned catalogue: no rule's version reads it, and it is computed into a table of its own as a reading on test.
+// rank within the index or the industry, and a difference from its own history. From 24.38 three more: the industry's rank
+// among the index's industries by its members' mean, the lead of the S&P 500's members of the stock's industry over the
+// stock, and the same season of the years before. A term is a field of the ledger's catalogue or one stored beside it, or an
+// operation over terms, at most two operations deep, each span from a closed list. A recipe stands apart from the pinned
+// catalogue: no rule's version reads it, and it is computed into a table of its own as a reading on test.
 // see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue
+// see: The industry's rank and its lead and the same season are three recipe operations read from the session and those before it
 public abstract record RecipeTerm
 {
     public abstract int Depth { get; }
@@ -41,12 +44,13 @@ public sealed record RecipeOperation(string Operation, RecipeTerm First, RecipeT
     {
         Recipes.Ratio => $"{Operation}({First.Canonical},{Second!.Canonical})",
         Recipes.Rank => $"{Operation}({First.Canonical},{Within})",
+        Recipes.IndustryRank or Recipes.Lead => $"{Operation}({First.Canonical})",
         _ => string.Create(CultureInfo.InvariantCulture, $"{Operation}({First.Canonical},{Span})"),
     };
 
     public override IEnumerable<string> Fields => First.Fields.Concat(Second?.Fields ?? []).Distinct(StringComparer.Ordinal);
 
-    public override bool ByIndustry => (Operation == Recipes.Rank && Within == Recipes.Industry) || First.ByIndustry || (Second?.ByIndustry ?? false);
+    public override bool ByIndustry => (Operation == Recipes.Rank && Within == Recipes.Industry) || Operation is Recipes.IndustryRank or Recipes.Lead || First.ByIndustry || (Second?.ByIndustry ?? false);
 }
 
 // What a recipe's line was read as: the term, or why it was refused, and each field it names that the store does not
@@ -55,14 +59,38 @@ public sealed record RecipeRead(RecipeTerm? Term, string? Why, IReadOnlyList<str
 
 // The members' readings a recipe is computed over, a session at a time: for each session of the calendar, whether each
 // member stood in the index then, and its figure of each field the recipe reads, by the field's place in the catalogue;
-// and its industry as it stood where one is held. A panel cut after a session holds nothing later, which the check reads
-// a recipe's figure again over.
+// and its industry as it stood where one is held; and from 24.38 the S&P 500's own panel, which a stock's industry's lead is
+// read from, itself where the index is the S&P 500. A panel cut after a session holds nothing later, which the check reads a
+// recipe's figure again over.
 public sealed class RecipePanel(
     IReadOnlyList<DateOnly> calendar,
     IReadOnlyDictionary<string, bool[]> members,
     IReadOnlyDictionary<int, IReadOnlyDictionary<string, double?[]>> fields,
-    Func<string, int, string?>? industryOf = null)
+    Func<string, int, string?>? industryOf = null,
+    RecipePanel? large = null)
 {
+    public RecipePanel Large => large ?? this;
+
+    // The S&P 500 panel's place of a session of this one, none where it holds none on that day.
+    public int? LargeAt(int session)
+    {
+        if (large is null)
+        {
+            return session;
+        }
+
+        var (low, high) = (0, large.Calendar.Count);
+
+        while (low < high)
+        {
+            var middle = (low + high) / 2;
+
+            (low, high) = large.Calendar[middle] < calendar[session] ? (middle + 1, high) : (low, middle);
+        }
+
+        return low < large.Calendar.Count && large.Calendar[low] == calendar[session] ? low : null;
+    }
+
     public IReadOnlyList<DateOnly> Calendar => calendar;
 
     public IEnumerable<string> Members => members.Keys;
@@ -71,14 +99,16 @@ public sealed class RecipePanel(
 
     public string? IndustryOf(string ticker, int session) => industryOf?.Invoke(ticker, session);
 
-    // A panel from each member's catalogue readings on each session, none on a session it stood in no index.
-    public static RecipePanel Of(IReadOnlyList<DateOnly> calendar, IReadOnlyDictionary<string, IReadOnlyList<double?[]?>> rows, Func<string, int, string?>? industryOf = null) => new(
+    // A panel from each member's catalogue readings on each session, with those stored beside the catalogue after them where a
+    // row holds them, none on a session it stood in no index.
+    public static RecipePanel Of(IReadOnlyList<DateOnly> calendar, IReadOnlyDictionary<string, IReadOnlyList<double?[]?>> rows, Func<string, int, string?>? industryOf = null, RecipePanel? large = null) => new(
         calendar,
         rows.ToDictionary(pair => pair.Key, pair => Enumerable.Range(0, calendar.Count).Select(at => at < pair.Value.Count && pair.Value[at] is not null).ToArray(), StringComparer.Ordinal),
-        Enumerable.Range(0, LedgerReadings.Count).ToDictionary(
+        Enumerable.Range(0, LedgerReadings.Count + Recipes.Stored.Count).ToDictionary(
             place => place,
-            place => (IReadOnlyDictionary<string, double?[]>)rows.ToDictionary(pair => pair.Key, pair => Enumerable.Range(0, calendar.Count).Select(at => at < pair.Value.Count ? pair.Value[at]?[place] : null).ToArray(), StringComparer.Ordinal)),
-        industryOf);
+            place => (IReadOnlyDictionary<string, double?[]>)rows.ToDictionary(pair => pair.Key, pair => Enumerable.Range(0, calendar.Count).Select(at => at < pair.Value.Count && pair.Value[at] is { } row && place < row.Length ? row[place] : null).ToArray(), StringComparer.Ordinal)),
+        industryOf,
+        large);
 
     // A member's reading of a field on a session, none where it was no member then or the field holds none.
     public double? Value(string ticker, int place, int session) =>
@@ -94,7 +124,8 @@ public sealed class RecipePanel(
         [.. calendar.Take(session + 1)],
         members.ToDictionary(pair => pair.Key, pair => pair.Value.Take(session + 1).ToArray(), StringComparer.Ordinal),
         fields.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<string, double?[]>)pair.Value.ToDictionary(one => one.Key, one => one.Value.Take(session + 1).ToArray(), StringComparer.Ordinal)),
-        industryOf is null ? null : (ticker, at) => at <= session ? industryOf(ticker, at) : null);
+        industryOf is null ? null : (ticker, at) => at <= session ? industryOf(ticker, at) : null,
+        large?.Through(large.Calendar.Count(day => day <= calendar[session]) - 1));
 }
 
 public static class Recipes
@@ -105,8 +136,22 @@ public static class Recipes
     public const string Rank = "rank";
     public const string History = "history";
 
+    // From 24.38: the industry's rank among the index's industries by its members' mean of a term, after Moskowitz and Grinblatt
+    // (1999); the S&P 500's members of the stock's industry, the stock left out, less the stock, after Hou (2007); and a term
+    // over the same season of the years before, after Heston and Sadka (2008).
+    public const string IndustryRank = "industryrank";
+    public const string Lead = "lead";
+    public const string Season = "season";
+
     public const string Index = "index";
     public const string Industry = "industry";
+
+    // The years before the same season is read over, and the sessions of a year and of the month that follows a day.
+    public static IReadOnlyList<int> Years { get; } = [3, 5];
+
+    public const int YearSessions = 252;
+
+    public const int MonthSessions = 21;
 
     // The spans a change, an average or a difference from its own history may read, in sessions.
     public static IReadOnlyList<int> Spans { get; } = [5, 10, 21, 63, 126, 252];
@@ -114,10 +159,22 @@ public static class Recipes
     // The most operations a recipe nests.
     public const int MostDepth = 2;
 
-    public static IReadOnlyList<string> Operations { get; } = [Change, Ratio, Average, Rank, History];
+    public static IReadOnlyList<string> Operations { get; } = [Change, Ratio, Average, Rank, History, IndustryRank, Lead, Season];
 
-    // The fields a recipe may read: the ledger's catalogue, which the readings of every member on every session hold.
-    public static IReadOnlyList<string> Fields { get; } = [.. LedgerReadings.All.Select(reading => reading.Column)];
+    // The readings stored beside the catalogue, which no rule's version pins: from 24.38 how much the stock's newest quarterly or
+    // annual report's words moved since the same quarter's a year before.
+    // see: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before
+    public const string FilingTextChange = "filing_text_change";
+
+    public static IReadOnlyList<string> Stored { get; } = [FilingTextChange];
+
+    // The fields a recipe may read: the ledger's catalogue, which the readings of every member on every session hold, and the
+    // readings stored beside it.
+    public static IReadOnlyList<string> Fields { get; } = [.. LedgerReadings.All.Select(reading => reading.Column), .. Stored];
+
+    // A field's place among the catalogue's and, after them, those stored beside it.
+    public static int PlaceOf(string column) =>
+        Stored.ToList().IndexOf(column) is var beside and >= 0 ? LedgerReadings.Count + beside : LedgerReadings.IndexOf(column);
 
     // What the store lacks for ranking within an industry: each member's industry as it stood on each session.
     public const string IndustryAsItStood = "each member's industry as it stood on each session";
@@ -160,10 +217,16 @@ public static class Recipes
         return new RecipeRead(term, why, lacking.Distinct(StringComparer.Ordinal).ToArray());
     }
 
+    // What the store lacks before the reports' words have been read.
+    public const string ReportsWords = "how much each quarterly and annual report's words moved, read from the SEC";
+
     // What a recipe needs that the store lacks, beside the fields its line names: each member's industry as it stood where
-    // it ranks within the industry and the panel holds none.
-    public static IReadOnlyList<string> Needs(RecipeTerm term, bool holdsIndustries) =>
-        term.ByIndustry && !holdsIndustries ? [IndustryAsItStood] : [];
+    // it reads one and the store holds none, and the reports' words where it reads them and none has been read.
+    public static IReadOnlyList<string> Needs(RecipeTerm term, bool holdsIndustries, bool holdsWords = true) =>
+    [
+        .. term.ByIndustry && !holdsIndustries ? [IndustryAsItStood] : Array.Empty<string>(),
+        .. term.Fields.Contains(FilingTextChange, StringComparer.Ordinal) && !holdsWords ? [ReportsWords] : Array.Empty<string>(),
+    ];
 
     // A member's figure of a term on a session, read from that session and those before it alone.
     public static double? Evaluate(RecipeTerm term, RecipePanel panel, string ticker, int session)
@@ -176,7 +239,16 @@ public static class Recipes
         switch (term)
         {
             case RecipeField field:
-                return panel.Value(ticker, LedgerReadings.IndexOf(field.Column), session);
+                return panel.Value(ticker, PlaceOf(field.Column), session);
+
+            case RecipeOperation { Operation: IndustryRank } byIndustry:
+                return IndustryRankOf(byIndustry.First, panel, ticker, session);
+
+            case RecipeOperation { Operation: Lead } lead:
+                return LeadOf(lead.First, panel, ticker, session);
+
+            case RecipeOperation { Operation: Season } season:
+                return SeasonOf(season.Span, session, at => Evaluate(season.First, panel, ticker, at));
 
             case RecipeOperation { Operation: Change } change:
                 return session - change.Span >= 0 && Evaluate(change.First, panel, ticker, session) is { } now && Evaluate(change.First, panel, ticker, session - change.Span) is { } then
@@ -266,6 +338,69 @@ public static class Recipes
         return others == 0 ? null : below / others;
     }
 
+    // A member's industry's place among the industries holding the term on the session: each industry's mean over its members
+    // holding it, and the share of the others' standing below its own, a tie counting half; none where it holds no industry,
+    // where no member of its industry holds the term, or where its industry stands alone.
+    static double? IndustryRankOf(RecipeTerm term, RecipePanel panel, string ticker, int session)
+    {
+        if (panel.IndustryOf(ticker, session) is not { } own)
+        {
+            return null;
+        }
+
+        var means = panel.Members
+            .Where(peer => panel.MemberOn(peer, session))
+            .Select(peer => (Industry: panel.IndustryOf(peer, session), Value: Evaluate(term, panel, peer, session)))
+            .Where(one => one.Industry is not null && one.Value is not null)
+            .GroupBy(one => one.Industry!, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Average(one => one.Value!.Value), StringComparer.Ordinal);
+
+        return PlaceAmong(own, means);
+    }
+
+    static double? PlaceAmong(string own, IReadOnlyDictionary<string, double> means) =>
+        means.TryGetValue(own, out var mine) && means.Count > 1
+            ? means.Where(pair => pair.Key != own).Sum(pair => pair.Value < mine ? 1 : pair.Value == mine ? 0.5 : 0) / (means.Count - 1)
+            : null;
+
+    // The mean of a term over the S&P 500's members of a member's industry on the session, the member left out, less its own;
+    // none where the member holds no industry or none of it, or where no S&P 500 member of its industry does.
+    static double? LeadOf(RecipeTerm term, RecipePanel panel, string ticker, int session)
+    {
+        if (panel.IndustryOf(ticker, session) is not { } industry || Evaluate(term, panel, ticker, session) is not { } own || panel.LargeAt(session) is not { } at)
+        {
+            return null;
+        }
+
+        var leaders = panel.Large.Members
+            .Where(peer => peer != ticker && panel.Large.MemberOn(peer, at) && panel.Large.IndustryOf(peer, at) == industry)
+            .Select(peer => Evaluate(term, panel.Large, peer, at))
+            .OfType<double>()
+            .ToArray();
+
+        return leaders.Length == 0 ? null : leaders.Average() - own;
+    }
+
+    // A term over the month that followed this day in each of the years before, averaged; none where one of them holds none.
+    static double? SeasonOf(int years, int session, Func<int, double?> figure)
+    {
+        var sum = 0.0;
+
+        for (var year = 1; year <= years; year++)
+        {
+            var at = session - (year * YearSessions) + MonthSessions;
+
+            if (at < 0 || figure(at) is not { } value)
+            {
+                return null;
+            }
+
+            sum += value;
+        }
+
+        return sum / years;
+    }
+
     // Every member's figure of a term on every session of the panel at once, worked a node at a time as Evaluate works one
     // figure, so a rank reads each member's figure on the session once.
     public static IReadOnlyDictionary<string, double?[]> All(RecipeTerm term, RecipePanel panel)
@@ -309,7 +444,7 @@ public static class Recipes
 
         if (term is RecipeField field)
         {
-            var place = LedgerReadings.IndexOf(field.Column);
+            var place = PlaceOf(field.Column);
 
             return members.ToDictionary(ticker => ticker, ticker => Masked(ticker, at => panel.Value(ticker, place, at)), StringComparer.Ordinal);
         }
@@ -332,6 +467,55 @@ public static class Recipes
 
             case History:
                 return members.ToDictionary(ticker => ticker, ticker => Masked(ticker, at => first[ticker][at] is { } today && MeanOf(first[ticker], at - operation.Span, at - 1) is { } before ? today - before : null), StringComparer.Ordinal);
+
+            case Season:
+                return members.ToDictionary(ticker => ticker, ticker => Masked(ticker, at => SeasonOf(operation.Span, at, place => first[ticker][place])), StringComparer.Ordinal);
+
+            case IndustryRank:
+                var placed = members.ToDictionary(ticker => ticker, _ => new double?[sessions], StringComparer.Ordinal);
+
+                for (var at = 0; at < sessions; at++)
+                {
+                    var means = MeansOf(panel, first, members, at).ToDictionary(pair => pair.Key, pair => pair.Value.Sum / pair.Value.Count, StringComparer.Ordinal);
+
+                    foreach (var ticker in members.Where(ticker => panel.MemberOn(ticker, at)))
+                    {
+                        placed[ticker][at] = panel.IndustryOf(ticker, at) is { } own ? PlaceAmong(own, means) : null;
+                    }
+                }
+
+                return placed;
+
+            case Lead:
+                var large = ReferenceEquals(panel.Large, panel) ? first : All(operation.First, panel.Large);
+                string[] leaders = [.. panel.Large.Members];
+                var leads = members.ToDictionary(ticker => ticker, _ => new double?[sessions], StringComparer.Ordinal);
+
+                for (var at = 0; at < sessions; at++)
+                {
+                    if (panel.LargeAt(at) is not { } there)
+                    {
+                        continue;
+                    }
+
+                    var sums = MeansOf(panel.Large, large, leaders, there);
+
+                    foreach (var ticker in members.Where(ticker => panel.MemberOn(ticker, at)))
+                    {
+                        if (panel.IndustryOf(ticker, at) is not { } industry || first[ticker][at] is not { } own || !sums.TryGetValue(industry, out var held))
+                        {
+                            continue;
+                        }
+
+                        // The stock itself left out where it stands among the S&P 500's members of its industry.
+                        var among = large.TryGetValue(ticker, out var its) && panel.Large.IndustryOf(ticker, there) == industry ? its[there] : null;
+                        var (sum, count) = (held.Sum - (among ?? 0), held.Count - (among is null ? 0 : 1));
+
+                        leads[ticker][at] = count == 0 ? null : (sum / count) - own;
+                    }
+                }
+
+                return leads;
 
             default:
                 var ranks = members.ToDictionary(ticker => ticker, _ => new double?[sessions], StringComparer.Ordinal);
@@ -371,6 +555,24 @@ public static class Recipes
         }
     }
 
+    // Each industry's sum of a term over the members holding it on a session, and how many hold it.
+    static Dictionary<string, (double Sum, int Count)> MeansOf(RecipePanel panel, IReadOnlyDictionary<string, double?[]> figures, IReadOnlyList<string> members, int session)
+    {
+        var sums = new Dictionary<string, (double Sum, int Count)>(StringComparer.Ordinal);
+
+        foreach (var ticker in members)
+        {
+            if (figures[ticker][session] is { } value && panel.IndustryOf(ticker, session) is { } industry)
+            {
+                var held = sums.GetValueOrDefault(industry);
+
+                sums[industry] = (held.Sum + value, held.Count + 1);
+            }
+        }
+
+        return sums;
+    }
+
     // Whether a figure reads nothing after its session: worked again over the panel with every later session removed, and
     // the same, a figure or none on both.
     public static bool ReadsNothingLater(Func<RecipePanel, string, int, double?> figure, RecipePanel panel, string ticker, int session) =>
@@ -408,12 +610,30 @@ public static class Recipes
 
             var first = Term(lacking);
 
+            if (name is IndustryRank or Lead)
+            {
+                Expect(')');
+
+                return new RecipeOperation(name, first, null, 0, null);
+            }
+
             Expect(',');
 
             RecipeOperation operation;
 
             switch (name)
             {
+                case Season:
+                    var years = Number();
+
+                    if (!Years.Contains(years))
+                    {
+                        throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"the same season is read over {string.Join(" or ", Years)} years, not {years}"));
+                    }
+
+                    operation = new RecipeOperation(name, first, null, years, null);
+                    break;
+
                 case Ratio:
                     operation = new RecipeOperation(name, first, Term(lacking), 0, null);
                     break;

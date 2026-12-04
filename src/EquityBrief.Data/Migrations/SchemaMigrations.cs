@@ -817,7 +817,25 @@ public static class SchemaMigrations
         new Migration(194, "create picker_draw, the AI stock picker's random draw of each index-night with its seed", CreatePickerDraw),
         new Migration(195, "create site_sweep, each night's sweep of every screen against the sweep's rules", CreateSiteSweep),
         new Migration(196, "create survivor_book_night, each night a passed book idea ran on paper", CreateSurvivorBookNight),
+        new Migration(197, "create filing_text, how much each quarterly and annual report's words moved in a year", CreateFilingText),
     ];
+
+    // Each quarterly and annual report filed from 2018 whose words are kept, as one figure: one minus the cosine similarity of its
+    // word counts to the same quarter's report a year before, with the report it was read against. Written whole by its one
+    // writer's run, the run before's rows removed in the same transaction.
+    // see: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before
+    const string CreateFilingText = @"
+        CREATE TABLE filing_text (
+            cik        TEXT NOT NULL,
+            accession  TEXT NOT NULL,
+            form       TEXT NOT NULL CHECK (form IN ('10-Q', '10-K')),
+            reported   TEXT NOT NULL,
+            filed      TEXT NOT NULL,
+            against    TEXT NOT NULL,
+            moved      REAL NOT NULL CHECK (moved >= 0 AND moved <= 1),
+            run_id     TEXT NOT NULL,
+            PRIMARY KEY (cik, accession)
+        ) STRICT;";
 
     // A passed book idea's nights on an account of its own, 1 at its first: its worth, the index's members' held equally, its
     // share in stocks, whether it reshuffles at the next open, and the members leading at the close as a list of tickers. Kept

@@ -828,7 +828,7 @@ public sealed partial class SetupLedger
 
     // Every code's report filings as the long filings hold them.
     // see: The every-session table counts the weekdays to the next report from the results 8-K each quarter's 10-Q or 10-K closes
-    static async Task<IReadOnlyDictionary<string, ReportFiled>> ReportFilingsAsync(SqliteConnection connection, CancellationToken cancellation)
+    internal static async Task<IReadOnlyDictionary<string, ReportFiled>> ReportFilingsAsync(SqliteConnection connection, CancellationToken cancellation)
     {
         var filings = new Dictionary<string, ReportFiled>(StringComparer.Ordinal);
 

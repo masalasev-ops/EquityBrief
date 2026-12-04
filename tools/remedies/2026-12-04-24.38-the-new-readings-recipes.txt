@@ -1,0 +1,12 @@
+# The operator's ruling of 2026-11-15 that industry leadership is two readings, and their brief of 2026-11-16 that calendar
+# seasonality and the filing text change are readings too, word for word in
+# prompts/2026-11-16-24.0-phase-24-plan-second-version.md. Each is entered as a recipe on test, read by no rule: the stock's
+# industry's rank by its members' 6-month return; the S&P 500's members of its industry over the past month less the stock's
+# own; the stock's return over the coming month in each of the last five years; and where its newest report's change in its
+# words stands among the index's. Run from main after the merge, while no night, off-peak run, local run, ledger build or
+# monthly run is writing. Each enters one row and works nothing; the run over each index starts on the operator's word alone.
+# No request and no model call.
+recipe --add "industryrank(return_half_year)" --words "where the stock's industry stands among the index's by its stocks' average return over half a year"
+recipe --add "lead(return_month)" --words "how far the S&P 500's stocks of its industry ran ahead of it over the past month"
+recipe --add "season(return_month, 5)" --words "how it did over the coming month in each of the last five years"
+recipe --add "rank(filing_text_change, index)" --words "how much its newest report's words changed in a year, against the index's stocks"

@@ -116,6 +116,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "long-members" => await LongMembersRun(args),
     "long-prices" => await LongPricesRun(args),
     "long-facts" => await LongFactsRun(args),
+    "filing-text" => await FilingTextRun(args),
     "long-ledger" => await LongLedgerRun(args),
     "sector-splits" => await SectorSplitsRun(args),
     "loop-search" => await LongSearchRun(args),
@@ -1620,6 +1621,70 @@ static async Task<int> LongFactsRun(string[] args)
     return 0;
 }
 
+// The quarterly and annual reports' words. With '--capture --into <folder>' every report the long filings name is asked of the
+// SEC once, after the asks are stated, or with '--filer <cik>' one filer's alone, and how many times each of its words stands in
+// it kept; '--write <folder>' writes each report's figure from 2018 whole, '--print <folder>' writing nothing, and '--count'
+// states what a capture would ask and asks nothing.
+// see: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before
+static async Task<int> FilingTextRun(string[] args)
+{
+    const string verb = EquityBrief.Worker.History.FilingTextPull.Stage;
+
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    IClock clock = SystemClock.ForUnitedStatesSessions();
+
+    static void Say(string line) => Console.WriteLine($"{verb}: " + line);
+
+    if (args.Contains("--capture", StringComparer.Ordinal) || args.Contains("--count", StringComparer.Ordinal))
+    {
+        if (VerbArguments.Value(args, "--into") is not { } folder)
+        {
+            Console.Error.WriteLine($"{verb}: give '--capture --into <folder>', '--count --into <folder>' to state what it would ask, and '--filer <cik>' for one filer's alone.");
+
+            return 2;
+        }
+
+        var filings = await EquityBrief.Worker.History.FilingTextPull.FilingsAsync(store.DatabaseFile);
+
+        if (VerbArguments.Value(args, "--filer") is { } filer)
+        {
+            filings = [.. filings.Where(filing => filing.Cik.TrimStart('0') == filer.TrimStart('0'))];
+        }
+
+        if (args.Contains("--count", StringComparer.Ordinal))
+        {
+            var kept = filings.Count(filing => File.Exists(EquityBrief.Worker.History.FilingTextPull.FileOf(folder, filing.Cik, filing.Accession)));
+
+            Say(EquityBrief.Worker.History.FilingTextPull.Stated(filings.Count - kept, kept) + "; nothing asked");
+
+            return 0;
+        }
+
+        var feed = SecEdgarFilingTextFeed.Live(new ArchiveAgent(configuration[ArchiveAgent.ContactName] ?? string.Empty));
+        var asked = await EquityBrief.Worker.History.FilingTextPull.CaptureAsync(folder, filings, feed, Say);
+
+        Say(FormattableString.Invariant($"{asked:N0} request(s) to the SEC"));
+
+        return 0;
+    }
+
+    var write = VerbArguments.Value(args, "--write");
+
+    if ((write ?? VerbArguments.Value(args, "--print")) is not { } read)
+    {
+        Console.Error.WriteLine($"{verb}: give '--capture --into <folder>', '--count --into <folder>', '--write <folder>' or '--print <folder>'.");
+
+        return 2;
+    }
+
+    var outcome = await EquityBrief.Worker.History.FilingTextPull.WriteAsync(store.DatabaseFile, read, FormattableString.Invariant($"{verb}-{clock.UtcNow:yyyyMMddTHHmmssZ}"), clock, write is not null, Say);
+
+    Say(EquityBrief.Worker.History.FilingTextPull.Line(outcome));
+
+    return 0;
+}
+
 static async Task<int> LongPricesRun(string[] args)
 {
     var configuration = Configuration();
@@ -2101,7 +2166,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 113 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 114 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2373,6 +2438,8 @@ static int NoVerb()
         "than 2 sessions before its newest bar, failing where any does, '--capture --into <folder> --again <ASKED[:FOR],...>' asking " +
         "the codes named again, each for its own member sessions or the code's after the colon, and refusing a code marked held none, " +
         "and '--held-none <folder>' after the write marking each such code's member sessions still without a price, " +
+        "'filing-text' asks the SEC once for each member's quarterly and annual report from 2017 with '--capture --into <folder>', after stating what it asks, one filer's alone with '--filer <cik>', and with " +
+        "'--write <folder>' writes how much each report's words moved since the same quarter's a year before, '--print <folder>' writing nothing and '--count' asking nothing, " +
         "'long-facts' asks the SEC once for each long filer's facts with '--capture --into <folder>', after stating what it asks, and with " +
         "'--write <folder>' writes the periods before the standing table's first whole, '--print <folder>' writing nothing, " +
         "and '--measure' reading each filing-based family's and the drift's first test year on each index, writing nothing, " +

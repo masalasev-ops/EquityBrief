@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and CLAUDE.md - the new readings and the stocks about to report, at 24.38a
+Decision: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before
+Decision: A stock's industry as it stood is the funds' schedules' heading to 2018-09-30 and the provider's GICS industry after it
+Decision: The industry's rank and its lead and the same season are three recipe operations read from the session and those before it
+Decision: A company's next report is expected 52 weeks after the same quarter's a year before, worked from its past report days alone
+Decision: An idea may read a recipe by its number and waits to run until its setup reads recipes
+Was:
+> ARCHITECTURE's catalogue row "Idea test run" reading "long setups, setups, every member's readings on every session, unreliable marks, notebook" and ending at the AI stock picker's rules; its row "Survivor desk" reading "survivors, survivor states, survivor picks, survivor book nights, setups, setup nights, ledger readings, bar store, indicators" and ending at a passed book's account; its row "Recipe desk" reading "every member's readings on every session, unreliable marks, reading recipes, recipe runs, data requests" and holding the five operations alone; the matrix's rows of those three with no mark under the pulled history, the calendar and the computed tables; section 17's row "Reading recipes" ending at the 20 sessions a run works again; and no row of the filing text pull, its store, the reports' words, the stocks about to report or a report the SEC refuses.
+> SCHEMA.md: no table `filing_text`; `recipe_reading` "Read by no rule: its figures are a reading on test."; and `survivor_pick` "Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere."
+> RUNBOOK.md's recipes saying "a rank within the industry is entered and waits, each member's industry as it stood being data the store does not hold, listed the same way; neither blocks anything.", and no command for the reports' words.
+> CLAUDE.md's hard rule on bars ending at the every-session table.
+Now:
+> Each names the read of the reports' words, its figure and where it stands, the industry as it stood, the three operations, the day a report is expected and the card of the stocks about to report.
+Why: the operator's rulings of 2026-11-15 on industry leadership and the earnings premium, their brief of 2026-11-16 for the filing text, and their order of 2026-12-03 to finish the phase's stages.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the books in the loop, at 24.37b
 Decision: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
 Decision: A passed book idea runs each night in a table of its own until the books' steps read its line

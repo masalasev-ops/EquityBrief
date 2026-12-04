@@ -482,9 +482,11 @@ public partial class FixtureExpectations
         // nothing. From the 24.19 correction of 2026-11-24 the every-session table's build and its check read the long
         // filings' results 8-Ks and quarterly and annual reports by hand for the weekdays to the next report. From 24.31 the
         // partner desk reads the long bars' closes for each row's month by hand, on the operator's word, writing its own tables.
-        // From 24.37b the book test run reads a book's prices through the long history's reader and names no table here.
+        // From 24.37b the book test run reads a book's prices through the long history's reader and names no table here. From
+        // 24.38 the filing text pull reads the long filings for the reports to ask for, and the recipe desk for whose each is,
+        // both by hand.
         Assert.Equal(
-            ["src/EquityBrief.Api/Reading/ReadApi.Marking.cs", "src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Worker/History/DataChecker.cs", "src/EquityBrief.Worker/History/LongFactPull.cs", "src/EquityBrief.Worker/History/LongFirstYearReader.cs", "src/EquityBrief.Worker/History/LongHistoryReader.cs", "src/EquityBrief.Worker/History/LongLedgerReader.cs", "src/EquityBrief.Worker/History/LongPricePull.cs", "src/EquityBrief.Worker/History/SectorSplitsReader.cs", "src/EquityBrief.Worker/History/SplitCausesRun.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.Long.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.SessionReadings.cs", "src/EquityBrief.Worker/Loop/PartnerDesk.cs", "src/EquityBrief.Worker/Loop/PlanPointTest.cs"],
+            ["src/EquityBrief.Api/Reading/ReadApi.Marking.cs", "src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Worker/History/DataChecker.cs", "src/EquityBrief.Worker/History/FilingTextPull.cs", "src/EquityBrief.Worker/History/LongFactPull.cs", "src/EquityBrief.Worker/History/LongFirstYearReader.cs", "src/EquityBrief.Worker/History/LongHistoryReader.cs", "src/EquityBrief.Worker/History/LongLedgerReader.cs", "src/EquityBrief.Worker/History/LongPricePull.cs", "src/EquityBrief.Worker/History/SectorSplitsReader.cs", "src/EquityBrief.Worker/History/SplitCausesRun.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.Long.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.SessionReadings.cs", "src/EquityBrief.Worker/Loop/PartnerDesk.cs", "src/EquityBrief.Worker/Loop/PlanPointTest.cs", "src/EquityBrief.Worker/Loop/RecipeDesk.cs"],
             readers);
 
         var pinned = CandidateEvaluators.All

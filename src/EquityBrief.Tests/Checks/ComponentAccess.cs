@@ -330,6 +330,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Book test run"),
     ];
 
+    // 24.38's read of the quarterly and annual reports' words.
+    internal static string[] FilingTextRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Filing text pull"),
+        CheckReach.Key(Scope.MatrixTable, "Filing text pull"),
+    ];
+
     // The 24.19 correction's step that registers or walks the background variants waiting for a slot.
     internal static string[] WaitingVariantRows =>
     [
@@ -572,6 +579,7 @@ public partial class ComponentAccess
             .. SwapRows,
             .. NotebookRows,
             .. BookTestRows,
+            .. FilingTextRows,
             .. SurvivorRows,
             .. WaitingVariantRows,
             .. ResearcherRows,

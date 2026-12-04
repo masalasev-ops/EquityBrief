@@ -1,0 +1,9 @@
+{
+  "fixture": "filing-text-2026-12-04",
+  "capturedFor": "2026-12-04",
+  "noCredentials": true,
+  "inputs": [
+    { "file": "words-0000320193-26-000006.txt", "endpoint": "a filing's submission in the SEC's archive, www.sec.gov", "query": "/Archives/edgar/data/320193/000032019326000006/0000320193-26-000006.txt", "fetchedAt": "2026-12-04T07:25:00Z", "trimmedTo": "how many times each word stands in the submission's first document, Apple's 10-Q for the quarter ended December 2025, as filing-text --capture keeps a report, one word a line; the document itself is over a megabyte of markup" },
+    { "file": "words-0000320193-25-000008.txt", "endpoint": "a filing's submission in the SEC's archive, www.sec.gov", "query": "/Archives/edgar/data/320193/000032019325000008/0000320193-25-000008.txt", "fetchedAt": "2026-12-04T07:25:00Z", "trimmedTo": "the same of Apple's 10-Q for the quarter ended December 2024, the same quarter a year before" }
+  ]
+}

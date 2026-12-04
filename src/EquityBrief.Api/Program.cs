@@ -2288,6 +2288,7 @@ async Task<IResult> TonightScreenAsync(
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
+            OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
         };
 
         return Results.Content(
@@ -2721,6 +2722,7 @@ async Task<IResult> TonightScreenAsync(
             Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
+            OnTest = copying ? [] : await read.OnTestAsync(reading.Code, dated),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
         };
 
@@ -4486,7 +4488,7 @@ IResult SweepReportPage(StoreLocation store, string? run)
 // see: The long history's prices are asked once a code from 2004-01-02 and kept apart from the bars, the pull's tables and every night
 // see: The long ledger is read over the long spans and the long prices with the store's own closes after them, each setup under the rule as ruled and with a stock whose prices stop ended at its last price
 app.MapGet("/screens/history", async (ReadApi read, SinglePageApp page) =>
-    Results.Content(page.HistoryRegion(await read.DataCheckAsync(), await read.LongMembershipAsync(), await read.LongPricesAsync(), await read.LongYearsAsync(), await read.NewsMoodAsync(), await read.SessionCoverageAsync()), "text/html; charset=utf-8"));
+    Results.Content(page.HistoryRegion(await read.DataCheckAsync(), await read.LongMembershipAsync(), await read.LongPricesAsync(), await read.LongYearsAsync(), await read.NewsMoodAsync(), await read.SessionCoverageAsync(), await read.FilingWordsAsync()), "text/html; charset=utf-8"));
 
 // From 24.6 the AI stock picker's page: its four accounts worked when the page is read, the scoreboard of its live record, the
 // newest night's cards, where it looked against the rules' picks, and a replayed record apart; from 24.24 for the index

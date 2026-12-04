@@ -161,7 +161,8 @@ public partial class FixtureExpectations
     }
 
     // No page, step or account draws a queued survivor's picks among any buys: the picks' table is read by the survivors' desk,
-    // the Loop page's survivors and the reviewer alone, which writes what history expected of them and draws no buy.
+    // the Loop page's survivors, the reviewer, which writes what history expected of them and draws no buy, and from 24.38 the
+    // card of the stocks about to report, which says none of them is a buy.
     [Fact]
     public void NoQueuedSurvivorsPickIsDrawnAmongAnyBuys()
     {
@@ -172,6 +173,6 @@ public partial class FixtureExpectations
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(["ReadApi.Survivors.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SurvivorDesk.cs"], readers);
+        Assert.Equal(["ReadApi.OnTest.cs", "ReadApi.Survivors.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SurvivorDesk.cs"], readers);
     }
 }
