@@ -81,6 +81,7 @@ public partial class ArchitectureConformance
         ("24.57", [.. Reading.ReadSurface.PaperFourPageRows], []),
         ("24.58", [.. Reading.ReadSurface.StockPageRows], []),
         ("24.37", [.. FixtureExpectations.BookResearchRows], []),
+        ("24.38", [.. FixtureExpectations.FilingTextRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -250,6 +251,11 @@ public partial class ArchitectureConformance
         // section 17's rows of the grammar and of the researcher's books, the survivor desk's and the researcher's rows and the
         // Loop page's two cards gaining clauses where the plan counted rows.
         ("24.37", -1),
+
+        // The new readings, eight of nine: the filing text pull's catalogue and matrix rows, its store, section 17's rows of the
+        // reports' words and of the stocks about to report, section 18's row, Tonight's card and the History page's coverage, the
+        // industries landing as clauses of the recipes' rows where the plan counted a store.
+        ("24.38", -1),
     ];
 
     [Fact]
@@ -303,6 +309,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1893), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1901), (before, low, high, actual));
     }
 }

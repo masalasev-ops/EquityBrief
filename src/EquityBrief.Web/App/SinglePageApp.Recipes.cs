@@ -11,7 +11,13 @@ public sealed record RecipeRow(long Id, string Line, string Words, string Source
 // One piece of data a recipe asked for that the store lacks: what it needs, the line that asked, its source and its day.
 public sealed record DataRequestRow(string Need, string Line, string Source, string Day);
 
-public sealed record RecipesView(IReadOnlyList<RecipeRow> Recipes, IReadOnlyList<DataRequestRow> Requests);
+public sealed record RecipesView(IReadOnlyList<RecipeRow> Recipes, IReadOnlyList<DataRequestRow> Requests)
+{
+    // Whether the store holds the stocks' industries as they stood, and the reports' words read from the SEC.
+    public bool HoldsIndustries { get; init; }
+
+    public bool HoldsWords { get; init; }
+}
 
 // The reading recipes on the Improvement loop page: every recipe entered, each with its run on the index or why it waits,
 // newest first, and beneath them every piece of data a recipe asked for that the store lacks, which blocks nothing.
@@ -41,7 +47,7 @@ public sealed partial class SinglePageApp
             {
                 html.Append(CultureInfo.InvariantCulture, $"<tr data-recipe=\"{row.Id}\"><td data-h=\"Entered\" class=\"num\">{Escaped(DayWords(row.Entered))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
                 html.Append($"<td data-h=\"The recipe\">{Escaped(row.Words)}<code class=\"idea-line\">{Escaped(row.Line)}</code></td>");
-                html.Append($"<td data-h=\"On this index\">{Escaped(RunWords(row))}</td></tr>");
+                html.Append($"<td data-h=\"On this index\">{Escaped(RunWords(row, view.HoldsIndustries, view.HoldsWords))}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -64,14 +70,14 @@ public sealed partial class SinglePageApp
 
     // A recipe's run in words: its figures, members and span with the sessions its check worked again, why it waits where
     // the store lacks what it needs, or that no run has worked it.
-    public static string RunWords(RecipeRow row)
+    public static string RunWords(RecipeRow row, bool holdsIndustries = false, bool holdsWords = false)
     {
         if (row.Figures is { } figures)
         {
             return string.Create(CultureInfo.InvariantCulture, $"{figures:N0} figures of {row.Members:N0} stocks, {DayWords(row.First ?? string.Empty)} to {DayWords(row.Last ?? string.Empty)}; checked on {row.Checked:N0} sessions to read nothing later");
         }
 
-        return Core.Loop.Recipes.Parse(row.Line).Term is { } term && Core.Loop.Recipes.Needs(term, holdsIndustries: false) is { Count: > 0 } needs
+        return Core.Loop.Recipes.Parse(row.Line).Term is { } term && Core.Loop.Recipes.Needs(term, holdsIndustries, holdsWords) is { Count: > 0 } needs
             ? "waits for " + string.Join(", ", needs)
             : RecipesNotRun;
     }

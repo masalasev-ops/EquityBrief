@@ -2208,6 +2208,7 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .sp-why{flex:1 1 16em;min-width:0;color:var(--ink-2)}
 .sp-p{font-variant-numeric:tabular-nums;white-space:nowrap}
 .sp-h{margin:4px 0 6px;font:600 11.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.on-test{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
 .tn-words>details>summary{cursor:pointer;list-style:none}
 .tn-words>details>summary h2{display:inline}
 @media (max-width:1100px){.tn-glance{grid-template-columns:repeat(3,minmax(0,1fr))}}

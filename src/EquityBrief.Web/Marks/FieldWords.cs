@@ -109,6 +109,8 @@ public static partial class FieldWords
         ("highest_since_years", "the years since it last closed this high"),
         ("older_days", "the older price band above, in typical days"),
         ("one_off_share", "a one-off item's share of the earnings beat"),
+        ("filing_text_change", "how much its newest report's words changed in a year"),
+        ("report_crowding", "trading around its past reports"),
     ];
 
     // The filer's own tags for its figures, as the SEC's facts name them. A one-word tag is no code name to a reader.

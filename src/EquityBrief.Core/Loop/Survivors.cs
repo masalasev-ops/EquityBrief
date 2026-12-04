@@ -43,6 +43,19 @@ public static class Survivors
     // see: Each price family's time limit and cap a night are registered settings, today's where a rule states none
     public static string? CannotRunYet(IdeaLine line)
     {
+        // From 24.38 no rule buys the earnings premium, so an idea of it that passes runs as a setup on test.
+        // see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading
+        if (line.Before is not null)
+        {
+            return "no setup buys stocks before their reports, so it runs on test by itself, its picks shown as on test and no buy";
+        }
+
+        // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
+        if (line.Recipes.Count > 0)
+        {
+            return "its setup's variants read no reading made by a recipe yet";
+        }
+
         // From 24.35 a filter's line is the S&P 500 swing filter at other dials, which its variant registers as its settings,
         // and the filter takes every member it fires on; the band strength it states none of.
         if (line.Filter is { } filter)

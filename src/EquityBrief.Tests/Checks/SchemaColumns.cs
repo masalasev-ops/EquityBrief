@@ -243,6 +243,9 @@ public class SchemaColumns
     // 24.37b's nights of a passed book idea on paper.
     internal static string[] SurvivorBookStoreRows => [CheckReach.Key(Scope.StoresTable, "Survivor book nights")];
 
+    // 24.38's figure of how much each report's words moved.
+    internal static string[] FilingTextStoreRows => [CheckReach.Key(Scope.StoresTable, "Filing texts")];
+
     // The buy range's widths test.
     internal static string[] BuyRangeStoreRows => [CheckReach.Key(Scope.StoresTable, "Buy range widths")];
 
@@ -420,6 +423,7 @@ public class SchemaColumns
             .. NotebookStoreRows,
             .. SurvivorStoreRows,
             .. SurvivorBookStoreRows,
+            .. FilingTextStoreRows,
             .. WaitingVariantStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,

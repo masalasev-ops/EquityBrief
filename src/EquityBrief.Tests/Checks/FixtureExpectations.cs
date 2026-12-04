@@ -181,6 +181,9 @@ public partial class FixtureExpectations
             // Section 17's rows of the books' grammar and of the researcher's books.
             .. BookResearchClaims,
 
+            // Section 17's rows of the reports' words and of the stocks about to report, and section 18's of a report refused.
+            .. FilingTextClaims,
+
             // Section 17's row of the buy range and section 18's row of a pick that opens outside it.
             .. BuyRangeClaims,
 

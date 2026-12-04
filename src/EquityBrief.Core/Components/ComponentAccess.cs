@@ -160,6 +160,9 @@ public enum Store
     SurvivorState,
     SurvivorPick,
 
+    // How much each quarterly and annual report's words moved since the same quarter's a year before.
+    FilingText,
+
     // Each night a passed book idea ran on paper: its worth, its benchmark's, and the members leading it.
     SurvivorBookNight,
 

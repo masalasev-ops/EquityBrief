@@ -142,6 +142,7 @@ public sealed partial class SinglePageApp
         }
 
         region.Append(SetupsTable(marks, shown, liveSince, tonight, line.FirstLive, panels, extras?.Setup, view, line));
+        region.Append(marks.Copying ? string.Empty : OnTestRegion(Universes.Of(universe), extras?.OnTest ?? []));
         region.Append(marks.Copying ? string.Empty : marks.CloseToBuy(line.CloseRead ? closeToBuy ?? [] : null, closeOpen, newest, universe));
         region.Append(Invariant($"<section class=\"card tn-words\" id=\"words\" data-card=\"words\"><details><summary><h2>Words used on this page ({marks.WordsCount})</h2></summary><div class=\"card-b\">{marks.WordsOnThisPage()}</div></details></section>"));
         region.Append("</div>");
@@ -180,6 +181,9 @@ public sealed partial class SinglePageApp
 
         // Each stock's typical daily move on the night, which a live book's buy reads its range from.
         public Func<string, double?>? TypicalOf { get; init; }
+
+        // The setups on test on the index, each with what it picked on the night and its record.
+        public IReadOnlyList<OnTestView> OnTest { get; init; } = [];
 
         public static string Key(string family, string ticker, DateOnly night) =>
             family + "|" + ticker + "|" + night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

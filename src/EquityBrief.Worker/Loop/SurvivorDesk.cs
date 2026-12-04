@@ -31,6 +31,8 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
             new StoreTouch(Store.SurvivorPick, Touch.Read | Touch.Insert),
             new StoreTouch(Store.SurvivorBookNight, Touch.Read | Touch.Insert),
             new StoreTouch(Store.LedgerReading, Touch.Read),
+            new StoreTouch(Store.RecipeReading, Touch.Read),
+            new StoreTouch(Store.Calendar, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.SetupNight, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
@@ -204,9 +206,15 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        await using (var command = connection.CreateCommand())
+        if (line.Before is not null)
         {
-            command.CommandText = $"SELECT ticker{string.Concat(readings.Select(reading => ", " + reading))} FROM setup WHERE index_code = $index AND family = $family AND session_date = $session{(line.Loose ? string.Empty : " AND live_pass = 1")} ORDER BY ticker;";
+            setups = await PremiumAsync(connection, line, night, cancellation);
+        }
+        else
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = $"SELECT ticker{string.Concat(readings.Select(reading => ", " + IdeaTestRun.ColumnOf(reading, "setup")))} FROM setup WHERE index_code = $index AND family = $family AND session_date = $session{(line.Loose ? string.Empty : " AND live_pass = 1")} ORDER BY ticker;";
             command.Parameters.AddWithValue("$index", line.Index);
             command.Parameters.AddWithValue("$family", line.Family);
             command.Parameters.AddWithValue("$session", Text(night));

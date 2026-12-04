@@ -327,6 +327,9 @@ public partial class ArchitectureConformance
 
         // And the books in the loop.
         .. FixtureExpectations.BookResearchRows,
+
+        // And the reports' words and the stocks about to report.
+        .. FixtureExpectations.FilingTextRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

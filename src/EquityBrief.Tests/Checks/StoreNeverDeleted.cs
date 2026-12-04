@@ -124,6 +124,8 @@ public class StoreNeverDeleted
                 "FamilySweepRunner.cs: File.WriteAllText(Path.Combine(folder, SweepAnswer.File))",
                 "FamilySweepRunner.cs: File.WriteAllText(figures)",
                 "FamilySweepRunner.cs: File.WriteAllText(report)",
+                "FilingTextPull.cs: File.Move(file + \".part\")",
+                "FilingTextPull.cs: File.WriteAllBytesAsync(file + \".part\")",
                 "HeavyweightSweepRunner.cs: File.WriteAllText(Path.Combine(folder, Core.Sweep.SweepAnswer.File))",
                 "HeavyweightSweepRunner.cs: File.WriteAllText(figures)",
                 "HeavyweightSweepRunner.cs: File.WriteAllText(report)",

@@ -1206,6 +1206,9 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                 })));
         }
 
+        // Every stock the walk reads, each with its series, which the earnings premium's event finds its days and its trading on.
+        public IReadOnlyList<SweepSeries> Stocks => series;
+
         // The setup's stock, its bar and its arrays, none where the long history does not hold it on its session.
         (int Name, int Bar, double[] Opens, double[] Lows, double[] Closes)? Placed(FlaggedSetup setup)
         {

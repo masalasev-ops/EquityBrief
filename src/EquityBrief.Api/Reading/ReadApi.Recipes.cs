@@ -56,6 +56,20 @@ public sealed partial class ReadApi
             }
         }
 
-        return new RecipesView(recipes, requests);
+        // What a recipe waits for is read as the desk reads it, the stocks' industries and the reports' words.
+        async Task<bool> HoldsAsync(string sql)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = sql;
+
+            return await command.ExecuteScalarAsync() is long held && held == 1;
+        }
+
+        return new RecipesView(recipes, requests)
+        {
+            HoldsIndustries = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM long_holding WHERE industry IS NOT NULL AND ticker IS NOT NULL);"),
+            HoldsWords = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM filing_text);"),
+        };
     }
 }

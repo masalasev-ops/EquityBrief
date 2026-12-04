@@ -4269,6 +4269,41 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store three indices asked once each, an answer that cannot be read asked once more and refused, the one book answered tested and written the same week and held the next, and a book and a rule idea read in one step-down worked by hand",
             ByExpectations),
+
+        // From 24.38 the read of the quarterly and annual reports' words with its figure and its coverage, and the stocks about to
+        // report.
+        [CheckReach.Key(CatalogueTable, "Filing text pull")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the members' spans and filings it reads, the figures and run log it writes and the one feed it asks, each reconciled against the row, and over a constructed store the six reports of eight its members' spans ask for asked for, one refused named and asked again alone, and two figures written whole twice",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Filing text pull")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Filing texts")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, and over a constructed store each report's figure is written with the report it is read against, the same rows on a second write",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The reports' words")] = new Scoped(
+            Verdict.Pass,
+            "a constructed submission's words counted by hand with its markup and its second document set aside, an unchanged text reading nought, a captured report against the same quarter's a year before reading the figure worked outside the code, the year before found on both sides of its 20 days, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "The stocks about to report")] = new Scoped(
+            Verdict.Pass,
+            "the day expected worked by hand from past reports alone on both sides of the 45 days one already made stands within, the crowding of three reports worked by hand, a premium's line read and five outside the grammar refused, its one setup found over a constructed long history and its one pick of three stocks on a constructed night",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "A report the SEC refuses the words of")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed feed a report refused is named with why, nothing of it kept and no figure written for it, and the next capture asks for it alone",
+            ByExpectations),
+        [CheckReach.Key("15.7 Tonight", "The stocks about to report")] = new Scoped(
+            Verdict.Pass,
+            "read back over a constructed store: no card without an idea of it that passed, the night's two picks by name with its record a count below 50 closed trades, the record beside every stock's from the 50th worked by hand, and the page's counts, orders and trades holding none of them",
+            ByReadSurface),
+        [CheckReach.Key("15.25 History", "How much the reports' words changed")] = new Scoped(
+            Verdict.Pass,
+            "read back over a constructed store: each year's quarterly and annual reports, companies and middle change worked by hand with the span beneath, and a store holding none saying how it is read",
+            ByReadSurface),
         [CheckReach.Key(LimitsTable, "Making room for a survivor")] = new Scoped(
             Verdict.Pass,
             "the admission worked by hand with room, with nine held and the lowest past 63 nights retired before a lower one at 62, one night younger the next lowest retired, and none past the minimum queuing with the nearest named, each figure read off the document against its constant",
@@ -8884,6 +8919,9 @@ internal static class Scope
         [CheckReach.Key("15.7 Tonight", "The setups' table")] = "24.46",
         // 24.48's, Tonight's setup panels.
         [CheckReach.Key("15.7 Tonight", "A setup's panel")] = "24.48",
+        // 24.38's two, the stocks about to report and the reports' words.
+        [CheckReach.Key("15.7 Tonight", "The stocks about to report")] = "24.38",
+        [CheckReach.Key("15.25 History", "How much the reports' words changed")] = "24.38",
         // 24.49's, the AI stock picker's two tabs and its trades.
         [CheckReach.Key("15.26 The AI stock picker", "Its trades")] = "24.49",
         // The AI stock picker's own menu, standing where its two tabs' row stood, and what it learns.

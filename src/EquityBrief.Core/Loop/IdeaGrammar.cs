@@ -49,13 +49,22 @@ public sealed record IdeaLine(
     // From 24.35 the swing filter's dials a pullback's line keeps its setups by, none where it names none.
     public IdeaFilter? Filter { get; init; }
 
+    // From 24.38 the weekdays before its next expected report a stock stands on where the event is the earnings premium's, none
+    // for every other.
+    // see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading
+    public int? Before { get; init; }
+
+    // The recipes the line's conditions and its order read, by their numbers.
+    public IReadOnlyList<long> Recipes =>
+        [.. Conditions.Select(condition => condition.Reading).Append(OrderBy ?? string.Empty).Select(IdeaGrammar.RecipeOf).OfType<long>().Distinct().Order()];
+
     // The one spelling of the idea, its parts in the grammar's order and its conditions by reading, so two spellings of
     // one idea read as the same line.
     public string Canonical => string.Join(IdeaGrammar.Separator, Parts());
 
     IEnumerable<string> Parts()
     {
-        yield return FormattableString.Invariant($"event {Family}({IdeaGrammar.WordOf(Index)}){(Loose ? " loose" : string.Empty)}");
+        yield return FormattableString.Invariant($"event {Family}({IdeaGrammar.WordOf(Index)}){(Loose ? " loose" : string.Empty)}{(Before is { } days ? FormattableString.Invariant($" {days} days before") : string.Empty)}");
 
         if (Filter is { } filter)
         {
@@ -112,7 +121,7 @@ public sealed record IdeaLine(
 
             var filtered = Filter is { } filter ? ", where its swing filter reads " + filter.Words : string.Empty;
 
-            return FormattableString.Invariant($"{family}, {IdeaGrammar.IndexWords(Index)}{(Loose ? ", every setup its loose gates pass" : string.Empty)}{filtered}{only}. {char.ToUpperInvariant(buy[0])}{buy[1..]}, {stop}, {profit}, sold after {Sessions} sessions{cap}.");
+            return FormattableString.Invariant($"{family}, {IdeaGrammar.IndexWords(Index)}{(Before is { } days ? FormattableString.Invariant($", {days} weekdays before the report expected next") : string.Empty)}{(Loose ? ", every setup its loose gates pass" : string.Empty)}{filtered}{only}. {char.ToUpperInvariant(buy[0])}{buy[1..]}, {stop}, {profit}, sold after {Sessions} sessions{cap}.");
         }
     }
 }
@@ -128,6 +137,32 @@ public static class IdeaGrammar
     public const int Tenths = 10;
 
     public const int MostConditions = 3;
+
+    // From 24.38 the event of a stock standing a set number of weekdays before the report expected next, read over every member
+    // of the index rather than a family's setups; the days it may name; and the reading of how its past reports crowded its
+    // trading, which only that event holds.
+    // see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading
+    public const string Premium = "premium";
+
+    public static IReadOnlyList<int> DaysBefore { get; } = [5, 7, 10];
+
+    public const string Crowding = "report_crowding";
+
+    // The most stocks about to report a night buys on an index.
+    public const int MostBeforeReports = 5;
+
+    // A recipe named as a reading, by its number, which a condition or an order may read; none where the name is no recipe's.
+    // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
+    public const string RecipePrefix = "recipe_";
+
+    public static long? RecipeOf(string reading) =>
+        reading.StartsWith(RecipePrefix, StringComparison.Ordinal) && reading.Length > RecipePrefix.Length && reading[RecipePrefix.Length] != '0'
+        && long.TryParse(reading[RecipePrefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var recipe)
+            ? recipe
+            : null;
+
+    // Whether a condition or an order may name a reading: the catalogue's, a recipe's or the premium's own.
+    public static bool Reads(string reading) => Readings.Contains(reading) || reading == Crowding || RecipeOf(reading) is not null;
 
     public const string Whole = "whole";
 
@@ -207,6 +242,7 @@ public static class IdeaGrammar
         "breakout" => RuleWording.SetupFamilies.BreakoutsHeading,
         "drift" => "Earnings drift",
         BookGrammar.Family => "A ranked group of stocks",
+        Premium => "Stocks about to report",
         _ => RuleWording.SetupFamilies.DipsHeading,
     };
 
@@ -224,7 +260,7 @@ public static class IdeaGrammar
         string? family = null, index = null, entry = null, shape = null, orderBy = null;
         bool loose = false, highest = false;
         int window = 0, sessions = 0;
-        int? cap = null;
+        int? cap = null, before = null;
         double? stop = null, multiple = null;
         IdeaFilter? filter = null;
         var conditions = new List<IdeaCondition>();
@@ -248,6 +284,18 @@ public static class IdeaGrammar
                 {
                     var named = words.Length > 1 ? words[1] : string.Empty;
                     var open = named.IndexOf('(', StringComparison.Ordinal);
+
+                    if (open > 0 && named[..open] == Premium)
+                    {
+                        if (!named.EndsWith(')') || !Indices.Contains(named[(open + 1)..^1]) || words.Length != 5 || words[3] != "days" || words[4] != "before"
+                            || !int.TryParse(words[2], NumberStyles.None, CultureInfo.InvariantCulture, out var ahead) || !DaysBefore.Contains(ahead))
+                        {
+                            return (null, $"the premium's event stands {string.Join(", ", DaysBefore)} days before the report expected next, on 500, 400 or 600: \"{part}\"");
+                        }
+
+                        (family, index, before) = (Premium, CodeOf(named[(open + 1)..^1]), ahead);
+                        break;
+                    }
 
                     if (open < 0 || !named.EndsWith(')') || !Families.Contains(named[..open]) || !Indices.Contains(named[(open + 1)..^1])
                         || words.Length > 3 || (words.Length == 3 && words[2] != "loose"))
@@ -356,7 +404,7 @@ public static class IdeaGrammar
                     break;
 
                 case "cap" when cap is null:
-                    if (words.Length == 7 && words[2] == "a" && words[3] == "night" && words[4] == "by" && Readings.Contains(words[5]) && words[6] is "highest" or "lowest"
+                    if (words.Length == 7 && words[2] == "a" && words[3] == "night" && words[4] == "by" && Reads(words[5]) && words[6] is "highest" or "lowest"
                         && int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out var most) && Caps.Contains(most))
                     {
                         (cap, orderBy, highest) = (most, words[5], words[6] == "highest");
@@ -385,15 +433,26 @@ public static class IdeaGrammar
             return (null, "a filter reads the swing filter's dials over every pullback its loose gates pass, so it names the event pullback and loose");
         }
 
+        if (missing is null && family != Premium && (orderBy == Crowding || conditions.Any(one => one.Reading == Crowding)))
+        {
+            return (null, $"{Crowding} is read of a stock before its report alone, so the line names the event {Premium}");
+        }
+
+        // The operator's ruling states its order and its most a night, and a stock before its report holds no levels to buy at.
+        if (missing is null && family == Premium && (entry != PlanPoints.NextOpen || cap is not { } bought || bought > MostBeforeReports || orderBy != Crowding || !highest))
+        {
+            return (null, $"the event {Premium} buys at the next open and at most {MostBeforeReports} a night by {Crowding} highest");
+        }
+
         return missing is not null
             ? (null, $"the line names no {missing[4..]}")
-            : (new IdeaLine(family!, index!, loose, [.. conditions.OrderBy(one => one.Reading, StringComparer.Ordinal)], entry!, window, stop!.Value, shape!, multiple, sessions, cap, orderBy, highest) { Filter = filter }, null);
+            : (new IdeaLine(family!, index!, loose, [.. conditions.OrderBy(one => one.Reading, StringComparer.Ordinal)], entry!, window, stop!.Value, shape!, multiple, sessions, cap, orderBy, highest) { Filter = filter, Before = before }, null);
     }
 
     // A condition's words, the "if" first, read into one band of a reading's tenths; none where they name none.
     public static IdeaCondition? ConditionOf(string[] words)
     {
-        if (words.Length < 5 || !Readings.Contains(words[1]) || words[3] != "tenth")
+        if (words.Length < 5 || !Reads(words[1]) || words[3] != "tenth")
         {
             return null;
         }
