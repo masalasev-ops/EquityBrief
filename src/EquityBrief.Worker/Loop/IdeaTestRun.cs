@@ -249,8 +249,13 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
     public static string SetupsSql(IdeaLine idea) =>
         string.Join(" UNION ALL ", new[] { ("long_setup", string.Empty), ("setup", " AND session_date >= $standing") }.Select(table =>
             $"SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value{string.Concat(ReadingsOf(idea).Select(reading => ", " + ColumnOf(reading, table.Item1)))} "
-            + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{(idea.Loose ? string.Empty : " AND live_pass = 1")}{table.Item2}"))
+            + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{(idea.Loose ? string.Empty : " AND live_pass = 1")}{(ReadsOtherGates(idea) ? " AND other_pass = 1" : string.Empty)}{table.Item2}"))
         + " ORDER BY session_date, ticker;";
+
+    // A filter on the S&P 400 or 600 holds its live rule's other gates where they stand, which each setup there stores beside its
+    // readings.
+    // see: Each S&P 400 and 600 pullback setup stores whether its live rule's other gates pass it, as the night read them
+    static bool ReadsOtherGates(IdeaLine idea) => idea.Filter is not null && idea.Index != WalkForwardTester.LargeIndex;
 
     // A reading's figure on a table's setup: the catalogue's own column, or from 24.38 the recipe's as its run worked it.
     // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
@@ -281,6 +286,11 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
         timer.Restart();
 
         var setups = await OfferedAsync(idea, walker, cancellation);
+
+        // The setups are read once for every line reading the same, so their read is the index's and not the line's.
+        read += timer.Elapsed;
+        timer.Restart();
+
         var cuts = IdeaTester.CutsOf(setups.Select(one => one.Setup), ReadingsOf(idea));
         var chosen = IdeaTester.Selected(idea, setups.Select(one => one.Setup), cuts).ToHashSet();
         var combination = CombinationOf(idea);
@@ -539,7 +549,23 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
         return 0;
     }
 
+    // The setups the line before this one read, which a line reading the same takes as they stand: a search's lines differ by
+    // their filter alone, which is read off the setups and never off the store.
+    (string Read, List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)> Setups)? lastRead;
+
     async Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> SetupsAsync(IdeaLine idea, CancellationToken cancellation)
+    {
+        var read = string.Join('|', idea.Index, idea.Family, idea.Filter is not null, SetupsSql(idea));
+
+        if (lastRead is not { } held || held.Read != read)
+        {
+            lastRead = held = (read, await ReadSetupsAsync(idea, cancellation));
+        }
+
+        return held.Setups;
+    }
+
+    async Task<List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> ReadSetupsAsync(IdeaLine idea, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
