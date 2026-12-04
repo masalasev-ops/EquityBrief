@@ -118,6 +118,11 @@ public sealed record PaperPageView(
 
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> EarlierTraded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
 
+    // Each running rule's picks no account bought, its earlier revisions' named by the revision that listed them, each with the
+    // account's reason: in no count, total or return.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> NotTaken { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
+
     public IReadOnlyDictionary<string, IReadOnlyList<WaitingRowView>> Waiting { get; init; } = new Dictionary<string, IReadOnlyList<WaitingRowView>>(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, IReadOnlyList<LeftOrderView>> Left { get; init; } = new Dictionary<string, IReadOnlyList<LeftOrderView>>(StringComparer.Ordinal);
@@ -654,7 +659,7 @@ public sealed partial class MarkRenderer
 
         if (page.Groups is { } groups)
         {
-            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-earlier-trades=\"{groups.EarlierVersions.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{Escaped(groups.SystemLine)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PicksRoute}\">See every trade on Past picks</a></p>");
+            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-record-count data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-earlier-trades=\"{groups.EarlierVersions.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{Escaped(groups.SystemLine)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PicksRoute}\">See every trade on Past picks</a></p>");
         }
 
         // Each live account's same trades before its version under one press of its own, named by its setup and the day the

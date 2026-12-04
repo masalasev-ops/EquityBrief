@@ -470,9 +470,10 @@ public partial class ArchitectureConformance
         // and 1874 with the picker's lessons' six, and 1875 with the store of the picker's draw, and 1880 with 24.56's site
         // sweep keeper's two rows, its store, Home's banner and the Run page's list, and 1884 with Paper trading's four pages' four,
         // and 1888 with a plan's place in its list and a stock's one page's four, 1893 with the books in the loop's five, and 1901
-        // with the new readings' eight, and 1902 with the queue page's off-peak run.
+        // with the new readings' eight, and 1902 with the queue page's off-peak run, and 1903 with Home's line of what a run
+        // overnight did not do.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1902),
+            (789, 853, 6, 4, 855, 876, 1903),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

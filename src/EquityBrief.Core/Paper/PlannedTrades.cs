@@ -35,6 +35,13 @@ public static class PlannedTrades
                             ? (one.Ticker, one.Listed, row.NotFilled ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row))
                             : one),
                     ],
+                    Unbought =
+                    [
+                        .. unfilled.Select(one => byKey.GetValueOrDefault((owner, one.Ticker, one.Listed)))
+                            .OfType<PlannedTradeRow>()
+                            .Where(row => row.Fill is null && !row.Order.PlacesNoPrice() && !(row.Listed >= OrderGates.TooCloseFrom && Price(row) is { } price && OrderGates.StopTooClose(price, OrderChanges.StopFromTheBuy(row, price), row.Order.TypicalDay)))
+                            .Select(row => new Cards.PaperOrder(row.Ticker, row.Listed, OrderChanges.DecidedOn(row))),
+                    ],
                 }
                 : account),
         ];

@@ -654,7 +654,7 @@ public sealed partial class MarkRenderer
             ("Stop", card.Stop is { } stop ? "a close below " + Price(stop) : "none"),
             ("Target", card.Target is { } target ? Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
             ("Last day", card.Cap is { } cap ? Formatted($"after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty) : "its setup states no limit"),
-            ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty)),
+            ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty) + (pick.Again is { } twice ? ". " + twice : string.Empty)),
             ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : "not stated, its plan names no target"),
             ("Reward to risk at the fill", held.RewardToRisk is { } ratio ? ratio.ToString("0.00", Invariant) + (ratio < 1m ? ", under 1: the open left less reward than risk" : string.Empty) : "not stated, the fill not stored or outside the stop and the target"),
         };

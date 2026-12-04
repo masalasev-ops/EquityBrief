@@ -79,8 +79,8 @@ public partial class ReadSurface
         Assert.Contains($"data-key=\"{OrderStatuses.Key(OrderChanges.Picker + " on the S&P 500", "AAA", FixedFiveNight)}\"", trades, StringComparison.Ordinal);
 
         // Each closed trade's row on the trades tab carries the state the read answers and its key, as a card does.
-        Assert.Contains($"<tr data-row data-state=\"{OrderStatus.Sold}\" data-key=\"{OrderStatuses.Key(earlierWho, "DDD", EarlierPromptNight)}\">", earlier, StringComparison.Ordinal);
-        Assert.Contains($"<tr data-row data-state=\"{OrderStatus.Sold}\" data-key=\"{OrderStatuses.Key(fiveWho, "CCC", FixedFiveNight)}\">", five, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-row data-row-of=\"picker-closed\" data-state=\"{OrderStatus.Sold}\" data-key=\"{OrderStatuses.Key(earlierWho,"DDD", EarlierPromptNight)}\">", earlier, StringComparison.Ordinal);
+        Assert.Contains($"<tr data-row data-row-of=\"picker-closed\" data-state=\"{OrderStatus.Sold}\" data-key=\"{OrderStatuses.Key(fiveWho,"CCC", FixedFiveNight)}\">", five, StringComparison.Ordinal);
         Assert.Empty(PicksProof.States("GSPC", [("The picker's picks", picks), ("The picker's trades", trades), ("The earlier version's trades", earlier), ("The fixed 5's trades", five)], book));
         Assert.Equal(DateOnly.Parse("2026-11-27", CultureInfo.InvariantCulture), book.Day);
     }

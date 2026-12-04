@@ -26383,3 +26383,82 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1902
             claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: a pick its account never bought on a line of its own, a stock bought twice marked, and every count and share held to its rows   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.57-answers-and-eight-open-items.md`.
+Ruled:      MSCI's and MO's second trades in the S&P 500's pullback stay as they are, marked on every page; the replay for 24.37 and
+            24.38 waits for the operator's answer.
+Built:      - A pick its account never bought is in no open count, total or return on any page. It stands under its group on a line of its
+              own, which opens to its rows with no return.
+            - Each second trade says "Bought again before the check that stops a second buy began, on 1 Dec 2026", and the account's
+              header says how many stocks it holds twice.
+            - The sweep fails a count that differs from its rows, a count of trades with nothing naming its rows, and an open trade or
+              a waiting order with no shares, another account's shares or no money.
+Found:      - No rule's account counted a trade it did not buy in its worth, its return, its cash or its chart.
+            - The AI stock picker's accounts on the S&P 400 and the S&P 600, its record's and the fixed shape's, each counted one: a pick
+              of a stock the account held that night, which it placed no order for and its walk bought once the first trade had closed.
+              That is the header's 10 over a list of 9. From the night of 1 December the walk buys only what the account ordered.
+            - The sweep of 3 December found no app to read because the picker's process runs from a copy of the worker alone. It was
+              fixed that evening after the night had started, and its test starts the worker from such a copy.
+Read:       the S&P 400's 16 pullback settings trade by trade, read-only, one read of eight minutes. They are one finding: 4,955 trades in
+            all, 4,914 of them in the widest setting alone, and the 379 of the tightest in every other by 82% or more.
+            - The best made +1.143 and +1.463 in the rule's own risk and +0.36 and +0.43 in the plan's, the shares an account would buy
+              being the plan's. That is +2.1% a trade to 2018 and +2.5% from 2019, 53% and 54% of trades gaining.
+            - It is made in recoveries: 2009, 2013, 2019 and 2020. 2008, 2011, 2018 and 2022 gained nothing or lost, and 2025 and 2026
+              stand at +0.24 and +0.51 against +1.46. 50 of its 1,181 trades hold 42% of it.
+            - No fault in the prices: the largest gain is 82% and the largest loss 40%. It changes no rule, pick or plan.
+Mutated:    the rule, stated before the runs: for each property the correction adds, the one expression that decides it changed so the
+            property is lost. 11 of 11 red: an account taking every listed trade; Past picks and an index's table each keeping an
+            unbought pick; the second trade unmarked; no shares, another account's shares and no money each passing; a header's
+            count and an unmarked one each passing; a trade never ordered bought; a waiting order stopping no later one.
+Claims:     1902, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures the newest entry
+            states being this tree's.
+
+### 24.56 - correction: what a run overnight did not do said on Home, a press's place kept and timed, and the jobs' logs removed by themselves   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.57-answers-and-eight-open-items.md`, and the logs on their
+            question the same afternoon.
+Built:      - Home and the Run page open on a line two hours after a report's first off-peak run, or the store's copy, was due and did not
+              happen, with the stock, the time and why; and for a day on a report a run could not write.
+            - A press keeps its place in line, so it writes once the reads under way have ended.
+            - The marking page reads the sessions either side of a mark and not every session its stock traded, and the case page the
+              kept account.
+            - The sweep makes 17 presses of a stock no list holds and finds one past 3 seconds. Four that start a process are named
+              as not made.
+            - Every scheduled job but the night starts through `tools/scheduled`, a file a run: a clean run's is removed as the job's next
+              starts, and one that ended in an error is kept 30 days. The off-peak run's own logs go by the same rule.
+            - Nothing is said of phone messages while no topic is saved.
+            - The off-peak task's time limit is 12 hours, set on the operator's machine today.
+Found:      - No report since 28 November: three runs had nothing waiting; the run of 1 December stopped on an answer repeating a field,
+              after SEZL, and the five behind it were taken out; from then to 4 December the task was switched off. The run of
+              4 December wrote AMZN and KO and nothing waits.
+            - The limit of six hours would have ended a run that waited out the peak from 1 am to 5 am ET.
+            - No copy since 21 November: the copy moved to a task of its own, which stood switched off.
+            - Measured on main's build with no kept drawing: the marking page 8.0 to 9.8 seconds, the case page 2.5 to 16.3.
+Not measured: the new times over the store, which are read once this is merged.
+Tests:      a job's two kinds of log over the script itself, and a page's reads under a press that overlaps them.
+Mutated:    the same rule. 17 of 17 red, two after the marking test's stock was held whole in one table: a copy not made unsaid; a late
+            report said early; a refused one said past its day; a press losing its place; a slow press and a failed one each no
+            finding; no press made; a session fewer before a mark and after it; a session in both tables read twice; a mark between
+            spans never odd; no topic saved said; a clean off-peak log kept and a failed one removed; a clean job's log kept, an
+            error's past 30 days kept, and what the job ended with hidden.
+Claims:     1903, one new: section 15.24's row on what a run overnight did not do. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures the newest entry
+            states being this tree's.
+
+### 22.36 - correction: a chart finding on the year's first session compared as that and never by its date   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.57-answers-and-eight-open-items.md`.
+Found:      the store holds a year and its first session moves on one a night. 60 of the 76 findings listed as new on the night of
+            3 December were the night before's own, moved with it from 2 to 3 December 2025. The other 16 were new.
+Built:      a finding on the year's first session is new only where the night before held none of its stock and kind on its own year's
+            first session.
+Mutated:    the same rule. 1 of 1 red: the first session's findings new each night.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4423 of 4423 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

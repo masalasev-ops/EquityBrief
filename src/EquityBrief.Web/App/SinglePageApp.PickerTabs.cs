@@ -102,6 +102,9 @@ public sealed partial class SinglePageApp
 
     public const string PartnerKey = "partner";
 
+    // The record's account, the running version's.
+    public const string RecordKey = "record";
+
     // The trained partner's account as the yardstick the picker is measured against.
     // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
     public const string PartnerYardstick = "plain statistics, which found nothing beyond luck in choosing stocks";
@@ -116,7 +119,7 @@ public sealed partial class SinglePageApp
 
         if (view.Record is { } record)
         {
-            accounts.Add(new TradesAccount("record", string.Create(CultureInfo.InvariantCulture, $"Version {record.Number}"), record, true, false));
+            accounts.Add(new TradesAccount(RecordKey,string.Create(CultureInfo.InvariantCulture, $"Version {record.Number}"), record, true, false));
         }
 
         accounts.AddRange(view.Earlier.Select(earlier => new TradesAccount(string.Create(CultureInfo.InvariantCulture, $"version-{earlier.Number}"), string.Create(CultureInfo.InvariantCulture, $"Version {earlier.Number}"), earlier, false, false)));
@@ -169,7 +172,7 @@ public sealed partial class SinglePageApp
 
         if (account is null)
         {
-            html.Append("<p class=\"empty\" data-trades=\"none\" data-summary>The AI stock picker has made no live pick on this index yet, so it holds no trade.</p></section>");
+            html.Append($"<p class=\"empty\" data-trades=\"none\" data-summary>The AI stock picker has made no live pick on this index yet, so it holds no trade.</p><span data-none-of=\"{OpenCounted}\"></span><span data-none-of=\"{ClosedCounted}\"></span></section>");
 
             return html.ToString();
         }
@@ -223,7 +226,7 @@ public sealed partial class SinglePageApp
             ? string.Create(CultureInfo.InvariantCulture, $"; each pick on its own {(perDollar < 0 ? "-" : "+")}${Math.Abs(perDollar):0.00} per $1 risked over {version.Score.Closed} closed")
             : "; each pick on its own: none closed yet";
 
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(Core.Judge.PickerAccounts.YourAccount)}: {Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\" data-own>since {Escaped(started)}{(account.Key == PartnerKey ? $", {PartnerYardstick}; its top 5 a night" : ", your local model")}{Escaped(onItsOwn)}</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"account\"><span class=\"k\">{Escaped(Core.Judge.PickerAccounts.YourAccount)}: {Escaped(account.Key == PartnerKey ? Core.Judge.PartnerPicks.AccountName : "AI stock picker")}</span><b>{ShareOver(version.Values)}</b><span class=\"s\" data-own data-record-count>since {Escaped(started)}{(account.Key == PartnerKey ? $", {PartnerYardstick}; its top 5 a night" : ", your local model")}{Escaped(onItsOwn)}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t hl\" data-tile=\"against\"><span class=\"k\">{Escaped(againstWords)}</span><b>{(against is null ? "None yet" : ShareOver(SameDays(against.Values, version)))}</b><span class=\"s\">{(account.Key == PartnerKey ? "your local model, over the same days" : PartnerYardstick + "; its top 5 a night")}</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"rules\"><span class=\"k\">The rules' trades</span><b>{ShareOver(Line(1))}</b><span class=\"s\">same days, same sizing</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"random\"><span class=\"k\">Random picks</span><b>{ShareOver(Line(2))}</b><span class=\"s\">the middle of 1,000 random accounts</span></div>");
@@ -260,7 +263,7 @@ public sealed partial class SinglePageApp
     }
 
     // "1 to 10 of 23" with the carousels' two arrows, each a link to the page before or after, or a mark where there is none.
-    static string Pager(string list, int page, int count, Func<int, string> href)
+    static string Pager(string list, int page, int count, Func<int, string> href, string? of = null)
     {
         if (count == 0)
         {
@@ -276,7 +279,7 @@ public sealed partial class SinglePageApp
                 ? $"<a class=\"ap-arrow\" href=\"{href(other)}\" aria-label=\"{words}\">{mark}</a>"
                 : $"<span class=\"ap-arrow off\" aria-hidden=\"true\">{mark}</span>";
 
-        return string.Create(CultureInfo.InvariantCulture, $"<div class=\"ap-pager\" data-pager=\"{list}\"><span>{from} to {to} of {count}</span>")
+        return string.Create(CultureInfo.InvariantCulture, $"<div class=\"ap-pager\" data-pager=\"{list}\"><span{(of is null ? string.Empty : ShownMarks(of, count, to - from + 1))}>{from} to {to} of {count}</span>")
             + Arrow(page - 1, "Previous page", "&#8249;")
             + Arrow(page + 1, "Next page", "&#8250;")
             + "</div>";
@@ -286,7 +289,7 @@ public sealed partial class SinglePageApp
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     static string AccountHeader(JudgeVersionView version) =>
         version.Walk is { } walk
-            ? string.Create(CultureInfo.InvariantCulture, $"<p class=\"ap-head\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-open=\"{walk.Open}\">Cash <b>{Dollars(walk.Cash)}</b> · invested <b>{Dollars(walk.Invested)}</b> · <b>{walk.Open}</b> open {(walk.Open == 1 ? "trade" : "trades")}</p>")
+            ? string.Create(CultureInfo.InvariantCulture, $"<p class=\"ap-head\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-open=\"{walk.Open}\">Cash <b>{Dollars(walk.Cash)}</b> · invested <b>{Dollars(walk.Invested)}</b> · {CountSame(OpenCounted, walk.Open, $"{walk.Open} open {(walk.Open == 1 ? "trade" : "trades")}")}</p>")
             : string.Empty;
 
     // The account as it was walked before the cap correction, to its last night: the settings' cap in one stock and a stock
@@ -306,7 +309,7 @@ public sealed partial class SinglePageApp
             rows.Append(CultureInfo.InvariantCulture, $"<tr data-row><td><b>{Escaped(taken.Trade.Ticker)}</b></td><td>{DayOf(taken.Trade.Bought)} at {Dollars(taken.Trade.Buy)}</td><td>{(taken.Skipped is { } why ? "none: " + Escaped(why) : taken.Shares.ToString("#,0", CultureInfo.InvariantCulture))}</td><td>{(taken.Skipped is null ? Dollars(taken.Shares * taken.Trade.Buy) : string.Empty)}</td><td>{(taken.Trade.Ended is { } ended && ended <= Core.Judge.PickerAccounts.BeforeThrough ? DayOf(ended) + " at " + Dollars(taken.Trade.Sale ?? 0m) : "open")}</td></tr>");
         }
 
-        return string.Create(CultureInfo.InvariantCulture, $"<details class=\"card ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
+        return string.Create(CultureInfo.InvariantCulture, $"<details class=\"card ap-before\" data-before><summary><b>{Escaped(Core.Judge.PickerAccounts.BeforeHeading)}</b> <span data-record-count>cash {Dollars(before.Cash)} · invested {Dollars(before.Invested)} · {before.Open} open · {(before.Return is { } made ? Figures.Share(made) : "none")}</span></summary>")
             + "<p class=\"pp-note\">How this account stood before every picker account was walked at a tenth of the account in one stock and holding no stock twice: the settings' own cap, a stock held twice allowed. Kept as it stood; nothing reads it but this page.</p>"
             + $"<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Bought</th><th>Shares</th><th>Cost</th><th>Sold</th></tr></thead><tbody>{rows}</tbody></table></div></details>";
     }
@@ -320,18 +323,40 @@ public sealed partial class SinglePageApp
 
     // From 24.54 a pick's row carries the state it is drawn as and the one read's key for it, as a pick's card does.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
-    static string RowOf(JudgeCardView pick) => "<tr data-row" + StateMarks(DrawnState(pick), pick.Status) + ">";
+    static string RowOf(JudgeCardView pick, string of) => "<tr data-row data-row-of=\"" + of + "\"" + StateMarks(DrawnState(pick), pick.Status) + ">";
+
+    // The names an account's open, waiting and closed trades and its picks not bought are counted under, on its trades page and
+    // wherever a figure of them stands, so the sweep holds each to the rows its list draws.
+    // see: Every count of an account's trades is held to the rows it counts, and every open trade and waiting order to its shares and money
+    public const string OpenCounted = "picker-open";
+
+    public const string WaitingCounted = "picker-waiting";
+
+    public const string ClosedCounted = "picker-closed";
+
+    public const string UnboughtCounted = "picker-not-bought";
+
+    // A list's count with how many of its rows this page shows.
+    static string ShownMarks(string of, int count, int shown) =>
+        string.Create(CultureInfo.InvariantCulture, $" data-count-of=\"{of}\" data-count=\"{count}\" data-count-shown=\"{shown}\"");
+
+    // A figure stated again beside its own page's list, and one whose rows another page draws, its address as an attribute holds it.
+    public static string CountSame(string of, int count, string words) =>
+        string.Create(CultureInfo.InvariantCulture, $"<span data-count-of=\"{of}\" data-count=\"{count}\" data-count-same>{Escaped(words)}</span>");
+
+    public static string CountAt(string of, int count, string address, string words) =>
+        string.Create(CultureInfo.InvariantCulture, $"<span data-count-of=\"{of}\" data-count=\"{count}\" data-count-at=\"{address}\">{Escaped(words)}</span>");
 
     static string Stock(JudgeCardView pick) =>
         $"<td><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b>{(pick.Company is { Length: > 0 } company ? $"<small>{Escaped(company)}</small>" : string.Empty)}</td>";
 
     static string DayOf(DateOnly? day) => day?.ToString("d MMM", CultureInfo.InvariantCulture) ?? string.Empty;
 
-    static string List(string list, string label, string heading, string? lede, string head, IEnumerable<string> rows, string pager, string empty) =>
-        $"<section class=\"card\" data-list=\"{list}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(label)}</div><h2>{Escaped(heading)}</h2>{(lede is null ? string.Empty : $"<p class=\"lede\">{Escaped(lede)}</p>")}</div></div><div class=\"card-b\">"
-        + (rows.Any()
+    static string List(string list, string of, int count, string label, string heading, string? lede, string head, IReadOnlyList<string> rows, string pager, string empty) =>
+        $"<section class=\"card\" data-list=\"{list}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(label)}</div><h2{ShownMarks(of, count, rows.Count)}>{Escaped(heading)}</h2>{(lede is null ? string.Empty : $"<p class=\"lede\">{Escaped(lede)}</p>")}</div></div><div class=\"card-b\">"
+        + (rows.Count > 0
             ? $"{pager}<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr>{head}</tr></thead><tbody>{string.Concat(rows)}</tbody></table></div>"
-            : $"<p class=\"empty\">{Escaped(empty)}</p>")
+            : $"<p class=\"empty\" data-none-of=\"{of}\">{Escaped(empty)}</p>")
         + "</div></section>";
 
     // Open now: each bought and not yet sold, with its plan's prices from the price it paid, its newest close and how long it
@@ -349,7 +374,7 @@ public sealed partial class SinglePageApp
             double? since = held.Now is { } now && held.Paid > 0m ? Core.Prices.Statistic.FromRatio((now / held.Paid) - 1m) : null;
             var limit = JudgeMenu.HoldOf(pick.Hold)?.Sessions;
 
-            return RowOf(pick) + Stock(pick)
+            return RowOf(pick, OpenCounted) + Stock(pick)
                 + $"<td>{DayOf(pick.Night)}</td>"
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
                 + MoneyCells(held)
@@ -364,12 +389,14 @@ public sealed partial class SinglePageApp
 
         return List(
             "open",
+            OpenCounted,
+            open.Length,
             "Open now",
             string.Create(CultureInfo.InvariantCulture, $"{open.Length} open trade{(open.Length == 1 ? string.Empty : "s")}"),
             null,
             "<th>Stock</th><th>Picked</th><th>Bought</th>" + MoneyHead + "<th>Stop</th><th>Take-profit</th><th>Last close</th><th>Since bought</th><th>Held</th><th></th>",
-            rows.Select(Row),
-            Pager("open", page, open.Length, to => (link with { Open = to }).Href()),
+            [.. rows.Select(Row)],
+            Pager("open", page, open.Length, to => (link with { Open = to }).Href(), OpenCounted),
             "No trade of this account is open now.");
     }
 
@@ -428,21 +455,23 @@ public sealed partial class SinglePageApp
 
         var notBought = unbought.Length == 0
             ? string.Empty
-            : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
+            : $"<details class=\"ap-notbought\" data-not-bought=\"{unbought.Length.ToString(CultureInfo.InvariantCulture)}\"><summary{ShownMarks(UnboughtCounted, unbought.Length, unbought.Length)}>{Escaped(NotBoughtHeading)} ({unbought.Length.ToString(CultureInfo.InvariantCulture)})</summary>"
                 + "<div class=\"tbl-wrap\"><table class=\"list-table ap-tbl\"><thead><tr><th>Stock</th><th>Picked</th><th>Buys between</th><th>Why it was not bought</th></tr></thead><tbody>"
-                + string.Concat(unbought.Select(pick => RowOf(pick) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
+                + string.Concat(unbought.Select(pick => RowOf(pick, UnboughtCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"))
                 + "</tbody></table></div></details>";
 
         const string End = "</div></section>";
 
         var list = List(
             "waiting",
+            WaitingCounted,
+            waiting.Length,
             "Waiting",
             string.Create(CultureInfo.InvariantCulture, $"{waiting.Length} waiting within their {Core.Loop.BuyRanges.OrderSessions} days"),
             null,
-            "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Where it stands</th>",
-            rows.Select(pick => RowOf(pick) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td>{WhereItStands(pick)}</td></tr>"),
-            Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href()),
+            "<th>Stock</th><th>Picked</th><th>Buys between</th><th>Shares and money</th><th>Where it stands</th>",
+            [.. rows.Select(pick => RowOf(pick, WaitingCounted) + Stock(pick) + $"<td>{DayOf(pick.Night)}</td><td>{Range(pick)}</td><td data-waiting-money>{Escaped(WaitingMoney(pick.Status) ?? "its account sized none")}</td><td>{WhereItStands(pick)}</td></tr>")],
+            Pager("waiting", page, waiting.Length, to => (link with { Waiting = to }).Href(), WaitingCounted),
             "No order of this account is waiting.");
 
         return list[..^End.Length] + notBought + End;
@@ -469,7 +498,7 @@ public sealed partial class SinglePageApp
             var held = pick.Held!;
             double? result = held.Sold is { } sold && held.Paid > 0m ? Core.Prices.Statistic.FromRatio((sold / held.Paid) - 1m) : null;
 
-            return RowOf(pick) + Stock(pick)
+            return RowOf(pick, ClosedCounted) + Stock(pick)
                 + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
                 + MoneyCells(held)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
@@ -482,12 +511,14 @@ public sealed partial class SinglePageApp
 
         return List(
             "closed",
+            ClosedCounted,
+            closed.Length,
             "Closed",
             string.Create(CultureInfo.InvariantCulture, $"{closed.Length} closed trade{(closed.Length == 1 ? string.Empty : "s")}"),
             closed.Length == 0 ? "Nothing has closed yet. Each closed trade lists here with how it ended." : null,
             "<th>Stock</th><th>Bought</th>" + MoneyHead + "<th>Sold</th><th>Why it sold</th><th>Result</th><th>Made</th><th>Per $1 risked</th>",
-            rows.Select(Row),
-            Pager("closed", page, closed.Length, to => (link with { Closed = to }).Href()),
+            [.. rows.Select(Row)],
+            Pager("closed", page, closed.Length, to => (link with { Closed = to }).Href(), ClosedCounted),
             "Nothing has closed yet.");
     }
 
@@ -510,7 +541,7 @@ public sealed partial class SinglePageApp
             return html.ToString();
         }
 
-        html.Append(Pager("nights", page, nights.Length, to => (link with { Nights = to, Night = null }).Href()));
+        html.Append(Pager("nights", page, nights.Length, to => (link with { Nights = to, Night = null }).Href(), "picker-nights"));
 
         foreach (var night in rows)
         {
@@ -531,7 +562,7 @@ public sealed partial class SinglePageApp
                 : string.Create(CultureInfo.InvariantCulture, $"<span class=\"chips beside\" data-beside=\"{beside.Length}\"><em>{Escaped(againstWords)}</em>{(beside.Length == 0 ? "<span class=\"none\">none that night</span>" : string.Concat(beside.Select(Chip)))}</span>");
             var common = against is null ? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{both.Count} in common · ");
 
-            html.Append(CultureInfo.InvariantCulture, $"<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"{key}\"{(night.Key == opened ? " open" : string.Empty)}>");
+            html.Append(CultureInfo.InvariantCulture, $"<details class=\"ap-night\" name=\"ap-night\" data-row data-row-of=\"picker-nights\" data-night=\"{key}\"{(night.Key == opened ? " open" : string.Empty)}>");
             html.Append(CultureInfo.InvariantCulture, $"<summary><span class=\"d\">{night.Key.ToString("ddd d MMM", CultureInfo.InvariantCulture)}</span><span class=\"chips\">{string.Concat(picks.Select(pick => Chip(pick.Ticker)))}</span>{side}<span class=\"r\">{common}{marked}picked {picks.Length} · {bought} bought</span></summary>");
             html.Append("<div class=\"judge-ideas\">");
 
@@ -565,12 +596,18 @@ public sealed partial class SinglePageApp
             _ => WhereItStands(pick),
         };
 
-        return string.Create(CultureInfo.InvariantCulture, $"<article class=\"partner-pick\" data-ticker=\"{Escaped(pick.Ticker)}\" data-rank=\"{pick.Rank}\">")
+        // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+        var money = pick.Held is { Shares: not null } bought ? AccountMoneyWords(bought)
+            : pick.Held is null && WaitingMoney(pick.Status) is { } sized ? "In your account. " + sized
+            : null;
+
+        return string.Create(CultureInfo.InvariantCulture, $"<article class=\"partner-pick\" data-ticker=\"{Escaped(pick.Ticker)}\" data-rank=\"{pick.Rank}\"{StateMarks(DrawnState(pick), pick.Status)}>")
             + string.Create(CultureInfo.InvariantCulture, $"<p class=\"lbl\">Pick {pick.Rank} of {of} on the night of {DayOf(pick.Night)} · {Escaped(Core.Judge.PartnerPicks.AccountName)}</p>")
             + $"<p class=\"pp-name\"><b><a href=\"{Marks.MarkRenderer.ChartRoute}{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</a></b></p>"
             + $"<p>{Escaped(pick.Reason)} Code worked it; no model was asked.</p>"
             + $"<p class=\"pp-cond\">Buys within its range at the next open, held up to 2 weeks with its stop 2 typical daily moves under the price it pays and a take-profit on the whole at 2 times the risk: from the night's close of {Dollars(pick.LastClose)}, a stop of {Dollars(pick.Stop)} and a take-profit of {Dollars(pick.Target)}.</p>"
             + $"<p class=\"pp-note\">{held}</p>"
+            + (money is null ? string.Empty : $"<p class=\"judge-money\" data-partner-money>{Escaped(money)}</p>")
             + "</article>";
     }
 

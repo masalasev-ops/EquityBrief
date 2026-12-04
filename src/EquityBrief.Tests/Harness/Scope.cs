@@ -5776,6 +5776,10 @@ internal static class Scope
             Verdict.Pass,
             "over runs kept under a temporary data root by the run's own log, worked by hand: the panel's sentence, steps, lines and times read back with none kept, with one on its third step, with one waiting for the cheap price, with one ended and with one that died; the press drawn off-peak and refused without the page's header, beside a run going, beside a night and inside a peak window, starting the worker's verb once from the build beside the surface otherwise; the night's requests stated by the run going until it reaches its reports; and the verb's steps run in their stated order, one that stops leaving the rest to run and a second run starting nothing",
             ByReadSurface),
+        [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = new Scoped(
+            Verdict.Pass,
+            "over requests, runs and copies placed by hand about their stated times: a report no run wrote said two hours after the first run due since it was asked for, with each reason the run's own log gives, and gone while one is being written or once it is taken out; a report a run could not write said for a day with its reason and not after it was asked for again; a copy two hours past its own run said with each reason and gone once one is made; and each read back at the top of Home and of the Run page, a kept drawing of either standing no longer than the hour a notice begins",
+            ByReadSurface),
         [CheckReach.Key("15.10 Run", "Every page swept")] = new Scoped(
             Verdict.Pass,
             "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding, and the banner gone after a clean night",
@@ -8874,6 +8878,7 @@ internal static class Scope
         [CheckReach.Key("15.24 Home", "The site sweep's banner")] = "24.56",
         [CheckReach.Key("15.10 Run", "Every page swept")] = "24.56",
         [CheckReach.Key("15.15 Queue", "The off-peak run")] = "24.56",
+        [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = "24.56",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",

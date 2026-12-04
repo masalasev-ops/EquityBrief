@@ -64,6 +64,16 @@ public sealed record PickCell(
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     public bool UnderPlan { get; init; }
 
+    // Why its account bought none of it, with the status its plan gave it, which its rule's own record reads; none where it did.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public string? NotTaken { get; init; }
+
+    public string? OfPlan { get; init; }
+
+    // What its row says where its account held the stock already when it was bought.
+    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    public string? Again { get; init; }
+
     public string? FiredWords => FiredAs switch
     {
         null => null,
@@ -91,4 +101,8 @@ public static class PickStates
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     public const string Waiting = "waiting";
     public const string NotFilled = "not-filled";
+
+    // A trade its rule's plan filled and its account bought none of, which no count of open or closed trades and no return reads.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public const string NotBought = "not-bought";
 }

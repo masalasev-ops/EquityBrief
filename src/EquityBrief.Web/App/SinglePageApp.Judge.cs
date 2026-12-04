@@ -573,7 +573,7 @@ public sealed partial class SinglePageApp
 
         if (its.Length > 0)
         {
-            html.Append(CultureInfo.InvariantCulture, $"<p class=\"judge-same\" data-same=\"{(differ.Length == 0 && shared.Length == view.Picks.Count ? "all" : shared.Length.ToString(CultureInfo.InvariantCulture))}\"><b>{Escaped(SameWords(shared.Length, differ.Length, view.Past))}</b> {Escaped(FixedFiveWhy(view.Marked, view.Picks.Count))}{(its.All(pick => pick.Range is not null) ? " Each buys within its range." : string.Empty)} {Escaped(OwnAccountWords(five))}</p>");
+            html.Append(CultureInfo.InvariantCulture, $"<p class=\"judge-same\" data-same=\"{(differ.Length == 0 && shared.Length == view.Picks.Count ? "all" : shared.Length.ToString(CultureInfo.InvariantCulture))}\"><b>{Escaped(SameWords(shared.Length, differ.Length, view.Past))}</b> {Escaped(FixedFiveWhy(view.Marked, view.Picks.Count))}{(its.All(pick => pick.Range is not null) ? " Each buys within its range." : string.Empty)} {OwnAccountWords(five, new JudgeTradesLink(chosen.Word, "fixed-five").Href())}</p>");
             // From 24.49 the night's picks as chips, each it does not share with its version marked, their cards on the trades tab.
             html.Append("<p class=\"judge-chips\">" + string.Concat(its.Select(pick => $"<span class=\"judge-chip{(versions.Contains(pick.Ticker) ? string.Empty : " differ")}\" data-ticker=\"{Escaped(pick.Ticker)}\">{Escaped(pick.Ticker)}</span>")) + "</p>");
         }
@@ -610,8 +610,8 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"The version takes the best quarter of the stocks it marked, at most {JudgePrompt.MostPicks}. A quarter of {count} is {quarter}, so the quarter decided and it picked {picked}.");
     }
 
-    // "Its own account: 0.0% since Tue 24 Nov, 0 open, 0 closed."
-    public static string OwnAccountWords(JudgeVersionView version)
+    // "Its own account: 0.0% since Tue 24 Nov, 0 open, 0 closed.", its open and closed trades those its own page lists.
+    public static string OwnAccountWords(JudgeVersionView version, string trades)
     {
         var first = version.Values.Count > 0 ? version.Values[0].Value : 0m;
         var last = version.Values.Count > 0 ? version.Values[^1].Value : 0m;
@@ -620,8 +620,11 @@ public sealed partial class SinglePageApp
         // A change rounding to nothing reads 0.0%, never -0.0%.
         change = change == 0.0 ? 0.0 : change;
         var open = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: null });
+        var closed = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: not null });
 
-        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {change:0.0}% since {Open(version.First):ddd d MMM}, {open} open, {version.Score.Closed} closed.");
+        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {change:0.0}% since {Open(version.First):ddd d MMM}, ")
+            + CountAt(OpenCounted, open, trades, string.Create(CultureInfo.InvariantCulture, $"{open} open")) + ", "
+            + CountAt(ClosedCounted, closed, trades, string.Create(CultureInfo.InvariantCulture, $"{closed} closed")) + ".";
     }
 
     // From 24.13, until any of the judge's live picks has been bought, why the scoreboard and the four accounts hold nothing,
@@ -770,6 +773,11 @@ public sealed partial class SinglePageApp
         if (pick.Held is { Shares: { } bought } inAccount)
         {
             html.Append($"<p class=\"judge-money\" data-account-shares=\"{bought.ToString(CultureInfo.InvariantCulture)}\">{Escaped(AccountMoneyWords(inAccount))}</p>");
+        }
+
+        if (pick.Held is null && WaitingMoney(pick.Status) is { } sized)
+        {
+            html.Append($"<p class=\"judge-money\" data-waiting-money>{Escaped("In your account. " + sized)}</p>");
         }
 
         if (pick.Held is { OnItsOwn: { } own })
@@ -1008,7 +1016,7 @@ public sealed partial class SinglePageApp
             var showing = of == chosen;
 
             var body = tile.Started
-                ? $"<b>{(tile.Return is { } made ? Figures.Share(made) : "No trade yet")}</b><span>{tile.Open} open · {tile.Closed} closed · picked {tile.Tonight} {(past ? "that night" : "tonight")}</span>"
+                ? $"<b>{(tile.Return is { } made ? Figures.Share(made) : "No trade yet")}</b><span>{CountAt(OpenCounted, tile.Open, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Open} open")} · {CountAt(ClosedCounted, tile.Closed, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Closed} closed")} · picked {tile.Tonight} {(past ? "that night" : "tonight")}</span>"
                 : $"<b>Not started</b><span data-started=\"no\">{Escaped(NotStartedWords(tile.StartsOn)["Not started. ".Length..])}</span>";
 
             html.Append(CultureInfo.InvariantCulture, $"<a href=\"{route}?{Universes.Query}={of.Word}\" data-index=\"{Escaped(of.Code)}\"{(showing ? " class=\"on\" aria-current=\"page\"" : string.Empty)}><span>{Escaped(of.Name)}, {Escaped(of.Cap)}s{(showing ? " (showing)" : string.Empty)}</span>{body}</a>");

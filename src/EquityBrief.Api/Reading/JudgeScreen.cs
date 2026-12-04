@@ -169,6 +169,11 @@ public static class JudgeScreen
         PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
             walker.TradeOf(ticker, night, hold, shape, place, typical);
 
+        // The picks of an account no trade came of, each an order its account waited on.
+        // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+        PaperOrder[] Unbought(IEnumerable<JudgePickRow> those) =>
+            [.. those.Select(pick => PickerAccounts.Unbought(pick.Ticker, pick.Session, PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove))).OfType<PaperOrder>()];
+
         // What a pick's account did with it: as its walk took it, or for a pick its range did not buy, the side it opened on
         // with the trade the open would have made.
         JudgeHeld? HeldFor(JudgePickRow pick, PaperTrade? trade, PaperWalk walk)
@@ -222,7 +227,7 @@ public static class JudgeScreen
         {
             var its = (fixedFive ? ranked : every).Where(pick => KeyOf(pick) == one.Key).OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank).ToArray();
             var itsTrades = its.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)).ToArray();
-            var walk = PickerAccounts.Walk(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close);
+            var walk = PickerAccounts.Walk(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close, Unbought(its));
             var cards = its.Select((pick, at) => WithNow(Card(pick, its.Count(other => other.Session == pick.Session)) with { Night = pick.Session, Held = HeldFor(pick, itsTrades[at], walk) })).ToArray();
 
             double? noOverSamePlan = null;
@@ -252,7 +257,7 @@ public static class JudgeScreen
         {
             var acrossTrades = acrossPicks.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)).ToArray();
             var acrossFirst = acrossPicks[0].Session;
-            var acrossWalk = PickerAccounts.Walk(settings,[.. acrossTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= acrossFirst)], Close);
+            var acrossWalk = PickerAccounts.Walk(settings, [.. acrossTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= acrossFirst)], Close, Unbought(acrossPicks));
             var cards = acrossPicks.Select((pick, at) => WithNow(Card(pick, acrossPicks.Count(other => other.Session == pick.Session)) with { Night = pick.Session, Held = HeldFor(pick, acrossTrades[at], acrossWalk), Index = pick.Index })).ToArray();
             double? noneOver = null;
             (double? Result, double? OverSamePlan)[] acrossResults = [.. acrossTrades.Select(trade => (trade is { } held ? JudgeAccounts.ResultOf(held) : null, noneOver))];
@@ -265,7 +270,7 @@ public static class JudgeScreen
         var fixedFive = numbered.Where(pair => pair.One.Key == version && version.Contains(KeyMark, StringComparison.Ordinal)).Select(pair => Apart(pair.One, pair.Number, fixedFive: true)).FirstOrDefault();
 
         var judged = live.Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove))).ToArray();
-        var judgeWalk = PickerAccounts.Walk(settings,[.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close);
+        var judgeWalk = PickerAccounts.Walk(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close, Unbought(live));
 
         // The random accounts: the nights the judge picked on, as many members a night as it picked.
         IReadOnlyList<(DateOnly, int, IReadOnlyList<string>)> nights =
@@ -486,7 +491,12 @@ public static class JudgeScreen
                 ? JudgeAccounts.Placed(pick.Ticker, pick.Rank, PartnerPicks.Hold, PartnerPicks.Shape, pick.TypicalMove, held, buy => roundTrip(pick.Ticker, pick.Session, buy), JudgeAccounts.WidthsOn(pick.Session), PartnerPicks.StopMoves)
                 : new JudgePlaced(null, null)).ToArray();
             var partnerFirst = partnerPicks[0].Session;
-            var partnerWalk = PickerAccounts.Walk(settings,[.. placed.Select(one => one.Trade).OfType<PaperTrade>()], [.. allSessions.Where(session => session >= partnerFirst)], Close);
+            var partnerWalk = PickerAccounts.Walk(
+                settings,
+                [.. placed.Select(one => one.Trade).OfType<PaperTrade>()],
+                [.. allSessions.Where(session => session >= partnerFirst)],
+                Close,
+                [.. partnerPicks.Select((pick, at) => PickerAccounts.Unbought(pick.Ticker, pick.Session, placed[at])).OfType<PaperOrder>()]);
             var partnerCards = partnerPicks.Select((pick, at) =>
             {
                 var risk = pick.TypicalMove is { } move ? Statistic.ToPrice(move * PartnerPicks.StopMoves) : 0m;
@@ -516,7 +526,7 @@ public static class JudgeScreen
             within,
             judgeWalk.Trades.Any(one => one.Skipped is null) && judgeWalk.Values.Count > 1 && judgeWalk.Values[0].Value > 0m ? Statistic.FromRatio((judgeWalk.Values[^1].Value / judgeWalk.Values[0].Value) - 1m) : null,
             judgeWalk.Trades.Count(one => one.Skipped is null && one.Trade.Ended is null),
-            score.Closed,
+            judgeWalk.Trades.Count(one => one.Skipped is null && one.Trade.Ended is not null),
             tonight.Length)
         {
             Started = started,

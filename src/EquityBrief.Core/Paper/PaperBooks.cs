@@ -59,6 +59,18 @@ public sealed record PaperAccountSource(
     // From 24.23 whether its same trades were carried to it by a promotion's swap rather than reproduced by a replay.
     public bool CarriedBySwap { get; init; }
 
+    // The trades above its own walk, or for an earlier revision's that revision's own, bought none of, each with the walk's reason,
+    // by the stock and the night that listed it.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public IReadOnlyDictionary<(string Ticker, DateOnly Listed), string> NotTaken { get; init; } = new Dictionary<(string Ticker, DateOnly Listed), string>();
+
+    // Its orders at a price that no fill bought, each with the session it ended on or its last while it waits, which its walk
+    // reads for the nights it waited on each.
+    // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
+    public IReadOnlyList<PaperOrder> Unbought { get; init; } = [];
+
+    public bool Takes(PaperTrade trade) => !NotTaken.ContainsKey((trade.Ticker, trade.ListedOn));
+
     // Whether a stored trade is one of this account's: kept under its name, or under its name and the filter version it
     // was listed from.
     public bool Keeps(PaperRow row) =>
@@ -215,6 +227,21 @@ public static class PaperBooks
             .GroupBy(taken => (taken.Trade.Ticker, taken.Trade.ListedOn))
             .ToDictionary(group => group.Key, group => group.First());
     }
+
+    // Each account with the trades no account bought: a live or provisional rule's off the one read of each order's state, its
+    // earlier revisions' among them, and every other account's off its own walk.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public static IReadOnlyList<PaperAccountSource> WithUntaken(IReadOnlyList<PaperAccountSource> accounts, IReadOnlyList<PaperAccountView> views, OrderStatusBook book) =>
+    [
+        .. accounts.Select(account => account with
+        {
+            NotTaken = (account.Standing is PaperAccountView.Live or PaperAccountView.Provisional
+                    ? book.States.Where(state => state.Family == account.Family && state.Untaken is not null).Select(state => (Key: (state.Ticker, state.Listed), Why: state.Untaken!))
+                    : (views.FirstOrDefault(view => view.Key == account.Key)?.Walk?.Trades ?? []).Where(taken => taken.Skipped is not null).Select(taken => (Key: (taken.Trade.Ticker, taken.Trade.ListedOn), Why: taken.Skipped!)))
+                .GroupBy(one => one.Key)
+                .ToDictionary(group => group.Key, group => group.First().Why),
+        }),
+    ];
 
     // A registered rule's account's trades split at its start: those it counts, bought on or after it, and those it leaves
     // out, each named by the version that listed it; the stocks no fill bought counted from its start alike.
@@ -913,7 +940,7 @@ public static class PaperBooks
             // A trade listed from the night the rule binds, of a stock the account holds, is not bought.
             // see: No account holds one stock twice or places an order for a stock it holds or waits on
             var walked = settings is { } held && account.Since is { } from
-                ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom)
+                ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought)
                 : null;
             var ended = account.Trades.Count(one => one.Trade.Ended is not null);
             var months = account.Since is { } first ? RuleVerdict.MonthsBetween(first, night) : 0;

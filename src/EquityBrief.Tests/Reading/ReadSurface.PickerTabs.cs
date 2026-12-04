@@ -89,10 +89,10 @@ public partial class ReadSurface
         // Twenty-four picks over twelve nights: no list draws more than ten rows, and the past nights' list says the first ten
         // of twelve, the newest open and the rest folded.
         Assert.Empty(UnpagedOn(page));
-        Assert.Contains("<div class=\"ap-pager\" data-pager=\"nights\"><span>1 to 10 of 12</span>", page, StringComparison.Ordinal);
-        Assert.Equal(10, Regex.Count(page, "<details class=\"ap-night\" name=\"ap-night\" data-row"));
+        Assert.Contains("<div class=\"ap-pager\" data-pager=\"nights\"><span data-count-of=\"picker-nights\" data-count=\"12\" data-count-shown=\"10\">1 to 10 of 12</span>", page, StringComparison.Ordinal);
+        Assert.Equal(10, Regex.Count(page, "<details class=\"ap-night\" name=\"ap-night\" data-row "));
         Assert.Single(Regex.Matches(page, "<details class=\"ap-night\"[^>]* open>"));
-        Assert.Contains("<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"2026-11-17\" open>", page, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"ap-night\" name=\"ap-night\" data-row data-row-of=\"picker-nights\" data-night=\"2026-11-17\" open>", page, StringComparison.Ordinal);
 
         // Each night's row: its picks as chips and its counts, the marks read off its run.
         Assert.Contains("<span class=\"d\">Tue 17 Nov</span><span class=\"chips\"><i>LX</i><i>LY</i></span><span class=\"r\">rated 7 worth buying · picked 2 ·", page, StringComparison.Ordinal);
@@ -103,11 +103,11 @@ public partial class ReadSurface
         // still open on the newest close of 20 Nov and 18 sold at their week's limit.
         var lists = Regex.Matches(page, "<section class=\"card\" data-list=\"(?<list>[a-z]+)\">(?<body>.*?)</section>", RegexOptions.Singleline).ToDictionary(match => match.Groups["list"].Value, match => match.Groups["body"].Value);
 
-        string Heading(string list) => Regex.Match(lists[list], "<h2>(.*?)</h2>").Groups[1].Value;
+        string Heading(string list) => Regex.Match(lists[list], "<h2[^>]*>(.*?)</h2>").Groups[1].Value;
 
         Assert.Equal(["open", "waiting", "closed", "nights"], lists.Keys);
         Assert.Equal(("6 open trades", "0 waiting within their 2 days", "18 closed trades"), (Heading("open"), Heading("waiting"), Heading("closed")));
-        Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row>"));
+        Assert.Equal(16, Regex.Count(lists["open"] + lists["waiting"] + lists["closed"], "<tr data-row data-row-of="));
         Assert.Equal(0, Regex.Count(lists["waiting"], "no cash at the open"));
         Assert.Equal(10, Regex.Count(lists["closed"], "<td>reached its time limit</td>"));
         Assert.All(Regex.Matches(lists["open"], "<td>(\\d) of 5 days</td>"), held => Assert.InRange(int.Parse(held.Groups[1].Value, CultureInfo.InvariantCulture), 1, 4));
@@ -122,20 +122,20 @@ public partial class ReadSurface
 
         // A list of more than ten is paged: the closed list's first ten fill its first page, and the past nights' second page
         // holds the two left, a night named in the address opening on its own page.
-        Assert.Contains("<span>1 to 10 of 18</span>", lists["closed"], StringComparison.Ordinal);
+        Assert.Contains("<span data-count-of=\"picker-closed\" data-count=\"18\" data-count-shown=\"10\">1 to 10 of 18</span>", lists["closed"], StringComparison.Ordinal);
 
         var second = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?nights=2"));
         var secondNights = Regex.Match(second, "<section class=\"card\" data-list=\"nights\">(?<body>.*?)</section>", RegexOptions.Singleline).Groups["body"].Value;
 
-        Assert.Contains("<span>11 to 12 of 12</span>", secondNights, StringComparison.Ordinal);
+        Assert.Contains("<span data-count-of=\"picker-nights\" data-count=\"12\" data-count-shown=\"2\">11 to 12 of 12</span>", secondNights, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Count(secondNights, "<details class=\"ap-night\""));
         Assert.Single(Regex.Matches(secondNights, " open>"));
         Assert.Contains("data-night=\"2026-11-03\" open>", secondNights, StringComparison.Ordinal);
 
         var named = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?night=2026-11-02"));
 
-        Assert.Contains("<span>11 to 12 of 12</span>", named, StringComparison.Ordinal);
-        Assert.Contains("<details class=\"ap-night\" name=\"ap-night\" data-row data-night=\"2026-11-02\" open>", named, StringComparison.Ordinal);
+        Assert.Contains("<span data-count-of=\"picker-nights\" data-count=\"12\" data-count-shown=\"2\">11 to 12 of 12</span>", named, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"ap-night\" name=\"ap-night\" data-row data-row-of=\"picker-nights\" data-night=\"2026-11-02\" open>", named, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(named, "<details class=\"ap-night\"[^>]* open>"));
         Assert.Equal(2, Regex.Count(Regex.Match(named, "data-night=\"2026-11-02\" open>.*?(?=<details class=\"ap-night\"|</div></section>)", RegexOptions.Singleline).Value, "<article class=\"home-idea judge-card\""));
 
@@ -206,7 +206,7 @@ public partial class ReadSurface
         Assert.Contains("data-account=\"partner\"", partner, StringComparison.Ordinal);
         Assert.Contains("<div class=\"t\" data-tile=\"account\"><span class=\"k\">Your account, with its cash: The trained partner</span>", partner, StringComparison.Ordinal);
         Assert.All(Regex.Matches(lists["open"] + lists["waiting"] + lists["closed"], "<a href=\"#/chart/([A-Z]+)\">"), match => Assert.Contains(match.Groups[1].Value, its));
-        Assert.Matches("<span class=\"s\" data-own>since [^<]*, plain statistics, which found nothing beyond luck in choosing stocks; its top 5 a night;", partner);
+        Assert.Matches("<span class=\"s\" data-own data-record-count>since[^<]*, plain statistics, which found nothing beyond luck in choosing stocks; its top 5 a night;", partner);
 
         // LX, its first pick of 17 Nov, bought at 100.50 at the next open inside its range and stopped 4.00 under it: its risk
         // of 1% of $100,000 would buy 250 shares, so the tenth of the account caps it at 10,000 / 100.50 = 99 shares, $9,949.50,

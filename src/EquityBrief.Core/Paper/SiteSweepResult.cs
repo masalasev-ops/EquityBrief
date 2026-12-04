@@ -27,13 +27,15 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string States = "state";
 
+    public const string Money = "money";
+
     public const string Tokens = "token";
 
     public const string Links = "link";
 
     public const string Slow = "time";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Tokens, Links, Slow];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Slow];
 
     // The file under the data root the read surface keeps the worked sweep in, which the worker's step stores.
     public const string KeptFile = "site-sweep.json";

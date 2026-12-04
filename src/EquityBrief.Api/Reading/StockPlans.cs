@@ -122,7 +122,7 @@ public static class StockPlans
             SoFar = soFar,
             Odds = state.Kind == OrderStatus.Waiting ? odds(state) : null,
             PlanHref = state is { Kind: OrderStatus.Waiting, Family: not null } ? MarkRenderer.PlanHref(state.Ticker, universeWord) : null,
-            What = what,
+            What = state.AgainNote is { } twice ? what + ". " + twice : what,
             Result = result,
             Hue = hue,
             Flag = picker ? (state.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? "partner pick" : "AI pick") : state.Kind switch

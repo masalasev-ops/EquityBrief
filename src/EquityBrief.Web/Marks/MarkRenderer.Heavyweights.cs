@@ -87,7 +87,22 @@ public sealed record HeavyweightPickCell(
     string? Reason,
     double? Result,
     double? CutReturn,
-    double? Edge);
+    double? Edge)
+{
+    // Why its account bought none of it, its row then holding no sale and no result; none where it did.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public string? NotBought { get; init; }
+
+    public bool Held => Sold is null && NotBought is null;
+
+    // The count line's words: the holdings sold and held, and those its account never bought apart.
+    public static string Counts(IReadOnlyList<HeavyweightPickCell> holdings)
+    {
+        var untaken = holdings.Count(holding => holding.NotBought is not null);
+
+        return FormattableString.Invariant($"{holdings.Count(holding => holding.Sold is not null)} sold and {holdings.Count(holding => holding.Held)} held{(untaken == 0 ? string.Empty : FormattableString.Invariant($", {untaken} not bought by its account"))}");
+    }
+}
 
 public sealed partial class MarkRenderer
 {
@@ -394,15 +409,23 @@ public sealed partial class MarkRenderer
 
         foreach (var row in rows)
         {
-            body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-bought=\"{DayOf(row.Bought)}\" data-sold=\"{(row.Sold is { } sold ? DayOf(sold) : "open")}\" ");
+            body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-bought=\"{DayOf(row.Bought)}\" data-sold=\"{(row.NotBought is not null ? PickStatus.NotBought : row.Sold is { } sold ? DayOf(sold) : "open")}\" ");
             body.Append(Invariant, $"data-result=\"{Stated(row.Result)}\" data-cut=\"{Stated(row.CutReturn)}\" data-edge=\"{Stated(row.Edge)}\">");
             body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a></td>");
             body.Append(Invariant, $"<td class=\"setup\">{Escaped(row.Sector)}</td>");
             body.Append(Invariant, $"<td>{DayOf(row.Bought)} at {Figures.Price(row.BuyClose)}</td>");
+
+            if (row.NotBought is { } why)
+            {
+                body.Append(Invariant, $"<td>not bought</td><td>{Escaped(why)}</td><td class=\"r\">-</td><td class=\"r\">-</td><td class=\"r\">-</td></tr>");
+
+                continue;
+            }
+
             body.Append(row.Sold is { } on && row.SaleClose is { } close
                 ? Formatted($"<td>{DayOf(on)} at {Figures.Price(close)}</td>")
                 : "<td><b>held</b></td>");
-            body.Append(Invariant, $"<td>{(row.Reason is { } why ? Escaped(why) : "still held")}</td>");
+            body.Append(Invariant, $"<td>{(row.Reason is { } reason ? Escaped(reason) : "still held")}</td>");
             body.Append(Invariant, $"<td class=\"r num\">{InPercent(row.Result)}</td><td class=\"r num\">{InPercent(row.CutReturn)}</td>");
             body.Append(row.Edge is { } edge
                 ? Formatted($"<td class=\"r num\">{SignedTenth(edge * 100)} points</td>")

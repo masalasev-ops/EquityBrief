@@ -57,6 +57,19 @@ public sealed record PickRow(
 // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
 public static class PickCells
 {
+    // The trades as their accounts took them: one its account's walk bought none of, whether open or ended by its plan, is not
+    // bought and has no return, and one bought while the account held the stock already says so. The status the plan gave it is
+    // kept for the rule's own record, which reads every trade its rule listed.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    public static IReadOnlyList<PickCell> AsTaken(IReadOnlyList<PickCell> cells, OrderStatusBook book) =>
+    [
+        .. cells.Select(cell => book.OfFamily(cell.Family, cell.Ticker, cell.Night) is not { } status || cell.RepeatOf is not null
+            ? cell
+            : status.Untaken is { } why && cell.Status is PickStates.Open or PickStates.Target or PickStates.Stopped or PickStates.Time
+                ? cell with { Status = PickStates.NotBought, OfPlan = cell.Status, NotTaken = OrderStatuses.ReasonOf(why), FiredAs = null, FiredOn = null, EndedOn = null, SoldOn = null, Sale = null, Along = null, Sessions = null }
+                : cell with { Again = status.AgainNote }),
+    ];
+
     // Every trade as of a night, in the order the rows came: newest night first, and within a night the order that night's
     // list was drawn in. A trade a setup on provisional settings listed is marked so, by the setups handed in as provisional.
     // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint

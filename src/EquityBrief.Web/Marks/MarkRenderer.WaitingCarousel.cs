@@ -180,7 +180,7 @@ public sealed partial class MarkRenderer
             : order.Bought ?? BoughtState;
 
     // The rows every waiting card draws, in this order, so the cards stand one height with their rows lined up.
-    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "bar", "odds", "plan", "plan-odds", "placed", "checks", "see-plan"];
+    public static readonly string[] WaitingCardRows = ["ticker", "company", "setup", "revision", "buy", "money", "bar", "odds", "plan", "plan-odds", "placed", "checks", "see-plan"];
 
     // The card of tonight's whose stock met its setup's rules again while this order waits: the same stock, the setup that
     // placed the order and the night it placed it.
@@ -301,7 +301,7 @@ public sealed partial class MarkRenderer
 
     // One waiting order's card, from the operator's correction of 2026-11-24 the same rows in the same places on every card,
     // each a row of the track's grid so the cards stand one height with their rows lined up: the stock; its company on one
-    // line; its setup's tag and that it waits; its revision as one short chip; the line saying what it buys at; the bar to its
+    // line; its setup's tag and that it waits; its revision as one short chip; the line saying what it buys at; its shares and money; the bar to its
     // buy price; the rows of its plan, their notes on its plan on Tonight; when and by which setup it was placed and when it is
     // cancelled; the checks of the night that placed it, folded; and the way to its plan. Where its stock met the rules again
     // tonight its mark stands beside its tag, the sentence and tonight's checks standing on its card among tonight's ideas.
@@ -322,6 +322,8 @@ public sealed partial class MarkRenderer
         card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(setupName(order.Family))}</span><span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order))}</p>");
+        // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+        card.Append(Invariant, $"<p class=\"bt-money\" data-row=\"money\">{Escaped(App.SinglePageApp.WaitingMoney(order.Status) ?? "Its account sized none.")}</p>");
 
         if (order.Price is { } buy)
         {

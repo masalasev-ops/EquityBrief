@@ -4954,7 +4954,7 @@ public sealed partial class SinglePageApp : IComponent
         var body = new StringBuilder();
 
         body.Append(marks.SetupChips(setup, setups, universe.Word));
-        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
+        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}{(trades.Count(trade => trade.Untaken) is > 0 and var untaken ? Invariant($", {untaken} not bought by {(untaken == 1 ? "its account" : "their accounts")}") : string.Empty)}. {(groups is { } counted && setup is null ?Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
         body.Append(setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, universe.Name) : string.Empty);
         body.Append(trades.Count == 0
             ? Invariant($"<p class=\"degraded\" data-picks=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade has been listed on the {Escaped(universe.Possessive)} lists yet. Each night its families pass a stock, the first five a setup are listed and followed here from that close on.</p>")
@@ -4985,7 +4985,7 @@ public sealed partial class SinglePageApp : IComponent
 
             region.Append(Cards.Computed(
                 "Past picks",
-                Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} {Escaped(universe.Name)} holding{(holdings.Count == 1 ? string.Empty : "s")}, {ended} sold and {holdings.Count - ended} held</p>")
+                Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} {Escaped(universe.Name)} holding{(holdings.Count == 1 ? string.Empty : "s")}, {HeavyweightPickCell.Counts(holdings)}</p>")
                     + marks.HeavyweightPicks(holdings)
                     + Cards.Key(
                         "How to read it.",
@@ -5021,7 +5021,7 @@ public sealed partial class SinglePageApp : IComponent
 
         return Cards.Computed(
             "Past picks",
-            Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} holding{(holdings.Count == 1 ? string.Empty : "s")}, {ended} sold and {holdings.Count - ended} held</p>")
+            Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} holding{(holdings.Count == 1 ? string.Empty : "s")}, {HeavyweightPickCell.Counts(holdings)}</p>")
                 + "<p class=\"provisional-count heavyweight-book\">The page's own book, at the setting the family froze at: each registered rule's record is read off a book of its own, on the run page.</p>"
                 + marks.HeavyweightPicks(holdings)
                 + Cards.Key(

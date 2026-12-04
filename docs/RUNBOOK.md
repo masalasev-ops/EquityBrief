@@ -206,6 +206,10 @@ Load with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.nightly.plist`,
 
 ---
 
+### What each job prints, and how long it is kept
+
+The night keeps its own words on the run log. Every other job the scheduler starts goes through `tools/scheduled`, which keeps what the job prints in a file of its own run, `data/logs/<job>/<UTC start>.log`, and ends with what the job ended with. A run that ends at nought has its file renamed to `<UTC start>.clean.log`, and the job's next run removes it as it starts, so the newest is always there to read. A run that ends otherwise, or that is stopped before it ends, keeps its file for 30 days (see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days). The job is a script under `tools/` or, where there is none of the name, a verb of the worker run from the checkout's own Release build, which is how `fill-check` is started. Nothing else under the data root is removed by it.
+
 ## Opening the screens
 
 The screens are one page the read surface serves from the store the night writes. From the repository root, in a terminal left open:
@@ -609,12 +613,12 @@ On macOS the same is `tools/publish-site`. It builds main's own commit as the of
 
 **The first run is by hand and uploads nothing.** Run `tools/publish-site.ps1` and read `data/site-report.txt`: the read surface's own lines with each index's reports and their versions, the file count and size and each page's size against the host's 25 MB a file and 20,000 files, every form, address of the surface, data attribute and script left in any file, the other sites linked by host, and every refusal, each naming its file. It refuses the upload for any form, any address a press or a fetch is sent to, the page's press header, a script loaded from anywhere or one asking another site, any value of the secrets file, any absolute path of this machine, and the account's settings by their names and, where `account.json` holds settings other than the example every page draws without them, their size. From 22.17 it refuses it too where the read surface's lines name a leak of the method, each by its file and its text: a route to the Loop or the Ledger, the name of a rule, version or variant the register holds, a live rule's setting in its registration's words, a version's label, a settings line, or "floor of" or "at or above" outside a report's written prose. Read it, open `data/site/index.html` through a local server if you want to see it, and only then run `tools/publish-site.ps1 --upload`, which prints the deployment's address.
 
-**Scheduling it.** Once the first report has been read, daily at 04:20 UTC, its start boundary pinned in UTC as the night's is, waiting while the off-peak run is still running so the copy carries the reports its drain wrote, its output kept in `data/publish-site.log`, and stopped at five hours so it never runs into the off-peak run at 10:05. It is registered disabled, and enabled once the operator has read the first hand run's report:
+**Scheduling it.** Once the first report has been read, daily at 04:20 UTC, its start boundary pinned in UTC as the night's is, waiting while the off-peak run is still running so the copy carries the reports its drain wrote, its output kept as every job's is, and stopped at five hours so it never runs into the off-peak run at 10:05. It is registered disabled, and enabled once the operator has read the first hand run's report:
 
 ```powershell
 $root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
-             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"while ((Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief offpeak').State -eq 'Running') { Start-Sleep -Seconds 60 }; & '$root\tools\publish-site.ps1' --upload *>> '$root\data\publish-site.log'`"" `
+             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"while ((Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief offpeak').State -eq 'Running') { Start-Sleep -Seconds 60 }; & '$root\tools\scheduled.ps1' publish-site --upload`"" `
              -WorkingDirectory $root
 $at      = New-ScheduledTaskTrigger -Daily -At 12:20am
 $at.StartBoundary = '2026-10-29T04:20:00Z'
@@ -627,7 +631,7 @@ Disable-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief publish'
 Enable-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief publish'
 ```
 
-On macOS a job at twenty past every hour runs at 04 UTC alone and waits while the off-peak worker runs: `h="$(date -u +%H)"; [ "$h" = 04 ] || exit 0; while pgrep -f 'EquityBrief.Worker.dll (label-news|drain)' >/dev/null; do sleep 60; done; exec "$HOME/EquityBrief/tools/publish-site" --upload >> "$HOME/EquityBrief/data/publish-site.log" 2>&1`, in a plist laid out as the off-peak run's is.
+On macOS a job at twenty past every hour runs at 04 UTC alone and waits while the off-peak worker runs: `h="$(date -u +%H)"; [ "$h" = 04 ] || exit 0; while pgrep -f 'EquityBrief.Worker.dll (label-news|drain)' >/dev/null; do sleep 60; done; exec "$HOME/EquityBrief/tools/scheduled" publish-site --upload`, in a plist laid out as the off-peak run's is.
 
 **Letting friends in with Cloudflare Access.** The first upload makes the site public at the address it prints, `equitybrief.pages.dev` or one Cloudflare chose near it. Access puts an email check in front of every file, free for up to 50 people, and nothing in the copy changes for it:
 
@@ -1440,12 +1444,12 @@ From 21.12 the two steps that ask the provider print their asks before the first
 
 The report is `data/loop/<month>/report.txt`: for each family on each index the one proposal put to you, the strongest that passed by its adjusted p-value with its change in words, or that none passed, and an index with no tester run for the month named as such. The Loop page draws the same runs, with the presses on the proposals put to you. Nothing is merged to main while the monthly run is writing, as for a night.
 
-**Scheduling it.** The first Saturday of every month at 12:00 UTC, after Friday's night, its labeller and its copy have finished. On Windows the trigger is weekly on Saturday with its start boundary pinned in UTC, as the night's is, and the action runs the script only on the month's first seven days, its output kept in `data/monthly.log` as well as in the month's own log. The task's limit is 18 hours, above the 13 a whole run took in November; at its limit the scheduler ends the shell and its redirect and not the worker, so `data/monthly.log` stops while the month's own log goes on:
+**Scheduling it.** The first Saturday of every month at 12:00 UTC, after Friday's night, its labeller and its copy have finished. On Windows the trigger is weekly on Saturday with its start boundary pinned in UTC, as the night's is, and the action runs the script only on the month's first seven days, its output kept as every job's is as well as in the month's own log. The task's limit is 18 hours, above the 13 a whole run took in November; at its limit the scheduler ends the shell and its redirect and not the worker, so the job's own file stops while the month's log goes on:
 
 ```powershell
 $root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
-             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"if ((Get-Date).ToUniversalTime().Day -le 7) { & '$root\tools\monthly.ps1' *>> '$root\data\monthly.log' }`"" `
+             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"if ((Get-Date).ToUniversalTime().Day -le 7) { & '$root\tools\scheduled.ps1' monthly }`"" `
              -WorkingDirectory $root
 $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At 8am
 $trigger.StartBoundary = '2026-11-07T12:00:00Z'
@@ -1474,7 +1478,7 @@ Name the principal as the night's registration does where the machine may be sig
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>[ "$(date -u +%u)" = 6 ] &amp;&amp; [ "$(date -u +%d)" -le 7 ] &amp;&amp; [ "$(date -u +%H)" = 12 ] &amp;&amp; exec "$HOME/EquityBrief/tools/monthly" &gt;&gt; "$HOME/EquityBrief/data/monthly.log" 2&gt;&amp;1</string>
+    <string>[ "$(date -u +%u)" = 6 ] &amp;&amp; [ "$(date -u +%d)" -le 7 ] &amp;&amp; [ "$(date -u +%H)" = 12 ] &amp;&amp; exec "$HOME/EquityBrief/tools/scheduled" monthly</string>
   </array>
   <key>StartCalendarInterval</key><dict><key>Minute</key><integer>0</integer></dict>
   <key>RunAtLoad</key><false/>
@@ -1499,14 +1503,14 @@ It runs the worker's `off-peak` verb from that copy, whose steps are, in order: 
 dotnet run --project src/EquityBrief.Worker -c Release -- off-peak
 ```
 
-Each run keeps its own log, whichever way it was started, as `data/offpeak/<UTC start>.log`: an instant, whether the line is a step starting, a step ending with what it exited with, a line a step printed or the run's end, and the text, apart by tabs. The newest is the one the page draws. `data/offpeak/offpeak.lock` is held while a run goes and names nothing once it has ended; neither is removed by anything the tool runs.
+Each run keeps its own log, whichever way it was started, as `data/offpeak/<UTC start>.log`: an instant, whether the line is a step starting, a step ending with what it exited with, a line a step printed or the run's end, and the text, apart by tabs. The newest is the one the page draws. `data/offpeak/offpeak.lock` is held while a run goes and names nothing once it has ended. As a run starts it removes the runs before it whose steps all ended at nought, and one a step of which stopped, or that never ended, once it is 30 days old (see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days).
 
-**Scheduling it.** Every day at 04:05 and 10:05 UTC, each start boundary pinned in UTC as the night's is, its output kept in `data/offpeak.log`. A change to the research model's peak windows in the settings moves these times, and the task is registered again with the new ones:
+**Scheduling it.** Every day at 04:05 and 10:05 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is. Its limit is 12 hours, since a run started before a peak window waits the window out, five hours on a weekday night, and goes on with the reports that waited; the next slot starts nothing while it goes. A change to the research model's peak windows in the settings moves these times, and the task is registered again with the new ones:
 
 ```powershell
 $root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
-             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\offpeak.ps1' *>> '$root\data\offpeak.log'`"" `
+             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' offpeak`"" `
              -WorkingDirectory $root
 $early   = New-ScheduledTaskTrigger -Daily -At 12:05am
 $early.StartBoundary = '2026-10-14T04:05:00Z'
@@ -1514,9 +1518,17 @@ $late    = New-ScheduledTaskTrigger -Daily -At 6:05am
 $late.StartBoundary = '2026-10-14T10:05:00Z'
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
              -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
-             -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+             -ExecutionTimeLimit (New-TimeSpan -Hours 12)
 Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief offpeak' -Action $action `
              -Trigger $early, $late -Settings $settings
+```
+
+A task registered with the six hours it carried before takes the 12 without registering it again:
+
+```powershell
+$task = Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief offpeak'
+$task.Settings.ExecutionTimeLimit = 'PT12H'
+Set-ScheduledTask -InputObject $task
 ```
 
 On macOS the job runs every hour at five past and the script runs at 04 and 10 UTC alone:
@@ -1529,7 +1541,7 @@ On macOS the job runs every hour at five past and the script runs at 04 and 10 U
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>case "$(date -u +%H)" in 04|10) exec "$HOME/EquityBrief/tools/offpeak" &gt;&gt; "$HOME/EquityBrief/data/offpeak.log" 2&gt;&amp;1 ;; esac</string>
+    <string>case "$(date -u +%H)" in 04|10) exec "$HOME/EquityBrief/tools/scheduled" offpeak ;; esac</string>
   </array>
   <key>StartCalendarInterval</key><dict><key>Minute</key><integer>5</integer></dict>
   <key>RunAtLoad</key><false/>
@@ -1644,7 +1656,7 @@ each check and each `loop-links` run for MID and SML as for GSPC. The file migra
 
 The local profile carries three settings for it, under the worker's `LocalModel` profiles: `ModelFile`, the model's file by its path under LM Studio's models folder; `ModelsFolder`, empty for `.lmstudio/models` under the machine's own home folder; and `KnowledgeCutoff`, the model's cutoff from its maker's card as a date, 2025-01-31 for Gemma 4, which every figure split before and after the cutoff reads. From the 20.1 correction of 2026-10-19 it carries a fourth, `StructuredOutput`, `json`: the structured output LM Studio's saved settings for the model held when pin 3's history read started, which LM Studio applies to every request for the model whatever the request asks (see: The local run refuses to start where LM Studio's saved structured output for the model differs from the one its history read started under). Before it reads anything every run reads the setting off the file LM Studio keeps for the model under `.internal` in its home beside the models folder, and comes to `setting differs`, asking nothing, where LM Studio's model settings now hold another: set it back in LM Studio's settings for the model, or write a new pin with this setting changed beside it, before the next run. A run that cannot read the file says so on its row with the setting the read started under and goes on.
 
-**Scheduling it.** Every day at 12:05 and 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept in `data/localrun.log`, two tasks since each slot is a form of its own:
+**Scheduling it.** Every day at 12:05 and 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is, two tasks since each slot is a form of its own:
 
 ```powershell
 $root     = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
@@ -1652,13 +1664,13 @@ $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
               -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
               -ExecutionTimeLimit (New-TimeSpan -Hours 10)
 $early    = New-ScheduledTaskAction -Execute 'powershell.exe' `
-              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\localrun.ps1' --slot early *>> '$root\data\localrun.log'`"" `
+              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot early`"" `
               -WorkingDirectory $root
 $at       = New-ScheduledTaskTrigger -Daily -At 8:05am
 $at.StartBoundary = '2026-10-19T12:05:00Z'
 Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun early' -Action $early -Trigger $at -Settings $settings
 $late     = New-ScheduledTaskAction -Execute 'powershell.exe' `
-              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\localrun.ps1' --slot late *>> '$root\data\localrun.log'`"" `
+              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot late`"" `
               -WorkingDirectory $root
 $at       = New-ScheduledTaskTrigger -Daily -At 5:40pm
 $at.StartBoundary = '2026-10-19T21:40:00Z'
@@ -1675,7 +1687,7 @@ On macOS the job runs every hour at five past and twenty to, and the script runs
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>h="$(date -u +%H)"; m="$(date -u +%M)"; if [ "$h" = 12 ] &amp;&amp; [ "$m" -lt 40 ]; then s=early; elif [ "$h" = 21 ] &amp;&amp; [ "$m" -ge 40 ]; then s=late; else exit 0; fi; exec "$HOME/EquityBrief/tools/localrun" --slot "$s" &gt;&gt; "$HOME/EquityBrief/data/localrun.log" 2&gt;&amp;1</string>
+    <string>h="$(date -u +%H)"; m="$(date -u +%M)"; if [ "$h" = 12 ] &amp;&amp; [ "$m" -lt 40 ]; then s=early; elif [ "$h" = 21 ] &amp;&amp; [ "$m" -ge 40 ]; then s=late; else exit 0; fi; exec "$HOME/EquityBrief/tools/scheduled" localrun --slot "$s"</string>
   </array>
   <key>StartCalendarInterval</key>
   <array>
@@ -1703,7 +1715,7 @@ $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
               -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
               -ExecutionTimeLimit (New-TimeSpan -Hours 10)
 $research = New-ScheduledTaskAction -Execute 'powershell.exe' `
-              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\localrun.ps1' --research *>> '$root\data\localrun.log'`"" `
+              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --research`"" `
               -WorkingDirectory $root
 $at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 8:00am
 $at.StartBoundary = '2026-11-29T13:00:00Z'
@@ -2436,7 +2448,7 @@ dotnet run --project src/EquityBrief.Worker -- fill-odds --index GSPC --word
 
 `fill-check` is the 4:30 pm check, a process of its own outside the night (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols). Register it with the scheduler at 21:30 UTC on weekdays, which is half past four in New York in winter and half past five in summer, after the close all year: it waits by the clock until half past four in New York, which at that hour has always passed, and on a day the exchange is closed it asks nothing (see: The fill check is scheduled at 21:30 UTC on trading days, after the close all year). Without `--word` it prints the waiting orders it would read and the requests it would make; `--now` reads at once, by hand. It writes no fill: the night's fill step stays the record, and the night's order changes name each order the two read otherwise.
 
-**The session's checks, from the operator's ruling of 2026-11-30.** `fill-check --word` also runs at 10 am and 3 pm in New York, the 4:30 pm run staying the day's confirmation (see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap). Register three weekday starts with the scheduler, each the same command from the main checkout's Release build: 14:00 UTC, which reads at 10 am in New York, 19:00 UTC, which reads at 3 pm, and the 21:30 UTC start above, which reads at 4:30 pm. A run waits by the clock for the first of the day's three checks not yet passed, or reads at once as the 4:30 pm check where all have, so each start reads at its own time in winter and summer and none reads at any other time; on a day the exchange is closed it asks nothing. Each run reads every waiting order and open trade, asks at most what the day's 500 asks leave, writes what it read, sends one message for each stock the first check of the day to see it reach its price saw, and draws the read-only copy's Reached today again and uploads it where a whole copy is held (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote). `--now` reads at once by hand as the newest check passed. `publish-site --reached --upload` does the copy's part alone, by hand.
+**The session's checks, from the operator's ruling of 2026-11-30.** `fill-check --word` also runs at 10 am and 3 pm in New York, the 4:30 pm run staying the day's confirmation (see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap). Register three weekday starts with the scheduler, each the same command from the main checkout's Release build, handed to the script that keeps its output, `& '$root\tools\scheduled.ps1' fill-check --word`: 14:00 UTC, which reads at 10 am in New York, 19:00 UTC, which reads at 3 pm, and the 21:30 UTC start above, which reads at 4:30 pm. A run waits by the clock for the first of the day's three checks not yet passed, or reads at once as the 4:30 pm check where all have, so each start reads at its own time in winter and summer and none reads at any other time; on a day the exchange is closed it asks nothing. Each run reads every waiting order and open trade, asks at most what the day's 500 asks leave, writes what it read, sends one message for each stock the first check of the day to see it reach its price saw, and draws the read-only copy's Reached today again and uploads it where a whole copy is held (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote). `--now` reads at once by hand as the newest check passed. `publish-site --reached --upload` does the copy's part alone, by hand.
 
 The off-peak run writes the newest night's order changes where no run wrote any, `order-changes --missing`, as its first step and before the next open (see: The night's order changes are written whatever the picker's process meets, and the off-peak run writes a night no run wrote); by hand it writes nothing where a run already wrote them.
 
@@ -2460,7 +2472,7 @@ dotnet run --project src/EquityBrief.Worker -- site-sweep
 4. Save the same name under `Notify` → `NtfyTopic` inside the `EquityBrief` section of the worker's secrets file.
 5. Run `order-changes --night <the newest night> --word` once: its first line says the topic is saved, without printing it, and the phone shows the night's order changes.
 
-With no topic saved nothing is sent, and Paper trading's Order changes section and the waiting cards draw as they do with one.
+With no topic saved nothing is sent and no run says anything of messages (see: A command says nothing of phone messages while no topic is saved), and Paper trading's Order changes section and the waiting cards draw as they do with one.
 
 **The sector splits, from 23.9.** Read by hand once the long ledger stands, writing no store row, asking nothing of anyone and calling no model:
 
@@ -2624,12 +2636,12 @@ It prints how many cards it priced, asks nothing of anyone, calls no model, chan
 
 **The copies' folder is a setting of the worker's,** `EquityBrief:Backup:Folder`, absolute or under the data root, and `backups` under the data root where it is not set. It is set on a machine's own and never in `appsettings.json`, since a folder is a path of that machine: on the operator's Windows machine, on the operator's ruling of 2026-10-02, it is `E:\EquityBrief-backups`, set in the worker's `appsettings.Secrets.json`, which the night and every process it starts read. The copy's row names the folder relative to the data root, and the read surface reads it back against its own, so the surface needs no setting of its own. A folder on the store's own disk guards against a damaged file and not against the disk failing. Every worker run on the machine reads the same setting, so a night rehearsed over a copy of the store names a folder of its own under its own root beside its data root, `$env:EquityBrief__Backup__Folder = "$r/backups"` with `$env:EquityBrief__DataRoot = $r`; otherwise its copy lands in the operator's folder, where the operator's own copies never count it.
 
-**Scheduling it.** At 07:00 UTC on Tuesday to Saturday, between the off-peak run's two slots, its start boundary pinned in UTC as the night's is, its output kept in `data/backup.log`:
+**Scheduling it.** At 07:00 UTC on Tuesday to Saturday, between the off-peak run's two slots, its start boundary pinned in UTC as the night's is, its output kept as every job's is:
 
 ```powershell
 $root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
-             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\backup.ps1' *>> '$root\data\backup.log'`"" `
+             -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' backup`"" `
              -WorkingDirectory $root
 $at      = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Tuesday, Wednesday, Thursday, Friday, Saturday -At 2:00am
 $at.StartBoundary = '2026-11-24T07:00:00Z'

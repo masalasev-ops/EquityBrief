@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and CLAUDE.md - picks never bought, what a run overnight did not do, presses timed and the jobs' logs, at 24.57's and 24.56's corrections
+Decision: A pick its account never bought is no open trade, and is drawn on a line of its own with no return; A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days; and the eight beside them in DECISIONS of the same order
+Was:
+> ARCHITECTURE's row of every trade open now reading "with how many it holds and how many of them its account had no cash to buy" and "an earlier revision's trade with the shares that revision's own account bought or why it bought none"; the site sweep keeper's row ending its rules at "holds each count, state, token, link and drawing time to the sweep's rules, stopping it past 4 hours"; and the chart checker's "its row partial where a flag is new since the night before".
+> RUNBOOK's jobs each started with their own script and their output appended for good, `publish-site.ps1' --upload *>> '$root\data\publish-site.log'`, `monthly.ps1' *>> '$root\data\monthly.log'`, `offpeak.ps1' *>> '$root\data\offpeak.log'`, `localrun.ps1' --slot early *>> '$root\data\localrun.log'` and its late slot's and its research's the same, `backup.ps1' *>> '$root\data\backup.log'`, each macOS job's `&gt;&gt; "$HOME/EquityBrief/data/<job>.log" 2&gt;&amp;1` beside them and each paragraph naming that file; the off-peak task's limit `New-TimeSpan -Hours 6`; the off-peak run's logs "neither is removed by anything the tool runs"; and "With no topic saved nothing is sent, and Paper trading's".
+Now:
+> The picks never bought on a line of their own; section 15.24's new row "What a run overnight did not do"; the sweep's counts, money and presses; the chart check's first session of the year; every job but the night started through `tools/scheduled`, its own section saying how long each file is kept; and the off-peak limit 12 hours.
+Why: the operator's order of 2026-12-04, word for word in `prompts/2026-12-04-24.57-answers-and-eight-open-items.md`.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the review takes an index at a time and reads its sessions once, at 24.41's correction
 Decision: The off-peak run writes the queued reports before it reviews the nights, and reviews every night holding a listed pick and no review
 Was:

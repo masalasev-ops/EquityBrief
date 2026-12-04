@@ -23,10 +23,12 @@ public static class TradeGroups
     {
         var heads = sources.Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional && (family is null || account.Family == family)).ToArray();
 
-        // A night's page counts what stood on that night: a trade bought at a later session's open was still to buy.
-        (PaperTrade Trade, double? Result)[] version = [.. heads.SelectMany(head => head.Trades).Where(one => one.Trade.Bought <= night)];
-        (PaperTrade Trade, double? Result)[] earlier = [.. heads.SelectMany(head => (head.Earlier ?? []).Select(one => (one.Trade, one.Result))).Where(one => one.Trade.Bought <= night)];
-        (PaperTrade Trade, double? Result)[] same = [.. heads.SelectMany(head => head.Same).Where(one => one.Trade.Bought <= night)];
+        // A night's page counts what stood on that night: a trade bought at a later session's open was still to buy, and one its
+        // account bought none of is in no group.
+        // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+        (PaperTrade Trade, double? Result)[] version = [.. heads.SelectMany(head => head.Trades.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)];
+        (PaperTrade Trade, double? Result)[] earlier = [.. heads.SelectMany(head => (head.Earlier ?? []).Where(one => head.Takes(one.Trade)).Select(one => (one.Trade, one.Result))).Where(one => one.Trade.Bought <= night)];
+        (PaperTrade Trade, double? Result)[] same = [.. heads.SelectMany(head => head.Same.Where(one => head.Takes(one.Trade))).Where(one => one.Trade.Bought <= night)];
 
         // From the 23.10 correction of 2026-11-13 an order a plan placed tonight waits for its price as tonight's pick, and one
         // placed on an earlier night still waiting is in a group of its own.
@@ -65,7 +67,7 @@ public static class TradeGroups
         .. sources
             .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
             .SelectMany(account => (account.Earlier ?? [])
-                .Where(one => one.Trade.Ticker == ticker && (one.Trade.Ended is null || one.Trade.Ended > night))
+                .Where(one => one.Trade.Ticker == ticker && account.Takes(one.Trade) && (one.Trade.Ended is null || one.Trade.Ended > night))
                 .Select(one => new EarlierHoldingView(account.Family, one.Version, one.Trade.Bought, one.Version == PaperBooks.BeforeRegistration))),
     ];
 

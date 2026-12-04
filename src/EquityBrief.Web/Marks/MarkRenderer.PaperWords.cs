@@ -9,7 +9,7 @@ namespace EquityBrief.Web.Marks;
 public sealed partial class MarkRenderer
 {
     // A card's summary sentence, the first thing its body draws.
-    public static string CardSummary(string sentence) => Formatted($"<p class=\"card-summary\" data-summary>{Escaped(sentence)}</p>");
+    public static string CardSummary(string sentence, bool counts = false) => Formatted($"<p class=\"card-summary\" data-summary{(counts ? " data-record-count" : string.Empty)}>{Escaped(sentence)}</p>");
 
     static string Short(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
 
@@ -75,26 +75,25 @@ public sealed partial class MarkRenderer
                 ? "No live setup's account has a day to count from yet, so the averaged account holds none."
                 : Formatted($"The live setups' accounts, averaged: {(all.Walk.Return is { } made ? Moved(made).ToLowerInvariant() : "no return yet")} since {Short(all.Since)}, the day every one of the {all.Accounts} counts, with {Counted(all.Open, "position", "positions")} open across them.");
 
-    // From the 22.25 correction of 2026-11-11 this version's whole count as the one function works it, with how many of them
-    // the accounts did not buy and why, the open and the closed each.
-    // see: Every count of trades names its group and one function works the four groups
+    // This version's trades the accounts bought, and beside them, in none of those counts, how many of its picks they never bought
+    // and why.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public static string PaperBoughtSaid(PaperPageView page)
     {
         var newest = page.Open.Concat(page.Closed).Select(trade => (DateOnly?)trade.Bought).Max();
-        string[] skippedOpen = [.. page.Skipped.Where(one => one.Open).Select(one => one.Why)];
-        string[] skippedClosed = [.. page.Skipped.Where(one => !one.Open).Select(one => one.Why)];
-        var open = page.Groups?.ThisVersion.Open ?? page.Open.Count + skippedOpen.Length;
-        var closed = page.Groups?.ThisVersion.Closed ?? page.Closed.Count + skippedClosed.Length;
+        var open = page.Groups?.ThisVersion.Open ?? page.Open.Count;
+        var closed = page.Groups?.ThisVersion.Closed ?? page.Closed.Count;
         var selling = page.Groups?.ThisVersion.Selling ?? page.Open.Count(trade => trade.Selling is not null);
-        var after = (selling > 0 ? ", " + TradeGroupsView.Selling(selling, page.Groups?.Night) : string.Empty) + NotBoughtWords(skippedOpen);
+        var after = selling > 0 ? ", " + TradeGroupsView.Selling(selling, page.Groups?.Night) + "," : string.Empty;
 
-        return open + closed == 0
-            ? "No live setup has bought a trade under its current version yet."
-            : Formatted($"This version's trades: {open} open{after}{(after.Length > 0 ? "," : string.Empty)} and {Counted(closed, "has", "have")} closed{NotBoughtWords(skippedClosed)}{(newest is { } day ? ", the newest bought on " + Short(day) : string.Empty)}.");
+        return (open + closed == 0
+                ? "No live setup has bought a trade under its current version yet."
+                : Formatted($"This version's trades: {open} open{after} and {Counted(closed, "has", "have")} closed{(newest is { } day ? ", the newest bought on " + Short(day) : string.Empty)}."))
+            + UntakenSaid([.. page.Skipped.Select(one => one.Why)]);
     }
 
-    // How many of a count of this version's trades the accounts did not buy, each reason the walk gave in the reader's words.
-    static string NotBoughtWords(IReadOnlyList<string> whys)
+    // How many of this version's picks the accounts never bought, each reason the walk gave in the reader's words.
+    static string UntakenSaid(IReadOnlyList<string> whys)
     {
         static string Why(string why) => why switch
         {
@@ -108,8 +107,8 @@ public sealed partial class MarkRenderer
         return reasons.Length switch
         {
             0 => string.Empty,
-            1 => Formatted($", {whys.Count} of them not bought by the account {Why(reasons[0].Key)}"),
-            _ => Formatted($", {whys.Count} of them not bought by the account, ") + string.Join(" and ", reasons.Select(group => Formatted($"{group.Count()} {Why(group.Key)}"))),
+            1 => Formatted($" Beside them, {Counted(whys.Count, "pick", "picks")} its accounts never bought, {Why(reasons[0].Key)}."),
+            _ => Formatted($" Beside them, {Counted(whys.Count, "pick", "picks")} its accounts never bought, ") + string.Join(" and ", reasons.Select(group => Formatted($"{group.Count()} {Why(group.Key)}"))) + ".",
         };
     }
 

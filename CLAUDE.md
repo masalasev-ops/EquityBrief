@@ -87,6 +87,9 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
                                  operator's store, one a line in order, stopping at the first failure
                   remedies/      one file per remedy, named by date, checkpoint and what it does,
                                  committed with the change that owes it
+                  scheduled  scheduled.ps1   what the scheduler calls for every job but the night: runs
+                                 the job and keeps what it prints in a file of its own run, a clean run's
+                                 until the job's next starts and a failed one's 30 days
                   run-bash.ps1   the one place a .ps1 hands its work to a bash script
                   nights-keep    sourced by the five scripts that build a copy of main's commit, before
                                  the worker starts: keeps three copies under the data root's nights/
