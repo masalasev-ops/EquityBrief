@@ -26051,3 +26051,23 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the reports' figures, recipe 4 and the ideas' verdicts, recorded at 24.44 once the runs have ended.
+
+### 24.56 - correction: no banner of the app's own pages on the read-only copy, and two phone layouts of 24.53 and 24.57   2026-12-04
+
+Corrects:   24.56, with 24.53 and 24.57, found reading the screens for 24.44. The publish at 2:11 am ET on 4 December was refused and
+            nothing was sent, so the site still draws the night of 2 December. The sweep had found a Ledger view slow, its banner on
+            Home named that view with its address, and the copy's check refuses a page naming the Ledger. On a phone Reached today's
+            tables ran past their boxes, the way to the plan cut off, and the names under the accounts' chart scrolled away with it
+            and left a blank.
+Built:      - The copy draws neither the sweep's banner nor the picks proof's. The app draws both as before.
+            - On a phone each row of Reached today is stacked whole, its facts one a line; the chart's names stay in view. Both tried
+              over the live pages at a true 390 before the code.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 3 of 3 red: the banners drawn on
+            the copy; the rows not stacked; the names scrolled away.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4378 of 4378 tests ran with none failed, migrations 0 to 197
+            with none pending, schema version 197, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the site drawn anew for the night of 3 December, which waits for the operator's word or the next scheduled publish.

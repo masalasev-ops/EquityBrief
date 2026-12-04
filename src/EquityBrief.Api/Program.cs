@@ -2004,7 +2004,7 @@ static int PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePic
         : 0;
 app.MapGet("/screens/home/{night?}", (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
     TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true))
-    .AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: false));
+    .AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: false, copying));
 
 async Task<IResult> TonightScreenAsync(
     string? night,
@@ -5330,14 +5330,17 @@ app.MapGet("/screens/run/{night?}", async (
             routeTimes: times.Slowest(),
             routeTimesSince: times.Since),
         "text/html; charset=utf-8");
-}).AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: true));
+}).AddEndpointFilter(async (context, next) => await ProofMarkedAsync(await next(context), context.HttpContext.RequestServices.GetRequiredService<ReadApi>(), run: true, copying));
 
 // A page Home or the Run page drew, with the banner at its top while the
 // newest night's picks proof has not passed, and on the Run page the last 20 nights' proofs beneath it.
 // see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
-static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run)
+static async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool copying)
 {
-    if (drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
+    // The two banners tell the operator what to look at in the app and name its own pages, the Ledger among them, which the
+    // read-only copy may not, so the copy draws neither.
+    // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
+    if (copying || drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
     {
         return drawn;
     }
