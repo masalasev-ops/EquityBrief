@@ -271,7 +271,7 @@ public sealed class FilingTextPull : IComponent
                 insert.Parameters.AddWithValue("$reported", Text(filing.Reported));
                 insert.Parameters.AddWithValue("$filed", Text(filing.Filed));
                 insert.Parameters.AddWithValue("$against", against.Accession);
-                insert.Parameters.AddWithValue("$change", change);
+                insert.Parameters.AddWithValue("$moved", change);
                 insert.Parameters.AddWithValue("$run_id", runId);
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
