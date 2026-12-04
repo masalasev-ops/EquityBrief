@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the off-peak run on the queue page and its review last, at 24.56's correction
+Decision: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes; and The off-peak run writes the queued reports before it reviews the nights, and reviews every night holding a listed pick and no review
+Was:
+> ARCHITECTURE's reviewer desk row reading "from 24.36b first in the off-peak run" and "reviews first in the off-peak run every index-night holding a listed pick that no review holds", its order changes run's "by the off-peak run after its reviewer for a newest night no run wrote", section 15.14's "A screen can trigger four things", section 15.15's Reads ending at "the passes no request names.", its row "When each will be written" naming the next off-peak run alone, and its paragraph's "five minutes after each peak window ends" and "Write now, the one control here that starts a pass: it writes".
+> RUNBOOK's off-peak run reading "It labels the newest night's list, as `label-news` run by hand does, from 21.6 refreshes the analysts' ratings of the members asked longest ago, as `analysts-refresh` run by hand does, and reads FINRA's newest short interest, as `short-interest` run by hand does, and then drains the queue, as `drain` run by hand does," and "Nothing is merged to main while its labeller or its drain is writing, as for a night.", its order changes' "after its reviewer and before the next open" and its reviewer's "From 24.36b the off-peak run's first step reviews every index-night".
+> BUILD_PLAN's 24.36 state reading "the step runs first in the off-peak run over every night holding a listed pick and no review".
+Now:
+> Section 15.15's new row "The off-peak run", the press as the fifth thing a screen can trigger, the run's steps in their order with the review last, and the runbook's `off-peak` verb, its press and where each run's log stands.
+Why: the operator's order of 2026-12-04, a run they had started by hand not to be seen on any page, and their choice that the reports go first.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html - Accounts' open trades grouped by rule, at 24.57's correction
 Decision: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
 Was:

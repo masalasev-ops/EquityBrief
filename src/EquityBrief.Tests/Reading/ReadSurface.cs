@@ -247,6 +247,9 @@ public partial class ReadSurface
             // From 24.56 Home's and the Run page's banner while the newest night's site sweep was not clean, and the Run page's list.
             .. SiteSweepScreenRows,
 
+            // And its correction of 2026-12-04, the off-peak run on the queue page.
+            .. OffPeakRunRows,
+
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 

@@ -227,6 +227,29 @@ form.name-watch[method='post'] button:hover{color:var(--ink);border-color:var(--
 .queue-table th.num,.queue-table td.num{text-align:right}
 /* An instant on the queue page holds its time in UTC beneath the pointer, which the dotted line says is there. */
 .queue time[title]{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px;cursor:help}
+/* The off-peak run on the queue page: its step marked, and its log's lines wrapped beside their times. */
+.op-now{margin:0;font-size:15px}
+.op-now .status-pill{margin-right:6px}
+.op-now .status-pill.idle{border-color:var(--hair-2);color:var(--soft)}
+.op-wait,.op-count{margin:8px 0 0;font:13px var(--sans);color:var(--soft)}
+.off-peak h3{margin-top:18px}
+.off-peak details{margin-top:12px}
+.off-peak summary{font:600 13px var(--sans);cursor:pointer}
+.op-steps{margin:14px 0 0;padding:0;list-style:none;counter-reset:op}
+.op-steps li{counter-increment:op;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--hair);font-size:14px}
+.op-steps li::before{content:counter(op) '.';color:var(--soft)}
+.op-steps .op-says{color:var(--soft);font-size:13px}
+@media (max-width:600px){
+ .op-steps li{grid-template-columns:18px minmax(0,1fr)}
+ .op-steps .op-says{grid-column:2}
+}
+.op-steps li[data-state='now'] .op-words{font-weight:700;color:var(--ink)}
+.op-steps li[data-state='now'] .op-says{color:var(--ink);font-weight:600}
+.op-steps li[data-state='failed'] .op-says{color:var(--fail)}
+.op-steps li[data-state='waiting'] .op-words{color:var(--soft)}
+.op-log{margin:8px 0 0;padding:0;list-style:none;font:12.5px/1.5 var(--sans)}
+.op-log li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;padding:4px 0;border-top:1px solid var(--hair);overflow-wrap:anywhere}
+.op-log .op-at{color:var(--soft);font-variant-numeric:tabular-nums}
 .queue-older{font:13px var(--sans);margin:-8px 0 22px}
 form.ask[method='post']{display:inline-block;margin:0 0 0 8px}
 /* The two small controls outrank the rule every posted form's button takes, and state every property that rule states, so neither is drawn at that button's size. */

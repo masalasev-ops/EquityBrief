@@ -8,17 +8,19 @@
 # of its own. A main holding a commit origin/main does not have is refused before any worker exists; a checkout on
 # a branch is not, since the run builds a commit and never the working tree.
 #
-# The worker first reviews each night holding a listed pick that no review holds, then writes the newest night's order
+# The worker's off-peak verb runs the steps, the same verb the queue page's press starts, and keeps each step and line
+# with its time under the data root's offpeak folder, which that page draws. It first writes the newest night's order
 # changes where no run wrote them, so a night whose picker never reached its end still has them before the next open,
 # then asks once more for
 # each member the night's day file carried nothing for, labels the newest night's
 # list, refreshes the analysts' ratings of the members asked longest ago
 # under the New York day's cap, reads FINRA's newest short interest, reads the provider's symbol list for the members'
-# company names where its last read is a week old, and then drains the report requests the night
-# queued, each a run of its own whose calls and spend are on its own rows; the drain waits out any peak window it
-# starts in, as every drain does, and a step before it that stops leaves the rest to run.
+# company names where its last read is a week old, drains the report requests the night
+# queued, and last reviews each night holding a listed pick that no review holds, each a run of its own whose calls and
+# spend are on its own rows; the drain waits out any peak window it
+# starts in, as every drain does, and a step that stops leaves the rest to run.
 #
-#   tools/offpeak            the reviewer, the order changes' guard, the late bars' ask, the labeller, the ratings refresh, the short interest, the names and then the drain
+#   tools/offpeak            the order changes' guard, the late bars' ask, the labeller, the ratings refresh, the short interest, the names, the drain and then the reviewer
 #   tools/offpeak --check    print what a run would build and run, and run nothing
 set -euo pipefail
 
@@ -92,7 +94,7 @@ if [ "$check" = 1 ]; then
     echo "offpeak: copy $copy, ${built:+built already}${built:-to build}"
     echo "offpeak: data root $data"
     echo "offpeak: secrets read from $secrets, none copied"
-    echo "offpeak: would review the nights not yet reviewed, write the newest night's order changes where no run wrote them, ask once more for the members the night's day file carried nothing for, label the newest night's list, refresh the analysts' ratings, read FINRA's short interest, read the symbol list's names where a week has passed and then drain the queued reports"
+    echo "offpeak: would write the newest night's order changes where no run wrote them, ask once more for the members the night's day file carried nothing for, label the newest night's list, refresh the analysts' ratings, read FINRA's short interest, read the symbol list's names where a week has passed, drain the queued reports and then review the nights not yet reviewed"
     exit 0
 fi
 
@@ -124,53 +126,4 @@ echo "offpeak: $note"
 export EquityBrief__DataRoot="$data"
 export EquityBrief__SecretsFile="$secrets"
 
-reviewed=0
-dotnet "$built" review --pending --word || reviewed=$?
-
-if [ "$reviewed" != 0 ]; then
-    echo "offpeak: the reviewer stopped with $reviewed, and the rest runs" >&2
-fi
-
-ordered=0
-dotnet "$built" order-changes --missing || ordered=$?
-
-if [ "$ordered" != 0 ]; then
-    echo "offpeak: the order changes' guard stopped with $ordered, and the rest runs" >&2
-fi
-
-late=0
-dotnet "$built" late-bars --live || late=$?
-
-if [ "$late" != 0 ]; then
-    echo "offpeak: the late bars' ask stopped with $late, and the rest runs" >&2
-fi
-
-labelled=0
-dotnet "$built" label-news || labelled=$?
-
-if [ "$labelled" != 0 ]; then
-    echo "offpeak: the labeller stopped with $labelled, and the rest runs" >&2
-fi
-
-refreshed=0
-dotnet "$built" analysts-refresh || refreshed=$?
-
-if [ "$refreshed" != 0 ]; then
-    echo "offpeak: the ratings refresh stopped with $refreshed, and the rest runs" >&2
-fi
-
-shorted=0
-dotnet "$built" short-interest || shorted=$?
-
-if [ "$shorted" != 0 ]; then
-    echo "offpeak: the short interest step stopped with $shorted, and the rest runs" >&2
-fi
-
-named=0
-dotnet "$built" names || named=$?
-
-if [ "$named" != 0 ]; then
-    echo "offpeak: the names refresh stopped with $named, and the drain runs" >&2
-fi
-
-exec dotnet "$built" drain
+exec dotnet "$built" off-peak

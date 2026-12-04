@@ -463,8 +463,9 @@ public partial class ReadSurface
             Assert.NotEmpty(users);
             // From 24.49 the blue top edge of the rules' folder tab, on the operator's order of 2026-11-28, which is never a level,
             // and the picker's waiting picks on its trades tab marked in the waiting colour; and Reached today's group of trades
-            // under their stop, a status and never a level; and the order changes' count of sales, a status and never a level.
-            Assert.All(users, rule => Assert.Contains(pictures.Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
+            // under their stop, a status and never a level; and the order changes' count of sales, a status and never a level;
+            // and a step of the off-peak run that stopped on an error, a status and never a level.
+            Assert.All(users, rule => Assert.Contains(pictures.Append(".op-steps").Append(".run-").Append(".ns-").Append(".status-pill.provisional").Append(".status-pill.failed").Append(".stt").Append(".tl-stop").Append(".wo-").Append(".ft-rules").Append(".ap-st").Append(".grp.warnline").Append(".oc-n-sold"), picture => rule.Selector.Contains(picture, StringComparison.Ordinal)));
         }
     }
 }

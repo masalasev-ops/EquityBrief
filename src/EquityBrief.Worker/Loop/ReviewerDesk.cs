@@ -246,7 +246,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         return [.. cases.OfType<ReviewCase>()];
     }
 
-    // First in the off-peak run, and by hand: every index-night holding a listed pick, or from the night given a book's holding
+    // Last in the off-peak run, and by hand: every index-night holding a listed pick, or from the night given a book's holding
     // or a survivor's pick, that no review holds, oldest first, each reviewed as one night is; without the word each is printed
     // and nothing written. 0 where every one printed or wrote, 2 where one refused to start.
     public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default, DateOnly? from = null)

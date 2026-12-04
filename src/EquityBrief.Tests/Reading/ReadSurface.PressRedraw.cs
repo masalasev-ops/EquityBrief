@@ -399,12 +399,13 @@ public partial class ReadSurface
         Assert.True(redrawn.IndexOf("line.textContent", StringComparison.Ordinal) < redrawn.IndexOf("await show()", StringComparison.Ordinal));
 
         // The watch list's two, a card's and the account's, the marking page's, the loop's, a report asked for, taken out and
-        // written now.
-        Assert.Equal(7, Regex.Matches(shell, @"await redrawn\(form, ").Count);
+        // written now, and the off-peak run's.
+        Assert.Equal(8,Regex.Matches(shell, @"await redrawn\(form, ").Count);
         Assert.Single(Regex.Matches(shell, @"await redrawn\(null, said\)"));
 
-        // Drawn without it: by the function itself, as the queue is followed and as a pass's sections land.
-        Assert.Equal(3, Regex.Matches(shell, @"await show\(\);").Count);
+        // Drawn without it: by the function itself, as the queue is followed, as a pass's sections land and as the off-peak
+        // run moves to another step.
+        Assert.Equal(4,Regex.Matches(shell, @"await show\(\);").Count);
         Assert.Contains("if (response.status === 202) { claimed(form.dataset.writes); }", shell, StringComparison.Ordinal);
         Assert.Contains($"tick < {SinglePageApp.ClaimTicks} && waiting()", shell, StringComparison.Ordinal);
     }

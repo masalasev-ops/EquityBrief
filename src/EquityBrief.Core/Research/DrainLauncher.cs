@@ -25,6 +25,11 @@ public interface IDrainLauncher
     DrainStart StartTheRestOfTheNight() =>
         new(false, "The rest of the night was not started, because this surface holds no way to start the worker.");
 
+    // The off-peak run, which the queue page's press starts.
+    // see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
+    DrainStart StartTheOffPeakRun() =>
+        new(false, "The off-peak run was not started, because this surface holds no way to start the worker.");
+
     // The news labeller, which the night starts after the close as a process of its own.
     // see: The news labeller is a process of its own the off-peak run starts, and labels on the local model under a pin of its own
     DrainStart StartTheLabeller() =>
@@ -169,6 +174,11 @@ public sealed class WorkerDrainLauncher(
     public DrainStart StartTheRestOfTheNight() =>
         Launch(RestOfTheNight, "The rest of the night has started from the first step its tries have not finished.", "the rest of the night waits for tools/nightly --resume run by hand");
 
+    // From the build beside the surface, which is main's as the surface is, and not the newest night's, which the off-peak run is
+    // not a part of: its own script builds main's commit too.
+    public DrainStart StartTheOffPeakRun() =>
+        Launch([OffPeakSteps.Verb], "The off-peak run has started.", "the queued work waits for tools/offpeak run by hand", WorkerBuilt());
+
     public DrainStart StartTheLabeller() =>
         Launch(LabelTheNews, "The labeller has started on tonight's list as a process of its own.", "tonight's news waits for the label-news verb run by hand");
 
@@ -215,17 +225,20 @@ public sealed class WorkerDrainLauncher(
             return made;
         }
 
-        return workerBuild is not null && File.Exists(Path.Combine(workerBuild, Assembly)) ? workerBuild : null;
+        return WorkerBuilt();
     }
 
-    DrainStart Launch(IReadOnlyList<string> verb, string started, string waits)
+    // The worker's build beside the surface's own, or none where no worker is built there.
+    string? WorkerBuilt() => workerBuild is not null && File.Exists(Path.Combine(workerBuild, Assembly)) ? workerBuild : null;
+
+    DrainStart Launch(IReadOnlyList<string> verb, string started, string waits, string? from = null)
     {
         if (checkout is null || workerBuild is null)
         {
             return new DrainStart(false, $"The worker was not started, because the read surface is not running from its own build inside a checkout, so {waits}.");
         }
 
-        if (BuildToStart() is not { } build)
+        if ((from ?? BuildToStart()) is not { } build)
         {
             return new DrainStart(false, $"The worker was not started, because no worker is built beside the read surface, so {waits}.");
         }

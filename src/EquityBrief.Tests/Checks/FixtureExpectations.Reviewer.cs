@@ -187,9 +187,9 @@ public partial class FixtureExpectations
     // Over a constructed store: the S&P 600 pullback listed a pick on one night, which a review holds already, and two on the
     // night after, which none holds; and a pick under another on the night before, listed on no night. The pending review names
     // the one index-night, writes nothing without the word and with it reviews that night alone, its two picks written with no
-    // figure since the family stores no learned score; once written no night is pending. The off-peak run reviews first.
+    // figure since the family stores no learned score; once written no night is pending. The off-peak run reviews last.
     [Fact]
-    public async Task ThePendingReviewReviewsEachNightHoldingAListedPickAndNoReviewAndTheOffPeakRunRunsItFirst()
+    public async Task ThePendingReviewReviewsEachNightHoldingAListedPickAndNoReviewAndTheOffPeakRunRunsItLast()
     {
         using var store = new TemporaryStore().Migrated();
 
@@ -215,11 +215,10 @@ public partial class FixtureExpectations
         Assert.Equal(0, await new ReviewerDesk(clock, store.DatabaseFile, store.Root, again).PendingAsync(word: true));
         Assert.Contains("review: 0 index-night(s)", again.ToString(), StringComparison.Ordinal);
 
-        var script = File.ReadAllLines(Path.Combine(Repository.Root, "tools", "offpeak"));
-        var reviewed = Array.FindIndex(script, line => line.Contains("dotnet \"$built\" review --pending --word", StringComparison.Ordinal));
-        var worker = Array.FindIndex(script, line => line.TrimStart().StartsWith("dotnet \"$built\"", StringComparison.Ordinal) || line.TrimStart().StartsWith("exec dotnet \"$built\"", StringComparison.Ordinal));
+        // The run's last step, straight after the queued reports.
+        var steps = EquityBrief.Core.Research.OffPeakSteps.All;
 
-        Assert.True(reviewed >= 0, "the off-peak run does not review the pending nights");
-        Assert.Equal(reviewed, worker);
+        Assert.Equal("review --pending --word", string.Join(' ', steps[^1].Arguments));
+        Assert.Equal(EquityBrief.Core.Research.OffPeakSteps.Drain, steps[^2].Name);
     }
 }

@@ -7,14 +7,15 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // What a request's time rests on, which the page states beside the time: a pass that can
-// start now, the end of a peak window, the off-peak run the night's requests wait for, an
-// estimate over the passes the store holds, no estimate because the store holds none, a pass
+// start now, the end of a peak window, the off-peak run the night's requests wait for, the one
+// going now where it has not reached its reports, an estimate over the passes the store holds, no estimate because the store holds none, a pass
 // that has started, or a request settled.
 public enum TimeBasis
 {
     Now,
     PeakEnds,
     OffPeakRun,
+    OffPeakGoing,
     Estimated,
     NotEstimated,
     Started,
@@ -90,18 +91,25 @@ public static class QueueTimes
         IReadOnlyDictionary<RequestRow, DateTimeOffset?> started,
         PassEstimate estimate,
         IReadOnlyList<ResearchPricing> pricings,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        OffPeakRead? offPeak = null)
     {
+        // Where a run going now stands against its reports: still before them, or writing them.
+        // see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
+        var reports = offPeak is { Going: true } ? offPeak.Steps.FirstOrDefault(step => step.Step.Name == OffPeakSteps.Drain) : null;
+        var before = reports is { Started: null };
+        var writes = reports is { Started: not null, Ended: null };
+
         // The instant the drain would take a request at, from the one function it calls over the same
         // profiles' windows, so the page and the drain cannot disagree about when a pass starts.
         // see: A pass starts only where the longest pass the store holds would end before a peak window opens
         DateTimeOffset OffPeak(DateTimeOffset at) => ResearchPricing.StartFor(pricings, at, estimate.Longest ?? TimeSpan.Zero);
 
-        // A queue of the night's requests alone, with no pass being written, waits for the next off-peak run.
-        var run = rows.Any(row => row.State == ResearchRequests.Writing)
-            || rows.Any(row => row.State == ResearchRequests.Outstanding && row.AskedFrom != ResearchRequests.FromNight)
-                ? null
-                : OffPeakRun.NextAt(pricings, now);
+        // A queue of the night's requests alone, with no pass being written, waits for the off-peak run: the one going now, where it
+        // has not reached its reports, and otherwise the next.
+        var waits = !rows.Any(row => row.State == ResearchRequests.Writing)
+            && !rows.Any(row => row.State == ResearchRequests.Outstanding && row.AskedFrom != ResearchRequests.FromNight);
+        var run = waits && !writes ? OffPeakRun.NextAt(pricings, now) : null;
 
         // Where the next pass can start, and whether that is known: after every pass being
         // written, each expected to end a median after it started and never before now.
@@ -143,7 +151,11 @@ public static class QueueTimes
         // see: A section the checker left out is written again alone on the local model at a press, and the day's one regenerate does not hold it
         foreach (var row in rows.Where(row => row.State == ResearchRequests.Outstanding).OrderBy(row => row.Section is null))
         {
-            if (cursor is not { } from)
+            if (waits && before)
+            {
+                times[row] = new RequestTime(TimeBasis.OffPeakGoing, null, null, ahead);
+            }
+            else if (cursor is not { } from)
             {
                 times[row] = new RequestTime(TimeBasis.NotEstimated, null, null, ahead);
             }
@@ -212,6 +224,7 @@ public static class QueueTimes
             TimeBasis.Now => "starts now" + ends,
             TimeBasis.PeakEnds => "starts " + At(time.Starts!.Value) + ", when the peak window ends" + ends,
             TimeBasis.OffPeakRun => "starts " + At(time.Starts!.Value) + ", at the off-peak run the night's requests wait for" + ends,
+            TimeBasis.OffPeakGoing => "written in the off-peak run going now, once it reaches the reports" + (time.Ahead > 0 ? ", after " + Ahead(time.Ahead) : string.Empty),
             TimeBasis.Estimated => "starts about " + At(time.Starts!.Value) + ", after " + Ahead(time.Ahead) + ends,
             TimeBasis.NotEstimated => "starts after " + Ahead(time.Ahead) + ", and no time is stated because the store holds no pass that ran to its end",
             TimeBasis.Started => (time.Starts is { } started ? "started " + At(started) : "started, and its pass has written no row yet")
@@ -251,6 +264,7 @@ public static class QueueTimes
                         TimeBasis.Now => "queued, and starts now",
                         TimeBasis.PeakEnds => "queued, and starts " + Stated(time.Starts!.Value, zone) + ", when the peak window ends",
                         TimeBasis.OffPeakRun => "queued, and starts " + Stated(time.Starts!.Value, zone) + ", at the off-peak run",
+                        TimeBasis.OffPeakGoing => "queued, and written in the off-peak run going now",
                         TimeBasis.Estimated => "queued, and starts about " + Stated(time.Starts!.Value, zone),
                         _ => "queued behind " + Ahead(time.Ahead),
                     });

@@ -668,6 +668,7 @@ public sealed partial class SinglePageApp : IComponent
           }
           settle(view, hash, new URLSearchParams(query));
           watchReached(view, query);
+          watchOffPeak(view);
         }
         // A press answered: what the surface said stands beside the control at once and the line over the page says the page is
         // being drawn again, so the page as it stood before the press is never read as the page after it; then the page is drawn.
@@ -1386,6 +1387,7 @@ public sealed partial class SinglePageApp : IComponent
         });
         {{{PlansScript}}}
         {{{OpenNowScript}}}
+        {{{OffPeakScript}}}
         {{{StockScript}}}
         // The Loop's badge: the proposals put to the operator that hold no decision, read off the surface on every screen
         // drawn and shown at one or more.
@@ -3071,7 +3073,7 @@ public sealed partial class SinglePageApp : IComponent
     // wrote a request started the worker's drain, and a drain that could not be started
     // leaves a request outstanding rather than losing it.
     // see: A press writes a request and starts the worker's drain as a process of its own, and a pass waits for the off-peak hours unless the operator writes it now
-    public string QueueRegion(IReadOnlyList<QueuedCell> rows, QueueDays days, QueueEstimate? estimate = null, QueueStop? stopped = null, QueuePeak? peak = null)
+    public string QueueRegion(IReadOnlyList<QueuedCell> rows, QueueDays days, QueueEstimate? estimate = null, QueueStop? stopped = null, QueuePeak? peak = null, OffPeakPanel? offPeak = null)
     {
         var outstanding = rows.Where(row => row.State == Outstanding).ToArray();
         var writing = rows.Where(row => row.State == Writing).ToArray();
@@ -3141,7 +3143,9 @@ public sealed partial class SinglePageApp : IComponent
 
         if (writing.Length == 0)
         {
-            body.Append("<p class=\"degraded\" data-writing=\"none\">Nothing is being written. The night's requests wait for the off-peak run, five minutes after each peak window ends; a press on a name starts the worker on what is outstanding, a request asked at peak waiting for the off-peak rate, and Write now starts one at once.</p>");
+            body.Append(offPeak is { Going: true }
+                ? "<p class=\"degraded\" data-writing=\"none\">No report is being written. The off-peak run above is going, and writes the queued reports when it reaches them; Write now starts one at once.</p>"
+                : "<p class=\"degraded\" data-writing=\"none\">Nothing is being written. The night's requests wait for the off-peak run, five minutes after each peak window ends or when you start it above; a press on a name starts the worker on what is outstanding, a request asked at peak waiting for the off-peak rate, and Write now starts one at once.</p>");
         }
         else
         {
@@ -3174,11 +3178,12 @@ public sealed partial class SinglePageApp : IComponent
                 rows.Count == 0
                     ? "No report has been asked for yet"
                     : Invariant($"{outstanding.Length} outstanding, {writing.Length} being written, {settled} settled"))
+            + (offPeak is null ? string.Empty : OffPeakRegion(offPeak))
             + Cards.Computed(
                 "Queue",
                 body.ToString(),
                 title: "Reports asked for",
-                lede: "A press asks for a report and starts the worker, which writes it at the off-peak rate, and the night's own requests wait for the off-peak run. Write now is the one control here that starts a pass.",
+                lede: "A press asks for a report and starts the worker, which writes it at the off-peak rate, and the night's own requests wait for the off-peak run. Write now starts one report at once.",
                 region: "queue")
             + "</section>";
     }

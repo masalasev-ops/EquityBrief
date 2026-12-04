@@ -26324,3 +26324,34 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1901
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: the off-peak run started and seen on the queue page, and its reports before its review   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.56-off-peak-run-started-and-seen.md`.
+Built:      - The queue page's first card says whether an off-peak run is going, which of its eight steps it is on and for how long, how
+              each step before it ended, and the newest ten lines of its log with all of them behind their count. The open page reads
+              it every five seconds.
+            - "Run it now" starts one at any off-peak moment. At the peak price, while a night runs and while the AI stock picker is
+              choosing, the card says which and until when, and the server refuses the press as the page does.
+            - The worker's `off-peak` verb runs the steps, which the script and the press both start. One run at a time; a step that
+              stops leaves the rest to run; each run keeps a log of its own in the data root's `offpeak` folder.
+            - The queued reports are written before the review of the nights, on the operator's choice, the review reading no report.
+            - The queue's own times say a request is written in the run going now where one is.
+Found:      - The run the operator started at 10:54 am ET was going and nothing said so: the queue page read "Nothing is being written."
+              and gave the reports 11:05 pm. Its first step, the review, took 1 December's picks on the S&P 500 at 10:55 and was the
+              only thing at work for more than half an hour, the reports waiting behind it.
+            - A test held a stopped step's message on the error stream by a message the platform prints on the other, found by the
+              mutation below that survived it, and now reads one printed on the error stream alone.
+Mutated:    the rule, stated before the runs: for each property the correction adds, the one expression that decides it changed so the
+            property is lost. 20 of 20 red, one after its test was corrected: the review before the reports; a stopped step ending
+            the run; a process that does not start ending it; the run answering its last step; a second run starting; a died run
+            read as going; a line without its own time; the error stream dropped; a start at the peak price, beside a night, beside
+            the picker, beside a run, without the page's header and from the night's build; the queue ignoring a run going; reports
+            being written given the next run's time; the wait for the cheap price unsaid; eleven lines in view; a UTC instant
+            untold; a kept drawing standing through a step.
+Claims:     1902, one new: section 15.15's row on the off-peak run. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4401 of 4401 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1902
+            claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
