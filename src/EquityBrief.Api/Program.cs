@@ -476,7 +476,7 @@ app.MapGet("/screens/name/{ticker}/{date}", async (string ticker, string date, R
 // chart at the interval the link names and the grid of stored figures, each read as tonight's page reads it so the two
 // pages draw one figure alike. Only the interval shown is read, so the daily chart reads no pulled bar.
 // see: Every link that opens a stock opens its chart page first, and the chart page links to its report with the controls that write it again
-app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, string? universe, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
+app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, string? universe, string? plan, string? from, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store) =>
 {
     var shown = EquityBrief.Core.Chart.ChartSeries.Read(interval);
     var today = clock.SessionDateAt(clock.UtcNow);
@@ -582,6 +582,39 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
                 report.Insiders,
                 report.Stated),
             Grid = ChartScreen.WithFiledMultiple(view.Grid, score),
+        };
+    }
+
+    // From 24.58 the stock's plans and trades in every account, off the one read of every order's state, with its rules' past orders
+    // beside a waiting one; and only where none is live the closest the stock came. The read-only copy draws none of it.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    if (!copying && night is { } plansOn && indexCode is { } plansCode && Universes.ByCode(plansCode) is { } plansIndex)
+    {
+        var statuses = await read.OrderStatusesAsync(plansCode, plansOn, StatusSettings());
+        var closedAt = bars.Count > 0 ? bars[^1].Close : (decimal?)null;
+        var fillOdds = await read.FillOddsAsync(plansCode);
+        var waiting = PlanScreen.StillWaiting(await read.PlannedTradesAsync(plansCode, plansOn), plansOn, statuses)
+            .Where(order => order.Ticker == ticker)
+            .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds))
+            .ToArray();
+        var isLive = statuses.States.Any(state => state.Ticker == ticker && state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
+        var stock = StockPlans.Of(
+            ticker,
+            statuses,
+            closedAt,
+            await read.MetAgainNightsAsync(plansCode, ticker, plansOn),
+            isLive ? null : await read.NearestSetupAsync(plansCode, ticker, plansOn),
+            plan,
+            state => waiting.FirstOrDefault(order => order.Family == state.Family && order.Listed == state.Listed)?.Odds is { } line ? MarkRenderer.OddsAfterTheDistance(line, true) : null,
+            plansIndex.Word);
+
+        view = view with
+        {
+            Stock = stock,
+            From = from,
+            Plans = stock.Live.Count == 0
+                ? view.Plans
+                : [.. stock.Live.Where(one => one.Buy is not null).Select(one => new ChartPlan(one.Rule, one.Buy!.Value, one.Stop, one.TakeProfit) { Key = one.Key, Shown = one.Key == stock.Chosen, BuyWords = $"{one.Rule}: {one.BuyLabel.ToLowerInvariant()} {one.BuyWords}" })],
         };
     }
 

@@ -122,6 +122,86 @@ public sealed partial class SinglePageApp
         });
     """;
 
+    // A stock's one page: where it was opened from put into its address, the list it was opened from kept for its steps, a card's
+    // press drawing its plan on the chart, and a flag's drawing that plan faintly.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    public const string StockScript = """
+        // A link to a stock, pressed on any page, carries where it was pressed: the page's own address, with the filter its list
+        // stands on; and the list's stocks, as they stood, are kept for the page's steps.
+        function fromHere() {
+          const hash = location.hash || '#/';
+          const box = ldBox();
+          return box && !/[?&]list=/.test(hash) ? hash + (hash.includes('?') ? '&' : '?') + 'list=' + box.getAttribute('data-ld-shown') : hash;
+        }
+        function stocksListed(link) {
+          const box = link.closest('[data-ld]');
+          if (box) { return ldRows(box, box.getAttribute('data-ld-shown')).map((row) => row.getAttribute('data-ticker')); }
+          const list = link.closest('table, ul, ol');
+          const links = list ? [...list.querySelectorAll('a[href^="#/chart/"]')].filter((one) => one.offsetParent !== null) : [];
+          return [...new Set(links.map((one) => decodeURIComponent(one.getAttribute('href').slice('#/chart/'.length).split('?')[0])))];
+        }
+        document.addEventListener('click', (event) => {
+          const link = event.target.closest ? event.target.closest('a[href^="#/chart/"]') : null;
+          if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+          const href = link.getAttribute('href');
+          if (/[?&]from=/.test(href) || link.closest('.intervals')) { return; }
+          const from = fromHere();
+          try { sessionStorage.setItem('trail:' + from, JSON.stringify(stocksListed(link))); } catch (error) { }
+          event.preventDefault();
+          fresh = true;
+          location.hash = href + (href.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(from);
+        });
+        // The stocks before and after this one in the list it was opened from, where that list is kept and holds it.
+        function trailing() {
+          const place = screen.querySelector('[data-trail-list]');
+          const page = screen.querySelector('.chart-page');
+          if (!place || !page) { return; }
+          const from = place.getAttribute('data-trail-list');
+          let stocks = [];
+          try { stocks = JSON.parse(sessionStorage.getItem('trail:' + from) || '[]'); } catch (error) { }
+          const at = stocks.indexOf(page.getAttribute('data-ticker'));
+          if (at < 0 || stocks.length < 2) { return; }
+          const step = (to, words) => to
+            ? '<a class="ld-step" href="#/chart/' + encodeURIComponent(to) + '?from=' + encodeURIComponent(from) + '">' + words + '</a>'
+            : '<span class="ld-step" aria-disabled="true">' + words + '</span>';
+          place.innerHTML = step(stocks[at - 1], '‹ Previous') + '<span data-trail-at>' + (at + 1) + ' of ' + stocks.length + '</span>' + step(stocks[at + 1], 'Next ›');
+          place.hidden = false;
+        }
+        function showStockPlan(card) {
+          const key = card.getAttribute('data-plan-set');
+          for (const one of screen.querySelectorAll('[data-plan-set]')) {
+            const on = one === card;
+            one.classList.toggle('on', on);
+            one.setAttribute('aria-pressed', on ? 'true' : 'false');
+            one.querySelector('[data-shown-words]').textContent = on ? 'Shown on the chart' : 'Press to show it on the chart';
+          }
+          for (const lines of screen.querySelectorAll('[data-plan-lines]')) { lines.classList.toggle('on', lines.getAttribute('data-plan-lines') === key); }
+          const named = (href) => {
+            const cut = href.indexOf('?');
+            const query = new URLSearchParams(cut < 0 ? '' : href.slice(cut + 1));
+            query.set('plan', key);
+            return (cut < 0 ? href : href.slice(0, cut)) + '?' + query.toString();
+          };
+          history.replaceState(null, '', named(location.hash));
+          for (const interval of screen.querySelectorAll('.intervals a')) { interval.setAttribute('href', named(interval.getAttribute('href'))); }
+        }
+        function flagStock(flag) {
+          const key = flag.getAttribute('data-flag');
+          const on = flag.getAttribute('aria-pressed') !== 'true';
+          for (const one of screen.querySelectorAll('[data-flag]')) { if (one.getAttribute('data-flag') === key) { one.setAttribute('aria-pressed', on ? 'true' : 'false'); } }
+          for (const lines of screen.querySelectorAll('[data-flag-lines]')) { if (lines.getAttribute('data-flag-lines') === key) { lines.classList.toggle('on', on); } }
+        }
+        function pressedStock(event) {
+          if (!event.target.closest || event.target.closest('a')) { return false; }
+          const card = event.target.closest('[data-plan-set]');
+          const flag = event.target.closest('[data-flag]');
+          if (card) { showStockPlan(card); } else if (flag) { flagStock(flag); }
+          return Boolean(card || flag);
+        }
+        screen.addEventListener('click', pressedStock);
+        screen.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && pressedStock(event)) { event.preventDefault(); } });
+    """;
+
     public const string PlansScript = """
         // A list with its detail beside it, on every page that draws one: a filter, a row and a step each take their own address
         // without drawing the page again; the filter holding the detail is the one selected, its row marked and in view and its

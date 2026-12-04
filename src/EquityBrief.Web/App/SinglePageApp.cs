@@ -752,6 +752,7 @@ public sealed partial class SinglePageApp : IComponent
           marking();
           carousels();
           ldSettle();
+          trailing();
         }
         // An address of the list the page stands on moves its marks and draws nothing again; any other is drawn.
         addEventListener('hashchange', () => {
@@ -1362,6 +1363,7 @@ public sealed partial class SinglePageApp : IComponent
           if (card) { card.scrollIntoView({ block: 'start' }); }
         });
         {{{PlansScript}}}
+        {{{StockScript}}}
         // The Loop's badge: the proposals put to the operator that hold no decision, read off the surface on every screen
         // drawn and shown at one or more.
         async function loopBadge() {

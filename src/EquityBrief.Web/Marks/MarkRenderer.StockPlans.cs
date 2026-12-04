@@ -1,0 +1,143 @@
+using System.Text;
+
+namespace EquityBrief.Web.Marks;
+
+// One plan or trade of a stock in one account, as the stock's page draws it: the word its address names it by, the rule or the
+// account that made it, its state from the one read of every order's state, the night that placed it, and whether it is live.
+// The rest is what its card and its row say: the state's words, when it was placed, the label and the words of its buy, its size,
+// its stop and take-profit or how it sells, how it stands, its rule's past orders, the way to the full plan; what happened to it
+// and what it came to; and what the chart draws of it, the price it buys or bought at, its stop, its take-profit and its days.
+public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnly Listed)
+{
+    public string? Family { get; init; }
+
+    public bool Live { get; init; }
+
+    // One of the AI stock picker's accounts, whose size is its own and never the operator's.
+    public bool Picker { get; init; }
+
+    public string State { get; init; } = string.Empty;
+
+    public string Placed { get; init; } = string.Empty;
+
+    public string BuyLabel { get; init; } = string.Empty;
+
+    public string BuyWords { get; init; } = string.Empty;
+
+    public string? Money { get; init; }
+
+    public decimal? Buy { get; init; }
+
+    public decimal? Stop { get; init; }
+
+    public decimal? TakeProfit { get; init; }
+
+    public double? SoFar { get; init; }
+
+    public string? Odds { get; init; }
+
+    public string? PlanHref { get; init; }
+
+    // What happened to it, and what it came to with its hue, as its row says them.
+    public string What { get; init; } = string.Empty;
+
+    public string Result { get; init; } = string.Empty;
+
+    public string? Hue { get; init; }
+
+    // The word its flag on the chart carries after its day.
+    public string Flag { get; init; } = string.Empty;
+
+    // The last day the chart draws its lines to: the day it ended, or the newest candle's where it has not.
+    public DateOnly? Until { get; init; }
+
+    // The key the picks proof and the sweep read its state by, as every page marks an order's or a trade's element.
+    public string StatusKey { get; init; } = string.Empty;
+}
+
+// What a stock's page opens on, from 24.58: each live plan or trade of the stock in every account, the one the address names
+// chosen or the first; every time a rule or an account picked it, newest first; and where no plan is live the closest it came.
+public sealed record StockPlansView(string Ticker, IReadOnlyList<StockPlanView> Live, IReadOnlyList<StockPlanView> Every, string? Chosen, string? Closest);
+
+// The stock's page's plans and trades, its history under the chart and the trail saying where the page was opened from.
+// see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+public sealed partial class MarkRenderer
+{
+    public const string NoLivePlan = "No plan or trade on any account.";
+
+    public const string OwnPlanHeading = "If you want in: a plan of its own, not a rule's";
+
+    public const string PlanKey = "plan";
+
+    public const string FromKey = "from";
+
+    // How many of the times it qualified the page shows before the rest are folded.
+    public const int QualifiedShown = 5;
+
+    public string StockPlans(StockPlansView view)
+    {
+        var html = new StringBuilder();
+
+        if (view.Live.Count == 0)
+        {
+            return Formatted($"<p class=\"card-summary\" data-summary data-live=\"0\"><b>{NoLivePlan}</b>{(view.Closest is { } closest ? " " + Escaped(closest) : string.Empty)}</p>");
+        }
+
+        html.Append(Invariant, $"<div class=\"sk-plans\" data-live=\"{view.Live.Count}\">");
+
+        foreach (var plan in view.Live)
+        {
+            var on = plan.Key == view.Chosen;
+            var marks = Formatted($" data-state=\"{Escaped(plan.Kind)}\" data-key=\"{Escaped(plan.StatusKey)}\"");
+
+            html.Append(Invariant, $"<article class=\"sk-plan{(on ? " on" : string.Empty)}{(plan.Family is { } family ? Formatted($" fam-edge\" data-family=\"{Escaped(family)}") : string.Empty)}\" data-plan-set=\"{Escaped(plan.Key)}\" role=\"button\" tabindex=\"0\" aria-pressed=\"{(on ? "true" : "false")}\"{marks}>");
+            html.Append(Invariant, $"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\">{Escaped(plan.Placed)}</p><dl>");
+            html.Append(Invariant, $"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>");
+            html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
+            html.Append(Invariant, $"<dt>Stop · take profit</dt><dd><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>");
+            html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd class=\"{(far >= 0 ? "gain" : "loss")}\">{PaperPercent(far)}</dd>") : string.Empty);
+            html.Append("</dl>");
+            html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
+            html.Append(Invariant, $"<p class=\"sk-shown\"><span data-shown-words>{(on ? "Shown on the chart" : "Press to show it on the chart")}</span>{(plan.PlanHref is { } full ? Formatted($" · <a href=\"{Escaped(full)}\">The full plan</a>") : string.Empty)}</p></article>");
+        }
+
+        return html.Append("</div>").ToString();
+    }
+
+    // The page's own provisional plan, drawn where no rule and no account holds a live one and never beside one.
+    public string OwnPlan(BriefPanel panel) =>
+        "<p class=\"card-summary\" data-summary>No rule and no account holds a plan for it, so this is the page's own, worked from tonight's stored levels, and no account trades it.</p><ul class=\"own-plan\" data-panel=\"way-in\">"
+            + string.Concat(panel.Lines.Select(line => Formatted($"<li data-line=\"{Escaped(line.Key)}\"{(line.Figure is { } held ? Formatted($" data-figure=\"{Escaped(held)}\"") : string.Empty)}{(line.Concept is { } concept && line.ConceptValue is { } value ? Formatted($" data-concept=\"{Escaped(concept)}\" data-concept-value=\"{Escaped(value)}\"") : string.Empty)}>{Escaped(line.Words)}{(line.Href is { } href ? Formatted($" <a href=\"{Escaped(href)}\">{Escaped(line.LinkWords ?? href)}</a>{Escaped(line.After ?? string.Empty)}") : string.Empty)}</li>")))
+            + "</ul>";
+
+    // Every time a rule or an account picked the stock: the night, who, what happened and what it came to, the newest five shown.
+    public string EveryTimeItQualified(StockPlansView view)
+    {
+        if (view.Every.Count == 0)
+        {
+            return "<p class=\"card-summary\" data-summary data-qualified=\"0\">No rule and no account has picked it since the accounts began.</p>";
+        }
+
+        static string Rows(IEnumerable<StockPlanView> plans) =>
+            string.Concat(plans.Select(plan => Formatted($"<tr data-plan-of=\"{Escaped(plan.Key)}\"><td>{plan.Listed.ToString("d MMM", Invariant)}</td><td>{Escaped(plan.Rule)}</td><td>{Escaped(plan.What)}</td><td class=\"r{(plan.Hue is { } hue ? " " + hue : string.Empty)}\">{Escaped(plan.Result)}</td></tr>")));
+
+        const string Head = "<div class=\"tbl-wrap\"><table class=\"list-table qualified\"><thead><tr><th>Picked</th><th>By</th><th>What happened</th><th class=\"r\">Result</th></tr></thead><tbody>";
+        var said = view.Every.Count == 1 ? "Once" : Formatted($"{view.Every.Count} times");
+        var earlier = view.Every.Skip(QualifiedShown).ToArray();
+
+        return Formatted($"<p class=\"card-summary\" data-summary data-qualified=\"{view.Every.Count}\">{said} since {view.Every[^1].Listed.ToString("d MMM", Invariant)}.</p>")
+            + Head + Rows(view.Every.Take(QualifiedShown)) + "</tbody></table></div>"
+            + (earlier.Length == 0 ? string.Empty : Formatted($"<details class=\"qualified-more\"><summary>{earlier.Length} earlier</summary>{Head}{Rows(earlier)}</tbody></table></div></details>"));
+    }
+
+    // Where the page was opened from, each step a link, the stock itself the last; and beside it the stocks before and after it in
+    // the list it was opened from, which the page's script fills in from that list as it stood.
+    public static string StockTrail(string ticker, string? from)
+    {
+        var steps = App.StockTrails.Of(from);
+
+        return steps.Count == 0
+            ? string.Empty
+            : Formatted($"<nav class=\"sk-trail\" aria-label=\"Where this page was opened from\"><span class=\"sk-steps\">{string.Join(" › ", steps.Select(step => Formatted($"<a href=\"{Escaped(step.Href)}\">{Escaped(step.Words)}</a>")))} › <b>{Escaped(ticker)}</b></span><span class=\"ld-pos\" data-trail-list=\"{Escaped(from!)}\" hidden></span></nav>");
+    }
+}

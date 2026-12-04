@@ -147,6 +147,16 @@ public sealed partial class MarkRenderer
         var baseHref = (asked?.Past is { } pastNight ? App.SinglePageApp.NightRoute + pastNight.ToString("yyyy-MM-dd", Invariant) : App.SinglePageApp.TonightRoute)
             + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord));
 
+        // The stock's one page with this plan shown on it, the plain page on the read-only copy and for a plan its night named no
+        // night of.
+        // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+        var indexName = App.Universes.Offered.FirstOrDefault(index => index.Word == universeWord)?.Name ?? App.Universes.Large.Name;
+
+        string StockPage(PlanEntryView entry) =>
+            !Copying && (entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null)) is { } placed
+                ? WithQuery(ChartOf(entry.Ticker), PlanKey, EquityBrief.Core.Paper.OrderStatuses.PlanWord(EquityBrief.Core.Paper.SetupNames.WhoOf(entry.Family, indexName), placed))
+                : ChartOf(entry.Ticker);
+
         // Where a plan sits in the list shown, for the plan opened, and in its own group for each other.
         ListPlace? PlaceOf(PlanEntryView entry)
         {
@@ -227,7 +237,7 @@ public sealed partial class MarkRenderer
 
         foreach (var entry in entries.Concat(addressed.Where(held => !entries.Any(entry => entry.Ticker == held.Ticker))))
         {
-            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry)));
+            body.Append(PlanArticle(entry, night, entry == chosen, levels?.GetValueOrDefault(entry.Ticker), PlaceOf(entry), StockPage(entry)));
         }
 
         return body.Append("</div></div></section>").ToString();
@@ -320,7 +330,7 @@ public sealed partial class MarkRenderer
 
     // One plan, the same design for every kind: its header, its buy condition, the price line, the four plan figures, why it is
     // here, and tabs for sizing and exits, why it qualified, what could go wrong, its setup's record and the operator's trade.
-    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null)
+    public string PlanArticle(PlanEntryView entry, DateOnly night, bool shown, string? levels = null, ListPlace? place = null, string? stockHref = null)
     {
         var body = new StringBuilder();
         var card = entry.Card;
@@ -337,7 +347,7 @@ public sealed partial class MarkRenderer
         var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>")));
 
         body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
-        body.Append(Invariant, $"</div><div class=\"pp-links\"><a href=\"{ChartRoute}{Uri.EscapeDataString(entry.Ticker)}\">Chart</a><a href=\"#/name/{Uri.EscapeDataString(entry.Ticker)}\">The stock's full page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
+        body.Append(Invariant, $"</div><div class=\"pp-links\"><a class=\"open-stock\" href=\"{Escaped(stockHref ?? ChartOf(entry.Ticker))}\">Open {Escaped(entry.Ticker)}'s page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");
 
         if (entry.Group == PlanEntryView.Waiting && card is null)
         {

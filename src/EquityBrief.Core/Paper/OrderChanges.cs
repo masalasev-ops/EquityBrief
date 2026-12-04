@@ -218,7 +218,7 @@ public static class OrderChanges
 
     // An order's size on its account: its shares, what they cost, the money at risk at its stop and whether the account's cap
     // of a tenth in one stock cut it; none where the account is not read or the plan sizes no shares.
-    static PositionPlan? PlanOf(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null) =>
+    internal static PositionPlan? PlanOf(AccountSettings? settings, decimal? worth, decimal buy, decimal? stop, int? bookHoldings = null) =>
         settings is null || worth is not { } size || size <= 0m
             ? null
             : PositionSize.Of(settings with { Size = size, PositionCap = PaperAccount.AccountCap }, buy, stop, bookHoldings, null) is { Shares: > 0 } plan ? plan : null;
