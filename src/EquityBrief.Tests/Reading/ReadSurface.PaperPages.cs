@@ -173,6 +173,55 @@ public partial class ReadSurface
         Assert.Equal("3 open (1 bought under revision 3, 1 bought under revision 2)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 3")]));
     }
 
+    // The pages over a constructed rule of two revisions, its running one holding twelve trades and having closed twelve and its
+    // earlier one holding one, beside a rule that has bought nothing: Accounts' cards and its table of every trade open now; one
+    // list's page turned and the other lists at their first; and the earlier revision on a page of its own.
+    [Fact]
+    public void AccountsAndARulesPageDrawWhatEachRevisionHoldsAndTurnOneListAtATime()
+    {
+        var night = new DateOnly(2026, 12, 2);
+        PaperBoughtView Trade(int at, bool open, string? version = null) =>
+            new("list-improving", "improving", (open ? "O" : "C") + at.ToString("00", System.Globalization.CultureInfo.InvariantCulture), null, new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 23), 10m, 9m, 12m, false, 63,
+                open ? null : new DateOnly(2026, 12, 1),
+                open ? new PaperPosition(11m, 11m, 9m, 1, 0.1, 5, "on track") : null,
+                open ? null : new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null, version) { Shares = 10 };
+        PaperAccountView Head(string family, params RevisionView[] revisions) =>
+            new("list-" + family, family, PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, revisions[^1].From) { Revisions = revisions };
+
+        var improving = Head("improving", new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "Its stop sits two typical moves under"));
+        var drift = Head("drift", new RevisionView(1, new DateOnly(2026, 12, 1), null, null));
+        var page = new PaperPageView([improving, drift], [], [], [], new PaperNotBought([]), [], null)
+        {
+            Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [.. Enumerable.Range(1, 12).Select(at => Trade(at, true)), .. Enumerable.Range(1, 12).Select(at => Trade(at, false))] },
+            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [Trade(99, true, "Revision 1")] },
+            MarketNights = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal) { ["drift"] = [(new DateOnly(2026, 11, 30), true), (new DateOnly(2026, 12, 1), false), (new DateOnly(2026, 12, 2), true)] },
+        };
+        string Drawn(string part, PaperLink link) =>
+            WebUtility.HtmlDecode(new SinglePageApp().PaperRegion(new MarkRenderer(), EquityBrief.Web.App.Universes.Large, night, page, link, "improving", "improving", (100_000m, 1m, 10m), 10m, part: part));
+
+        var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
+
+        Assert.Contains("<span class=\"tile-held\">13 open (1 bought under revision 1) · 12 closed</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"tile-quiet\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
+        Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"held-now\" ").Count);
+        Assert.Contains("<tr class=\"held-now\" data-ticker=\"O99\"", accounts, StringComparison.Ordinal);
+
+        // The closed list at its second page and the open list at its first.
+        var rule = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Tab = MarkRenderer.ClosedTab, Page = 2 });
+        string List(string name) => Regex.Match(rule, $"<section class=\"rule-list\" data-list=\"{name}\".*?</section>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("Showing 11 to 12 of 12", List(MarkRenderer.ClosedTab), StringComparison.Ordinal);
+        Assert.Contains("Showing 1 to 10 of 12", List(MarkRenderer.OpenTab), StringComparison.Ordinal);
+        Assert.DoesNotContain("O99", rule, StringComparison.Ordinal);
+
+        // The earlier revision on its own page: its one trade and none of the running revision's.
+        var earlier = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" });
+
+        Assert.Contains("No longer running", earlier, StringComparison.Ordinal);
+        Assert.Contains("data-ticker=\"O99\"", earlier, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-ticker=\"O01\"", earlier, StringComparison.Ordinal);
+    }
+
     // Why a quiet rule is quiet: the nights since its revision started on which a check of the market let it buy, read off the
     // stored nights, a night no row of the family reads the market on left out, and nothing said of a rule holding anything.
     [Fact]
