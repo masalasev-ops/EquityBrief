@@ -308,14 +308,14 @@ app.Use(async (context, next) =>
 // Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
 // The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
 // menu opens are kept, since every plan of the newest night reads them.
-async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsync()
+async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running)
 {
     var took = new List<(string Address, TimeSpan Took)>();
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
     IReadOnlySet<string>? newest = null;
 
-    foreach (var address in MainScreens.Addresses(await read.NightsAsync()))
+    var finished = await MainScreens.EachAsync(MainScreens.Addresses(await read.NightsAsync()), running, async address =>
     {
         if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
         {
@@ -325,7 +325,7 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
 
         if (SinglePageApp.ServerRouteOf(address) is not { } route)
         {
-            continue;
+            return;
         }
 
         var cut = route.IndexOf('?', StringComparison.Ordinal);
@@ -333,7 +333,7 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
 
         if (MainScreens.EndpointOf(endpoints, path) is not { } drawn)
         {
-            continue;
+            return;
         }
 
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -348,29 +348,36 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
         }
 
         took.Add((address, timer.Elapsed));
-    }
+    });
 
     if (newest is not null)
     {
         read.LetGo(newest);
     }
 
-    return took;
+    return (took, finished);
 }
 
-// The main screens drawn as the operator's surface starts, and again once a night, the picker, a fill check or a press has
-// written and the store has been left alone for two minutes.
+// The proof and the sweep named while they read the store, as each worker run names itself, so the operator's surface draws no
+// screen beneath them.
+// see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+using var readingTheStore = proving || sweeping ? EquityBrief.Core.Configuration.RunningWork.Begin(app.Services.GetRequiredService<StoreLocation>().DataRoot, args[0]) : null;
+
+// The main screens drawn as the operator's surface starts, and again once a night's order changes, a fill check or a press has
+// written and the store has been left alone for two minutes, never while a run is going.
 if (answering && !sweeping)
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
         var clock = app.Services.GetRequiredService<IClock>();
-        var store = app.Services.GetRequiredService<StoreLocation>().DatabaseFile;
+        var location = app.Services.GetRequiredService<StoreLocation>();
+        bool Running() => EquityBrief.Core.Configuration.RunningWork.DelaysTheRedraw(location.DataRoot);
 
         await MainScreens.KeepDrawnAsync(
-            () => clock.UtcNow - File.GetLastWriteTimeUtc(store),
+            Running,
+            () => clock.UtcNow - File.GetLastWriteTimeUtc(location.DatabaseFile),
             async () => (await app.Services.GetRequiredService<ReadApi>().NewestWorkAsync(), pages.Presses),
-            RedrawMainScreensAsync,
+            async () => (await RedrawMainScreensAsync(Running)).Finished,
             stopping => Task.Delay(MainScreens.Asked, stopping),
             app.Lifetime.ApplicationStopping);
     }));
@@ -5448,7 +5455,7 @@ if (copyServer is not null && sweeping)
     else
     {
         // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers.
-        var main = await RedrawMainScreensAsync();
+        var (main, _) = await RedrawMainScreensAsync(() => false);
 
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
             + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));

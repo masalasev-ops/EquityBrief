@@ -172,6 +172,7 @@ public class StoreNeverDeleted
                 "ReplayCopy.cs: File.WriteAllTextAsync(newMark)",
                 "ReplayCopy.cs: File.WriteAllTextAsync(oldMark)",
                 "ResearchRunner.cs: FileOptions.DeleteOnClose(path)",
+                "RunningWork.cs: FileOptions.DeleteOnClose(path)",
                 "SearchMeasurementRun.cs: File.WriteAllTextAsync(Path.Combine(folder, name))",
                 "SearchMeasurementRun.cs: File.WriteAllTextAsync(file)",
                 "SiteCopyCommand.cs: File.WriteAllBytes(target)",

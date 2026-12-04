@@ -8,12 +8,13 @@ namespace EquityBrief.Api.Reading;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 public sealed partial class ReadApi
 {
-    // The newest row of the runs whose writing changes what the pages draw: the night's close, its proof, the picker's order
-    // changes, a fill check and the sweep. The main screens are drawn again once it moves.
-    // see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+    // The newest row of the runs whose writing changes what the pages draw: the night's order changes, its last writer after the
+    // picker, its proof and its sweep after them, and a fill check. The main screens are drawn again once it moves; the night's
+    // close moves nothing, since the picker and the order changes have still to write.
+    // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
     const string NewestWork = @"
         SELECT run_id || ' ' || stage FROM run_log
-        WHERE stage IN ('close', 'picks-proof', 'order-changes', 'fill-check', 'site-sweep')
+        WHERE stage IN ('order-changes', 'picks-proof', 'site-sweep', 'fill-check')
         ORDER BY rowid DESC
         LIMIT 1;";
 

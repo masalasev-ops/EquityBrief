@@ -132,14 +132,17 @@ public partial class FixtureExpectations
     [Fact]
     public async Task AProofStoppedBeforeItKeptAResultNeverKeepsTheSameNightsEarlierOne()
     {
-        using var store = new TemporaryStore().Migrated();
         var worked = new DateTimeOffset(2026, 11, 28, 1, 30, 0, TimeSpan.Zero);
         var passed = new PicksProofResult(ProofNight, worked, PicksProofResult.Passed, 0, []);
 
-        ProofListed(store, ProofNight);
+        foreach (var (from, outcome) in new[] { (worked.AddMinutes(1), PicksProofResult.NotRun), (worked, PicksProofResult.Passed) })
+        {
+            using var store = new TemporaryStore().Migrated();
 
-        Assert.Equal(PicksProofResult.NotRun, (await KeptAsync(store, ProofNight, passed, new RecordedNtfy(HttpStatusCode.OK), worked.AddMinutes(1)))!.Outcome);
-        Assert.Equal(PicksProofResult.Passed, (await KeptAsync(store, ProofNight, passed, new RecordedNtfy(HttpStatusCode.OK), worked))!.Outcome);
+            ProofListed(store, ProofNight);
+
+            Assert.Equal(outcome, (await KeptAsync(store, ProofNight, passed, new RecordedNtfy(HttpStatusCode.OK), from))!.Outcome);
+        }
     }
 
     // The table takes inserts alone: a kept proof is never written over or removed.

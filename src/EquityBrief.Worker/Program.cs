@@ -32,6 +32,10 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
+// The run named under the data root for as long as it goes, which the screens' redraw waits for and the merge script refuses on.
+// see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+using var running = RunningNow(args);
+
 return (args.Length > 0 ? args[0] : string.Empty) switch
 {
     "migrate" => Migrate(),
@@ -148,6 +152,19 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "writers" => await WritersVerb(),
     _ => NoVerb(),
 };
+
+// This run's own file under the data root. Settings that cannot be read are refused by the verb itself, in its own words.
+static RunningWork? RunningNow(string[] args)
+{
+    try
+    {
+        return args.Length > 0 && Configuration()[StoreLocation.DataRootKey] is { Length: > 0 } root ? RunningWork.Begin(new StoreLocation(root).DataRoot, args[0]) : null;
+    }
+    catch (Exception unread) when (unread is InvalidOperationException or InvalidDataException or FormatException or IOException)
+    {
+        return null;
+    }
+}
 
 // The night's picks proof, run by the AI stock picker's process once its order changes are written and by hand: the read surface
 // works it over the store this worker writes and keeps its result, which is then stored as the night's row, and where it did not

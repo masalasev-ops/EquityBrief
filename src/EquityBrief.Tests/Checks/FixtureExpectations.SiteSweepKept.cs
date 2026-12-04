@@ -217,10 +217,36 @@ public partial class FixtureExpectations
         environment[NtfyTopic.SettingName.Replace(":", "__", StringComparison.Ordinal)] = string.Empty;
         environment[LocalModelSettings.Section.Replace(":", "__", StringComparison.Ordinal) + "__BaseAddress"] = "http://127.0.0.1:9/";
 
+        // What names itself under the data root while the process goes, read as the operator's surface reads it before a redraw.
+        using var ended = new CancellationTokenSource();
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        var delayed = true;
+        var watching = new Thread(() =>
+        {
+            while (!ended.IsCancellationRequested)
+            {
+                var held = EquityBrief.Core.Configuration.RunningWork.Held(store.Root);
+
+                named.UnionWith(held.Select(run => run.Verb));
+                delayed &= held.Count == 0 || EquityBrief.Core.Configuration.RunningWork.DelaysTheRedraw(store.Root) || EquityBrief.Core.Configuration.RunningWork.Held(store.Root).Count == 0;
+                Thread.Sleep(100);
+            }
+        });
+
+        watching.Start();
+
         var ran = Shell.Run(dotnet!, [Path.Combine(picker, "EquityBrief.Worker.dll"), "judge-pick", "--session", "2026-10-05"], store.Root, environment);
         var said = ran.StandardOutput + ran.StandardError;
 
+        ended.Cancel();
+        watching.Join();
+
         Assert.True(ran.ExitCode == 1 && said.Contains("the lane no longer reads it", StringComparison.Ordinal), said[Math.Max(0, said.Length - 6000)..]);
+
+        // The picker's own run and the surface's proof and sweep beneath it, each held while it went and none after.
+        Assert.Equal(["judge-pick", "picks-proof", "site-sweep"], named.Order(StringComparer.Ordinal));
+        Assert.True(delayed, "a run went that a redraw would not have waited for");
+        Assert.Empty(EquityBrief.Core.Configuration.RunningWork.Held(store.Root));
 
         // Each kept as the night's row, worked by the surface and not as not run, the order changes first, then the proof, then
         // the sweep.

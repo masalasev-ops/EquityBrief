@@ -1,0 +1,101 @@
+using System.Globalization;
+
+namespace EquityBrief.Core.Configuration;
+
+// What is running over a data root now: each worker run, and the read surface's proof and sweep, holds a file of its own under
+// the data root for as long as it runs, named by its verb and its process, so another process reads which runs are going without
+// reading any process's command line. The operating system closes the file for a process that ends from outside, so a run that
+// dies gives it up; a file left behind on a system that does not remove it on close is held by nothing and names nothing.
+// see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+// see: The merge script refuses while any writer runs and names it, read off the machine's processes and the run log
+public sealed class RunningWork : IDisposable
+{
+    public const string FolderName = "running";
+
+    const string Extension = ".lock";
+
+    // The asks a page makes by itself and the guard's own verb, which write a row or nothing and end in seconds, name no run.
+    static readonly string[] Asks = ["quote", "analysts", "analyst-ratings", "idea-box", "writers"];
+
+    // The runs that work through the night at their own pace and wait out the peak hours, which a redraw does not wait for.
+    static readonly string[] Background = ["drain", "label-news"];
+
+    readonly FileStream held;
+
+    RunningWork(FileStream held) => this.held = held;
+
+    // The run named, held until it is disposed or the process ends. None for a page's ask, where no data root stands, or where
+    // the file cannot be made, which never stops a run.
+    public static RunningWork? Begin(string dataRoot, string verb)
+    {
+        if (verb.Length == 0 || Asks.Contains(verb, StringComparer.Ordinal) || !Directory.Exists(dataRoot))
+        {
+            return null;
+        }
+
+        try
+        {
+            var folder = Path.Combine(dataRoot, FolderName);
+            var path = Path.Combine(folder, verb + "-" + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + Extension);
+
+            Directory.CreateDirectory(folder);
+
+            return new RunningWork(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose));
+        }
+        catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // Every run held now, its verb and its process, in their order.
+    public static IReadOnlyList<(string Verb, int Process)> Held(string dataRoot)
+    {
+        var folder = Path.Combine(dataRoot, FolderName);
+
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        var runs = new List<(string Verb, int Process)>();
+
+        foreach (var file in Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            var cut = name.LastIndexOf('-');
+
+            if (cut > 0 && int.TryParse(name[(cut + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var process) && IsHeld(file))
+            {
+                runs.Add((name[..cut], process));
+            }
+        }
+
+        return runs;
+    }
+
+    // Whether a run the screens' redraw waits for is going: any but the drain and the labeller, or a night holding its lock.
+    public static bool DelaysTheRedraw(string dataRoot) =>
+        NightLock.Holder(dataRoot) is not null || Held(dataRoot).Any(run => !Background.Contains(run.Verb, StringComparer.Ordinal));
+
+    static bool IsHeld(string file)
+    {
+        try
+        {
+            using var probe = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+
+            return false;
+        }
+        catch (Exception gone) when (gone is FileNotFoundException or UnauthorizedAccessException)
+        {
+            // Gone, or being removed by the run that held it.
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
+    public void Dispose() => held.Dispose();
+}

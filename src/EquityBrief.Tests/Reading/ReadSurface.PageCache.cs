@@ -1,5 +1,6 @@
 using System.Text;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -178,9 +179,10 @@ public partial class ReadSurface
         var look = 0;
 
         await MainScreens.KeepDrawnAsync(
+            () => false,
             () => unwritten,
             () => look == 5 ? throw new InvalidOperationException("the store is held") : Task.FromResult(newest),
-            () => { drawn.Add(look); return Task.CompletedTask; },
+            () => { drawn.Add(look); return Task.FromResult(true); },
             _ =>
             {
                 look++;
@@ -208,6 +210,162 @@ public partial class ReadSurface
 
         Assert.Equal([0, 3, 6], drawn);
         Assert.Equal(TimeSpan.FromMinutes(2), MainScreens.Settled);
+    }
+
+    // No redraw starts while a run is going, not the first as the surface starts and not one a fill check left to do, and one a run
+    // begins beneath stops unfinished and is taken up again once the run has ended and the store has settled.
+    // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+    [Fact]
+    public async Task NoRedrawStartsWhileARunIsGoingAndOneARunBeginsBeneathIsTakenUpOnceItHasEnded()
+    {
+        using var stopping = new CancellationTokenSource();
+        var (running, unwritten, finishes) = (true, TimeSpan.FromHours(1), true);
+        (string?, int) newest = ("night-1 order-changes", 0);
+        var drawn = new List<int>();
+        var look = 0;
+
+        await MainScreens.KeepDrawnAsync(
+            () => running,
+            () => unwritten,
+            () => Task.FromResult(newest),
+            () =>
+            {
+                Assert.False(running);
+                drawn.Add(look);
+
+                return Task.FromResult(finishes);
+            },
+            _ =>
+            {
+                look++;
+
+                // The picker still going at the start and the first look; ended a minute ago at the second; settled at the third,
+                // where a fill check begins beneath the redraw; going at the fourth though its row is written and the store is
+                // left alone; ended at the fifth, where the redraw is taken up; and nothing left to draw at the sixth.
+                (running, unwritten, finishes) = look switch
+                {
+                    1 => (true, TimeSpan.FromHours(1), true),
+                    2 => (false, TimeSpan.FromMinutes(1), true),
+                    3 => (false, MainScreens.Settled, false),
+                    4 => (true, TimeSpan.FromHours(1), true),
+                    _ => (false, TimeSpan.FromHours(1), true),
+                };
+                newest = look == 4 ? ("fill-check-2 fill-check", 0) : newest;
+
+                if (look == 7)
+                {
+                    stopping.Cancel();
+                }
+
+                return Task.CompletedTask;
+            },
+            stopping.Token);
+
+        Assert.Equal([3, 5], drawn);
+
+        // Beneath one redraw: a run beginning while the second screen is drawn leaves the third and the fourth.
+        var screens = new List<string>();
+        var begun = false;
+
+        Task Draw(string screen)
+        {
+            screens.Add(screen);
+            begun = screen == "b";
+
+            return Task.CompletedTask;
+        }
+
+        Assert.False(await MainScreens.EachAsync(["a", "b", "c", "d"], () => begun, Draw));
+        Assert.Equal(["a", "b"], screens);
+        begun = false;
+        screens.Clear();
+        Assert.True(await MainScreens.EachAsync(["c", "d"], () => begun, Draw));
+        Assert.Equal(["c", "d"], screens);
+    }
+
+    // Each run's own file: held while it goes and named by its verb and process, given up as it ends; a file nothing holds names
+    // nothing; a page's own ask holds none; and the drain and the labeller, which work through the night, delay no redraw where
+    // every other run does.
+    [Fact]
+    public void ARunIsNamedUnderTheDataRootWhileItGoesAndTheRedrawWaitsForEveryRunButTheDrainAndTheLabeller()
+    {
+        using var root = new TemporaryDirectory();
+        var process = Environment.ProcessId;
+
+        Assert.Empty(RunningWork.Held(root.Path));
+        Assert.False(RunningWork.DelaysTheRedraw(root.Path));
+
+        foreach (var verb in new[] { "nightly", "judge-pick", "order-changes", "picks-proof", "site-sweep", "fill-check", "local-run", "loop-month" })
+        {
+            using (RunningWork.Begin(root.Path, verb))
+            {
+                Assert.Equal([(verb, process)], RunningWork.Held(root.Path));
+                Assert.True(RunningWork.DelaysTheRedraw(root.Path), verb);
+            }
+
+            Assert.Empty(RunningWork.Held(root.Path));
+            Assert.False(RunningWork.DelaysTheRedraw(root.Path), verb);
+        }
+
+        foreach (var verb in new[] { "drain", "label-news" })
+        {
+            using (RunningWork.Begin(root.Path, verb))
+            {
+                Assert.Equal([(verb, process)], RunningWork.Held(root.Path));
+                Assert.False(RunningWork.DelaysTheRedraw(root.Path), verb);
+            }
+        }
+
+        foreach (var verb in new[] { "quote", "analysts", "analyst-ratings", "idea-box", "writers", string.Empty })
+        {
+            Assert.Null(RunningWork.Begin(root.Path, verb));
+        }
+
+        Assert.Null(RunningWork.Begin(Path.Combine(root.Path, "nowhere"), "nightly"));
+
+        // A file a run that died left behind, and a night started by a build from before runs named themselves.
+        File.WriteAllText(Path.Combine(root.Path, RunningWork.FolderName, "nightly-7.lock"), string.Empty);
+        Assert.Empty(RunningWork.Held(root.Path));
+        Assert.False(RunningWork.DelaysTheRedraw(root.Path));
+
+        using (NightLock.Take(root.Path, "night-1"))
+        {
+            Assert.True(RunningWork.DelaysTheRedraw(root.Path));
+        }
+    }
+
+    // The surface started as the runbook starts it while the picker's run goes: ten seconds on, Home, the first screen it draws,
+    // has not been drawn for it, where with no run going it has; and once the run ends the surface draws it.
+    [Fact]
+    public async Task TheOperatorsSurfaceDrawsNoMainScreenWhileAWriterRuns()
+    {
+        using var store = SweptNight();
+        var evening = new DateTimeOffset(2026, 10, 6, 3, 0, 0, TimeSpan.Zero);
+        var clock = FixedClock.At(evening, SessionZones.UnitedStates);
+        var picker = RunningWork.Begin(store.Root, "judge-pick")!;
+
+        using var factory = new Host(store.Root, clock);
+        using var host = factory.WithWebHostBuilder(builder => builder.UseSetting("EquityBrief:Pages:WarmOnStart", "true"));
+        using var client = host.CreateClient();
+
+        await Task.Delay(TimeSpan.FromSeconds(10));
+
+        Assert.DoesNotContain("page-earlier", await client.GetStringAsync("/screens/home"), StringComparison.Ordinal);
+
+        // The run ended, and the store, which the surface wrote its own start to, last written an hour before by the fixed clock.
+        picker.Dispose();
+        File.SetLastWriteTimeUtc(store.DatabaseFile, evening.UtcDateTime.AddHours(-1));
+
+        // The S&P 400's Home was asked by nobody, so a drawing of it is the surface's own.
+        var drawn = string.Empty;
+
+        for (var tries = 0; tries < 300 && !drawn.StartsWith("<p class=\"page-earlier stands\"", StringComparison.Ordinal); tries++)
+        {
+            await Task.Delay(tries == 0 ? MainScreens.Asked + TimeSpan.FromSeconds(10) : TimeSpan.FromMilliseconds(500));
+            drawn = await client.GetStringAsync("/screens/home?universe=400");
+        }
+
+        Assert.StartsWith("<p class=\"page-earlier stands\"", drawn, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -303,7 +461,7 @@ public partial class ReadSurface
         var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 2, 2, 28, 0, TimeSpan.Zero), SessionZones.UnitedStates));
         string[] stages =
         [
-            EquityBrief.Worker.Nights.NightClose.Stage, EquityBrief.Worker.Paper.PicksProofKeeper.Stage, EquityBrief.Worker.Paper.OrderChangesRun.Stage,
+            EquityBrief.Worker.Paper.OrderChangesRun.Stage, EquityBrief.Worker.Paper.PicksProofKeeper.Stage,
             EquityBrief.Worker.Paper.FillCheck.Stage, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage,
         ];
 
@@ -315,7 +473,9 @@ public partial class ReadSurface
             Row("a-run-of-" + stage, stage);
             Assert.Equal($"a-run-of-{stage} {stage}", await read.NewestWorkAsync());
 
+            // Neither an ask a page makes nor a night's close, which the picker and the order changes write after, moves it.
             Row("an-ask-after-" + stage, "analysts");
+            Row("a-close-after-" + stage, EquityBrief.Worker.Nights.NightClose.Stage);
             Assert.Equal($"a-run-of-{stage} {stage}", await read.NewestWorkAsync());
         }
     }

@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - no main screen drawn again while a run is going, at 24.56's correction
+Decision: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+Was:
+> Section 15.2's "The main screens and the last 20 nights' are drawn again after each night, the AI stock picker and each fill check".
+> The catalogue's merge guard naming "each worker process but its own by the night copy it runs from or its own folder, and the night's lock where it is held".
+> RUNBOOK's "and draws them again after each night, the picker and each fill check once the store has been left alone for two minutes", and its merge guard's "by the night copy it runs from, and the night's lock where it is held".
+Now:
+> Each says the screens are drawn again once the order changes are written and after each fill check, and never while any run but the drain and the labeller is going; and the guard names each run its file under the data root names.
+Why: the operator's ruling of 2026-12-03, word for word in `prompts/2026-12-03-24.56-answers-on-the-redraw-and-the-picker.md`, after the read surface's redraw held the disk the AI stock picker was reading.
+
 ### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the picks proof and the site sweep run once the order changes are written, at 24.56's correction
 Decision: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
 Was:
