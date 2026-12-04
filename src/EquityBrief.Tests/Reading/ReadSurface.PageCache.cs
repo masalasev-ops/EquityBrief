@@ -336,7 +336,8 @@ public partial class ReadSurface
             Assert.False(RunningWork.DelaysTheRedraw(root.Path), verb);
         }
 
-        foreach (var verb in new[] { "drain", "label-news" })
+        // The off-peak run with them, which writes nothing itself while each of its steps names its own.
+        foreach (var verb in new[] { "drain", "label-news", "off-peak" })
         {
             using (RunningWork.Begin(root.Path, verb))
             {

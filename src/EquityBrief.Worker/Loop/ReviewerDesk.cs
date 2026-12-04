@@ -246,9 +246,10 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         return [.. cases.OfType<ReviewCase>()];
     }
 
-    // First in the off-peak run, and by hand: every index-night holding a listed pick, or from the night given a book's holding
-    // or a survivor's pick, that no review holds, oldest first, each reviewed as one night is; without the word each is printed
-    // and nothing written. 0 where every one printed or wrote, 2 where one refused to start.
+    // Last in the off-peak run, and by hand: every index-night holding a listed pick, or from the night given a book's holding
+    // or a survivor's pick, that no review holds, an index at a time and each index's oldest first, so what an index's nights are
+    // matched over is read from the store once; each reviewed as one night is; without the word each is printed and nothing
+    // written. 0 where every one printed or wrote, 2 where one refused to start.
     public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default, DateOnly? from = null)
     {
         var pending = new List<(string Index, DateOnly Night)>();
@@ -272,7 +273,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
             // The picker's picks from the night they joined the review, or the night given.
             // see: The reviewer covers the picker's picks among their own index's rows of the every-session table, and its random picks are drawn from that table
-            pending = [.. pending.Union(await Judge.PickerReview.PendingAsync(connection, from ?? Judge.PickerReview.From, cancellation)).Distinct().OrderBy(one => one.Night).ThenBy(one => one.Index, StringComparer.Ordinal)];
+            pending = [.. pending.Union(await Judge.PickerReview.PendingAsync(connection, from ?? Judge.PickerReview.From, cancellation)).Distinct().OrderBy(one => Array.IndexOf([.. WalkForwardTester.Indices], one.Index)).ThenBy(one => one.Night)];
         }
 
         output.WriteLine(FormattableString.Invariant($"{Verb}: {pending.Count} index-night(s) holding a listed pick and no review"));
@@ -284,6 +285,9 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                 return 2;
             }
         }
+
+        walked = null;
+        sessions.Drop();
 
         // Then how each card's plan tends to end, over the same past setups.
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
@@ -325,6 +329,26 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         }
 
         return await new PlanOddsDesk(clock, databaseFile, dataRoot, output, pause).ReworkAsync(word, cancellation);
+    }
+
+    // The newest index's walk, and beside it its stocks on every session, each read from the store once and kept for that index's
+    // other nights.
+    (string Index, PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar)? walked;
+
+    readonly Judge.PickerReview.Sessions sessions = new(databaseFile, line => output.WriteLine($"{Verb}: {line}"));
+
+    async Task<(PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar)> WalkingAsync(string index, CancellationToken cancellation)
+    {
+        if (walked?.Index != index)
+        {
+            walked = null;
+
+            var (walker, _, calendar) = await PlanPointTest.WalkerAsync(databaseFile, index, output.WriteLine, cancellation);
+
+            walked = (index, walker, calendar);
+        }
+
+        return (walked.Value.Walker, walked.Value.Calendar);
     }
 
     // The night's reviews on an index: without the word, its picks by family and the members a draw would take printed and
@@ -482,7 +506,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             // readings its setup's newest learned score weighs most, and the night's draw the same way; the index's walk read
             // once a night and only where a survivor picked.
             // see: A queued survivor's picks are matched among the setups its own line keeps, walked under its own plan
-            (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walking = null;
+            (PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar)? walking = null;
 
             foreach (var survivor in survivors.GroupBy(one => one.Id))
             {
@@ -496,7 +520,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                     continue;
                 }
 
-                walking ??= await PlanPointTest.WalkerAsync(databaseFile, index, output.WriteLine, cancellation);
+                walking ??= await WalkingAsync(index, cancellation);
 
                 var walker = walking.Value.Walker;
                 var matched = SimilarSetups.Readings(model);
@@ -520,7 +544,10 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
 
             // The picker's picks matched among their own index's rows of the every-session table under each pick's own plan,
             // and the night's draw from the members the table holds the same way.
-            rows.AddRange(await Judge.PickerReview.RowsAsync(connection, databaseFile, index, night, picker, draws, cancellation));
+            if (picker.Count > 0)
+            {
+                rows.AddRange(await Judge.PickerReview.RowsAsync(connection, sessions, await WalkingAsync(index, cancellation), index, night, picker, draws, cancellation));
+            }
         }
 
         using (var held = await DrainLock.AcquireAsync(dataRoot, () => (pause ?? Task.Delay)(Poll, cancellation), cancellation))

@@ -233,6 +233,7 @@ public partial class ReadSurface
             EquityBrief.Web.App.SinglePageApp.QuoteRoute, EquityBrief.Web.App.SinglePageApp.AnalystsRoute, EquityBrief.Web.App.SinglePageApp.RatingsRoute,
             EquityBrief.Web.App.SinglePageApp.WatchPostRoute, EquityBrief.Web.App.SinglePageApp.UnwatchPostRoute, EquityBrief.Web.App.SinglePageApp.AccountPostRoute,
             EquityBrief.Web.App.SinglePageApp.TakenPostRoute, EquityBrief.Web.App.SinglePageApp.NotTakenPostRoute, EquityBrief.Web.App.SinglePageApp.ExitPostRoute,
+            EquityBrief.Web.App.SinglePageApp.OffPeakRoute, EquityBrief.Web.App.SinglePageApp.OffPeakStartRoute,
             EquityBrief.Web.App.SinglePageApp.NightResumeRoute, EquityBrief.Web.App.SinglePageApp.LoopDecidePostRoute, EquityBrief.Web.App.SinglePageApp.LoopRestorePostRoute,
             EquityBrief.Web.App.SinglePageApp.LoopPutRoute, EquityBrief.Web.App.ReportExporter.Route, EquityBrief.Api.Reading.ReportProof.Route, EquityBrief.Core.Sweep.SweepFolder.Route,
         ];

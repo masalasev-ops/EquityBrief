@@ -393,6 +393,6 @@ public partial class FixtureExpectations
         // are written.
         Assert.Matches(@"finally\s*\{\s*await AfterThePicks\(session\);\s*\}", picker);
         Assert.Matches(@"static async Task AfterThePicks\(DateOnly session\)\s*\{\s*await OrderChangesAfter\(session, word: true\);\s*await PicksProofVerb\(\[\]\);\s*await SiteSweepVerb\(\[\]\);\s*\}", program);
-        Assert.Contains("order-changes --missing", File.ReadAllText(Path.Combine(Repository.Root, "tools/offpeak")), StringComparison.Ordinal);
+        Assert.Equal("order-changes --missing", string.Join(' ', EquityBrief.Core.Research.OffPeakSteps.All[0].Arguments));
     }
 }

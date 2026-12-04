@@ -1516,8 +1516,8 @@ public partial class ArchitectureConformance
         // the proofs. 375 with the AI judge's review's three regions. 376 with a picker's pick's past cases. 377 with a version
         // made from its lessons. 379 with the site sweep's banner on Home and the Run page's list of the sweeps.
         // 383 with Paper trading's four pages. 387 with a plan's place in its list and a stock's one page.
-        // 389 with the stocks about to report and the reports' words.
-        Assert.Equal(389, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // 389 with the stocks about to report and the reports' words. 390 with the queue page's off-peak run.
+        Assert.Equal(390, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1719,8 +1719,8 @@ public partial class ArchitectureConformance
         // the Run page's list of the proofs. 777 with the AI judge's review's three regions. 778 with a picker's pick's past
         // cases. 779 with a version made from its lessons. 781 with the site sweep's banner and the Run page's list of the sweeps.
         // 785 with Paper trading's four pages. 789 with a plan's place in its list and a stock's one page.
-        // 791 with the stocks about to report and the reports' words.
-        Assert.Equal(791, inDocument.Length);
+        // 791 with the stocks about to report and the reports' words. 792 with the queue page's off-peak run.
+        Assert.Equal(792, inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

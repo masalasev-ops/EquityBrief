@@ -71,6 +71,16 @@ public partial class ReadSurface
             return new DrainStart(true, Line);
         }
 
+        // How many times the queue page's press asked for the off-peak run.
+        public int OffPeakStarts { get; private set; }
+
+        public DrainStart StartTheOffPeakRun()
+        {
+            OffPeakStarts++;
+
+            return new DrainStart(true, Line);
+        }
+
         // Each Write now press's drain asked for, with the name and whether at the peak price.
         public List<(string Ticker, bool AtPeak)> Now { get; } = [];
 
@@ -152,14 +162,15 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void TheShippedSourceStartsAProcessInThreePlacesTheLauncherAPressAsksThePublishVerbAndTheCopysLayoutCheck()
+    public void TheShippedSourceStartsAProcessInFourPlacesTheLauncherAPressAsksThePublishVerbTheCopysLayoutCheckAndTheOffPeakRun()
     {
         // No shipped file started a process from 9.2 until 11.1 made a press start the worker's
         // drain. The launcher the press asks starts the worker at one call, and from the 18.4 correction of 2026-10-28 the
         // worker's publish verb starts the read surface built beside it with the copy's verb at one call and waits for it,
         // since the worker cannot reference the surface that draws the screens; and from the correction of 2026-11-26 the
         // copy's verb starts a browser the machine has at one call to lay Home and Tonight out beside the app's, from 24.50 the
-        // one call the suite's alignment check starts it by as well; a fourth
+        // one call the suite's alignment check starts it by as well; and from the 24.56 correction of 2026-12-04 the worker's
+        // off-peak verb starts each of its steps at one call from its own build; a fifth
         // place starting a process, for a pass or anything else, fails here. It reads the source because what it asserts is
         // where a thing is not.
         // see: The read-only copy draws each page as the app draws it, and a link it does not hold keeps its element
@@ -171,13 +182,14 @@ public partial class ReadSurface
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal([LayoutSource, LauncherSource, PublisherSource], started);
+        Assert.Equal([LayoutSource, LauncherSource, PublisherSource, OffPeakSource], started);
 
         var launcher = File.ReadAllText(Path.Combine(Repository.Root, LauncherSource));
 
         Assert.Single(Regex.Matches(launcher, @"Process\.Start\("));
         Assert.Single(Regex.Matches(File.ReadAllText(Path.Combine(Repository.Root, LayoutSource)), @"Process\.Start\("));
         Assert.Single(Regex.Matches(File.ReadAllText(Path.Combine(Repository.Root, PublisherSource)), @"\.Start\(\)"));
+        Assert.Single(Regex.Matches(File.ReadAllText(Path.Combine(Repository.Root, OffPeakSource)), @"\.Start\(\)"));
 
         // And the page's own script sends the header the route requires.
         var shell = new SinglePageApp().Shell("EquityBrief");
@@ -191,6 +203,8 @@ public partial class ReadSurface
     const string LayoutSource = "src/EquityBrief.Api/Cloudflare/PageBrowser.cs";
 
     const string PublisherSource = "src/EquityBrief.Worker/Cloudflare/SitePublisher.cs";
+
+    const string OffPeakSource = "src/EquityBrief.Worker/Research/OffPeakDesk.cs";
 
     [Fact]
     public void TheDrainIsStartedFromACopyOfTheWorkersBuildAndNeverFromTheBuildItself()

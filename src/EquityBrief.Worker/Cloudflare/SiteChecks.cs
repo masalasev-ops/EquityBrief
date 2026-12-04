@@ -28,7 +28,7 @@ public static partial class SiteChecks
     // since the worker cannot reference the page that holds them, and the suite asserts every press the page sends is one.
     public static readonly IReadOnlyList<string> SurfaceAddresses =
     [
-        "/passes/", "/quotes/", "/analysts/", "/analyst-ratings/", "/watch/", "/taken/", "/account", "/night/resume", "/loop/", "/screens/", "/exports/", "/marks/", "/proof/", "/sweep",
+        "/passes/", "/quotes/", "/analysts/", "/analyst-ratings/", "/watch/", "/taken/", "/account", "/night/resume", "/off-peak", "/loop/", "/screens/", "/exports/", "/marks/", "/proof/", "/sweep",
     ];
 
     public const string PressHeader = "X-EquityBrief-Pass";

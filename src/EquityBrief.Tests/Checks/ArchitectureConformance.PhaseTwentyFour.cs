@@ -77,7 +77,7 @@ public partial class ArchitectureConformance
         ("24.43", [], []),
         ("24.54", [], []),
         ("24.55", [], []),
-        ("24.56", [.. FixtureExpectations.SiteSweepRows], []),
+        ("24.56", [.. FixtureExpectations.SiteSweepRows, .. Reading.ReadSurface.OffPeakRunRows], []),
         ("24.57", [.. Reading.ReadSurface.PaperFourPageRows], []),
         ("24.58", [.. Reading.ReadSurface.StockPageRows], []),
         ("24.37", [.. FixtureExpectations.BookResearchRows], []),
@@ -239,8 +239,9 @@ public partial class ArchitectureConformance
         ("24.55", 0),
 
         // The site sweep, five of three: the keeper's catalogue and matrix rows, its store, Home's banner and the Run page's
-        // list, where the plan counted the roster's row, which landed as a clause of ci-parity's, and the two pages' rows.
-        ("24.56", 2),
+        // list, where the plan counted the roster's row, which landed as a clause of ci-parity's, and the two pages' rows; and from
+        // its correction of 2026-12-04 the queue page's row of the off-peak run, which the plan did not count, so six of three.
+        ("24.56", 3),
 
         // Paper trading's four pages, four of four.
         ("24.57", 0),
@@ -313,6 +314,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1901), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1902), (before, low, high, actual));
     }
 }

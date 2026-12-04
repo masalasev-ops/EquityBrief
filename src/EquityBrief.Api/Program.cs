@@ -1536,6 +1536,59 @@ app.MapPost(SinglePageApp.WriteNowRoute + "{ticker}", async (string ticker, Http
     return Said(started.Started ? "started" : "not-started", started.Line, started.Started ? StatusCodes.Status202Accepted : StatusCodes.Status409Conflict);
 });
 
+// The off-peak run as it stands now, which the open queue page asks for every few seconds. It is no screen, so no drawing of it is
+// ever kept: it reads the run's own log and the queue's states.
+// see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
+OffPeakPanel OffPeakNow(IReadOnlyList<RequestRow> rows, StoreLocation store, IClock clock)
+{
+    var prices = QueuePrices(builder.Configuration);
+
+    return OffPeakScreen.Read(
+        OffPeakLog.Newest(store.DataRoot),
+        clock.UtcNow,
+        clock.SessionZone,
+        QueueTimes.Peak(prices, clock.UtcNow),
+        NightLock.Holder(store.DataRoot),
+        rows.Any(row => row.State == ResearchRequests.Writing),
+        OffPeakRun.NextAt(prices, clock.UtcNow),
+        RunningWork.Held(store.DataRoot).Any(work => work.Verb == WorkerDrainLauncher.RunTheJudge[0]));
+}
+
+app.MapGet(SinglePageApp.OffPeakRoute, async (ReadApi read, StoreLocation store, IClock clock) =>
+    Results.Content(SinglePageApp.OffPeakRegion(OffPeakNow(await read.QueueAsync(), store, clock)), "text/html; charset=utf-8"));
+
+// The press starting the off-peak run. Refused without the page's own header, while one is going, while a night runs and inside a
+// peak window; otherwise the worker's verb is started as a process of its own.
+// see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
+// see: A pass is started only by a request carrying the name page's own header
+app.MapPost(SinglePageApp.OffPeakStartRoute, async (HttpRequest request, ReadApi read, StoreLocation store, IClock clock, IDrainLauncher launcher) =>
+{
+    static IResult Said(string state, string line, int status) =>
+        Results.Content(
+            $"<p class=\"pass-now\" data-off-peak-said=\"{state}\">{System.Net.WebUtility.HtmlEncode(line)}</p>",
+            "text/html; charset=utf-8",
+            statusCode: status);
+
+    if (!string.Equals(request.Headers[SinglePageApp.PassHeader].FirstOrDefault(), SinglePageApp.PassHeaderValue, StringComparison.Ordinal))
+    {
+        return Said("header", "Nothing was started: the request did not come from the queue screen.", StatusCodes.Status403Forbidden);
+    }
+
+    var panel = OffPeakNow(await read.QueueAsync(), store, clock);
+
+    if (!panel.CanStart)
+    {
+        return Said(
+            panel.Going ? "going" : "wait",
+            "Nothing was started. " + (panel.Going ? "An off-peak run is going already." : panel.Wait),
+            StatusCodes.Status409Conflict);
+    }
+
+    var started = launcher.StartTheOffPeakRun();
+
+    return Said(started.Started ? "started" : "not-started", started.Line, started.Started ? StatusCodes.Status202Accepted : StatusCodes.Status409Conflict);
+});
+
 // The queue with each request's time, as the queue page states them and tonight's rows read
 // them, worked out once for both.
 async Task<(IReadOnlyList<RequestRow> Rows, IReadOnlyList<RequestTime> Times, PassEstimate Estimate)> QueueRead(ReadApi read, IClock clock)
@@ -1550,7 +1603,8 @@ async Task<(IReadOnlyList<RequestRow> Rows, IReadOnlyList<RequestTime> Times, Pa
             await read.PassStartsAsync(rows.Where(row => row.State == ResearchRequests.Writing)),
             estimate,
             QueuePrices(builder.Configuration),
-            clock.UtcNow),
+            clock.UtcNow,
+            OffPeakLog.Newest(app.Services.GetRequiredService<StoreLocation>().DataRoot)),
         estimate);
 }
 
@@ -4996,7 +5050,7 @@ app.MapGet("/screens/researched", async (HttpRequest request, ReadApi read, Sing
 // `all` asks for them, beside the passes no request names with what they cost.
 // see: The queue page states when each request will be written in New York's time with UTC beneath the pointer
 // see: The queue page draws settled requests a row a stock and New York day over fourteen days, and the passes no request names a row a day
-app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp page, IClock clock) =>
+app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
     var (rows, times, estimate) = await QueueRead(read, clock);
     var stop = await read.DrainStoppedAsync();
@@ -5033,7 +5087,8 @@ app.MapGet("/screens/queue", async (string? all, ReadApi read, SinglePageApp pag
                 stop.Error),
         QueueTimes.Peak(QueuePrices(builder.Configuration), clock.UtcNow) is { } peak
             ? new QueuePeak(QueueTimes.Marked(peak.Ends, clock.SessionZone), QueueTimes.Times(peak.Multiple))
-            : null),
+            : null,
+        OffPeakNow(rows, store, clock)),
         "text/html; charset=utf-8");
 });
 

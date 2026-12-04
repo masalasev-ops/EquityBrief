@@ -21,7 +21,12 @@ public sealed partial class JudgePicker
         WHERE c.kind = 'importance' AND c.index_code = $index AND c.run_id = (SELECT run_id FROM partner_run WHERE index_code = $index AND run_id NOT LIKE 'partner-stock-%' ORDER BY ran_at DESC LIMIT 1)
         ORDER BY c.fifth;";
 
-    const string IndexSessions = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index ORDER BY session_date, ticker;";
+    const string IndexSessions = "SELECT ticker, session_date{0} FROM session_reading WHERE index_code = $index AND session_date >= $from AND session_date < $until ORDER BY session_date, ticker;";
+
+    const string IndexSpan = "SELECT (SELECT MIN(session_date) FROM session_reading WHERE index_code = $index), (SELECT MAX(session_date) FROM session_reading WHERE index_code = $index);";
+
+    // How many months of the table one statement reads, so no read holds the store from a writer for longer than those take.
+    const int MonthsRead = 3;
 
     const string HeldCases = "SELECT ticker, cases, reached, mean FROM picker_past_case WHERE session_date = $session AND index_code = $index AND plan = $plan;";
 
@@ -53,7 +58,46 @@ public sealed partial class JudgePicker
         public Dictionary<(int Row, string Plan), (double Result, bool Reached)?> Walked { get; } = [];
     }
 
+    // An index's stocks on every session, each holding every reading matched on, and the walker over its prices: read from the
+    // store once, whatever nights and holds are matched over it.
+    internal sealed class IndexTable(
+        string index,
+        IReadOnlyList<string> matched,
+        IReadOnlyList<(string Ticker, DateOnly Session, int Place, double[] Readings, double? Value)> rows,
+        List<DateOnly> sessions,
+        PlanPointTest.Walker walker)
+    {
+        public string Index => index;
+
+        // The index's pool for a night: its members on every session the hold's walk ends before the night; and the night's own
+        // readings of each member.
+        public IndexCases For(DateOnly night, string hold)
+        {
+            var lastCase = PickerCases.LastCase(sessions, night, hold);
+            var setups = new List<SimilarSetup>();
+            var flagged = new List<PlanPointTest.FlaggedSetup>();
+            var tonight = new Dictionary<string, double[]>(StringComparer.Ordinal);
+
+            foreach (var (ticker, session, place, readings, value) in rows)
+            {
+                if (session == night)
+                {
+                    tonight[ticker] = readings;
+                }
+                else if (place >= 0 && place <= lastCase)
+                {
+                    setups.Add(new SimilarSetup(ticker, place, readings, 0));
+                    flagged.Add(new PlanPointTest.FlaggedSetup(PickerRules.Family, ticker, session, 0, 0, null, null, 0, value));
+                }
+            }
+
+            return new IndexCases(matched, new PickerCases.Pool(setups, matched.Count), setups, flagged, tonight, walker);
+        }
+    }
+
     readonly Dictionary<(string Index, string Day, string Plan), IndexCases> casesOf = [];
+
+    IndexTable? tableOf;
 
     // Each stock's line on the index's night under the slot's plan: worked once and written, or read where written already.
     async Task<IReadOnlyDictionary<string, string>> PastCaseLinesAsync(SqliteConnection connection, JudgeSlot slot, string day, string run, IReadOnlyList<string> tickers, CancellationToken cancellation)
@@ -76,7 +120,12 @@ public sealed partial class JudgePicker
 
         if (!casesOf.TryGetValue((slot.Index, day, hold), out var index))
         {
-            casesOf[(slot.Index, day, hold)] = index = await IndexCasesAsync(connection, databaseFile, slot.Index, DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold, cancellation);
+            if (tableOf?.Index != slot.Index)
+            {
+                tableOf = await IndexTableAsync(connection, databaseFile, slot.Index, cancellation);
+            }
+
+            casesOf[(slot.Index, day, hold)] = index = tableOf.For(DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), hold);
         }
 
         var worked = new List<(string Ticker, Expectation? Expected, PastOdds? Ends, (double Median, double Low, double High)? Lasts)>();
@@ -153,9 +202,9 @@ public sealed partial class JudgePicker
         return lines;
     }
 
-    // The index's pool for a night: its members on every session the hold's walk ends before the night, holding each reading
-    // matched on, a stock-session the check marked skipped; the night's own readings of each member; and the walker.
-    internal static async Task<IndexCases> IndexCasesAsync(SqliteConnection connection, string databaseFile, string index, DateOnly night, string hold, CancellationToken cancellation)
+    // An index's every session read whole: its members on each, holding each reading matched on, a stock-session the check marked
+    // skipped; and the walker over its prices, the caller's own where it holds one.
+    internal static async Task<IndexTable> IndexTableAsync(SqliteConnection connection, string databaseFile, string index, CancellationToken cancellation, (PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar)? held = null)
     {
         var importances = new List<string>();
 
@@ -168,18 +217,36 @@ public sealed partial class JudgePicker
         var value = LedgerReadings.All.Single(reading => reading.Definition == Core.Families.RuleWording.LedgerReadingsWords.CompanyValue).Column;
         string[] read = [.. matched.Append(value).Distinct(StringComparer.Ordinal)];
         var valueAt = Array.IndexOf(read, value);
-        var (walker, _, calendar) = await PlanPointTest.WalkerAsync(databaseFile, index, _ => { }, cancellation);
-        var sessions = calendar.ToList();
-        var lastCase = PickerCases.LastCase(sessions, night, hold);
-        var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
-        var setups = new List<SimilarSetup>();
-        var flagged = new List<PlanPointTest.FlaggedSetup>();
-        var tonight = new Dictionary<string, double[]>(StringComparer.Ordinal);
 
-        await using (var command = connection.CreateCommand())
+        if (held is null)
         {
+            var (walked, _, days) = await PlanPointTest.WalkerAsync(databaseFile, index, _ => { }, cancellation);
+
+            held = (walked, days);
+        }
+
+        var sessions = held.Value.Calendar.ToList();
+        var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
+        var rows = new List<(string Ticker, DateOnly Session, int Place, double[] Readings, double? Value)>();
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        var (first, last) = (DateOnly.MaxValue, DateOnly.MinValue);
+
+        await foreach (var row in Read(connection, IndexSpan, [("$index", index)], cancellation))
+        {
+            if (!row.IsDBNull(0))
+            {
+                (first, last) = (Day(row.GetString(0)), Day(row.GetString(1)));
+            }
+        }
+
+        for (var from = first; from <= last; from = from.AddMonths(MonthsRead))
+        {
+            await using var command = connection.CreateCommand();
+
             command.CommandText = string.Format(CultureInfo.InvariantCulture, IndexSessions, string.Concat(read.Select((_, at) => FormattableString.Invariant($", json_extract(readings, $place{at})"))));
             command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$until", from.AddMonths(MonthsRead).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
             for (var at = 0; at < read.Length; at++)
             {
@@ -190,7 +257,8 @@ public sealed partial class JudgePicker
 
             while (await reader.ReadAsync(cancellation))
             {
-                var (ticker, session) = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture));
+                var (named, session) = (reader.GetString(0), Day(reader.GetString(1)));
+                var ticker = names.TryGetValue(named, out var one) ? one : names[named] = named;
 
                 // A stock-session the check marked unreliable or excluded is skipped.
                 // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
@@ -199,27 +267,12 @@ public sealed partial class JudgePicker
                     continue;
                 }
 
-                double[] readings = [.. Enumerable.Range(0, matched.Count).Select(at => reader.GetDouble(2 + at))];
-
-                if (session == night)
-                {
-                    tonight[ticker] = readings;
-
-                    continue;
-                }
-
-                var place = sessions.BinarySearch(session);
-
-                if (place < 0 || place > lastCase)
-                {
-                    continue;
-                }
-
-                setups.Add(new SimilarSetup(ticker, place, readings, 0));
-                flagged.Add(new PlanPointTest.FlaggedSetup(PickerRules.Family, ticker, session, 0, 0, null, null, 0, reader.IsDBNull(2 + valueAt) ? null : reader.GetDouble(2 + valueAt)));
+                rows.Add((ticker, session, sessions.BinarySearch(session), [.. Enumerable.Range(0, matched.Count).Select(at => reader.GetDouble(2 + at))], reader.IsDBNull(2 + valueAt) ? null : reader.GetDouble(2 + valueAt)));
             }
         }
 
-        return new IndexCases(matched, new PickerCases.Pool(setups, matched.Count), setups, flagged, tonight, walker);
+        return new IndexTable(index, matched, rows, sessions, held.Value.Walker);
     }
+
+    static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

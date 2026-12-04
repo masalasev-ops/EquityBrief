@@ -17,8 +17,9 @@ public sealed class RunningWork : IDisposable
     // The asks a page makes by itself and the guard's own verb, which write a row or nothing and end in seconds, name no run.
     static readonly string[] Asks = ["quote", "analysts", "analyst-ratings", "idea-box", "writers"];
 
-    // The runs that work through the night at their own pace and wait out the peak hours, which a redraw does not wait for.
-    static readonly string[] Background = ["drain", "label-news"];
+    // The runs that work through the night at their own pace and wait out the peak hours, which a redraw does not wait for. The
+    // off-peak run writes nothing itself: each of its steps names its own.
+    static readonly string[] Background = ["drain", "label-news", "off-peak"];
 
     readonly FileStream held;
 
@@ -74,7 +75,7 @@ public sealed class RunningWork : IDisposable
         return runs;
     }
 
-    // Whether a run the screens' redraw waits for is going: any but the drain and the labeller, or a night holding its lock.
+    // Whether a run the screens' redraw waits for is going: any but those in the background, or a night holding its lock.
     public static bool DelaysTheRedraw(string dataRoot) =>
         NightLock.Holder(dataRoot) is not null || Held(dataRoot).Any(run => !Background.Contains(run.Verb, StringComparer.Ordinal));
 

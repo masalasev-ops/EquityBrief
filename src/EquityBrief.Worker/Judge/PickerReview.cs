@@ -80,12 +80,33 @@ public static class PickerReview
         return nights;
     }
 
+    // The newest index's stocks on every session, read from the store once and kept for that index's other nights.
+    internal sealed class Sessions(string databaseFile, Action<string> said)
+    {
+        JudgePicker.IndexTable? table;
+
+        public void Drop() => table = null;
+
+        internal async Task<JudgePicker.IndexTable> OfAsync(SqliteConnection connection, string index, (Loop.PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar) walking, CancellationToken cancellation)
+        {
+            if (table?.Index != index)
+            {
+                table = null;
+                said($"reading the {Cards.DecisionCards.NameOf(index)}'s stocks on every session, which the AI stock picker's picks are matched among");
+                table = await JudgePicker.IndexTableAsync(connection, databaseFile, index, cancellation, walking);
+            }
+
+            return table;
+        }
+    }
+
     // Each pick's expectation and its plan's draw, a row each under the picker's family for that plan: the index's own rows of the
     // table, matched on the trained partner's most important readings or the sheet's, each case closed before the night and
-    // walked under the plan; the draw from the members the table holds that night.
-    public static async Task<IReadOnlyList<(string Family, string Kind, string Ticker, Expectation? Expected, string Matched)>> RowsAsync(
+    // walked under the plan; the draw from the members the table holds that night. Two plans of one hold are matched among one pool.
+    internal static async Task<IReadOnlyList<(string Family, string Kind, string Ticker, Expectation? Expected, string Matched)>> RowsAsync(
         SqliteConnection connection,
-        string databaseFile,
+        Sessions sessions,
+        (Loop.PlanPointTest.Walker Walker, IReadOnlyList<DateOnly> Calendar) walking,
         string index,
         DateOnly night,
         IReadOnlyList<(string Ticker, string Hold, string Shape)> picks,
@@ -94,12 +115,14 @@ public static class PickerReview
     {
         var rows = new List<(string, string, string, Expectation?, string)>();
         IReadOnlyList<string>? draw = null;
+        var table = await sessions.OfAsync(connection, index, walking, cancellation);
+        var casesOf = new Dictionary<string, JudgePicker.IndexCases>(StringComparer.Ordinal);
 
         foreach (var plan in picks.GroupBy(pick => (pick.Hold, pick.Shape)))
         {
             var (hold, shape) = plan.Key;
             var family = PickerReviewed.FamilyOf(hold, shape);
-            var cases = await JudgePicker.IndexCasesAsync(connection, databaseFile, index, night, hold, cancellation);
+            var cases = casesOf.TryGetValue(hold, out var pooled) ? pooled : casesOf[hold] = table.For(night, hold);
             var named = string.Join(",", cases.Matched);
 
             if (draw is null)

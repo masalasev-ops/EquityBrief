@@ -43,6 +43,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fundamentals" => await FundamentalsFetch(args),
     "research" => await ResearchPass(args),
     "drain" => await Drain(args),
+    "off-peak" => await OffPeakVerb(),
     "register" => await Register(args),
     "version" => await VersionWindows(args),
     "filter-counts" => await FilterCountsReport(args),
@@ -541,7 +542,7 @@ static async Task<int> ReviewVerb(string[] args)
     var desk = new EquityBrief.Worker.Loop.ReviewerDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out);
     var word = args.Contains("--word", StringComparer.Ordinal);
 
-    // '--pending' reviews every index-night holding a listed pick and no review, as the off-peak run's first step does; with
+    // '--pending' reviews every index-night holding a listed pick and no review, as the off-peak run's last step does; with
     // '--from yyyy-MM-dd' a book's holdings and a survivor's picks from that night, earlier than the pending review reads them.
     if (args.Contains("--pending", StringComparer.Ordinal))
     {
@@ -2155,6 +2156,16 @@ static async Task<int> OutcomesAgainRun(string[] args)
 
 // From the 24.47 correction of 2026-11-28 the writers running now, which tools/merge asks before it merges.
 // see: The merge script refuses while any writer runs and names it, read off the machine's processes and the run log
+// The off-peak run's steps one after another, each from this build, as tools/offpeak and the queue page's press start it.
+// see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
+static async Task<int> OffPeakVerb()
+{
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+    var assembly = Path.Combine(AppContext.BaseDirectory, WorkerDrainLauncher.Assembly);
+
+    return await new OffPeakDesk(SystemClock.ForUnitedStatesSessions(), store.DataRoot, Console.Out, (step, said) => OffPeakDesk.StepAsync(assembly, step, said)).RunAsync();
+}
+
 static async Task<int> WritersVerb()
 {
     var configuration = Configuration();
@@ -2166,7 +2177,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 114 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 115 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2479,6 +2490,7 @@ static int NoVerb()
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +

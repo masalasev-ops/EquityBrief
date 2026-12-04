@@ -121,7 +121,7 @@ public static class MainScreens
     }
 
     // What a drawing stands on: the newest write to any file of the data root's own folder, the store among them, or to the
-    // phase report, and the day. None while the exchange's session is open, when a page may draw a live quote, so every page is
+    // phase report, the step an off-peak run is on, and the day. None while the exchange's session is open, when a page may draw a live quote, so every page is
     // then drawn as it is asked for.
     public static string? Standing(string dataRoot, string phaseReport, IClock clock)
     {
@@ -133,7 +133,7 @@ public static class MainScreens
         var written = new DirectoryInfo(dataRoot).EnumerateFiles().Select(file => file.LastWriteTimeUtc.Ticks).DefaultIfEmpty(0).Max();
         var reported = File.Exists(phaseReport) ? File.GetLastWriteTimeUtc(phaseReport).Ticks : 0;
 
-        return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}");
+        return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}|{EquityBrief.Core.Research.OffPeakLog.StandingOn(dataRoot)}");
     }
 
     // The endpoint a screen's path is answered by, with the values its pattern reads out of the path.
