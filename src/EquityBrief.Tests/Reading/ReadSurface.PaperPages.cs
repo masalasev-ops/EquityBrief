@@ -1,0 +1,211 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// From the operator's order of 2026-12-02, Stage D: Paper trading as four pages, each at its own address; the old addresses
+// each opening the page that holds what they named; every section the one page drew on one of the four; a rule's card counting
+// every trade it holds whatever revision bought it and saying why a quiet rule is quiet; and every row's shares.
+// see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+public partial class ReadSurface
+{
+    // Every section the one page drew, by the card it stands in, and the page of the four it stands on.
+    static readonly (string Card, string Part)[] PaperSections =
+    [
+        ("data-card=\"order-changes\"", "orders"),
+        ("data-card=\"account\"", "accounts"),
+        ("data-card=\"paper-chart\"", "accounts"),
+        ("class=\"running-line\"", "accounts"),
+        ("class=\"setup-tiles\"", "accounts"),
+        ("data-card=\"paper-open-now\"", "accounts"),
+        ("class=\"paper-combined-fold\"", "accounts"),
+        ("class=\"paper-bought-fold\"", "accounts"),
+        ("class=\"guide paper-guide\"", "accounts"),
+        ("data-card=\"paper-revision\"", "rule/breakout"),
+        ("data-card=\"paper-scorecard\"", "rule/breakout"),
+        ("data-card=\"paper-variants\"", "rule/breakout"),
+        ("class=\"earlier-revisions\"", "rule/breakout"),
+        ("data-card=\"paper-yours\"", "mine"),
+    ];
+
+    [Fact]
+    public async Task EverySectionOfTheOnePageStandsOnOneOfTheFourAndOnNoOther()
+    {
+        using var store = await PaperVariantsStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+        var pages = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var part in new[] { "orders", "accounts", "rule/breakout", "mine" })
+        {
+            pages[part] = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/" + part));
+        }
+
+        foreach (var (card, part) in PaperSections)
+        {
+            foreach (var (name, html) in pages)
+            {
+                Assert.True(html.Contains(card, StringComparison.Ordinal) == (name == part), $"{card} on {name}, expected on {part} alone");
+            }
+        }
+
+        // Each page names itself at its top, a rule's by its rule, and its index menu opens the same page on the index chosen.
+        Assert.Contains("<span class=\"m-screen\">Orders: S&P 500", pages["orders"], StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-screen\">Accounts: S&P 500", pages["accounts"], StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-screen\">Breakout: S&P 500", pages["rule/breakout"], StringComparison.Ordinal);
+        Assert.Contains("<span class=\"m-screen\">Your trades: S&P 500", pages["mine"], StringComparison.Ordinal);
+
+        foreach (var (name, html) in pages)
+        {
+            Assert.Contains($"<select data-universe-route=\"#/paper/{name}\"", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("<select data-merge-key", html, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-oc-index", html, StringComparison.Ordinal);
+        }
+
+        // The menu names the four, each opening its own.
+        var shell = new SinglePageApp().Shell("EquityBrief");
+
+        Assert.Contains("data-group=\"paper\"><button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">Paper trading</button><div class=\"m-drop\"><a href=\"#/paper/orders\" data-view=\"paper-orders\">Orders</a><a href=\"#/paper/accounts\" data-view=\"paper-accounts\">Accounts</a><a href=\"#/paper/rule/pullback\" data-view=\"paper-rule\">Rules</a><a href=\"#/paper/mine\" data-view=\"paper-mine\">Your trades</a></div>", shell, StringComparison.Ordinal);
+    }
+
+    // Each address the one page answered opens the page of the four that holds what it named, in the shell's script and in the
+    // map the sweep and the read-only copy read.
+    [Theory]
+    [InlineData("#/paper", "#/paper/orders", "/screens/paper/orders")]
+    [InlineData("#/paper?universe=400", "#/paper/orders?universe=400", "/screens/paper/orders?universe=400")]
+    [InlineData("#/account", "#/paper/accounts", "/screens/paper/accounts")]
+    [InlineData("#/paper?universe=600&span=30", "#/paper/accounts?universe=600&span=30", "/screens/paper/accounts?universe=600&span=30")]
+    [InlineData("#/paper?universe=400&bought=closed&show=drift", "#/paper/accounts?universe=400&bought=closed&show=drift", "/screens/paper/accounts?universe=400&bought=closed&show=drift")]
+    [InlineData("#/paper?universe=400&rule=breakout", "#/paper/rule/breakout?universe=400", "/screens/paper/rule/breakout?universe=400")]
+    [InlineData("#/paper?tab=recent", "#/paper/rule/pullback?tab=recent", "/screens/paper/rule/pullback?tab=recent")]
+    [InlineData("#/paper?universe=400&rule=drift&show-rule=revision-3&tab=closed&page=2", "#/paper/rule/drift/revision-3?universe=400&tab=closed&page=2", "/screens/paper/rule/drift/revision-3?universe=400&tab=closed&page=2")]
+    [InlineData("#/paper?rule=drift&unfold=v-1&tab=open&page=3&vtab=closed&vpage=2", "#/paper/rule/drift/v-1?tab=closed&page=2", "/screens/paper/rule/drift/v-1?tab=closed&page=2")]
+    public void EachOldAddressOpensThePageThatHoldsWhatItNamed(string old, string moved, string server)
+    {
+        var cut = old.IndexOf('?', StringComparison.Ordinal);
+        var (path, query) = SinglePageApp.PaperMoved(cut < 0 ? old : old[..cut], cut < 0 ? string.Empty : old[(cut + 1)..]);
+
+        Assert.Equal(moved, path + (query.Length == 0 ? string.Empty : "?" + query));
+        Assert.Equal(server, SinglePageApp.ServerRouteOf(old));
+        Assert.Equal(server, SinglePageApp.ServerRouteOf(moved));
+    }
+
+    [Fact]
+    public void TheShellMovesAnOldAddressByTheSameListsAndAsksForEachPageAtItsOwnRoute()
+    {
+        var shell = new SinglePageApp().Shell("EquityBrief");
+
+        Assert.Contains("} else if (path === '#/paper' || path === '#/account') {", shell, StringComparison.Ordinal);
+        Assert.Contains("[path, query] = paperMoved(path, query);", shell, StringComparison.Ordinal);
+        Assert.Contains("if (path === '#/account') { return ['#/paper/accounts', held.toString()]; }", shell, StringComparison.Ordinal);
+        Assert.Contains("[\"rule\",\"show-rule\",\"tab\",\"page\",\"unfold\",\"vtab\",\"vpage\",\"variants\"].some(key => held.has(key))", shell, StringComparison.Ordinal);
+        Assert.Contains("[\"show\",\"bought\",\"family\",\"span\"].some(key => held.has(key)) ? '#/paper/accounts' : '#/paper/orders'", shell, StringComparison.Ordinal);
+        Assert.Contains("return ['#/paper/rule/' + (named || varied || 'pullback') + (drawn ? '/' + encodeURIComponent(drawn) : ''), held.toString()];", shell, StringComparison.Ordinal);
+        Assert.Contains("path === '#/paper/orders' || path === '#/paper/accounts' || path === '#/paper/mine' || path.startsWith('#/paper/rule/')", shell, StringComparison.Ordinal);
+        Assert.Contains("const paper = await fetch('/screens/' + part + (query ? '?' + query : ''));", shell, StringComparison.Ordinal);
+    }
+
+    // The S&P 400's accounts over the walk worked by hand beside the tiles' test: the pullback's O1 and S1 of 10 shares at 100
+    // and O2 of 19 at 50, and the breakout's O3 of 25 at 40, each row its shares, what they cost and what they lose at the stop.
+    [Fact]
+    public async Task AccountsDrawsEveryTradeOpenNowWithItsSharesAndWhatTheyCost()
+    {
+        using var store = await PaperIndexStore();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
+        var rows = Regex.Matches(page, "<tr class=\"held-now\" data-ticker=\"([A-Z0-9]+)\" data-family=\"([a-z]+)\".*?</tr>", RegexOptions.Singleline)
+            .ToDictionary(match => match.Groups[1].Value, match => match.Value, StringComparer.Ordinal);
+
+        Assert.Equal(["O1", "O2", "O3", "S1"], rows.Keys.Order(StringComparer.Ordinal));
+        Assert.Contains("Showing 4 of 4 trades, newest first.", page, StringComparison.Ordinal);
+
+        foreach (var (ticker, shares, cost) in new[] { ("O1", "10", "$1,000"), ("S1", "10", "$1,000"), ("O2", "19", "$950"), ("O3", "25", "$1,000") })
+        {
+            Assert.Contains($"<td class=\"r num\" data-shares=\"{shares}\">{shares}</td><td class=\"r num\">{cost}</td>", rows[ticker], StringComparison.Ordinal);
+        }
+
+        // The pullback's page: the same three open, O1's 10 shares losing 10 each at its stop of 90; C1 and C2 closed; each list a
+        // section with its count and what is closed until a click a fold.
+        var rule = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/pullback?universe=400"));
+
+        string List(string name) => Regex.Match(rule, $"<(?:section|details) class=\"rule-list\" data-list=\"{name}\".*?(?=<(?:section|details) class=\"rule-list\"|<section class=\"card)", RegexOptions.Singleline).Value;
+
+        Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-open\" data-count=\"3\" data-count-shown=\"3\">3</em>", List("open"), StringComparison.Ordinal);
+        Assert.Matches("<tr data-ticker=\"O1\".*?<td class=\"r num\" data-shares=\"10\">10</td><td class=\"r num\">\\$100</td>", List("open").ReplaceLineEndings(" "));
+        Assert.Contains("<h3>Closed</h3><em class=\"count\" data-count-of=\"paper-closed\" data-count=\"2\" data-count-shown=\"2\">2</em>", List("closed"), StringComparison.Ordinal);
+        Assert.StartsWith("<section", List("waiting"), StringComparison.Ordinal);
+
+        foreach (var fold in new[] { "recent", "left", "not-placed" })
+        {
+            Assert.StartsWith($"<details class=\"rule-list\" data-list=\"{fold}\"><summary>", List(fold), StringComparison.Ordinal);
+        }
+
+        Assert.Contains("<summary><b>Picks not placed, and why</b> (", List("not-placed"), StringComparison.Ordinal);
+    }
+
+    // A card counts every trade its rule holds whatever revision bought it, those an earlier one bought named by it.
+    [Fact]
+    public void ARulesCardCountsATradeBoughtUnderAnEarlierRevision()
+    {
+        static PaperBoughtView Trade(string ticker, string? version) =>
+            new("a", "improving", ticker, null, new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 23), 10m, null, null, false, null, null, new PaperPosition(11m, 11m, null, null, 0.1, 5, "still qualifies"), null, [], null, version);
+
+        Assert.Equal("0 open", MarkRenderer.TileHeldWords([]));
+        Assert.Equal("2 open", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", null)]));
+        Assert.Equal("3 open (2 bought under revision 2)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 2")]));
+        Assert.Equal("3 open (1 bought under revision 3, 1 bought under revision 2)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 3")]));
+    }
+
+    // Why a quiet rule is quiet: the nights since its revision started on which a check of the market let it buy, read off the
+    // stored nights, a night no row of the family reads the market on left out, and nothing said of a rule holding anything.
+    [Fact]
+    public async Task AQuietRuleSaysHowManyNightsItsMarketCheckLetItBuy()
+    {
+        using var store = await PaperIndexStore();
+
+        void Night(string night, string rule, string? gates) =>
+            store.Execute($"INSERT OR REPLACE INTO rule_night (index_code, session_date, family, rule, evaluated, listed, gates, stretch, mark, flagged, completed, sessions, source) VALUES ('MID', '{night}', 'drift', '{rule}', 1, 0, {(gates is null ? "NULL" : "'" + gates + "'")}, NULL, NULL, 0, 0, 0, 'night');");
+
+        store.Execute("DELETE FROM rule_night WHERE index_code = 'MID' AND family = 'drift';");
+        Night("2026-09-28", "a", RuleRows.GatesJson([("market", 400), ("report", 3)]));
+        Night("2026-09-29", "a", RuleRows.GatesJson([("market", 0), ("report", 0)]));
+        Night("2026-09-30", "a", RuleRows.GatesJson([("market", 0), ("report", 0)]));
+        Night("2026-09-30", "b", RuleRows.GatesJson([("market", 398), ("report", 1)]));
+        Night("2026-10-01", "a", RuleRows.GatesJson([("report", 2)]));
+        Night("2026-10-02", "a", null);
+
+        var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates));
+        var nights = (await read.MarketNightsAsync("MID", new DateOnly(2026, 9, 28), new DateOnly(2026, 10, 2)))["drift"];
+
+        Assert.Equal([(new DateOnly(2026, 9, 28), true), (new DateOnly(2026, 9, 29), false), (new DateOnly(2026, 9, 30), true)], nights);
+
+        var head = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 9, 29));
+
+        Assert.Equal("No pick since 29 Sep: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.", MarkRenderer.QuietWords(head, 0, 0, 0, nights));
+        Assert.Null(MarkRenderer.QuietWords(head, 1, 0, 0, nights));
+        Assert.Null(MarkRenderer.QuietWords(head, 0, 1, 0, nights));
+        Assert.Null(MarkRenderer.QuietWords(head, 0, 0, 1, nights));
+        Assert.Null(MarkRenderer.QuietWords(head, 0, 0, 0, null));
+        Assert.Null(MarkRenderer.QuietWords(head with { Since = new DateOnly(2026, 10, 2) }, 0, 0, 0, nights));
+    }
+
+    // The AI accounts' cards, each opening its own trades on its own page on the index.
+    [Fact]
+    public void EachAiAccountsCardOpensItsOwnTrades()
+    {
+        var cards = MarkRenderer.PickerCards([new PickerCardView("record", "The AI stock picker", 0.012, 0.004, 6, false), new PickerCardView("partner", "The trained partner", null, null, 0, true)], "400");
+
+        Assert.Contains("data-account=\"record\" data-open=\"6\" data-return=\"0.012\" href=\"#/picker/trades?universe=400&amp;account=record\"><span class=\"picker-name\">The AI stock picker</span><b><span class=\"gain\">+1.2%</span></b><span>6 open</span><span class=\"tile-open\">Its trades</span></a>", cards, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"picker-name\">The trained partner</span><b>no return yet</b><span>paper only · 0 open</span>", cards, StringComparison.Ordinal);
+        Assert.Empty(MarkRenderer.PickerCards([], "400"));
+    }
+}
