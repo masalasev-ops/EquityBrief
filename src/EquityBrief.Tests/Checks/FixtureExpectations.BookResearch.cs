@@ -278,7 +278,8 @@ public partial class FixtureExpectations
         var cuts = new Dictionary<string, double[]>(StringComparer.Ordinal) { ["rsi"] = [5, 10, 20, 30, 40, 50, 60, 70, 80] };
         var clock = FixedClock.At(new DateTimeOffset(2026, 12, 4, 1, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
         var desk = new SurvivorDesk(clock, store.DatabaseFile, store.Root);
-        var passed = DateOnly.ParseExact(Query(store, "SELECT DISTINCT session_date FROM bar ORDER BY session_date LIMIT 1 OFFSET 20;").Single(), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var passedOn = Query(store, "SELECT DISTINCT session_date FROM bar ORDER BY session_date LIMIT 1 OFFSET 20;").Single();
+        var passed = DateOnly.ParseExact(passedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var admitted = await desk.AdmitBookAsync(1, line, cuts, passed, "admit");
 
         Assert.Equal((Survivors.Queued, (string?)null, Survivors.BookWaits), (admitted.Outcome, admitted.Retires, admitted.Why));
