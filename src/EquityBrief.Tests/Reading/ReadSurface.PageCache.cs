@@ -143,6 +143,31 @@ public partial class ReadSurface
         Assert.Equal(("begun after", true, true), Said(await cache.AnswerAsync("/screens/paper", () => Task.FromResult(Drawn("again", at)), wait)));
     }
 
+    // A screen whose drawing ends at once is drawn afresh the next time it is asked for, however the threads fall: a drawing
+    // that ended before it was held as running stayed held, and the screen answered with it until the surface restarted.
+    [Fact]
+    public async Task ADrawingThatEndsAtOnceIsNeverLeftAnsweringEveryLaterAsk()
+    {
+        var at = new DateTimeOffset(2026, 12, 2, 2, 28, 0, TimeSpan.Zero);
+        var clock = FixedClock.At(at, SessionZones.UnitedStates);
+        var cache = new PageCache(clock, clock.SessionZone);
+        var stale = 0;
+
+        await Parallel.ForAsync(0, 250_000, new ParallelOptions { MaxDegreeOfParallelism = 4 * Environment.ProcessorCount }, async (screen, _) =>
+        {
+            var key = "/screens/" + screen.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            await cache.AnswerAsync(key, () => Task.FromResult(Drawn("before", at)), TimeSpan.FromSeconds(30));
+
+            if (Said(await cache.AnswerAsync(key, () => Task.FromResult(Drawn("after", at)), TimeSpan.FromSeconds(30))) == ("before", false, false))
+            {
+                Interlocked.Increment(ref stale);
+            }
+        });
+
+        Assert.Equal(0, stale);
+    }
+
     [Fact]
     public async Task NoMoreThanTwoDrawingsRunBehindAnswersAlreadyGiven()
     {
