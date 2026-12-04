@@ -26125,7 +26125,8 @@ Built:      both read the researcher's own runs alone.
 Expected:   over a store holding two weeks and two passes, 1 of 2 weeks failed, and the week drawn over a pass logged after it.
 Mutated:    the same rule: the passes counted among the weeks. 1 of 1 red, at both tests.
 Claims:     1901, none new.
-Verified:   as the entry above.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's below, its figures
+            stated there.
 
 ### 24.44 - the phase 24 report: every screen read back against the store, what each test and search came to, the counts each checkpoint stated, the pair checked against the actual, and the seven operating rows the phase opened   2026-12-04
 
