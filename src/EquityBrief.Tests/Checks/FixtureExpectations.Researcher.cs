@@ -205,9 +205,11 @@ public partial class FixtureExpectations
 
         await new Researcher(refusing, settings, clock, store.DatabaseFile, store.Root, NoWait).RunAsync(said);
 
-        Assert.Equal(24, refusing.Requests);
-        Assert.All(refusing.Asked, request => Assert.Equal((ResearchPrompt.Instruction, ResearchPrompt.AnswerTokens), (request.Instruction, request.AnswerTokens)));
-        Assert.Equal(["1|12", "2|12"], Query(store, "SELECT round || '|' || COUNT(*) FROM research_ask WHERE outcome = 'refused' GROUP BY round ORDER BY round;"));
+        // By hand: twelve setups and from 24.37b three indices' books, asked over two rounds.
+        Assert.Equal(30, refusing.Requests);
+        Assert.Equal((24, 6), (refusing.Asked.Count(request => request.Instruction == ResearchPrompt.Instruction), refusing.Asked.Count(request => request.Instruction == BookPrompt.Instruction)));
+        Assert.All(refusing.Asked, request => Assert.Equal(ResearchPrompt.AnswerTokens, request.AnswerTokens));
+        Assert.Equal(["1|15", "2|15"], Query(store, "SELECT round || '|' || COUNT(*) FROM research_ask WHERE outcome = 'refused' GROUP BY round ORDER BY round;"));
         Assert.Equal(["failed"], Query(store, $"SELECT outcome FROM run_log WHERE stage = '{Researcher.Stage}';"));
         Assert.Contains("research: no answer on the first asking", said.ToString(), StringComparison.Ordinal);
         Assert.Empty(Query(store, "SELECT line FROM research_idea;"));
@@ -225,7 +227,7 @@ public partial class FixtureExpectations
 
         await new Researcher(answering, settings, clock, store.DatabaseFile, store.Root, NoWait).RunAsync(TextWriter.Null);
 
-        Assert.Equal((14, 3), (answering.Requests, times));
+        Assert.Equal((17, 3), (answering.Requests, times));
         Assert.Single(answering.Asked, request => request.Text.Contains($"Ideas you have already given this week, which you must not give again:\n- {line}\n", StringComparison.Ordinal));
         Assert.Equal([$"SML|pullback|1|{line}|held"], Query(store, "SELECT index_code || '|' || family || '|' || rank || '|' || line || '|' || outcome FROM research_idea;"));
         Assert.Equal(1L, Scalar(store, "SELECT COUNT(*) FROM notebook;"));

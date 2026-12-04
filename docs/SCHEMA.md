@@ -118,6 +118,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `survivor` | SurvivorDesk | none | none |
 | `survivor_state` | SurvivorDesk | none | none |
 | `survivor_pick` | SurvivorDesk | none | none |
+| `survivor_book_night` | SurvivorDesk | none | none |
 | `waiting_variant` | CandidateRegistrar | none | none |
 | `waiting_variant_trade` | WaitingVariants | none | none |
 | `recipe` | RecipeDesk | none | none |
@@ -3145,6 +3146,24 @@ Grain: one row per survivor, session and stock it was walked to while it queued,
 Primary key: `survivor_id`, `session_date`, `ticker`.
 
 **Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read. Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere.
+
+### survivor_book_night
+Grain: one row per night a passed book idea ran on paper, from 24.37b.
+
+| Column | Type | Notes |
+|---|---|---|
+| `survivor_id` | INTEGER | the survivor, whose family is `book` |
+| `session_date` | TEXT | the night |
+| `worth` | REAL | the book's account at the close, 1 at its first night |
+| `benchmark` | REAL | the index's members held equally over the same nights, 1 at its first night |
+| `invested` | REAL | the share of the account in stocks at the close |
+| `reshuffled` | INTEGER | 1 on a night the book reshuffles at the next open |
+| `leaders` | TEXT | JSON: the members leading it at the close, highest first |
+| `run_id` | TEXT | the night that stored it |
+
+Primary key: `survivor_id`, `session_date`.
+
+**Inserted by the survivors' desk alone, and never updated or deleted** (see: A passed book idea runs each night in a table of its own until the books' steps read its line). Each night not yet stored is written by the night's step, so a night the step missed is written by the next. Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere.
 
 ### waiting_variant
 Grain: one row per background variant entered to wait for a slot in a family holding nine, from the 24.19 correction of 2026-11-27.

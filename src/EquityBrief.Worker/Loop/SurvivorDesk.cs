@@ -19,7 +19,7 @@ namespace EquityBrief.Worker.Loop;
 // setup taught a part its line names registers it. It never registers, approves or retires a running revision.
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
 // see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go
-public sealed class SurvivorDesk(IClock clock, string databaseFile, string dataRoot) : IComponent
+public sealed partial class SurvivorDesk(IClock clock, string databaseFile, string dataRoot) : IComponent
 {
     public const string Stage = "survivors";
 
@@ -29,6 +29,8 @@ public sealed class SurvivorDesk(IClock clock, string databaseFile, string dataR
             new StoreTouch(Store.Survivor, Touch.Read | Touch.Insert),
             new StoreTouch(Store.SurvivorState, Touch.Read | Touch.Insert),
             new StoreTouch(Store.SurvivorPick, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.SurvivorBookNight, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.LedgerReading, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.SetupNight, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
@@ -61,6 +63,10 @@ public sealed class SurvivorDesk(IClock clock, string databaseFile, string dataR
         WHERE b.ticker = $ticker AND b.session_date = $session
           AND NOT EXISTS (SELECT 1 FROM survivor_pick p WHERE p.survivor_id = $survivor_id AND p.session_date = $session AND p.ticker = $ticker);";
 
+    const string InsertBookNight = @"
+        INSERT INTO survivor_book_night (survivor_id, session_date, worth, benchmark, invested, reshuffled, leaders, run_id)
+        VALUES ($survivor_id, $session, $worth, $benchmark, $invested, $reshuffled, $leaders, $run_id);";
+
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, 0, '0', $detail);";
@@ -77,26 +83,28 @@ public sealed class SurvivorDesk(IClock clock, string databaseFile, string dataR
     // queued. A registration the registrar refuses is queued with the registrar's reason.
     public async Task<SurvivorAdmission> AdmitAsync(long notebookId, IdeaLine line, IReadOnlyDictionary<string, double[]> cuts, DateOnly passedOn, string runId, CancellationToken cancellation = default)
     {
-        long id;
-
-        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
-        {
-            await connection.OpenAsync(cancellation);
-            await using var command = connection.CreateCommand();
-
-            command.CommandText = InsertSurvivor;
-            command.Parameters.AddWithValue("$notebook_id", notebookId);
-            command.Parameters.AddWithValue("$index_code", line.Index);
-            command.Parameters.AddWithValue("$family", line.Family);
-            command.Parameters.AddWithValue("$line", line.Canonical);
-            command.Parameters.AddWithValue("$cuts", JsonSerializer.Serialize(cuts));
-            command.Parameters.AddWithValue("$passed_on", Text(passedOn));
-            command.Parameters.AddWithValue("$entered_at", Stamp(clock.UtcNow));
-            command.Parameters.AddWithValue("$run_id", runId);
-            id = (long)(await command.ExecuteScalarAsync(cancellation))!;
-        }
+        var id = await InsertAsync(notebookId, line.Index, line.Family, line.Canonical, cuts, passedOn, runId, cancellation);
 
         return await DecideAsync(id, line, cuts, passedOn, runId, cancellation);
+    }
+
+    async Task<long> InsertAsync(long notebookId, string index, string family, string line, IReadOnlyDictionary<string, double[]> cuts, DateOnly passedOn, string runId, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = InsertSurvivor;
+        command.Parameters.AddWithValue("$notebook_id", notebookId);
+        command.Parameters.AddWithValue("$index_code", index);
+        command.Parameters.AddWithValue("$family", family);
+        command.Parameters.AddWithValue("$line", line);
+        command.Parameters.AddWithValue("$cuts", JsonSerializer.Serialize(cuts));
+        command.Parameters.AddWithValue("$passed_on", Text(passedOn));
+        command.Parameters.AddWithValue("$entered_at", Stamp(clock.UtcNow));
+        command.Parameters.AddWithValue("$run_id", runId);
+
+        return (long)(await command.ExecuteScalarAsync(cancellation))!;
     }
 
     const string NewestSetups = "SELECT MAX(session_date) FROM setup_night;";
@@ -107,6 +115,9 @@ public sealed class SurvivorDesk(IClock clock, string databaseFile, string dataR
     {
         var started = clock.UtcNow;
         var (words, rows) = await WalkTheQueueAsync(runId, cancellation);
+        var (books, nights) = await WalkTheBooksAsync(runId, cancellation);
+
+        (words, rows) = (words + BookWords(books, nights), rows + nights);
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {

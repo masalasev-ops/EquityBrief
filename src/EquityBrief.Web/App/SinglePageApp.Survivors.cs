@@ -30,6 +30,11 @@ public sealed record SurvivorRow(
     public int Figured { get; init; }
 
     public double? Expected { get; init; }
+
+    // Each night a passed book idea has run on paper, oldest first, and the members leading it on the newest; none for a rule's.
+    public IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)>? BookDays { get; init; }
+
+    public IReadOnlyList<string> Leaders { get; init; } = [];
 }
 
 // The survivors on the Improvement loop page for the index it reads: those running in the background as their setup's
@@ -40,7 +45,7 @@ public sealed partial class SinglePageApp
 {
     public const string SurvivorsLede = "From the night it passes, a survivor is walked every night by itself, as a variant of its setup's running revision where it has a slot, like a paper account no one trades. No survivor sets Tonight's buys.";
 
-    public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first.";
+    public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first. A ranked group of stocks that passed runs on an account of its own here, its stocks bought and sold on paper alone, and is judged in points a month against the same money spread equally over the index's stocks.";
 
     public string SurvivorsRegion(UniverseChoice chosen, IReadOnlyList<SurvivorRow> survivors)
     {
@@ -67,6 +72,12 @@ public sealed partial class SinglePageApp
         html.Append(waiting.Length == 0 ? "<p class=\"empty\">None waiting.</p>" : Table(["#", "Survivor", "Passed", "Nights walked", "Its record so far", ExpectedHeading, "Why it waits"], waiting.Select((one, at) =>
         {
             var (closed, made) = Survivors.Record(one.Queued, 0, null);
+
+            // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+            if (one.BookDays is { } days)
+            {
+                return (one.State, new[] { Number(at + 1), $"{Escaped(one.Words)}{LineCode(one.Line)}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
+            }
 
             return (one.State, new[] { Number(at + 1), $"{Escaped(one.Words)}<code class=\"idea-line\">{Escaped(one.Line)}</code>", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
         })));
@@ -97,6 +108,26 @@ public sealed partial class SinglePageApp
 
     public static string RecordWords(int closed, double? made) =>
         closed == 0 ? "none closed" : string.Create(CultureInfo.InvariantCulture, $"{closed} closed, {Made(made)} per $1");
+
+    // An idea's line as the grammar writes it, a book idea's marked as worded since it opens on the grammar's own word.
+    static string LineCode(string line) =>
+        $"<code class=\"idea-line\"{(line.StartsWith(BookGrammar.Family + " ", StringComparison.Ordinal) ? " " + EquityBrief.Web.Marks.ReaderText.AsWorded : string.Empty)}>{Escaped(line)}</code>";
+
+    // A book's record on paper: its mean points a month over the whole months since the one it began in, or before one has
+    // ended what it and the index's members held equally have made since its first night.
+    public static string BookRecordWords(IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)> days)
+    {
+        if (days.Count == 0)
+        {
+            return "no night yet";
+        }
+
+        var months = BookWalk.MonthsOf(days).Where(month => (month.Ended.Year, month.Ended.Month) != (days[0].Session.Year, days[0].Session.Month)).ToArray();
+
+        return months.Length == 0
+            ? string.Create(CultureInfo.InvariantCulture, $"no whole month yet: {(days[^1].Worth - 1) * 100:+0.0;-0.0;0.0}% against the index's {(days[^1].Benchmark - 1) * 100:+0.0;-0.0;0.0}%")
+            : string.Create(CultureInfo.InvariantCulture, $"{months.Average(month => month.Points):+0.00;-0.00;0.00} points a month over {months.Length} whole {(months.Length == 1 ? "month" : "months")}");
+    }
 
     static string Made(double? made) => made is { } value ? (value < 0 ? "-$" : "+$") + Math.Abs(value).ToString("0.00", CultureInfo.InvariantCulture) : "none closed";
 

@@ -32,7 +32,7 @@ public sealed record ResearchChoice(string Index, string Family, int Rank, strin
 // outcomes are written with its row on the run log.
 // see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word
 // see: The Sunday run's added model time is measured before its first run, and a part past its cap waits a week by name
-public sealed class Researcher(
+public sealed partial class Researcher(
     IReadingModelFeed feed,
     LocalModelSettings settings,
     IClock clock,
@@ -103,7 +103,7 @@ public sealed class Researcher(
     const string HeldSql = "SELECT DISTINCT line FROM notebook WHERE line IS NOT NULL;";
 
     // The ideas earlier weeks left waiting, oldest first; one the notebook has tested since is passed over as held.
-    const string WaitingSql = "SELECT line, reason, index_code, family FROM research_idea WHERE outcome = 'waiting' ORDER BY written_at, index_code, family, rank;";
+    const string WaitingSql = $"SELECT line, reason, index_code, family FROM research_idea WHERE outcome = 'waiting' AND family <> '{BookGrammar.Family}' ORDER BY written_at, index_code, family, rank;";
 
     // From 24.39 the lines the operator confirmed in the idea box, oldest first, each with what the model understood.
     const string BoxedSql = @"
@@ -149,17 +149,25 @@ public sealed class Researcher(
             }
         }
 
-        var (outcome, asked) = await AskAllAsync(inputs, runId, 1, cancellation);
+        var bookInputs = new List<BookResearchInput>();
+
+        foreach (var index in Indices)
+        {
+            bookInputs.Add(await BookInputAsync(index, cancellation));
+        }
+
+        var (outcome, asked, booksAsked) = await AskAllAsync(inputs, bookInputs, runId, 1, cancellation);
 
         // A run the model gave no answer at all is asked once more whole, and then counted.
-        if (!asked.Any(one => one.Outcome == Answered))
+        if (!asked.Any(one => one.Outcome == Answered) && !booksAsked.Any(one => one.Outcome == Answered))
         {
             await output.WriteLineAsync($"{Kind}: no answer on the first asking ({outcome.Outcome}), asked once more");
 
-            var (again, more) = await AskAllAsync(inputs, runId, 2, cancellation);
+            var (again, more, moreBooks) = await AskAllAsync(inputs, bookInputs, runId, 2, cancellation);
 
             outcome = again;
             asked = [.. asked, .. more];
+            booksAsked = [.. booksAsked, .. moreBooks];
         }
 
         // Each setup answered on the round it last answered, its ideas in the order its asks gave them.
@@ -167,9 +175,12 @@ public sealed class Researcher(
             .GroupBy(one => (one.Input.Index, one.Input.Family))
             .Select(group => (group.Key.Index, group.Key.Family, Ideas: (IReadOnlyList<ResearchIdea>)[.. group.Where(one => one.Round == group.Max(last => last.Round)).OrderBy(one => one.Ask).SelectMany(one => one.Ideas).DistinctBy(idea => idea.Line.Canonical)]))
             .ToArray();
-        var failed = answered.Length == 0;
+        var booksAnswered = booksAsked.Where(one => one.Outcome == Answered).ToArray();
+        var failed = answered.Length == 0 && booksAnswered.Length == 0;
+        var held = await HeldAsync(cancellation);
+        var books = ChooseBooks(await WaitingBooksAsync(cancellation), [.. booksAnswered.Where(one => one.Idea is not null).Select(one => (one.Input.Index, one.Idea!))], held);
 
-        var ideas = Choose(await WaitingAsync(cancellation), answered, await HeldAsync(cancellation), TestsAWeek, await BoxedAsync(cancellation));
+        var ideas = Choose(await WaitingAsync(cancellation), answered, held, TestsAWeek, await BoxedAsync(cancellation));
         var chosen = ideas.Where(one => one.Outcome == Tested).Select(one => one.Line).ToArray();
         var sources = ideas.Where(one => one.Boxed).ToDictionary(one => one.Line, _ => IdeaBoxSource, StringComparer.Ordinal);
 
@@ -182,27 +193,50 @@ public sealed class Researcher(
             .GroupBy(one => one.Line, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => ResearchPrompt.PickerWinsBuiltOn(group.First().Index), StringComparer.Ordinal);
 
-        IReadOnlyDictionary<string, long> written = new Dictionary<string, long>(StringComparer.Ordinal);
-        IReadOnlySet<string> unstarted = new HashSet<string>(StringComparer.Ordinal);
+        var written = new Dictionary<string, long>(StringComparer.Ordinal);
+        var unstarted = new HashSet<string>(StringComparer.Ordinal);
         var testsStarted = clock.UtcNow;
+
+        // The books walked first, so the rule ideas and the books are read in one step-down.
+        // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
+        var bookRun = new BookTestRun(clock, databaseFile, dataRoot, output);
+        var bookLines = books.Where(one => one.Outcome == Tested).Select(one => BookGrammar.Parse(one.Line).Line).OfType<BookLine>().ToArray();
+        var booksWalked = await bookRun.WalkAsync(bookLines, cancellation, started.AddHours(CapHours));
+        IReadOnlyList<IdeaFigures> beside = [];
 
         if (chosen.Length > 0)
         {
             var tester = new IdeaTestRun(clock, databaseFile, dataRoot, output);
 
-            await tester.RunAsync(chosen, "the researcher", cancellation, started.AddHours(CapHours), sources, builtOn: builtOn);
-            written = tester.Written;
-            unstarted = tester.Unstarted;
+            await tester.RunAsync(chosen, "the researcher", cancellation, started.AddHours(CapHours), sources, builtOn: builtOn, alongside: [.. booksWalked.Select(one => one.Figures)]);
+
+            foreach (var (line, row) in tester.Written)
+            {
+                written[line] = row;
+            }
+
+            unstarted.UnionWith(tester.Unstarted);
+            beside = tester.Figures;
         }
 
+        foreach (var one in await bookRun.WriteAsync(booksWalked, "the researcher", beside, cancellation))
+        {
+            written[one.Line.Canonical] = one.Id;
+        }
+
+        unstarted.UnionWith(bookLines.Select(one => one.Canonical).Except(booksWalked.Select(one => one.Line.Canonical), StringComparer.Ordinal));
+
         var testSeconds = (clock.UtcNow - testsStarted).TotalSeconds;
-        var final = ideas.Select(one => one.Outcome == Tested && unstarted.Contains(one.Line) ? one with { Outcome = Waiting } : one).ToArray();
-        var modelSeconds = asked.Sum(one => one.Seconds ?? 0);
+
+        ResearchChoice Placed(ResearchChoice one) => one.Outcome == Tested && unstarted.Contains(one.Line) ? one with { Outcome = Waiting } : one;
+
+        ResearchChoice[] final = [.. ideas.Select(Placed)], finalBooks = [.. books.Select(Placed)];
+        var modelSeconds = asked.Sum(one => one.Seconds ?? 0) + booksAsked.Sum(one => one.Seconds ?? 0);
         var detail = failed
             ? FormattableString.Invariant($"failed: no answer from the model on either asking ({outcome.Outcome}{(outcome.Why is { } why ? ": " + why : string.Empty)}); the week counted as failed")
-            : FormattableString.Invariant($"{answered.Length} of {inputs.Count} setups answered, {final.Count(one => one.Outcome == Tested)} idea(s) tested, {final.Count(one => one.Outcome == Waiting)} waiting, {final.Count(one => one.Outcome == Held)} the notebook held; the model {modelSeconds:0} s, the tests {testSeconds:0} s");
+            : FormattableString.Invariant($"{answered.Length} of {inputs.Count} setups answered, {final.Count(one => one.Outcome == Tested)} idea(s) tested, {final.Count(one => one.Outcome == Waiting)} waiting, {final.Count(one => one.Outcome == Held)} the notebook held; {booksAnswered.Length} of {bookInputs.Count} indices' books answered, {finalBooks.Count(one => one.Outcome == Tested)} book(s) tested; the model {modelSeconds:0} s, the tests {testSeconds:0} s");
 
-        await WriteAsync(runId, started, inputs, asked, final, failed ? "failed" : "ok", detail, written, cancellation);
+        await WriteAsync(runId, started, inputs, bookInputs, asked.Count + booksAsked.Count, [.. final, .. finalBooks], failed ? "failed" : "ok", detail, written, cancellation);
         await output.WriteLineAsync($"{Kind}: {detail}");
 
         return outcome;
@@ -276,8 +310,19 @@ public sealed class Researcher(
     public async Task<LocalRunOutcome> MeasureAsync(TextWriter output, CancellationToken cancellation = default)
     {
         var inputs = Indices.SelectMany(index => IdeaGrammar.Families.Select(family => Constructed(index, family))).ToArray();
+        var books = Indices.Select(ConstructedBooks).ToArray();
         var started = clock.UtcNow;
-        var (outcome, asked) = await AskAllAsync(inputs, string.Empty, 1, cancellation, write: false);
+        var (outcome, asked, booksAsked) = await AskAllAsync(inputs, books, string.Empty, 1, cancellation, write: false);
+
+        foreach (var one in booksAsked)
+        {
+            await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: measured the books on {IdeaGrammar.IndexWords(one.Input.Index)}: {one.Outcome}{(one.Cause is { } cause ? " (" + cause + ")" : string.Empty)}, {one.Seconds ?? 0:0.0} s{(one.Idea is { } idea ? ": " + idea.Line.Canonical : string.Empty)}"));
+
+            if (one.Outcome == Refused && one.Answer is { } answer)
+            {
+                await output.WriteLineAsync($"{Kind}: its answer as sent: {answer}");
+            }
+        }
 
         foreach (var one in asked)
         {
@@ -289,9 +334,9 @@ public sealed class Researcher(
             }
         }
 
-        var seconds = asked.Sum(one => one.Seconds ?? 0);
+        var seconds = asked.Sum(one => one.Seconds ?? 0) + booksAsked.Sum(one => one.Seconds ?? 0);
 
-        await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: measured {asked.Count} ask(s) over {inputs.Length} setups, {asked.Count(one => one.Outcome == Answered)} answered, the model {seconds:0} s, the whole {(clock.UtcNow - started).TotalSeconds:0} s; {outcome.Outcome}{(outcome.Why is { } why ? ": " + why : string.Empty)}"));
+        await output.WriteLineAsync(FormattableString.Invariant($"{Kind}: measured {asked.Count} ask(s) over {inputs.Length} setups, {asked.Count(one => one.Outcome == Answered)} answered, and {booksAsked.Count} for the indices' books, {booksAsked.Count(one => one.Outcome == Answered)} answered, the model {seconds:0} s, the whole {(clock.UtcNow - started).TotalSeconds:0} s; {outcome.Outcome}{(outcome.Why is { } why ? ": " + why : string.Empty)}"));
 
         return outcome;
     }
@@ -471,10 +516,11 @@ public sealed class Researcher(
         ORDER BY r.night, r.ticker;";
 
     // Every setup's prompt asked once under the local lock and the pin, each answer that cannot be read asked once more.
-    async Task<(LocalRunOutcome Outcome, List<Asked> Asked)> AskAllAsync(IReadOnlyList<ResearchInput> inputs, string runId, int round, CancellationToken cancellation, bool write = true)
+    async Task<(LocalRunOutcome Outcome, List<Asked> Asked, List<BookAsked> Books)> AskAllAsync(IReadOnlyList<ResearchInput> inputs, IReadOnlyList<BookResearchInput> books, string runId, int round, CancellationToken cancellation, bool write = true)
     {
         var started = clock.UtcNow;
         var asked = new List<Asked>();
+        var booksAsked = new List<BookAsked>();
 
         await using var held = await LocalLocks.TakeAsync(dataRoot, null, clock, wait, cancellation);
 
@@ -482,7 +528,7 @@ public sealed class Researcher(
 
         if (ready.Refusal is { } refused)
         {
-            return (refused with { Kind = Kind }, asked);
+            return (refused with { Kind = Kind }, asked, booksAsked);
         }
 
         var pin = ready.Pin!;
@@ -494,7 +540,7 @@ public sealed class Researcher(
         }
         catch (ReadingRuntimeUnavailable gone)
         {
-            return (LocalRun.Ended(Kind, gone.Outcome, gone.Message) with { Pin = pin }, asked);
+            return (LocalRun.Ended(Kind, gone.Outcome, gone.Message) with { Pin = pin }, asked, booksAsked);
         }
 
         LocalRunOutcome outcome;
@@ -522,8 +568,14 @@ public sealed class Researcher(
                 }
             }
 
+            // Then each index once for a book idea.
+            foreach (var input in books)
+            {
+                booksAsked.Add(await AskBooksAsync(pin, input, round, cancellation));
+            }
+
             await feed.ReleaseAsync(loaded, cancellation);
-            outcome = new LocalRunOutcome(Kind, LocalRun.Finished, null, 0, asked.Count(one => one.Outcome == Answered), LocalRun.NoRefusals, null, null, pin, ready.Check, ready.HashSeconds);
+            outcome = new LocalRunOutcome(Kind, LocalRun.Finished, null, 0, asked.Count(one => one.Outcome == Answered) + booksAsked.Count(one => one.Outcome == Answered), LocalRun.NoRefusals, null, null, pin, ready.Check, ready.HashSeconds);
         }
         catch (PinBroken broken)
         {
@@ -537,10 +589,17 @@ public sealed class Researcher(
 
         if (write)
         {
-            await WriteAsksAsync(runId, pin, asked, cancellation);
+            await WriteAsksAsync(
+                runId,
+                pin,
+                [
+                    .. asked.Select(one => (one.Input.Index, one.Input.Family, one.Round, one.Ask, ResearchPrompt.Key(one.Prompt), ResearchPrompt.Version, one.Prompt, one.Outcome, one.Cause, one.Answer, one.Seconds)),
+                    .. booksAsked.Select(one => (one.Input.Index, BookGrammar.Family, one.Round, 1, BookPrompt.Key(one.Prompt), BookPrompt.Version, one.Prompt, one.Outcome, one.Cause, one.Answer, one.Seconds)),
+                ],
+                cancellation);
         }
 
-        return (outcome, asked);
+        return (outcome, asked, booksAsked);
     }
 
     async Task<Asked> AskAsync(ReadingPin pin, ResearchInput input, int round, int ask, IReadOnlyList<string> given, CancellationToken cancellation)
@@ -649,7 +708,7 @@ public sealed class Researcher(
     }
 
     // The asks of one round, written with the drain's lock held as they are made, so a run that ends later keeps them.
-    async Task WriteAsksAsync(string runId, ReadingPin pin, IReadOnlyList<Asked> asked, CancellationToken cancellation)
+    async Task WriteAsksAsync(string runId, ReadingPin pin, IReadOnlyList<(string Index, string Family, int Round, int Ask, string Key, string Version, string Prompt, string Outcome, string? Cause, string? Answer, double? Seconds)> asked, CancellationToken cancellation)
     {
         using (await DrainLock.AcquireAsync(dataRoot, () => wait(LocalRun.Poll, cancellation), cancellation))
         {
@@ -665,13 +724,13 @@ public sealed class Researcher(
                 insert.Transaction = transaction;
                 insert.CommandText = InsertAsk;
                 insert.Parameters.AddWithValue("$run_id", runId);
-                insert.Parameters.AddWithValue("$index_code", one.Input.Index);
-                insert.Parameters.AddWithValue("$family", one.Input.Family);
+                insert.Parameters.AddWithValue("$index_code", one.Index);
+                insert.Parameters.AddWithValue("$family", one.Family);
                 insert.Parameters.AddWithValue("$round", one.Round);
                 insert.Parameters.AddWithValue("$ask", one.Ask);
-                insert.Parameters.AddWithValue("$prompt_key", ResearchPrompt.Key(one.Prompt));
+                insert.Parameters.AddWithValue("$prompt_key", one.Key);
                 insert.Parameters.AddWithValue("$pin", pin.Id);
-                insert.Parameters.AddWithValue("$version", ResearchPrompt.Version);
+                insert.Parameters.AddWithValue("$version", one.Version);
                 insert.Parameters.AddWithValue("$prompt", one.Prompt);
                 insert.Parameters.AddWithValue("$outcome", one.Outcome);
                 insert.Parameters.AddWithValue("$cause", (object?)one.Cause ?? DBNull.Value);
@@ -690,7 +749,8 @@ public sealed class Researcher(
         string runId,
         DateTimeOffset started,
         IReadOnlyList<ResearchInput> inputs,
-        IReadOnlyList<Asked> asked,
+        IReadOnlyList<BookResearchInput> books,
+        int asks,
         IReadOnlyList<ResearchChoice> ideas,
         string runOutcome,
         string detail,
@@ -705,7 +765,7 @@ public sealed class Researcher(
             var at = Instant(clock.UtcNow);
             var rows = 0;
 
-            foreach (var input in inputs)
+            foreach (var input in inputs.Select(one => (one.Index, one.Family, one.Early, one.Live)).Concat(books.SelectMany(one => one.Books.Select(book => (one.Index, book.Family, book.Early, book.Live)))))
             {
                 foreach (var (population, list) in new[] { (Early, input.Early), (Live, input.Live) })
                 {
@@ -761,7 +821,7 @@ public sealed class Researcher(
                 command.Parameters.AddWithValue("$started_at", Instant(started));
                 command.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
                 command.Parameters.AddWithValue("$outcome", runOutcome);
-                command.Parameters.AddWithValue("$rows_written", rows + asked.Count);
+                command.Parameters.AddWithValue("$rows_written", rows + asks);
                 command.Parameters.AddWithValue("$model_calls", feed.Requests);
                 command.Parameters.AddWithValue("$detail", detail);
                 await command.ExecuteNonQueryAsync(cancellation);

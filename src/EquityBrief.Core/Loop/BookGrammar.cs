@@ -32,7 +32,7 @@ public sealed record BookLine(string Index, IReadOnlyList<BookWeight> Weights, i
         get
         {
             var ranked = string.Join(" and ", Weights.OrderBy(one => one.Reading, StringComparer.Ordinal)
-                .Select(one => FormattableString.Invariant($"{one.Reading} {(one.Highest ? "highest" : "lowest")} first weighted {one.Weight}")));
+                .Select(one => FormattableString.Invariant($"{one.Reading} {(one.Highest ? "highest" : "lowest")} first with weight {one.Weight}")));
             var stop = StopDays is { } days ? FormattableString.Invariant($"a stop {IdeaGrammar.Number(days)} typical {(days == 1 ? "day" : "days")} under the buy") : "no stop";
             var profit = Shape switch
             {
@@ -41,7 +41,7 @@ public sealed record BookLine(string Index, IReadOnlyList<BookWeight> Weights, i
                 _ => "no take-profit",
             };
 
-            return FormattableString.Invariant($"A book of the {IdeaGrammar.IndexWords(Index)}'s {Holds} best-scored members by {ranked}, reshuffled {BookGrammar.SpanWords(Reshuffle)}, each at most a tenth of the account, with {stop} and {profit}.");
+            return FormattableString.Invariant($"The {IdeaGrammar.IndexWords(Index)}'s {Holds} best-ranked stocks by {ranked}, reshuffled {BookGrammar.SpanWords(Reshuffle)}, each at most a tenth of the account, with {stop} and {profit}.");
         }
     }
 }
@@ -54,6 +54,9 @@ public sealed record BookLine(string Index, IReadOnlyList<BookWeight> Weights, i
 public static class BookGrammar
 {
     public const int MostReadings = 3;
+
+    // The family a book idea's notebook row, ask and survivor are written under.
+    public const string Family = "book";
 
     const string TakeProfit = "take profit ";
 

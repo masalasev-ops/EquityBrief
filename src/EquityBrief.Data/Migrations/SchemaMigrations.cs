@@ -816,7 +816,31 @@ public static class SchemaMigrations
         new Migration(193, "add order_change.row, each line's figures as its table draws them", AddOrderChangeRow),
         new Migration(194, "create picker_draw, the AI stock picker's random draw of each index-night with its seed", CreatePickerDraw),
         new Migration(195, "create site_sweep, each night's sweep of every screen against the sweep's rules", CreateSiteSweep),
+        new Migration(196, "create survivor_book_night, each night a passed book idea ran on paper", CreateSurvivorBookNight),
     ];
+
+    // A passed book idea's nights on an account of its own, 1 at its first: its worth, the index's members' held equally, its
+    // share in stocks, whether it reshuffles at the next open, and the members leading at the close as a list of tickers. Kept
+    // for good: its triggers refuse an update and a delete.
+    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    const string CreateSurvivorBookNight = @"
+        CREATE TABLE survivor_book_night (
+            survivor_id   INTEGER NOT NULL,
+            session_date  TEXT NOT NULL,
+            worth         REAL NOT NULL,
+            benchmark     REAL NOT NULL,
+            invested      REAL NOT NULL,
+            reshuffled    INTEGER NOT NULL CHECK (reshuffled IN (0, 1)),
+            leaders       TEXT NOT NULL,
+            run_id        TEXT NOT NULL,
+            PRIMARY KEY (survivor_id, session_date)
+        ) STRICT;
+
+        CREATE TRIGGER survivor_book_night_takes_inserts_alone_on_change BEFORE UPDATE ON survivor_book_night
+        BEGIN SELECT RAISE(ABORT, 'survivor_book_night takes inserts alone.'); END;
+
+        CREATE TRIGGER survivor_book_night_takes_inserts_alone_on_removal BEFORE DELETE ON survivor_book_night
+        BEGIN SELECT RAISE(ABORT, 'survivor_book_night takes inserts alone.'); END;";
 
     // Each night's site sweep as the worker keeps it once the read surface has worked it: the night, when it was worked, whether
     // it was clean, found something or did not run, the screens it drew, the assertions it made, its count of findings and each

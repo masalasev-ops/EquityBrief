@@ -56,6 +56,15 @@ public sealed partial class ReadApi
 
         foreach (var (id, text, passed, state, candidate, why) in read)
         {
+            if (BookGrammar.Parse(text).Line is { } book)
+            {
+                var (days, leaders) = await BookDaysAsync(connection, id);
+
+                rows.Add(new SurvivorRow(id, book.Words, book.Canonical, passed, state, candidate, why, [], null, days.Count) { BookDays = days, Leaders = leaders });
+
+                continue;
+            }
+
             if (IdeaGrammar.Parse(text).Line is not { } line)
             {
                 continue;
@@ -135,6 +144,31 @@ public sealed partial class ReadApi
         }
 
         return rows;
+    }
+
+    const string BookNights = "SELECT session_date, worth, benchmark, leaders FROM survivor_book_night WHERE survivor_id = $survivor_id ORDER BY session_date;";
+
+    // Each night a passed book idea has run on paper, and the members leading it on the newest.
+    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    static async Task<(IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)> Days, IReadOnlyList<string> Leaders)> BookDaysAsync(Microsoft.Data.Sqlite.SqliteConnection connection, long survivor)
+    {
+        var days = new List<(DateOnly, double, double)>();
+        IReadOnlyList<string> leaders = [];
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = BookNights;
+        command.Parameters.AddWithValue("$survivor_id", survivor);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            days.Add((Day(reader.GetString(0)), reader.GetDouble(1), reader.GetDouble(2)));
+            leaders = System.Text.Json.JsonSerializer.Deserialize<string[]>(reader.GetString(3)) ?? [];
+        }
+
+        return (days, leaders);
     }
 
     // The nights a survivor has been walked: the night it passed and every session after it to the newest night.

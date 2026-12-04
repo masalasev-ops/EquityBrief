@@ -178,6 +178,9 @@ public partial class FixtureExpectations
             // Section 17's row of the researcher's week and section 18's row of a week its model answers nothing.
             .. ResearchClaims,
 
+            // Section 17's rows of the books' grammar and of the researcher's books.
+            .. BookResearchClaims,
+
             // Section 17's row of the buy range and section 18's row of a pick that opens outside it.
             .. BuyRangeClaims,
 

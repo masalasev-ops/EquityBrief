@@ -240,6 +240,9 @@ public class SchemaColumns
     // The ideas that passed, their standing and the picks of those queued.
     internal static string[] SurvivorStoreRows => [.. new[] { "Survivors", "Survivor states", "Survivor picks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // 24.37b's nights of a passed book idea on paper.
+    internal static string[] SurvivorBookStoreRows => [CheckReach.Key(Scope.StoresTable, "Survivor book nights")];
+
     // The buy range's widths test.
     internal static string[] BuyRangeStoreRows => [CheckReach.Key(Scope.StoresTable, "Buy range widths")];
 
@@ -416,6 +419,7 @@ public class SchemaColumns
             .. SwapStoreRows,
             .. NotebookStoreRows,
             .. SurvivorStoreRows,
+            .. SurvivorBookStoreRows,
             .. WaitingVariantStoreRows,
             .. RecipeStoreRows,
             .. PartnerStoreRows,

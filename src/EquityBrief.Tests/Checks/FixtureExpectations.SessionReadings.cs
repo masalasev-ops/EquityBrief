@@ -310,7 +310,7 @@ public partial class FixtureExpectations
 
         var components = Harness.ShippedComponents.All();
 
-        Assert.Equal(["JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["BookTestRun", "JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.JudgeReviewDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.Researcher.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.PickerLessonDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);

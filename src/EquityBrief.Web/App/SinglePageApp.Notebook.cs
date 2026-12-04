@@ -25,7 +25,7 @@ public sealed partial class SinglePageApp
 {
     public const string NotebookLede = "From every source: the monthly run's engines, the searches over the long history, the tests of the buy and sell points and your own ideas, each tested the one way. Nothing is ever deleted from it.";
 
-    public const string NotebookFigures = "Per $1 risked after costs, against the benchmark. Each idea is chosen on 2005 to 2018 alone and judged from 2019.";
+    public const string NotebookFigures = "Per $1 risked after costs, against the easy alternative: the same plan bought on every stock in the index that day. A ranked group of stocks is in points a month. Each idea is chosen on 2005 to 2018 alone and judged from 2019.";
 
     // The verdicts in the order the count names them, each in its page's word.
     public static IReadOnlyList<(string Verdict, string Words)> NotebookVerdicts { get; } =
@@ -53,11 +53,11 @@ public sealed partial class SinglePageApp
             var waiting = row.Verdict == "waiting";
 
             html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
-            html.Append($"<td data-h=\"The idea\">{Escaped(row.Words)}{(row.Line is { } line ? $"<code class=\"idea-line\">{Escaped(line)}</code>" : string.Empty)}</td>");
+            html.Append($"<td data-h=\"The idea\">{Escaped(row.Words)}{(row.Line is { } line ? LineCode(line) : string.Empty)}</td>");
             var book = row.Family == BookFamily;
 
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");
-            html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(row.Why)}</td></tr>");
+            html.Append($"<td data-h=\"Verdict and why\"><b>{Escaped(VerdictWords(row.Verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(row.Why))}</td></tr>");
         }
 
         html.Append("</tbody></table></div>");
