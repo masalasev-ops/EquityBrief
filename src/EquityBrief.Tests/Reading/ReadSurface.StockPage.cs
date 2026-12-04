@@ -179,6 +179,18 @@ public partial class ReadSurface
         Assert.Equal(new NearestNight("breakout", new(2026, 12, 3), 1, "volume", "why volume"), await read.NearestSetupAsync("MID", "M1", new(2026, 12, 3)));
         Assert.Null(await read.NearestSetupAsync("SML", "M1", new(2026, 12, 3)));
 
+        // Read a few nights at a time from the newest: one that missed two lately and one on a night before those is that night's,
+        // and the newest of two nights missing one is, whichever is read first.
+        foreach (var day in Enumerable.Range(9, 12))
+        {
+            Night(FormattableString.Invariant($"2026-11-{day:00}"));
+        }
+
+        Answer("2026-12-02", "M3", "breakout", false, Gates(("market", false), ("volume", false)));
+        Answer("2026-11-18", "M3", "drift", false, Gates(("market", true), ("report", false)));
+        Answer("2026-11-10", "M3", "breakout", false, Gates(("market", true), ("volume", false)));
+        Assert.Equal(new NearestNight("drift", new(2026, 11, 18), 1, "report", "why report"), await read.NearestSetupAsync("MID", "M3", new(2026, 12, 3)));
+
         // The S&P 500's are the swing filter's and the other families' own tables.
         store.Execute($"INSERT INTO family_result (session_date, ticker, family, passed, missed, exclusions, gates) VALUES ('2026-12-01', 'AAA', 'drift', 0, 1, '[]', '{Gates(("report", true), ("revenue", false))}');");
         Assert.Equal(new NearestNight("drift", new(2026, 12, 1), 1, "revenue", "why revenue"), await read.NearestSetupAsync("GSPC", "AAA", new(2026, 12, 3)));

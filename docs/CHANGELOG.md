@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html - one stock's page among the screens drawn ahead, at 24.58's correction
+Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+Was:
+> Section 15's paragraph on a drawing: "The main screens and the last 20 nights' are drawn again once the night's order changes are written, after the AI stock picker, and after each fill check, and none is drawn again while any run but the drain and the labeller is going".
+Now:
+> The same, with one stock's page on each index among them.
+Why: the sweep of 2026-12-03 found a stock's page past 3 seconds, its first drawing on an index reading what every stock's page there shares; the operator's word of 2026-12-03 to keep cutting the slowest reads.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and CLAUDE.md - the new readings and the stocks about to report, at 24.38a
 Decision: A quarterly or annual report's text is one figure, one minus the cosine similarity of its word counts to the same quarter's report a year before
 Decision: A stock's industry as it stood is the funds' schedules' heading to 2018-09-30 and the provider's GICS industry after it

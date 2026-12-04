@@ -296,6 +296,25 @@ public partial class FixtureExpectations
         }
     }
 
+    // The ideas registered before any was tested: 30 lines the grammar reads as they are written, the stocks about to report on
+    // each index at each day, with the crowding and without, and each of the four recipes on one setup of each index.
+    [Fact]
+    public void TheIdeasOfTheNewReadingsAreThirtyLinesTheGrammarReadsAsWritten()
+    {
+        string[] written = [.. File.ReadAllLines(Path.Combine(Repository.Root, "tools", "remedies", "2026-12-04-24.38-the-new-readings-ideas.list")).Where(line => line.Length > 0 && !line.StartsWith('#'))];
+        var lines = written.Select(line => IdeaGrammar.Parse(line).Line!).ToArray();
+
+        Assert.Equal(30, lines.Length);
+        Assert.Equal(written, lines.Select(line => line.Canonical));
+        Assert.Equal(30, written.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(
+            from index in new[] { "GSPC", "MID", "SML" } from days in IdeaGrammar.DaysBefore from conditions in new[] { 0, 1 } select (index, (int?)days, conditions),
+            lines.Where(line => line.Before is not null).Select(line => (line.Index, line.Before, line.Conditions.Count)));
+        Assert.Equal(
+            from recipe in new[] { 1L, 2L, 3L, 4L } from index in new[] { "GSPC", "MID", "SML" } select (recipe, index),
+            lines.Where(line => line.Before is null).Select(line => (line.Recipes.Single(), line.Index)));
+    }
+
     // The weekdays from 2024 to 21 January 2026, the 6th before the report expected on the 29th.
     static DateOnly[] PremiumSessions => [.. Enumerable.Range(0, 800).Select(new DateOnly(2024, 1, 1).AddDays).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && day <= new DateOnly(2026, 1, 21))];
 

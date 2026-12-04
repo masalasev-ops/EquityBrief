@@ -413,6 +413,12 @@ public partial class ReadSurface
         // A night's five follow one another, the newest night's first.
         Assert.Equal(["#/home/2026-10-25", "#/night/2026-10-25", "#/night/2026-10-25?universe=400", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"], addresses.Skip(48).Take(6));
 
+        // One stock's page on each index holding a member, before the nights.
+        var stocks = MainScreens.Addresses(nights, new Dictionary<string, string> { ["GSPC"] = "A", ["SML"] = "AAP" });
+
+        Assert.Equal(["#/chart/A", "#/chart/AAP", "#/home/2026-10-25"], stocks.Skip(48).Take(3));
+        Assert.Equal(addresses.Count + 2, stocks.Count);
+
         // Each is asked for under the name the shell's own ask is kept under, and by the endpoint that answers it.
         Assert.Equal("/screens/home", MainScreens.KeyOf("/screens/home", "?universe=500"));
         Assert.Equal("/screens/home?universe=400", MainScreens.KeyOf("/screens/home", "?universe=400"));

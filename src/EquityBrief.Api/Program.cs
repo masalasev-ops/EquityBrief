@@ -314,8 +314,18 @@ async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)>
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
     IReadOnlySet<string>? newest = null;
+    var nights = await read.NightsAsync();
+    var stocks = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    var finished = await MainScreens.EachAsync(MainScreens.Addresses(await read.NightsAsync()), running, async address =>
+    foreach (var index in Universes.Offered)
+    {
+        if (nights.Count > 0 && (await read.UniverseAsync(index.Code, nights.Max())).FirstOrDefault() is { } member)
+        {
+            stocks[index.Code] = member.Ticker;
+        }
+    }
+
+    var finished = await MainScreens.EachAsync(MainScreens.Addresses(nights, stocks), running, async address =>
     {
         if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
         {

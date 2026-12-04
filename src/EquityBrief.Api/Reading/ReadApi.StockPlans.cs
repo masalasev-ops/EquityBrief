@@ -12,6 +12,8 @@ public sealed partial class ReadApi
     // How many nights back the closest a stock came is looked for.
     public const int NearestNights = 60;
 
+    const int NearestAtOnce = 5;
+
     const string MetAgainOf = @"
         SELECT DISTINCT family, session_date FROM decision_card
         WHERE index_code = $index AND ticker = $ticker AND session_date <= $on AND held_again IS NOT NULL
@@ -55,34 +57,44 @@ public sealed partial class ReadApi
         var nights = (await NightsAsync()).Where(night => night <= on).OrderDescending().Take(NearestNights).Select(Iso).ToArray();
 
         await using var connection = Open();
-        await using var command = connection.CreateCommand();
 
         var large = index == EquityBrief.Web.App.Universes.Large.Code;
-
-        command.CommandText = large ? LargeAnswers : IndexAnswers;
-        command.Parameters.AddWithValue("$ticker", ticker);
-        command.Parameters.AddWithValue("$nights", System.Text.Json.JsonSerializer.Serialize(nights));
-
-        if (!large)
-        {
-            command.Parameters.AddWithValue("$index", index);
-        }
-
         NearestNight? nearest = null;
 
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
+        // The newest nights first, a few at a time: none comes nearer than one check missed, so the newest night missing one ends
+        // the search, and each night read is a place of its own on the disk.
+        foreach (var few in nights.Chunk(NearestAtOnce))
         {
-            var missed = FamilyRule.GatesOf(reader.GetString(2)).Where(gate => !gate.Passed).ToArray();
-            var night = Session(reader.GetString(1));
+            await using var command = connection.CreateCommand();
 
-            // A rule out of sight is named on no page.
-            // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-            if (missed.Length > 0 && reader.GetString(0) != FundamentalsRule.Name
-                && (nearest is null || missed.Length < nearest.Missed || (missed.Length == nearest.Missed && night > nearest.Night)))
+            command.CommandText = large ? LargeAnswers : IndexAnswers;
+            command.Parameters.AddWithValue("$ticker", ticker);
+            command.Parameters.AddWithValue("$nights", System.Text.Json.JsonSerializer.Serialize(few));
+
+            if (!large)
             {
-                nearest = new NearestNight(reader.GetString(0), night, missed.Length, missed[0].Name, missed[0].Reason);
+                command.Parameters.AddWithValue("$index", index);
+            }
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                var missed = FamilyRule.GatesOf(reader.GetString(2)).Where(gate => !gate.Passed).ToArray();
+                var night = Session(reader.GetString(1));
+
+                // A rule out of sight is named on no page.
+                // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
+                if (missed.Length > 0 && reader.GetString(0) != FundamentalsRule.Name
+                    && (nearest is null || missed.Length < nearest.Missed || (missed.Length == nearest.Missed && night > nearest.Night)))
+                {
+                    nearest = new NearestNight(reader.GetString(0), night, missed.Length, missed[0].Name, missed[0].Reason);
+                }
+            }
+
+            if (nearest?.Missed == 1)
+            {
+                break;
             }
         }
 

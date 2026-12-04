@@ -1,0 +1,37 @@
+# The ideas 24.38 registers before any of them is tested, one a line of the closed grammar, read together in one run.
+# The stocks about to report on each index: 5, 7 and 10 weekdays before the report expected next, every one and the most crowded
+# three tenths alone.
+event premium(500) 5 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(500) 5 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(500) 7 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(500) 7 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(500) 10 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(500) 10 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 5 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 5 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 7 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 7 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 10 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(400) 10 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 5 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 5 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 7 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 7 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 10 days before · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+event premium(600) 10 days before · if report_crowding above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 10 sessions · cap 5 a night by report_crowding highest
+# Recipe 1, the industry's rank by its half-year return: breakouts in the strongest three tenths.
+event breakout(500) · if recipe_1 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event breakout(400) · if recipe_1 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event breakout(600) · if recipe_1 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+# Recipe 2, the S&P 500's stocks of its industry ahead of it over the month: pullbacks where they ran furthest ahead.
+event pullback(500) · if recipe_2 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event pullback(400) · if recipe_2 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event pullback(600) · if recipe_2 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+# Recipe 3, the coming month in each of the last five years: breakouts into a stock's own best months.
+event breakout(500) · if recipe_3 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event breakout(400) · if recipe_3 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+event breakout(600) · if recipe_3 above tenth 7 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 63 sessions · cap 5 a night by strength highest
+# Recipe 4, how much the newest report's words changed: earnings drifts among the three tenths that changed least.
+event drift(500) · if recipe_4 below tenth 4 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 60 sessions · cap 5 a night by strength highest
+event drift(400) · if recipe_4 below tenth 4 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 60 sessions · cap 5 a night by strength highest
+event drift(600) · if recipe_4 below tenth 4 · buy next open · stop 2 typical days · take profit whole at 2 risks · sell after 60 sessions · cap 5 a night by strength highest

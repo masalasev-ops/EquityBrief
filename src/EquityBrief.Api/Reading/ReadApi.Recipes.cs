@@ -66,10 +66,14 @@ public sealed partial class ReadApi
             return await command.ExecuteScalarAsync() is long held && held == 1;
         }
 
-        return new RecipesView(recipes, requests)
+        var industries = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM long_holding WHERE industry IS NOT NULL AND ticker IS NOT NULL);");
+        var words = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM filing_text);");
+
+        // What was asked for and the store holds since is lacked no more.
+        return new RecipesView(recipes, [.. requests.Where(request => !(industries && request.Need == Core.Loop.Recipes.IndustryAsItStood) && !(words && request.Need == Core.Loop.Recipes.ReportsWords))])
         {
-            HoldsIndustries = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM long_holding WHERE industry IS NOT NULL AND ticker IS NOT NULL);"),
-            HoldsWords = await HoldsAsync("SELECT EXISTS(SELECT 1 FROM filing_text);"),
+            HoldsIndustries = industries,
+            HoldsWords = words,
         };
     }
 }

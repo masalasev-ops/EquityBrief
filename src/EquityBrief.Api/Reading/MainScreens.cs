@@ -24,9 +24,10 @@ public static class MainScreens
     public static DateOnly EarliestNight(IReadOnlyList<DateOnly> nights) =>
         nights.Count == 0 ? DateOnly.MaxValue : nights.OrderDescending().Take(SiteSweep.ReachedDays + 1).Min();
 
-    // Each screen's address in the app: those the menu opens on each index, then each night's, the newest first and its Home
-    // first among them, since a night's screens read the same rows.
-    public static IReadOnlyList<string> Addresses(IReadOnlyList<DateOnly> nights)
+    // Each screen's address in the app: those the menu opens on each index, one stock's page on each index, whose drawing reads what
+    // every stock's page there shares, then each night's, the newest first and its Home first among them, since a night's screens
+    // read the same rows.
+    public static IReadOnlyList<string> Addresses(IReadOnlyList<DateOnly> nights, IReadOnlyDictionary<string, string>? stocks = null)
     {
         var from = EarliestNight(nights);
         var dated = nights.Where(night => night >= from).OrderDescending().Select(night => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).ToArray();
@@ -35,6 +36,7 @@ public static class MainScreens
         [
             .. Universes.Offered.SelectMany(index => SiteSweep.IndexScreens.Select(screen => SiteSweep.OnIndex(screen, index))),
             .. SiteSweep.SharedScreens.Select(SiteCopy.Canonical),
+            .. Universes.Offered.Where(index => stocks?.ContainsKey(index.Code) == true).Select(index => SiteSweep.OnIndex(SinglePageApp.ChartRoute + stocks![index.Code], index)),
             .. dated.SelectMany(day => (string[])
             [
                 SinglePageApp.HomeNightRoute + day,
