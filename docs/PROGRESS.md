@@ -26017,3 +26017,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the second part: the SEC read of 59,645 reports, about 3 hours 20 minutes, the four recipes' runs and the ideas' tests
             over the store. The two take-profit shapes and the rules' reading of a recipe, in the pin move that carries 24.30's and
             24.37's parts (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).
+
+### 24.58 - correction: the closest a stock came read from its newest nights, and one stock's page on each index drawn ahead   2026-12-04
+
+Corrects:   24.58. The sweep of the night of 3 December, the first run under the corrected order, drew 3,675 screens over 15,175
+            assertions and found two past 3 seconds: Coca-Cola's page at 3.7 and one Ledger view at 3.0. That night's picks proof
+            passed. A stock with no live plan read its answers of 60 nights, each a place of its own on the disk, and the first
+            stock's page on an index reads what every one there shares.
+Built:      the nights are read five at a time from the newest and the search ends at the first night missing one check, the least
+            a stock can miss; and a stock's page on each index is drawn among the main screens.
+Measured:   over the operator's store, read-only, 28 S&P 500 stocks: 18 end within eight nights, 3 read all 60.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 3 of 3 red, one once a night
+            before the newest five was put in the test: ended at two checks; the oldest nights first; no page drawn ahead.
+Verified:   `tools/ci.ps1` green with the entry below, over one tree.
+
+### 24.38 - the new readings, the second part: the 30 ideas registered before any is tested, three recipes worked over the store and the SEC read started   2026-12-04
+
+Built:      - `tools/remedies/2026-12-04-24.38-the-new-readings-ideas.list`: 18 ideas of the stocks about to report, each index at 5, 7
+              and 10 weekdays with the crowding and without, and 12 reading the four recipes, one on a setup of each index. They
+              are read together in one run, committed before any was tested.
+            - `tools/remedies/2026-12-04-24.38-the-new-readings-runs.txt`: the reports' figures written, the recipes worked and the
+              ideas tested, in that order, once the SEC read has ended.
+            - The Improvement loop page lists no data as lacked that the store holds since.
+Ran:        on the operator's store. The four recipes entered. Recipes 1 to 3 worked on each index in 22 minutes in all, each checked
+            on 20 sessions to read nothing later: the S&P 400's 2,140,637, 2,095,160 and 896,446 figures in 11 minutes, the
+            S&P 500's in 3 and the S&P 600's in 8. The SEC read, 59,685 reports of the stocks an index held, started at 3:53 am ET
+            on the approval table's word of 2026-11-25, about 5 a second.
+Mutated:    the same rule: the words held still listed as lacked, and the industries. 2 of 2 red.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4378 of 4378 tests ran with none failed, migrations 0 to 197
+            with none pending, schema version 197, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the reports' figures, recipe 4 and the ideas' verdicts, recorded at 24.44 once the runs have ended.
