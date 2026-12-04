@@ -90,6 +90,8 @@ public partial class ReadSurface
         return store;
     }
 
+    const string UntilDrawn = "const until = Date.now() + 20000; const screen = document.getElementById('screen'); while (Date.now() < until && !(screen && screen.children.length > 0)) { await new Promise((done) => setTimeout(done, 100)); } await new Promise((done) => setTimeout(done, 300));";
+
     [Fact]
     public async Task EveryBlockOfHomeTonightPaperTradingAndAPlanSitsOnItsColumnInBothWindowsAndBothPalettes()
     {
@@ -208,6 +210,22 @@ public partial class ReadSurface
 
             Assert.Equal(path + (query.Length == 0 ? string.Empty : "?" + query), await browser.EvaluateAsync(PaperOrigin + "/" + old, SiteCopy.Windows[0], "location.hash", false));
         }
+
+        // On a phone each table of Reached today stands whole in its box, its last cell the way to the plan, and the accounts chart's
+        // names stay in view beneath it however far the chart is scrolled.
+        var phone = SiteCopy.Windows.Single(window => window.Width == 390);
+
+        foreach (var (page, url) in pages.Where(one => one.Page.StartsWith("Reached", StringComparison.Ordinal)))
+        {
+            var cut = await browser.EvaluateAsync(url, phone, "(async () => { " + UntilDrawn + " document.querySelectorAll('.reached details').forEach((one) => { one.open = true; }); const rows = [...document.querySelectorAll('.reached .rt tbody tr')]; return JSON.stringify([rows.length > 0, rows.filter((row) => [...row.children].some((cell) => cell.getBoundingClientRect().right > row.closest('.grp').getBoundingClientRect().right + 1)).length]); })()");
+
+            Assert.True(cut == "[true,0]", $"{page} at a phone's width: {cut}");
+        }
+
+        Assert.Equal("true", await browser.EvaluateAsync(
+            PaperOrigin + "/" + SinglePageApp.PaperAccountsRoute,
+            phone,
+            "(async () => { " + UntilDrawn + " const chart = document.querySelector('.paper-chart'); chart.scrollLeft = 10000; await new Promise((done) => requestAnimationFrame(done)); const key = chart.querySelector('.paper-key').getBoundingClientRect(); return String(chart.scrollLeft > 0 && key.left >= 0 && key.right <= innerWidth); })()"));
 
         foreach (var (page, url) in pages)
         {

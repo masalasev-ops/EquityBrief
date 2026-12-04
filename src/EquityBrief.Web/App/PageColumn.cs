@@ -112,12 +112,13 @@ public static class PageColumn
             const style = getComputedStyle(container);
             if (container instanceof SVGElement || (container !== screen && !container.matches(cards) && style.display !== 'block')) { return; }
             const scroller = ['auto', 'scroll'].includes(style.overflowX);
-            const offset = scroller ? container.scrollLeft : 0;
+            const scrolled = scroller ? container.scrollLeft : 0;
             const [left, right] = inner(container);
             for (const one of container.children) {
               if ((one instanceof SVGElement && one.tagName.toLowerCase() !== 'svg') || one.matches('a, button, input, select, textarea, label') || !shown(one) || !flows.includes(getComputedStyle(one).display)) { continue; }
               const box = one.getBoundingClientRect();
               const own = getComputedStyle(one);
+              const offset = own.position === 'sticky' ? 0 : scrolled;
               const bare = !one.matches(cards) && one.tagName !== 'SUMMARY' && own.display === 'flex' && px(own.borderLeftWidth) === 0 && (own.backgroundColor === 'rgba(0, 0, 0, 0)' || own.backgroundColor === 'transparent') && own.backgroundImage === 'none';
               blocks.push({ Block: name(one), Within: within, Left: (bare ? box.left + px(own.paddingLeft) : box.left) + offset, Right: box.right + offset, InnerLeft: left, InnerRight: right, Reading: one.tagName === 'P' && getComputedStyle(one).maxWidth !== 'none', Scrolls: scroller || scrolls });
               if (!one.matches(cards)) { walk(one, within, scroller || scrolls); }
