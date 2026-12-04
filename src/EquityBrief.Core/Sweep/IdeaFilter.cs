@@ -20,6 +20,16 @@ public sealed record IdeaFilter(double Strength, double Breadth, double DepthLow
     // The reading the stop's distance is worked in: the typical move as a share of the close.
     public const string MoveShare = "move_share";
 
+    // The stop's distance added to a setup's readings wherever a filter reads them, in the setup's typical moves at its entry: the
+    // ledger anchors a pullback at its close and stops it that many typical moves under it.
+    public static void AddStopMoves(IDictionary<string, double> readings, double? entry, double? stop)
+    {
+        if (entry is > 0 && stop is { } stopAt && readings.TryGetValue(MoveShare, out var share) && share > 0)
+        {
+            readings[StopMoves] = (entry.Value - stopAt) / (share * entry.Value);
+        }
+    }
+
     static SweepGrid Grid => SweepGrid.Extended;
 
     public string Part => FormattableString.Invariant(

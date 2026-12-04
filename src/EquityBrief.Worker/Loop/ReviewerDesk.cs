@@ -188,7 +188,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
         {
             command.CommandText = string.Join(" UNION ALL ", new[] { ("long_setup", string.Empty), ("setup", " AND session_date >= $standing") }.Select(table =>
                     $"SELECT family, ticker, session_date, entry, stop, target, trail, cap, company_value, {string.Join(", ", columns)} "
-                    + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{(line.Loose ? string.Empty : " AND live_pass = 1")}{table.Item2}"))
+                    + $"FROM {table.Item1} WHERE index_code = $index AND family = $family{IdeaTestRun.KeptSql(line)}{table.Item2}"))
                 + " ORDER BY session_date, ticker;";
             command.Parameters.AddWithValue("$index", line.Index);
             command.Parameters.AddWithValue("$family", line.Family);
@@ -217,10 +217,9 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
                     }
                 }
 
-                // The stop's distance a filter reads, in the setup's typical moves at its entry, as the one tester reads it.
-                if (line.Filter is not null && Price(3) is { } entry && Price(4) is { } stopAt && values.TryGetValue(IdeaFilter.MoveShare, out var share) && share > 0 && entry > 0)
+                if (line.Filter is not null)
                 {
-                    values[IdeaFilter.StopMoves] = (entry - stopAt) / (share * entry);
+                    IdeaFilter.AddStopMoves(values, Price(3), Price(4));
                 }
 
                 var session = Day(reader.GetString(2));
