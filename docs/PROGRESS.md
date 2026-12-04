@@ -25894,3 +25894,45 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1884 passing, none out of scope and none unexamined, 1899 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    nothing.
+
+### 24.58 - a plan opens on the filter that holds it, and one page for each stock   2026-12-04
+
+Ordered:    the operator's order of 2026-12-02, Stage E, items 16 and 17, word for word in
+            `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, built to the approved mockup
+            `prompts/2026-12-02-one-page-per-stock-mockup.html`, cases A, B and C.
+Built:      - Plans. A plan's address selects the filter that holds it, marks its row and brings it into view, and its header says
+              where it sits, "Waiting to buy · 5 of 26", with the plans before and after it. Each filter and plan has an address of
+              its own, a stock the list holds twice among them, and going back returns to the same filter, plan and scroll. The
+              markup and the one script name no page; Plans is the one list with its detail beside it today.
+            - The stock's page. Its chart page opens on a card for each live plan or trade of it in every account, off the one read,
+              whose waiting orders now carry their stop, take-profit, shares and money; the chart draws the chosen one, another's
+              press swaps them, and a flag on each night it was picked draws that plan faintly. Beneath it every time it qualified.
+              With nothing live it says so and the closest it came over the last 60 nights, and only there its own provisional plan
+              stands, labelled. A trail names where it was opened from, with the stocks before and after it in that list.
+            - Links. The plan view's two became "Open COP's page" with that plan shown; Reached today's trades and the run page's
+              late members open the same page; the report stays behind "Open the report".
+Seen:       the three cases, a plan on its filter and a stock picked that night laid out in a browser at 1440 and a true 390 in both
+            palettes, every block on its column, with their screenshots against the mockup. From Home's "See the plan" a waiting order
+            stands on "Waiting to buy", its row marked, its place said, and back returns to Home, driven in a browser.
+Swept:      the sweep of 3 Dec over the operator's store, by hand from 24.57's build, the proof before it passing with no mismatch:
+            3,675 screens in 28 minutes, 15,175 assertions, 2 findings, both times, KO's report page at 3.7 seconds and one Ledger
+            view at 3.0, drawn while the suite ran on the same machine; asked again alone they answered in 1.5 and 0.1. The
+            constructed night's covers the stock's page with its states, 279 screens, clean.
+Expected:   COP's two cards and seven rows, a list of ten plans' places and addresses, the sizes of an order on the example account,
+            210 shares at $47.50 costing $9,975 and risking $630, and each trail, worked by hand.
+Mutated:    the rule, stated before the runs: each rule the stage adds broken once, filtered to its tests, reverted before anything was
+            committed. 32 of 32 red, four of them once a test was added, having survived the first run. On Plans: a plan opening on
+            every plan; its place over every plan; a step leaving the filter; a second entry's address; the fold; an earlier night's
+            address; a filter with none; a row taking none; back drawing the first; the row out of view; the list at its top. On the
+            stock's page: another stock's plan; the named plan not chosen; a met-again night; a result off its price; an ended trade
+            live; every row drawn; a state without its shares; without its money; its own plan beside a live one; a way in for a trade
+            no card stands for; the closest the oldest; the most checks; a rule out of sight; its check left out; a flag past its end;
+            the trail without its filter, in its words and in its address; the steps swapped; a flag's press; a card's press; and a
+            plan's link showing none.
+Claims:     1888, four added: 15.7's place in its list, and 15.22's plans and trades, flags and every time it qualified.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4350 of 4350 tests ran with none failed, migrations 0 to 195
+            with none pending, schema version 195, against `data-ci` and never `data`; the phase report 70 tables, 1888
+            claims, 1888 passing, none out of scope and none unexamined, 1903 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    a clean sweep over the operator's store on a quiet night, which 24.44's sign-off needs.

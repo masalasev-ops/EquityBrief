@@ -89,6 +89,10 @@ public partial class ReadSurface
         Assert.DoesNotContain(sweep.Pages, page => page.Html.Contains("data-oc-index", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(page.Html, "<(?:a|button)[^>]*class=\"[^\"]*chip[^\"]*\"[^>]*>\\s*(?:S&amp;P (?:500|400|600)|All indices)"));
         Assert.DoesNotContain(sweep.Pages, page => page.Address is "#/paper" || page.Address.StartsWith("#/paper?", StringComparison.Ordinal));
 
+        // A stock's one page is drawn, its plans and trades held to the one read as every page's are.
+        // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+        Assert.Contains(sweep.Pages, page => page.Address.StartsWith("#/chart/", StringComparison.Ordinal) && page.Status == 200 && page.Html.Contains("<article class=\"sk-plan", StringComparison.Ordinal) && page.Html.Contains("data-state=\"", StringComparison.Ordinal));
+
         // The night's order changes are drawn, so their counts are held to rows and not to an empty panel.
         Assert.Contains("data-row-of=\"oc-rules oc-rules-new\"", paper, StringComparison.Ordinal);
         Assert.Contains("data-row-of=\"oc-rules oc-rules-filled\"", paper, StringComparison.Ordinal);
