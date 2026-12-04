@@ -32,7 +32,7 @@ public partial class FixtureExpectations
     static void ProofListed(TemporaryStore store, DateOnly night) =>
         store.Execute($"INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZA', '{night.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}', '[]', 0, '{{}}', '[]');");
 
-    static async Task<PicksProofResult?> KeptAsync(TemporaryStore store, DateOnly night, PicksProofResult? proof, RecordedNtfy ntfy)
+    static async Task<PicksProofResult?> KeptAsync(TemporaryStore store, DateOnly night, PicksProofResult? proof, RecordedNtfy ntfy, DateTimeOffset? provedFrom = null)
     {
         var file = Path.Combine(store.Root, PicksProofResult.KeptFile);
 
@@ -43,7 +43,7 @@ public partial class FixtureExpectations
 
         var phone = new NtfyMessages(new HttpClient(ntfy) { BaseAddress = new Uri(NtfyMessages.Address) }, new NtfyTopic("eb-constructed-proof"));
 
-        return await new PicksProofKeeper(FixedClock.At(new DateTimeOffset(night.Year, night.Month, night.Day, 2, 0, 0, TimeSpan.Zero).AddDays(1), SessionZones.UnitedStates), store.DatabaseFile, store.Root, phone).KeepAsync(TextWriter.Null);
+        return await new PicksProofKeeper(FixedClock.At(new DateTimeOffset(night.Year, night.Month, night.Day, 2, 0, 0, TimeSpan.Zero).AddDays(1), SessionZones.UnitedStates), store.DatabaseFile, store.Root, phone).KeepAsync(TextWriter.Null, provedFrom);
     }
 
     // A failing proof of 27 Nov, EBAY drawn waiting on Plans while the night bought it at $111.33 and a count Home said
@@ -125,6 +125,21 @@ public partial class FixtureExpectations
 
         Assert.Contains("Last night's check of the pages against the night's records did not run, so nothing says whether they match.", WebUtility.HtmlDecode(banner), StringComparison.Ordinal);
         Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
+    }
+
+    // A proof started at 1:30 am is kept only where the surface worked it since: one the same night's earlier proof left is never
+    // taken for it, and one worked at that minute is.
+    [Fact]
+    public async Task AProofStoppedBeforeItKeptAResultNeverKeepsTheSameNightsEarlierOne()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var worked = new DateTimeOffset(2026, 11, 28, 1, 30, 0, TimeSpan.Zero);
+        var passed = new PicksProofResult(ProofNight, worked, PicksProofResult.Passed, 0, []);
+
+        ProofListed(store, ProofNight);
+
+        Assert.Equal(PicksProofResult.NotRun, (await KeptAsync(store, ProofNight, passed, new RecordedNtfy(HttpStatusCode.OK), worked.AddMinutes(1)))!.Outcome);
+        Assert.Equal(PicksProofResult.Passed, (await KeptAsync(store, ProofNight, passed, new RecordedNtfy(HttpStatusCode.OK), worked))!.Outcome);
     }
 
     // The table takes inserts alone: a kept proof is never written over or removed.

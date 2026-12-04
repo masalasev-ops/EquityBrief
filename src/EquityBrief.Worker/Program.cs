@@ -1107,9 +1107,7 @@ static async Task<int> JudgePickRun(string[] args)
     catch (InvalidOperationException refusal)
     {
         Console.Error.WriteLine("judge-pick: " + refusal.Message);
-        await OrderChangesAfter(session, word: true);
-        await PicksProofVerb([]);
-        await SiteSweepVerb([]);
+        await AfterThePicks(session);
 
         return 1;
     }
@@ -1143,14 +1141,18 @@ static async Task<int> JudgePickRun(string[] args)
     }
     finally
     {
-        await OrderChangesAfter(session, word: true);
-
-        // The proof of the pages against the accounts and then the sweep of every screen, once the night, the picker and its
-        // order changes have all written.
-        // see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
-        await PicksProofVerb([]);
-        await SiteSweepVerb([]);
+        await AfterThePicks(session);
     }
+}
+
+// What follows the picks, whatever they met: the night's order changes, then the proof of the pages against the accounts and then
+// the sweep of every screen, once the night, the picker and its order changes have all written.
+// see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+static async Task AfterThePicks(DateOnly session)
+{
+    await OrderChangesAfter(session, word: true);
+    await PicksProofVerb([]);
+    await SiteSweepVerb([]);
 }
 
 // The AI stock picker's facts of a stored night: with '--write' the night's rows written under the field list's version, a night
