@@ -26293,3 +26293,34 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1901
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: Accounts' open trades grouped by rule, every open trade's shares, and a stock held twice named   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.57-accounts-open-trades-grouped.md`.
+Built:      - The open trades stand in a group a rule in the menu's order, each with its trades, its money invested, its open result in
+              dollars and per cent and its page; the first five newest first and "Show all" in place; a chip a rule; and the line
+              "Showing 24 of 59 open trades". The read-only copy's page does the same.
+            - Each earlier revision's trades are walked as that revision's own account, so each states the shares it bought, on
+              Accounts and on its rule's page. One its account had no cash for stays, reading "Not bought: no cash".
+            - The nightly picks proof names a trade listed from 1 December whose account held the stock already.
+Found:      - TGT had no shares because the page read the running revision's account alone, and Fundamentals started revision 3 on 1
+              December. It is 26 shares, $4,493, as the night that bought it wrote. The same held of every trade an earlier revision
+              still holds, 35 of the 59 on the S&P 500. Of those, 19 were never affordable: the earnings drift's revision 2.
+            - MSCI's second was listed on 24 November, and the gate binds from the night of 1 December, on the operator's order of 30
+              November. No rule's, variant's or picker's account has bought a stock it holds since.
+            - The same account holds MO twice: 120 shares at $74.44 listed on 18 November and 131 at $74.95 listed on the 25th. No
+              other account on the three indices holds a stock twice, the picker's and the trained partner's among them.
+Measured:   the S&P 500's pullback at the close of 3 December, over the store and changing nothing: worth $101,556.88 as it is, $101,182.13
+            without MSCI's second, $101,274.83 without MO's and $100,900.09 without both. No other trade of it would have moved.
+Not done:   neither second trade is sold or rewritten; that waits for the operator's word.
+Found, not fixed: the AI stock picker's header on the S&P 400 and the S&P 600 counts 10 open trades over a list of 9.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 11 of 11 red: the groups out of
+            order; six shown; the oldest first; a trade never bought said as a dash; the result over trades and not money; every earlier
+            revision as one account; one uncapped; a doubled stock unsaid; one before the rule binds named; the picker's accounts
+            unread; the walk buying what it holds.
+Claims:     1901, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4393 of 4393 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
