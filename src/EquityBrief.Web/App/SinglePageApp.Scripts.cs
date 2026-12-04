@@ -123,37 +123,117 @@ public sealed partial class SinglePageApp
     """;
 
     public const string PlansScript = """
-        // Tonight's plans: a row shows its plan beside the list and takes its own address without drawing the page again, full
-        // screen on a phone with All plans to go back; the filter and a tile at a glance show one group; a plan's tabs show one
-        // panel; and a setup's row opens its card beneath it, closing the one open.
-        function showPlan(id) {
-          const plans = screen.querySelector('.tn-plans');
-          if (!plans) { return; }
-          for (const article of plans.querySelectorAll('.pl-plan')) { const on = article.id === id; article.hidden = !on; article.classList.toggle('on', on); }
-          for (const row of plans.querySelectorAll('.pl-row')) { row.classList.toggle('on', row.getAttribute('data-plan-id') === id); }
-          plans.classList.add('sheet');
+        // A list with its detail beside it, on every page that draws one: a filter, a row and a step each take their own address
+        // without drawing the page again; the filter holding the detail is the one selected, its row marked and in view and its
+        // place said; going back or forward among those addresses moves the same marks, the list where it was scrolled to; full
+        // screen on a phone with the list to go back to. What stands at an address the page was drawn at is what the script shows.
+        const ldScrolled = { };
+        function ldBox() { return screen.querySelector('[data-ld]'); }
+        function ldRows(box, list) { return [...box.querySelectorAll('[data-ld-row]')].filter((row) => list === 'all' || row.getAttribute('data-g') === list); }
+        function ldAddress(box, row, list) {
+          const href = row.getAttribute('href');
+          return list === 'all' ? href + (href.includes('?') ? '&' : '?') + 'list=all' : href;
         }
-        function filterPlans(group) {
-          const plans = screen.querySelector('.tn-plans');
-          if (!plans) { return; }
-          for (const button of plans.querySelectorAll('.pl-filter button')) { button.classList.toggle('on', button.getAttribute('data-plan-filter') === group); }
-          for (const part of plans.querySelectorAll('.pl-list [data-g]')) { part.style.display = group === 'all' || part.getAttribute('data-g') === group ? '' : 'none'; }
-          plans.querySelector('.pl-list').classList.toggle('all', group === 'waiting');
+        function ldStep(box, row, list, step, words) {
+          return row
+            ? '<a class="ld-step" data-ld-step="' + step + '" href="' + ldAddress(box, row, list).replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '">' + words + '</a>'
+            : '<span class="ld-step" data-ld-step="' + step + '" aria-disabled="true">' + words + '</span>';
         }
+        function ldShow(list, id, opened) {
+          const box = ldBox();
+          if (!box) { return; }
+          const rows = ldRows(box, list);
+          const row = box.querySelector('[data-ld-row="' + CSS.escape(id) + '"]');
+          const long = box.querySelector('[data-ld-rows]');
+          let words = '';
+          box.setAttribute('data-ld-shown', list);
+          for (const tab of box.querySelectorAll('[data-ld-list]')) {
+            const on = tab.getAttribute('data-ld-list') === list;
+            tab.classList.toggle('on', on);
+            if (on) { tab.setAttribute('aria-selected', 'true'); words = tab.getAttribute('data-ld-words'); } else { tab.removeAttribute('aria-selected'); }
+          }
+          for (const part of long.querySelectorAll('[data-g]')) { part.hidden = list !== 'all' && part.getAttribute('data-g') !== list; }
+          if (list === 'waiting' || (row && row.classList.contains('pl-extra'))) { long.classList.add('all'); }
+          for (const one of box.querySelectorAll('[data-ld-row]')) { const on = one === row; one.classList.toggle('on', on); if (on) { one.setAttribute('aria-current', 'true'); } else { one.removeAttribute('aria-current'); } }
+          for (const detail of box.querySelectorAll('.pl-plan')) { const on = detail.id === id; detail.hidden = !on; detail.classList.toggle('on', on); }
+          const detail = document.getElementById(id);
+          const place = detail ? detail.querySelector('[data-ld-pos]') : null;
+          const at = rows.indexOf(row);
+          if (place && at >= 0) { place.innerHTML = ldStep(box, rows[at - 1], list, -1, '‹ Previous') + '<span data-ld-at>' + words + ' · ' + (at + 1) + ' of ' + rows.length + '</span>' + ldStep(box, rows[at + 1], list, 1, 'Next ›'); }
+          box.setAttribute('data-chosen', row ? row.getAttribute('data-ticker') : 'none');
+          box.classList.toggle('sheet', opened);
+          ldSettle();
+        }
+        // The list scrolled to where this address left it, and its marked row in view.
+        function ldSettle() {
+          const box = ldBox();
+          const list = box ? box.querySelector('[data-ld-rows]') : null;
+          const row = list ? list.querySelector('[data-ld-row].on') : null;
+          if (!row || list.scrollHeight <= list.clientHeight + 1) { return; }
+          if (ldScrolled[location.hash] != null) { list.scrollTop = ldScrolled[location.hash]; }
+          const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+          if (top < 0 || top + row.offsetHeight > list.clientHeight) { list.scrollTop += top - ((list.clientHeight - row.offsetHeight) / 2); }
+        }
+        // An address as the list reads it: the list's own, the stock and which of its entries, and the filter; none for one of
+        // another page or one naming anything else.
+        function ldParts(hash) {
+          const cut = hash.indexOf('?');
+          const path = cut < 0 ? hash : hash.slice(0, cut);
+          const query = new URLSearchParams(cut < 0 ? '' : hash.slice(cut + 1));
+          const take = (key) => { const value = query.get(key); query.delete(key); return value; };
+          const [list, of, plan] = [take('list'), take('of'), take('plan')];
+          if (query.get('universe') === '500') { query.delete('universe'); }
+          const named = path.startsWith('#/plans/') ? decodeURIComponent(path.slice('#/plans/'.length)) : plan;
+          query.sort();
+          return { base: (path.startsWith('#/plans/') ? '#/plans' : path) + (query.toString() ? '?' + query.toString() : ''), named: named, of: of, list: list };
+        }
+        function ldTo(hash) {
+          const box = ldBox();
+          if (!box) { return false; }
+          const asked = ldParts(hash);
+          if (asked.base !== ldParts(box.getAttribute('data-ld')).base) { return false; }
+          const held = [...box.querySelectorAll('[data-ld-row]')];
+          const row = asked.named === null
+            ? (asked.list === null ? null : ldRows(box, asked.list)[0])
+            : held.filter((one) => one.getAttribute('data-ticker') === asked.named && (asked.of === null || one.getAttribute('data-g') + '-' + one.getAttribute('data-family') === asked.of))[0];
+          if (!row) { return false; }
+          ldShow(asked.list || row.getAttribute('data-g'), row.getAttribute('data-ld-row'), asked.named !== null);
+          return true;
+        }
+        document.addEventListener('scroll', (event) => { if (event.target.matches && event.target.matches('[data-ld-rows]')) { ldScrolled[location.hash] = event.target.scrollTop; } }, true);
         screen.addEventListener('click', (event) => {
-          const row = event.target.closest('.pl-row[data-plan-id]');
-          if (row) {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+          const box = ldBox();
+          const row = event.target.closest('[data-ld-row]');
+          const step = event.target.closest('a[data-ld-step]');
+          if (box && (row || step)) {
             event.preventDefault();
-            showPlan(row.getAttribute('data-plan-id'));
-            history.pushState(null, '', row.getAttribute('href'));
+            const list = box.getAttribute('data-ld-shown');
+            const to = row ? ldAddress(box, row, list) : step.getAttribute('href');
+            history.pushState(null, '', to);
+            ldTo(to);
             return;
           }
-          const back = event.target.closest('.pl-back');
-          if (back) { const plans = back.closest('.tn-plans'); if (plans) { plans.classList.remove('sheet'); plans.scrollIntoView({ block: 'start' }); } return; }
-          const filter = event.target.closest('[data-plan-filter]');
-          if (filter) {
-            filterPlans(filter.getAttribute('data-plan-filter'));
-            if (filter.classList.contains('g-tile')) { const plans = document.getElementById('plans'); if (plans) { plans.scrollIntoView({ block: 'start' }); } }
+          if (event.target.closest('[data-ld-back]') && box) {
+            const list = box.getAttribute('data-ld-shown');
+            const base = box.getAttribute('data-ld');
+            const open = box.querySelector('[data-ld-row].on');
+            history.pushState(null, '', list === 'all' ? base : base + (base.includes('?') ? '&' : '?') + 'list=' + list);
+            if (open) { ldShow(list, open.getAttribute('data-ld-row'), false); } else { box.classList.remove('sheet'); }
+            box.scrollIntoView({ block: 'start' });
+            return;
+          }
+          const filter = event.target.closest('[data-ld-list]');
+          if (filter && box) {
+            event.preventDefault();
+            const list = filter.getAttribute('data-ld-list');
+            const base = box.getAttribute('data-ld');
+            const first = ldRows(box, list)[0];
+            if (first) {
+              history.pushState(null, '', list === 'all' ? base : base + (base.includes('?') ? '&' : '?') + 'list=' + list);
+              ldShow(list, first.getAttribute('data-ld-row'), false);
+            }
+            if (filter.classList.contains('g-tile')) { box.scrollIntoView({ block: 'start' }); }
             return;
           }
           const goTo = event.target.closest('[data-scroll]');

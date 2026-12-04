@@ -1021,6 +1021,10 @@ static async Task<IReadOnlyList<FamilyPickRow>> PicksOfTheName(ReadApi read, str
 // A stock's cards on a night as its page and its chart page draw them: from 22.13 none of the fundamentals-first family's,
 // its rule running out of sight.
 // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
+// The filter and the entry of a stock the address of Plans names, and the earlier night whose page it is.
+static PlansAsked PlansAskedOf(HttpRequest request, DateOnly night, DateOnly? newest) =>
+    new(request.Query[MarkRenderer.ListKey].FirstOrDefault(), request.Query[MarkRenderer.EntryKey].FirstOrDefault(), night == newest ? null : night);
+
 static async Task<IReadOnlyList<DecisionCardRow>> CardsOfTheName(ReadApi read, string ticker, DateOnly night) =>
     [.. (await read.DecisionCardsOfAsync(ticker, night)).Where(card => card.Family != EquityBrief.Core.Families.FundamentalsRule.Name)];
 
@@ -2247,6 +2251,7 @@ async Task<IResult> TonightScreenAsync(
         var indexMoves = await read.TypicalMovesAsync(dated);
         var indexExtras = new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, indexLine.Groups, indexCardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,
             OddsOf = buy => indexCardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => indexMoves.TryGetValue(ticker, out var move) ? move : null,
@@ -2680,6 +2685,7 @@ async Task<IResult> TonightScreenAsync(
         ? null
         : new SinglePageApp.TonightExtras(strip, await PlacedCardsAsync(read, reading.Code, largeGroups, cardContext), request.Query["plan"].FirstOrDefault(), request.Query[SinglePageApp.HomeSetupKey].FirstOrDefault())
         {
+            Asked = PlansAskedOf(request, dated, await read.NewestNightAsync()),
             OddsOf = buy => cardContext.Odds.For(reading.Code, dated, buy),
             TypicalOf = ticker => largeMoves.TryGetValue(ticker, out var move) ? move : null,
             Account = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example,

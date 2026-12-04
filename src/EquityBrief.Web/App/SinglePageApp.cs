@@ -751,8 +751,13 @@ public sealed partial class SinglePageApp : IComponent
           analysing();
           marking();
           carousels();
+          ldSettle();
         }
-        addEventListener('hashchange', show);
+        // An address of the list the page stands on moves its marks and draws nothing again; any other is drawn.
+        addEventListener('hashchange', () => {
+          if (!ldTo(location.hash)) { show(); return; }
+          if (scrolls[location.hash] != null) { scrollTo(0, scrolls[location.hash]); }
+        });
         // A name page shown inside the regular session asks for its delayed quote once the interval since the name's
         // newest ask has passed, and reads the newest stored quote back every fifteen seconds while it is shown, drawing
         // the masthead's price, its line, the tiles and each band's distance at it. Once the session closes it reads the
@@ -1168,7 +1173,7 @@ public sealed partial class SinglePageApp : IComponent
             if (pick) { fresh = true; location.hash = mergedInto(pick); }
             return;
           }
-          if (event.target.closest('a[href^="#"]')) { fresh = true; }
+          if (!event.defaultPrevented && event.target.closest('a[href^="#"]')) { fresh = true; }
         });
         // The row a control opens and closes, and the control saying which it now is. A fold the link names, once closed,
         // leaves the link naming no row, so a redraw keeps it closed.

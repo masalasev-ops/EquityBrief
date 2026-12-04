@@ -2109,8 +2109,13 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .tn-markets .strip-line{margin:0 0 6px}
 .tn-check{margin:8px 0 0;font-size:13px;color:var(--ink-2)}
 .pl-filter{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
-.pl-filter button{font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;cursor:pointer}
-.pl-filter button.on{border:2px solid var(--ink);background:var(--plot);padding:4px 11px}
+.pl-filter button,.pl-filter a{text-decoration:none;font:600 13.5px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;cursor:pointer}
+.pl-list [hidden]{display:none}
+.pl-list.all .pl-more{display:none}
+.ld-pos{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:0 0 8px}
+.ld-step{font:600 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;padding:4px 10px;text-decoration:none;white-space:nowrap}
+.ld-step[aria-disabled]{opacity:.45}
+.pl-filter button.on,.pl-filter a.on{border:2px solid var(--ink);background:var(--plot);padding:4px 11px}
 .pl-filter button[disabled]{opacity:.5;cursor:default}
 .pl-filter .n{font:700 11.5px var(--sans);background:var(--plot);border-radius:999px;padding:1px 6px;margin-left:4px}
 .pl-grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:18px;align-items:start}

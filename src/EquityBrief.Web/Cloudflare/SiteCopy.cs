@@ -26,7 +26,7 @@ public static partial class SiteCopy
 
     // The keys of a route's query that only open a fold, pick a row or light a reason: a link carrying one opens the screen
     // it names without it, since the copy holds a screen as it is first drawn.
-    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey];
+    public static readonly IReadOnlyList<string> PlaceKeys = ["close", "name", "reason", SinglePageApp.HomeSetupKey, MarkRenderer.ListKey];
 
     // The screens a stock's own pages are, which read no index from their link.
     static readonly string[] StockScreens = ["#/chart/", "#/name/"];
@@ -587,6 +587,8 @@ public static partial class SiteCopy
               scrollTo(0, 0);
               {{{EquityBrief.Web.Marks.MarkRenderer.PaperChartToNewest}}}
               if (route.startsWith('{{{MarkRenderer.PlanRoute}}}') && document.getElementById('plans')) { document.getElementById('plans').scrollIntoView({ block: 'start' }); }
+              if (location.hash.includes('{{{MarkRenderer.ListKey}}}=')) { ldTo(location.hash); }
+              ldSettle();
               carousels();
               paintTheme();
             }
@@ -605,7 +607,7 @@ public static partial class SiteCopy
             }
             {{{SinglePageApp.WaitingScript}}}
             {{{SinglePageApp.PlansScript}}}
-            addEventListener('hashchange', show);
+            addEventListener('hashchange', () => { if (!ldTo(location.hash)) { show(); } });
             // The index a screen reads, chosen in its own menu, opens that index's file of the same screen.
             document.addEventListener('change', (event) => {
               const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
