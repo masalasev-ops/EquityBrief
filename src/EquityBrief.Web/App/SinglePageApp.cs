@@ -457,7 +457,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
-        + $"<a href=\"{PaperRoute}\" data-view=\"paper\">Paper trading</a>"
+        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
         + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
@@ -498,6 +498,28 @@ public sealed partial class SinglePageApp : IComponent
         }
         try { history.scrollRestoration = 'manual'; } catch (error) { }
         addEventListener('scroll', () => { if (!drawing) { scrolls[location.hash] = scrollY; } }, { passive: true });
+        // An address of Paper trading's one page as the page that holds it now, moved as PaperMoved moves it.
+        function paperMoved(path, query) {
+          const held = new URLSearchParams(query);
+          const take = (key) => { const value = held.get(key); held.delete(key); return value || null; };
+          if (path === '{{{AccountRoute}}}') { return ['{{{PaperAccountsRoute}}}', held.toString()]; }
+          if ({{{System.Text.Json.JsonSerializer.Serialize(OldRuleKeys)}}}.some(key => held.has(key))) {
+            const named = take('{{{PaperLink.RuleKey}}}');
+            const varied = take('{{{PaperLink.VariantsKey}}}');
+            const unfolded = take('{{{PaperLink.UnfoldKey}}}');
+            const tab = take('{{{PaperLink.VariantTabKey}}}');
+            const page = take('{{{PaperLink.VariantPageKey}}}');
+            const drawn = take('{{{PaperLink.PickKey}}}') || unfolded;
+            if (unfolded && drawn === unfolded) {
+              held.delete('{{{PaperLink.TabKey}}}');
+              held.delete('{{{PaperLink.PageKey}}}');
+              if (tab) { held.set('{{{PaperLink.TabKey}}}', tab); }
+              if (page) { held.set('{{{PaperLink.PageKey}}}', page); }
+            }
+            return ['{{{PaperRuleRoute}}}' + (named || varied || '{{{FirstRule}}}') + (drawn ? '/' + encodeURIComponent(drawn) : ''), held.toString()];
+          }
+          return [{{{System.Text.Json.JsonSerializer.Serialize(OldAccountKeys)}}}.some(key => held.has(key)) ? '{{{PaperAccountsRoute}}}' : '{{{PaperOrdersRoute}}}', held.toString()];
+        }
         async function show() {
           drawing = true;
           const hash = location.hash;
@@ -522,6 +544,10 @@ public sealed partial class SinglePageApp : IComponent
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           } else if (path.startsWith('{{{MarkRenderer.OldPlanRoute}}}')) {
             path = '{{{MarkRenderer.PlanRoute}}}' + path.slice('{{{MarkRenderer.OldPlanRoute}}}'.length);
+            history.replaceState(null, '', path + (query ? '?' + query : ''));
+          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}') {
+            // Paper trading's one page as it was, each address opening the page of the four that holds what it named.
+            [path, query] = paperMoved(path, query);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
           let view = 'tonight';
@@ -620,9 +646,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'queue';
             const queued = await fetch('/screens/queue' + (query ? '?' + query : ''));
             screen.innerHTML = await queued.text();
-          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}') {
-            view = 'paper';
-            const paper = await fetch('/screens/paper' + (query ? '?' + query : ''));
+          } else if (path === '{{{PaperOrdersRoute}}}' || path === '{{{PaperAccountsRoute}}}' || path === '{{{PaperMineRoute}}}' || path.startsWith('{{{PaperRuleRoute}}}')) {
+            view = path.startsWith('{{{PaperRuleRoute}}}') ? 'paper-rule' : 'paper-' + path.slice('#/paper/'.length);
+            const part = path.slice('#/'.length).split('/').map(one => encodeURIComponent(decodeURIComponent(one))).join('/');
+            const paper = await fetch('/screens/' + part + (query ? '?' + query : ''));
             screen.innerHTML = await paper.text();
           } else {
             // An unknown route resolves to tonight with a line saying what was asked for,

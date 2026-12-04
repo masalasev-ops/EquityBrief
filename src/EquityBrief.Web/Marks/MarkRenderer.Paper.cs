@@ -222,20 +222,21 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
     // The value Show names an earlier revision by.
     public const string RevisionPrefix = "revision-";
 
+    // A link naming a rule, or a list of one, is that rule's page, what of it is drawn the last part of its address; any other
+    // is Accounts.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
     public string Href =>
-        Route + "?universe=" + Uri.EscapeDataString(Universe)
-        + (Family is { } family ? "&" + FamilyKey + "=" + Uri.EscapeDataString(family) : string.Empty)
-        + (Closed ? "&" + BoughtKey + "=" + ClosedValue : string.Empty)
-        + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
-        + (Variants is { } variants ? "&" + VariantsKey + "=" + Uri.EscapeDataString(variants) : string.Empty)
-        + (Rule is { } rule ? "&" + RuleKey + "=" + Uri.EscapeDataString(rule) : string.Empty)
-        + (Recent ? "&" + SpanKey + "=" + RecentValue : string.Empty)
-        + (Pick is { } pick ? "&" + PickKey + "=" + Uri.EscapeDataString(pick) : string.Empty)
-        + (Tab is { } tab ? "&" + TabKey + "=" + Uri.EscapeDataString(tab) : string.Empty)
-        + (Page > 1 ? "&" + PageKey + "=" + Page.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
-        + (Unfold is { } unfold ? "&" + UnfoldKey + "=" + Uri.EscapeDataString(unfold) : string.Empty)
-        + (VariantTab is { } variantTab ? "&" + VariantTabKey + "=" + Uri.EscapeDataString(variantTab) : string.Empty)
-        + (VariantPage > 1 ? "&" + VariantPageKey + "=" + VariantPage.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+        (Rule ?? (Tab is not null || Pick is not null ? App.SinglePageApp.FirstRule : null)) is { } rule
+            ? App.SinglePageApp.PaperRuleRoute + Uri.EscapeDataString(rule) + (Pick is { } pick ? "/" + Uri.EscapeDataString(pick) : string.Empty)
+                + "?universe=" + Uri.EscapeDataString(Universe)
+                + (Tab is { } tab ? "&" + TabKey + "=" + Uri.EscapeDataString(tab) : string.Empty)
+                + (Page > 1 ? "&" + PageKey + "=" + Page.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+            : App.SinglePageApp.PaperAccountsRoute
+                + "?universe=" + Uri.EscapeDataString(Universe)
+                + (Family is { } family ? "&" + FamilyKey + "=" + Uri.EscapeDataString(family) : string.Empty)
+                + (Closed ? "&" + BoughtKey + "=" + ClosedValue : string.Empty)
+                + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
+                + (Recent ? "&" + SpanKey + "=" + RecentValue : string.Empty);
 }
 
 // Paper trading's marks: a tile a family's live or provisional account with the fund beside them, the chart of each

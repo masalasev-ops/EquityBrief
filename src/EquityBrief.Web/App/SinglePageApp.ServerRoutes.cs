@@ -39,9 +39,11 @@ public sealed partial class SinglePageApp
             path = Marks.MarkRenderer.PlanRoute + path[Marks.MarkRenderer.OldPlanRoute.Length..];
         }
 
+        (path, query) = PaperMoved(path, query);
+
         var asked = query.Length > 0 ? "?" + query : string.Empty;
 
-        return path switch
+        return PaperServerRoute(path, asked) ?? path switch
         {
             ReachedRoute => "/screens/reached" + asked,
             PickerTabRoute => "/screens/judge" + asked,
@@ -67,7 +69,6 @@ public sealed partial class SinglePageApp
             ResearchedRoute => "/screens/researched" + asked,
             WatchRoute => "/screens/watch",
             QueueRoute => "/screens/queue" + asked,
-            PaperRoute or AccountRoute => "/screens/paper" + asked,
             _ => null,
         };
     }

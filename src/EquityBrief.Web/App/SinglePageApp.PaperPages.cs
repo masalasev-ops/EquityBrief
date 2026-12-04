@@ -1,0 +1,127 @@
+using EquityBrief.Core.Families;
+using EquityBrief.Web.Marks;
+
+namespace EquityBrief.Web.App;
+
+// Paper trading's four pages, each at an address of its own from 24.57: Orders, Accounts, a rule, and Your trades. The page was
+// one until then, and each address it answered opens the page that holds what it named: one naming a rule, what of it to draw,
+// a tab or a page of one opens the rule's page; one naming the chart's span or the trades of every rule opens Accounts; the
+// account's own address opens Accounts; and the bare address opens Orders, which stood at the top of it. The shell's script
+// and the map the sweep and the read-only copy read both move an address by the lists here.
+// see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+public sealed partial class SinglePageApp
+{
+    public const string PaperMenu = "Paper trading";
+
+    public const string PaperOrdersRoute = "#/paper/orders";
+
+    public const string PaperAccountsRoute = "#/paper/accounts";
+
+    // A rule's page, its family after it; a variant of it or an earlier revision after that.
+    public const string PaperRuleRoute = "#/paper/rule/";
+
+    public const string PaperMineRoute = "#/paper/mine";
+
+    public const string PaperOrdersEntry = "Orders";
+
+    public const string PaperAccountsEntry = "Accounts";
+
+    public const string PaperRuleEntry = "Rules";
+
+    public const string PaperMineEntry = "Your trades";
+
+    // The keys an address of the one page named a rule's part by, and those it named every rule's accounts by.
+    public static IReadOnlyList<string> OldRuleKeys { get; } =
+        [PaperLink.RuleKey, PaperLink.PickKey, PaperLink.TabKey, PaperLink.PageKey, PaperLink.UnfoldKey, PaperLink.VariantTabKey, PaperLink.VariantPageKey, PaperLink.VariantsKey];
+
+    public static IReadOnlyList<string> OldAccountKeys { get; } = [PaperLink.ShowKey, PaperLink.BoughtKey, PaperLink.FamilyKey, PaperLink.SpanKey];
+
+    // The rule a page opens on where an address names none.
+    public static string FirstRule => SetupFamilies.Order[0];
+
+    // An address of the one page as the page that holds it now, its path and its query, and any other as it stands.
+    public static (string Path, string Query) PaperMoved(string path, string query)
+    {
+        if (path is not (PaperRoute or AccountRoute))
+        {
+            return (path, query);
+        }
+
+        var pairs = query.Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=', 2)).Select(pair => (Key: pair[0], Value: pair.Length > 1 ? pair[1] : string.Empty)).ToList();
+
+        string? Take(string key)
+        {
+            var held = pairs.FindIndex(pair => pair.Key == key);
+
+            if (held < 0)
+            {
+                return null;
+            }
+
+            var value = pairs[held].Value;
+
+            pairs.RemoveAt(held);
+
+            return value.Length == 0 ? null : value;
+        }
+
+        string Kept() => string.Join("&", pairs.Select(pair => pair.Key + "=" + pair.Value));
+
+        if (path == AccountRoute)
+        {
+            return (PaperAccountsRoute, Kept());
+        }
+
+        if (pairs.Any(pair => OldRuleKeys.Contains(pair.Key)))
+        {
+            // What of the rule was drawn, or the variant unfolded beneath it, is the last part of its address, the variant's own
+            // tab and page the page's.
+            var rule = Take(PaperLink.RuleKey) ?? Take(PaperLink.VariantsKey) ?? FirstRule;
+            var unfolded = Take(PaperLink.UnfoldKey);
+            var (variantTab, variantPage) = (Take(PaperLink.VariantTabKey), Take(PaperLink.VariantPageKey));
+            var drawn = Take(PaperLink.PickKey) ?? unfolded;
+
+            Take(PaperLink.VariantsKey);
+
+            if (unfolded is not null && drawn == unfolded)
+            {
+                Take(PaperLink.TabKey);
+                Take(PaperLink.PageKey);
+
+                if (variantTab is not null)
+                {
+                    pairs.Add((PaperLink.TabKey, variantTab));
+                }
+
+                if (variantPage is not null)
+                {
+                    pairs.Add((PaperLink.PageKey, variantPage));
+                }
+            }
+
+            return (PaperRuleRoute + rule + (drawn is null ? string.Empty : "/" + drawn), Kept());
+        }
+
+        return (pairs.Any(pair => OldAccountKeys.Contains(pair.Key)) ? PaperAccountsRoute : PaperOrdersRoute, Kept());
+    }
+
+    // The server route each of the four pages is asked for at.
+    static string? PaperServerRoute(string path, string asked)
+    {
+        if (path.StartsWith(PaperRuleRoute, StringComparison.Ordinal))
+        {
+            var parts = path[PaperRuleRoute.Length..].Split('/', 2);
+            var rule = parts[0].Length == 0 ? FirstRule : Uri.UnescapeDataString(parts[0]);
+
+            return "/screens/paper/rule/" + Uri.EscapeDataString(rule) + (parts.Length > 1 && parts[1].Length > 0 ? "/" + Uri.EscapeDataString(Uri.UnescapeDataString(parts[1])) : string.Empty) + asked;
+        }
+
+        return path switch
+        {
+            PaperOrdersRoute => "/screens/paper/orders" + asked,
+            PaperAccountsRoute => "/screens/paper/accounts" + asked,
+            PaperMineRoute => "/screens/paper/mine" + asked,
+            _ => null,
+        };
+    }
+}
