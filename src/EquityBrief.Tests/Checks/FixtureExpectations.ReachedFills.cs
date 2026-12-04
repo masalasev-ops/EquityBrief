@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
 using EquityBrief.Core.Time;
@@ -100,8 +102,9 @@ public partial class FixtureExpectations
 
         Assert.Contains($"<p class=\"rt-sees\" data-reached-sees>{SinglePageApp.CheckSees}</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<th>{SinglePageApp.FilledHeading}</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"100.00\" data-from=\"quote\">$100.00<small>Buys $98.00 to $100.00 · day low $99.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $99.80</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"50.00\" data-from=\"quote\">$50.00<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $49.90</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"<th>Fill price</th><th>{SinglePageApp.AtCheckHeading}</th>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"100.00\" data-from=\"quote\" data-fill-words>Order filled at $100.00<small>Buys $98.00 to $100.00 · day low $99.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $99.80</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"50.00\" data-from=\"quote\" data-fill-words>Order filled at $50.00<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $49.90</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
         Assert.Contains($"data-group=\"{ReachChecks.Outside}\"", page, StringComparison.Ordinal);
         Assert.Contains($"<b>{SinglePageApp.OutsideTitle}</b><span>{SinglePageApp.OutsideWords}, so an order placed before the open bought nothing.</span>", page, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">$97.00<small>Buys $98.00 to $100.00 · day low $96.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $98.00</small></td>", page, StringComparison.Ordinal);
@@ -146,6 +149,55 @@ public partial class FixtureExpectations
 
         var page = new SinglePageApp().ReachedRegion(await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day, 21, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(day, 21, 0), NewYork), Universes.Large);
 
-        Assert.Contains("<td class=\"num\" data-filled=\"351.01\" data-from=\"bar\">$351.01<small>Buys $345.00 to $357.01 · day low $349.50 · from the day's bar</small><small class=\"rt-at-phone\">Price at the check $350.20</small></td><td class=\"num\" data-at-check>$350.20</td>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-filled=\"351.01\" data-from=\"bar\" data-fill-words>Order filled at $351.01<small>Buys $345.00 to $357.01 · day low $349.50 · from the day's bar</small><small class=\"rt-at-phone\">Price at the check $350.20</small></td><td class=\"num\" data-at-check>$350.20</td>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+    }
+
+    // From the operator's order of 2026-12-04: four orders that reached $100, one the account bought, one it had no cash for, one
+    // still waiting and one the night has not recorded. Only the two the account did not buy read "Would have filled at", each
+    // keeping its reason, under a heading covering both; a light stands on each stock's own name at the height of its capitals.
+    [Fact]
+    public void ARowTheAccountDidNotBuyReadsWouldHaveFilledAtAndKeepsItsReason()
+    {
+        var day = new DateOnly(2026, 12, 3);
+
+        ReachedRowView Row(string ticker, string words, decimal? price, string status) =>
+            new(ReachChecks.Buy, "the AI stock picker on the S&P 500", ticker, null, day.AddDays(-1), null, 100m, 99m, new TimeOnly(10, 0), false)
+            {
+                FilledAt = 100m,
+                FromBar = true,
+                Recorded = new ReachRecord(words, price, false, null) { Status = status },
+            };
+
+        var page = WebUtility.HtmlDecode(new SinglePageApp().ReachedRegion(
+            new ReachedView(
+                day,
+                false,
+                day,
+                new TimeOnly(16, 30),
+                (day.AddDays(1), new TimeOnly(10, 0)),
+                4,
+                0,
+                [
+                    Row("BUYS", "Bought at $100.00", 100m, OrderStatus.Bought),
+                    Row("CASH", "Not bought: no cash at the open", null, OrderStatus.NotBought),
+                    Row("WAIT", ReachRecords.StillWaiting, null, OrderStatus.Waiting),
+                    Row("LATE", ReachRecords.NotRecorded, null, OrderStatus.NotRecorded),
+                ],
+                [], [], []),
+            Universes.Large));
+
+        string Cell(string ticker) => Regex.Match(page, $"<tr data-ticker=\"{ticker}\".*?</tr>", RegexOptions.Singleline).Value;
+
+        Assert.Contains(">Order filled at $100.00<small>", Cell("BUYS"), StringComparison.Ordinal);
+        Assert.Contains(">Would have filled at $100.00<small>", Cell("CASH"), StringComparison.Ordinal);
+        Assert.Contains(">Not bought: no cash at the open</td>", Cell("CASH"), StringComparison.Ordinal);
+        Assert.Contains(">Would have filled at $100.00<small>", Cell("WAIT"), StringComparison.Ordinal);
+        Assert.Contains(">Order filled at $100.00<small>", Cell("LATE"), StringComparison.Ordinal);
+        Assert.Contains("<th>Picked</th><th>Fill price</th>", page, StringComparison.Ordinal);
+
+        Assert.Contains("<td></td><td><b><i class=\"lamp\" style=\"--d:11px\" aria-hidden=\"true\"></i>BUYS</b>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"gh\"><i class=\"lamp\" style=\"--d:13px\" aria-hidden=\"true\"></i><div><b>Reached its buy price</b>", page, StringComparison.Ordinal);
+        // Nothing of a light is drawn outside its own edge, in either palette.
+        Assert.Equal(["box-shadow:inset 0 0 0 1px var(--rim)"], Regex.Matches(Stylesheet.Css, @"\.lamp[^{]*\{[^}]*?(box-shadow:[^;}]*)").Select(match => match.Groups[1].Value));
     }
 }
