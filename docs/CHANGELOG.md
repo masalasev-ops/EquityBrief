@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - .claude/rules/checks.md - architecture-conformance states phase 24's pair
+Decision: none; 24.44's done condition, the pair checked against the actual
+Was:
+> architecture-conformance: ... and the rows corrections of phase 22's work landed while it was built named beside it and counted in none of it |
+Now:
+> the same, adding "and from 24.44 phase 24's pair is read off the plan and checked the same way, each row the phase added reached once and passing, its actual inside the range the plan states with 24.45 still to come, and each checkpoint's count held to what it landed with every difference named".
+Why: each roster row says what its check asserts, and 24.44's test extends architecture-conformance.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html - one stock's page among the screens drawn ahead, at 24.58's correction
 Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
 Was:
