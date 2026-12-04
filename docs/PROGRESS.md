@@ -26071,3 +26071,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the site drawn anew for the night of 3 December, which waits for the operator's word or the next scheduled publish.
+
+### 24.35 - its third part: the pullbacks' search on the S&P 400 and 600, and every line of a search reading its setups once   2026-12-04
+
+Ordered:    the operator's answers of 2026-11-23, item 6, the second half the stage carried until the ledger was rebuilt, which the
+            24.19 correction closed on 29 November; and their word of 2026-12-03 to finish the phase's stages.
+Built:      - The search reads each index's own live pullback rule for its dials and its plan. On the S&P 400 and 600 each line reads
+              the setups whose live rule's other gates pass them, as the rebuilt ledger stores them.
+            - The lines of a run reading the same setups read them once. They differ by their filter alone, and each had read 86,120
+              setups off the disk again.
+Found:      the search looked up the S&P 500's rule whatever index it was given, held back until now by the refusal of the other two;
+            a test of an index with no live rule found it.
+Measured:   over the operator's store, read-only, nothing walked or written: the S&P 500's 95 lines about 106 minutes where they were
+            274 before the shared read, the S&P 400's 24 and the S&P 600's 4, so about 2 hours 15 minutes in all.
+Expected:   the S&P 400's live rule as a line, its market floor off and its band strength 6; and over a constructed long history one of
+            three setups read on the S&P 400 and every one on the S&P 500, by hand.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 6 of 6 red: the S&P 500's rule on
+            every index; the other gates not read, read on the S&P 500 and read of a line with no filter; a market floor of nought
+            read as one; and the setups read again for each line.
+Claims:     1901, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4379 of 4379 tests ran with none failed, migrations 0 to 197
+            with none pending, schema version 197, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the three searches' runs over the store, on the approval table's word of 2026-11-25, recorded at 24.44.

@@ -15,6 +15,16 @@ Now:
 > the same, adding "and from 24.44 phase 24's pair is read off the plan and checked the same way, each row the phase added reached once and passing, its actual inside the range the plan states with 24.45 still to come, and each checkpoint's count held to what it landed with every difference named".
 Why: each roster row says what its check asserts, and 24.44's test extends architecture-conformance.
 
+### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and docs/BUILD_PLAN.md - the pullbacks' search on the S&P 400 and 600, at 24.35's third part
+Decision: Each S&P 400 and 600 pullback setup stores whether its live rule's other gates pass it, as the night read them
+Was:
+> ARCHITECTURE's catalogue row "Pullback search" reading "from 24.35, the worker's pullback-search verb on the S&amp;P 500: reads the live swing filter's registration" and ending "half sold at a multiple of the risk and the rest at the first band above or by the rule's own sale".
+> RUNBOOK's search naming `--index GSPC` alone and ending "The S&P 400's and 600's search waits for the rebuilt ledger to store whether each index's live rule's other gates pass each setup, and is refused until then."
+> BUILD_PLAN's 24.35: "**Its state: the S&P 500's half built; the S&P 400's and 600's half waiting on the rebuilt ledger.**"
+Now:
+> Each naming the three indices, the setups the live rule's other gates pass and the one read the lines share.
+Why: the rebuilt long ledger holds each setup's other gates, which the second half waited for.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html - no banner of the app's own pages on the read-only copy, at 24.56's correction
 Decision: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
 Was:
