@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Quotes;
 
 namespace EquityBrief.Core.Paper;
@@ -51,10 +52,23 @@ public static class AccountProof
             }
         }
 
+        // A trade listed from the night no account holds one stock twice, bought while its account held the stock already.
+        // see: No account holds one stock twice or places an order for a stock it holds or waits on
+        void HeldTwice(string index, string who, IReadOnlyList<PaperTrade> trades)
+        {
+            foreach (var again in trades.Where(trade => trade.ListedOn >= OrderChanges.OneHoldingFrom
+                && trades.Any(held => held != trade && held.Ticker == trade.Ticker && held.Bought <= trade.Bought && held.ListedOn < trade.ListedOn && (held.Ended is not { } ended || ended > trade.Bought))))
+            {
+                lines.Add((index, again.Ticker, FormattableString.Invariant($"{who}: bought again on {again.Bought:d MMM} while it held the stock already")));
+            }
+        }
+
         foreach (var index in indices)
         {
             foreach (var account in index.Accounts)
             {
+                HeldTwice(index.Index, account.Who, [.. account.Walked.Where(one => one.Skipped is null).Select(one => one.Trade)]);
+
                 foreach (var one in account.Walked.Where(one => one.Trade.Bought == night))
                 {
                     if (one.Skipped is null)
@@ -70,6 +84,8 @@ public static class AccountProof
 
             foreach (var picker in index.PickerAccounts ?? [])
             {
+                HeldTwice(index.Index, picker.Who, [.. picker.Orders.Where(pick => pick.NotBought is null && pick.Skipped is null && pick.Shares is not null).Select(pick => pick.Trade).OfType<PaperTrade>()]);
+
                 foreach (var pick in picker.Orders)
                 {
                     if (pick.Night == night && OrderChanges.PlacesNoOrder(picker.Orders, pick, night) && Line(OrderChanges.NewOrders, index.Index, picker.Who, pick.Ticker) is not null)

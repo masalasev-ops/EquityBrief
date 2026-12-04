@@ -2067,6 +2067,17 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .setup-tiles a .picker-name{font:600 14px var(--sans);color:var(--ink)}
 .picker-tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .open-now,.not-placed{min-width:620px}
+/* Accounts' open trades, a group a rule with its heading, the chips above choosing which rules stand shown */
+.on-chips .rule-link{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.on-chips .rule-link[aria-pressed='true']{border-color:var(--ink);color:var(--ink)}
+.on-group{border:1px solid var(--hair);border-radius:8px;padding:12px 14px;margin:0 0 12px}
+.on-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.on-h h3{display:inline-flex;align-items:center;gap:8px;margin:0;font:600 16px var(--sans);color:var(--ink)}
+.on-h .fam-swatch,.on-chips .fam-swatch{display:inline-block;flex:none}
+.on-h a{margin-left:auto;color:var(--ink);font-weight:600}
+.on-group .tbl-wrap{margin-top:8px}
+.on-all{margin-top:8px;font:600 13.5px var(--sans);padding:6px 14px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+@media (max-width:700px){.on-h a{margin-left:0;flex-basis:100%}.on-h h3{flex-basis:100%}}
 p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .row-note{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:normal}
 .left-list{margin:6px 0 0;padding:0;list-style:none}

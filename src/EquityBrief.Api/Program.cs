@@ -3157,7 +3157,8 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
             accounts.Fund ?? (_ => null),
             accounts.Combined,
             accounts.Books,
-            await read.TrailStopsAsync(reading.Code))
+            await read.TrailStopsAsync(reading.Code),
+            walkedOn)
         : new PaperPageView([], [], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
 
     // From 24.47 the night's order changes on the three indices, as the night wrote them.

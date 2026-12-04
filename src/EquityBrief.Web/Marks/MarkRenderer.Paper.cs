@@ -54,6 +54,9 @@ public sealed record PaperBoughtView(
 
     // The shares its account's walk bought, none for a trade no walk took.
     public long? Shares { get; init; }
+
+    // Why the account of the revision that listed it bought none of it, in the account's own words; none where it bought it.
+    public string? NotBought { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and

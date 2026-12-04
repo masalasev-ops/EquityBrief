@@ -191,6 +191,31 @@ public static class PaperBooks
             ? RevisionView.Named(revision.Number)
             : BeforeRegistration;
 
+    // Each trade a rule's earlier revisions listed as that revision's own account took it: its revisions' accounts walked apart,
+    // each from its first buy over its own trades alone, sized and capped as every rule's account is, so a trade the running
+    // revision leaves out still states the shares it bought, or why its account bought none. Nothing where no settings are held.
+    // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
+    public static IReadOnlyDictionary<(string Ticker, DateOnly Listed), PaperTaken> EarlierTaken(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close)
+    {
+        if (settings is not { } held)
+        {
+            return new Dictionary<(string, DateOnly), PaperTaken>();
+        }
+
+        return (account.Earlier ?? []).Select(one => (one.Trade, one.Version))
+            .Concat(account.Same.Select(one => (one.Trade, Version: VersionAt(account.Revisions, one.Trade.ListedOn))))
+            .GroupBy(one => one.Version, StringComparer.Ordinal)
+            .SelectMany(revision =>
+            {
+                PaperTrade[] trades = [.. revision.Select(one => one.Trade)];
+                var from = trades.Min(trade => trade.Bought);
+
+                return PaperAccount.Walk(held with { PositionCap = PaperAccount.AccountCap }, trades, [.. sessions.Where(session => session >= from && session <= night)], close, oneHoldingFrom: OrderChanges.OneHoldingFrom).Trades;
+            })
+            .GroupBy(taken => (taken.Trade.Ticker, taken.Trade.ListedOn))
+            .ToDictionary(group => group.Key, group => group.First());
+    }
+
     // A registered rule's account's trades split at its start: those it counts, bought on or after it, and those it leaves
     // out, each named by the version that listed it; the stocks no fill bought counted from its start alike.
     // From 21.9 an account whose rule stands at the graded exposure with each trade marked where its night held one of the

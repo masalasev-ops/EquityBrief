@@ -108,7 +108,8 @@ public static class PaperScreen
         Func<DateOnly, decimal?> fund,
         PaperCombinedView? combined = null,
         IReadOnlyDictionary<string, PaperBookLine>? books = null,
-        IReadOnlyList<TrailStopRow>? raised = null)
+        IReadOnlyList<TrailStopRow>? raised = null,
+        AccountSettings? settings = null)
     {
         var heads = views.Where(view => view.Head && (show is null || view.Family == show)).ToArray();
         var source = sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
@@ -233,11 +234,21 @@ public static class PaperScreen
             ];
         var earlierTraded = heads.ToDictionary(
             head => head.Key,
-            head => (IReadOnlyList<PaperBoughtView>)
-            [
-                .. (source[head.Key].Earlier ?? []).Select(one => Drawn(head, one.Trade, one.Result, one.Version)),
-                .. source[head.Key].Same.Select(one => Drawn(head, one.Trade, one.Result, PaperBooks.VersionAt(source[head.Key].Revisions, one.Trade.ListedOn))),
-            ],
+            head =>
+            {
+                var own = PaperBooks.EarlierTaken(source[head.Key], settings, sessions, night, close);
+
+                PaperBoughtView Taken(PaperTrade trade, double? result, string version) =>
+                    own.GetValueOrDefault((trade.Ticker, trade.ListedOn)) is { } taken
+                        ? Drawn(head, trade, result, version, taken.Skipped is null ? taken.Shares : null) with { NotBought = taken.Skipped }
+                        : Drawn(head, trade, result, version);
+
+                return (IReadOnlyList<PaperBoughtView>)
+                [
+                    .. (source[head.Key].Earlier ?? []).Select(one => Taken(one.Trade, one.Result, one.Version)),
+                    .. source[head.Key].Same.Select(one => Taken(one.Trade, one.Result, PaperBooks.VersionAt(source[head.Key].Revisions, one.Trade.ListedOn))),
+                ];
+            },
             StringComparer.Ordinal);
 
         return new PaperPageView(
