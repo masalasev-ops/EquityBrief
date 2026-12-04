@@ -26026,7 +26026,7 @@ Corrects:   24.58. The sweep of the night of 3 December, the first run under the
             stock's page on an index reads what every one there shares.
 Built:      the nights are read five at a time from the newest and the search ends at the first night missing one check, the least
             a stock can miss; and a stock's page on each index is drawn among the main screens.
-Measured:   over the operator's store, read-only, 28 S&P 500 stocks: 18 end within eight nights, 3 read all 60.
+Measured:   over the operator's store, read-only, 27 S&P 500 stocks: 18 end within eight nights, 3 read all 60.
 Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 3 of 3 red, one once a night
             before the newest five was put in the test: ended at two checks; the oldest nights first; no page drawn ahead.
 Verified:   `tools/ci.ps1` green with the entry below, over one tree.
