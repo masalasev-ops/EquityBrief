@@ -296,6 +296,7 @@ public partial class FixtureExpectations
 
         Assert.Equal("1.0|1.0|0.0|1", first[0]);
         Assert.Equal(1 - (5 * BookWalk.CostOf(0.001, 100, double.NaN)), double.Parse(first[1].Split('|')[0], CultureInfo.InvariantCulture), 12);
+        Assert.Equal("1.0", first[1].Split('|')[1]);
         Assert.InRange(double.Parse(first[1].Split('|')[2], CultureInfo.InvariantCulture), 0.4999, 0.5003);
         Assert.Equal(["1", "0", "0", "0", "0", "1"], Query(store, "SELECT reshuffled FROM survivor_book_night ORDER BY session_date LIMIT 6;").Select(value => value.ToString()));
 
