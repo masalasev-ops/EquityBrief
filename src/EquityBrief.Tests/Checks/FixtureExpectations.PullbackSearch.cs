@@ -158,7 +158,63 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, await Search(new StringWriter()).RunAsync("GSPC", word: true));
         Assert.Equal((81, 14), (walked[0].Count, walked[1].Count));
-        Assert.Equal(2, await Search(new StringWriter()).RunAsync("MID", word: true));
+
+        // The S&P 400's, its live rule's own names for the dials: its market floor off, its least band strength 6 and its plan half
+        // sold at 1.5 times the risk and the rest at the first band. An index with no live pullback and one no page reads are refused.
+        var mid = CandidateEvaluators.Find("pullback-400")!;
+        const string MidParameters = "{\"band\": 6, \"breadthFloor\": 0.35, \"creditAverage\": 0, \"creditChange\": 0, \"depthHigh\": 3, \"depthLow\": 1, \"dryUp\": 1.5, \"floors\": 1, \"freshness\": 8, \"fundOverSpy\": 0, \"hold\": 0, \"industryFall\": 0, \"largeBreadth\": 0, \"lowestClose\": 5, \"market\": 0, \"plan_distance\": 2.16, \"plan_entry\": 5, \"plan_sale\": 1, \"plan_stop\": 3, \"plan_take_profit\": 1.5, \"plan_take_profit_shape\": 3, \"plan_window\": 20, \"quality\": 2, \"rewardToRisk\": 2, \"stopHigh\": 4, \"stopLow\": 0.5, \"strength\": 0.75}";
+
+        Assert.Equal(2, await Search(said).RunAsync("MID", word: true));
+        Assert.Contains("no live pullback rule stands on MID", said.ToString(), StringComparison.Ordinal);
+
+        store.Execute("INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) VALUES "
+            + $"(2, '{FamilyRecords.LivePrefix}S&P 400 pullback rule', 'r', 't', 'pullback-400', '{MidParameters}', '{mid.Version}', 'registered', NULL, '2026-11-01T00:00:00Z', NULL);");
+        walked.Clear();
+
+        Assert.Equal(0, await Search(said).RunAsync("MID", word: true));
+        Assert.Contains("S&P 400 pullback rule: event pullback(400) loose · filter strength 0.75, breadth off, depth 1 to 3, dry-up 1.5, arrival 8, reward 2, stop 0.5 to 4, band 6 · buy 2.16 typical days under the close within 20 sessions · stop 3 typical days · take profit half at 1.5 risks then first band · sell after 63 sessions", said.ToString(), StringComparison.Ordinal);
+        Assert.Equal((81, 14), (walked[0].Count, walked[1].Count));
+        Assert.All(walked.SelectMany(lines => lines), line => Assert.StartsWith("event pullback(400) loose · filter ", line, StringComparison.Ordinal));
+        Assert.Equal(2, await Search(said).RunAsync("XXX", word: true));
+        Assert.Equal(0.45, PullbackSearch.LiveFilter(new Dictionary<string, double> { ["strength"] = 0.75, ["market"] = 0.45, ["depthLow"] = 1, ["depthHigh"] = 4, ["dryUp"] = 1, ["freshness"] = 8, ["rewardToRisk"] = 2.5, ["stopLow"] = 0.5, ["stopHigh"] = 2.5, ["band"] = 2 }).Breadth);
+    }
+
+    // A filter's line on the S&P 400 reads the setups whose live rule's other gates pass them, one on the S&P 500 every loose one;
+    // and the lines of a run that read the same setups read them once.
+    [Fact]
+    public async Task ASearchedLineReadsTheSetupsItsLiveRulesOtherGatesPassAndARunReadsThemOnce()
+    {
+        using var store = new TemporaryStore().Migrated();
+        DateOnly[] sessions = Weekdays(new DateOnly(2010, 1, 4), 60);
+
+        foreach (var (index, ticker) in new[] { ("MID", "AAA"), ("GSPC", "BBB") })
+        {
+            store.Execute($"INSERT INTO long_span (index_code, ticker, joined, \"left\", read_from, run_id) VALUES ('{index}', '{ticker}', '2004-12-31', NULL, 'fund', 'r');");
+            store.Execute("INSERT INTO long_bar (ticker, session_date, open, high, low, close, raw_close, volume, run_id) VALUES " + string.Join(", ", sessions.Select(day => $"('{ticker}', '{On(day)}', '100', '101', '99', '100', '100', 1000, 'r')")) + ";");
+        }
+
+        store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('AAA', '{On(sessions[^1])}', '100', '101', '99', '100', 1000, 'eod', '2010-04-01T22:00:00Z');");
+
+        void Setup(string index, string ticker, int at, string other) =>
+            store.Execute($"INSERT INTO long_setup (index_code, family, ticker, session_date, rule, live_pass, picked, entry, stop, cap, end, settled, source, pin, last_end, last_settled, run_id, other_pass) VALUES ('{index}', 'pullback', '{ticker}', '{On(sessions[at])}', 'r', 0, 0, '100', '98', 63, 'open', 0, 'long', 'p', 'open', 0, 'r', {other});");
+
+        Setup("MID", "AAA", 20, "1");
+        Setup("MID", "AAA", 21, "0");
+        Setup("MID", "AAA", 22, "NULL");
+        Setup("GSPC", "BBB", 20, "NULL");
+        Setup("GSPC", "BBB", 21, "NULL");
+
+        var run = new IdeaTestRun(FixedClock.At(new DateTimeOffset(2026, 12, 5, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root, TextWriter.Null);
+        const string Plan = " · filter strength 0.5, breadth off, depth 1 to 5, dry-up 1.5, arrival 3, reward 2, stop 0.5 to 4, band 0 · buy next open · stop 2 typical days · take profit none · sell after 63 sessions";
+
+        Assert.Equal(1, (await run.MeasureAsync("event pullback(400) loose" + Plan)).Offered);
+        Assert.Equal(3, (await run.MeasureAsync("event pullback(400) loose" + Plan[(Plan.IndexOf("band 0", StringComparison.Ordinal) + 6)..])).Offered);
+        Assert.Equal(2, (await run.MeasureAsync("event pullback(500) loose" + Plan)).Offered);
+
+        // A row written while the run goes on is none of its next line's, which reads the same setups, and is a new run's.
+        Setup("GSPC", "BBB", 22, "NULL");
+        Assert.Equal(2, (await run.MeasureAsync("event pullback(500) loose" + Plan.Replace("strength 0.5", "strength 0.6", StringComparison.Ordinal))).Offered);
+        Assert.Equal(3, (await new IdeaTestRun(FixedClock.At(new DateTimeOffset(2026, 12, 5, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root, TextWriter.Null).MeasureAsync("event pullback(500) loose" + Plan)).Offered);
     }
 
     // A survivor of the search registers as the swing filter's variant, its dials the filter's settings; one reading a band

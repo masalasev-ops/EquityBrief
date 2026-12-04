@@ -8,7 +8,7 @@ using EquityBrief.Data;
 
 namespace EquityBrief.Worker.Loop;
 
-// The pullbacks' search, the grammar's first search, the S&P 500's first: the swing filter's dials walked as lines of the
+// The pullbacks' search, the grammar's first search, on each index: the swing filter's dials walked as lines of the
 // grammar over every pullback its loose gates passed from 2005, each line the live rule's own plan, its buy a distance
 // under the close and its sale the first band above. The first stage crosses the strength floor, the breadth floor, the
 // depth band and the reward-to-risk floor at three levels each, 81 settings; the second walks the dry-up ceiling, the arrival
@@ -55,13 +55,27 @@ public sealed class PullbackSearch(IClock clock, string databaseFile, string dat
 
     public static IReadOnlyList<int> Bands { get; } = [0, 2, 4, 6];
 
-    // The indices the search walks now: the S&P 400's and 600's grid holds their live rules' other gates, which a stored
-    // setup's readings do not carry, and waits for the rebuilt ledger to store them.
-    public static IReadOnlyList<string> Indices { get; } = ["GSPC"];
+    // Every index: on the S&P 400 and 600 each line reads the setups whose live rule's other gates pass them, as the rebuilt ledger
+    // stores them.
+    // see: Each S&P 400 and 600 pullback setup stores whether its live rule's other gates pass it, as the night read them
+    public static IReadOnlyList<string> Indices => WalkForwardTester.Indices;
 
-    // The live swing filter's dials as a filter: its registered floors, depth band, dry-up, arrival, reward and stop band,
-    // the breadth off where its market gate is off, and no band strength, which the filter states none of.
-    public static IdeaFilter LiveFilter(IReadOnlyDictionary<string, double> parameters) => new(
+    // The live rule's dials as a filter: the swing filter's registered floors, depth band, dry-up, arrival, reward and stop band,
+    // the breadth off where its market gate is off, and no band strength, which the filter states none of; and on the S&P 400 and
+    // 600 the same dials by their own rule's names, its band strength among them and its market floor off where it states none.
+    public static IdeaFilter LiveFilter(IReadOnlyDictionary<string, double> parameters) => parameters.ContainsKey(IndexPullbackCandidate.StrengthParameter)
+        ? new(
+            parameters[IndexPullbackCandidate.StrengthParameter],
+            parameters[IndexPullbackCandidate.MarketParameter] > 0 ? parameters[IndexPullbackCandidate.MarketParameter] : SweepGrid.MarketOff,
+            parameters[IndexPullbackCandidate.DepthLowParameter],
+            parameters[IndexPullbackCandidate.DepthHighParameter],
+            parameters[IndexPullbackCandidate.DryUpParameter],
+            (int)parameters[IndexPullbackCandidate.FreshnessParameter],
+            parameters[IndexPullbackCandidate.RewardToRiskParameter],
+            parameters[IndexPullbackCandidate.StopLowParameter],
+            parameters[IndexPullbackCandidate.StopHighParameter],
+            (int)parameters[IndexPullbackCandidate.BandParameter])
+        : new(
         parameters["strengthFloor"],
         parameters.GetValueOrDefault(SwingFilterRule.MarketGateParameter, 1) == 0 ? SweepGrid.MarketOff : parameters["breadthFloor"],
         parameters["depthLow"],
@@ -139,13 +153,13 @@ public sealed class PullbackSearch(IClock clock, string databaseFile, string dat
     {
         if (!Indices.Contains(index, StringComparer.Ordinal))
         {
-            output.WriteLine($"{Verb}: the {Core.Families.SetupFamilies.Pullback} on {index} is searched once the rebuilt ledger stores whether its live rule's other gates pass each setup; name '--index GSPC'");
+            output.WriteLine($"{Verb}: name '--index' as one of {string.Join(", ", Indices)}");
 
             return 2;
         }
 
         var register = await new PaperReads(databaseFile).RegisteredCandidatesAsync();
-        var standing = RuleRegister.Standing(Core.Families.SetupFamilies.Pullback, true, OwnStepCandidate.NameOf(index), register, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));
+        var standing = RuleRegister.Standing(Core.Families.SetupFamilies.Pullback, index == WalkForwardTester.LargeIndex, OwnStepCandidate.NameOf(index), register, DateOnly.FromDateTime(clock.UtcNow.UtcDateTime));
 
         if (RuleRegister.LiveAndVariants(standing).Live is not { } live)
         {
