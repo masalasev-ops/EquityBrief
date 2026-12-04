@@ -59,6 +59,8 @@ public partial class ReadSurface
 
         // Every plan kept as the filter by the address, and a filter's own address opening its first.
         Assert.Equal(("all", "#/plans/W6?universe=400", "All · 7 of 10", "#/plans/W5?universe=400&list=all", "#/plans/W7?universe=400&list=all", 10), PlansRead(PlansDrawn("W6", new PlansAsked("all"))));
+        Assert.Contains("<div class=\"pl-list all\"", PlansDrawn("W6", new PlansAsked("all")), StringComparison.Ordinal);
+        Assert.Contains("<div class=\"pl-list\"", PlansDrawn("W5", new PlansAsked("all")), StringComparison.Ordinal);
         Assert.Equal(("held", "#/plans/H1?universe=400", "Already held · 1 of 2", "", "#/plans/W2?universe=400&of=held-drift", 2), PlansRead(PlansDrawn(null, new PlansAsked("held"))));
 
         // A stock the list holds twice opens its first by its ticker and its second by the entry beside it.

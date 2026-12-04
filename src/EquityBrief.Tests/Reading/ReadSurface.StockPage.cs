@@ -124,6 +124,28 @@ public partial class ReadSurface
         Assert.Equal("If you want in: a plan of its own, not a rule's", MarkRenderer.OwnPlanHeading);
     }
 
+    // COP as it stood on 2 Dec 2026, its order waiting, no rule listing it and no trade held: the page's own plan, which its brief
+    // worked, stands nowhere on the page; and with nothing live it stands in its own card and not in the brief.
+    [Fact]
+    public void ThePagesOwnPlanNeverStandsBesideALiveOne()
+    {
+        var brief = new BriefView("Summary.", [new BriefPanel("chart", "The chart says", [new BriefLine("trend", "Trend.")]), new BriefPanel("way-in", "If you want in", [new BriefLine("stop", "Its stop: a daily close below 122.65.")])], [], null) { OwnPlan = true };
+
+        string Page(StockPlansView stock) => WebUtility.HtmlDecode(new SinglePageApp().ChartRegion(
+            new MarkRenderer(), new ChartPageView("COP", "daily", [], [], [], [], [], null, [], null, Brief: brief) { Stock = stock }, [], null, null, null, null, null, null));
+
+        var live = Page(StockOf(StockBook()));
+
+        Assert.DoesNotContain("122.65", live, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"own-plan\"", live, StringComparison.Ordinal);
+        Assert.Contains("data-panel=\"chart\"", live, StringComparison.Ordinal);
+
+        var none = Page(StockPlans.Of("COP", new OrderStatusBook(StockNight, true, []), 121m, [], null, null, _ => null, "500"));
+
+        Assert.Single(Regex.Matches(none, "122\\.65"));
+        Assert.Contains("122.65", Regex.Match(none, "<ul class=\"own-plan\".*?</ul>").Value, StringComparison.Ordinal);
+    }
+
     // The closest a stock came, read off the answers its index's families stored: the fewest checks missed, the newest of those, no
     // night past the one drawn, no other stock's, no answer that passed and none of a rule no page names.
     [Fact]
@@ -246,6 +268,11 @@ public partial class ReadSurface
         const string key = "new-high-on-the-s-p-400-2026-09-30";
         var m2 = await Page("#/chart/M2?plan=" + key + "&from=" + Uri.EscapeDataString("#/plans/M2?universe=400&list=waiting"));
 
+        // The order's state itself carries its stop and its size, which every page reads off the one read.
+        var waiting = (await new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions()).OrderStatusesAsync("MID", new(2026, 10, 2), Core.Cards.AccountSettings.Example)).OfFamily("breakout", "M2", new(2026, 9, 30))!;
+
+        Assert.Equal((OrderStatus.Waiting, 47.50m, 44.50m, 210L), (waiting.Kind, waiting.Price!.Value, waiting.Stop!.Value, waiting.Shares!.Value));
+
         // Two live, the order the address names chosen; with none named the newest.
         Assert.Contains("<div class=\"sk-plans\" data-live=\"2\">", m2, StringComparison.Ordinal);
         Assert.Contains("data-plan-set=\"sector-heavyweights-on-the-s-p-400-2026-10-02\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\"", await Page("#/chart/M2"), StringComparison.Ordinal);
@@ -336,7 +363,7 @@ public partial class ReadSurface
               document.querySelector('[data-ld-list="all"]').click();
               document.querySelector('.pl-plan.on .open-stock').click();
               await until('a stock', () => document.querySelector('.chart-page') && document.querySelector('[data-trail-at]'));
-              const every = { ticker: document.querySelector('.chart-page').getAttribute('data-ticker'), trail: trail(), place: place() };
+              const every = { ticker: document.querySelector('.chart-page').getAttribute('data-ticker'), trail: trail(), place: place(), steps: [...document.querySelectorAll('[data-trail-list] a')].map((step) => step.textContent).join() };
               document.querySelectorAll('[data-trail-list] a')[0].click();
               await until('the next', () => document.querySelector('.chart-page') && document.querySelector('.chart-page').getAttribute('data-ticker') !== every.ticker && document.querySelector('[data-trail-at]'));
               const next = { ticker: document.querySelector('.chart-page').getAttribute('data-ticker'), trail: trail(), place: place() };
@@ -357,6 +384,9 @@ public partial class ReadSurface
             Assert.Equal(("none", "inline", "none"), (root.GetProperty("before").GetString(), root.GetProperty("drawn").GetString(), root.GetProperty("gone").GetString()));
             Assert.Equal("Plans › " + Of("every", "ticker"), Of("every", "trail"));
             Assert.StartsWith("1 of ", Of("every", "place"), StringComparison.Ordinal);
+
+            // The first of the list steps on alone.
+            Assert.Equal("Next ›", Of("every", "steps"));
             Assert.Equal("Plans › " + Of("next", "ticker"), Of("next", "trail"));
             Assert.Equal("2" + Of("every", "place")[1..], Of("next", "place"));
         }
