@@ -26206,3 +26206,90 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Owed:       phase 23's sign-off; this phase's, by a fresh session; 24.45 after it; 24.7's replay of the AI stock picker; its first
             lessons, at 30 closed picks; the trade-by-trade read of the 16 settings, on the operator's word; and the pin move.
+
+### 18.2 - correction: the Treasury's yield table asked for by a client that names itself   2026-12-04
+
+Corrects:   18.2, found listing every failure of the night of 2026-12-03 for 24.44. From the night of 1 December the Treasury's site has
+            answered 404 to the night's one request, which named no client, and the table to a request naming any. Three nights
+            stored no yield, so the 10-year drawn is 30 November's, 4.93.
+Built:      the request names a plain client. The night asks for the whole year, so tonight's stores the three sessions missed.
+Expected:   over a constructed site answering 404 to no name and the table to one, the session read. Measured by one request each way
+            at 9:13 am ET: 404 and 200.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 1 of 1 red: no name sent.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's correction below, its
+            figures stated there.
+
+### 24.53 - correction: Reached today's lights at the height of the capitals, and what an order the account did not buy would have filled at   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.53-reached-today-lights-and-fill-price.md`.
+Built:      - Each light is 11 pixels beside a stock's name and 13 beside a group's heading, with its shine and no glow. Its centre is on
+              that name's or heading's own line, where it stood 11 to 36 pixels under it. One drawn lit for the first time brightens.
+            - Among the buys the column is headed "Fill price". A row the account did not buy reads "Would have filled at $992.70" and
+              keeps its reason; one it bought reads "Order filled at $183.70", as does one the night has not recorded.
+Measured:   in a browser at 1,440 pixels and a true 390 in both palettes: every light's centre on its name's or heading's to a tenth of
+            a pixel, and the page at its screen's width.
+Expected:   four orders that reached $100 by hand: bought, no cash, still waiting and not recorded yet.
+Mutated:    the same rule. 3 of 3 red: a buy not made said to have filled; a light of 18 pixels; a glow outside it.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's correction below, its
+            figures stated there.
+
+### 24.56 - correction: a press's page drawn afresh before it shows again, a slow page called slow, and the Ledger's slow view   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.56-answers-on-the-screens-report.md`.
+Found:      - GWW and H, taken out of the queue at 9 am, stood among those waiting with their buttons greyed under "Nothing has changed
+              since". The surface dropped its drawings only once a press's answer had left, so a page asking in between, with the disk
+              busy, was answered with how it stood before; and while the new page was read the old one stood on the screen as if true.
+            - A press on one of the AI stock picker's versions was stored and drawn nowhere.
+            - The banner called two slow pages wrong, and a night that was not swept too.
+            - Of the two slow pages only the stock's was corrected by 24.58's correction. The Ledger's view of a family held for months
+              read back through every other family's closed setups, 7.8 seconds at 9:11 am.
+Built:      - A press drops every drawing before its answer leaves. What it came to stands beside its control and the line over the page
+              says the page is being drawn again; every page then says when it was drawn.
+            - After Write now the queue is drawn again until the worker has claimed the report.
+            - A press on a picker's version that counted is drawn as waiting in the place of its button until the night answers it.
+            - "The sweep found 2 slow pages of the 3,675 it drew", "drew something wrong" kept for a page that did, and a night not swept
+              saying the pages were not checked.
+            - Migration 198, `setup_settled`: a family's closed setups the newest first, read by the Ledger alone. A statement reads it
+              only by a condition no rule's or night's carries, so none of theirs comes in another order.
+Expected:   each control pressed over constructed stores with its page asked for as the answer starts to leave, the surface held to no
+            wait: take it out, write now, a report asked for, watch and unwatch, the account, taken, not taken and an exit, the loop's
+            approval and restore, an idea typed and one confirmed, a case's promotion and a picker's version stopped. Each stands in
+            its new place on that draw under the new time.
+Mutated:    the same rule. 11 of 11 red: the drawings dropped once the answer has left, at every control's test, which a first form of
+            the test held to the usual wait had let survive; a page saying no time; a version's press not drawn and drawn past its
+            night; a press not said; one redrawing by itself; the queue not followed; a slow page called wrong; a night not swept
+            called wrong; the Ledger off the shared index; the new index open to every read.
+Not pressed: the marking page's confirm and a night's resume, which go through the same drop.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's correction below, its
+            figures stated there.
+
+### 24.44 - correction: every failure of the night of 3 December and of its upload   2026-12-04
+
+Corrects:   24.44's report, which listed the screens and not the night's own failures, and said both slow pages were corrected where the
+            Ledger's was not. On the operator's order of that morning, with the entry above.
+Upload:     refused at 2:11 am ET on 4 December and nothing sent, so the site drew the night of 2 December. The check found a Ledger
+            route, `#/ledger`, on 3 pages of the copy: Home on the S&P 500, the S&P 400 and the S&P 600. It stood in the sweep's
+            banner, which named a slow Ledger view. 24.56's correction in pull request 871 draws no banner on the copy and the check is
+            as it was. The site is uploaded again by hand once this pull request has merged.
+Night:      - TECH's day bar was in no day file, at the fetch or asked for alone, so its page stops at 2 December and it is marked
+              suspect. LUMN's, also missing, arrived when asked for alone.
+            - MSGR stays suspect for one copied candle of 26 October, five nightly asks spent, asked for weekly.
+            - The Treasury's yields were not read, from 1 December on, corrected by 18.2's above.
+            - The chart check listed 76 charts new since the night before, at `/proof/charts`.
+            - The picks proof failed at 8:40 pm on 11 mismatches over BR, LZB, DFIN and BLKB, worked before the order changes. It passed at
+              11:04 pm on 24.56's corrected order.
+            - The sweep did not run at 10:25 pm, its process finding no read surface beside it. Run on the corrected build it ended at
+              11:32 pm with 2 slow pages.
+            - No phone message was sent, since no ntfy topic is saved.
+            - The night's five report requests and those before them wait for the off-peak run.
+Sweep:      the two slow pages are corrected in main only once this pull request has merged. The banner stays until a sweep finds
+            nothing: the next runs tonight once the AI stock picker has written the order changes, about 10:30 pm ET, and ends about 11.
+Claims:     1901, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4390 of 4390 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
