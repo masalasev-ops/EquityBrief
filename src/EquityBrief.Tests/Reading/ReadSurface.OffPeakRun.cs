@@ -81,7 +81,7 @@ public partial class ReadSurface
         {
             var going = Panel(now);
 
-            Assert.Equal("Started 10:00 am ET. It is on step 3 of 8: label the news on the local model, 5 min so far.", going.Says);
+            Assert.Equal($"Started 10:00 am ET. It is on step {3} of 8: label the news on the local model, 5 min so far.", going.Says);
             Assert.Equal((true, "label-news", false, string.Empty), (going.Going, going.Step, going.CanStart, going.Wait));
             Assert.Equal(
                 ["done: done in 45 s", "failed: stopped on an error after 14 min", "now: running, 5 min so far", .. Enumerable.Repeat("waiting: not started yet", 5)],
@@ -100,7 +100,7 @@ public partial class ReadSurface
         }
 
         // Died on that step.
-        Assert.Equal("The last run started 10:00 am ET and was stopped before its end, on step 3 of 8: label the news on the local model.", Panel(now).Says);
+        Assert.Equal($"The last run started 10:00 am ET and was stopped before its end, on step {3} of 8: label the news on the local model.", Panel(now).Says);
         Assert.Equal(["failed: stopped before its end", "waiting: not reached"], Panel(now).Steps.Skip(2).Take(2).Select(step => step.State + ": " + step.Says));
 
         // Begun at ten to eight that evening and on its reports at nine, inside the window from 01:00 to 04:00 UTC: waiting for the
@@ -114,7 +114,7 @@ public partial class ReadSurface
 
             Assert.Equal("Started 7:50 pm ET. It is waiting for the cheap price, at 11:00 pm ET, to write the queued reports.", waits.Says);
             Assert.Equal("waiting for the cheap price", waits.Steps.Single(step => step.State == "now").Says);
-            Assert.Equal("Started 7:50 pm ET. It is on step 7 of 8: write the queued reports, 30 min so far.", Panel(atPeak, peak, writing: true).Says);
+            Assert.Equal($"Started 7:50 pm ET. It is on step {7} of 8: write the queued reports, 30 min so far.", Panel(atPeak, peak, writing: true).Says);
             Assert.Contains("It has printed nothing yet.", SinglePageApp.OffPeakRegion(waits), StringComparison.Ordinal);
 
             run.Ended(UtcAt("2026-12-05T04:40:00Z"));
@@ -185,7 +185,7 @@ public partial class ReadSurface
                     var page = await client.GetStringAsync(address);
 
                     Assert.Contains("data-off-peak=\"going\" data-step=\"label-news\"", page, StringComparison.Ordinal);
-                    Assert.Contains("It is on step 3 of 8", page, StringComparison.Ordinal);
+                    Assert.Contains($"It is on step {3} of 8", page, StringComparison.Ordinal);
                 }
             }
 
