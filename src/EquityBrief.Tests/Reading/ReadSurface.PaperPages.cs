@@ -198,6 +198,19 @@ public partial class ReadSurface
         Assert.Null(MarkRenderer.QuietWords(head with { Since = new DateOnly(2026, 10, 2) }, 0, 0, 0, nights));
     }
 
+    // The chart marks each day a rule's running revision started after its first session with a dotted line naming the rule, and
+    // none at the first session itself.
+    [Fact]
+    public void TheChartMarksEachDayARevisionStartedAfterItsFirstDay()
+    {
+        var early = ChartAccount("heavyweight", PaperAccountView.Live, new DateOnly(2026, 10, 1), 0.0, 0.01, 0.02, 0.01) with { Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), null, null)] };
+        var late = ChartAccount("breakout", PaperAccountView.Live, new DateOnly(2026, 11, 2), 0.0, -0.01) with { Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 30), null), new RevisionView(2, new DateOnly(2026, 11, 2), null, "changed")] };
+        var chart = WebUtility.HtmlDecode(new MarkRenderer().PaperChart([early, late], null, null, new PaperLink("500")));
+        var mark = Assert.Single(Regex.Matches(chart, "<line class=\"paper-began\" data-revision-from=\"([^\"]+)\".*?<title>(.*?)</title></line>"));
+
+        Assert.Equal(("2026-11-02", "Breakout, revision 2 from 2 Nov"), (mark.Groups[1].Value, mark.Groups[2].Value));
+    }
+
     // The AI accounts' cards, each opening its own trades on its own page on the index.
     [Fact]
     public void EachAiAccountsCardOpensItsOwnTrades()

@@ -80,7 +80,10 @@ public partial class ReadSurface
         Assert.Equal("/screens/home?universe=400", SiteCopy.ServerRoute("#/?universe=400"));
         Assert.Equal("/screens/tonight?universe=400", SiteCopy.ServerRoute("#/plans?universe=400"));
         Assert.Equal("/screens/name/AAPL/2026-10-11", SiteCopy.ServerRoute("#/name/AAPL/2026-10-11"));
-        Assert.Equal("/screens/paper?universe=600", SiteCopy.ServerRoute("#/paper?universe=600"));
+        Assert.Equal("/screens/paper/accounts?universe=600", SiteCopy.ServerRoute("#/paper/accounts?universe=600"));
+        Assert.Equal("/screens/paper/rule/pullback?tab=recent&universe=600", SiteCopy.ServerRoute(SiteCopy.Canonical("#/paper/rule/pullback?universe=600&tab=recent")));
+        Assert.Null(SiteCopy.ServerRoute("#/paper/orders"));
+        Assert.Null(SiteCopy.ServerRoute("#/paper/mine"));
         Assert.Equal("/screens/tonight?plan=RCL", SiteCopy.ServerRoute("#/plans/RCL"));
         Assert.Equal("/screens/tonight?universe=400&plan=BRK.B", SiteCopy.ServerRoute(SiteCopy.Canonical("#/plans/BRK.B?universe=400")));
         Assert.Equal("screens/plans/RCL~universe-400.html", SiteCopy.FileOf(SiteCopy.Canonical("#/plans/RCL?universe=400")));
