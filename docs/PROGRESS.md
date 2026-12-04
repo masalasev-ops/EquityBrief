@@ -26305,7 +26305,7 @@ Built:      - The open trades stand in a group a rule in the menu's order, each 
             - The nightly picks proof names a trade listed from 1 December whose account held the stock already.
 Found:      - TGT had no shares because the page read the running revision's account alone, and Fundamentals started revision 3 on 1
               December. It is 26 shares, $4,493, as the night that bought it wrote. The same held of every trade an earlier revision
-              still holds, 35 of the 59 on the S&P 500. Of those, 19 were never affordable: the earnings drift's revision 2.
+              still holds, 44 of the 59 on the S&P 500. Of those, 19 were never affordable: the earnings drift's revision 2.
             - MSCI's second was listed on 24 November, and the gate binds from the night of 1 December, on the operator's order of 30
               November. No rule's, variant's or picker's account has bought a stock it holds since.
             - The same account holds MO twice: 120 shares at $74.44 listed on 18 November and 131 at $74.95 listed on the 25th. No
