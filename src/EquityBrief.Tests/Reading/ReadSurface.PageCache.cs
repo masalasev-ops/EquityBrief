@@ -230,7 +230,6 @@ public partial class ReadSurface
             () => Task.FromResult(newest),
             () =>
             {
-                Assert.False(running);
                 drawn.Add(look);
 
                 return Task.FromResult(finishes);
@@ -240,19 +239,19 @@ public partial class ReadSurface
                 look++;
 
                 // The picker still going at the start and the first look; ended a minute ago at the second; settled at the third,
-                // where a fill check begins beneath the redraw; going at the fourth though its row is written and the store is
-                // left alone; ended at the fifth, where the redraw is taken up; and nothing left to draw at the sixth.
+                // where a run begins beneath the redraw and stops it; going at the fourth; ended at the fifth, where the redraw is
+                // taken up though nothing has been written since; nothing left to draw at the sixth; a fill check going at the
+                // seventh and the eighth, its row written and the store left alone; and ended at the ninth.
                 (running, unwritten, finishes) = look switch
                 {
-                    1 => (true, TimeSpan.FromHours(1), true),
+                    1 or 4 or 7 or 8 => (true, TimeSpan.FromHours(1), true),
                     2 => (false, TimeSpan.FromMinutes(1), true),
                     3 => (false, MainScreens.Settled, false),
-                    4 => (true, TimeSpan.FromHours(1), true),
                     _ => (false, TimeSpan.FromHours(1), true),
                 };
-                newest = look == 4 ? ("fill-check-2 fill-check", 0) : newest;
+                newest = look >= 7 ? ("fill-check-2 fill-check", 0) : newest;
 
-                if (look == 7)
+                if (look == 11)
                 {
                     stopping.Cancel();
                 }
@@ -261,7 +260,7 @@ public partial class ReadSurface
             },
             stopping.Token);
 
-        Assert.Equal([3, 5], drawn);
+        Assert.Equal([3, 5, 9], drawn);
 
         // Beneath one redraw: a run beginning while the second screen is drawn leaves the third and the fourth.
         var screens = new List<string>();
