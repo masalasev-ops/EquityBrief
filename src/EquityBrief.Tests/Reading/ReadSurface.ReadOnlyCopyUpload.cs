@@ -325,6 +325,22 @@ public partial class ReadSurface
         // Settings no page draws without reading them, so a copy carrying either read them.
         AccountFile.Write(store.Root, new AccountSettings(123457m, 0.73m, 0.19m));
 
+        // A night whose sweep named the Ledger and whose picks proof failed, each a banner on the app's Home, as the night of 3
+        // December's sweep was when its copy was refused.
+        var swept = Query(store, "SELECT MAX(session_date) FROM listing;").Single();
+
+        store.Execute($$"""INSERT INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at) VALUES ('{{swept}}', '{{swept}}T23:30:00Z', 'found', 3675, 15175, 1, '[{"page":"Ledger (#/ledger?family=improving)","index":"S&P 500","filter":"family=improving","kind":"time","words":"it took 3.0 seconds to answer, past the 3 allowed"}]', '{{swept}}T23:40:00Z');""");
+        store.Execute($$"""INSERT INTO picks_proof (session_date, worked_at, outcome, mismatches, stocks, lines, kept_at) VALUES ('{{swept}}', '{{swept}}T23:20:00Z', 'failed', 1, 1, '[{"index":"GSPC","ticker":"BR","words":"BR: Plans shows it waiting to buy."}]', '{{swept}}T23:21:00Z');""");
+
+        using (var app = new Host(store.Root))
+        using (var asked = app.CreateClient())
+        {
+            var home = await asked.GetStringAsync("/screens/home");
+
+            Assert.Contains("data-sweep-banner", home, StringComparison.Ordinal);
+            Assert.Contains("#/ledger?family=improving", home, StringComparison.Ordinal);
+        }
+
         var before = StoreBytesHash(store.DatabaseFile);
         var said = new List<string>();
         var ended = await new SitePublisher(store.Root, worker, [], [store.Root]).RunAsync(upload: false, null, null, said.Add);
@@ -346,6 +362,7 @@ public partial class ReadSurface
             Assert.DoesNotContain("123457", page, StringComparison.Ordinal);
             Assert.DoesNotContain("data-account=\"set\"", page, StringComparison.Ordinal);
             Assert.DoesNotContain("<form", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("class=\"proof-banner\"", page, StringComparison.Ordinal);
             Assert.Contains(EquityBrief.Web.Cloudflare.SiteCopy.NoIndex, page, StringComparison.Ordinal);
         });
         Assert.Contains(PublishedSite.Name, File.ReadAllText(Path.Combine(folder, "index.html")), StringComparison.Ordinal);

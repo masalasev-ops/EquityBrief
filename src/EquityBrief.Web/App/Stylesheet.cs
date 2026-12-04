@@ -491,7 +491,7 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .paper-tip-row[data-family='improving']::before{background:var(--fam-improving)} .paper-tip-row[data-family='dip']::before{background:var(--fam-dip)} .paper-tip-row[data-family='heavyweight']::before{background:var(--fam-heavyweight)} .paper-tip-row[data-family='quality']::before{background:var(--fam-quality)}
 .paper-tip-row[data-standing='combined']::before{background:var(--ink)} .paper-tip-row[data-standing='you']::before{background:var(--accent)} .paper-tip-row[data-standing='fund']::before{background:var(--muted)}
 .paper-chart svg,.paper-running svg{width:100%;height:auto;display:block}
-@media (max-width:760px){.paper-chart{overflow-x:auto}.paper-chart svg{width:720px;max-width:none}}.paper-zero{stroke:var(--soft);stroke-width:1.2}
+@media (max-width:760px){.paper-chart{overflow-x:auto}.paper-chart svg{width:720px;max-width:none}.paper-chart figcaption{position:sticky;left:0}}.paper-zero{stroke:var(--soft);stroke-width:1.2}
 .paper-grid{stroke:var(--hair);stroke-width:1}
 .paper-axis{font-size:11px;fill:var(--soft);font-variant-numeric:tabular-nums}
 .paper-axis.paper-zero-label{fill:var(--ink-2);font-weight:600}
@@ -1354,7 +1354,7 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .reached .rt a{text-decoration:underline;color:var(--ink)}
 .home-reached{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .home-reached a{font-weight:600}
-@media (max-width:700px){.reached .rt{font-size:12.5px}.reached .rt th,.reached .rt td{padding:8px 8px}.reached .rt th:nth-child(3),.reached .rt td:nth-child(3),.reached .rt th:nth-child(5),.reached .rt td:nth-child(5){display:none}.reached .rt td small.rt-at-phone{display:block}}
+@media (max-width:700px){.reached .rt,.reached .rt tbody{display:block}.reached .rt thead{display:none}.reached .rt tr{display:grid;grid-template-columns:26px minmax(0,1fr);gap:3px 8px;padding:12px;border-top:1px solid var(--hair)}.reached .rt td{display:block;grid-column:2;padding:0;border:0}.reached .rt td:first-child{grid-column:1;grid-row:1}.reached .grp:not(.quiet) .rt td:nth-child(5){display:none}.reached .rt td[data-filled]:not([data-filled="none"])::before{content:"Order filled at "}.reached .grp:not(.quiet) .rt td:nth-child(6)::before{content:"Seen by "}.reached .rt td small.rt-at-phone{display:block}}
 /* the one line on Tonight and Paper trading to the AI stock picker's own pages */
 .picker-line{max-width:var(--column);margin:12px auto 0;padding:10px 14px;border:1px solid var(--hair);border-top:3px solid var(--research);border-radius:8px;background:var(--surface);font-size:14px;color:var(--ink-2);box-sizing:border-box}
 .picker-line a{font-weight:600}

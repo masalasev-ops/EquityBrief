@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html - no banner of the app's own pages on the read-only copy, at 24.56's correction
+Decision: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
+Was:
+> Section 15.24's row "The site sweep's banner" ending "a sweep that did not run saying so in place of the count".
+Now:
+> The same, adding "neither it nor the picks proof's banner drawn on the read-only copy, whose pages may not name the app's own".
+Why: the copy of the night of 2026-12-03 was refused, its three Homes carrying the sweep's finding on a Ledger view and so the Ledger's address.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html - one stock's page among the screens drawn ahead, at 24.58's correction
 Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
 Was:
