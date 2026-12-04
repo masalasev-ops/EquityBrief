@@ -58,6 +58,29 @@ public static class ChartCheck
 
     static string Over(string kind, bool pulled) => pulled ? kind + InThePulledYears : kind;
 
+    // The first session the store's year holds on a night, none where the closure table does not reach it.
+    public static DateOnly? YearStart(DateOnly night)
+    {
+        var oldest = night.AddYears(-BarRetention.Years);
+
+        return oldest <= ExchangeClosures.CoveredFrom ? null : ExchangeClosures.SessionsBetween(oldest.AddDays(-1), oldest.AddDays(15)).Cast<DateOnly?>().FirstOrDefault();
+    }
+
+    // The night's findings the night before did not hold. The year's first session moves on one session a night, so a finding
+    // standing on it is the one that stood on the night before's first session, whatever its date, and is not new.
+    public static IReadOnlyList<T> New<T>(IEnumerable<T> found, DateOnly night, IEnumerable<T> before, DateOnly nightBefore, Func<T, (string Ticker, string Flag, string Kind, DateOnly Session)> of)
+    {
+        var held = before.Select(of).ToHashSet();
+        var (start, startBefore) = (YearStart(night), YearStart(nightBefore));
+
+        return
+        [
+            .. found.Where(one => of(one) is var finding
+                && !held.Contains(finding)
+                && !(finding.Session == start && startBefore is { } moved && held.Contains(finding with { Session = moved }))),
+        ];
+    }
+
     // A move past a quarter is one to explain, an average a quarter past the candles stretches a chart, and ten members past a
     // quarter on one session is the market's move rather than a stock's.
     public const decimal MoveLimit = 0.25m;
