@@ -107,6 +107,7 @@ public static class ReaderText
         (@"gates", "steps"),
         (@"gate", "step"),
         (@"(\d+)-session", "$1-day"),
+        (@"recipe_(\d+)", "reading recipe $1"),
         (@"session by session", "day by day"),
         (@"sessions", "trading days"),
         (@"session's", "trading day's"),

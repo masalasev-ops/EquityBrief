@@ -284,8 +284,8 @@ public partial class ReadSurface
         Assert.Equal("rsi_two.htm, vixen and the prsi", FieldWords.Words("rsi_two.htm, vixen and the prsi"));
 
         // Every reading the ledger holds under a name with more than one word has the reader's words, and the table names no
-        // field the ledger does not hold.
-        string[] columns = [.. LedgerReadings.All.Select(reading => reading.Column)];
+        // field the ledger does not hold or that is stored or worked beside it.
+        string[] columns = [.. LedgerReadings.All.Select(reading => reading.Column), .. Core.Loop.Recipes.Stored, Core.Loop.IdeaGrammar.Crowding];
 
         Assert.Empty(columns.Where(column => column.Contains('_', StringComparison.Ordinal)).Except(FieldWords.Fields.Select(field => field.Field)));
         Assert.Empty(FieldWords.Fields.Select(field => field.Field).Except(columns));

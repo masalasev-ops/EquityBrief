@@ -68,6 +68,9 @@ public partial class ReadSurface
 
         Assert.Contains("<p class=\"lm-p\" data-summary>1 rule on test picked 2 stocks tonight, and none of them is a buy.</p>", card, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.OnTestLede, read, StringComparison.Ordinal);
+        Assert.Contains("10 weekdays before the report expected next. Bought at the next open, a stop 2 typical days under the buy, no take-profit, sold after 10 trading days, at most 5 a night, highest trading around its past reports first.", read, StringComparison.Ordinal);
+        Assert.Equal("only where reading recipe 12 stands", EquityBrief.Web.Marks.ReaderText.Words("only where recipe_12 stands"));
+        Assert.Null(EquityBrief.Web.Marks.FieldWords.Drawn(card));
         Assert.Contains("<div class=\"on-test\" data-on-test=\"1\" data-live=\"false\">", card, StringComparison.Ordinal);
         Assert.Contains("data-on-test-picks=\"2\">Tonight, on test: <a href=\"#/chart/T00\">T00</a> First Reporter Inc, <a href=\"#/chart/T01\">T01</a>.</p>", card, StringComparison.Ordinal);
 

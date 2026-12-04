@@ -190,8 +190,10 @@ public partial class FixtureExpectations
         Assert.Equal(new DateOnly(2026, 4, 30), ExpectedReport.After(ReportedOn, new DateOnly(2026, 1, 29)));
         Assert.Null(ExpectedReport.After([], session));
 
-        // A report made after the session moves nothing on it, whatever day it came.
+        // A report made after the session moves nothing on it, whatever day it came, and a company whose first came after it is
+        // expected on no day.
         Assert.Equal(10, ExpectedReport.WeekdaysTo([.. ReportedOn, new DateOnly(2026, 1, 20)], session));
+        Assert.Null(ExpectedReport.After([new DateOnly(2026, 1, 20)], session));
 
         // One made on the 20th is that quarter's, come early, so the next is April's; one made 45 days before the day expected,
         // 15 December, is that quarter's and one made 46 before is not.
@@ -203,6 +205,9 @@ public partial class FixtureExpectations
         var days = ExpectedReport.DaysBefore(ReportedOn, 10);
 
         Assert.Equal([new DateOnly(2026, 1, 15), new DateOnly(2026, 4, 16), new DateOnly(2026, 7, 16), new DateOnly(2026, 10, 15)], days);
+
+        // One whose quarter was reported early, on 15 December, stands before no report on 15 January.
+        Assert.DoesNotContain(session, ExpectedReport.DaysBefore([.. ReportedOn, new DateOnly(2025, 12, 15)], 10));
         Assert.Equal(days, Enumerable.Range(0, 400).Select(new DateOnly(2025, 12, 1).AddDays).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && ExpectedReport.WeekdaysTo(ReportedOn, day) == 10));
     }
 
