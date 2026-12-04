@@ -17,9 +17,10 @@ public sealed partial class ReadApi
         SELECT index_code, family, year, setups, live_passes, night_rows, picked, settled, result_mean, edge_mean, result_deciles, edge_deciles
         FROM ledger_summary WHERE index_code = $index ORDER BY family, year;";
 
+    // Its last condition is always true and reads the closed setups through `setup_settled`.
     const string LedgerSettledOf = @"
         SELECT family, ticker, session_date, live_pass, end, ended_on, sessions, result, edge, entry, stop, target, trail
-        FROM setup WHERE index_code = $index AND family = $family AND settled = 1
+        FROM setup WHERE index_code = $index AND family = $family AND settled = 1 AND index_code <> ''
         ORDER BY session_date DESC, ticker LIMIT $limit;";
 
     const string LedgerSetupOf = @"

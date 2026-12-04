@@ -14,8 +14,26 @@ public class SetupSessionIndexTests
     [InlineData("NightsSetupTickers", "session_date=?")]
     public void TheFilingsRefreshsSecondReadFindsTheNightsSetupsThroughTheSessionIndexAndReadsNoWholeTable(string statement, string searched)
     {
-        var sql = (string)typeof(SetupLedger).GetField(statement, BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!;
+        var plan = PlanOf((string)typeof(SetupLedger).GetField(statement, BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!);
 
+        Assert.Contains(plan, step => Regex.IsMatch(step, $@"^SEARCH setup USING (COVERING )?INDEX setup_session \({Regex.Escape(searched)}\)$"));
+        Assert.DoesNotContain(plan, step => step.StartsWith("SCAN setup", StringComparison.Ordinal));
+    }
+
+    // The Ledger page's newest closed setups of a family come off their own index, already in order, with nothing of another
+    // family's read; and the same read without the page's own last condition, as every rule's and night's is written, does not
+    // touch that index, so none of theirs comes in another order for it.
+    [Fact]
+    public void TheLedgersNewestClosedSetupsOfAFamilyAreReadOffAnIndexNoOtherReadUses()
+    {
+        var sql = (string)typeof(EquityBrief.Api.Reading.ReadApi).GetField("LedgerSettledOf", BindingFlags.NonPublic | BindingFlags.Static)!.GetRawConstantValue()!;
+
+        Assert.Equal(["SEARCH setup USING INDEX setup_settled (index_code=? AND family=?)"], PlanOf(sql));
+        Assert.DoesNotContain(PlanOf(sql.Replace(" AND index_code <> ''", string.Empty, StringComparison.Ordinal)), step => step.Contains("setup_settled", StringComparison.Ordinal));
+    }
+
+    static List<string> PlanOf(string sql)
+    {
         using var store = new TemporaryStore().Migrated();
         using var connection = store.Open();
         using var command = connection.CreateCommand();
@@ -36,7 +54,6 @@ public class SetupSessionIndexTests
             }
         }
 
-        Assert.Contains(plan, step => Regex.IsMatch(step, $@"^SEARCH setup USING (COVERING )?INDEX setup_session \({Regex.Escape(searched)}\)$"));
-        Assert.DoesNotContain(plan, step => step.StartsWith("SCAN setup", StringComparison.Ordinal));
+        return plan;
     }
 }

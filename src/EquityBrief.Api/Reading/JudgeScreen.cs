@@ -417,6 +417,7 @@ public static class JudgeScreen
                 },
                 CanPromote = standing == "paper" && stands && windowOpen,
                 CanStop = standing == "replaced" && newestReplaced != stored.Made,
+                Pressed = own.Presses.LastOrDefault(press => press.Index == within && press.Made == stored.Made && (newestIndexNight is not { } answered || answered < press.FirstNight))?.Said,
                 Failing = standing == "running" ? failingLine : null,
                 Added = [.. mine.Where(part => !theirParts.Contains(part, StringComparer.Ordinal))],
                 Removed = parentRule is null ? [] : [.. theirParts.Where(part => !mine.Contains(part, StringComparer.Ordinal))],

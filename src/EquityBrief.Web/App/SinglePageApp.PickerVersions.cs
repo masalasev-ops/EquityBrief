@@ -154,7 +154,11 @@ public sealed partial class SinglePageApp
         var key = "picker|" + chosen.Code + "|" + made;
         var html = new StringBuilder($"<div class=\"loop-decision\" data-loop-key=\"{Escaped(key)}\" data-case=\"{(version.Stands ? "stands" : "short")}\"><p data-case-line>{Escaped(version.CaseLine)}</p>");
 
-        if (version.Standing == "paper")
+        if (version.Pressed is { } said)
+        {
+            html.Append($"<p class=\"loop-decided\" data-decision=\"waiting\"><b>Waiting</b>: {Escaped(said)}</p>");
+        }
+        else if (version.Standing == "paper")
         {
             html.Append($"<div class=\"lm-buttons\"><form class=\"loop-press\" method=\"post\" action=\"{Escaped(action)}\" data-loop-key=\"{Escaped(key)}\"><input type=\"hidden\" name=\"press\" value=\"promote\"><button type=\"submit\"{(version.CanPromote ? string.Empty : " disabled")}>Promote</button></form></div>");
         }

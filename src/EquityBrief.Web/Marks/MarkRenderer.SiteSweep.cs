@@ -23,7 +23,7 @@ public sealed partial class MarkRenderer
 
         var html = new StringBuilder(Formatted($"<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-night=\"{DayOf(newest.Night)}\" data-outcome=\"{Escaped(newest.Outcome)}\" data-found=\"{newest.Findings.Count}\">"));
 
-        html.Append(Formatted($"<p><b>{Escaped(SiteSweepResult.Opening)}</b> {Escaped(newest.Lead)}</p>"));
+        html.Append(Formatted($"<p><b>{Escaped(newest.Opening)}</b> {Escaped(newest.Lead)}</p>"));
 
         if (newest.Shown.Count > 0)
         {
@@ -56,14 +56,7 @@ public sealed partial class MarkRenderer
 
         foreach (var sweep in sweeps)
         {
-            var said = sweep.Outcome switch
-            {
-                SiteSweepResult.Clean => "Every page held",
-                SiteSweepResult.NotRun => "The sweep did not run",
-                _ => "Pages drew something wrong",
-            };
-
-            html.Append(Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(said)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Findings.Count.ToString("N0", Invariant)}</td></tr>"));
+            html.Append(Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(sweep.Result)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Findings.Count.ToString("N0", Invariant)}</td></tr>"));
         }
 
         html.Append("</tbody></table></div>");

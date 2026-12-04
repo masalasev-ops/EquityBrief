@@ -818,7 +818,16 @@ public static class SchemaMigrations
         new Migration(195, "create site_sweep, each night's sweep of every screen against the sweep's rules", CreateSiteSweep),
         new Migration(196, "create survivor_book_night, each night a passed book idea ran on paper", CreateSurvivorBookNight),
         new Migration(197, "create filing_text, how much each quarterly and annual report's words moved in a year", CreateFilingText),
+        new Migration(198, "create setup_settled, each family's closed setups on an index the newest first, which the Ledger page alone reads", CreateSetupSettled),
     ];
+
+    // The Ledger page's newest closed setups of one family on an index. The index on setup by its index code alone walks back
+    // through every other family's, which took a family held for months 7.8 seconds on the operator's disk. Its last term is always
+    // true and is written so a statement reads this index only by carrying it, and no rule's or night's read of the table changes
+    // the order it comes in.
+    const string CreateSetupSettled = @"
+        CREATE INDEX setup_settled ON setup (index_code, family, session_date DESC, ticker) WHERE settled = 1 AND index_code <> '';
+    ";
 
     // Each quarterly and annual report filed from 2018 whose words are kept, as one figure: one minus the cosine similarity of its
     // word counts to the same quarter's report a year before, with the report it was read against. Written whole by its one

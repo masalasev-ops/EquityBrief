@@ -410,6 +410,9 @@ public sealed partial class SinglePageApp : IComponent
     public const int PassTicks = 200;
     public const int PassTickMillis = 3000;
 
+    // How many of those ticks the queue is drawn again for after Write now, two minutes, which the worker's start is well within.
+    public const int ClaimTicks = 40;
+
     // The hash route, so one document serves every screen and the browser never
     // asks the server for a page it already has.
     //
@@ -666,6 +669,20 @@ public sealed partial class SinglePageApp : IComponent
           settle(view, hash, new URLSearchParams(query));
           watchReached(view, query);
         }
+        // A press answered: what the surface said stands beside the control at once and the line over the page says the page is
+        // being drawn again, so the page as it stood before the press is never read as the page after it; then the page is drawn.
+        async function redrawn(control, said) {
+          if (control) {
+            const beside = document.createElement('div');
+            beside.className = 'press-said';
+            beside.setAttribute('role', 'status');
+            beside.innerHTML = said;
+            control.after(beside);
+          }
+          const line = screen.querySelector('.page-earlier');
+          if (line) { line.textContent = 'Drawing this page again after your press.'; line.setAttribute('data-stands', 'false'); }
+          await show();
+        }
         // Reached today: each row's light glows the first time this browser draws it lit that day, and the open page asks for
         // new rows every five minutes, putting them in without a full reload.
         let reachedTimer = null;
@@ -696,9 +713,14 @@ public sealed partial class SinglePageApp : IComponent
           reachedTimer = setInterval(async () => {
             if (!location.hash.startsWith('{{{ReachedRoute}}}')) { clearInterval(reachedTimer); return; }
             try {
-              const text = await (await fetch('/screens/reached' + (query ? '?' + query : ''))).text();
+              const drawn = document.createElement('div');
+              drawn.innerHTML = await (await fetch('/screens/reached' + (query ? '?' + query : ''))).text();
               const now = screen.querySelector('section.reached');
-              if (now && text !== reachedShown) { reachedShown = text; now.outerHTML = text; lightReached(); }
+              const next = drawn.querySelector('section.reached');
+              const line = screen.querySelector('.page-earlier');
+              const said = drawn.querySelector('.page-earlier');
+              if (line && said) { line.replaceWith(said); }
+              if (now && next && next.outerHTML !== reachedShown) { reachedShown = next.outerHTML; now.replaceWith(next); lightReached(); }
             } catch (error) { }
           }, {{{ReachedEvery}}});
         }
@@ -987,7 +1009,7 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           scrollTo(0, kept);
           const place = screen.querySelector('.watch-said');
           if (place) { place.innerHTML = said; }
@@ -1033,7 +1055,7 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           for (const id of opens) {
             const reopened = document.getElementById(id);
             if (reopened && reopened.matches('tr.card-row, tr.fold-row')) {
@@ -1083,7 +1105,7 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           scrollTo(0, kept);
           const place = screen.querySelector('.marking-said');
           if (place) { place.innerHTML = said; }
@@ -1105,7 +1127,7 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           scrollTo(0, kept);
           const holder = Array.from(screen.querySelectorAll('.loop-decision, .idea-held')).find((one) => keyOf(one) === key);
           const place = holder ? holder.querySelector('.loop-said') : null;
@@ -1414,9 +1436,17 @@ public sealed partial class SinglePageApp : IComponent
             headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
             body: new URLSearchParams(new FormData(form)),
           });
-          form.insertAdjacentHTML('afterend', await response.text());
-          const said = form.nextElementSibling;
-          if (said && said.getAttribute('data-started') === 'true') {
+          const answer = await response.text();
+          const holder = form.closest('.report-standing') ? '.report-standing' : form.closest('section.research') ? 'section.research' : null;
+          const kept = scrollY;
+          await redrawn(form, answer);
+          scrollTo(0, kept);
+          const told = document.createElement('div');
+          told.innerHTML = answer;
+          const said = told.firstElementChild;
+          if (!said) { return; }
+          ((holder ? screen.querySelector(holder) : null) || screen).prepend(said);
+          if (said.getAttribute('data-started') === 'true') {
             watch(said.getAttribute('data-watch-from'), decodeURIComponent(form.getAttribute('action').slice('{{{PassRoute}}}'.length)));
           }
         });
@@ -1454,7 +1484,7 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           scrollTo(0, kept);
           const notice = document.createElement('div');
           notice.innerHTML = said;
@@ -1500,14 +1530,27 @@ public sealed partial class SinglePageApp : IComponent
           });
           const said = await response.text();
           const kept = scrollY;
-          await show();
+          await redrawn(form, said);
           scrollTo(0, kept);
           const notice = document.createElement('div');
           notice.innerHTML = said;
           const drawn = notice.firstElementChild;
           const region = screen.querySelector('.queue-part[data-region="outstanding"]');
           if (drawn && region) { region.prepend(drawn); }
+          if (response.status === 202) { claimed(form.dataset.writes); }
         });
+        // A report started now is claimed by the worker a few seconds after the press, so the queue is drawn again until its row
+        // has left those waiting.
+        async function claimed(ticker) {
+          const waiting = () => location.hash.startsWith('{{{QueueRoute}}}') && screen.querySelector('.now-control[data-writes="' + CSS.escape(ticker) + '"]');
+          for (let tick = 0; tick < {{{ClaimTicks}}} && waiting(); tick++) {
+            await new Promise((wait) => setTimeout(wait, {{{PassTickMillis}}}));
+            if (!waiting()) { return; }
+            const kept = scrollY;
+            await show();
+            scrollTo(0, kept);
+          }
+        }
         // A pass the page started, watched until it ends: what it is doing is asked for every
         // few seconds and drawn beside the control, and the page is drawn again each time one
         // more section has landed, so the sections arrive as they are written rather than on
@@ -1578,7 +1621,7 @@ public sealed partial class SinglePageApp : IComponent
               headers: { '{{{PassHeader}}}': '{{{PassHeaderValue}}}' },
             });
             const said = await response.text();
-            await show();
+            await redrawn(null, said);
             const place = screen.querySelector('.watch-said');
             if (place) { place.innerHTML = said; }
             return;

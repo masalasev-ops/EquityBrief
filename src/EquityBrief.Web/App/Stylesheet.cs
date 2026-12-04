@@ -1324,14 +1324,13 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .judge-slide:nth-of-type(1):checked~.judge-slides>.judge-card:nth-child(1),.judge-slide:nth-of-type(2):checked~.judge-slides>.judge-card:nth-child(2),.judge-slide:nth-of-type(3):checked~.judge-slides>.judge-card:nth-child(3),.judge-slide:nth-of-type(4):checked~.judge-slides>.judge-card:nth-child(4),.judge-slide:nth-of-type(5):checked~.judge-slides>.judge-card:nth-child(5){display:flex}
 .judge-slide:nth-of-type(1):checked~.car-head .car-navs>.car-nav:nth-child(1),.judge-slide:nth-of-type(2):checked~.car-head .car-navs>.car-nav:nth-child(2),.judge-slide:nth-of-type(3):checked~.car-head .car-navs>.car-nav:nth-child(3),.judge-slide:nth-of-type(4):checked~.car-head .car-navs>.car-nav:nth-child(4),.judge-slide:nth-of-type(5):checked~.car-head .car-navs>.car-nav:nth-child(5){display:flex}
 .judge-slide:nth-of-type(1):checked~.car-head .car-chips>.car-chip:nth-child(1),.judge-slide:nth-of-type(2):checked~.car-head .car-chips>.car-chip:nth-child(2),.judge-slide:nth-of-type(3):checked~.car-head .car-chips>.car-chip:nth-child(3),.judge-slide:nth-of-type(4):checked~.car-head .car-chips>.car-chip:nth-child(4),.judge-slide:nth-of-type(5):checked~.car-head .car-chips>.car-chip:nth-child(5){background:color-mix(in srgb,var(--research) 14%,transparent);border-color:var(--research)}
-/* Reached today: the glossy light with its silver rim, green, amber or dark, glowing a few seconds when first lit */
-.lamp{--c1:#b8ffbf;--c2:#22c55e;--c3:#0b5d2a;--halo:rgba(34,197,94,.6);position:relative;display:inline-block;width:var(--d,30px);height:var(--d,30px);border-radius:50%;flex:none;vertical-align:middle;background:radial-gradient(circle at 50% 38%,var(--c1) 0%,var(--c2) 45%,var(--c3) 100%);box-shadow:0 0 0 2px #cfd4da,0 0 0 3.5px #7c838c,inset 0 -3px 6px rgba(0,0,0,.35),0 0 10px 2px var(--halo)}
-.lamp::before{content:"";position:absolute;left:18%;top:8%;width:64%;height:42%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
-.lamp::after{content:"";position:absolute;right:22%;top:20%;width:12%;height:12%;border-radius:50%;background:#fff;opacity:.9}
-.lamp.amber{--c1:#ffe6a8;--c2:#f59e0b;--c3:#7a4a05;--halo:rgba(245,158,11,.55)}
-.lamp.off{--c1:#5b636c;--c2:#353b42;--c3:#1d2126;--halo:transparent;box-shadow:0 0 0 2px #8a9098,0 0 0 3.5px #4b5159,inset 0 -3px 6px rgba(0,0,0,.4)}
-.lamp.pulse{animation:lamp-glow 1.6s ease-in-out 3}
-@keyframes lamp-glow{0%,100%{box-shadow:0 0 0 2px #cfd4da,0 0 0 3.5px #7c838c,inset 0 -3px 6px rgba(0,0,0,.35),0 0 8px 1px var(--halo)}50%{box-shadow:0 0 0 2px #cfd4da,0 0 0 3.5px #7c838c,inset 0 -3px 6px rgba(0,0,0,.35),0 0 26px 9px var(--halo)}}
+/* Reached today: a small light the height of the capitals beside it, green, amber or dark, with a slight shine and nothing outside its own edge, brightening a few seconds when first lit */
+.lamp{--c1:#b8ffbf;--c2:#22c55e;--c3:#0b5d2a;--rim:rgba(0,0,0,.3);position:relative;display:inline-block;width:var(--d,11px);height:var(--d,11px);border-radius:50%;flex:none;vertical-align:middle;background:radial-gradient(circle at 50% 38%,var(--c1) 0%,var(--c2) 45%,var(--c3) 100%);box-shadow:inset 0 0 0 1px var(--rim)}
+.lamp::before{content:"";position:absolute;left:24%;top:12%;width:52%;height:34%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0))}
+.lamp.amber{--c1:#ffe6a8;--c2:#f59e0b;--c3:#7a4a05}
+.lamp.off{--c1:#5b636c;--c2:#353b42;--c3:#1d2126;--rim:#8a9098}
+.lamp.pulse{animation:lamp-lit 1.6s ease-in-out 3}
+@keyframes lamp-lit{50%{filter:brightness(1.35)}}
 @media (prefers-reduced-motion:reduce){.lamp.pulse{animation:none}}
 .reached{max-width:var(--column);margin:0 auto}
 .reached .rt-h{margin:18px 0 4px}
@@ -1344,19 +1343,22 @@ details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;fo
 .reached .grp.warnline .gh{background:var(--wait-fill)}
 .reached .grp.quiet .gh{background:transparent;cursor:pointer;list-style:none}
 .reached .grp.quiet .gh::-webkit-details-marker{display:none}
-.reached .gh b{display:block;font-size:16px}
+.reached .gh b{display:block;font-size:16px;line-height:1.6}
+.reached .gh .lamp{align-self:start;margin-top:calc((16px*1.6 - var(--d))/2)}
+.reached .rt td:first-child::before{content:"";display:block;width:18px}
+.reached .rt td b .lamp{position:absolute;left:-46px;top:50%;transform:translateY(-50%)}
 .reached .gh span{font-size:12.5px;color:var(--ink-2)}
 .reached .gh em{font-style:normal;font:700 13px var(--sans);border:1px solid var(--hair);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .reached .rt{width:100%;border-collapse:collapse;font-size:14px}
 .reached .rt th,.reached .rt td{padding:10px 14px;border-top:1px solid var(--hair);text-align:left;vertical-align:middle}
 .reached .rt th{font-size:12px;color:var(--ink-2);font-weight:600}
-.reached .rt td b{display:block}
+.reached .rt td b{display:block;position:relative}
 .reached .rt td small{display:block;color:var(--ink-2);font-size:12px}
 .reached .rt td small.rt-at-phone{display:none}
 .reached .rt a{text-decoration:underline;color:var(--ink)}
 .home-reached{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--ink-2)}
 .home-reached a{font-weight:600}
-@media (max-width:700px){.reached .rt,.reached .rt tbody{display:block}.reached .rt thead{display:none}.reached .rt tr{display:grid;grid-template-columns:26px minmax(0,1fr);gap:3px 8px;padding:12px;border-top:1px solid var(--hair)}.reached .rt td{display:block;grid-column:2;padding:0;border:0}.reached .rt td:first-child{grid-column:1;grid-row:1}.reached .grp:not(.quiet) .rt td:nth-child(5){display:none}.reached .rt td[data-filled]:not([data-filled='none'])::before{content:'Order filled at '}.reached .grp:not(.quiet) .rt td:nth-child(6)::before{content:'Seen by '}.reached .rt td small.rt-at-phone{display:block}}
+@media (max-width:700px){.reached .rt,.reached .rt tbody{display:block}.reached .rt thead{display:none}.reached .rt tr{display:grid;grid-template-columns:26px minmax(0,1fr);gap:3px 8px;padding:12px;border-top:1px solid var(--hair)}.reached .rt td{display:block;grid-column:2;padding:0;border:0}.reached .rt td:first-child{grid-column:1;grid-row:1}.reached .grp:not(.quiet) .rt td:nth-child(5){display:none}.reached .rt td b .lamp{left:-34px}.reached .rt td[data-filled]:not([data-filled='none']):not([data-fill-words])::before{content:'Order filled at '}.reached .grp:not(.quiet) .rt td:nth-child(6)::before{content:'Seen by '}.reached .rt td small.rt-at-phone{display:block}}
 /* the one line on Tonight and Paper trading to the AI stock picker's own pages */
 .picker-line{max-width:var(--column);margin:12px auto 0;padding:10px 14px;border:1px solid var(--hair);border-top:3px solid var(--research);border-radius:8px;background:var(--surface);font-size:14px;color:var(--ink-2);box-sizing:border-box}
 .picker-line a{font-weight:600}
@@ -1964,6 +1966,8 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 /* When a screen answered from its drawing was drawn: one quiet line where nothing has changed since, a box while a newer one is drawn */
 .page-earlier{margin:0 0 12px;padding:8px 12px;border:1px solid var(--hair-2);border-radius:6px;background:var(--surface);font-size:13.5px;line-height:1.45;color:var(--ink)}
 .page-earlier.stands{margin:0 0 8px;padding:0;border:0;background:none;font-size:13px;color:var(--ink-2)}
+/* What a press came to, beside its control while the page is drawn again */
+.press-said{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink)} .press-said p{margin:0}
 /* The stocks bought on the latest trading day, above the waiting orders, from the operator's correction of 2026-12-01 */
 .bt-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .bt-chip{font:600 12.5px var(--sans);padding:3px 9px;border:1px solid var(--up);border-radius:12px;background:var(--up-fill);color:var(--ink);font-variant-numeric:tabular-nums}

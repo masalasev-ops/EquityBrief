@@ -128,6 +128,32 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
     }
 
+    // From the operator's order of 2026-12-04: a page past its 3 seconds is slow, not wrong. The night of 3 December's own two, worded
+    // and counted as slow pages; with a fault beside them the fault is said first and each is counted apart; and a night not swept
+    // says the pages were not checked, never that one drew something wrong.
+    [Fact]
+    public void ASlowPageIsCalledSlowAndOnlyAFaultIsSaidToHaveDrawnSomethingWrong()
+    {
+        var slow = new SiteSweepFinding("A stock's page (#/name/KO)", "S&P 500", string.Empty, SiteSweepResult.Slow, "it took 3.7 seconds to answer, past the 3 allowed");
+        var ledger = new SiteSweepFinding("Ledger (#/ledger?family=improving)", "S&P 500", "family=improving", SiteSweepResult.Slow, "it took 3.0 seconds to answer, past the 3 allowed");
+        SiteSweepResult Of(string outcome, int screens, params SiteSweepFinding[] findings) => new(new DateOnly(2026, 12, 3), DateTimeOffset.UnixEpoch, outcome, screens, 15175, findings);
+        string Banner(SiteSweepResult sweep) => WebUtility.HtmlDecode(MarkRenderer.SweepBanner([sweep], SinglePageApp.RunRoute));
+
+        var both = Of(SiteSweepResult.Found, 3675, slow, ledger);
+
+        Assert.Contains("<p><b>Some pages were slow after last night's run.</b> The sweep found 2 slow pages of the 3,675 it drew:</p><ul><li>A stock's page (#/name/KO), S&P 500: it took 3.7 seconds to answer, past the 3 allowed</li><li>Ledger (#/ledger?family=improving), S&P 500, family=improving: it took 3.0 seconds", Banner(both), StringComparison.Ordinal);
+        Assert.DoesNotContain("wrong", Banner(both), StringComparison.Ordinal);
+        Assert.StartsWith("Some pages were slow after last night's run.\nThe sweep found 2 slow pages of the 3,675 it drew:\n- A stock's page", both.Message(), StringComparison.Ordinal);
+        Assert.Contains("<td>Slow pages</td>", MarkRenderer.SweepCard([both]), StringComparison.Ordinal);
+
+        var mixed = Of(SiteSweepResult.Found, 1204, slow, Unheld);
+
+        Assert.Contains("<p><b>Some pages drew something wrong after last night's run.</b> The sweep found 1 thing wrong on 1 page and 1 slow page of the 1,204 it drew:</p><ul><li>Paper trading", Banner(mixed), StringComparison.Ordinal);
+        Assert.Contains("<td>Pages drew something wrong</td>", MarkRenderer.SweepCard([mixed]), StringComparison.Ordinal);
+
+        Assert.Contains("<p><b>The pages were not checked after last night's run.</b> Last night's sweep of the pages did not run", Banner(Of(SiteSweepResult.NotRun, 0)), StringComparison.Ordinal);
+    }
+
     // The table takes inserts alone: a kept sweep is never written over or removed.
     [Fact]
     public async Task AKeptSiteSweepIsNeverWrittenOverOrRemoved()
