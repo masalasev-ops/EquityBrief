@@ -1,4 +1,5 @@
 using System.Text;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 
 namespace EquityBrief.Web.Marks;
@@ -64,37 +65,102 @@ public sealed partial class MarkRenderer
     static string AtRiskTd(long? shares, decimal paid, decimal? stop) =>
         shares is { } held && stop is { } under && paid > under ? FormattableString.Invariant($"<td class=\"r num\">${held * (paid - under):#,0}</td>") : "<td class=\"r\">-</td>";
 
-    // Every trade open now across the rules, newest first: the stock, its rule and the earlier revision that bought it where one
-    // did, what it paid and when, its shares and what they cost, its stop and take-profit or how its rule sells it, and how it
-    // stands.
-    public static string OpenNow(PaperPageView page)
+    // Why an earlier revision's account bought none of a trade its revision listed, in the reader's words.
+    static string NotBoughtWords(string why) => why switch
     {
-        var held = page.Accounts.Where(account => account.Head)
-            .SelectMany(head => HeldNow(page, head).Select(trade => page.Statuses is { } statuses ? trade with { Status = statuses.OfFamily(head.Family, trade.Ticker, trade.Listed) } : trade))
-            .OrderByDescending(trade => trade.Bought)
-            .ThenBy(trade => SetupFamilies.OrderOf(trade.Family))
-            .ThenBy(trade => trade.Ticker, StringComparer.Ordinal)
-            .ToArray();
+        PaperAccount.UnderTheCash => "Not bought: no cash",
+        PaperAccount.HeldAlready => "Not bought: it held this stock already",
+        _ => "Not bought: " + why,
+    };
 
-        if (held.Length == 0)
+    // The rows of a rule shown before its "Show all" is pressed.
+    public const int OpenNowFirst = 5;
+
+    static string OpenTradesWords(int count) => FormattableString.Invariant($"{count:#,0} open {(count == 1 ? "trade" : "trades")}");
+
+    // Every trade open now, a group a rule in the menu's order of rules: its heading with its trades, what they cost, how they
+    // stand together and its own page; its trades newest first, the first five shown and the rest in place behind a press; a rule
+    // holding none saying so; and above them the rules as chips, one or all shown.
+    // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
+    public static string OpenNow(PaperPageView page, PaperLink link)
+    {
+        var groups = page.Accounts.Where(account => account.Head)
+            .OrderBy(head => SetupFamilies.OrderOf(head.Family))
+            .Select(head => (head.Family, Held: HeldNow(page, head)
+                .Select(trade => page.Statuses is { } statuses ? trade with { Status = statuses.OfFamily(head.Family, trade.Ticker, trade.Listed) } : trade)
+                .OrderByDescending(trade => trade.Bought)
+                .ThenBy(trade => trade.Ticker, StringComparer.Ordinal)
+                .ToArray()))
+            .ToArray();
+        var all = groups.Sum(group => group.Held.Length);
+
+        if (all == 0)
         {
             return FormattableString.Invariant($"<p class=\"degraded\" data-none-of=\"{OpenNowCounted}\">No rule holds a trade tonight.</p>");
         }
 
-        var html = new StringBuilder(FormattableString.Invariant($"<p class=\"list-count\" data-count-of=\"{OpenNowCounted}\" data-count=\"{held.Length}\" data-count-shown=\"{held.Length}\">Showing {held.Length} of {held.Length} {(held.Length == 1 ? "trade" : "trades")}, newest first.</p>"));
+        static string Swatch(string family) => FormattableString.Invariant($"<span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>");
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table open-now\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">So far</th></tr></thead><tbody>");
+        var shown = groups.Sum(group => Math.Min(OpenNowFirst, group.Held.Length));
+        var html = new StringBuilder("<div class=\"on-box\" data-open-now><div class=\"rule-links on-chips\" role=\"group\" aria-label=\"The rules shown\" data-as-worded><button type=\"button\" class=\"rule-link\" data-on-rule=\"\" aria-pressed=\"true\">All rules</button>");
 
-        foreach (var trade in held)
+        foreach (var (family, _) in groups)
         {
+            html.Append(FormattableString.Invariant($"<button type=\"button\" class=\"rule-link\" data-on-rule=\"{Escaped(family)}\" aria-pressed=\"false\">{Swatch(family)}{Escaped(FamilyName(family))}</button>"));
+        }
+
+        html.Append(FormattableString.Invariant($"</div><p class=\"list-count\" data-on-line aria-live=\"polite\" data-count-of=\"{OpenNowCounted}\" data-count=\"{all}\" data-count-shown=\"{all}\">Showing {shown} of {OpenTradesWords(all)}</p>"));
+
+        foreach (var (family, held) in groups)
+        {
+            var bought = held.Select(trade => (Cost: SharesOf(trade) * trade.Buy, trade.Open?.Fraction)).Where(one => one.Cost is not null).ToArray();
+            var invested = bought.Sum(one => one.Cost!.Value);
+            var marked = bought.Where(one => one.Fraction is not null).ToArray();
+            var made = marked.Sum(one => Core.Prices.Statistic.FromPrice(one.Cost!.Value) * one.Fraction!.Value);
+            var cost = Core.Prices.Statistic.FromPrice(marked.Sum(one => one.Cost!.Value));
+
+            html.Append(FormattableString.Invariant($"<section class=\"on-group\" data-on-group=\"{Escaped(family)}\" data-open=\"{held.Length}\"><div class=\"on-h\"><h3>{Swatch(family)}{Escaped(FamilyName(family))}</h3>"));
+
+            if (held.Length == 0)
+            {
+                html.Append(FormattableString.Invariant($"<span class=\"on-none\">No open trades</span>"));
+            }
+            else
+            {
+                var none = held.Count(trade => SharesOf(trade) is null && trade.NotBought is not null);
+
+                html.Append(FormattableString.Invariant($"<span>{OpenTradesWords(held.Length)}{(none > 0 ? FormattableString.Invariant($", {none} its account had no cash to buy") : string.Empty)}</span><span data-invested=\"{invested.ToString(Invariant)}\">${invested:#,0} invested</span>"));
+                html.Append(cost > 0 ? FormattableString.Invariant($"<span data-result=\"{made.ToString("R", Invariant)}\">{SignedFigure(made, 0, FormattableString.Invariant($"{(made < 0 ? "-" : "+")}${Math.Abs(made):#,0}"))} ({PaperPercent(made / cost)}) so far</span>") : string.Empty);
+            }
+
+            html.Append(FormattableString.Invariant($"<a href=\"{Escaped((link with { Rule = family, Pick = null, Tab = null, Page = 1 }).Href)}\">This rule's page</a></div>"));
+            html.Append(held.Length == 0 ? string.Empty : OpenNowRows(held));
+            html.Append(held.Length > OpenNowFirst ? FormattableString.Invariant($"<button type=\"button\" class=\"on-all\" data-on-all aria-expanded=\"false\" data-all=\"Show all {held.Length}\" data-few=\"Show the newest {OpenNowFirst}\">Show all {held.Length}</button>") : string.Empty);
+            html.Append("</section>");
+        }
+
+        return html.Append("</div>").ToString();
+    }
+
+    // A rule's open trades: the stock, its rule and the earlier revision that bought it where one did, what it paid and when, its
+    // shares and what they cost or why its account bought none, its stop and take-profit or how its rule sells it, and how it
+    // stands.
+    static string OpenNowRows(IReadOnlyList<PaperBoughtView> held)
+    {
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table open-now\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">Stop</th><th class=\"r\">Take profit</th><th class=\"r\">So far</th></tr></thead><tbody>");
+
+        for (var at = 0; at < held.Count; at++)
+        {
+            var trade = held[at];
             var shares = SharesOf(trade);
 
-            html.Append(FormattableString.Invariant($"<tr class=\"held-now\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-version=\"{Escaped(trade.Version ?? string.Empty)}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{OpenNowCounted}\">"));
+            html.Append(FormattableString.Invariant($"<tr class=\"held-now\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-version=\"{Escaped(trade.Version ?? string.Empty)}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{OpenNowCounted}\"{(at >= OpenNowFirst ? " data-on-more hidden" : string.Empty)}>"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td><span class=\"fam-tag\" data-family=\"{Escaped(trade.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</span>{(trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version.ToLowerInvariant())}</span>") : string.Empty)}</td>"));
             html.Append(MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant)));
-            html.Append(SharesTd(shares));
-            html.Append(shares is { } count ? FormattableString.Invariant($"<td class=\"r num\">${count * trade.Buy:#,0}</td>") : "<td class=\"r\">-</td>");
+            html.Append(shares is null && trade.NotBought is { } why
+                ? FormattableString.Invariant($"<td class=\"r\" colspan=\"2\" data-not-bought>{Escaped(NotBoughtWords(why))}</td>")
+                : SharesTd(shares) + (shares is { } count ? FormattableString.Invariant($"<td class=\"r num\">${count * trade.Buy:#,0}</td>") : "<td class=\"r\">-</td>"));
             html.Append(trade.Stop is null && trade.Sells is { } sells ? FormattableString.Invariant($"<td colspan=\"2\">{Escaped(sells)}</td>") : MoneyTd(trade.Stop) + TakesProfitTd(trade));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } fraction ? PaperPercent(fraction) : "<span class=\"degraded\">not read</span>")}</td></tr>"));
         }

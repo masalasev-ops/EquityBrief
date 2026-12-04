@@ -607,6 +607,7 @@ public static partial class SiteCopy
             }
             {{{SinglePageApp.WaitingScript}}}
             {{{SinglePageApp.PlansScript}}}
+            {{{SinglePageApp.OpenNowScript}}}
             addEventListener('hashchange', () => { if (!ldTo(location.hash)) { show(); } });
             // The index a screen reads, chosen in its own menu, opens that index's file of the same screen.
             document.addEventListener('change', (event) => {

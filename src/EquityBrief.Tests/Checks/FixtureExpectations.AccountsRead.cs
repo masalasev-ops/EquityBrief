@@ -74,6 +74,38 @@ public partial class FixtureExpectations
             AccountProof.Check(night, indices, orderRead, [new AccountProof.ReachedBuy("GSPC", picker.Who, "IDXX", "Bought at $730.11")]).Select(line => line.Ticker + ": " + line.Words));
     }
 
+    // MSCI on the S&P 500's pullback, its first listed 17 Nov and bought 20 Nov and its second listed 24 Nov and bought 25 Nov, both
+    // before the night of 1 Dec the rule binds from: the walk buys both and the proof names neither. The same second trade listed
+    // on 1 Dec is bought by no walk; and were an account ever to have bought one, the rules' or the picker's, the proof names it.
+    [Fact]
+    public void NoAccountBuysAStockItHoldsFromTheNightTheRuleBindsAndTheProofNamesOneThatDid()
+    {
+        var binds = OrderChanges.OneHoldingFrom;
+        var first = new PaperTrade("MSCI", new DateOnly(2026, 11, 20), 618.4682m, 554.3555m, null, null, null, 1, Listed: new DateOnly(2026, 11, 17));
+        PaperTrade Second(DateOnly listed) => new("MSCI", listed.AddDays(1), 631m, 612.78m, null, null, null, 1, Listed: listed);
+        var early = Second(new DateOnly(2026, 11, 24));
+        var late = Second(binds);
+
+        IReadOnlyList<string?> Walked(PaperTrade second) =>
+            [.. PaperAccount.Walk(AccountSettings.Example with { PositionCap = PaperAccount.AccountCap }, [first, second], [first.Bought, second.Bought], (_, _) => 600m, oneHoldingFrom: binds).Trades.Select(one => one.Skipped)];
+
+        Assert.Equal([null, null], Walked(early));
+        Assert.Equal([null, PaperAccount.HeldAlready], Walked(late));
+
+        IReadOnlyList<string> Proof(PaperTrade second)
+        {
+            var rules = new AccountOrders("Bounce in an uptrend on the S&P 500", false, [first, second], [], "pullback") { Walked = [new PaperTaken(first, 12, null), new PaperTaken(second, 15, null)] };
+            var picker = new PickerAccountOrders(OrderChanges.Picker + " on the S&P 500", [.. new[] { first, second }.Select(one => new PickerOrder("MSCI", one.ListedOn, null, one, null, null) { Shares = 12 })]);
+
+            return [.. AccountProof.Check(new DateOnly(2026, 12, 20), [new IndexOrders("GSPC", "S&P 500", [], [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)) { PickerAccounts = [picker] }], [], []).Select(line => line.Words)];
+        }
+
+        Assert.Empty(Proof(early));
+        Assert.Equal(
+            ["Bounce in an uptrend on the S&P 500: bought again on 2 Dec while it held the stock already", "the AI stock picker on the S&P 500: bought again on 2 Dec while it held the stock already"],
+            Proof(late));
+    }
+
     // From the first night the rule binds, a picker's pick of a stock its account holds places no order: no new order line, no
     // line saying it was not bought, and the session's checks watch nothing of it.
     [Fact]

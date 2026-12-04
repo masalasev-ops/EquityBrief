@@ -406,7 +406,9 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{counted}\">"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
-            html.Append(SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
+            html.Append(SharesOf(trade) is null && trade.NotBought is { } why
+                ? FormattableString.Invariant($"<td class=\"r\" colspan=\"2\" data-not-bought>{Escaped(NotBoughtWords(why))}</td>")
+                : SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
             html.Append(trade.Stop is { } stop ? MoneyTd(stop) : FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
             html.Append(TakesProfitTd(trade, placedBy?.Invoke(trade.Ticker, trade.Listed)));
             html.Append(MoneyTd(position.Now));

@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html - Accounts' open trades grouped by rule, at 24.57's correction
+Decision: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
+Was:
+> Section 15.21's row "Every trade open now" reading "from 24.57 on Accounts one table across the rules newest first: each trade's stock and its rule with the earlier revision that bought it where one did; what it paid and when; its shares and what they cost; its stop and its take-profit or how its rule sells it; and its result so far".
+Now:
+> The same facts of each trade, in a group a rule with its heading, its first five shown, the chips and the line above them, and an earlier revision's shares.
+Why: the operator's order of 2026-12-04, 59 trades standing flat and 35 of them stating no shares.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html - Reached today's lights and its fill price, at 24.53's correction
 Decision: Reached today says what an order the account did not buy would have filled at, and its lights are the height of the capitals beside them
 Was:

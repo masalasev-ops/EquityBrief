@@ -202,6 +202,31 @@ public sealed partial class SinglePageApp
         screen.addEventListener('keydown', (event) => { if ((event.key === 'Enter' || event.key === ' ') && pressedStock(event)) { event.preventDefault(); } });
     """;
 
+    public const string OpenNowScript = """
+        // Accounts' open trades: a chip shows one rule or all, "Show all" opens the rest of a rule's in place, and the line counts
+        // what stands shown, with no page drawn again.
+        function openNow(event) {
+          const chip = event.target.closest ? event.target.closest('[data-on-rule]') : null;
+          const all = event.target.closest ? event.target.closest('[data-on-all]') : null;
+          const box = (chip || all) ? (chip || all).closest('[data-open-now]') : null;
+          if (!box) { return; }
+          if (chip) {
+            const rule = chip.getAttribute('data-on-rule');
+            for (const one of box.querySelectorAll('[data-on-rule]')) { one.setAttribute('aria-pressed', one === chip ? 'true' : 'false'); }
+            for (const group of box.querySelectorAll('[data-on-group]')) { group.hidden = rule !== '' && group.getAttribute('data-on-group') !== rule; }
+          }
+          if (all) {
+            const open = all.getAttribute('aria-expanded') !== 'true';
+            all.setAttribute('aria-expanded', open ? 'true' : 'false');
+            all.textContent = all.getAttribute(open ? 'data-few' : 'data-all');
+            for (const row of all.closest('[data-on-group]').querySelectorAll('[data-on-more]')) { row.hidden = !open; }
+          }
+          const rows = [...box.querySelectorAll('[data-on-group]')].filter((group) => !group.hidden).flatMap((group) => [...group.querySelectorAll('tr.held-now')]);
+          box.querySelector('[data-on-line]').textContent = 'Showing ' + rows.filter((row) => !row.hidden).length + ' of ' + rows.length + (rows.length === 1 ? ' open trade' : ' open trades');
+        }
+        screen.addEventListener('click', openNow);
+    """;
+
     public const string PlansScript = """
         // A list with its detail beside it, on every page that draws one: a filter, a row and a step each take their own address
         // without drawing the page again; the filter holding the detail is the one selected, its row marked and in view and its

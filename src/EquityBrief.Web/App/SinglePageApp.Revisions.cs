@@ -128,7 +128,7 @@ public sealed partial class SinglePageApp
 
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary("Every trade each rule holds tonight, whatever revision bought it, with its shares and what they cost.") + MarkRenderer.OpenNow(page)
+            MarkRenderer.CardSummary("Every trade each rule holds tonight, whatever revision bought it, with its shares and what they cost.") + MarkRenderer.OpenNow(page, link)
                 + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
                 + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>"))
                 + Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat + " " + PaperGuide)}</p></details>"),
