@@ -15,7 +15,7 @@ namespace EquityBrief.Worker.Loop;
 public sealed partial class IdeaTestRun
 {
     // The catalogue's typical daily move as a share of the close, which a premium setup's stop is set by.
-    const string MoveShare = "move_share";
+    static readonly string MoveShare = Core.Ledger.LedgerReadings.All.Single(reading => reading.Definition == Core.Families.RuleWording.LedgerReadingsWords.MoveShare).Column;
 
     readonly Dictionary<string, List<(PlanPointTest.FlaggedSetup Flagged, IdeaSetup Setup)>> beforeReports = new(StringComparer.Ordinal);
 

@@ -49,7 +49,7 @@ public sealed class FilingTextPull : IComponent
         WHERE f.form IN ('10-Q', '10-K') AND f.reported IS NOT NULL AND f.filed >= $from
           AND EXISTS (
               SELECT 1 FROM long_span s
-              WHERE s.ticker = f.ticker AND (s.""left"" IS NULL OR (f.filed <= s.""left"" AND s.""left"" > $first)) AND f.filed >= date(s.joined, '-460 days'))
+              WHERE s.ticker = f.ticker AND f.filed <= COALESCE(s.""left"", '9999-12-31') AND COALESCE(s.""left"", '9999-12-31') > $first AND f.filed >= date(s.joined, '-460 days'))
         ORDER BY f.cik, f.filed, f.accession;";
 
     const string Clear = "DELETE FROM filing_text;";
