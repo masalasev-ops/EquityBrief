@@ -186,7 +186,7 @@ public partial class FixtureExpectations
         var dotnet = Shell.Locate("dotnet");
         const string Commit = "0123456789abcdef0123456789abcdef01234567";
         var picker = Path.Combine(store.Root, EquityBrief.Core.Research.WorkerDrainLauncher.CopiesFolder, "constructed");
-        var surface = Path.Combine(store.Root, "nights", Commit[..12], "src", "EquityBrief.Api", "bin", "Release", Repository.Framework);
+        var surface = Path.Combine(store.Root, EquityBrief.Core.Configuration.NightBuild.CopiesFolder, Commit[..12], "src", "EquityBrief.Api", "bin", "Release", Repository.Framework);
 
         static void Copy(string from, string to)
         {
