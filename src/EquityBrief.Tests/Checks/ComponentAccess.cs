@@ -323,6 +323,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Notebook fill"),
     ];
 
+    // The one tester's run over book ideas.
+    internal static string[] BookTestRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Book test run"),
+        CheckReach.Key(Scope.MatrixTable, "Book test run"),
+    ];
+
     // The 24.19 correction's step that registers or walks the background variants waiting for a slot.
     internal static string[] WaitingVariantRows =>
     [
@@ -564,6 +571,7 @@ public partial class ComponentAccess
             .. CaseRows,
             .. SwapRows,
             .. NotebookRows,
+            .. BookTestRows,
             .. SurvivorRows,
             .. WaitingVariantRows,
             .. ResearcherRows,

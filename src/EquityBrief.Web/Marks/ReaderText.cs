@@ -102,6 +102,7 @@ public static class ReaderText
         (@"held", "kept"),
         (@"one gate short", "one step short"),
         (@"the gate detects", "the test detects"),
+        (@"short on its gate", "short on its own test"),
         (@"trade gates?", "reward worth the risk"),
         (@"gates", "steps"),
         (@"gate", "step"),

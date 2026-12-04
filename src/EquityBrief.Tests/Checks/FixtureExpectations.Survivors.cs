@@ -17,9 +17,10 @@ public partial class FixtureExpectations
     // The night's step that walks the queued survivors, as section 14 states it.
     internal const string SurvivorStep =
         "From 24.27, walk each queued survivor to the night's setups its line keeps, storing its picks with the night's close and typical move and " +
-        "drawing them among no buys, and admit it again, so a slot that has opened registers it as its setup's variant; arithmetic over the night's " +
+        "drawing them among no buys, and admit it again, so a slot that has opened registers it as its setup's variant; from 24.37b walk each book idea that passed on an " +
+        "account of its own and store the night's worth and leaders; arithmetic over the night's " +
         "stored rows, calling no model and asking nothing of a network (see: A survivor that has to queue is walked each night as a record drawn " +
-        "among no buys and carries it when a slot opens).";
+        "among no buys and carries it when a slot opens) (see: A passed book idea runs each night in a table of its own until the books' steps read its line).";
 
     internal static readonly string[] SurvivorClaims =
     [

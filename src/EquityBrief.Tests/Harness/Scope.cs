@@ -4246,6 +4246,29 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and the table is read by the desk and the Loop page's survivors alone, so no buy draws it",
             ByMigration),
+
+        // From 24.37b the one tester's run over book ideas, a passed book's nights on paper, the books' grammar and the
+        // researcher's one book an index.
+        [CheckReach.Key(CatalogueTable, "Book test run")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the every-session table, the marks and the notebook it reads and the notebook and run log it writes, each reconciled against the row, and over a constructed store a book walked, judged and written once, one outside the grammar refused and one the notebook holds passed over",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Book test run")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Survivor book nights")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete are each refused, and over a constructed store a passed book's 25 nights written once each, its first two worked by hand with its leaders and its reshuffles",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The books' grammar")] = new Scoped(
+            Verdict.Pass,
+            "two spellings read into one line and twelve lines outside the grammar each refused with its part, a constructed book ranked, held, stopped, sold at its take-profit and reshuffled by hand, and each figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(LimitsTable, "The researcher's books")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store three indices asked once each, an answer that cannot be read asked once more and refused, the one book answered tested and written the same week and held the next, and a book and a rule idea read in one step-down worked by hand",
+            ByExpectations),
         [CheckReach.Key(LimitsTable, "Making room for a survivor")] = new Scoped(
             Verdict.Pass,
             "the admission worked by hand with room, with nine held and the lowest past 63 nights retired before a lower one at 62, one night younger the next lowest retired, and none past the minimum queuing with the nearest named, each figure read off the document against its constant",

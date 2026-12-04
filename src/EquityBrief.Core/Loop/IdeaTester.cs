@@ -131,6 +131,16 @@ public static class IdeaTester
         return [.. ideas.Select((idea, at) => VerdictOf(idea, adjusted[at]))];
     }
 
+    // The rule ideas and the book ideas of one run read in one step-down, each in its own unit: the rules' verdicts and the
+    // books', whichever run writes them.
+    // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
+    public static (IReadOnlyList<IdeaVerdict> Rules, IReadOnlyList<IdeaVerdict> Books) Together(IReadOnlyList<IdeaFigures> rules, IReadOnlyList<IdeaFigures> books)
+    {
+        var verdicts = Verdicts([.. rules, .. books]);
+
+        return ([.. verdicts.Take(rules.Count)], [.. verdicts.Skip(rules.Count)]);
+    }
+
     static IdeaVerdict VerdictOf(IdeaFigures idea, double? adjusted)
     {
         var bar = Bar;

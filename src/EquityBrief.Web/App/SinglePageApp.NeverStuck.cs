@@ -42,7 +42,7 @@ public sealed partial class SinglePageApp
 
                     html.Append(Invariant($"<li data-miss=\"{miss.Id}\"><p><b>{Escaped(IdeaGrammar.FamilyWords(miss.Family))}, {Escaped(IdeaGrammar.IndexWords(miss.Index))}</b>: {Escaped(miss.Words)}</p><p class=\"lm-small\">It {Escaped(reached)}.</p>"));
                     html.Append(tried is { } idea
-                        ? Invariant($"<p class=\"lm-small\" data-next=\"tried\">What the researcher tried next: {Escaped(idea.Reason)}</p><code class=\"idea-line\">{Escaped(idea.Line)}</code>")
+                        ? Invariant($"<p class=\"lm-small\" data-next=\"tried\">What the researcher tried next: {Escaped(idea.Reason)}</p>{LineCode(idea.Line)}")
                         : Invariant($"<p class=\"lm-small\" data-next=\"waiting\">The researcher reads it among the setup's tested ideas on {Escaped(next)}.</p>"));
                     html.Append("</li>");
                 }

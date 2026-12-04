@@ -29,9 +29,20 @@ public sealed record BookMonth(DateOnly Ended, double Book, double Benchmark)
 // One buy or sale the walk made: the stock, the session, the shares, the price and why, and what it paid to trade.
 public sealed record BookTrade(string Ticker, DateOnly Session, double Shares, double Price, string Why, double Cost);
 
+// One session of a book's walk: the account's worth and the equal-weighted hold's, each 1 at its first reshuffle's close, the
+// share of the account in stocks, and the members leading at the close, with whether the book reshuffles to them.
+public sealed record BookDay(DateOnly Session, double Worth, double Benchmark, double Invested, bool Reshuffles, IReadOnlyList<string> Leaders);
+
 // What a book's walk made: each whole month against the equal-weighted hold, the account's share held in stocks on average,
 // every trade in the order made, and the account's value each session from its first reshuffle.
-public sealed record BookWalked(IReadOnlyList<BookMonth> Months, double? Invested, IReadOnlyList<BookTrade> Trades, IReadOnlyList<double> Values);
+public sealed record BookWalked(IReadOnlyList<BookMonth> Months, double? Invested, IReadOnlyList<BookTrade> Trades, IReadOnlyList<double> Values)
+{
+    // Where in the panel's calendar the walk began, none where the book never held a full top, and each session's share of the
+    // account in stocks from there.
+    public int First { get; init; } = -1;
+
+    public IReadOnlyList<double> InvestedEach { get; init; } = [];
+}
 
 // A book idea walked over every member of its index: on each reshuffle session every member holding each reading it ranks by
 // is placed in that reading's tenth among the index's members, the cut points read over 2005 to 2018 alone, and scored by the
@@ -169,12 +180,13 @@ public static class BookWalk
         public bool HalfTaken { get; set; }
     }
 
-    // The book walked from its first session holding a full top to the calendar's last.
-    public static BookWalked Walk(BookLine line, BookPanel panel)
+    // The book walked from its first session holding a full top to the calendar's last, its tenths cut on the panel's own early
+    // years, or at the cut points given where the panel holds only the nights a passed book has run.
+    public static BookWalked Walk(BookLine line, BookPanel panel, IReadOnlyDictionary<string, double[]>? given = null)
     {
         var calendar = panel.Calendar;
         var members = panel.Members;
-        var cuts = CutsOf(panel, line.Weights.Select(weight => weight.Reading));
+        var cuts = given ?? CutsOf(panel, line.Weights.Select(weight => weight.Reading));
         var typical = members.Select(TypicalOf).ToArray();
         var last = new double[members.Count];
         var trades = new List<BookTrade>();
@@ -315,41 +327,75 @@ public static class BookWalk
             }
         }
 
-        return new BookWalked(MonthsOf(panel, first, values), invested.Count == 0 ? null : invested.Average(), trades, values);
+        return new BookWalked(
+            MonthsOf([.. calendar.Skip(first).Zip(values, BenchmarksOf(panel, first)).Select(one => (one.First, one.Second, one.Third))]),
+            invested.Count == 0 ? null : invested.Average(),
+            trades,
+            values) { First = first, InvestedEach = invested };
     }
 
-    // Each whole month from the first session: the account's return and the equal-weighted hold's of every member holding a
-    // close on the session and the one before, the calendar's last month left out as not yet whole.
-    static IReadOnlyList<BookMonth> MonthsOf(BookPanel panel, int first, IReadOnlyList<double> values)
+    // The equal-weighted hold's worth each session from the first, 1 there: every member holding a close on the session and the
+    // one before, its return averaged.
+    static IReadOnlyList<double> BenchmarksOf(BookPanel panel, int first)
     {
-        var calendar = panel.Calendar;
-        var months = new List<BookMonth>();
-        var (bookStart, benchStart, bench) = (1.0, 1.0, 1.0);
+        var worths = new List<double> { 1 };
 
-        for (var at = first; at < calendar.Length; at++)
+        for (var at = first + 1; at < panel.Calendar.Length; at++)
         {
-            if (at > first)
+            var moves = panel.Members
+                .Where(member => member.Member[at] && double.IsFinite(member.Close[at]) && double.IsFinite(member.Close[at - 1]) && member.Close[at - 1] > 0)
+                .Select(member => (member.Close[at] / member.Close[at - 1]) - 1)
+                .ToArray();
+
+            worths.Add(worths[^1] * (1 + (moves.Length == 0 ? 0 : moves.Average())));
+        }
+
+        return worths;
+    }
+
+    // Each month from the first session: the account's return and the equal-weighted hold's, read off each session's worths, the
+    // newest month left out as not yet whole.
+    public static IReadOnlyList<BookMonth> MonthsOf(IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)> days)
+    {
+        var months = new List<BookMonth>();
+        var (bookStart, benchStart) = (1.0, 1.0);
+
+        for (var at = 0; at + 1 < days.Count; at++)
+        {
+            if (days[at + 1].Session.Month != days[at].Session.Month)
             {
-                var moves = panel.Members
-                    .Where(member => member.Member[at] && double.IsFinite(member.Close[at]) && double.IsFinite(member.Close[at - 1]) && member.Close[at - 1] > 0)
-                    .Select(member => (member.Close[at] / member.Close[at - 1]) - 1)
-                    .ToArray();
-
-                bench *= 1 + (moves.Length == 0 ? 0 : moves.Average());
-            }
-
-            var ends = at == calendar.Length - 1 || calendar[at + 1].Month != calendar[at].Month;
-
-            if (ends && at < calendar.Length - 1)
-            {
-                var book = values[at - first];
-
-                months.Add(new BookMonth(calendar[at], (book / bookStart) - 1, (bench / benchStart) - 1));
-                (bookStart, benchStart) = (book, bench);
+                months.Add(new BookMonth(days[at].Session, (days[at].Worth / bookStart) - 1, (days[at].Benchmark / benchStart) - 1));
+                (bookStart, benchStart) = (days[at].Worth, days[at].Benchmark);
             }
         }
 
         return months;
+    }
+
+    // A passed book's sessions from the night it began: its worth and the equal-weighted hold's, its share in stocks, and the
+    // members leading each night, which a line selling when a stock stops leading reads from its first night.
+    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    public static IReadOnlyList<BookDay> DaysOf(BookLine line, BookPanel panel, IReadOnlyDictionary<string, double[]> cuts)
+    {
+        var walked = Walk(line, panel, cuts);
+
+        if (walked.First < 0)
+        {
+            return [];
+        }
+
+        var benchmarks = BenchmarksOf(panel, walked.First);
+
+        return
+        [
+            .. walked.Values.Select((worth, at) => new BookDay(
+                panel.Calendar[walked.First + at],
+                worth,
+                benchmarks[at],
+                walked.InvestedEach[at],
+                at % line.Reshuffle == 0,
+                [.. TopOf(line, panel, walked.First + at, cuts).Select(member => panel.Members[member].Ticker)])),
+        ];
     }
 
     // A book's figures for the one tester: each whole month's points as a pick on its last session, the early years' mean and

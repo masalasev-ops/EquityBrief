@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Net;
-using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
@@ -30,7 +29,7 @@ public partial class FixtureExpectations
         Assert.Equal(spelled.Canonical, again.Canonical);
         Assert.Equal((10, 21, 2.0, IdeaGrammar.Half, 2.0), (spelled.Holds, spelled.Reshuffle, spelled.StopDays!.Value, spelled.Shape, spelled.Multiple!.Value));
         Assert.Equal(
-            "A book of the S&P 600's 10 best-scored members by beta lowest first weighted 1 and rsi highest first weighted 2, reshuffled monthly, each at most a tenth of the account, with a stop 2 typical days under the buy and half sold at 2 times the risk.",
+            "The S&P 600's 10 best-ranked stocks by beta lowest first with weight 1 and rsi highest first with weight 2, reshuffled monthly, each at most a tenth of the account, with a stop 2 typical days under the buy and half sold at 2 times the risk.",
             spelled.Words);
         Assert.Equal("book 500 · rank by return_quarter 3 highest · hold 20 · stop none · take profit none · reshuffle quarterly",
             BookGrammar.Parse("book 500 · rank by return_quarter 3 highest · hold 20 · stop none · take profit none · reshuffle quarterly").Line!.Canonical);
@@ -179,37 +178,20 @@ public partial class FixtureExpectations
     {
         using var store = new TemporaryStore().Migrated();
         var panel = BookConstructed();
-        var rsi = LedgerReadings.IndexOf("rsi");
 
-        foreach (var member in panel.Members)
-        {
-            for (var at = 0; at < panel.Calendar.Length; at++)
-            {
-                var readings = new double?[LedgerReadings.Count];
-
-                readings[rsi] = member.Readings["rsi"][at];
-
-                var on = panel.Calendar[at].ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-
-                store.Execute($"INSERT INTO session_reading (index_code, session_date, ticker, readings, pin, source) VALUES ('SML', '{on}', '{member.Ticker}', '{Worker.Ledger.SetupLedger.ReadingsText(readings)}', '{LedgerReadings.Version}', 'build');");
-                store.Execute(string.Create(CultureInfo.InvariantCulture, $"INSERT INTO long_bar (ticker, session_date, open, high, low, close, raw_close, volume, run_id) VALUES ('{member.Ticker}', '{on}', '{member.Open[at]}', '{member.High[at]}', '{member.Low[at]}', '{member.Close[at]}', '{member.Close[at]}', 1000, 'constructed');"));
-            }
-        }
+        BookStored(store, "session_reading", "long_bar");
 
         var clock = FixedClock.At(new DateTimeOffset(2026, 12, 1, 23, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
-        var run = new BookTestRun(clock, store.DatabaseFile, TextWriter.Null);
+        var run = new BookTestRun(clock, store.DatabaseFile, store.Root, TextWriter.Null);
         var line = BookGrammar.Parse("book 600 · rank by rsi 1 highest · hold 5 · stop none · take profit none · reshuffle weekly").Line!;
-
-        await Assert.ThrowsAsync<ArgumentException>(() => run.RunAsync("MID", [line], "the operator"));
-
-        var tested = (await run.RunAsync("SML", [line], "the operator")).Single();
+        var tested = (await run.WriteAsync(await run.WalkAsync([line]), "the operator")).Single();
 
         Assert.Equal(BookWalk.Walk(line, panel).Trades.Count, tested.Walked.Trades.Count);
         Assert.Equal(
             ["the operator", "SML", "book", line.Canonical, "failed"],
             Query(store, "SELECT source || '|' || index_code || '|' || family || '|' || line || '|' || verdict FROM notebook;").Single().Split('|'));
-        Assert.EndsWith(string.Create(CultureInfo.InvariantCulture, $" It held {tested.Walked.Invested!.Value * 100:0}% of the account in stocks on average."), Query(store, "SELECT why FROM notebook;").Single(), StringComparison.Ordinal);
-        Assert.Equal("It held 49% of the account in stocks on average.", BookTestRun.InvestedWords(0.4891));
+        Assert.EndsWith(string.Create(CultureInfo.InvariantCulture, $" It had {tested.Walked.Invested!.Value * 100:0}% of the account in stocks on average."), Query(store, "SELECT why FROM notebook;").Single(), StringComparison.Ordinal);
+        Assert.Equal("It had 49% of the account in stocks on average.", BookTestRun.InvestedWords(0.4891));
         Assert.Equal(1L, Scalar(store, "SELECT COUNT(*) FROM run_log WHERE stage = 'book-test';"));
         Assert.Equal(BookTestRun.Family, Web.App.SinglePageApp.BookFamily);
 

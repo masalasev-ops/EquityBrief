@@ -23,7 +23,7 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
 
     readonly ConcurrentDictionary<string, Drawing> drawings = new(StringComparer.Ordinal);
 
-    readonly ConcurrentDictionary<string, Task<Drawing?>> drawing = new(StringComparer.Ordinal);
+    readonly ConcurrentDictionary<string, Lazy<Task<Drawing?>>> drawing = new(StringComparer.Ordinal);
 
     readonly ConcurrentDictionary<string, bool> main = new(StringComparer.Ordinal);
 
@@ -99,12 +99,14 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         var pressed = Presses;
         var asked = pressed.ToString(CultureInfo.InvariantCulture) + "|" + key;
 
-        return drawing.GetOrAdd(asked, _ => StartAsync(asked, key, pressed, draw, limited && drawings.ContainsKey(key)));
+        // A drawing starts only once it is held as running, so one that ends at once is removed and never left behind answering
+        // every later ask with the page as it stood then.
+        return drawing.GetOrAdd(asked, _ => new Lazy<Task<Drawing?>>(() => StartAsync(asked, key, pressed, draw, limited && drawings.ContainsKey(key)))).Value;
     }
 
     async Task<Drawing?> StartAsync(string asked, string key, int pressed, Func<Task<Drawing>> draw, bool limited)
     {
-        // The drawing is held as running before any of it runs, so one that ends at once is never left behind as running.
+        // Off the asker's thread, so an answer waits no longer than its wait for a drawing that works before it first awaits.
         await Task.Yield();
 
         if (limited && !await behind.WaitAsync(0))

@@ -20,7 +20,7 @@ public sealed record ResearchWeekView(string Day, string Outcome, string Detail,
 // see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word
 public sealed partial class SinglePageApp
 {
-    public const string ResearchLede = "Each Sunday the local model reads where each setup's losers gather and the notebook, the later years only as passed or failed, and proposes up to three ideas a setup in the grammar. At most 10 are tested a week; the rest wait for the next.";
+    public const string ResearchLede = "Each Sunday the local model reads where each setup's losers gather and the notebook, the later years only as passed or failed, and proposes up to three ideas a setup in the grammar. At most 10 are tested a week; the rest wait for the next. It also proposes one ranked group of stocks an index to hold and reshuffle, from where the losing holdings of the three setups that hold such groups gather, tested the same week beside the ten.";
 
     public string ResearchRegion(UniverseChoice chosen, ResearchWeekView? week)
     {
@@ -47,13 +47,13 @@ public sealed partial class SinglePageApp
             {
                 var became = idea.Outcome switch
                 {
-                    "tested" when idea.Verdict is { } verdict => $"<b>{Escaped(VerdictWords(verdict))}</b> {Escaped(idea.Why ?? string.Empty)}",
+                    "tested" when idea.Verdict is { } verdict => $"<b>{Escaped(VerdictWords(verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))}",
                     "tested" => "Tested; its result was not written.",
                     "held" => "Already in the notebook, so not tested again.",
                     _ => "Waits for next week's tests.",
                 };
 
-                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Setup\">{Escaped(IdeaGrammar.FamilyWords(idea.Family))}</td><td data-h=\"The idea\">{Escaped(idea.Reason)}<code class=\"idea-line\">{Escaped(idea.Line)}</code></td><td data-h=\"What became of it\">{became}</td></tr>");
+                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Setup\">{Escaped(IdeaGrammar.FamilyWords(idea.Family))}</td><td data-h=\"The idea\">{Escaped(idea.Reason)}{LineCode(idea.Line)}</td><td data-h=\"What became of it\">{became}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -61,9 +61,13 @@ public sealed partial class SinglePageApp
 
         html.Append("<p class=\"lm-h\">Where each setup's losers gather</p>");
 
-        foreach (var family in IdeaGrammar.Families)
+        // The books' lists after the setups', a book the week read none for left out.
+        // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
+        var books = EquityBrief.Core.Paper.SetupNames.Short.Where(one => EquityBrief.Core.Ledger.BookSetups.IsBook(one.Key) && week.Failures.Any(row => row.Family == one.Key));
+
+        foreach (var (family, named) in IdeaGrammar.Families.Select(one => (one, IdeaGrammar.FamilyWords(one))).Concat(books.Select(one => (one.Key, one.Value))))
         {
-            html.Append($"<p class=\"lm-p\"><b>{Escaped(IdeaGrammar.FamilyWords(family))}</b></p>");
+            html.Append($"<p class=\"lm-p\"><b>{Escaped(named)}</b></p>");
 
             foreach (var (population, words) in new[] { ("early", "Over 2005 to 2018"), ("live", "Since the rules restarted") })
             {

@@ -25936,3 +25936,44 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1888 passing, none out of scope and none unexamined, 1903 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    a clean sweep over the operator's store on a quiet night, which 24.44's sign-off needs.
+
+### 24.37 - the books' grammar, its second part: the researcher's one book idea an index a week, read with the week's rule ideas in one step-down, and a passed book run each night on paper   2026-12-04
+
+Ordered:    the operator's change of 2026-11-16 that the books join the loop, and their word of 2026-12-03, "just finish the whole
+            phase stages leftover".
+Built:      - The week. After the setups the Sunday run asks each index once for a book idea, from where the losing holdings of the
+              sector heavyweights, Quality at a fair price and the Fundamentals family gather on it and the book ideas tested
+              there. Code writes the line from closed choices. The week's books are walked first and read with its rule ideas in
+              one step-down; one the 8 hours leave unstarted is tested the next week.
+            - The test. `book-test --line` or `--file` tests a book by hand, and `--measure` walks and times it and writes nothing.
+            - A book that passes. It joins the queue on the Improvement loop's page and runs each night from the night it passed
+              on an account of its own, stored with its benchmark, its share in stocks and the stocks leading it.
+Found:      24.37a's test read its prices from the long prices alone, which hold none of the newest nights and none of the holes
+            filled from a second source, so a book's last months would have read as standing still. It now reads them through the
+            long history's reader, as every rule's walk does. And the notebook, the idea box and the week's card drew a verdict's
+            stored words as the tester wrote them, "the benchmark" among them, a word the page's own check refuses: each is drawn
+            through the page's phrase table, and the notebook says what its figures are against. And in the page cache of 24.53's
+            correction a drawing that ended before it was held as running stayed held, so that screen answered every later ask
+            with the page as it stood then, with no line saying when it was drawn, until the app was started again; a drawing now
+            starts only once it is held. The suite found it, one of its threads falling that way.
+Expected:   a constructed book's first two nights, its worth less five buys' cost, its reshuffles and its leaders; a book and a rule
+            idea read together at 2 and 13 in 4,096 where the book alone reads 1; a month at +0.98 points; and the week's asks and
+            rows, worked by hand.
+Mutated:    the rule, stated before the runs: each rule this part adds broken once, filtered to its tests, reverted before anything
+            was committed. 23 of 23 red, the stored benchmark once a test was added, having survived the first run, and the page
+            cache as it was, red in five runs of five over 250,000 screens: a book's tenths
+            cut on its own nights; a night written twice; no bars before it passed; its benchmark; its leaders; every night a
+            reshuffle; a digit in the sentence; a reading ranked twice; a later figure in the prompt; a held book tested again; a
+            waiting book passed over, and put to the rules' tests; a holding bought before the restart; a winner counted a loser;
+            each side left out of the other's step-down; a failed book queued; a held book walked by hand again; a measure writing;
+            the month it began in counted; the oldest leaders drawn; and an unread book's list drawn.
+Claims:     1893, five added: the book test run's catalogue and matrix rows, the passed books' nights' store, and section 17's
+            books' grammar and researcher's books.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4359 of 4359 tests ran with none failed, migrations 0 to 196
+            with none pending, schema version 196, against `data-ci` and never `data`; the phase report 70 tables, 1893
+            claims, 1893 passing, none out of scope and none unexamined, 1908 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the books' steps taught the grammar's parts, in the pin move that also teaches the rules a recipe and the two
+            take-profit shapes, with its replay over two copies; the model's time for the week's three book asks and one book's
+            walk on each index, measured after the merge and before the Sunday run of 6 December.

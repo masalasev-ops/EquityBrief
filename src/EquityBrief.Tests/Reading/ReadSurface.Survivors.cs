@@ -91,4 +91,61 @@ public partial class ReadSurface
 
         Assert.Contains("No idea has passed the tester on the S&P 400 yet, so none runs by itself.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
     }
+
+    const string QueuedBook = "book 600 · rank by rsi 1 highest · hold 5 · stop none · take profit none · reshuffle weekly";
+
+    // A book idea that passed in the queue with its record on paper and who leads it, and a week's book idea and the books'
+    // failure lists among the setups', in the reader's words.
+    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
+    [Fact]
+    public async Task TheLoopPageDrawsABookIdeaInTheQueueWithItsMonthsAndItsLeadersAndTheWeeksBookAmongTheIdeas()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute(
+            "INSERT INTO survivor (notebook_id, index_code, family, line, cuts, passed_on, entered_at, run_id) VALUES "
+            + $"(1, 'SML', 'book', '{QueuedBook}', '{{}}', '2026-11-27', '2026-11-27T23:00:00Z', 'r'), "
+            + $"(2, 'SML', 'book', '{QueuedBook.Replace("hold 5", "hold 10", StringComparison.Ordinal)}', '{{}}', '2027-01-04', '2027-01-04T23:00:00Z', 'r');");
+        store.Execute("INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES "
+            + $"(1, '2026-11-27T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits}', 'r'), (2, '2027-01-04T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits}', 'r');");
+
+        // By hand: the month it began in is left out; over December its account went from 1.01 to 1.03 and the index's stocks
+        // from 1.00 to 1.01, 1.98% less 1.00%, +0.98 points; January has not ended. The second has run one night since its first.
+        foreach (var (survivor, session, worth, benchmark) in new[]
+        {
+            (1, "2026-11-27", "1.0", "1.0"), (1, "2026-11-30", "1.01", "1.0"), (1, "2026-12-15", "0.9", "0.95"), (1, "2026-12-31", "1.03", "1.01"), (1, "2027-01-04", "1.2", "1.3"), (1, "2027-01-05", "1.1", "1.2"),
+            (2, "2027-01-04", "1.0", "1.0"), (2, "2027-01-05", "1.012", "0.995"),
+        })
+        {
+            store.Execute($"INSERT INTO survivor_book_night (survivor_id, session_date, worth, benchmark, invested, reshuffled, leaders, run_id) VALUES ({survivor}, '{session}', {worth}, {benchmark}, 0.5, 0, '[\"{(session == "2027-01-05" ? "FFF" : "OLD")}\",\"AAA\"]', 'r');");
+        }
+
+        store.Execute("INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZ', '2027-01-05', '[]', 0, '{}', '[]');");
+        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('week', 'research', '2027-01-03T13:00:00Z', '2027-01-03T15:00:00Z', 'ok', 1, 1, 0, '0', 'd');");
+        store.Execute("INSERT INTO notebook (entered_at, source, index_code, family, words, line, early_picks, early_edge, late_picks, late_edge, blocks, bar, verdict, why, tested_on, run_id) VALUES "
+            + $"('2027-01-03T14:00:00Z', 'the researcher', 'SML', 'book', '{Core.Loop.BookGrammar.Parse(QueuedBook).Line!.Words.Replace("'", "''", StringComparison.Ordinal)}', '{QueuedBook}', 160, 0.4, 95, 0.3, 31, 0.00096, 'passed', 'Cleared the bar: reached 1 in 4,096, the bar 1 in 1,040. It had 50% of the account in stocks on average.', '2026-12-31', 'b');");
+        store.Execute($"INSERT INTO research_idea (run_id, index_code, family, rank, line, reason, outcome, notebook_id, written_at) VALUES ('week', 'SML', 'book', 1, '{QueuedBook}', 'The holdings lose where momentum has faded.', 'tested', 1, '2027-01-03T15:00:00Z');");
+        store.Execute("INSERT INTO research_failure (run_id, index_code, family, population, reading, highest, picks, losers, in_band, losers_in_band) VALUES ('week', 'SML', 'quality', 'early', 'rsi', 0, 200, 60, 60, 60);");
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        var page = await client.GetStringAsync("/screens/loop?universe=600");
+        var survivors = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
+        var research = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+
+        Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired to make room.", survivors, StringComparison.Ordinal);
+        Assert.Contains($"<code class=\"idea-line\" data-as-worded>{QueuedBook}</code></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Nights walked\">2</td><td data-h=\"Its record so far\">no whole month yet: +1.2% against the index's -0.5%<span", survivors, StringComparison.Ordinal);
+        Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);
+
+        Assert.Contains("<td data-h=\"Setup\">A ranked group of stocks</td><td data-h=\"The idea\">The holdings lose where momentum has faded.", research, StringComparison.Ordinal);
+        Assert.Contains("<b>Passed</b>", research, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-p\"><b>Quality at a fair price</b></p><p class=\"lm-small\">Over 2005 to 2018, of 200 closed picks, 60 losers:</p>", research, StringComparison.Ordinal);
+        Assert.DoesNotContain("<p class=\"lm-p\"><b>Sector heavyweights</b></p>", research, StringComparison.Ordinal);
+
+        // Every card a book is drawn on speaks in the reader's words.
+        Assert.Empty(Checks.PlainWords.FaultsOn(Checks.PlainWords.LoopPage, page, Checks.PlainWords.Terms()));
+    }
 }

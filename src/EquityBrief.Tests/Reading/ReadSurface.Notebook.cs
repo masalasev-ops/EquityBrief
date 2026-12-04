@@ -45,7 +45,7 @@ public partial class ReadSurface
         Assert.Contains("only where sector_month in its highest 5 tenths.<code class=\"idea-line\">event pullback(600) · if sector_month above tenth 5 · buy next open", notebook, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">+$0.11</td><td data-h=\"From 2019\" class=\"r num\">+$0.05</td><td data-h=\"Verdict and why\"><b>Near miss</b> Reached 1 in 610, the bar 1 in 1040.</td>", notebook, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"From\">You</td><td data-h=\"The idea\">Keep the last part instead of selling it all.</td><td data-h=\"2005 to 2018\" class=\"r num\">not yet</td>", notebook, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">-</td><td data-h=\"From 2019\" class=\"r num\">-</td><td data-h=\"Verdict and why\"><b>Failed</b> Fell short on its gate.</td>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">-</td><td data-h=\"From 2019\" class=\"r num\">-</td><td data-h=\"Verdict and why\"><b>Failed</b> Fell short on its own test.</td>", notebook, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 idea", notebook, StringComparison.Ordinal);
 
         // The S&P 500's page draws its own idea and the operator's, and an index holding none draws only the operator's.

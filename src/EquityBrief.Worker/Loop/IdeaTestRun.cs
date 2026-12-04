@@ -261,13 +261,17 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
     // The notebook's row each line this run tested was written to, by its canonical line.
     public IReadOnlyDictionary<string, long> Written { get; private set; } = new Dictionary<string, long>(StringComparer.Ordinal);
 
+    // The figures of the lines this run walked, which the book ideas of the same run are read in one step-down with.
+    public IReadOnlyList<IdeaFigures> Figures { get; private set; } = [];
+
     // The lines a run given a deadline started no walk for once it had passed, by their canonical line.
     public IReadOnlySet<string> Unstarted { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
 
     // Each line tested, and where the run is given an instant to stop starting by, each line not yet walked at that instant
     // left untested; the lines walked are judged together as one run. From 24.39 a line may be written under a source of its
-    // own, named by its canonical line, the rest under the run's.
-    public async Task<int> RunAsync(IReadOnlyList<string> lines, string source, CancellationToken cancellation = default, DateTimeOffset? stopStartingAt = null, IReadOnlyDictionary<string, string>? sources = null, Func<IReadOnlyList<(IdeaLine Line, IdeaFigures Figures)>, IReadOnlyList<string>>? then = null, IReadOnlyDictionary<string, string>? builtOn = null)
+    // own, named by its canonical line, the rest under the run's. From 24.37b the figures of the book ideas walked in the same
+    // run are read in the same step-down, their own rows their run's to write.
+    public async Task<int> RunAsync(IReadOnlyList<string> lines, string source, CancellationToken cancellation = default, DateTimeOffset? stopStartingAt = null, IReadOnlyDictionary<string, string>? sources = null, Func<IReadOnlyList<(IdeaLine Line, IdeaFigures Figures)>, IReadOnlyList<string>>? then = null, IReadOnlyDictionary<string, string>? builtOn = null, IReadOnlyList<IdeaFigures>? alongside = null)
     {
         if (!Sources.Contains(source, StringComparer.Ordinal) || (sources?.Values.Any(one => !Sources.Contains(one, StringComparer.Ordinal)) ?? false))
         {
@@ -426,7 +430,9 @@ public sealed class IdeaTestRun(IClock clock, string databaseFile, string dataRo
             return 2;
         }
 
-        var verdicts = IdeaTester.Verdicts(figures);
+        var verdicts = IdeaTester.Together(figures, alongside ?? []).Rules;
+
+        Figures = figures;
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {

@@ -135,6 +135,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "case-words" => await CaseWordsVerb(),
     "notebook-fill" => await NotebookFillVerb(),
     "idea-test" => await IdeaTestVerb(args),
+    "book-test" => await BookTestVerb(args),
     "buy-range-widths" => await BuyRangeWidthsVerb(args),
     "idea-box" => await IdeaBoxVerb(args),
     "pullback-search" => await PullbackSearchVerb(args),
@@ -743,6 +744,22 @@ static async Task<int> IdeaTestVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var lines = LinesGiven(args);
+
+    if (lines.Count == 0)
+    {
+        Console.Error.WriteLine("idea-test: give each idea with '--line \"<grammar line>\"', or '--file <path>' holding one a line, and '--source' as 'the operator', 'the researcher', 'the idea box' or 'the picker'.");
+
+        return 1;
+    }
+
+    return await new EquityBrief.Worker.Loop.IdeaTestRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
+        .RunAsync(lines, VerbArguments.Value(args, "--source") ?? "the operator");
+}
+
+// The lines a test is given: each after '--line', and one a line in the file named with '--file', its comments left out.
+static List<string> LinesGiven(string[] args)
+{
     var lines = new List<string>();
 
     for (var at = 0; at < args.Length - 1; at++)
@@ -758,15 +775,28 @@ static async Task<int> IdeaTestVerb(string[] args)
         lines.AddRange(File.ReadAllLines(file).Where(line => line.Trim().Length > 0 && !line.TrimStart().StartsWith('#')));
     }
 
+    return lines;
+}
+
+// The one tester over the book lines given as 'idea-test' is given its own, each walked over every member of its index on
+// every session from 2005 and judged in points a month, every book of the run together.
+// see: A book idea is ranked by its readings' weighted tenths and held within the tenth cap, judged in points a month against the index's members
+static async Task<int> BookTestVerb(string[] args)
+{
+    var verb = EquityBrief.Worker.Loop.BookTestRun.Verb;
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var lines = LinesGiven(args);
+
     if (lines.Count == 0)
     {
-        Console.Error.WriteLine("idea-test: give each idea with '--line \"<grammar line>\"', or '--file <path>' holding one a line, and '--source' as 'the operator', 'the researcher', 'the idea box' or 'the picker'.");
+        Console.Error.WriteLine($"{verb}: give each book with '--line \"<book line>\"', or '--file <path>' holding one a line, and '--source' as 'idea-test' reads it.");
 
         return 1;
     }
 
-    return await new EquityBrief.Worker.Loop.IdeaTestRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
-        .RunAsync(lines, VerbArguments.Value(args, "--source") ?? "the operator");
+    return await new EquityBrief.Worker.Loop.BookTestRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
+        .LinesAsync(lines, VerbArguments.Value(args, "--source") ?? "the operator", args.Contains("--measure"));
 }
 
 // Read-only: every paper account's figures on each index, or with '--index <code>' one, as of a stored night named with
@@ -2071,7 +2101,7 @@ static async Task<int> WritersVerb()
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 112 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 113 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2367,6 +2397,7 @@ static int NoVerb()
         "'case-words' asks the local model for the case for and the case against of each case the newest monthly run stored that holds no words for its figures, as each local run slot does after its releases, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
         "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, " +
+        "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +
         "'pullback-search --index GSPC' prints the pullbacks' search's lines, their count and the time measured on the live setting's line, and with '--word' walks them in two stages and writes each to the notebook, " +
         "'buy-range-widths' walks each setup whose live rule buys at the next open at the open and at each buy range's width over the long history and writes the widths table, or with '--index <code>' one index, and with '--picker' the AI stock picker's menu over every setup the price families flagged, or with '--every-member' over every member on every session the every-session table holds, registering nothing, " +
         "'idea-box --press <id>' reads the idea typed under that press of the Improvement loop page's box into one grammar line through the pinned local model under its lock, writing what it understood, " +

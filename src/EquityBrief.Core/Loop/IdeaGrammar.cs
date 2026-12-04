@@ -206,6 +206,7 @@ public static class IdeaGrammar
         "pullback" => RuleWording.SetupFamilies.PullbacksHeading,
         "breakout" => RuleWording.SetupFamilies.BreakoutsHeading,
         "drift" => "Earnings drift",
+        BookGrammar.Family => "A ranked group of stocks",
         _ => RuleWording.SetupFamilies.DipsHeading,
     };
 

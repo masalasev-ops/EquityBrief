@@ -26,6 +26,9 @@ public static class Survivors
 
     public const string Queued = "queued";
 
+    // Why a book that passed queues: the three kinds of book run their own lines and read none of the books' grammar.
+    public const string BookWaits = "No setup that holds a ranked group of stocks reads its line yet, so it runs on paper by itself until one does.";
+
     public const string Retired = "retired";
 
     // The nights a variant runs before it can be retired to make room, a quarter of the market's year.

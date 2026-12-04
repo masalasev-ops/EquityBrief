@@ -160,6 +160,9 @@ public enum Store
     SurvivorState,
     SurvivorPick,
 
+    // Each night a passed book idea ran on paper: its worth, its benchmark's, and the members leading it.
+    SurvivorBookNight,
+
     // The background variants a full family has no room for, and each live order walked again under a waiting one's floor.
     WaitingVariant,
     WaitingVariantTrade,

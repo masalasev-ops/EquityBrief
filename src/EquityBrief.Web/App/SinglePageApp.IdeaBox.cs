@@ -59,7 +59,7 @@ public sealed partial class SinglePageApp
             }
             else if (StateOf(idea) == "tested")
             {
-                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(idea.Why ?? string.Empty)}</p>");
+                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))}</p>");
             }
 
             html.Append("<p class=\"loop-said\" aria-live=\"polite\"></p></li>");

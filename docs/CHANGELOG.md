@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-04 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the books in the loop, at 24.37b
+Decision: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
+Decision: A passed book idea runs each night in a table of its own until the books' steps read its line
+Was:
+> ARCHITECTURE's catalogue row "Survivor desk" reading "survivors, survivor states, survivor picks, setups, setup nights, bar store, indicators", writing "survivors, survivor states, survivor picks, run log" and ending at walking a survivor queued; its row "Researcher" ending at the picker's winning picks; no catalogue or matrix row "Book test run"; no store row "Survivor book nights"; section 14's survivors' step naming no book; section 15.20's rows "Survivors and the queue" and "This week's research" naming no book; and no rows "The books' grammar" and "The researcher's books" in section 17.
+> SCHEMA.md: no table `survivor_book_night`; `notebook` written by BookTestRun and read by no page as a book's queue.
+> RUNBOOK.md: no `book-test`, and the researcher's week asking the setups alone.
+Now:
+> Each names the week's one book idea an index, its test beside the rule ideas, the book test run's rows and its command, and a passed book's nights on paper with their store and their line in the queue.
+Why: the operator's change of 2026-11-16 that the books join the loop, and their order of 2026-12-03 to finish the phase's stages.
+
 ### 2026-12-03 - docs/ARCHITECTURE.html - a plan's place in its list and one page for each stock, at 24.58
 Decision: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
 Was:
