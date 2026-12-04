@@ -63,18 +63,18 @@ public sealed class PullbackSearch(IClock clock, string databaseFile, string dat
     // The live rule's dials as a filter: the swing filter's registered floors, depth band, dry-up, arrival, reward and stop band,
     // the breadth off where its market gate is off, and no band strength, which the filter states none of; and on the S&P 400 and
     // 600 the same dials by their own rule's names, its band strength among them and its market floor off where it states none.
-    public static IdeaFilter LiveFilter(IReadOnlyDictionary<string, double> parameters) => parameters.ContainsKey("strength")
+    public static IdeaFilter LiveFilter(IReadOnlyDictionary<string, double> parameters) => parameters.ContainsKey(IndexPullbackCandidate.StrengthParameter)
         ? new(
-            parameters["strength"],
-            parameters["market"] > 0 ? parameters["market"] : SweepGrid.MarketOff,
-            parameters["depthLow"],
-            parameters["depthHigh"],
-            parameters["dryUp"],
-            (int)parameters["freshness"],
-            parameters["rewardToRisk"],
-            parameters["stopLow"],
-            parameters["stopHigh"],
-            (int)parameters["band"])
+            parameters[IndexPullbackCandidate.StrengthParameter],
+            parameters[IndexPullbackCandidate.MarketParameter] > 0 ? parameters[IndexPullbackCandidate.MarketParameter] : SweepGrid.MarketOff,
+            parameters[IndexPullbackCandidate.DepthLowParameter],
+            parameters[IndexPullbackCandidate.DepthHighParameter],
+            parameters[IndexPullbackCandidate.DryUpParameter],
+            (int)parameters[IndexPullbackCandidate.FreshnessParameter],
+            parameters[IndexPullbackCandidate.RewardToRiskParameter],
+            parameters[IndexPullbackCandidate.StopLowParameter],
+            parameters[IndexPullbackCandidate.StopHighParameter],
+            (int)parameters[IndexPullbackCandidate.BandParameter])
         : new(
         parameters["strengthFloor"],
         parameters.GetValueOrDefault(SwingFilterRule.MarketGateParameter, 1) == 0 ? SweepGrid.MarketOff : parameters["breadthFloor"],
