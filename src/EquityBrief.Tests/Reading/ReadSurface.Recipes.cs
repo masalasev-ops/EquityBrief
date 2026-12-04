@@ -58,6 +58,27 @@ public partial class ReadSurface
         Assert.Contains("3 recipes, newest first; 0 worked on the S&P 500.", large, StringComparison.Ordinal);
         Assert.Contains("<code class=\"idea-line\">change(rsi,5)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", large, StringComparison.Ordinal);
 
+        // Once the store holds the industries and the reports' words, neither is listed as lacked, the field still is, and the
+        // recipe waits for nothing.
+        store.Execute($"INSERT INTO data_request (id, need, line, words, source, entered_at, run_id) VALUES (3, '{Recipes.ReportsWords.Replace("'", "''", StringComparison.Ordinal)}', 'rank(filing_text_change,index)', 'words', 'the operator', '2026-12-04T09:00:00Z', 'recipe-e');");
+        Assert.Contains("data-requests=\"3\"", await DrawnAsync(), StringComparison.Ordinal);
+
+        store.Execute("INSERT INTO long_holding (index_code, period, holding, name, industry, ticker, matched_by, run_id) VALUES ('MID', '2009-12-31', 0, 'A', 'SOFTWARE', 'A', 'name', 'r');");
+        store.Execute("INSERT INTO filing_text (cik, accession, form, reported, filed, against, moved, run_id) VALUES ('1', 'a', '10-Q', '2018-03-31', '2018-05-01', 'x', 0.1, 'r');");
+
+        var held = await DrawnAsync();
+
+        Assert.Contains("data-requests=\"1\"><li><b>The field days_to_cover</b>", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("waits for", held, StringComparison.Ordinal);
+
+        async Task<string> DrawnAsync()
+        {
+            using var again = new Host(store.Root);
+            using var asked = again.CreateClient();
+
+            return Blocks(WebUtility.HtmlDecode(await asked.GetStringAsync("/screens/loop?universe=600")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
+        }
+
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
