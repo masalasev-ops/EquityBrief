@@ -135,7 +135,7 @@ public sealed partial class SinglePageApp
         }
         function stocksListed(link) {
           const box = link.closest('[data-ld]');
-          if (box) { return ldRows(box, box.getAttribute('data-ld-shown')).map((row) => row.getAttribute('data-ticker')); }
+          if (box) { return [...new Set(ldRows(box, box.getAttribute('data-ld-shown')).map((row) => row.getAttribute('data-ticker')))]; }
           const list = link.closest('table, ul, ol');
           const links = list ? [...list.querySelectorAll('a[href^="#/chart/"]')].filter((one) => one.offsetParent !== null) : [];
           return [...new Set(links.map((one) => decodeURIComponent(one.getAttribute('href').slice('#/chart/'.length).split('?')[0])))];

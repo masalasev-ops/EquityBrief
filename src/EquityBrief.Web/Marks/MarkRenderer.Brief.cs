@@ -16,7 +16,15 @@ public sealed record BriefChip(string Family, string Label, string State, string
 
 // The brief read the chart page opens on: its summary line, its three panels, a chip a setup, and the line of what to
 // watch for where one applies, every word written by code from stored figures.
-public sealed record BriefView(string Summary, IReadOnlyList<BriefPanel> Panels, IReadOnlyList<BriefChip> Chips, string? WatchFor);
+public sealed record BriefView(string Summary, IReadOnlyList<BriefPanel> Panels, IReadOnlyList<BriefChip> Chips, string? WatchFor)
+{
+    // Whether the panel of a way in holds the page's own provisional plan, worked from the night's levels, and no rule's.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    public bool OwnPlan { get; init; }
+
+    // The rule and the night whose plan or trade the panel reads, none where it holds the page's own.
+    public (string Family, DateOnly Listed)? Reads { get; init; }
+}
 
 public sealed partial class MarkRenderer
 {

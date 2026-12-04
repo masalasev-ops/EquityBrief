@@ -736,7 +736,9 @@ public partial class ReadSurface
                 .Select(match => $"{match.Groups[1].Value} {match.Groups[3].Value} {match.Groups[2].Value}"),
         ];
 
-        var breakout = EquityBrief.Core.Families.SetupFamilies.Named("breakout")!.Label;
+        // From 24.58 M1's lines are its live order's, named as every page names the rule; S2's card stands with no account's order
+        // behind it, and its lines are the card's.
+        var breakout = EquityBrief.Core.Paper.SetupNames.ShortOf("breakout");
         var pullback = EquityBrief.Core.Families.SetupFamilies.Named("pullback")!.Label;
 
         Assert.Equal([$"buy 50 {breakout}", $"stop 47 {breakout}"], await Lines("M1"));

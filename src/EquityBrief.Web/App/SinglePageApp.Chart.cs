@@ -209,10 +209,16 @@ public sealed partial class SinglePageApp
         {
             region.Append(Cards.Computed("Its plans and trades", marks.StockPlans(stock), title: "Its plans and trades now", stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "stock-plans", region: "chart-page-plans"));
 
+            // The panel of a way in stays where it reads a plan or a trade whose card stands above, or where no card does and it reads a
+            // rule's; the page's own leaves it, for a card of its own where no plan is live and for none where one is.
             var own = brief?.Panels.FirstOrDefault(panel => panel.Key == "way-in");
 
-            brief = brief is null ? null : brief with { Panels = [.. brief.Panels.Where(panel => panel.Key != "way-in")] };
-            region.Append(stock.Live.Count == 0 && own is not null ? Cards.Computed("A plan of its own", marks.OwnPlan(own), title: MarkRenderer.OwnPlanHeading, stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "own-plan", region: "chart-page-own-plan") : string.Empty);
+            if (own is not null && (brief!.OwnPlan || (stock.Live.Count > 0 && !stock.Live.Any(plan => brief.Reads is { } read && plan.Family == read.Family && plan.Listed == read.Listed))))
+            {
+                brief = brief with { Panels = [.. brief.Panels.Where(panel => panel != own)] };
+            }
+
+            region.Append(stock.Live.Count == 0 && own is not null && brief!.OwnPlan ? Cards.Computed("A plan of its own", marks.OwnPlan(own), title: MarkRenderer.OwnPlanHeading, stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "own-plan", region: "chart-page-own-plan") : string.Empty);
             region.Append(ChartCard(marks, view, bars, ticker, kept));
             region.Append(Cards.Computed("Every time it qualified", marks.EveryTimeItQualified(stock), title: "Every time it qualified", stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "qualified", region: "chart-page-qualified"));
         }

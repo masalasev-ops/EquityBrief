@@ -54,7 +54,7 @@ public partial class FixtureExpectations
         {
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/chart/{ticker}"));
             var brief = Regex.Match(page, "<div class=\"brief-read\".*?<p class=\"brief-foot\">", RegexOptions.Singleline).Value;
-            var lines = Regex.Matches(brief, "<li data-line=\"([^\"]+)\"[^>]*>(.*?)</li>").ToDictionary(match => match.Groups[1].Value, match => Regex.Replace(match.Groups[2].Value, "<[^>]+>", string.Empty), StringComparer.Ordinal);
+            var lines = Reading.ReadSurface.BriefLinesOf(page);
             var chips = Regex.Matches(brief, "data-family=\"([^\"]+)\" data-state=\"([^\"]+)\"").ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.Ordinal);
             var member = universe.Single(row => row.Ticker == ticker);
 

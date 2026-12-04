@@ -124,7 +124,14 @@ public static class BriefScreen
                 new BriefPanel("way-in", "If you want in", WayIn(inputs, plan)),
             ],
             [.. inputs.Standing.Select(Chip)],
-            WatchFor(inputs, plan, close));
+            WatchFor(inputs, plan, close)) 
+        {
+            OwnPlan = inputs.Listed is null && inputs.Held is null && !inputs.Standing.Any(one => one.State == BriefStates.Bought),
+            Reads = inputs.Listed is { } listed && inputs.Night is { } tonight ? (listed.Family, tonight)
+                : inputs.Held is { } held ? (held.Family, held.Listed)
+                : inputs.Standing.FirstOrDefault(one => one.State == BriefStates.Bought) is { } bought && inputs.Night is { } boughtOn ? (bought.Family, boughtOn)
+                : null,
+        };
     }
 
     // Each setup's standing on the stock's index tonight in the page's order, read off the answer the night stored for the

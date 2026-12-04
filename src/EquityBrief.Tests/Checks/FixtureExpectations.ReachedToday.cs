@@ -281,7 +281,8 @@ public partial class FixtureExpectations
         Assert.Contains("1 Dec · Bounce in an uptrend", page, StringComparison.Ordinal);
         Assert.Contains("<i class=\"lamp amber\"", page, StringComparison.Ordinal);
         Assert.Contains("href=\"#/plans/AAA\">See the plan</a>", page, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/name/BBB\">See the trade</a>", page, StringComparison.Ordinal);
+        // The trade opens the stock's one page with that trade shown.
+        Assert.Contains($"href=\"#/chart/BBB?plan=new-high-on-the-s-p-500-{day.AddDays(-6):yyyy-MM-dd}\">See the trade</a>", page, StringComparison.Ordinal);
         Assert.Equal("<p class=\"home-reached\" data-reached=\"2\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>2 stocks reached their price today. <a href=\"#/reached\">See Reached today</a></p>", SinglePageApp.HomeReachedLine(view, Universes.Large));
 
         // At 3 pm AAA still reached: no second message for it.

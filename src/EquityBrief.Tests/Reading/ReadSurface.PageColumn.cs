@@ -24,6 +24,8 @@ public partial class ReadSurface
 
     const string ReachedOrigin = "http://reached.equitybrief.invalid";
 
+    const string StockOrigin = "http://stock.equitybrief.invalid";
+
     // Reached today at 11 am in New York on a constructed trading day, its 10 am check having read a buy reached, a take-profit
     // reached, a trade under its stop and an order not reached, the night before the newest the store holds.
     static readonly DateTimeOffset ReachedNow = new(2026, 12, 2, 16, 0, 0, TimeSpan.Zero);
@@ -141,11 +143,15 @@ public partial class ReadSurface
 
         using var paperHost = new Host(paper.Root);
         using var paperClient = paperHost.CreateClient();
+        using var stock = StockPageStore();
+        using var stockHost = new Host(stock.Root);
+        using var stockClient = stockHost.CreateClient();
 
         async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
         {
             var client = url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal) ? plansClient
                 : url.StartsWith(PaperOrigin + "/", StringComparison.Ordinal) ? paperClient
+                : url.StartsWith(StockOrigin + "/", StringComparison.Ordinal) ? stockClient
                 : url.StartsWith(PickerOrigin + "/", StringComparison.Ordinal) ? pickerClient
                 : url.StartsWith(ReachedOrigin + "/", StringComparison.Ordinal) ? reachedClient
                 : url.StartsWith(ReachedNightOrigin + "/", StringComparison.Ordinal) ? writtenClient
@@ -175,6 +181,11 @@ public partial class ReadSurface
             ("The picker's trades", PickerOrigin + "/" + SinglePageApp.PickerTradesRoute),
             ("What the picker learns", PickerOrigin + "/" + SinglePageApp.PickerLearnsRoute),
             ("F3's plan", PlansOrigin + "/" + Web.Marks.MarkRenderer.PlanRoute + "F3"),
+            ("Plans on a filter", StockOrigin + "/#/plans/M2?universe=400"),
+            ("A stock picked several times", StockOrigin + "/#/chart/M2?plan=new-high-on-the-s-p-400-2026-09-30&from=" + Uri.EscapeDataString("#/plans/M2?universe=400&list=waiting")),
+            ("A stock picked once", StockOrigin + "/#/chart/M1?from=" + Uri.EscapeDataString("#/")),
+            ("A stock never picked", StockOrigin + "/#/chart/S1?from=" + Uri.EscapeDataString("#/universe?sector=Energy")),
+            ("A stock picked that night", PlansOrigin + "/#/chart/F3"),
             ("Reached today", ReachedOrigin + "/" + SinglePageApp.ReachedRoute),
             ("Reached today after the night", ReachedNightOrigin + "/" + SinglePageApp.ReachedRoute),
             ("Reached today after the next first check", ReachedNextOrigin + "/" + SinglePageApp.ReachedRoute),

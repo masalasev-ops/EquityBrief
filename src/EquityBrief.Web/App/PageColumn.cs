@@ -145,7 +145,7 @@ public static class PageColumn
             for (const one of container.children) {
               const style = getComputedStyle(one);
               const control = one.matches('a, button') && !(flows.includes(style.display) && boxed(one) && [...one.children].filter(shown).length >= 2);
-              if (one instanceof SVGElement || control || one.matches('input, select, textarea, label, script, style') || style.display === 'none' || style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed') { continue; }
+              if (one instanceof SVGElement || control || one.matches('input, select, textarea, label, script, style, .status-pill') || style.display === 'none' || style.visibility === 'hidden' || style.position === 'absolute' || style.position === 'fixed') { continue; }
               if (!boxed(one) || !shown(one)) { tops(one); continue; }
               const left = firstText(one);
               if (left !== null) { boxes.push({ Box: name(one), Inset: left - one.getBoundingClientRect().left, TopBorder: px(getComputedStyle(one).borderTopWidth) }); }

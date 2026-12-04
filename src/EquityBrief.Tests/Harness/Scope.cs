@@ -5735,6 +5735,23 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store a rule's lists read back each with its count, ten rows a page and the address naming the list whose page it turns, the last five trading days, what left the waiting list and the picks not placed closed until the address names them",
             ByReadSurface),
+        // From 24.58 a plan's place in its list and a stock's one page.
+        [CheckReach.Key("15.7 Tonight", "A plan's place in its list")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed list each address read back on the filter that holds its plan with its row marked, its place and its steps worked by hand; and in a browser a waiting order opened from Home standing on its filter with its row in view, its steps and the browser's back each moving the list and the address together and back again returning to Home",
+            ByReadSurface),
+        [CheckReach.Key("15.22 Chart", "Its plans and trades now")] = new Scoped(
+            Verdict.Pass,
+            "over constructed states each live plan and trade a card worked by hand and no other stock's; the page read back over a constructed night for a stock picked several times, once and never, the page's own plan on the last alone; and in a browser the trail, its steps and a card's press swapping the chart's lines",
+            ByReadSurface),
+        [CheckReach.Key("15.22 Chart", "Its flags")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed night a flag read back on the candle of each night the stock was picked, and in a browser its press drawing the plan's lines and another taking them away",
+            ByReadSurface),
+        [CheckReach.Key("15.22 Chart", "Every time it qualified")] = new Scoped(
+            Verdict.Pass,
+            "over constructed states in each way a plan ends every row worked by hand, the night, who, what happened and what it came to, the newest five shown and the rest folded",
+            ByReadSurface),
         // The 24.47 correction of 2026-11-28's merge guard.
         [CheckReach.Key(CatalogueTable, "Merge guard")] = new Scoped(
             Verdict.Pass,
@@ -8798,6 +8815,10 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = "24.57",
+        [CheckReach.Key("15.7 Tonight", "A plan's place in its list")] = "24.58",
+        [CheckReach.Key("15.22 Chart", "Its plans and trades now")] = "24.58",
+        [CheckReach.Key("15.22 Chart", "Its flags")] = "24.58",
+        [CheckReach.Key("15.22 Chart", "Every time it qualified")] = "24.58",
         [CheckReach.Key("15.28 Reached today", "The checks")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Reached its buy price")] = "24.53",
         [CheckReach.Key("15.28 Reached today", "Opened outside its range")] = "24.53",

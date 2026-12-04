@@ -79,6 +79,7 @@ public partial class ArchitectureConformance
         ("24.55", [], []),
         ("24.56", [.. FixtureExpectations.SiteSweepRows], []),
         ("24.57", [.. Reading.ReadSurface.PaperFourPageRows], []),
+        ("24.58", [.. Reading.ReadSurface.StockPageRows], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -240,6 +241,9 @@ public partial class ArchitectureConformance
 
         // Paper trading's four pages, four of four.
         ("24.57", 0),
+
+        // A plan's place in its list and a stock's one page, four of four.
+        ("24.58", 0),
     ];
 
     [Fact]
@@ -293,6 +297,6 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1884), (before, low, high, actual));
+        Assert.Equal((1632, 1720, 1960, 1888), (before, low, high, actual));
     }
 }

@@ -591,7 +591,7 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     if (!copying && night is { } plansOn && indexCode is { } plansCode && Universes.ByCode(plansCode) is { } plansIndex)
     {
         var statuses = await read.OrderStatusesAsync(plansCode, plansOn, StatusSettings());
-        var closedAt = bars.Count > 0 ? bars[^1].Close : (decimal?)null;
+        decimal? closedAt = bars.Count > 0 ? bars[^1].Close : null;
         var fillOdds = await read.FillOddsAsync(plansCode);
         var waiting = PlanScreen.StillWaiting(await read.PlannedTradesAsync(plansCode, plansOn), plansOn, statuses)
             .Where(order => order.Ticker == ticker)

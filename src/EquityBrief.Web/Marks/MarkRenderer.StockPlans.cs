@@ -95,7 +95,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>");
             html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
             html.Append(Invariant, $"<dt>Stop · take profit</dt><dd><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>");
-            html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd class=\"{(far >= 0 ? "gain" : "loss")}\">{PaperPercent(far)}</dd>") : string.Empty);
+            html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
             html.Append("</dl>");
             html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
             html.Append(Invariant, $"<p class=\"sk-shown\"><span data-shown-words>{(on ? "Shown on the chart" : "Press to show it on the chart")}</span>{(plan.PlanHref is { } full ? Formatted($" · <a href=\"{Escaped(full)}\">The full plan</a>") : string.Empty)}</p></article>");

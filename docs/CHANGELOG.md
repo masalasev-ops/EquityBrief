@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/ARCHITECTURE.html - a plan's place in its list and one page for each stock, at 24.58
+Decision: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+Was:
+> Section 15.22's answer ending "with the stored figures a reader asks next beside it and a press to its report", its route ending "with the interval and the index in the hash", and its row "Tonight's plan" ending "the rule's name in the column".
+Now:
+> Section 15.22 saying the page is the stock's one page, the order it draws its regions in, and the plan and the page opened from in its route, with the rows "Its plans and trades now", "Its flags" and "Every time it qualified"; "Tonight's plan" saying where its lines are still drawn; and section 15.7 the row "A plan's place in its list".
+Why: the operator's order of 2026-12-02, Stage E items 16 and 17, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, built to the approved mockup `prompts/2026-12-02-one-page-per-stock-mockup.html`.
+
 ### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - no main screen drawn again while a run is going, at 24.56's correction
 Decision: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
 Was:
