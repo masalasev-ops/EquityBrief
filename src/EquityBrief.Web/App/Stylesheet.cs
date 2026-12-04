@@ -1924,7 +1924,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .wo-odds{margin:0;font-size:13px;line-height:1.45;color:var(--ink-2)} .wo-odds[data-bought]{font-weight:600;color:var(--ink)}
 .oc-none{margin:0;font-size:13.5px;color:var(--soft)}
 .oc-lede{margin:0 0 12px;color:var(--ink-2);font-size:13.5px} .oc-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px} .oc-btn{font:600 13px var(--sans);color:var(--ink);background:transparent;border:1px solid var(--hair);border-radius:8px;padding:8px 14px;cursor:pointer} .oc-copied{font-size:12.5px;color:var(--up)}
-.oc-tabs{display:flex;border-bottom:1px solid var(--hair);overflow-x:auto;margin:0 -16px;padding:0 16px} .oc-tab{background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 18px 9px;text-align:left;cursor:pointer;color:var(--ink-2);white-space:nowrap} .oc-tab.on{color:var(--ink);border-bottom-color:var(--ink)} .oc-tab-n{font:600 14px var(--sans)} .oc-tab small{display:block;font:400 12px var(--sans);color:var(--ink-2)} .oc-paper{font:600 10.5px var(--sans);border:1px dashed var(--hair);border-radius:999px;padding:0 6px;margin-left:6px}
+.oc-tabs{display:flex;border-bottom:1px solid var(--hair);overflow-x:auto;margin:0 0 12px} .oc-tab{background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 18px 9px;text-align:left;cursor:pointer;color:var(--ink-2);white-space:nowrap} .oc-tab.on{color:var(--ink);border-bottom-color:var(--ink)} .oc-tab-n{font:600 14px var(--sans)} .oc-tab small{display:block;font:400 12px var(--sans);color:var(--ink-2)} .oc-paper{font:600 10.5px var(--sans);border:1px dashed var(--hair);border-radius:999px;padding:0 6px;margin-left:6px}
 .oc-chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0} .oc-chip{background:transparent;border:1px solid var(--hair);border-radius:999px;padding:4px 12px;font:600 12.5px var(--sans);color:var(--ink-2);cursor:pointer} .oc-chip.on{color:var(--ink);border-color:var(--ink)}
 .oc-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--hair);border-radius:8px;margin:0 0 12px} .oc-n{padding:12px 14px;border-left:1px solid var(--hair)} .oc-n:first-child{border-left:0} .oc-n b{display:block;font-size:22px;font-family:var(--serif,inherit)} .oc-n span{font-size:13px;color:var(--ink-2)} .oc-n-new b{color:var(--up)} .oc-n-sold b{color:var(--wait)}
 .oc-group{display:flex;align-items:center;gap:10px;margin:14px 0 2px} .oc-group h3{margin:0;font-size:16px} .oc-count{font:700 12px var(--sans);border:1px solid var(--hair);border-radius:999px;padding:1px 9px} .oc-tag{font:700 11px var(--sans);border-radius:6px;padding:2px 8px;border:1px solid var(--hair)} .oc-group .oc-tag:first-child{background:var(--up-fill);color:var(--up);border-color:var(--up)} .oc-glede{margin:0 0 8px;color:var(--ink-2);font-size:13px}
@@ -2023,9 +2023,30 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .tiles div{border:1px solid var(--hair-2);border-radius:8px;padding:10px 12px;background:var(--surface)}
 .tiles b{display:block;font:600 21px var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
 .tiles span{font-size:13px;color:var(--soft)}
-.tabset{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 10px}
-a.chip.tab{font:inherit;cursor:pointer;background:var(--surface);color:var(--ink);border:1px solid var(--hair-2);text-decoration:none}
-a.chip.tab[aria-pressed='true']{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+/* Paper trading's four pages, from 24.57: the rules as links, each list a section or a fold with its count, and the cards */
+.rule-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.rule-link{font:600 13.5px var(--sans);padding:6px 14px;border:1px solid var(--hair-2);border-radius:999px;background:var(--surface);color:var(--ink-2);text-decoration:none}
+.rule-link[aria-current]{border-color:var(--ink);color:var(--ink)}
+.rule-back{margin:0 0 12px;font-size:14px}
+.rule-list{margin:20px 0 0;border-top:1px solid var(--hair);padding-top:14px}
+.rule-list-h{display:flex;align-items:center;gap:10px;margin:0 0 2px}
+.rule-list-h h3{margin:0;font-size:17px}
+.rule-list .count{font:700 12.5px var(--sans);font-style:normal;font-variant-numeric:tabular-nums}
+.rule-list-h .count{border:1px solid var(--hair-2);border-radius:999px;padding:1px 9px}
+details.rule-list>summary{cursor:pointer;font-size:15px;color:var(--ink-2)}
+details.rule-list>summary b{color:var(--ink)}
+details.rule-list[open]>summary{margin:0 0 10px}
+.paper-guide,.paper-combined-fold,.paper-bought-fold{margin:12px 0 0}
+.running-line+.paper-span{margin-top:12px}
+.setup-tiles a .fam-tag{display:inline-flex;align-items:center;gap:6px}
+.setup-tiles a .fam-tag .fam-swatch{display:inline-block;flex:none}
+.vbtn b{text-decoration:underline;text-underline-offset:3px}
+.paper-began{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:2 4}
+.setup-tiles a .tile-quiet{margin-top:4px}
+.setup-tiles a .tile-open{margin-top:8px;font-weight:600;color:var(--ink);text-decoration:underline}
+.setup-tiles a .picker-name{font:600 14px var(--sans);color:var(--ink)}
+.picker-tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.open-now,.not-placed{min-width:620px}
 p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .row-note{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:normal}
 .left-list{margin:6px 0 0;padding:0;list-style:none}
@@ -2045,15 +2066,11 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .rev-tile{display:block;font:600 13px var(--sans);color:var(--up);margin-top:2px}
 .vbtn{cursor:pointer;display:inline-flex;gap:8px;align-items:baseline;color:var(--ink);text-decoration:none}
 .vbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.vbtn .car{color:var(--ink);width:12px}
-.vrow.open td{background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
-.vdetail>td{padding:4px 14px 16px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-left:3px solid var(--accent)}
 .vtable{min-width:760px}
 .vtable .vres{min-width:13.5em}
 .vtable .vres .vres-line,.vtable .vres .row-note,.vtable .vres .too-few{display:block;white-space:nowrap}
 .vtable .vpast{width:8.5em;max-width:9em;white-space:normal}
 .vtable .vpast .pill{white-space:normal;display:inline-block;max-width:100%;border-radius:6px;line-height:1.35}
-.vx .tbl-wrap table{min-width:560px}
 .pager{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:8px 0 0;font-size:13px;color:var(--soft)}
 .pager .pg{display:inline-flex;gap:10px;align-items:center}
 .pager .pg b{color:var(--ink-2);font-weight:600}

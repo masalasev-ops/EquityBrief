@@ -184,6 +184,39 @@ public partial class ReadSurface
         Assert.Equal(OrderStatuses.NotRecordedLabel, Record(buy, reached, Of(OrderStatus.NotRecorded) with { On = day }).Words);
     }
 
+    // A trade an earlier night recorded as bought and the day sold, as LZB was on 3 Dec 2026: until the night's order changes are
+    // written it reads not recorded yet and is never drawn among the orders still to buy, and once they are it is sold. An order
+    // still waiting, unrecorded the same, stays among them.
+    [Fact]
+    public void ATradeSoldOnTheDayIsNeverDrawnAsAnOrderStillToBuyWhileTheNightWrites()
+    {
+        var night = new DateOnly(2026, 12, 3);
+        var listed = new DateOnly(2026, 11, 19);
+        var bought = new DateOnly(2026, 11, 20);
+        PlannedTradeRow Row(string ticker, DateOnly? filled) => new("the live Strong earnings on the S&P 600", "SML", "drift", ticker, listed, 1, 30.01m, 27.80m, null, null, 10,
+            new EquityBrief.Core.Loop.PlanOrder("the average within 20 sessions", EquityBrief.Core.Loop.PlanPoints.Average, 30.01, 20, EquityBrief.Core.Loop.PlanPoints.TypicalStop(2), 27.8, null, 1.1, null, [], null, null, 10),
+            filled, filled is null ? null : 30.01m, false, null, null, null);
+        PlannedTradeRow[] rows = [Row("LZB", bought), Row("WAIT", null)];
+        var sold = new PaperTrade("LZB", bought, 30.01m, 27.80m, night, 27.50m, null, 1, Listed: listed);
+        var account = new AccountOrders("Strong earnings on the S&P 600", false, [], [], "drift") { Walked = [new PaperTaken(sold, 327, null)] };
+        var index = new IndexOrders("SML", "S&P 600", rows, [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+
+        OrderStatusBook Book(bool recorded) => new(night, recorded, OrderStatuses.Of(index, night, recorded));
+
+        var unwritten = Book(false);
+        var lzb = unwritten.OfFamily("drift", "LZB", listed)!;
+
+        Assert.Equal((OrderStatus.NotRecorded, bought, 30.01m, 327L, false), (lzb.Kind, lzb.BoughtOn!.Value, lzb.Paid!.Value, lzb.Shares!.Value, lzb.StillToBuy));
+        Assert.Equal(["WAIT"], PlanScreen.StillWaiting(rows, night, unwritten).Select(order => order.Ticker));
+        Assert.Empty(PlanScreen.BoughtOn(rows, night, unwritten));
+        Assert.Empty(RevisionScreen.LeftOf(rows, night, [night], null, unwritten));
+
+        var written = Book(true);
+
+        Assert.Equal((OrderStatus.Sold, night), (written.OfFamily("drift", "LZB", listed)!.Kind, written.OfFamily("drift", "LZB", listed)!.On!.Value));
+        Assert.Equal(["WAIT"], PlanScreen.StillWaiting(rows, night, written).Select(order => order.Ticker));
+    }
+
     // The account's answer stands over the plan's: an order its plan filled that the account had no cash for is not bought on
     // every page, in no group of the day's buys and never bought on Paper trading, worked by hand over a constructed index.
     [Fact]

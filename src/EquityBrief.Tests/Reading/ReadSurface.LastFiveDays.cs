@@ -118,7 +118,7 @@ public partial class ReadSurface
 
             tab.Append(Assert.Single(Blocks(drawn, "<table class=\"paper-bought paper-recent\" data-tab=\"recent\".*?</table>")));
 
-            if (Regex.Match(drawn, "Showing \\d+ to (\\d+) of (\\d+)") is not { Success: true } shown || shown.Groups[1].Value == shown.Groups[2].Value)
+            if (Regex.Match(drawn[drawn.IndexOf($" data-list=\"{MarkRenderer.RecentTab}\"", StringComparison.Ordinal)..], "Showing \\d+ to (\\d+) of (\\d+)") is not { Success: true } shown || shown.Groups[1].Value == shown.Groups[2].Value)
             {
                 break;
             }
@@ -126,7 +126,9 @@ public partial class ReadSurface
 
         var rows = Regex.Matches(tab.ToString(), "<tr data-ticker=\"[^\"]+\" data-kind=\"([^\"]+)\" data-family=\"[^\"]+\" data-on=\"([^\"]+)\"[^>]*>").ToArray();
 
-        Assert.Contains($"aria-selected=\"true\" aria-pressed=\"true\" data-tab-name=\"{MarkRenderer.RecentTab}\"", paper, StringComparison.Ordinal);
+        // The list is closed on a rule's page until a click, and open where Home's line links it.
+        Assert.Contains($"<details class=\"rule-list\" data-list=\"{MarkRenderer.RecentTab}\" open>", paper, StringComparison.Ordinal);
+        Assert.Contains($"<details class=\"rule-list\" data-list=\"{MarkRenderer.RecentTab}\">", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/pullback")), StringComparison.Ordinal);
         Assert.Contains("across every rule and every revision on the S&P 500", paper, StringComparison.Ordinal);
         Assert.Contains("data-bought=\"9\" data-sold=\"1\" data-cancelled=\"0\" data-not-placed=\"0\">In the last 5 trading days: 9 bought, 1 sold. <a", line.Value, StringComparison.Ordinal);
         Assert.Equal(10, rows.Length);

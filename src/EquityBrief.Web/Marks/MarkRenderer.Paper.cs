@@ -51,6 +51,9 @@ public sealed record PaperBoughtView(
     // The account's state of the trade from the one read of every order's state, which its row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
+
+    // The shares its account's walk bought, none for a trade no walk took.
+    public long? Shares { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -84,6 +87,14 @@ public sealed record PaperPageView(
     // Every order's and trade's state on the index as of the night drawn, from the one read, which each row is marked with.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     public EquityBrief.Core.Paper.OrderStatusBook? Statuses { get; init; }
+
+    // From 24.57 your own trades' rows, the AI accounts' cards, and each family's nights with whether its market check let it
+    // buy, which a quiet rule's card says it is quiet by.
+    public IReadOnlyList<PaperBoughtView> Yours { get; init; } = [];
+
+    public IReadOnlyList<PickerCardView> Pickers { get; init; } = [];
+
+    public IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>> MarketNights { get; init; } = new Dictionary<string, IReadOnlyList<(DateOnly Night, bool LetBuy)>>(StringComparer.Ordinal);
 
     // From 23.2 the newest pooled run's verdicts across the three indices, which the scorecard draws beside the index's own.
     public IReadOnlyList<LoopPooledRow> Pooled { get; init; } = [];
@@ -178,8 +189,6 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
 
     public const string RecentValue = "30";
 
-    public const string Route = EquityBrief.Web.App.SinglePageApp.PaperRoute;
-
     public const string FamilyKey = "family";
 
     public const string BoughtKey = "bought";
@@ -192,21 +201,16 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
 
     public const string ClosedValue = "closed";
 
-    // What Show draws for the rule chosen, its running revision as the key's absence, a variant by its key or an earlier
-    // revision by its number; the tab of the drawn card's lists and its page; the variant
-    // unfolded in its table, and that variant's own tab and page.
+    // What of the rule is drawn, its running revision where none is named, a variant by its key or an earlier revision by its
+    // number; and the list whose page the address turns, with that page.
     public string? Pick { get; init; }
 
     public string? Tab { get; init; }
 
     public int Page { get; init; } = 1;
 
-    public string? Unfold { get; init; }
-
-    public string? VariantTab { get; init; }
-
-    public int VariantPage { get; init; } = 1;
-
+    // The keys an address of the one page named the same by before 24.57, beside the variant unfolded in its table with its own
+    // tab and page.
     public const string PickKey = "show-rule";
 
     public const string TabKey = "tab";
@@ -222,20 +226,21 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
     // The value Show names an earlier revision by.
     public const string RevisionPrefix = "revision-";
 
+    // A link naming a rule, or a list of one, is that rule's page, what of it is drawn the last part of its address; any other
+    // is Accounts.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
     public string Href =>
-        Route + "?universe=" + Uri.EscapeDataString(Universe)
-        + (Family is { } family ? "&" + FamilyKey + "=" + Uri.EscapeDataString(family) : string.Empty)
-        + (Closed ? "&" + BoughtKey + "=" + ClosedValue : string.Empty)
-        + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
-        + (Variants is { } variants ? "&" + VariantsKey + "=" + Uri.EscapeDataString(variants) : string.Empty)
-        + (Rule is { } rule ? "&" + RuleKey + "=" + Uri.EscapeDataString(rule) : string.Empty)
-        + (Recent ? "&" + SpanKey + "=" + RecentValue : string.Empty)
-        + (Pick is { } pick ? "&" + PickKey + "=" + Uri.EscapeDataString(pick) : string.Empty)
-        + (Tab is { } tab ? "&" + TabKey + "=" + Uri.EscapeDataString(tab) : string.Empty)
-        + (Page > 1 ? "&" + PageKey + "=" + Page.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
-        + (Unfold is { } unfold ? "&" + UnfoldKey + "=" + Uri.EscapeDataString(unfold) : string.Empty)
-        + (VariantTab is { } variantTab ? "&" + VariantTabKey + "=" + Uri.EscapeDataString(variantTab) : string.Empty)
-        + (VariantPage > 1 ? "&" + VariantPageKey + "=" + VariantPage.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty);
+        (Rule ?? (Tab is not null || Pick is not null ? App.SinglePageApp.FirstRule : null)) is { } rule
+            ? App.SinglePageApp.PaperRuleRoute + Uri.EscapeDataString(rule) + (Pick is { } pick ? "/" + Uri.EscapeDataString(pick) : string.Empty)
+                + "?universe=" + Uri.EscapeDataString(Universe)
+                + (Tab is { } tab ? "&" + TabKey + "=" + Uri.EscapeDataString(tab) : string.Empty)
+                + (Page > 1 ? "&" + PageKey + "=" + Page.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty)
+            : App.SinglePageApp.PaperAccountsRoute
+                + "?universe=" + Uri.EscapeDataString(Universe)
+                + (Family is { } family ? "&" + FamilyKey + "=" + Uri.EscapeDataString(family) : string.Empty)
+                + (Closed ? "&" + BoughtKey + "=" + ClosedValue : string.Empty)
+                + (Show is { } show ? "&" + ShowKey + "=" + Uri.EscapeDataString(show) : string.Empty)
+                + (Recent ? "&" + SpanKey + "=" + RecentValue : string.Empty);
 }
 
 // Paper trading's marks: a tile a family's live or provisional account with the fund beside them, the chart of each
@@ -348,6 +353,16 @@ public sealed partial class MarkRenderer
 
             labelled = X(session);
             svg.Append(Invariant, $"<text class=\"paper-axis paper-date\" data-date=\"{DayOf(session)}\" x=\"{X(session):0.#}\" y=\"{height - 8}\" text-anchor=\"middle\">{session.ToString("d MMM", Invariant)}</text>");
+        }
+
+        // From 24.57 a dotted line at each day a rule's running revision started after the chart's first, naming the rules it
+        // started for.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        foreach (var began in drawn.Where(account => account.Head && account.Revision is not null).GroupBy(account => account.Revision!.From).Where(group => group.Key > sessions[0] && group.Key <= sessions[^1]).OrderBy(group => group.Key))
+        {
+            var session = sessions.First(one => one >= began.Key);
+
+            svg.Append(Invariant, $"<line class=\"paper-began\" data-revision-from=\"{DayOf(began.Key)}\" x1=\"{X(session):0.#}\" x2=\"{X(session):0.#}\" y1=\"{top}\" y2=\"{height - bottom}\"><title>{Escaped(string.Join(", ", began.Select(account => FamilyName(account.Family) + ", " + account.Revision!.Name.ToLowerInvariant())))} from {began.Key.ToString("d MMM", Invariant)}</title></line>");
         }
 
         foreach (var account in drawn)

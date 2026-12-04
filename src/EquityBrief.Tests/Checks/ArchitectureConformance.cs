@@ -1515,7 +1515,8 @@ public partial class ArchitectureConformance
         // 370 with its day shown and what the night recorded. 372 with the picks proof's banner on Home and the Run page's list of
         // the proofs. 375 with the AI judge's review's three regions. 376 with a picker's pick's past cases. 377 with a version
         // made from its lessons. 379 with the site sweep's banner on Home and the Run page's list of the sweeps.
-        Assert.Equal(379, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // 383 with Paper trading's four pages.
+        Assert.Equal(383, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1716,7 +1717,8 @@ public partial class ArchitectureConformance
         // outside their range. 772 with its day shown and what the night recorded. 774 with the picks proof's banner on Home and
         // the Run page's list of the proofs. 777 with the AI judge's review's three regions. 778 with a picker's pick's past
         // cases. 779 with a version made from its lessons. 781 with the site sweep's banner and the Run page's list of the sweeps.
-        Assert.Equal(781, inDocument.Length);
+        // 785 with Paper trading's four pages.
+        Assert.Equal(785, inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

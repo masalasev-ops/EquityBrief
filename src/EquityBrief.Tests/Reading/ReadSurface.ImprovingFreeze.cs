@@ -107,9 +107,9 @@ public partial class ReadSurface
         // The family's tile its live rule's, after Quality at a fair price's.
         Assert.Equal(("improving", "live"), RevisionTilesOf(page).Last());
 
-        // The Rule select lists it last, and the link choosing it chooses it.
-        Assert.Equal("improving", Regex.Matches(Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value).Last());
-        Assert.Contains("<option value=\"improving\" selected>", Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        // The rules' links hold it last, and the one drawn is marked.
+        Assert.Equal("improving", RuleLinksOf(page).Last());
+        Assert.Equal("improving", RuleDrawnOf(page));
 
         // Its running revision's card and a row for each of its eight variants, every other level of each dial, the one
         // holding at 6 carrying its one bought trade, M3, its M1 chosen on the night and bought only at the next open.

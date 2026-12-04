@@ -430,11 +430,11 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"pt-fund\" data-fund=\"IJH\" data-fund-return=\"none\">IJH's closes start on <span class=\"day\">2026-10-02</span>, after this account's first day</div>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("paper-tile fund", page, StringComparison.Ordinal);
 
-        // The tiles stand one beneath another on a phone, and the chart stands beneath the tiles; every date the page draws
+        // The tiles stand one beneath another on a phone, and stand beneath the chart from 24.57; every date the page draws
         // stands whole, and a record's too-few words stay on one line beside its return.
         Assert.Contains("@media (max-width:560px){\n .paper-tiles{grid-template-columns:1fr}\n}", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains(".paper .day,.paper-variants .too-few{white-space:nowrap}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.True(page.IndexOf("class=\"setup-tiles\"", StringComparison.Ordinal) < page.IndexOf("class=\"paper-chart\"", StringComparison.Ordinal), "the chart is not drawn beneath the tiles");
+        Assert.True(page.IndexOf("class=\"paper-chart\"", StringComparison.Ordinal) is var chart && chart > 0 && chart < page.IndexOf("class=\"setup-tiles\"", StringComparison.Ordinal), "the tiles are not drawn beneath the chart");
     }
 
     [Fact]
@@ -449,8 +449,8 @@ public partial class ReadSurface
         // Open by default, newest first: O2 bought Wednesday, then Tuesday's O1 and S1, bought at a tenth of the account from
         // the 19.4 correction of 2026-11-07, and O3, in the family order.
         Assert.Equal(["O2", "O1", "S1", "O3"], Regex.Matches(page, "<tr data-ticker=\"([A-Z0-9]+)\" data-family=\"[a-z]+\" data-account=\"[^\"]+\" data-bought=\"[^\"]+\" data-standing=").Select(match => match.Groups[1].Value));
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-open\" data-count=\"4\" href=\"#/paper?universe=400\" aria-pressed=\"true\">Open · 4</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-closed\" data-count=\"2\" data-count-away href=\"#/paper?universe=400&bought=closed\" aria-pressed=\"false\">Closed · 2</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-open\" data-count=\"4\" href=\"#/paper/accounts?universe=400\" aria-pressed=\"true\">Open · 4</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"bought\" data-count-of=\"paper-bought-closed\" data-count=\"2\" data-count-away href=\"#/paper/accounts?universe=400&bought=closed\" aria-pressed=\"false\">Closed · 2</a>", page, StringComparison.Ordinal);
 
         // O1 at 117, three under its target on a move of 4: near its target; 1.70 risks and 17 per cent, four trading days of
         // its twenty held, its Tuesday buy the first, as the walk counts its time limit from its fill; its company named and
@@ -507,9 +507,9 @@ public partial class ReadSurface
         // A chip keeps one family's trades and the stocks it did not buy, with every other key kept in its links.
         var breakout = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?universe=400&show=breakout&bought=closed"));
 
-        Assert.Contains("href=\"#/paper?universe=400&show=breakout\" aria-pressed=\"false\">Open · 1</a>", breakout, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/paper/accounts?universe=400&show=breakout\" aria-pressed=\"false\">Open · 1</a>", breakout, StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"true\">Closed · 0</a>", breakout, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"show\" data-family=\"breakout\" href=\"#/paper?universe=400&bought=closed&show=breakout\" aria-pressed=\"true\">", breakout, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"show\" data-family=\"breakout\" href=\"#/paper/accounts?universe=400&bought=closed&show=breakout\" aria-pressed=\"true\">", breakout, StringComparison.Ordinal);
         Assert.Contains("<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought.</p>", breakout, StringComparison.Ordinal);
 
         // A trade a rule's earlier version listed is folded beneath, that version's day and code under the pointer and not
@@ -575,13 +575,11 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?rule=breakout"));
         var variantKey = RunScreen.Slug(ProvisionalBreakout);
 
-        // The Rule select lists every family in the one order, the one the link names chosen, the fundamentals-first family
-        // none; Show lists the running revision and then the variant by its one change.
-        var select = Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value;
-
-        Assert.Equal(["pullback", "breakout", "drift", "dip", "heavyweight", "quality", "improving"], Regex.Matches(select, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("<option value=\"breakout\" selected>Breakout</option>", select, StringComparison.Ordinal);
-        Assert.DoesNotContain("<option value=\"fundamentals\"", select, StringComparison.Ordinal);
+        // Every rule is linked in the one order, the one the address names marked, the fundamentals-first family none; and no
+        // choice on the page draws it again.
+        Assert.Equal(["pullback", "breakout", "drift", "dip", "heavyweight", "quality", "improving"], RuleLinksOf(page));
+        Assert.Equal("breakout", RuleDrawnOf(page));
+        Assert.DoesNotContain("<select data-merge-key", page, StringComparison.Ordinal);
 
         // The variant's tab and its row's name are its one change as a sentence.
         var (_, tabs) = RuleRegister.Accounts("breakout", true, "S&P 500", await new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.FixedClock.At(new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero), EquityBrief.Core.Time.SessionZones.UnitedStates)).RegisteredCandidatesAsync(), new DateOnly(2026, 10, 2));
@@ -589,7 +587,6 @@ public partial class ReadSurface
         var sentence = char.ToUpperInvariant(tab["V1 · ".Length]) + tab[("V1 · ".Length + 1)..];
 
         Assert.StartsWith("V1 · ", tab, StringComparison.Ordinal);
-        Assert.Contains($"<option value=\"{variantKey}\">{sentence}, since ", ShowSelectOf(page), StringComparison.Ordinal);
 
         // The running revision's card, then the variant's row: the variant's T7, T1, T6 and K1, three of them stocks the
         // running revision did not take off the same night, K1 the one both took; its verdict and its too-few words beside it.
@@ -604,10 +601,14 @@ public partial class ReadSurface
         Assert.Matches($"<span class=\"pill\"[^>]*>{RuleVerdict.WithinLuck}</span>", variant);
         Assert.Contains("<span class=\"too-few\">too few trades (2 of 300)</span>", variant, StringComparison.Ordinal);
 
-        // Unfolded, its trades under it, each row saying what the running revision did with the same stock: T6 open at 103
-        // by its closes' ratio through its split, which the running revision did not take.
-        var unfolded = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?rule=breakout&unfold={Uri.EscapeDataString(variantKey)}"));
-        var detail = Assert.Single(Blocks(unfolded, "<tr class=\"vdetail\">.*?</div></td></tr>"));
+        // Its row opens a page of its own, its trades on it, each row saying what the running revision did with the same stock: T6
+        // open at 103 by its closes' ratio through its split, which the running revision did not take.
+        Assert.Contains($"href=\"#/paper/rule/breakout/{Uri.EscapeDataString(variantKey)}?universe=500\"", variant, StringComparison.Ordinal);
+
+        var detail = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper/rule/breakout/{Uri.EscapeDataString(variantKey)}"));
+
+        Assert.Contains($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{variantKey}\"", detail, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"rule-back\"><a href=\"#/paper/rule/breakout?universe=500\">Back to Breakout, ", detail, StringComparison.Ordinal);
 
         Assert.Contains("<div class=\"v chg\">" + sentence + ".</div>", detail, StringComparison.Ordinal);
         Assert.Contains("<tr data-ticker=\"T6\" data-listed=\"2026-10-01\"", detail, StringComparison.Ordinal);
@@ -717,7 +718,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("adjusted p", text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotMatch(", code \\w", text);
         Assert.DoesNotMatch("registered \\d{4}-\\d{2}-\\d{2}", text);
-        Assert.Contains("<select data-merge-key=\"rule\" aria-label=\"The rule drawn below\"><option value=\"pullback\">Pullback</option><option value=\"breakout\" selected>Breakout</option>", page, StringComparison.Ordinal);
+        Assert.Equal("breakout", RuleDrawnOf(page));
 
         // The monthly test, 2024 to 2026: its verdict in a sentence; better in three of three complete years as the
         // test counted, and a box a year, 2024's three risks under its benchmark over 150 trades two hundredths a trade,
@@ -758,21 +759,25 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task EachSelectsChoiceIsKeptInTheLinkWithEveryOtherPartsChoice()
+    public async Task EachPagesChoicesAreKeptInItsOwnAddress()
     {
         using var store = await PaperVariantsStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // The link names every part's choice and the page draws each, its own links keeping the others.
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?family=breakout&bought=closed&show=pullback&variants=drift&rule=heavyweight"));
+        // Accounts keeps each of its choices in its links, and a rule's card opens the rule's own page on the index.
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?family=breakout&bought=closed&show=pullback"));
 
-        Assert.Contains("data-family=\"breakout\" data-walked=\"true\" data-example=\"false\" data-bought=\"closed\" data-show=\"pullback\" data-variants=\"drift\" data-rule=\"heavyweight\">", page, StringComparison.Ordinal);
-        Assert.Contains("<option value=\"heavyweight\" selected>", Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-        Assert.Contains("data-filter=\"show\" href=\"#/paper?universe=500&family=breakout&bought=closed&variants=drift&rule=heavyweight\" aria-pressed=\"false\">Every setup</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"revision-tile\" data-family=\"drift\"", page, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/paper?universe=500&family=breakout&bought=closed&show=pullback&variants=drift&rule=drift\"", Regex.Match(page, "<a class=\"revision-tile\" data-family=\"drift\"[^>]*>").Value, StringComparison.Ordinal);
-        Assert.Equal("#/paper?universe=400&family=drift&bought=closed&show=pullback&variants=breakout&rule=heavyweight", new PaperLink("400", "drift", true, "pullback", "breakout", "heavyweight").Href);
+        Assert.Contains("data-family=\"breakout\" data-walked=\"true\" data-example=\"false\" data-bought=\"closed\" data-show=\"pullback\"", page, StringComparison.Ordinal);
+        Assert.Contains("data-filter=\"show\" href=\"#/paper/accounts?universe=500&family=breakout&bought=closed\" aria-pressed=\"false\">Every setup</a>", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/paper/rule/drift?universe=500\"", Regex.Match(page, "<a class=\"revision-tile\" data-family=\"drift\"[^>]*>").Value, StringComparison.Ordinal);
+
+        // A link is a rule's page where it names one, or a list of one, and Accounts otherwise.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        Assert.Equal("#/paper/accounts?universe=400&family=drift&bought=closed&show=pullback&span=30", new PaperLink("400", "drift", true, "pullback") { Recent = true }.Href);
+        Assert.Equal("#/paper/rule/heavyweight?universe=400", new PaperLink("400", "drift", true, "pullback", "breakout", "heavyweight").Href);
+        Assert.Equal("#/paper/rule/breakout/revision-6?universe=400&tab=closed&page=2", new PaperLink("400", Rule: "breakout") { Pick = "revision-6", Tab = "closed", Page = 2 }.Href);
+        Assert.Equal("#/paper/rule/pullback?universe=500&tab=recent", new PaperLink("500") { Tab = "recent" }.Href);
 
         // A select's choice is merged into the link under its key, the first choice its absence, a choice inside a card
         // keeping the card where it stood; a name the link gives that is no family is read as none.
@@ -797,9 +802,7 @@ public partial class ReadSurface
         // A trade taken from a card filled at 50 on the Wednesday over a stop at 45: one per cent of 10,000 buys 20 shares,
         // 1,000, paying half its round trip at the buy, the published table's 0.129 per cent at each end for a company valued
         // at none, 0.645; at 52 on the night they are worth 1,040 beside 8,999.355 in cash, a return of 0.0039355.
-        store.Execute(
-            "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap) VALUES " +
-            "('YT', '2026-09-30T15:00:00Z', 'GSPC', 'pullback', '2026-09-29', NULL, '50', '2026-09-30', 0, 1, '45', '60', NULL, 20);");
+        store.Execute(YourTrade);
         PickBar(store, "YT", "2026-09-30", "50");
         PickBar(store, "YT", TheSwitch, "52");
 
@@ -810,5 +813,18 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"paper-count\">1 trade · 0 decided</span>", yours, StringComparison.Ordinal);
         Assert.Contains("<a class=\"paper-log\" href=\"#/picks?universe=500&account=you\">trade log</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
+
+        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries and 4 per cent so far at 52,
+        // and none closed.
+        var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
+
+        Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Pullback</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span></td></tr>", mine);
+        Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
+
+    // One trade of yours taken from the pullback's card, filled at 50 over a stop at 45 with its take-profit at 60.
+    const string YourTrade =
+        "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap) VALUES " +
+        "('YT', '2026-09-30T15:00:00Z', 'GSPC', 'pullback', '2026-09-29', NULL, '50', '2026-09-30', 0, 1, '45', '60', NULL, 20);";
 }

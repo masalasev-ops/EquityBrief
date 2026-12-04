@@ -125,7 +125,7 @@ public partial class ReadSurface
         Assert.Contains($"the rule today: {RuleVerdict.Passed}</span>; <span data-variants=\"2\">variants: 2 {luck}</span>", monthly, StringComparison.Ordinal);
         Assert.Contains("<span class=\"degraded\" data-head=\"none\">the rule today: not tested yet</span>", Regex.Match(monthly, "<tr data-family=\"drift\".*?</tr>").Value, StringComparison.Ordinal);
         Assert.Contains($"href=\"{SinglePageApp.LoopRoute}?universe=500\"", monthly, StringComparison.Ordinal);
-        Assert.Contains($"href=\"{SinglePageApp.PaperRoute}?universe=500\"", monthly, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{SinglePageApp.PaperAccountsRoute}?universe=500\"", monthly, StringComparison.Ordinal);
         Assert.Matches("<p class=\"mr-shape\" data-ordinary=\"\\d+\" data-wanted=\"60\">The shape clock: \\d+ of the 60 ordinary nights", monthly);
 
         // Above the detail, beneath the Health heading and its night, with none of the retired loop's words anywhere.

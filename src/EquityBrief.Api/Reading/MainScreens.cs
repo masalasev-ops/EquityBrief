@@ -45,22 +45,31 @@ public static class MainScreens
     }
 
     // The screens drawn once, and again each time a run or a press has written since and the store has been left alone for as
-    // long as it settles in, until the surface stops.
-    public static async Task KeepDrawnAsync(Func<TimeSpan> unwritten, Func<Task<(string? Work, int Presses)>> newest, Func<Task> redraw, Func<CancellationToken, Task> wait, CancellationToken stopping)
+    // long as it settles in, until the surface stops. None is drawn while a run is going, the first drawing as the surface starts
+    // among them, and a redraw a run begins beneath stops, answering that it did not finish, and is taken up once the run has
+    // ended and the store has settled.
+    // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+    public static async Task KeepDrawnAsync(Func<bool> running, Func<TimeSpan> unwritten, Func<Task<(string? Work, int Presses)>> newest, Func<Task<bool>> redraw, Func<CancellationToken, Task> wait, CancellationToken stopping)
     {
         (string? Work, int Presses)? drawn = null;
+        var begun = false;
 
         while (!stopping.IsCancellationRequested)
         {
             try
             {
-                if (drawn is null || unwritten() >= Settled)
+                if (running())
+                {
+                    begun = true;
+                }
+                else if (!begun || unwritten() >= Settled)
                 {
                     var now = await newest();
 
-                    if (drawn != now)
+                    begun = true;
+
+                    if (drawn != now && await redraw())
                     {
-                        await redraw();
                         drawn = now;
                     }
                 }
@@ -79,6 +88,23 @@ public static class MainScreens
                 return;
             }
         }
+    }
+
+    // Each screen drawn in its turn, a run looked for before each: where one is going the rest are left and the redraw answers
+    // that it did not finish.
+    public static async Task<bool> EachAsync(IReadOnlyList<string> addresses, Func<bool> running, Func<string, Task> draw)
+    {
+        foreach (var address in addresses)
+        {
+            if (running())
+            {
+                return false;
+            }
+
+            await draw(address);
+        }
+
+        return true;
     }
 
     // The name one screen's drawing is kept under: its path and its query, less the S&P 500 named, which is the index a screen

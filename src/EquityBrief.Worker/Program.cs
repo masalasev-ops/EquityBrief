@@ -32,6 +32,10 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
+// The run named under the data root for as long as it goes, which the screens' redraw waits for and the merge script refuses on.
+// see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+using var running = RunningNow(args);
+
 return (args.Length > 0 ? args[0] : string.Empty) switch
 {
     "migrate" => Migrate(),
@@ -143,51 +147,80 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "order-changes" => await OrderChangesVerb(args),
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
-    "picks-proof" => await PicksProofVerb(),
+    "picks-proof" => await PicksProofVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
     _ => NoVerb(),
 };
 
-// The night's picks proof kept, run by tools/nightly once the read surface has worked it: its result stored as the night's row,
-// and where it did not pass one phone message where a topic is saved.
-// see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner
-static async Task<int> PicksProofVerb()
+// This run's own file under the data root. Settings that cannot be read are refused by the verb itself, in its own words.
+static RunningWork? RunningNow(string[] args)
+{
+    try
+    {
+        return args.Length > 0 && Configuration()[StoreLocation.DataRootKey] is { Length: > 0 } root ? RunningWork.Begin(new StoreLocation(root).DataRoot, args[0]) : null;
+    }
+    catch (Exception unread) when (unread is InvalidOperationException or InvalidDataException or FormatException or IOException)
+    {
+        return null;
+    }
+}
+
+// The night's picks proof, run by the AI stock picker's process once its order changes are written and by hand: the read surface
+// works it over the store this worker writes and keeps its result, which is then stored as the night's row, and where it did not
+// pass one phone message sent where a topic is saved; '--keep' stores what the surface kept alone. Until the order changes are
+// written every order the day bought or sold reads as not recorded yet, so a proof worked before them proves nothing.
+// see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+static async Task<int> PicksProofVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var clock = SystemClock.ForUnitedStatesSessions();
+    var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.PicksProofKeeper.Stage);
 
-    await new EquityBrief.Worker.Paper.PicksProofKeeper(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.PicksProofKeeper.Stage))
-        .KeepAsync(Console.Out);
+    try
+    {
+        var kept = await new EquityBrief.Worker.Paper.PicksProofKeeper(clock, store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.PicksProofKeeper.Stage))
+            .KeepAsync(Console.Out, from);
 
-    return 0;
+        return kept is { Warns: true } ? 1 : 0;
+    }
+    catch (Microsoft.Data.Sqlite.SqliteException failure)
+    {
+        Console.Error.WriteLine($"{EquityBrief.Worker.Paper.PicksProofKeeper.Stage}: " + failure.Message);
+
+        return 1;
+    }
+}
+
+// The read surface run over this worker's store with the verb named, and the instant it was started, so a result kept before it
+// is never taken for this one's.
+static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.IClock clock, string verb)
+{
+    var from = clock.UtcNow;
+
+    if (EquityBrief.Worker.Paper.SiteSweepKeeper.SurfaceFor(AppContext.BaseDirectory, store.DataRoot) is { } surface)
+    {
+        EquityBrief.Worker.Paper.SiteSweepKeeper.Run(surface, store.DataRoot, verb, Console.Out);
+    }
+    else
+    {
+        Console.Error.WriteLine($"{verb}: no read surface is built beside this worker or in the newest night's copy, so the night is kept as not run");
+    }
+
+    return from;
 }
 
 // The night's site sweep, run by the AI stock picker's process once its order changes are written and by hand: the read surface
-// built beside this worker sweeps every screen of the store this worker writes and keeps its result, which is then stored as the
-// night's row, and where it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept
-// alone.
+// sweeps every screen of the store this worker writes and keeps its result, which is then stored as the night's row, and where
+// it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept alone.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 static async Task<int> SiteSweepVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
-    DateTimeOffset? from = null;
-
-    if (!args.Contains("--keep", StringComparer.Ordinal))
-    {
-        if (EquityBrief.Worker.Paper.SiteSweepKeeper.SurfaceBeside(AppContext.BaseDirectory) is not { } surface)
-        {
-            Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: no read surface is built beside this worker, so the night is kept as not run");
-            from = clock.UtcNow;
-        }
-        else
-        {
-            from = clock.UtcNow;
-            EquityBrief.Worker.Paper.SiteSweepKeeper.Sweep(surface, store.DataRoot, Console.Out);
-        }
-    }
+    var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage);
 
     try
     {
@@ -1091,8 +1124,7 @@ static async Task<int> JudgePickRun(string[] args)
     catch (InvalidOperationException refusal)
     {
         Console.Error.WriteLine("judge-pick: " + refusal.Message);
-        await OrderChangesAfter(session, word: true);
-        await SiteSweepVerb([]);
+        await AfterThePicks(session);
 
         return 1;
     }
@@ -1126,12 +1158,18 @@ static async Task<int> JudgePickRun(string[] args)
     }
     finally
     {
-        await OrderChangesAfter(session, word: true);
-
-        // The sweep of every screen once the night, the picker and its order changes have all written.
-        // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
-        await SiteSweepVerb([]);
+        await AfterThePicks(session);
     }
+}
+
+// What follows the picks, whatever they met: the night's order changes, then the proof of the pages against the accounts and then
+// the sweep of every screen, once the night, the picker and its order changes have all written.
+// see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+static async Task AfterThePicks(DateOnly session)
+{
+    await OrderChangesAfter(session, word: true);
+    await PicksProofVerb([]);
+    await SiteSweepVerb([]);
 }
 
 // The AI stock picker's facts of a stored night: with '--write' the night's rows written under the field list's version, a night
@@ -2341,8 +2379,8 @@ static int NoVerb()
         "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, or with '--word --quiet' writes a night's lists again and sends nothing, " +
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
-        "'picks-proof' keeps the picks proof the read surface worked after the night as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as tools/nightly does after the proof, " +
-        "'site-sweep' has the read surface built beside the worker sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +

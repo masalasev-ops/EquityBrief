@@ -20,6 +20,8 @@ public partial class ReadSurface
 
     const string PickerOrigin = "http://picker.equitybrief.invalid";
 
+    const string PaperOrigin = "http://paper.equitybrief.invalid";
+
     const string ReachedOrigin = "http://reached.equitybrief.invalid";
 
     // Reached today at 11 am in New York on a constructed trading day, its 10 am check having read a buy reached, a take-profit
@@ -107,6 +109,15 @@ public partial class ReadSurface
 
         plans.Execute($"INSERT INTO picks_proof (session_date, worked_at, outcome, mismatches, stocks, lines, kept_at) VALUES ('2026-10-01', '2026-10-02T01:30:00Z', 'passed', 0, 0, '[]', '2026-10-02T01:31:00Z'), ('2026-10-02', '2026-10-03T01:30:00Z', 'failed', 4, 4, '{proofLines}', '2026-10-03T01:31:00Z');");
 
+        // The night's order changes on two indices, so Orders is laid out over rows in each table.
+        var whose = EquityBrief.Core.Paper.SetupNames.WhoOf("pullback", "S&P 500").Replace("'", "''", StringComparison.Ordinal);
+
+        plans.Execute(
+            "INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) VALUES "
+            + $"('order-changes-1', '{TheSwitch}', 'new', 0, 'GSPC', '{whose}', 'F3', 'Buy F3', 0, '2026-10-03T02:00:00Z', '{new Core.Paper.OrderRow { Rule = "Pullback", Order = Core.Paper.OrderRow.BuyLimit, Price = 98.50m, Shares = 10, Cost = 985m, AtRisk = 25m, GoodUntil = new DateOnly(2026, 10, 30) }.Json()}'), "
+            + $"('order-changes-1', '{TheSwitch}', 'filled', 1, 'GSPC', '{whose}', 'F1', 'Bought F1', 0, '2026-10-03T02:00:00Z', '{new Core.Paper.OrderRow { Rule = "Pullback", Bought = 100m, Shares = 10, Stop = 96m, TakeProfit = 110m }.Json()}'), "
+            + $"('order-changes-1', '{TheSwitch}', 'new', 2, 'MID', '{whose}', 'M2', 'Buy M2', 0, '2026-10-03T02:00:00Z', '{new Core.Paper.OrderRow { Rule = "Pullback", Order = Core.Paper.OrderRow.BuyLimit, Price = 30m, Shares = 10, Cost = 300m, AtRisk = 20m }.Json()}');");
+
         using var picker = PickerLearnsStore();
         using var reached = ReachedStore();
         using var plansHost = new Host(plans.Root);
@@ -122,9 +133,19 @@ public partial class ReadSurface
         using var nextHost = new Host(next.Root, FixedClock.At(ReachedNextNow, SessionZones.UnitedStates));
         using var nextClient = nextHost.CreateClient();
 
+        using var paper = await PaperVariantsStore();
+
+        paper.Execute(YourTrade);
+        PickBar(paper, "YT", "2026-09-30", "50");
+        PickBar(paper, "YT", TheSwitch, "52");
+
+        using var paperHost = new Host(paper.Root);
+        using var paperClient = paperHost.CreateClient();
+
         async Task<(int Status, string Type, byte[] Body)?> Answer(string url)
         {
             var client = url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal) ? plansClient
+                : url.StartsWith(PaperOrigin + "/", StringComparison.Ordinal) ? paperClient
                 : url.StartsWith(PickerOrigin + "/", StringComparison.Ordinal) ? pickerClient
                 : url.StartsWith(ReachedOrigin + "/", StringComparison.Ordinal) ? reachedClient
                 : url.StartsWith(ReachedNightOrigin + "/", StringComparison.Ordinal) ? writtenClient
@@ -146,7 +167,11 @@ public partial class ReadSurface
             ("Home", PlansOrigin + "/" + SinglePageApp.HomeRoute),
             ("Plans", PlansOrigin + "/" + SinglePageApp.TonightRoute),
             ("The picker's picks", PickerOrigin + "/" + SinglePageApp.PickerTabRoute),
-            ("Paper trading", PlansOrigin + "/#/paper"),
+            ("Paper trading's orders", PlansOrigin + "/" + SinglePageApp.PaperOrdersRoute),
+            ("Paper trading's accounts", PaperOrigin + "/" + SinglePageApp.PaperAccountsRoute),
+            ("Paper trading, a rule", PaperOrigin + "/" + SinglePageApp.PaperRuleRoute + "breakout"),
+            ("Paper trading, a variant", PaperOrigin + "/" + SinglePageApp.PaperRuleRoute + "breakout/" + EquityBrief.Api.Reading.RunScreen.Slug(ProvisionalBreakout)),
+            ("Paper trading, your trades", PaperOrigin + "/" + SinglePageApp.PaperMineRoute),
             ("The picker's trades", PickerOrigin + "/" + SinglePageApp.PickerTradesRoute),
             ("What the picker learns", PickerOrigin + "/" + SinglePageApp.PickerLearnsRoute),
             ("F3's plan", PlansOrigin + "/" + Web.Marks.MarkRenderer.PlanRoute + "F3"),
@@ -161,6 +186,17 @@ public partial class ReadSurface
         await using var browser = await PageBrowser.OpenAsync(Answer);
 
         Assert.True(browser is not null, "no browser was found to lay the pages out, so their alignment went unread");
+
+        // In a browser each old address of Paper trading opens the page that holds what it named and takes its address, as the map
+        // the sweep reads moves it.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        foreach (var old in new[] { "#/paper", "#/account", "#/paper?universe=400&rule=drift&show-rule=revision-3&tab=closed", "#/paper?bought=closed&span=30", "#/paper?tab=recent" })
+        {
+            var cut = old.IndexOf('?', StringComparison.Ordinal);
+            var (path, query) = SinglePageApp.PaperMoved(cut < 0 ? old : old[..cut], cut < 0 ? string.Empty : old[(cut + 1)..]);
+
+            Assert.Equal(path + (query.Length == 0 ? string.Empty : "?" + query), await browser.EvaluateAsync(PaperOrigin + "/" + old, SiteCopy.Windows[0], "location.hash", false));
+        }
 
         foreach (var (page, url) in pages)
         {

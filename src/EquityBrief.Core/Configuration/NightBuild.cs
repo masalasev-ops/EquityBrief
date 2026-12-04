@@ -61,21 +61,33 @@ public static class NightBuild
     // The folder holding the worker's build inside the copy of the commit named, found by the assembly
     // rather than by a path that would state the framework a second time, or none where the copy holds
     // no build.
-    public static string? WorkerBuild(string dataRoot, string commit)
+    public static string? WorkerBuild(string dataRoot, string commit) =>
+        BuildOf(dataRoot, commit, "EquityBrief.Worker", WorkerAssembly);
+
+    static string? BuildOf(string dataRoot, string commit, string project, string assembly)
     {
         var copy = Path.Combine(Copies(dataRoot), commit.Length > 12 ? commit[..12] : commit);
-        var builds = Path.Combine(copy, "src", "EquityBrief.Worker", "bin", "Release");
+        var builds = Path.Combine(copy, "src", project, "bin", "Release");
 
         if (!Directory.Exists(builds))
         {
             return null;
         }
 
-        return Directory.EnumerateFiles(builds, WorkerAssembly, SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(builds, assembly, SearchOption.AllDirectories)
             .Select(Path.GetDirectoryName)
             .OrderBy(folder => folder, StringComparer.Ordinal)
             .FirstOrDefault();
     }
+
+    // The read surface's assembly inside a copy's build.
+    public const string SurfaceAssembly = "EquityBrief.Api.dll";
+
+    // The read surface built in the newest night's copy, which the AI stock picker's process proves the pages and sweeps them
+    // on: that process runs from a copy of the worker alone, which holds no surface beside it.
+    // see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+    public static string? NewestSurfaceBuild(string dataRoot) =>
+        Commit(dataRoot) is { } commit ? BuildOf(dataRoot, commit, "EquityBrief.Api", SurfaceAssembly) : null;
 
     // The newest night's worker build, where the commit file names a commit whose copy holds one.
     public static string? NewestWorkerBuild(string dataRoot) =>

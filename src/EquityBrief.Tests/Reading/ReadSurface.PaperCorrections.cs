@@ -485,8 +485,8 @@ public partial class ReadSurface
         Assert.True(double.Parse(breakout, System.Globalization.CultureInfo.InvariantCulture) > double.Parse(heavy, System.Globalization.CultureInfo.InvariantCulture), "the breakout's line opens where the heavyweights' does");
 
         // The two spans, kept in the link; the last 30 days leave the heavyweights' October sessions out.
-        Assert.Contains("<a class=\"chip\" data-filter=\"span\" href=\"#/paper?universe=500\" aria-pressed=\"true\">Since each began</a>", chart, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"chip\" data-filter=\"span\" href=\"#/paper?universe=500&span=30\" aria-pressed=\"false\">Last 30 days</a>", chart, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"span\" href=\"#/paper/accounts?universe=500\" aria-pressed=\"true\">Since each began</a>", chart, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"chip\" data-filter=\"span\" href=\"#/paper/accounts?universe=500&span=30\" aria-pressed=\"false\">Last 30 days</a>", chart, StringComparison.Ordinal);
 
         var recent = WebUtility.HtmlDecode(new MarkRenderer().PaperChart([early, late], null, null, link with { Recent = true }));
 

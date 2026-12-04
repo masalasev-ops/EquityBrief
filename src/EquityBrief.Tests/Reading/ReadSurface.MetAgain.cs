@@ -156,7 +156,7 @@ public partial class ReadSurface
         Assert.Contains("data-ticker=\"HELD\" data-family=\"pullback\" data-held-by=\"pullback\" data-bought=\"true\"", row, StringComparison.Ordinal);
         Assert.Contains("<span class=\"held-by\">Pullback, bought 2 Oct</span>", row, StringComparison.Ordinal);
         Assert.Contains($"<b class=\"held-label\">{HeldAgainView.Label}</b>", row, StringComparison.Ordinal);
-        Assert.Contains($"<a class=\"held-go\" href=\"{SinglePageApp.PaperRoute}\">See its trade on Paper trading</a>", row, StringComparison.Ordinal);
+        Assert.Contains($"<a class=\"held-go\" href=\"{SinglePageApp.PaperAccountsRoute}\">See its trade on Paper trading</a>", row, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"held-card\"", home, StringComparison.Ordinal);
 
         // With no stock met again the region is not drawn.

@@ -29,6 +29,32 @@ public class MergeGuardTests
         Assert.Equal("a worker, process 43, whose file could not be read", MergeGuard.WriterWords(43, null, nights));
     }
 
+    // A worker started through `dotnet`, as the night starts the AI stock picker, runs under that name, so it is named by the file
+    // it holds under the data root: constructed as a run of another process, held here, its verb and its process said and the
+    // merge refused. On 3 Dec 2026 the picker ran so and the machine's processes named no worker.
+    [Fact]
+    public async Task ARunHeldUnderTheDataRootIsNamedWhateverItsProcessIsCalled()
+    {
+        using var root = new TemporaryDirectory();
+        var folder = Path.Combine(root.Path, EquityBrief.Core.Configuration.RunningWork.FolderName);
+
+        Directory.CreateDirectory(folder);
+
+        var said = new StringWriter();
+
+        using (new FileStream(Path.Combine(folder, "judge-pick-999999999.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.Equal(MergeGuard.Refused, await new MergeGuard(root.Path, Path.Combine(root.Path, "no-store.db")).RunAsync(said));
+        }
+
+        Assert.Contains("the worker's judge-pick, process 999999999", said.ToString(), StringComparison.Ordinal);
+
+        // The same file held by nothing names nothing.
+        said = new StringWriter();
+        await new MergeGuard(root.Path, Path.Combine(root.Path, "no-store.db")).RunAsync(said);
+        Assert.DoesNotContain("judge-pick", said.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheMergeScriptRefusesWhereTheWritersVerbNamesAWriter()
     {

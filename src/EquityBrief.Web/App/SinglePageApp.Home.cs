@@ -601,7 +601,7 @@ public sealed partial class SinglePageApp
             // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
             region.Append(Invariant($"<div><p class=\"card-summary\" data-account-since=\"{(past.AccountSince is { } from ? Cards.Day(from) : "none")}\">{Escaped(AccountLine(past))}</p>"));
             region.Append(past.Early ? Invariant($"<p style=\"margin:0;color:var(--soft);font-size:14px\">Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict.</p>") : string.Empty);
-            region.Append(Invariant($"<p style=\"margin:10px 0 0\"><a href=\"{PicksRoute}{(view.Reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + view.Reading.Word)}\">See every past idea</a>, or the rules as they stand now on <a href=\"{PaperRoute}{(view.Reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + view.Reading.Word)}\">Paper trading</a></p></div>"));
+            region.Append(Invariant($"<p style=\"margin:10px 0 0\"><a href=\"{PicksRoute}{(view.Reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + view.Reading.Word)}\">See every past idea</a>, or the rules as they stand now on <a href=\"{PaperAccountsRoute}{(view.Reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + view.Reading.Word)}\">Paper trading</a></p></div>"));
 
             var widest = Math.Max(Math.Abs(past.Ours ?? 0), Math.Abs(past.Index ?? 0));
 
@@ -669,7 +669,7 @@ public sealed partial class SinglePageApp
         }
 
         var heading = cards.All(card => card.HeldAgain is { Bought: true }) ? HeldAgainView.Group : HeldAgainView.NoteGroup;
-        var paper = PaperRoute + (reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word);
+        var paper = PaperAccountsRoute + (reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word);
         var body = new StringBuilder(Invariant($"<div class=\"held-again held-rows\" data-held-again=\"{cards.Count}\"><h5>{Escaped(heading)} ({cards.Count})</h5><ul class=\"held-list\">"));
 
         foreach (var card in cards)

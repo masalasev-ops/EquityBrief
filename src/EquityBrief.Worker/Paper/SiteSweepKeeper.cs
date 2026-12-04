@@ -108,10 +108,17 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
     public static string? SurfaceBeside(string workerBuild) =>
         Cloudflare.SitePublisher.SurfaceBuildBeside(workerBuild) is { } build && File.Exists(Path.Combine(build, "EquityBrief.Api.dll")) ? build : null;
 
-    // The surface's sweep run over the store this worker writes, stopped past the longest, its lines printed once it ends.
-    public static int Sweep(string surfaceBuild, string dataRoot, TextWriter output)
+    // The read surface this worker's proof and sweep run on: the one built beside it, or, for the AI stock picker's process,
+    // which runs from a copy of the worker alone, the one in the newest night's copy.
+    // see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+    public static string? SurfaceFor(string workerBuild, string dataRoot) =>
+        SurfaceBeside(workerBuild) ?? EquityBrief.Core.Configuration.NightBuild.NewestSurfaceBuild(dataRoot);
+
+    // The surface run over the store this worker writes with the verb named, the sweep's or the picks proof's, stopped past the
+    // longest, its lines printed once it ends.
+    public static int Run(string surfaceBuild, string dataRoot, string verb, TextWriter output)
     {
-        var (exit, lines) = Cloudflare.SitePublisher.RunSurface(surfaceBuild, dataRoot, [Stage], Longest);
+        var (exit, lines) = Cloudflare.SitePublisher.RunSurface(surfaceBuild, dataRoot, [verb], Longest);
 
         foreach (var line in lines)
         {

@@ -25803,3 +25803,94 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the 3 seconds timed on the disk the store stands on. The second and third runs read a copy on the SSD; the sweep the
             night of 3 Dec runs once the picker has finished reads the store itself on E:, and what it finds is a correction here.
+
+### 24.56 - correction: the picks proof and the site sweep run once the order changes are written, a trade sold that day never drawn as waiting, and no redraw while a run is going   2026-12-03
+
+Ordered:    the faults the night of 3 Dec showed, the first run on 24.56's build, under the operator's order of 2026-12-02; and their
+            answers of that evening, word for word in `prompts/2026-12-03-24.56-answers-on-the-redraw-and-the-picker.md`.
+Found:      - The proof of 3 Dec named 11 mismatches over BR, LZB, DFIN and BLKB. The night's script worked it as the night's worker
+              ended, before the order changes the AI stock picker's process writes last, and from 24.54 everything the day bought or
+              sold reads as not recorded yet until they stand. Its account part, which reads those order changes, read none.
+            - The sweep would not have run: the picker's process runs from a copy of the worker alone and looked for a read surface
+              beside it.
+            - LZB, bought on 20 Nov and sold on 3 Dec, was drawn on Home, Plans and Paper trading as an order waiting for $30.01:
+              not recorded yet counted as still to buy.
+            - The read surface set its redraw off two minutes after the night's close and held the spinning disk the picker was
+              reading; the picker stood between its asks for ten minutes and more and moved again once the surface was restarted
+              without the redraw. The picker ended at 10:25 pm ET.
+            - The merge guard named no writer while the picker ran, since a worker started through `dotnet` runs under that name.
+Built:      - The picker's process runs the proof and then the sweep once it has written the order changes, whatever the model met,
+              on the surface of the copy `night.build` names. The night's script ends with the night.
+            - A trade an earlier night recorded as bought keeps its day, its price and its shares while the night writes the day
+              that sold it, and no list of orders still to buy draws it.
+            - Each worker run, and the surface's own proof and sweep, holds a file of its own under `data/running/` for as long as it
+              goes. The surface starts no redraw while one is held but the drain's or the labeller's, stops one a run begins beneath,
+              and takes it up once the run has ended and the store has settled; the night's close sets none off. The merge guard
+              names each run by the same files.
+Test data:  a constructed night whose picker's process runs from a copy of the worker with the surface in a constructed night's copy;
+            LZB's trade by hand; and the redraw's loop over runs at the start, beneath it and around a fill check.
+Expected:   LZB's state while the night writes, not recorded yet with its buy of 20 Nov at $30.01 and its 327 shares, and once written,
+            sold, worked by hand from the trade; the looks a redraw starts at, 3, 5 and 9 of 11, worked from the runs given.
+Mutated:    the rule, stated before the runs: each property the correction adds broken once, filtered to its tests, reverted before
+            anything was committed. 16 of 16 red; three of the redraw's survived a first run, whose test asserted inside a callback
+            whose failures the loop swallows, and were red over the test as it stands. The proof left out; worked before the order
+            changes; the surface looked for beside the worker alone; an earlier proof of the night taken for this one; the sold trade
+            counted as still to buy; its day lost; the script working the proof itself; the first drawing made whatever runs; a
+            redraw starting while a run goes; one drawing on beneath a run; one a run stopped taken as finished; the surface never
+            asking what runs; the close setting one off; a run naming itself nowhere; the picker delaying none; and the merge guard
+            reading no run's file.
+Claims:     none added; three rows and a paragraph reworded.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.57's, the figures in
+            24.57's, stated before that run.
+Carried:    the proof and the sweep of the night of 3 Dec over the operator's store, by hand from the merged build on the operator's
+            word, the sweep stopped by 9:30 am ET; what either finds is a correction here.
+
+### 24.57 - Paper trading as four pages   2026-12-03
+
+Ordered:    the operator's order of 2026-12-02, Stage D, items 13 to 15, word for word in
+            `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, built to the approved mockup
+            `prompts/2026-12-01-paper-trading-four-pages-mockup.html`.
+Built:      - Four pages under one menu, each at its own address: Orders at `#/paper/orders`, Accounts at `#/paper/accounts`, a rule at
+              `#/paper/rule/<rule>`, a variant or an earlier revision after it, and Your trades at `#/paper/mine`. Each old address,
+              `#/account` and every choice `#/paper` kept, opens the page that holds what it named, by the shell and by the server.
+            - The index menu at the top of the site is the only index control: no page draws an index chip, and Orders' "Copy all
+              three indices" copies each index's lines under its name.
+            - Accounts: a card a rule counting every trade it holds, those an earlier revision bought named by it, a quiet rule's card
+              saying how many nights its market check let it buy; a card an AI account; every trade open now with its shares and cost;
+              and the chart marking each day a rule's revision started.
+            - A rule's page: Open, Waiting to buy and Closed each a list with its shares and what it risks, the rest closed until a
+              click, each list turned on its own; nothing unfolds and no choice reloads a page.
+Placed:     every section of the one page, where it stands now, none dropped:
+            - Order changes: Orders.
+            - Your account and its form: Accounts. The line of every running revision together: Accounts. The chart: Accounts. The
+              running revisions' tiles: Accounts, as a card a rule. Every account's trades together, and each account's own: Accounts,
+              closed. "How to read these accounts": Accounts, closed.
+            - The Rule and Show choices: A rule, as the rules' links and the variants' and revisions' own addresses. The running
+              revision with its plan and its gates: A rule. Open, Waiting to buy and Closed: A rule, a list each. Last 5 trading days
+              and Left the waiting list: A rule, closed. The stocks its account did not buy: A rule, as "Picks not placed, and why",
+              closed. How it has done: A rule. Its variants: A rule, each on its own page. Its earlier revisions: A rule, each on its
+              own page.
+            - Your own trades: Your trades, with a row a trade.
+            - New on the order: the AI accounts' cards and every trade open now, on Accounts.
+Seen:       the four pages and a variant's read back from the constructed night in a browser at 1440 and a true 390 in both palettes,
+            every block on its column, with their screenshots against the mockup.
+Swept:      24.56's sweep draws the four pages, each rule's and each variant's and revision's on every index: over the constructed
+            night 279 screens and 1,271 assertions, clean, where 24.56 drew 562 and 17,227, the one page's choices having combined.
+Expected:   the trades' shares, costs and money at risk over the S&P 400's walk, 10 shares of O1 at $100 losing $100 at its stop of $90
+            among them; the quiet rule's nights; and each old address's page, worked by hand.
+Mutated:    the rule, stated before the runs: each rule the stage adds broken once, filtered to its tests, reverted before anything was
+            committed. 24 of 24 red, four of them once a test over a constructed rule of two revisions was added, having survived the
+            first run: the account's old address; one naming a rule; the shell's; a section on two pages; one on none; an index chip;
+            another index's orders; the copy leaving an index out; the open trades without an earlier revision's; a card counting its
+            running revision's alone; a quiet rule's nights from before its revision; a night its market check stopped; its reason
+            left off; shares left out; a cost without them; the risk from the stop alone; no revision marked on the chart; its first
+            day marked; a fold drawn open; one list's page turning every list; a variant's address; an earlier revision's; your
+            trade's rule; and an AI account's card.
+Claims:     1884, four added to 15.21: the four pages and their addresses, a rule's card on Accounts, every trade open now and a
+            rule's lists.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4321 of 4321 tests ran with none failed, migrations 0 to 195
+            with none pending, schema version 195, against `data-ci` and never `data`; the phase report 70 tables, 1884
+            claims, 1884 passing, none out of scope and none unexamined, 1899 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing.

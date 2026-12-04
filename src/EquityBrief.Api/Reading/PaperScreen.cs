@@ -140,7 +140,7 @@ public static class PaperScreen
                 .Select(view => (view.Short ?? view.Name, (IReadOnlyList<PaperTrade>)[.. source[view.Key].Trades.Select(one => one.Trade)])),
         ];
 
-        PaperBoughtView Drawn(PaperAccountView head, PaperTrade trade, double? result, string? version) =>
+        PaperBoughtView Drawn(PaperAccountView head, PaperTrade trade, double? result, string? version, long? shares = null) =>
             new(
                 head.Key,
                 head.Family,
@@ -162,12 +162,13 @@ public static class PaperScreen
                 PaperAccount.Selling(trade, night, close))
             {
                 Sells = trade.Stop is null ? books?.GetValueOrDefault(head.Family)?.Sells : null,
+                Shares = shares,
             };
 
         var bought = heads
             .SelectMany(head => (head.Walk?.Trades ?? [])
                 .Where(one => one.Skipped is null)
-                .Select(one => Drawn(head, one.Trade, source[head.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, null)))
+                .Select(one => Drawn(head, one.Trade, source[head.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, null, one.Shares)))
             .OrderByDescending(trade => trade.Bought)
             .ThenBy(trade => SetupFamilies.OrderOf(trade.Family))
             .ThenBy(trade => trade.Ticker, StringComparer.Ordinal)
@@ -216,11 +217,20 @@ public static class PaperScreen
                 view => (IReadOnlyList<PaperBoughtView>)
                 [
                     .. (view.Walk is { } walk
-                            ? walk.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade, Result: source[view.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result))
-                            : source[view.Key].Trades.Select(one => (one.Trade, one.Result)))
-                        .Select(one => Drawn(view, one.Trade, one.Result, null)),
+                            ? walk.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade, Result: source[view.Key].Trades.FirstOrDefault(own => own.Trade == one.Trade).Result, Shares: (long?)one.Shares))
+                            : source[view.Key].Trades.Select(one => (one.Trade, one.Result, Shares: (long?)null)))
+                        .Select(one => Drawn(view, one.Trade, one.Result, null, one.Shares)),
                 ],
                 StringComparer.Ordinal);
+
+        // Your own trades' rows, each with the shares your account's walk bought.
+        var you = views.FirstOrDefault(view => view.Standing == PaperAccountView.You);
+        PaperBoughtView[] yours = you is null
+            ? []
+            :
+            [
+                .. source[you.Key].Trades.Select(one => Drawn(you, one.Trade, one.Result, null, you.Walk?.Trades.Where(taken => taken.Trade == one.Trade && taken.Skipped is null).Select(taken => (long?)taken.Shares).FirstOrDefault())),
+            ];
         var earlierTraded = heads.ToDictionary(
             head => head.Key,
             head => (IReadOnlyList<PaperBoughtView>)
@@ -241,6 +251,7 @@ public static class PaperScreen
             combined)
         {
             Same = same,
+            Yours = yours,
             Traded = traded,
             EarlierTraded = earlierTraded,
             Skipped =

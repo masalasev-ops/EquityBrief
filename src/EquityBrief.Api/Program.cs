@@ -308,14 +308,14 @@ app.Use(async (context, next) =>
 // Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
 // The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
 // menu opens are kept, since every plan of the newest night reads them.
-async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsync()
+async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running)
 {
     var took = new List<(string Address, TimeSpan Took)>();
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
     IReadOnlySet<string>? newest = null;
 
-    foreach (var address in MainScreens.Addresses(await read.NightsAsync()))
+    var finished = await MainScreens.EachAsync(MainScreens.Addresses(await read.NightsAsync()), running, async address =>
     {
         if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
         {
@@ -325,7 +325,7 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
 
         if (SinglePageApp.ServerRouteOf(address) is not { } route)
         {
-            continue;
+            return;
         }
 
         var cut = route.IndexOf('?', StringComparison.Ordinal);
@@ -333,7 +333,7 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
 
         if (MainScreens.EndpointOf(endpoints, path) is not { } drawn)
         {
-            continue;
+            return;
         }
 
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -348,29 +348,36 @@ async Task<IReadOnlyList<(string Address, TimeSpan Took)>> RedrawMainScreensAsyn
         }
 
         took.Add((address, timer.Elapsed));
-    }
+    });
 
     if (newest is not null)
     {
         read.LetGo(newest);
     }
 
-    return took;
+    return (took, finished);
 }
 
-// The main screens drawn as the operator's surface starts, and again once a night, the picker, a fill check or a press has
-// written and the store has been left alone for two minutes.
+// The proof and the sweep named while they read the store, as each worker run names itself, so the operator's surface draws no
+// screen beneath them.
+// see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+using var readingTheStore = proving || sweeping ? EquityBrief.Core.Configuration.RunningWork.Begin(app.Services.GetRequiredService<StoreLocation>().DataRoot, args[0]) : null;
+
+// The main screens drawn as the operator's surface starts, and again once a night's order changes, a fill check or a press has
+// written and the store has been left alone for two minutes, never while a run is going.
 if (answering && !sweeping)
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
         var clock = app.Services.GetRequiredService<IClock>();
-        var store = app.Services.GetRequiredService<StoreLocation>().DatabaseFile;
+        var location = app.Services.GetRequiredService<StoreLocation>();
+        bool Running() => EquityBrief.Core.Configuration.RunningWork.DelaysTheRedraw(location.DataRoot);
 
         await MainScreens.KeepDrawnAsync(
-            () => clock.UtcNow - File.GetLastWriteTimeUtc(store),
+            Running,
+            () => clock.UtcNow - File.GetLastWriteTimeUtc(location.DatabaseFile),
             async () => (await app.Services.GetRequiredService<ReadApi>().NewestWorkAsync(), pages.Presses),
-            RedrawMainScreensAsync,
+            async () => (await RedrawMainScreensAsync(Running)).Finished,
             stopping => Task.Delay(MainScreens.Asked, stopping),
             app.Lifetime.ApplicationStopping);
     }));
@@ -2781,7 +2788,7 @@ app.MapGet(CountsProof.Route, async (HttpRequest request, ReadApi read, Endpoint
                 accounts.Groups!,
                 await Drawn("/screens/home/{night?}", query),
                 await Drawn("/screens/tonight/{night?}", query),
-                await Drawn("/screens/paper", query)).ToList();
+                await Drawn(SinglePageApp.PaperServerPattern, query)).ToList();
 
             // Past picks' first table: the S&P 500's three swing setups, its short-term dip's kept apart, and an index's swing setups with the dip among them.
             var register = await read.RegisteredCandidatesAsync();
@@ -2826,7 +2833,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
     var replacedOn = EquityBrief.Core.Paper.PlanOrderWords.ReplacedOn(await read.RegisteredCandidatesAsync());
 
     // A page as its own route draws it, with no request leaving the process.
-    async Task<string> Drawn(string pattern, string query, DateOnly? on = null)
+    async Task<string> Drawn(string pattern, string query, DateOnly? on = null, string? rule = null)
     {
         using var body = new MemoryStream();
         var context = new DefaultHttpContext { RequestServices = request.HttpContext.RequestServices };
@@ -2838,6 +2845,12 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
         if (on is { } routed)
         {
             context.Request.RouteValues["night"] = routed.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
+        if (rule is not null)
+        {
+            context.Request.RouteValues["part"] = SinglePageApp.RulePartName;
+            context.Request.RouteValues["ruled"] = rule;
         }
 
         await routes.Endpoints.OfType<RouteEndpoint>().First(one => one.RoutePattern.RawText == pattern).RequestDelegate!(context);
@@ -2862,19 +2875,18 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
 
             var waiting = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            // A tab of the running revision's card read over every page of it.
-            async Task<string> TabRows(string asked, string tabName)
+            // A list of a rule's page read over every page of it.
+            async Task<string> TabRows(string family, string tabName)
             {
                 var rows = new System.Text.StringBuilder();
 
                 for (var page = 1; page < 50; page++)
                 {
-                    var drawn = await Drawn("/screens/paper", FormattableString.Invariant($"{query}{asked}&tab={tabName}&page={page}"));
-                    var card = drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal);
-                    var section = card < 0 ? string.Empty : drawn[card..(drawn.IndexOf("<section", card + 10, StringComparison.Ordinal) is var end && end > card ? end : drawn.Length)];
-                    var tab = section.IndexOf(FormattableString.Invariant($"data-tab=\"{tabName}\""), StringComparison.Ordinal);
+                    var drawn = await Drawn(SinglePageApp.PaperServerPattern, FormattableString.Invariant($"{query}&tab={tabName}&page={page}"), rule: family);
+                    var from = drawn.IndexOf(FormattableString.Invariant($" data-list=\"{tabName}\""), StringComparison.Ordinal);
+                    var section = from < 0 ? string.Empty : drawn[from..(new[] { " data-list=\"", " data-card=\"" }.Select(next => drawn.IndexOf(next, from + 1, StringComparison.Ordinal)).Where(next => next > 0).DefaultIfEmpty(drawn.Length).Min())];
 
-                    rows.Append(tab < 0 ? string.Empty : section[tab..]);
+                    rows.Append(section);
 
                     if (System.Text.RegularExpressions.Regex.Match(section, @"Showing \d+ to (\d+) of (\d+)") is not { Success: true } shown || int.Parse(shown.Groups[1].Value, CultureInfo.InvariantCulture) >= int.Parse(shown.Groups[2].Value, CultureInfo.InvariantCulture))
                     {
@@ -2887,7 +2899,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
 
             foreach (var family in planned.Where(row => row.Live).Select(row => row.Family).Distinct(StringComparer.Ordinal))
             {
-                waiting[family] = await TabRows("&rule=" + family, MarkRenderer.WaitingTab);
+                waiting[family] = await TabRows(family, MarkRenderer.WaitingTab);
             }
 
             var pages = new PicksProof.DrawnPages(
@@ -2895,7 +2907,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
                 nights.TryGetValue(newest, out var tonight) ? tonight : await Drawn("/screens/tonight/{night?}", query),
                 nights,
                 waiting,
-                await TabRows(string.Empty, MarkRenderer.RecentTab));
+                await TabRows(SinglePageApp.FirstRule, MarkRenderer.RecentTab));
             var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras, out var plainExtras);
 
             // Every state each page marks held to the one read of each order's state as of the night.
@@ -3020,25 +3032,41 @@ app.MapGet("/screens/account", (SinglePageApp page, StoreLocation store) =>
 // core's one function as the page is read, and every figure each part draws beside the walk worked in the core with it,
 // each part's choice kept in the link.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
-app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store, IClock clock) =>
+// From 24.57 each of the four pages at its own route, a rule's naming the rule and, where the address does, the variant or the
+// earlier revision drawn; the route naming none draws the four one after another, which the pages' proofs read in one.
+// see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled, string? shown, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
+    part = part is not null && SinglePageApp.PaperParts.Contains(part) ? part : null;
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var night = await read.NewestNightAsync();
     var held = copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot);
     var walkedOn = held ?? EquityBrief.Core.Cards.AccountSettings.Example;
     var paper = night is { } on ? await PaperAccountsAsync(read, reading, on, walkedOn) : null;
-    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.PaperRoute) : string.Empty;
+
+    // The index menu at the top of the site opens the same page on the index chosen: a rule's page the same rule's, and never a
+    // variant's or an earlier revision's, which are its own index's.
+    var opened = part switch
+    {
+        SinglePageApp.OrdersPart => SinglePageApp.PaperOrdersRoute,
+        SinglePageApp.RulePartName => SinglePageApp.PaperRuleRoute + (Named(ruled) ?? SinglePageApp.FirstRule),
+        SinglePageApp.MinePartName => SinglePageApp.PaperMineRoute,
+        _ => SinglePageApp.PaperAccountsRoute,
+    };
+    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), opened) : string.Empty;
 
     // A family a key names, none where it names no family; from 22.11 Quality at a fair price's among them, whose accounts
     // the page keeps after the setups', and from 22.3 the short-term dip's, whose accounts it keeps after the swing
     // families'.
     // see: A quality rule is registered as the family on its index and kept by the family's own step alone
     // see: A dip rule is registered as the family on its index and kept by the dip's own step alone
-    string? Family(string key) =>
-        request.Query[key].FirstOrDefault() is { } named
+    static string? Named(string? named) =>
+        named is not null
             && (EquityBrief.Core.Families.SetupFamilies.PageOrder.Contains(named) || named is EquityBrief.Core.Families.QualityRule.Name or EquityBrief.Core.Families.ImprovingRule.Name)
             ? named
             : null;
+
+    string? Family(string key) => Named(request.Query[key].FirstOrDefault());
 
     var link = new PaperLink(
         reading.Word,
@@ -3046,15 +3074,12 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
         request.Query[PaperLink.BoughtKey].FirstOrDefault() == PaperLink.ClosedValue,
         Family(PaperLink.ShowKey),
         Family(PaperLink.VariantsKey),
-        Family(PaperLink.RuleKey))
+        Named(ruled) ?? Family(PaperLink.RuleKey))
     {
         Recent = request.Query[PaperLink.SpanKey].FirstOrDefault() == PaperLink.RecentValue,
-        Pick = request.Query[PaperLink.PickKey].FirstOrDefault() is { Length: > 0 } pick ? pick : null,
+        Pick = shown is { Length: > 0 } ? shown : request.Query[PaperLink.PickKey].FirstOrDefault() is { Length: > 0 } pick ? pick : null,
         Tab = request.Query[PaperLink.TabKey].FirstOrDefault() is { } tab && MarkRenderer.RevisionTabs.Contains(tab) ? tab : null,
         Page = int.TryParse(request.Query[PaperLink.PageKey].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var pageNumber) && pageNumber > 0 ? pageNumber : 1,
-        Unfold = request.Query[PaperLink.UnfoldKey].FirstOrDefault() is { Length: > 0 } unfold ? unfold : null,
-        VariantTab = request.Query[PaperLink.VariantTabKey].FirstOrDefault() is { } variantTab && MarkRenderer.RevisionTabs.Contains(variantTab) ? variantTab : null,
-        VariantPage = int.TryParse(request.Query[PaperLink.VariantPageKey].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var variantPage) && variantPage > 0 ? variantPage : 1,
     };
     var variants = link.Variants ?? EquityBrief.Core.Families.SetupFamilies.Order[0];
     var rule = link.Rule ?? EquityBrief.Core.Families.SetupFamilies.Order[0];
@@ -3160,8 +3185,41 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
         LongPooled = await read.PooledAsync(history: EquityBrief.Core.Loop.LongTest.Long),
     };
 
+    // Your trades name the rule whose card each was taken from, its take-profit, its trailing stop and its time limit, as the
+    // trade you took stores them.
+    if (drawn.Yours.Count > 0)
+    {
+        var taken = (await read.TakenTradesAsync()).Where(trade => trade.Index == reading.Code).ToArray();
+
+        drawn = drawn with
+        {
+            Yours = [.. drawn.Yours.Select(trade => taken.FirstOrDefault(one => one.Ticker == trade.Ticker && one.FillDate == trade.Bought && one.Fill == trade.Buy) is { } own
+                ? trade with { Family = own.Family, Listed = own.Night, Target = own.Target, Trails = own.Trail is not null, Cap = own.Cap }
+                : trade)],
+        };
+    }
+
+    // Accounts' own figures: the AI accounts' cards, and the nights each family's market check let it buy since the earliest
+    // revision running started, which a quiet rule's card reads.
+    if (!copying && night is { } accountsOn && part is null or SinglePageApp.AccountsPartName)
+    {
+        var from = drawn.Accounts.Where(account => account.Head).Select(account => account.Revision?.From ?? account.Since).Min() ?? accountsOn;
+
+        drawn = drawn with
+        {
+            Pickers = [.. SinglePageApp.TradesAccounts(await JudgeViewAsync(read, store, reading, tiles: true)).Where(one => !one.Across).Select(one => new PickerCardView(
+                one.Key,
+                one.Record ? "The AI stock picker" : one.Key == SinglePageApp.PartnerKey ? "The trained partner" : "AI picker " + (one.Words.StartsWith("Version", StringComparison.Ordinal) ? one.Words.ToLowerInvariant() : one.Words.ToLowerInvariant()),
+                one.Version.Walk?.Return,
+                one.Version.Walk?.FundReturn,
+                one.Version.Walk?.Open ?? 0,
+                !one.Record))],
+            MarketNights = await read.MarketNightsAsync(reading.Code, from, accountsOn),
+        };
+    }
+
     return Results.Content(
-        SinglePageApp.PickerPaperLine(reading) + page.PaperRegion(
+        (part is null || (part == SinglePageApp.AccountsPartName && drawn.Pickers.Count == 0) ? SinglePageApp.PickerPaperLine(reading) : string.Empty) + page.PaperRegion(
             marks,
             reading,
             night,
@@ -3172,7 +3230,8 @@ app.MapGet("/screens/paper", async (HttpRequest request, ReadApi read, MarkRende
             held is { } settings ? (settings.Size, settings.RiskPercent, settings.PositionCap) : null,
             EquityBrief.Core.Cards.AccountSettings.ProposedCap,
             selector,
-            held is null ? (walkedOn.Size, walkedOn.RiskPercent, walkedOn.PositionCap) : null),
+            held is null ? (walkedOn.Size, walkedOn.RiskPercent, walkedOn.PositionCap) : null,
+            part),
         "text/html; charset=utf-8");
 });
 
@@ -5396,7 +5455,7 @@ if (copyServer is not null && sweeping)
     else
     {
         // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers.
-        var main = await RedrawMainScreensAsync();
+        var (main, _) = await RedrawMainScreensAsync(() => false);
 
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
             + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));

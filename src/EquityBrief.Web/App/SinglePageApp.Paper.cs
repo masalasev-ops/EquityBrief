@@ -36,19 +36,27 @@ public sealed partial class SinglePageApp
         (decimal Size, decimal Risk, decimal Cap)? settings,
         decimal proposedCap,
         string selector = "",
-        (decimal Size, decimal Risk, decimal Cap)? example = null)
+        (decimal Size, decimal Risk, decimal Cap)? example = null,
+        string? part = null)
     {
         var region = new StringBuilder();
         var accounts = page.Accounts;
         var drawn = night is { } day ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "none";
-        var heading = "Paper trading: " + reading.Titled;
+        var heading = PaperHeading(marks.Copying ? null : part, page, rule) + ": " + reading.Titled;
         var walked = settings ?? example;
 
         region.Append(Invariant($"<section class=\"paper\" data-universe=\"{reading.Word}\" data-night=\"{drawn}\" data-accounts=\"{accounts.Count}\" data-family=\"{Escaped(link.Family ?? "none")}\" data-walked=\"{(walked is null ? "false" : "true")}\" data-example=\"{(settings is null && example is not null ? "true" : "false")}\" data-bought=\"{(link.Closed ? "closed" : "open")}\" data-show=\"{Escaped(link.Show ?? "none")}\" data-variants=\"{Escaped(variants)}\" data-rule=\"{Escaped(rule)}\">"));
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            night is null ? "No night is stored yet" : Invariant($"Every rule's paper account on the {Escaped(reading.Name)}, as of the close of {drawn}")));
+            night is null ? "No night is stored yet" : Escaped((marks.Copying ? null : part) switch
+            {
+                OrdersPart => Invariant($"What to place at your broker before the open and what changed, from the night of {drawn}"),
+                AccountsPartName => Invariant($"Each rule trades its own copy of your account: how each stands and every trade open now, as of the close of {drawn}"),
+                MinePartName => Invariant($"The trades you marked as taken on a pick's card, apart from the system's, as of the close of {drawn}"),
+                RulePartName => Invariant($"The rule's plan, its trades and how it has done, as of the close of {drawn}"),
+                _ => Invariant($"Every rule's paper account on the {reading.Name}, as of the close of {drawn}"),
+            })));
         region.Append(selector);
 
         // Until the operator saves an account, every account is walked on the example and the page says so at its top.
@@ -71,10 +79,15 @@ public sealed partial class SinglePageApp
 
         // The page by revisions; the read-only copy keeps its own plain parts.
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+        // Each of the four pages its own part, and the route that names none of them the four one after another, which the pages'
+        // proofs read in one.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
         if (!plain)
         {
-            region.Append(OrderChangesCard(page.OrderChanges, night));
-            region.Append(RevisionsLayout(marks, night, page, link, settings, proposedCap, example, line));
+            region.Append(part is null or OrdersPart ? OrderChangesCard(page.OrderChanges, night, reading.Code) : string.Empty);
+            region.Append(part is null or AccountsPartName ? AccountsPart(marks, night, page, link with { Rule = null, Pick = null, Tab = null, Page = 1 }, settings, proposedCap, example, line) : string.Empty);
+            region.Append(part is null or RulePartName ? RulePart(marks, night, page, link with { Rule = rule }) : string.Empty);
+            region.Append(part is null or MinePartName ? MinePart(marks, night, page, link) : string.Empty);
             region.Append("</section>");
 
             return ReaderText.Page(region.ToString());

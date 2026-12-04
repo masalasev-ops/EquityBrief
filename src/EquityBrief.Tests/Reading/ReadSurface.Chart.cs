@@ -352,10 +352,13 @@ public partial class ReadSurface
 
         // The four the fixture's night draws a guide on. The Ledger and Loop pages draw theirs through the same fold once each holds
         // a row, and the fixture holds none, so they are held only to drawing no question mark.
-        foreach (var route in new[] { "/screens/paper", "/screens/researched", "/screens/watch", "/screens/universe" })
+        foreach (var route in new[] { "/screens/researched", "/screens/watch", "/screens/universe" })
         {
             Assert.Contains("<details class=\"guide\"><summary>" + SinglePageApp.GuideWords + "</summary>", await client.GetStringAsync(route), StringComparison.Ordinal);
         }
+
+        // Paper trading's stands at the foot of Accounts from 24.57, closed, and names the accounts it reads.
+        Assert.Contains("<details class=\"guide paper-guide\"><summary>How to read these accounts</summary>", await client.GetStringAsync("/screens/paper/accounts"), StringComparison.Ordinal);
 
         foreach (var route in new[] { "/screens/paper", "/screens/researched", "/screens/watch", "/screens/universe", "/screens/ledger", "/screens/loop", "/screens/tonight", "/screens/home", "/screens/picks", "/screens/queue" })
         {

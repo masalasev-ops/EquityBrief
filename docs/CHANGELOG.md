@@ -7,6 +7,40 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - no main screen drawn again while a run is going, at 24.56's correction
+Decision: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
+Was:
+> Section 15.2's "The main screens and the last 20 nights' are drawn again after each night, the AI stock picker and each fill check".
+> The catalogue's merge guard naming "each worker process but its own by the night copy it runs from or its own folder, and the night's lock where it is held".
+> RUNBOOK's "and draws them again after each night, the picker and each fill check once the store has been left alone for two minutes", and its merge guard's "by the night copy it runs from, and the night's lock where it is held".
+Now:
+> Each says the screens are drawn again once the order changes are written and after each fill check, and never while any run but the drain and the labeller is going; and the guard names each run its file under the data root names.
+Why: the operator's ruling of 2026-12-03, word for word in `prompts/2026-12-03-24.56-answers-on-the-redraw-and-the-picker.md`, after the read surface's redraw held the disk the AI stock picker was reading.
+
+### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the picks proof and the site sweep run once the order changes are written, at 24.56's correction
+Decision: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+Was:
+> The catalogue's site sweep keeper running "each night in the AI stock picker's process once it has written the night's order changes, and by hand" and starting "the read surface built beside it in the same copy with the sweep's verb"; its picks proof keeper running "each night in the night's script once the read surface has worked the picks proof, whatever it found, the worker's picks-proof verb".
+> Section 15.2's "and the night's script runs it on the night's own copy once the worker has finished and fails on any."
+> RUNBOOK's "and once the night's worker has finished the script runs the picks proof on it, `dotnet <copy>/src/EquityBrief.Api/bin/Release/net10.0/EquityBrief.Api.dll picks-proof`, which prints each index's count of live orders and trades and each mismatch between the store and Home, Plans or Paper trading, and fails the script on any; by hand it is `dotnet run --project src/EquityBrief.Api -c Release -- picks-proof`", "about a minute's work after the night", "and the script then runs the worker's `picks-proof` whatever the proof found: it stores the result", "The script still exits non-zero on a mismatch, after that step. By hand, after a proof run by hand: `dotnet run --project src/EquityBrief.Worker -- picks-proof`" and "Once the AI stock picker's process has written the night's order changes it runs the worker's `site-sweep`, which starts the read surface built beside it in the night's copy".
+Now:
+> Both keepers run in the AI stock picker's process once it has written the night's order changes, the proof and then the sweep, on the read surface of the newest night's copy.
+> RUNBOOK says the script ends with the night, where the picker's process finds the surface, the proof's 40 minutes on the spinning disk, and the two forms of the worker's `picks-proof`.
+Why: the proof of the night of 3 Dec 2026 failed on four stocks because it was worked before the night's order changes were written, and the sweep that night had no read surface beside the picker's process to run on.
+
+### 2026-12-03 - docs/ARCHITECTURE.html - Paper trading as four pages, at 24.57
+Decision: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+Was:
+> Section 15.3's routes holding "`#/paper`, which `#/account` still opens".
+> Section 15.2's paragraph on the bar ending at the menu of the latest ideas, and Figure 15.1's key's part 1 "The bar at every width: the brand; Tonight, Universe, Paper trading and the Loop with its badge; the Research and Records menus".
+> Section 15.21's route "`#/paper`, from 19.2 in the account page's place in the header's menu, `#/account` still opening it, with the index, the family whose variants the chart adds, the tab and the family of the trades drawn, and the families the variants' part and the scorecard read in the hash so a view is a link."
+> The row "Order changes" opening "from 24.47 at the top of the page and the same on every index: the night's order changes on the three indices", and the row "Your own trades" ending "saying how a trade is taken and that no test reads them".
+> Figure 15.6's description "the Rule and Show controls with the revision's card, its plan and its tabs", its drawing's "RULE", "Breakout ▾", "SHOW", "Revision n, running now ▾", "Left the waiting list · n", its variants' rows opening on ▸ and "Press a row to unfold its change, its tiles and its own four tabs beneath it.", and its caption "Paper trading and its parts in the order the page draws them".
+> Its key's part 2 "a press opening that rule below; and beneath them the chart", part 3 "The Rule and Show controls, each kept in the link, and the revision Show draws" with "its four tabs, Open, Waiting to buy, Closed and Left the waiting list" and "a fifth tab on the running revision's card named Last 5 trading days", and part 5 "a press unfolding its change, its tiles and its own four tabs beneath its row".
+Now:
+> Section 15.3 naming the four addresses and that the old ones still open; section 15.2 saying the bar's Paper trading is a menu of the four pages and the index menu the only index control; section 15.21's route naming the four, a paragraph saying what each draws, and the rows "Four pages and their addresses", "A rule's card on Accounts", "Every trade open now" and "A rule's lists"; the two rows saying what they draw from 24.57; and Figure 15.6, its drawing, its caption and its key drawn as the pages are.
+Why: the operator's order of 2026-12-02, Stage D items 13 to 15, kept word for word in `prompts/2026-12-02-24.0-stages-24.54-to-24.58.md`, built to the approved mockup `prompts/2026-12-01-paper-trading-four-pages-mockup.html`.
+
 ### 2026-12-03 - docs/RUNBOOK.md and docs/ARCHITECTURE.html - each screen answered from its newest drawing, and the night's copy given a read surface where it holds none, at 24.56
 Decision: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
 Was:

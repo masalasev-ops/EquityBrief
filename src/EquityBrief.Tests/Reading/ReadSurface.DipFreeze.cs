@@ -167,9 +167,9 @@ public partial class ReadSurface
             Assert.Contains(("dip", "live"), tiles);
             Assert.Equal("heavyweight", tiles[Array.IndexOf(tiles, ("dip", "live")) + 1].Family);
 
-            // The Rule select chooses it, and Show lists its three variants beneath its running revision.
-            Assert.Contains("<option value=\"dip\" selected>", Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-            Assert.Equal(3, Regex.Matches(ShowSelectOf(page), "<option value=\"[^\"]*s-p-400-dip-rule-at").Count);
+            // Its link is the one marked, and its three variants each open a page of their own.
+            Assert.Equal("dip", RuleDrawnOf(page));
+            Assert.Equal(3, Regex.Matches(page, "<a class=\"vbtn\"[^>]*href=\"#/paper/rule/dip/[^\"]*s-p-400-dip-rule-at").Count);
 
             // Its running revision's card and a row for each of its three variants; from the 19.4 correction of 2026-11-07, none
             // holding a filled trade, the variants' part says so in one line.

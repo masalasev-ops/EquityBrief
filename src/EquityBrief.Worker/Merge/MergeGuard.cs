@@ -86,6 +86,14 @@ public sealed class MergeGuard(string dataRoot, string databaseFile) : IComponen
             }
         }
 
+        // A worker started through `dotnet`, as the night and the AI stock picker are, runs under that name and not its own, so each
+        // run is also read off the file it holds under the data root; its verb is read there too.
+        var named = writers.Count;
+
+        writers.AddRange(Core.Configuration.RunningWork.Held(dataRoot)
+            .Where(run => run.Process != Environment.ProcessId && !writers.Take(named).Any(words => words.StartsWith(FormattableString.Invariant($"a worker, process {run.Process},"), StringComparison.Ordinal)))
+            .Select(run => FormattableString.Invariant($"the worker's {run.Verb}, process {run.Process}")));
+
         if (Core.Configuration.NightLock.Holder(dataRoot) is { } holder)
         {
             writers.Add($"the night, holding its lock ({holder})");

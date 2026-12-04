@@ -26,7 +26,9 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         ],
         Feeds: [Feed.PhoneMessages]);
 
-    public async Task<PicksProofResult?> KeepAsync(TextWriter output, CancellationToken cancellation = default)
+    // A proof started at a time named is kept only where the surface worked it since then, so one stopped before it kept a
+    // result never keeps an earlier one of the same night.
+    public async Task<PicksProofResult?> KeepAsync(TextWriter output, DateTimeOffset? provedFrom = null, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
         var newest = await NewestNightAsync(cancellation);
@@ -40,7 +42,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
 
         var file = Path.Combine(dataRoot, PicksProofResult.KeptFile);
         var kept = File.Exists(file) ? PicksProofResult.Read(await File.ReadAllTextAsync(file, cancellation)) : null;
-        var result = kept is { } read && read.Night == night
+        var result = kept is { } read && read.Night == night && (provedFrom is not { } from || read.WorkedAt >= from)
             ? read
             : new PicksProofResult(night, started, PicksProofResult.NotRun, 0, []);
 

@@ -457,7 +457,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{HomeRoute}\" data-view=\"home\">Home</a>"
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
-        + $"<a href=\"{PaperRoute}\" data-view=\"paper\">Paper trading</a>"
+        + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
         + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
@@ -498,6 +498,28 @@ public sealed partial class SinglePageApp : IComponent
         }
         try { history.scrollRestoration = 'manual'; } catch (error) { }
         addEventListener('scroll', () => { if (!drawing) { scrolls[location.hash] = scrollY; } }, { passive: true });
+        // An address of Paper trading's one page as the page that holds it now, moved as PaperMoved moves it.
+        function paperMoved(path, query) {
+          const held = new URLSearchParams(query);
+          const take = (key) => { const value = held.get(key); held.delete(key); return value || null; };
+          if (path === '{{{AccountRoute}}}') { return ['{{{PaperAccountsRoute}}}', held.toString()]; }
+          if ({{{System.Text.Json.JsonSerializer.Serialize(OldRuleKeys)}}}.some(key => held.has(key))) {
+            const named = take('{{{PaperLink.RuleKey}}}');
+            const varied = take('{{{PaperLink.VariantsKey}}}');
+            const unfolded = take('{{{PaperLink.UnfoldKey}}}');
+            const tab = take('{{{PaperLink.VariantTabKey}}}');
+            const page = take('{{{PaperLink.VariantPageKey}}}');
+            const drawn = take('{{{PaperLink.PickKey}}}') || unfolded;
+            if (unfolded && drawn === unfolded) {
+              held.delete('{{{PaperLink.TabKey}}}');
+              held.delete('{{{PaperLink.PageKey}}}');
+              if (tab) { held.set('{{{PaperLink.TabKey}}}', tab); }
+              if (page) { held.set('{{{PaperLink.PageKey}}}', page); }
+            }
+            return ['{{{PaperRuleRoute}}}' + (named || varied || '{{{FirstRule}}}') + (drawn ? '/' + encodeURIComponent(drawn) : ''), held.toString()];
+          }
+          return [{{{System.Text.Json.JsonSerializer.Serialize(OldAccountKeys)}}}.some(key => held.has(key)) ? '{{{PaperAccountsRoute}}}' : '{{{PaperOrdersRoute}}}', held.toString()];
+        }
         async function show() {
           drawing = true;
           const hash = location.hash;
@@ -522,6 +544,10 @@ public sealed partial class SinglePageApp : IComponent
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           } else if (path.startsWith('{{{MarkRenderer.OldPlanRoute}}}')) {
             path = '{{{MarkRenderer.PlanRoute}}}' + path.slice('{{{MarkRenderer.OldPlanRoute}}}'.length);
+            history.replaceState(null, '', path + (query ? '?' + query : ''));
+          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}') {
+            // Paper trading's one page as it was, each address opening the page of the four that holds what it named.
+            [path, query] = paperMoved(path, query);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
           let view = 'tonight';
@@ -620,9 +646,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'queue';
             const queued = await fetch('/screens/queue' + (query ? '?' + query : ''));
             screen.innerHTML = await queued.text();
-          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}') {
-            view = 'paper';
-            const paper = await fetch('/screens/paper' + (query ? '?' + query : ''));
+          } else if (path === '{{{PaperOrdersRoute}}}' || path === '{{{PaperAccountsRoute}}}' || path === '{{{PaperMineRoute}}}' || path.startsWith('{{{PaperRuleRoute}}}')) {
+            view = path.startsWith('{{{PaperRuleRoute}}}') ? 'paper-rule' : 'paper-' + path.slice('#/paper/'.length);
+            const part = path.slice('#/'.length).split('/').map(one => encodeURIComponent(decodeURIComponent(one))).join('/');
+            const paper = await fetch('/screens/' + part + (query ? '?' + query : ''));
             screen.innerHTML = await paper.text();
           } else {
             // An unknown route resolves to tonight with a line saying what was asked for,
@@ -712,7 +739,7 @@ public sealed partial class SinglePageApp : IComponent
           else if (setupRow) { setupRow.scrollIntoView({ block: 'center' }); }
           else if (query.get('name') && screen.querySelector('.buy-points tr.sel[data-fold]')) { const buyRow = screen.querySelector('.buy-points tr.sel[data-fold]'); const buyFold = document.getElementById(buyRow.getAttribute('data-fold')); const buyPlan = buyFold ? buyFold.querySelector('.card-plan') : null; (buyPlan || buyRow).scrollIntoView({ block: 'start' }); }
           else if (reasonRow) { reasonRow.scrollIntoView({ block: 'center' }); }
-          else if (query.get('{{{PaperLink.PickKey}}}') && screen.querySelector('.vrow.open')) { screen.querySelector('.vrow.open').scrollIntoView({ block: 'start' }); }
+          else if (view === 'paper-rule' && query.get('{{{PaperLink.TabKey}}}') && screen.querySelector('[data-list="' + CSS.escape(query.get('{{{PaperLink.TabKey}}}')) + '"]')) { screen.querySelector('[data-list="' + CSS.escape(query.get('{{{PaperLink.TabKey}}}')) + '"]').scrollIntoView({ block: 'start' }); }
           else if (query.get('{{{HomeSetupKey}}}') && document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}'))) { document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}')).scrollIntoView({ block: 'start' }); }
           else { scrollTo(0, 0); }
           {{{MarkRenderer.PaperChartToNewest}}}
@@ -3617,7 +3644,7 @@ public sealed partial class SinglePageApp : IComponent
         {
             region.Append(Cards.Computed(
                 "The monthly run",
-                marks.MonthlyRunRegion(month, LoopRoute + "?universe=" + Universes.Large.Word, PaperRoute + "?universe=" + Universes.Large.Word),
+                marks.MonthlyRunRegion(month, LoopRoute + "?universe=" + Universes.Large.Word, PaperAccountsRoute + "?universe=" + Universes.Large.Word),
                 title: "What the monthly run tested",
                 lede: "Each month the tester reads every family's proposals and every registered rule over the ledger's test years; a rule changes only when you approve a proposal that passed.",
                 stamp: Cards.Night(night),
@@ -4597,7 +4624,7 @@ public sealed partial class SinglePageApp : IComponent
 
         region.Append(Cards.Computed(
             "Past picks",
-            Invariant($"<p class=\"card-note picks-group\">These are {TradeGroupsView.SystemWords} of the pullback, the breakout and the earnings drift under every version, and each row says which. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(summary.Open, "this table")) + " " : string.Empty)}{(dips is { Count: > 0 } kept && setup is null ? Invariant($"The short-term dip's {kept.Count} sit in their own table below, which All setups counts and the status counts do not. ") : string.Empty)}Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperRoute}\">Paper trading</a>.</p>") + marks.PicksCounts(summary) + (setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, Universes.Large.Name) : string.Empty) + Cards.Key(
+            Invariant($"<p class=\"card-note picks-group\">These are {TradeGroupsView.SystemWords} of the pullback, the breakout and the earnings drift under every version, and each row says which. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(summary.Open, "this table")) + " " : string.Empty)}{(dips is { Count: > 0 } kept && setup is null ? Invariant($"The short-term dip's {kept.Count} sit in their own table below, which All setups counts and the status counts do not. ") : string.Empty)}Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}\">Paper trading</a>.</p>") + marks.PicksCounts(summary) + (setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, Universes.Large.Name) : string.Empty) + Cards.Key(
                 "How to read it.",
                 Invariant($"A trade is listed on the night the live list drew it and stays open until a close reaches its take-profit, a close falls through its stop, or {EquityBrief.Core.Returns.ForwardReturnSeries.SetupSessionCap} trading days pass. A result is what the trade made in multiples of what it risked, so <span class=\"loss\">-1</span> is a full stop-out and <span class=\"gain\">+2</span> a target twice as far away as the stop."),
                 "Each trade is a fact and is always shown. A share over a handful of trades looks like evidence and is not, so it waits for the minimums, and it never appears without the share the trades needed to break even beside it."),
@@ -4871,7 +4898,7 @@ public sealed partial class SinglePageApp : IComponent
         var body = new StringBuilder();
 
         body.Append(marks.SetupChips(setup, setups, universe.Word));
-        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
+        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
         body.Append(setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, universe.Name) : string.Empty);
         body.Append(trades.Count == 0
             ? Invariant($"<p class=\"degraded\" data-picks=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade has been listed on the {Escaped(universe.Possessive)} lists yet. Each night its families pass a stock, the first five a setup are listed and followed here from that close on.</p>")

@@ -39,10 +39,10 @@ public static class SiteCopyCommand
 
     // The screens each index draws, as first drawn, Home first from 22.16, and from 22.17 no Loop and no Ledger.
     public static readonly IReadOnlyList<string> IndexScreens =
-        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
+        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
 
     // The screens whose own links to other views of themselves the copy follows.
-    static readonly string[] Followed = [SinglePageApp.PicksRoute, SinglePageApp.PaperRoute, SinglePageApp.ResearchedRoute];
+    static readonly string[] Followed = [SinglePageApp.PicksRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute];
 
     // The headers the host serves every file with: no request to any address but the copy's own, no form sent anywhere,
     // no page framed elsewhere and no address of the copy handed to a source's site, and the copy kept out of search.
@@ -137,7 +137,7 @@ public static class SiteCopyCommand
                 }
             }
 
-            if (drawn.TryGetValue(OnIndex(SinglePageApp.PaperRoute, index), out var paper))
+            if (drawn.TryGetValue(OnIndex(SinglePageApp.PaperAccountsRoute, index), out var paper))
             {
                 foreach (var log in SiteCopy.LinksIn(paper).Where(link => SiteCopy.PathOf(link) == SinglePageApp.PicksRoute).Take(ViewsAScreen))
                 {
@@ -157,11 +157,11 @@ public static class SiteCopyCommand
                         await Ask(plan);
                     }
 
-                    foreach (var tab in SiteCopy.LinksIn(shown).Where(link => SiteCopy.PathOf(link) == SinglePageApp.PaperRoute).Take(ViewsAScreen))
+                    foreach (var tab in SiteCopy.LinksIn(shown).Where(link => link.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)).Take(ViewsAScreen))
                     {
                         if (await Ask(tab) is { } tabbed)
                         {
-                            foreach (var page in SiteCopy.LinksIn(tabbed).Where(link => SiteCopy.PathOf(link) == SinglePageApp.PaperRoute && link.Contains(EquityBrief.Web.Marks.PaperLink.TabKey + "=" + EquityBrief.Web.Marks.MarkRenderer.RecentTab, StringComparison.Ordinal)).Take(ViewsAScreen))
+                            foreach (var page in SiteCopy.LinksIn(tabbed).Where(link => link.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal) && link.Contains(EquityBrief.Web.Marks.PaperLink.TabKey + "=" + EquityBrief.Web.Marks.MarkRenderer.RecentTab, StringComparison.Ordinal)).Take(ViewsAScreen))
                             {
                                 await Ask(page);
                             }
@@ -192,7 +192,7 @@ public static class SiteCopyCommand
 
         foreach (var index in Universes.Offered)
         {
-            foreach (var screen in new[] { SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.PaperRoute })
+            foreach (var screen in new[] { SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.PaperAccountsRoute })
             {
                 if (drawn.TryGetValue(OnIndex(screen, index), out var shown))
                 {
