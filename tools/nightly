@@ -119,7 +119,7 @@ worker_in() {
     find "$1/src/EquityBrief.Worker/bin/Release" -name EquityBrief.Worker.dll 2>/dev/null | head -n 1 || true
 }
 
-# The read surface the picks proof runs on once the night has finished, built in the same copy.
+# The read surface the picks proof and the site sweep run on once the order changes are written, built in the same copy.
 surface_in() {
     find "$1/src/EquityBrief.Api/bin/Release" -name EquityBrief.Api.dll 2>/dev/null | head -n 1 || true
 }
@@ -132,7 +132,7 @@ if [ "$check" = 1 ]; then
     echo "nightly: data root $data"
     echo "nightly: secrets read from $secrets, none copied"
     if [ -n "$(surface_in "$copy")" ]; then surface="built already"; else surface="to build"; fi
-    echo "nightly: then the picks proof on the copy's read surface, $surface"
+    echo "nightly: then, once the order changes are written, the picks proof and the site sweep on the copy's read surface, $surface"
     rm -f "$data/night.refused"
     exit 0
 fi
@@ -161,7 +161,7 @@ fi
 
 # A copy the local run, the off-peak run or the monthly run made holds the worker alone, so the
 # surface the picks proof and the site sweep run on is built into it here. One that does not build
-# costs the proof, which says so below, and never the night.
+# costs the proof and the sweep, each kept as not run, and never the night.
 if [ -z "$(surface_in "$copy")" ]; then
     dotnet build "$copy/src/EquityBrief.Api" -c Release --nologo -v quiet || echo "nightly: the read surface of $short did not build" >&2
 fi
@@ -176,31 +176,7 @@ echo "nightly: $note"
 export EquityBrief__DataRoot="$data"
 export EquityBrief__SecretsFile="$secrets"
 
-status=0
-dotnet "$built" nightly --built-from "$short" --build-note "$note" "${pass[@]}" || status=$?
-
-if [ "$status" != 0 ]; then
-    exit "$status"
-fi
-
-# From the operator's correction of 2026-11-24, item 1: once the night has finished, the picks proof holds every live rule's
-# order and trade to what Home, Plans and Paper trading draw, and the script fails on any mismatch, naming each.
-surface="$(surface_in "$copy")"
-proved=0
-
-if [ -z "$surface" ]; then
-    echo "nightly: the picks proof did not run: the copy of $short holds no read surface built" >&2
-    proved=1
-elif ! dotnet "$surface" picks-proof; then
-    echo "nightly: the picks proof found a mismatch between the store and the pages, listed above" >&2
-    proved=1
-fi
-
-# The proof's result kept in the store whatever it found, so Home and the
-# Run page say so until a later night's proof passes, and a phone message sent where a topic is saved.
-if ! dotnet "$built" picks-proof; then
-    echo "nightly: the picks proof's result was not kept in the store" >&2
-    exit 1
-fi
-
-exit "$proved"
+# The picks proof and the site sweep run from the AI stock picker's process, which the night starts and which runs them on this
+# copy's read surface once it has written the night's order changes: until then every order the day bought or sold reads as not
+# recorded yet, and a proof worked here would fail on each.
+dotnet "$built" nightly --built-from "$short" --build-note "$note" "${pass[@]}"

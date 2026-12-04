@@ -173,4 +173,61 @@ public partial class FixtureExpectations
         // The counts the entry states, printed where the step's output shows them.
         Console.WriteLine(said.Split('\n').Last(line => line.StartsWith(SiteSweep.Verb + ": 2026-10-05", StringComparison.Ordinal)));
     }
+
+    // The AI stock picker's process as the night starts it, from a copy of the worker alone under the data root, which holds no
+    // read surface beside it: the surface is the one in the newest night's copy, found by the commit the night's script wrote,
+    // and the process proves the pages and sweeps them on it once it has written the night's order changes, even where the local
+    // model is refused. The night of 3 Dec 2026 proved them before the order changes and would have swept nothing.
+    // see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+    [Fact]
+    public void ThePickersProcessProvesThePagesAndSweepsThemOnTheNightsSurfaceOnceTheOrderChangesAreWritten()
+    {
+        using var store = Reading.ReadSurface.SweptNight();
+        var dotnet = Shell.Locate("dotnet");
+        const string Commit = "0123456789abcdef0123456789abcdef01234567";
+        var picker = Path.Combine(store.Root, EquityBrief.Core.Research.WorkerDrainLauncher.CopiesFolder, "constructed");
+        var surface = Path.Combine(store.Root, "nights", Commit[..12], "src", "EquityBrief.Api", "bin", "Release", Repository.Framework);
+
+        static void Copy(string from, string to)
+        {
+            foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+            {
+                var target = Path.Combine(to, Path.GetRelativePath(from, file));
+
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(file, target);
+            }
+        }
+
+        Copy(Path.GetDirectoryName(Repository.BuildOutput("EquityBrief.Worker", "EquityBrief.Worker.dll"))!, picker);
+        Copy(Path.GetDirectoryName(Repository.BuildOutput("EquityBrief.Api", "EquityBrief.Api.dll"))!, surface);
+
+        // A commit file naming no copy finds no surface, and the one naming the night's copy finds its own.
+        File.WriteAllText(Path.Combine(store.Root, "night.build"), "fedcba9876543210fedcba9876543210fedcba98\n");
+        Assert.Null(SiteSweepKeeper.SurfaceFor(picker, store.Root));
+        File.WriteAllText(Path.Combine(store.Root, "night.build"), Commit + "\n");
+        Assert.Null(SiteSweepKeeper.SurfaceBeside(picker));
+        Assert.Equal(surface, SiteSweepKeeper.SurfaceFor(picker, store.Root));
+
+        store.Execute("INSERT INTO ledger_reading (index_code, session_date, ticker, readings, pin) VALUES ('GSPC', '2026-10-05', 'ZZZ', '{}', 'constructed');");
+
+        // A setting the local lane no longer reads, so the model is refused before anything asks it.
+        var environment = store.WorkerEnvironment();
+
+        environment[NtfyTopic.SettingName.Replace(":", "__", StringComparison.Ordinal)] = string.Empty;
+        environment[LocalModelSettings.Section.Replace(":", "__", StringComparison.Ordinal) + "__BaseAddress"] = "http://127.0.0.1:9/";
+
+        var ran = Shell.Run(dotnet!, [Path.Combine(picker, "EquityBrief.Worker.dll"), "judge-pick", "--session", "2026-10-05"], store.Root, environment);
+        var said = ran.StandardOutput + ran.StandardError;
+
+        Assert.True(ran.ExitCode == 1 && said.Contains("the lane no longer reads it", StringComparison.Ordinal), said[Math.Max(0, said.Length - 6000)..]);
+
+        // Each kept as the night's row, worked by the surface and not as not run, the order changes first, then the proof, then
+        // the sweep.
+        Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM picks_proof WHERE session_date = '2026-10-05' AND outcome <> '{PicksProofResult.NotRun}';"));
+        Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM site_sweep WHERE session_date = '2026-10-05' AND outcome <> '{SiteSweepResult.NotRun}';"));
+        Assert.Equal(
+            "1",
+            Joined(store, "SELECT (SELECT MAX(written_at) FROM order_change WHERE session_date = '2026-10-05') <= (SELECT worked_at FROM picks_proof) AND (SELECT kept_at FROM picks_proof) <= (SELECT worked_at FROM site_sweep);"));
+    }
 }

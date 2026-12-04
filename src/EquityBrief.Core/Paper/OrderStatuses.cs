@@ -59,6 +59,10 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public string? Money { get; init; }
 
+    // Whether it is drawn among the orders still to buy: waiting, or not recorded yet while the night writes, a trade an earlier
+    // night recorded as bought never.
+    public bool StillToBuy => Kind == Waiting || (Kind == NotRecorded && BoughtOn is null);
+
     public string Words => OrderStatuses.Words(this);
 
     public string Label => OrderStatuses.Label(Kind);
@@ -204,11 +208,15 @@ public static class OrderStatuses
     }
 
     // A state as a night not yet finished writing leaves it: anything still waiting on the day or placed on it, or bought, sold
-    // or decided not bought on it, waits on that night; a trade bought on an earlier night stays bought.
+    // or decided not bought on it, waits on that night; a trade bought on an earlier night stays bought, and one of those sold on
+    // the day keeps the day it was bought, what it paid and its shares, which that earlier night recorded, so no page takes it for
+    // an order still to buy.
     static OrderStatus Unrecorded(OrderStatus state, DateOnly day) =>
-        state.Kind is OrderStatus.Waiting || state.On == day
-            ? new OrderStatus(state.Index, state.Who, state.Ticker, state.Listed, OrderStatus.NotRecorded) { Family = state.Family, On = day }
-            : state;
+        state.Kind is not OrderStatus.Waiting && state.On != day
+            ? state
+            : new OrderStatus(state.Index, state.Who, state.Ticker, state.Listed, OrderStatus.NotRecorded) { Family = state.Family, On = day } is var unwritten && state.BoughtOn is { } bought && bought < day
+                ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares }
+                : unwritten;
 
     // A trade an account's walk holds: none of it bought and why, bought and open, or sold.
     static OrderStatus Traded(OrderStatus state, PaperTaken walked, bool book, IndexOrders index, string? family)

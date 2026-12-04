@@ -86,7 +86,7 @@ public static class PlanScreen
         .. LiveBuying(planned)
             .Where(row => row.Listed < night && !row.Order.PlacesNoPrice())
             .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)))
-            .Where(one => one.Status is { Kind: OrderStatus.Waiting or OrderStatus.NotRecorded })
+            .Where(one => one.Status is { StillToBuy: true })
             .OrderBy(one => one.Row.Listed)
             .ThenBy(one => one.Row.Place)
             .Select(one => Viewed(one.Row, one.Status)),

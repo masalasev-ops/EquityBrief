@@ -249,7 +249,7 @@ public static class RevisionScreen
     // left unbought. Where the read holds no state for it, its plan's own reading stands.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
     static bool Waits(PlannedTradeRow row, OrderStatus? status) =>
-        status is null ? PlannedTrades.IsWaiting(row) : status.Kind is OrderStatus.Waiting or OrderStatus.NotRecorded;
+        status is null ? PlannedTrades.IsWaiting(row) : status.StillToBuy;
 
     static (DateOnly On, decimal Paid)? BoughtOf(PlannedTradeRow row, OrderStatus? status) =>
         status is null

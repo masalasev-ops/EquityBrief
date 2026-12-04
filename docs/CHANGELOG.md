@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-03 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the picks proof and the site sweep run once the order changes are written, at 24.56's correction
+Decision: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+Was:
+> The catalogue's site sweep keeper running "each night in the AI stock picker's process once it has written the night's order changes, and by hand" and starting "the read surface built beside it in the same copy with the sweep's verb"; its picks proof keeper running "each night in the night's script once the read surface has worked the picks proof, whatever it found, the worker's picks-proof verb".
+> Section 15.2's "and the night's script runs it on the night's own copy once the worker has finished and fails on any."
+> RUNBOOK's "and once the night's worker has finished the script runs the picks proof on it, `dotnet <copy>/src/EquityBrief.Api/bin/Release/net10.0/EquityBrief.Api.dll picks-proof`, which prints each index's count of live orders and trades and each mismatch between the store and Home, Plans or Paper trading, and fails the script on any; by hand it is `dotnet run --project src/EquityBrief.Api -c Release -- picks-proof`", "about a minute's work after the night", "and the script then runs the worker's `picks-proof` whatever the proof found: it stores the result", "The script still exits non-zero on a mismatch, after that step. By hand, after a proof run by hand: `dotnet run --project src/EquityBrief.Worker -- picks-proof`" and "Once the AI stock picker's process has written the night's order changes it runs the worker's `site-sweep`, which starts the read surface built beside it in the night's copy".
+Now:
+> Both keepers run in the AI stock picker's process once it has written the night's order changes, the proof and then the sweep, on the read surface of the newest night's copy.
+> RUNBOOK says the script ends with the night, where the picker's process finds the surface, the proof's 40 minutes on the spinning disk, and the two forms of the worker's `picks-proof`.
+Why: the proof of the night of 3 Dec 2026 failed on four stocks because it was worked before the night's order changes were written, and the sweep that night had no read surface beside the picker's process to run on.
+
 ### 2026-12-03 - docs/ARCHITECTURE.html - Paper trading as four pages, at 24.57
 Decision: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
 Was:
