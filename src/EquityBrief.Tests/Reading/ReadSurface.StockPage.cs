@@ -124,6 +124,69 @@ public partial class ReadSurface
         Assert.Equal("If you want in: a plan of its own, not a rule's", MarkRenderer.OwnPlanHeading);
     }
 
+    // The closest a stock came, read off the answers its index's families stored: the fewest checks missed, the newest of those, no
+    // night past the one drawn, no other stock's, no answer that passed and none of a rule no page names.
+    [Fact]
+    public async Task TheClosestAStockCameIsTheFewestChecksMissedOnTheNewestNight()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        static string Gates(params (string Name, bool Passed)[] gates) =>
+            Core.Families.FamilyRule.GatesJson([.. gates.Select(gate => new Core.Filter.Gate(gate.Name, gate.Passed, gate.Passed ? string.Empty : "why " + gate.Name, new Dictionary<string, string>()))]).Replace("'", "''", StringComparison.Ordinal);
+
+        void Night(string night) => store.Execute($"INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('ZZZ', '{night}', '[]', 0, '[]', '[]');");
+        void Answer(string night, string ticker, string family, bool passed, string gates) =>
+            store.Execute($"INSERT INTO index_family_result (index_code, session_date, ticker, family, passed, gates) VALUES ('MID', '{night}', '{ticker}', '{family}', {(passed ? 1 : 0)}, '{gates}');");
+
+        foreach (var night in new[] { "2026-11-27", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03" })
+        {
+            Night(night);
+        }
+
+        Answer("2026-11-27", "M1", "breakout", false, Gates(("market", true), ("volume", false)));
+        Answer("2026-11-30", "M1", "breakout", false, Gates(("market", true), ("high", false)));
+        Answer("2026-12-01", "M1", "breakout", false, Gates(("market", false), ("volume", false)));
+        Answer("2026-12-01", "M1", "pullback", true, Gates(("market", true)));
+        Answer("2026-12-01", "M1", Core.Families.FundamentalsRule.Name, false, Gates(("growth", false)));
+        Answer("2026-12-02", "M2", "breakout", false, Gates(("volume", false)));
+        Answer("2026-12-03", "M1", "breakout", false, Gates(("volume", false)));
+
+        var read = new ReadApi(store.DatabaseFile, Core.Time.SystemClock.ForUnitedStatesSessions());
+
+        Assert.Equal(new NearestNight("breakout", new(2026, 11, 30), 1, "high", "why high"), await read.NearestSetupAsync("MID", "M1", new(2026, 12, 2)));
+        Assert.Equal(new NearestNight("breakout", new(2026, 12, 3), 1, "volume", "why volume"), await read.NearestSetupAsync("MID", "M1", new(2026, 12, 3)));
+        Assert.Null(await read.NearestSetupAsync("SML", "M1", new(2026, 12, 3)));
+
+        // The S&P 500's are the swing filter's and the other families' own tables.
+        store.Execute($"INSERT INTO family_result (session_date, ticker, family, passed, missed, exclusions, gates) VALUES ('2026-12-01', 'AAA', 'drift', 0, 1, '[]', '{Gates(("report", true), ("revenue", false))}');");
+        Assert.Equal(new NearestNight("drift", new(2026, 12, 1), 1, "revenue", "why revenue"), await read.NearestSetupAsync("GSPC", "AAA", new(2026, 12, 3)));
+    }
+
+    // A flag stands over the candle of the night it was picked, its faint lines running from that candle to the one its plan ended on,
+    // or the chart's edge where it has not; and a night the chart does not hold draws none.
+    [Fact]
+    public void AFlagsLinesRunFromItsNightToTheDayItsPlanEnded()
+    {
+        var first = new DateOnly(2026, 11, 2);
+        var candles = Enumerable.Range(0, 10).Select(at => new ChartCandle(first.AddDays(at), first.AddDays(at), 100m, 110m, 90m, 105m, 1000, null, null, null)).ToArray();
+        var svg = new MarkRenderer().CandleChart("COP", "daily", candles, [], [], [],
+        [
+            new ChartFlag("ended", first.AddDays(2), "bought", "sold", 100m, 95m, 108m, first.AddDays(6)),
+            new ChartFlag("open", first.AddDays(8), "waiting", "waiting", 99m, 94m, null, null),
+            new ChartFlag("before", first.AddDays(-5), "bought", "sold", 100m, 95m, 108m, first),
+        ]);
+        double At(int candle) => double.Parse(Regex.Match(svg, $"<g class=\"candle\" data-at=\"{candle}\".*? data-x=\"([0-9.]+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        (double From, double To)[] Lines(string key) =>
+            [.. Regex.Matches(Regex.Match(svg, $"<g class=\"pick-faint\" data-flag-lines=\"{key}\".*?</g>").Value, " x1=\"([0-9.]+)\" y1=\"[0-9.]+\" x2=\"([0-9.]+)\"").Select(line => (double.Parse(line.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), double.Parse(line.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)))];
+
+        Assert.Equal([(At(2), At(6)), (At(2), At(6)), (At(2), At(6))], Lines("ended"));
+        Assert.Equal(2, Lines("open").Length);
+        Assert.All(Lines("open"), line => Assert.True(line.From == At(8) && line.To > At(9), $"{line}"));
+        Assert.Empty(Lines("before"));
+        Assert.Equal(["open", "ended"], Regex.Matches(svg, "<g class=\"pick-flag\" data-flag=\"([a-z]+)\"").Select(flag => flag.Groups[1].Value));
+        Assert.Contains("<title>4 Nov · bought. Press to draw its plan faintly.</title>", svg, StringComparison.Ordinal);
+    }
+
     // The trail by where each address was opened from, worked from the menu by hand; nothing for an address naming none or another site's.
     [Theory]
     [InlineData("#/", "Home|#/")]
@@ -188,7 +251,9 @@ public partial class ReadSurface
         Assert.Contains("data-plan-set=\"sector-heavyweights-on-the-s-p-400-2026-10-02\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\"", await Page("#/chart/M2"), StringComparison.Ordinal);
         Assert.Contains("<a href=\"#/plans?universe=400\">Plans</a> › <a href=\"#/plans/M2?universe=400&list=waiting\">Waiting to buy</a> › <b>M2</b>", m2, StringComparison.Ordinal);
         Assert.Contains($"<article class=\"sk-plan on fam-edge\" data-family=\"breakout\" data-plan-set=\"{key}\"", m2, StringComparison.Ordinal);
-        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd>", m2, StringComparison.Ordinal);
+        // Sized on the example account of $100,000 risking 1% with a tenth of it at most in one stock: $10,000 at $47.50 is 210 shares,
+        // $9,975, and 210 x (47.50 - 44.50) is $630, its plan's stop 1.5 typical days of 2.00 under the buy.
+        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On your account</dt><dd>210 shares, $9,975, risking $630</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$44.50</span>", m2, StringComparison.Ordinal);
         Assert.Contains("Placed 30 Sep · met the rules again 2 Oct, no second order", m2, StringComparison.Ordinal);
         Assert.Matches($"<g class=\"plan-set on\" data-plan-lines=\"{key}\"><line class=\"plan-line plan-buy\" data-rule=\"New high\" data-kind=\"buy\" data-price=\"47.5\"", m2);
         Assert.Matches("<g class=\"pick-flag\" data-flag=\"" + key + "\" data-kind=\"waiting\" data-session=\"2026-09-30\"", m2);

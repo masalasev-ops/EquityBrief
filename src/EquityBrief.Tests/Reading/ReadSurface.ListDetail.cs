@@ -77,6 +77,69 @@ public partial class ReadSurface
         Assert.Contains("data-ld-list=\"bought\" data-ld-words=\"Bought today\" disabled", waiting, StringComparison.Ordinal);
     }
 
+    // A list of 40 waiting orders taller than its box, in a browser: the plan opened far down it has its row in view, as COP's had not;
+    // a step keeps the next in view; and back returns to the row with the list where it was scrolled to.
+    [Fact]
+    public async Task AnOpenedPlansRowIsScrolledIntoViewAndBackReturnsToWhereTheListStood()
+    {
+        PlanEntryView[] plans = [.. Enumerable.Range(1, 40).Select(at => new PlanEntryView(PlanEntryView.Waiting, "pullback", "W" + at))];
+        var shell = new SinglePageApp().Shell("EquityBrief");
+
+        Task<(int Status, string Type, byte[] Body)?> Answer(string url)
+        {
+            var asked = new Uri(url);
+            var named = Regex.Match(asked.Query, "plan=([A-Z0-9]+)").Groups[1].Value;
+
+            return Task.FromResult<(int Status, string Type, byte[] Body)?>(
+                !url.StartsWith(PlansOrigin + "/", StringComparison.Ordinal) ? null
+                : asked.AbsolutePath == "/" ? (200, "text/html; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(shell))
+                : asked.AbsolutePath == "/screens/tonight" ? (200, "text/html; charset=utf-8", System.Text.Encoding.UTF8.GetBytes(new MarkRenderer().EveryPlan(plans, new DateOnly(2026, 12, 2), "500", named.Length == 0 ? null : named)))
+                : null);
+        }
+
+        await using var browser = await PageBrowser.OpenAsync(Answer);
+
+        Assert.True(browser is not null, "no browser was found, so the list went unscrolled");
+
+        const string Drive = """
+            (async () => {
+              const until = async (ready) => { for (let tries = 0; tries < 300; tries++) { if (ready()) { return; } await new Promise((done) => setTimeout(done, 50)); } throw new Error('the list was not drawn'); };
+              const rest = () => new Promise((done) => setTimeout(done, 150));
+              await until(() => document.querySelector('[data-ld-row].on'));
+              await rest();
+              const list = document.querySelector('[data-ld-rows]');
+              const read = () => {
+                const box = list.getBoundingClientRect();
+                const row = document.querySelector('[data-ld-row].on');
+                const at = row.getBoundingClientRect();
+                return { ticker: row.getAttribute('data-ticker'), seen: at.top >= box.top - 1 && at.bottom <= box.bottom + 1, top: Math.round(list.scrollTop) };
+              };
+              const opened = read();
+              list.scrollTop = list.scrollTop + 20;
+              await rest();
+              const left = read();
+              document.querySelectorAll('[data-ld-row]')[33].click();
+              await rest();
+              list.scrollTop = list.scrollHeight;
+              await rest();
+              const other = read();
+              history.back();
+              await rest();
+              return JSON.stringify({ opened: opened, left: left, other: other, back: read(), tall: list.scrollHeight > list.clientHeight });
+            })()
+            """;
+
+        using var driven = JsonDocument.Parse(await browser.EvaluateAsync(PlansOrigin + "/#/plans/W30", SiteCopy.Windows[0], Drive));
+        JsonElement Step(string name) => driven.RootElement.GetProperty(name);
+
+        Assert.True(driven.RootElement.GetProperty("tall").GetBoolean(), "the list stands whole, so nothing is scrolled");
+        Assert.Equal(("W30", true), (Step("opened").GetProperty("ticker").GetString(), Step("opened").GetProperty("seen").GetBoolean()));
+        Assert.True(Step("opened").GetProperty("top").GetInt32() > 0);
+        Assert.Equal("W34", Step("other").GetProperty("ticker").GetString());
+        Assert.NotEqual(Step("left").GetProperty("top").GetInt32(), Step("other").GetProperty("top").GetInt32());
+        Assert.Equal(("W30", Step("left").GetProperty("top").GetInt32()), (Step("back").GetProperty("ticker").GetString(), Step("back").GetProperty("top").GetInt32()));
+    }
+
     // In a browser over the constructed night, as the operator opened COP's on 2 Dec 2026: from Home's "See the plan" the waiting
     // order opens on Waiting to buy with its row marked and in view and its place said; a step moves the list and the address with
     // it; back returns to it and then to Home; a filter takes its own address; and the marks a press moves are the ones the same
