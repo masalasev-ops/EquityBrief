@@ -70,9 +70,16 @@ public static class LongMarks
             }
         }
 
-        return spans.GroupBy(span => span.Index, StringComparer.Ordinal)
-            .Any(index => index.Any(span => span.Joined <= mark) && index.Any(span => span.Joined > mark));
+        return BothSides(mark, spans);
     }
+
+    static bool BothSides(DateOnly mark, IReadOnlyList<(string Index, DateOnly Joined, DateOnly? Left)> spans) =>
+        spans.GroupBy(span => span.Index, StringComparer.Ordinal)
+            .Any(index => index.Any(span => span.Joined <= mark) && index.Any(span => span.Joined > mark));
+
+    // Whether a mark's spans leave it odd with enough sessions traded after it: where they do not, no price has to be read.
+    public static bool CanBeOdd(DateOnly mark, IReadOnlyList<(string Index, DateOnly Joined, DateOnly? Left)> spans) =>
+        spans.Any(span => span.Joined <= mark && (span.Left is not { } left || left > mark)) || BothSides(mark, spans);
 
     // What the code's filer did around the mark, read off its quarterly and annual reports.
     public static string FilerOf(DateOnly mark, IEnumerable<(DateOnly Filed, string Form)> filings)

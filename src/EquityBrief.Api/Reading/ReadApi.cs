@@ -1962,11 +1962,23 @@ public sealed partial class ReadApi : IComponent
             at < EquityBrief.Data.Migrations.SchemaMigrations.LatestVersion ? (at, EquityBrief.Data.Migrations.SchemaMigrations.LatestVersion) : null);
     }
 
+    // How long a press waits for the pages being read before it fails, as long as the driver's own wait.
+    const int PressWaits = 30_000;
+
+    // The store's own wait is set beside the driver's. The driver's alone lets its place go at each retry, so a press beside pages
+    // being drawn one over another landed only where an instant held no read; the store's keeps its place, so the pages read now
+    // end, the press writes and the next page reads after it.
+    // see: A press keeps its place in line, so it writes as soon as the reads under way have ended
     SqliteConnection Open()
     {
         var connection = new SqliteConnection($"Data Source={databaseFile}");
         connection.Open();
         connection.CreateFunction("titled", (string? name) => Titled(name), isDeterministic: true);
+
+        using var waits = connection.CreateCommand();
+
+        waits.CommandText = string.Create(CultureInfo.InvariantCulture, $"PRAGMA busy_timeout = {PressWaits};");
+        waits.ExecuteNonQuery();
 
         return connection;
     }

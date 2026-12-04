@@ -31,14 +31,21 @@ public sealed partial class ReadApi
     // under its other marks, its filer's filings and the S&P 500's sessions; and each ruling given.
     const string HistoryEndsToSettle = "SELECT ticker, MIN(session_date) FROM session_mark WHERE kind = 'history ends' GROUP BY ticker ORDER BY ticker;";
 
-    const string SpansOfACode = "SELECT index_code, joined, \"left\" FROM long_span WHERE ticker = $ticker;";
+    const string SpansOfTheMarked = "SELECT ticker, index_code, joined, \"left\" FROM long_span WHERE ticker IN (SELECT ticker FROM session_mark WHERE kind = 'history ends');";
 
-    static readonly string TradedOfACode = $@"
-        SELECT session_date, close, volume FROM long_bar WHERE ticker = $ticker AND volume > 0 AND {Core.Chart.SessionMarking.AsMarked}
-        UNION ALL
-        SELECT session_date, close, volume FROM bar WHERE ticker = $ticker AND volume > 0 AND {Core.Chart.SessionMarking.AsMarked}
-            AND session_date NOT IN (SELECT held.session_date FROM long_bar AS held WHERE held.ticker = $ticker)
-        ORDER BY session_date;";
+    // The sessions a code traded either side of a mark, as many as the long reader's own two tests read: from each table the
+    // newest on or before it and the first after it, the long history's kept where both hold a session.
+    static readonly string TradedAroundAMark = string.Join(
+        " UNION ALL ",
+        new[]
+        {
+            (Table: "long_bar", Unheld: string.Empty),
+            (Table: "bar", Unheld: " AND NOT EXISTS (SELECT 1 FROM long_bar AS held WHERE held.ticker = $ticker AND held.session_date = bar.session_date)"),
+        }.SelectMany(from => new[]
+        {
+            $"SELECT * FROM (SELECT session_date, close, volume FROM {from.Table} WHERE ticker = $ticker AND session_date <= $mark AND volume > 0 AND {Core.Chart.SessionMarking.AsMarked}{from.Unheld} ORDER BY session_date DESC LIMIT $before)",
+            $"SELECT * FROM (SELECT session_date, close, volume FROM {from.Table} WHERE ticker = $ticker AND session_date > $mark AND volume > 0 AND {Core.Chart.SessionMarking.AsMarked}{from.Unheld} ORDER BY session_date LIMIT $after)",
+        })) + " ORDER BY session_date;";
 
     const string FilingsOfACode = "SELECT filed, form FROM long_filing WHERE ticker = $ticker;";
 
@@ -48,7 +55,10 @@ public sealed partial class ReadApi
 
     const string SetupsCountedAsNoResult = "SELECT index_code, family, ticker, session_date, edge FROM long_outlier ORDER BY index_code, family, session_date, ticker;";
 
-    public async Task<MarkingView> MarkingAsync()
+    public Task<MarkingView> MarkingAsync() => MarkingAsync(null);
+
+    // Every row the page lists, or for a confirm only those it names, whose evidence is the only evidence read.
+    async Task<MarkingView> MarkingAsync(IReadOnlySet<(string Ticker, string Session)>? only)
     {
         var ends = (await LongPricesAsync()).Unsettled;
 
@@ -84,7 +94,7 @@ public sealed partial class ReadApi
 
         var jumpRows = new List<MarkingRow>();
 
-        foreach (var (ticker, session, era, says) in jumps)
+        foreach (var (ticker, session, era, says) in jumps.Where(jump => only?.Contains((jump.Ticker, Text(jump.Session))) != false))
         {
             var evidence = await EvidenceAsync(connection, ticker, session);
             var (kind, proposed) = MarkProposals.ForJump(session, evidence);
@@ -98,7 +108,8 @@ public sealed partial class ReadApi
         {
             var parts = line.Split(' ', 2);
 
-            if (parts.Length < 2 || !DateOnly.TryParseExact(parts[1].Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last))
+            if (parts.Length < 2 || !DateOnly.TryParseExact(parts[1].Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var last)
+                || only?.Contains((parts[0], Text(last))) == false)
             {
                 continue;
             }
@@ -107,6 +118,11 @@ public sealed partial class ReadApi
             var (kind, proposed) = MarkProposals.ForEnd(last);
 
             endRows.Add(new MarkingRow(MarkingRow.End, parts[0], last, null, null, evidence, kind, proposed, held.GetValueOrDefault((parts[0], Text(last)))));
+        }
+
+        if (only is not null)
+        {
+            return new MarkingView(jumpRows, endRows, []);
         }
 
         var outlying = new List<OutlyingRow>();
@@ -131,7 +147,7 @@ public sealed partial class ReadApi
     // traded prices read through the long reader's own tests, with any ruling given; a mark the evidence settles is not
     // listed.
     // see: A history-ends mark ends only the member span it falls in, and a mark inside a span the stock trades on past is settled by its filer and its prices
-    async Task<IReadOnlyList<MarkToRule>> MarksToRuleAsync(SqliteConnection connection)
+    async Task<IReadOnlyList<MarkToRule>> MarksToRuleAsync(SqliteConnection connection, IReadOnlySet<string>? only = null)
     {
         if (!await TableHeldAsync(connection, "mark_ruling"))
         {
@@ -169,24 +185,38 @@ public sealed partial class ReadApi
             }
         }
 
+        var held = new Dictionary<string, List<(string Index, DateOnly Joined, DateOnly? Left)>>(StringComparer.Ordinal);
+
+        await using (var command = MarkRead(connection, SpansOfTheMarked, []))
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                if (!held.TryGetValue(reader.GetString(0), out var theirs))
+                {
+                    held[reader.GetString(0)] = theirs = [];
+                }
+
+                theirs.Add((reader.GetString(1), Day(reader.GetString(2)), reader.IsDBNull(3) ? null : Day(reader.GetString(3))));
+            }
+        }
+
         var rows = new List<MarkToRule>();
 
-        foreach (var (ticker, session) in ends)
+        foreach (var (ticker, session) in ends.Where(end => only?.Contains(end.Ticker) != false))
         {
-            var spans = new List<(string Index, DateOnly Joined, DateOnly? Left)>();
+            var spans = held.GetValueOrDefault(ticker) ?? [];
+
+            // A mark no span holds, with no index's spans on both its sides, is not odd whatever traded, so no price is read for it.
+            if (!LongMarks.CanBeOdd(session, spans))
+            {
+                continue;
+            }
+
             var traded = new List<Core.Sweep.SweepBar>();
             var filings = new List<(DateOnly, string)>();
 
-            await using (var command = MarkRead(connection,SpansOfACode, [("$ticker", ticker)]))
-            await using (var reader = await command.ExecuteReaderAsync())
-            {
-                while (await reader.ReadAsync())
-                {
-                    spans.Add((reader.GetString(0), Day(reader.GetString(1)), reader.IsDBNull(2) ? null : Day(reader.GetString(2))));
-                }
-            }
-
-            await using (var command = MarkRead(connection,TradedOfACode, [("$ticker", ticker)]))
+            await using (var command = MarkRead(connection, TradedAroundAMark, [("$ticker", ticker), ("$mark", Text(session)), ("$before", LongMarks.MoveSessions + 1), ("$after", LongMarks.TradedAfterMost + 1)]))
             await using (var reader = await command.ExecuteReaderAsync())
             {
                 while (await reader.ReadAsync())
@@ -257,7 +287,7 @@ public sealed partial class ReadApi
 
         await using var connection = Open();
 
-        var listed = (await MarksToRuleAsync(connection)).ToDictionary(row => (row.Ticker, Text(row.Session)));
+        var listed = (await MarksToRuleAsync(connection, chosen.Select(mark => mark.Ticker).ToHashSet(StringComparer.Ordinal))).ToDictionary(row => (row.Ticker, Text(row.Session)));
         var at = clock.UtcNow.ToString(ResearchRequests.Instant, CultureInfo.InvariantCulture);
         var written = 0;
         var refused = 0;
@@ -296,7 +326,7 @@ public sealed partial class ReadApi
             return (false, "Nothing was marked: the confirm named no mark.");
         }
 
-        var listed = await MarkingAsync();
+        var listed = await MarkingAsync(chosen.Select(mark => (mark.Ticker, mark.Session)).ToHashSet());
         var onThePage = listed.Jumps.Concat(listed.Ends).GroupBy(row => (row.Ticker, Text(row.Session))).ToDictionary(group => group.Key, group => group.First());
         var marks = chosen
             .Select(mark => (mark.Ticker, mark.Session, mark.Kind, Says: onThePage.TryGetValue((mark.Ticker, mark.Session), out var row)

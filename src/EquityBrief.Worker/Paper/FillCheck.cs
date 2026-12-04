@@ -203,12 +203,12 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
 
-        var sent = new List<string>();
+        var sent = new List<string?>();
 
         // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price.
         foreach (var first in states.Where(one => one.State == ReachChecks.Reached && !seenBefore.Contains(one.Watched.Ticker)).GroupBy(one => one.Watched.Ticker, StringComparer.Ordinal).Select(group => group.First().Watched))
         {
-            sent.Add(await SendAsync(ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot, quotes.TryGetValue(first.Ticker, out var seen) ? seen.Quote : null), cancellation));
+            sent.Add(await PhoneMessages.SendAsync(phone, ReachedTitle, ReachChecks.Message(first, IndexNameOf(first.Index), slot, quotes.TryGetValue(first.Ticker, out var seen) ? seen.Quote : null), cancellation));
         }
 
         Watched[] filled = [.. states.Where(one => one.Watched.Kind == ReachChecks.Buy && one.State == ReachChecks.Reached).Select(one => one.Watched)];
@@ -218,28 +218,15 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             var message = Message(day, filled, quotes);
 
             output.Write(message);
-            sent.Add(await SendAsync(Title, message, cancellation));
+            sent.Add(await PhoneMessages.SendAsync(phone, Title, message, cancellation));
         }
 
-        var said = sent.Count == 0 ? "no stock reached its price for the first time today, so no message sent" : string.Join("; ", sent.Distinct());
-        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop; {said}");
+        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, watched.Count, feed.Requests + (phone.CanSend ? sent.Count : 0), detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");
 
         return 0;
-    }
-
-    async Task<string> SendAsync(string title, string message, CancellationToken cancellation)
-    {
-        try
-        {
-            return await phone.SendAsync(title, message, cancellation) ? "the message sent" : "no message sent: no ntfy topic is saved";
-        }
-        catch (ProviderRefusal refusal)
-        {
-            return "the message not sent: " + refusal.Message;
-        }
     }
 
     static string IndexNameOf(string index) => index switch

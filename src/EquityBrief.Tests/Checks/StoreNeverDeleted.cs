@@ -105,7 +105,8 @@ public class StoreNeverDeleted
         // its unfinished name, and removes a copy older than the newest two once each of those has opened and
         // read; the store itself it only reads, through SQLite's own backup. From the replay fix ReplayCopy writes the mark beside
         // each of a replay's two copies, in a folder outside the data root that held no copy, the store read through SQLite's
-        // own backup alone.
+        // own backup alone. From the 24.57 correction of 2026-12-04 OffPeakLog removes the off-peak runs' own logs, files it
+        // listed from the data root's folder for them, once each has ended without an error or is 30 days old.
         Assert.Equal(
             [
                 "AccountPlan.cs: File.Move(next)",
@@ -167,6 +168,7 @@ public class StoreNeverDeleted
                 "NightLock.cs: File.Delete(holder)",
                 "NightLock.cs: File.WriteAllText(holder)",
                 "NightLock.cs: FileOptions.DeleteOnClose(path)",
+                "OffPeakLog.cs: File.Delete(earlier)",
                 "PageBrowser.cs: Directory.Delete(profile)",
                 "Program.cs: File.WriteAllText(keptProof)",
                 "Program.cs: File.WriteAllText(keptResult)",
@@ -265,7 +267,8 @@ public class StoreNeverDeleted
         // five call, removes every folder there but the three it keeps, and refuses any folder not named nights; the
         // phase report removes its own artifacts, the suite's result and its stamp among them only where it runs the
         // suite itself; and from the replay fix the replay's script removes its two copies whole, made by the worker in a
-        // folder outside the data root that held no copy before.
+        // folder outside the data root that held no copy before; and from the 24.57 correction of 2026-12-04 the script the
+        // scheduler calls removes a job's own logs, in the job's folder under the data root's folder of logs alone.
         Assert.Equal(
             [
                 "ci.ps1: Step \"drop the store\"  { if (Test-Path data-ci) { Remove-Item -Recurse -Force data-ci } }",
@@ -284,6 +287,9 @@ public class StoreNeverDeleted
                 "offpeak: rm -rf \"$copy\" \"$copy.partial\"",
                 "offpeak: mv \"$copy.partial\" \"$copy\"",
                 "replay: rm -rf \"$copies\"",
+                "scheduled: rm -f \"$logs\"/*.clean.log",
+                "scheduled: find \"$logs\" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +",
+                "scheduled: mv \"$log\" \"$logs/$started.clean.log\"",
                 "verify-phase: rm -f artifacts/phase-report.html artifacts/phase-report.json",
                 "verify-phase: rm -f artifacts/suite.trx artifacts/suite.commit artifacts/phase-report.html artifacts/phase-report.json",
             ],

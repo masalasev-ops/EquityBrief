@@ -12,9 +12,12 @@ public sealed record OffPeakRead(DateTimeOffset Started, DateTimeOffset? Ended, 
 {
     // The step running now, none between two and none in a run that is not going.
     public OffPeakStepRead? Now => Going ? Steps.LastOrDefault(step => step.Started is not null && step.Ended is null) : null;
+
+    // Whether the run ended and every step it started ended at nought.
+    public bool WithoutError => Ended is not null && Steps.All(step => step.Started is null || step.ExitCode == 0);
 }
 
-// The off-peak run's own log, a file a run under the data root, appended to as the run goes and never rewritten, and the lock that
+// The off-peak run's own log, a file a run under the data root, appended to as the run goes, and the lock that
 // keeps two from running at once. A line is an instant, a kind and its text, apart by tabs. It is a file and not a store, since
 // nothing is worked from it: each step's own rows are in the run log.
 // see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
@@ -23,6 +26,9 @@ public sealed class OffPeakLog : IDisposable
     public const string FolderName = "offpeak";
 
     public const string LockName = "offpeak.lock";
+
+    // How long a run that ended in an error is kept, the scheduled jobs' own logs the same.
+    public static readonly TimeSpan KeptWithAnError = TimeSpan.FromDays(30);
 
     const string Extension = ".log";
     const string Stamp = "yyyyMMdd'T'HHmmss'Z'";
@@ -62,6 +68,8 @@ public sealed class OffPeakLog : IDisposable
                 var held = new FileStream(Path.Combine(FolderIn(dataRoot), LockName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
                 var file = Path.Combine(FolderIn(dataRoot), at.UtcDateTime.ToString(Stamp, CultureInfo.InvariantCulture) + Extension);
 
+                RemoveDone(dataRoot, at);
+
                 return new OffPeakLog(held, new StreamWriter(new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.Read), new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" });
             }
             catch (IOException) when (attempt < Attempts)
@@ -71,6 +79,27 @@ public sealed class OffPeakLog : IDisposable
             catch (IOException)
             {
                 return null;
+            }
+        }
+    }
+
+    // As a run starts, the runs before it that ended with every step at nought are removed, and one a step of which stopped, or
+    // that never ended, once it started more than 30 days before. The lock is held, so none of them is going.
+    // see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days
+    static void RemoveDone(string dataRoot, DateTimeOffset at)
+    {
+        foreach (var earlier in Directory.GetFiles(FolderIn(dataRoot), "*" + Extension))
+        {
+            if (Read(earlier, false) is { } run && (run.Started < at - KeptWithAnError || run.WithoutError))
+            {
+                try
+                {
+                    File.Delete(earlier);
+                }
+                catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+                {
+                    // Read by a page this moment; the next run removes it.
+                }
             }
         }
     }
@@ -136,20 +165,28 @@ public sealed class OffPeakLog : IDisposable
     {
         var folder = FolderIn(dataRoot);
 
-        if (!Directory.Exists(folder)
-            || Directory.EnumerateFiles(folder, "*" + Extension).Max(StringComparer.Ordinal) is not { } newest
-            || !DateTimeOffset.TryParseExact(Path.GetFileNameWithoutExtension(newest), Stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var started))
+        if (!Directory.Exists(folder) || Directory.EnumerateFiles(folder, "*" + Extension).Max(StringComparer.Ordinal) is not { } newest)
         {
             return null;
         }
 
         // Asked before the file is read, so a run that ends between the two reads as going with every line and never as one that died.
-        var going = IsGoing(dataRoot);
+        return Read(newest, IsGoing(dataRoot));
+    }
+
+    // One run's file, or none where its name is no run's.
+    static OffPeakRead? Read(string file, bool going)
+    {
+        if (!DateTimeOffset.TryParseExact(Path.GetFileNameWithoutExtension(file), Stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var started))
+        {
+            return null;
+        }
+
         var steps = OffPeakSteps.All.ToDictionary(step => step.Name, step => new OffPeakStepRead(step, null, null, null), StringComparer.Ordinal);
         var lines = new List<(DateTimeOffset At, string Text)>();
         DateTimeOffset? ended = null;
 
-        using var reader = new StreamReader(new FileStream(newest, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), Encoding.UTF8);
+        using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite), Encoding.UTF8);
 
         while (reader.ReadLine() is { } line)
         {

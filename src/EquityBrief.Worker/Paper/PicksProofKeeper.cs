@@ -79,23 +79,11 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
-        var sent = "no message: it passed";
+        var sent = result.Warns
+            ? await PhoneMessages.SendAsync(phone, PicksProofResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
+            : null;
 
-        if (result.Warns)
-        {
-            try
-            {
-                sent = await phone.SendAsync(PicksProofResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
-                    ? "the message sent"
-                    : "no message sent: no ntfy topic is saved";
-            }
-            catch (ProviderRefusal refusal)
-            {
-                sent = "the message not sent: " + refusal.Message;
-            }
-        }
-
-        var detail = FormattableString.Invariant($"the proof of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Mismatches} mismatch(es) over {result.Stocks} stock(s); {sent}");
+        var detail = FormattableString.Invariant($"the proof of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Mismatches} mismatch(es) over {result.Stocks} stock(s){PhoneMessages.After(sent)}");
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var log = connection.CreateCommand())

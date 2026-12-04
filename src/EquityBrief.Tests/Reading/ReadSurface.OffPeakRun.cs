@@ -18,10 +18,11 @@ namespace EquityBrief.Tests.Reading;
 // see: The off-peak run is started from the queue page at any off-peak moment, and the page says its step and its log while it goes
 public partial class ReadSurface
 {
-    // The row the correction adds that this check reaches.
+    // The rows the corrections add that this check reaches, the second what Home says the morning after a run did not do its work.
     internal static readonly string[] OffPeakRunRows =
     [
         CheckReach.Key("15.15 Queue", "The off-peak run"),
+        CheckReach.Key("15.24 Home", "What a run overnight did not do"),
     ];
 
     // A run kept as its desk keeps one: begun at an instant, each step given as its name, when it started, when it ended and what it

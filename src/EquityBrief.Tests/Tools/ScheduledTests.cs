@@ -1,0 +1,112 @@
+namespace EquityBrief.Tests.Tools;
+
+// tools/scheduled, which the scheduler calls for every job but the night: what a job prints is a file of its own run, a run that
+// ended at nought is removed as the job's next run starts, one that ended otherwise or was stopped is kept 30 days, another job's
+// files are left alone, and the script ends with what the job ended with.
+// see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days
+public class ScheduledTests
+{
+    static string Forward(string path) => path.Replace('\\', '/');
+
+    // The script beside two jobs of its own, one that prints and ends at nought and one that prints on both streams and ends at 3.
+    static string Checkout(string root)
+    {
+        var tools = Path.Combine(root, "checkout", "tools");
+
+        Directory.CreateDirectory(tools);
+        File.Copy(Repository.Tool("scheduled"), Path.Combine(tools, "scheduled"));
+        File.WriteAllText(Path.Combine(tools, "quiet"), "#!/usr/bin/env bash\necho \"quiet: $*\"\n");
+        File.WriteAllText(Path.Combine(tools, "broken"), "#!/usr/bin/env bash\necho 'broken: began'\necho 'broken: failed' >&2\nexit 3\n");
+
+        return Path.Combine(tools, "scheduled");
+    }
+
+    static string[] Files(string folder) =>
+        Directory.Exists(folder) ? [.. Directory.GetFiles(folder).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)] : [];
+
+    [Fact]
+    public void ACleanRunsLogGoesAsTheNextStartsAndAFailedRunsStays30Days()
+    {
+        var bash = Shell.Bash();
+
+        if (bash is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines here carry a bash.");
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+        var script = Checkout(root.Path);
+        var data = Path.Combine(root.Path, "data");
+        var quiet = Path.Combine(data, "logs", "quiet");
+        var broken = Path.Combine(data, "logs", "broken");
+        var store = Path.Combine(data, "equitybrief.db");
+
+        ShellResult Run(params string[] arguments) =>
+            Shell.Run(bash, [Forward(script), .. arguments], environment: new Dictionary<string, string> { ["EquityBrief__DataRoot"] = Forward(data) });
+
+        // Runs the jobs kept before: a clean one, one that ended in an error 29 days ago and one 31 days ago, and beside the
+        // folder of logs the store and an older file of the data root's own.
+        Directory.CreateDirectory(quiet);
+        Directory.CreateDirectory(broken);
+
+        void Kept(string file, double days)
+        {
+            File.WriteAllText(file, "kept");
+            File.SetLastWriteTimeUtc(file, File.GetLastWriteTimeUtc(file).AddDays(-days));
+        }
+
+        Kept(store, 90);
+        Kept(Path.Combine(data, "other.log"), 90);
+        Kept(Path.Combine(quiet, "20260101T000000Z.clean.log"), 1);
+        Kept(Path.Combine(quiet, "20260102T000000Z.log"), 29);
+        Kept(Path.Combine(quiet, "20260103T000000Z.log"), 32);
+        Kept(Path.Combine(broken, "20260104T000000Z.clean.log"), 1);
+
+        // The clean run's job alone: its earlier clean run and its failed run of 32 days go, the one of 29 days stays.
+        Assert.Equal(0, Run("quiet", "--slot", "early").ExitCode);
+
+        var first = Assert.Single(Files(quiet), file => file.EndsWith(".clean.log", StringComparison.Ordinal));
+
+        Assert.Equal(2, Files(quiet).Length);
+        Assert.Contains("20260102T000000Z.log", Files(quiet));
+        Assert.Matches(@"^20\d{6}T\d{6}Z\.clean\.log$", first);
+        Assert.Equal("quiet: --slot early", File.ReadAllText(Path.Combine(quiet, first)).Trim());
+        Assert.Equal(["20260104T000000Z.clean.log"], Files(broken));
+
+        // A run that ends at 3 says so, keeps both streams under its plain name, and stays through the job's next run.
+        Assert.Equal(3, Run("broken").ExitCode);
+
+        var failed = Assert.Single(Files(broken));
+
+        Assert.Matches(@"^20\d{6}T\d{6}Z\.log$", failed);
+        Assert.Equal(["broken: began", "broken: failed"], File.ReadAllLines(Path.Combine(broken, failed)));
+
+        File.Move(Path.Combine(broken, failed), Path.Combine(broken, "20260105T000000Z.log"));
+
+        Assert.Equal(3, Run("broken").ExitCode);
+        Assert.Equal(2, Files(broken).Length);
+        Assert.Contains("20260105T000000Z.log", Files(broken));
+
+        // Nothing beside the folder of logs is touched, and a name that is no job's runs nothing.
+        Assert.Equal(["equitybrief.db", "other.log"], Files(data));
+        Assert.Equal(1, Run("../quiet").ExitCode);
+        Assert.Equal(1, Run().ExitCode);
+        Assert.Equal(["broken", "quiet"], Directory.GetDirectories(Path.Combine(data, "logs")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    // Every task the runbook registers but the night's hands its job to the script, and none writes a file of its own.
+    [Fact]
+    public void EveryTaskTheRunbookRegistersKeepsItsLogThroughTheScript()
+    {
+        var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
+
+        Assert.DoesNotContain("*>>", runbook, StringComparison.Ordinal);
+        Assert.DoesNotContain("&gt;&gt;", runbook, StringComparison.Ordinal);
+
+        foreach (var job in new[] { "publish-site --upload", "monthly", "offpeak", "localrun --slot early", "localrun --slot late", "localrun --research", "backup", "fill-check --word" })
+        {
+            Assert.Contains($"tools\\scheduled.ps1' {job}", runbook, StringComparison.Ordinal);
+        }
+    }
+}

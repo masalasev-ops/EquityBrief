@@ -62,23 +62,11 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
-        var sent = "no message: it was clean";
+        var sent = result.Warns
+            ? await PhoneMessages.SendAsync(phone, SiteSweepResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
+            : null;
 
-        if (result.Warns)
-        {
-            try
-            {
-                sent = await phone.SendAsync(SiteSweepResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
-                    ? "the message sent"
-                    : "no message sent: no ntfy topic is saved";
-            }
-            catch (ProviderRefusal refusal)
-            {
-                sent = "the message not sent: " + refusal.Message;
-            }
-        }
-
-        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Findings.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s); {sent}");
+        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Findings.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s){PhoneMessages.After(sent)}");
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var log = connection.CreateCommand())

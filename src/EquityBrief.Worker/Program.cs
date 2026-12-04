@@ -240,16 +240,17 @@ static async Task<int> SiteSweepVerb(string[] args)
     }
 }
 
-// The ntfy topic read from the worker's settings alone, the secrets file holding it, and never printed: the lines name the
-// setting and say whether it is saved.
+// The ntfy topic read from the worker's settings alone, the secrets file holding it, and never printed: the line names the
+// setting where a topic is saved, and nothing is said where none is.
 // see: Phone messages go through ntfy on a topic only the secrets file holds and carry tickers, prices and dates alone
 static NtfyMessages PhoneOf(Microsoft.Extensions.Configuration.IConfiguration configuration, string verb)
 {
     var topic = NtfyTopic.Read(configuration[NtfyTopic.SettingName]);
 
-    Console.WriteLine(topic is null
-        ? $"{verb}: no ntfy topic is saved at '{NtfyTopic.SettingName}', so no message is sent"
-        : $"{verb}: the ntfy topic is saved at '{NtfyTopic.SettingName}'");
+    if (topic is not null)
+    {
+        Console.WriteLine($"{verb}: the ntfy topic is saved at '{NtfyTopic.SettingName}'");
+    }
 
     return NtfyMessages.Live(topic);
 }

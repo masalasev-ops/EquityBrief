@@ -76,7 +76,7 @@ public static partial class OffPeakScreen
         TimeZoneInfo.ConvertTime(instant, zone).ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant();
 
     // An instant in New York's time, its day named where it is not the page's own.
-    static string Stated(DateTimeOffset instant, DateTimeOffset now, TimeZoneInfo zone)
+    public static string Stated(DateTimeOffset instant, DateTimeOffset now, TimeZoneInfo zone)
     {
         var there = TimeZoneInfo.ConvertTime(instant, zone);
 
