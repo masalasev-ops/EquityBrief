@@ -4,8 +4,8 @@ using EquityBrief.Tests.Harness;
 
 namespace EquityBrief.Tests.Checks;
 
-// architecture-conformance, phase 24 as it lands: each checkpoint's rows against its count in the plan and where every
-// difference went, every row the phase added reached once and passing, and the actual inside the plan's range so far.
+// architecture-conformance, phase 24: each checkpoint's rows against its count in the plan and where every difference went,
+// every row the phase added reached once and passing, and the actual inside the plan's range.
 public partial class ArchitectureConformance
 {
     // The rows each checkpoint of phase 24 landed so far, in the plan's order, and the rows each took out, none: none at 24.0;
@@ -82,6 +82,7 @@ public partial class ArchitectureConformance
         ("24.58", [.. Reading.ReadSurface.StockPageRows], []),
         ("24.37", [.. FixtureExpectations.BookResearchRows], []),
         ("24.38", [.. FixtureExpectations.FilingTextRows], []),
+        ("24.44", [], []),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -256,10 +257,13 @@ public partial class ArchitectureConformance
         // reports' words and of the stocks about to report, section 18's row, Tonight's card and the History page's coverage, the
         // industries landing as clauses of the recipes' rows where the plan counted a store.
         ("24.38", -1),
+
+        // The phase report, none of one: what it holds landing as words of the roster's row.
+        ("24.44", -1),
     ];
 
     [Fact]
-    public void ThePhaseTwentyFourCheckpointsLandedSoFarAreCheckedAgainstThePlanWithEveryClaimThatMovedNamed()
+    public void ThePhaseTwentyFourPairIsCheckedAgainstTheActualWithEveryClaimThatMovedNamed()
     {
         // The pair and each landed checkpoint's count read off the plan, so the figures checked are the ones it carries.
         var plan = Corpus.Read("docs/BUILD_PLAN.md");
@@ -293,11 +297,11 @@ public partial class ArchitectureConformance
 
         Assert.Equal(landed.Select((part, at) => Counted(part.Checkpoint) + PhaseTwentyFourMore[at].More), landed.Select(Net));
 
-        // The actual past the pair's first figure by the net of what each checkpoint landed, and inside the plan's range by
-        // the phase's end; so far at least the first figure.
+        // The actual past the pair's first figure by the net of what each checkpoint landed, and inside the plan's range with its
+        // last stage, 24.45, still to come.
         var actual = before + landed.Sum(Net);
 
-        Assert.InRange(actual, before, high);
+        Assert.InRange(actual, low, high);
 
         // Every row the phase added reached once and passing, and the report holding them over what stood before it, none
         // out of scope and none unexamined.

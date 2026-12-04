@@ -526,6 +526,9 @@ public class ObligationReconciles
         // Two, both opened by the 23.0 planning pass: the monthly run's time over the longer history, read on the first
         // scheduled monthly run after 23.7, and the industry news mood split read once every member holds its labels.
         ["23"] = 2,
+        // Seven: the 24.0 planning pass's four, the 6 February decision, the books' own exit after its first year, the earnings
+        // premium's record and the picker's live record; its two of the pin moves; and 24.19's of the heavyweights' history.
+        ["24"] = 7,
     };
 
     // The first phase whose report is read for the operating rows it opened.

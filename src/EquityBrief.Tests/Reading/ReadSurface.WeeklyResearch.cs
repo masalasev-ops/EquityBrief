@@ -25,16 +25,18 @@ public partial class ReadSurface
         store.Execute("INSERT INTO notebook (entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ('2026-11-29T15:00:00Z', 'the researcher', 'SML', 'pullback', 'w', 'event pullback(600) · if rsi above tenth 3 · buy next open · stop 1.5 typical days · take profit none · sell after 63 sessions · cap 5 a night by strength highest', 'failed', 'Reached 1 in 7, the bar 1 in 1040.', '2026-11-27', 'r');");
         store.Execute(
             "INSERT INTO research_idea (run_id, index_code, family, rank, line, reason, outcome, notebook_id, written_at) VALUES "
-            + "('research-2', 'SML', 'pullback', 1, 'event pullback(600) · if rsi above tenth 3 · buy next open · stop 1.5 typical days · take profit none · sell after 63 sessions · cap 5 a night by strength highest', 'Its losers gather where momentum is weakest.', 'tested', 1, '2026-11-29T15:00:00Z'), "
-            + "('research-2', 'SML', 'breakout', 1, 'event breakout(600) · if volume_ratio above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 63 sessions · cap 5 a night by strength highest', 'Heavy volume holds its winners.', 'waiting', NULL, '2026-11-29T15:00:00Z'), "
-            + "('research-2', 'SML', 'dip', 1, 'event dip(600) · if rsi below tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 10 sessions · cap 5 a night by rsi lowest', 'The deepest dips recover.', 'held', NULL, '2026-11-29T15:00:00Z'), "
-            + "('research-2', 'GSPC', 'pullback', 1, 'event pullback(500) · if rsi above tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 63 sessions · cap 5 a night by rsi lowest', 'An S&P 500 idea the S&P 600 page does not draw.', 'tested', NULL, '2026-11-29T15:00:00Z'), "
-            + "('research-1', 'SML', 'drift', 1, 'event drift(600) · if rsi above tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 60 sessions · cap 5 a night by rsi lowest', 'An older week the page does not draw.', 'tested', NULL, '2026-11-22T15:00:00Z');");
-        store.Execute("INSERT INTO research_failure (run_id, index_code, family, population, reading, highest, picks, losers, in_band, losers_in_band) VALUES ('research-2', 'SML', 'pullback', 'early', 'rsi', 0, 1000, 500, 300, 210);");
+            + "('local-run-research-2', 'SML', 'pullback', 1, 'event pullback(600) · if rsi above tenth 3 · buy next open · stop 1.5 typical days · take profit none · sell after 63 sessions · cap 5 a night by strength highest', 'Its losers gather where momentum is weakest.', 'tested', 1, '2026-11-29T15:00:00Z'), "
+            + "('local-run-research-2', 'SML', 'breakout', 1, 'event breakout(600) · if volume_ratio above tenth 7 · buy next open · stop 2 typical days · take profit none · sell after 63 sessions · cap 5 a night by strength highest', 'Heavy volume holds its winners.', 'waiting', NULL, '2026-11-29T15:00:00Z'), "
+            + "('local-run-research-2', 'SML', 'dip', 1, 'event dip(600) · if rsi below tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 10 sessions · cap 5 a night by rsi lowest', 'The deepest dips recover.', 'held', NULL, '2026-11-29T15:00:00Z'), "
+            + "('local-run-research-2', 'GSPC', 'pullback', 1, 'event pullback(500) · if rsi above tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 63 sessions · cap 5 a night by rsi lowest', 'An S&P 500 idea the S&P 600 page does not draw.', 'tested', NULL, '2026-11-29T15:00:00Z'), "
+            + "('local-run-research-1', 'SML', 'drift', 1, 'event drift(600) · if rsi above tenth 3 · buy next open · stop 1 typical days · take profit none · sell after 60 sessions · cap 5 a night by rsi lowest', 'An older week the page does not draw.', 'tested', NULL, '2026-11-22T15:00:00Z');");
+        store.Execute("INSERT INTO research_failure (run_id, index_code, family, population, reading, highest, picks, losers, in_band, losers_in_band) VALUES ('local-run-research-2', 'SML', 'pullback', 'early', 'rsi', 0, 1000, 500, 300, 210);");
         store.Execute(
             "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES "
-            + "('research-1', 'research', '2026-11-22T13:00:00Z', '2026-11-22T15:00:00Z', 'ok', 1, 30, 0, '0', 'older'), "
-            + "('research-2', 'research', '2026-11-29T13:00:00Z', '2026-11-29T15:00:00Z', 'ok', 5, 34, 0, '0', 'newer');");
+            + "('local-run-research-1', 'research', '2026-11-22T13:00:00Z', '2026-11-22T15:00:00Z', 'ok', 1, 30, 0, '0', 'older'), "
+            + "('local-run-research-2', 'research', '2026-11-29T13:00:00Z', '2026-11-29T15:00:00Z', 'ok', 5, 34, 0, '0', 'newer'), "
+            // A report's pass logs under the same stage name after the week, and is not the week drawn.
+            + "('research-20261201T103000Z-KO', 'research', '2026-12-01T10:30:00Z', '2026-12-01T10:35:00Z', 'ok', 5, 12, 3, '0.02', '{}');");
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
@@ -60,7 +62,7 @@ public partial class ReadSurface
         Assert.Equal(7, Regex.Matches(research, "data-failures=\"(early|live)\">[^<]*: no reading holds 30 of its closed picks").Count);
 
         // A week counted failed says so, and a store holding no week says the researcher has not run.
-        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('research-3', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed: no answer');");
+        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('local-run-research-3', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed: no answer');");
         Assert.Contains("The week of 6 Dec 2026 failed: the model answered nothing on either asking, so the week is counted as failed.", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600")), StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();

@@ -4,6 +4,8 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Prices;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Candidates;
@@ -214,7 +216,7 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
         {
             await using var command = connection.CreateCommand();
 
-            command.CommandText = $"SELECT ticker{string.Concat(readings.Select(reading => ", " + IdeaTestRun.ColumnOf(reading, "setup")))} FROM setup WHERE index_code = $index AND family = $family AND session_date = $session{(line.Loose ? string.Empty : " AND live_pass = 1")} ORDER BY ticker;";
+            command.CommandText = $"SELECT ticker, entry, stop{string.Concat(readings.Select(reading => ", " + IdeaTestRun.ColumnOf(reading, "setup")))} FROM setup WHERE index_code = $index AND family = $family AND session_date = $session{IdeaTestRun.KeptSql(line)} ORDER BY ticker;";
             command.Parameters.AddWithValue("$index", line.Index);
             command.Parameters.AddWithValue("$family", line.Family);
             command.Parameters.AddWithValue("$session", Text(night));
@@ -227,10 +229,15 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
 
                 for (var at = 0; at < readings.Count; at++)
                 {
-                    if (!reader.IsDBNull(1 + at))
+                    if (!reader.IsDBNull(3 + at))
                     {
-                        values[readings[at]] = reader.GetDouble(1 + at);
+                        values[readings[at]] = reader.GetDouble(3 + at);
                     }
+                }
+
+                if (line.Filter is not null)
+                {
+                    IdeaFilter.AddStopMoves(values, Statistic.FromPrice(Money.FromStorage(reader.GetString(1))), Statistic.FromPrice(Money.FromStorage(reader.GetString(2))));
                 }
 
                 setups.Add(new IdeaSetup(reader.GetString(0), night, values));

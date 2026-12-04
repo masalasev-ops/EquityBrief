@@ -217,6 +217,47 @@ public partial class FixtureExpectations
         Assert.Equal(3, (await new IdeaTestRun(FixedClock.At(new DateTimeOffset(2026, 12, 5, 13, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root, TextWriter.Null).MeasureAsync("event pullback(500) loose" + Plan)).Offered);
     }
 
+    // A survivor of the search on the S&P 400 waits, and is walked each night over the setups it was tested on: of five stocks
+    // whose readings its filter passes but for one stopped 5 typical moves under, past its 4, one stands among the setups its live
+    // rule's other gates pass and is its one pick, and the reviewer matches its picks among the same.
+    [Fact]
+    public async Task AWaitingSurvivorOfTheSearchIsWalkedOverTheSetupsItWasTestedOn()
+    {
+        using var store = new TemporaryStore().Migrated();
+        const string Night = "2026-12-04";
+        var line = IdeaGrammar.Parse("event pullback(400) loose · filter strength 0.5, breadth 0.4, depth 1 to 5, dry-up 1.5, arrival 8, reward 2, stop 0.5 to 4, band 6 · buy 2.16 typical days under the close within 20 sessions · stop 3 typical days · take profit half at 1.5 risks then first band · sell after 63 sessions").Line!;
+
+        store.Execute("INSERT INTO notebook (entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ('2026-12-04T13:00:00Z', 'a search over the long history', 'MID', 'pullback', 'w', 'l', 'passed', 'y', '2026-12-03', 'r');");
+        store.Execute($"INSERT INTO setup_night (index_code, family, session_date, members, setups, live_passes, source) VALUES ('MID', 'pullback', '{Night}', 400, 5, 0, 'night');");
+
+        // A typical move of 2% of a close of 100: a stop at 95 stands 2.5 moves under it and one at 90 stands 5.
+        foreach (var (ticker, stop, other) in new[] { ("PASS", "95", "1"), ("GATE", "95", "0"), ("NONE", "95", "NULL"), ("WIDE", "90", "1"), ("FAR", "90", "0") })
+        {
+            store.Execute($"INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, cap, end, settled, source, pin, other_pass, strength, breadth, depth, dry_up, freshness, reward_to_risk, band_strength, move_share) VALUES ('MID', 'pullback', '{ticker}', '{Night}', 'r', 0, '100', '{stop}', 63, 'open', 0, 'night', 'p', {other}, 0.8, 0.6, 2, 0.8, 2, 3, 8, 0.02);");
+            store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at) VALUES ('{ticker}', '{Night}', '100', '100', '100', '100', 1000, 'eod', '{Night}T22:00:00Z');");
+            store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('{ticker}', '{Night}', 'atr14', 2.0, 14);");
+        }
+
+        var desk = new SurvivorDesk(FixedClock.At(new DateTimeOffset(2026, 12, 5, 1, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile, store.Root);
+
+        Assert.Equal(Survivors.Queued, (await desk.AdmitAsync(1, line, new Dictionary<string, double[]>(), new DateOnly(2026, 12, 3), "admit")).Outcome);
+        Assert.Equal("1 survivor(s) queued walked, 1 pick(s) stored among no buys, 0 registered", await desk.NightAsync("night"));
+        Assert.Equal(["PASS"], Query(store, "SELECT ticker FROM survivor_pick;"));
+
+        var walked = new System.Collections.Concurrent.ConcurrentBag<string>();
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(Data.StoreConnection.For(store.DatabaseFile));
+        await connection.OpenAsync();
+        await ReviewerDesk.SurvivorCasesAsync(connection, line, new Dictionary<string, double[]>(), flagged =>
+        {
+            walked.Add(flagged.Ticker);
+
+            return null;
+        }, []);
+
+        Assert.Equal(["PASS"], walked);
+    }
+
     // A survivor of the search registers as the swing filter's variant, its dials the filter's settings; one reading a band
     // strength, a dry-up left off or another index queues, its reason named.
     [Fact]

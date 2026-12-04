@@ -17,7 +17,7 @@ public sealed partial class ReadApi
 
     const string PlacedSince = "SELECT index_code, family, line, reason, written_at FROM research_idea WHERE written_at >= $since;";
 
-    const string WeeksSince = "SELECT COUNT(*), COALESCE(SUM(outcome = 'failed'), 0) FROM run_log WHERE stage = 'research' AND started_at >= $since;";
+    const string WeeksSince = $"SELECT COUNT(*), COALESCE(SUM(outcome = 'failed'), 0) FROM run_log WHERE {ResearcherWeeks} AND started_at >= $since;";
 
     public async Task<StuckView> NeverStuckAsync()
     {

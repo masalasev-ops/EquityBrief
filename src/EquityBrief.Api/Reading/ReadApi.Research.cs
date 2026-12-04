@@ -9,7 +9,10 @@ namespace EquityBrief.Api.Reading;
 // see: The researcher reads each rule's failure list over the early years and the nights since the restart, and the later years as one word
 public sealed partial class ReadApi
 {
-    const string NewestResearch = "SELECT run_id, started_at, outcome, detail FROM run_log WHERE stage = 'research' ORDER BY rowid DESC LIMIT 1;";
+    // A report's pass logs under the same stage name, so the researcher's weeks are the rows whose run is no pass's.
+    const string ResearcherWeeks = $"stage = 'research' AND run_id NOT LIKE '{Core.Research.PassRun.Prefix}%'";
+
+    const string NewestResearch = $"SELECT run_id, started_at, outcome, detail FROM run_log WHERE {ResearcherWeeks} ORDER BY rowid DESC LIMIT 1;";
 
     const string ResearchFailures = @"
         SELECT family, population, reading, highest, picks, losers, in_band, losers_in_band

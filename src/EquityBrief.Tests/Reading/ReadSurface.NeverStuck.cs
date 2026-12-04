@@ -30,8 +30,11 @@ public partial class ReadSurface
             + "('loop-month-2026-11', 'loop-month-tester', '2026-11-07T12:00:00Z', '2026-11-07T13:00:00Z', 'ok', 1, 0, 0, '0', 'a'), "
             + "('loop-month-2026-11', 'loop-month-long', '2026-11-07T13:00:00Z', '2026-11-07T15:00:00Z', 'ok', 1, 0, 0, '0', 'a'), "
             + "('loop-month-2026-12', 'loop-month-tester', '2026-12-05T12:00:00Z', '2026-12-05T13:00:00Z', 'ok', 1, 0, 0, '0', 'b'), "
-            + "('research-1', 'research', '2026-11-29T13:00:00Z', '2026-11-29T15:00:00Z', 'ok', 5, 30, 0, '0', 'ok'), "
-            + "('research-2', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed');");
+            + "('local-run-20261129T130000Z-research-1', 'research', '2026-11-29T13:00:00Z', '2026-11-29T15:00:00Z', 'ok', 5, 30, 0, '0', 'ok'), "
+            // Two reports' passes, which log under the same stage name and are no week of the researcher's.
+            + "('research-20261201T103000Z-KO', 'research', '2026-12-01T10:30:00Z', '2026-12-01T10:35:00Z', 'ok', 5, 12, 3, '0.02', '{}'), "
+            + "('research-20261207T103000Z-MO', 'research', '2026-12-07T10:30:00Z', '2026-12-07T10:35:00Z', 'failed', 0, 1, 0, '0', '{}'), "
+            + "('local-run-20261206T130000Z-research-2', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed');");
         store.Execute(
             "INSERT INTO notebook (id, entered_at, source, index_code, family, words, line, adjusted, bar, verdict, why, tested_on, run_id) VALUES "
             + string.Join(", ",

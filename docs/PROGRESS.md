@@ -26096,3 +26096,113 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the three searches' runs over the store, on the approval table's word of 2026-11-25, recorded at 24.44.
+
+### 24.35 - correction: a waiting survivor of the search walked each night over the setups it was tested on   2026-12-04
+
+Corrects:   24.35's third part, found once the search passed 16 settings on the S&P 400 the same morning. They wait for a slot and are
+            walked each night until one opens, their picks stored and never removed. The walk had a query of its own.
+            - It read every loose setup, those the live rule's profit, interest cover and market checks refuse among them, where the
+              test read only those they pass. So did the reviewer's, which matches a survivor's picks.
+            - It never worked out how far the setup's stop stands, which a filter reads, so a waiting survivor with a filter would
+              have stored no pick on any night.
+            No night had walked one: the first would have been 4 December's.
+Built:      which setups a line reads, and its stop's distance, each worked in one place the tester, the nightly walk and the reviewer
+            all read.
+Expected:   over five constructed S&P 400 setups, one kept by hand: its other gates passed and its stop 2.5 typical moves under.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 3 of 3 red: the other gates not
+            read by the walk, nor by the reviewer, and the stop's distance not worked by the walk.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's below, its figures
+            stated there.
+
+### 24.40 - correction: the researcher's weeks counted without the reports' passes   2026-12-04
+
+Corrects:   24.40 and 24.28, found reading the screens for 24.44. The Improvement loop page said the researcher had run 60 weeks since 7
+            November. A paid report's pass logs under the same stage name as the researcher's Sunday run, so every report written
+            counted as a week, and a failed one would have counted as a failed week. The card of the week's research read its newest
+            run the same way and would have drawn a report's pass as the week on the morning after one.
+Built:      both read the researcher's own runs alone.
+Expected:   over a store holding two weeks and two passes, 1 of 2 weeks failed, and the week drawn over a pass logged after it.
+Mutated:    the same rule: the passes counted among the weeks. 1 of 1 red, at both tests.
+Claims:     1901, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and 24.44's below, its figures
+            stated there.
+
+### 24.44 - the phase 24 report: every screen read back against the store, what each test and search came to, the counts each checkpoint stated, the pair checked against the actual, and the seven operating rows the phase opened   2026-12-04
+
+Queue:      done, 24.2 to 24.43 and 24.46 to 24.58 with their corrections; in progress, this report; next, its sign-off by a fresh
+            session once a night's sweep is clean, then 24.45.
+Screens:    19 screens captured on 2026-12-04 between 8:31 and 8:39 am ET from the running app, main's Release build at 5537abaf, at 1,440
+            pixels and a true 390 in both palettes, 76 captures, laid out with what each was read back against at
+            https://claude.ai/artifact/F5jKuFkjqSwFds5VMrGy4V. They draw the night of 2026-12-03. Every page at its screen's width, and
+            each figure read the store's own:
+            - Home's one new idea, KO at 92.87, 85.84 and 106.91; BR bought at 177.07.
+            - The S&P 500's orders over the four accounts, 8 to place, 7 filled and 1 sold; 7 orders reached that day and 51 not.
+            - The AI stock picker's 108 of 502 rated worth buying and its 5 picks.
+            - The ledger's 31,375, 22,790, 5,993 and 250,036 setups, and the universe's 503.
+            - The month's 116 changes tried over 6 strategies, and the reports' words' 51,291 figures.
+            The read found the two corrections above and 24.56's of this day.
+Sweep:      the night of 2026-12-03: 3,675 pages drawn, 15,175 checks made, 2 answers slower than 3 seconds, both corrected since by
+            24.58's correction. Its picks proof matched every page. The sign-off waits for a night whose sweep finds nothing.
+Reports:    the SEC read of 24.38 ended at 59,683 of 59,685 reports kept, 2 refused by a gateway error on every asking. 51,291 of the
+            53,782 reports compared have a figure, of 2,066 companies, 2018-01-03 to 2026-11-06; the rest have no report of the same
+            quarter a year before. The middle change a year runs from 0.3% to 0.5%, highest in 2020. Apple's, worked apart, is the one
+            stored. Recipe 4 worked 1,068,902 figures on the S&P 500, 830,736 on the S&P 400 and 1,239,142 on the S&P 600.
+Ideas:      the 30 of 24.38 read together, none passed. The 18 of the stocks about to report lost on every index from 2019. One came
+            near: the S&P 600's drift where its report's words changed least, +0.132 over 38 picks to 2018 and +0.326 over 329 from
+            2019, 1 in 14 against the bar of 1 in 1,040.
+Search:     24.35's three, 95 settings an index, 23 minutes in all.
+            - S&P 500: none passed. 81 gained on both spans, none nearer than 1 in 2, and 14 made nothing from 2019.
+            - S&P 600: none passed. 95 gained on both spans, the nearest 1 in 57.
+            - S&P 400: 16 passed and 79 gained on both. The best, 1 in 4,416, made +1.143 over 502 picks to 2018 and +1.463 over 679
+              from 2019. The 16 differ by a dial or two and buy much the same stocks, so they are one finding and not sixteen.
+            The figures are in the risk the rule sets at its own stop, down to half a typical day where the plan stops at 3, and so read
+            large. The trades behind them have not been read one by one: a second long read of the store was refused this session. The
+            16 change no rule, pick or plan. Each waits, since the S&P 400's rule reads other gates its variants hold.
+Counts:     as each entry stated, tests in all and claims in all:
+            - 24.2 3825, 1632; 24.3 3847, 1641; 24.4 3854, 1651; 24.5 3859, 1652; 24.6 3862, 1658; 24.7 3865, 1659; 24.10 3866, 1659;
+              24.11 3869, 1661; 24.12 3876, 1665; 24.13 3884, 1666; 24.14 3887, 1670; 24.15 3889, 1672; 24.9 3894, 1672; 24.8 3897,
+              1672.
+            - 24.16 3901, 1673; 24.17 3910, 1678; 24.18 3914, 1678; 24.19 3920, 1681; 24.20 and 24.21 3922, 1683; 24.22 3926, 1690;
+              24.23 3931, 1695; 24.24 3945, 1701; 24.25 3947, 1705.
+            - 24.26 3954, 1712; 24.27 3961, 1721; 24.28 3967, 1729; 24.29 3974, 1736; 24.39 3977, 1743; 24.40 3979, 1745; 24.35 3992,
+              1751; 24.46 4059, 1759; 24.30 4097, 1777; 24.31 4099, 1782; 24.36 4101, 1786.
+            - 24.47 4114, 1805; 24.48 4117, 1806; 24.49 4130, 1812; 24.50 4141, 1814; 24.32 4158, 1821; 24.33 4169, 1828; 24.51 4182,
+              1833; 24.52 4195, 1837; 24.53 4212, 1850; 24.34 4244, 1867; 24.41 4247, 1868; 24.42 4253, 1874; 24.43 4255, 1874.
+            - 24.54 and 24.55 4279, 1875; 24.56 4297, 1880; 24.57 4321, 1884; 24.58 4350, 1888; 24.37 4359, 1893; 24.38 4378, 1901;
+              24.35's third part 4379, 1901; and this report 4380, 1901, the corrections between adding the rest.
+Pair:       before phase 24, 1632 claims on main at 6c7a22b7; the plan's pair after 24.45 about 1,894, within 1,720 to 1,960; the actual
+            1901, inside the range with 24.45 still to come. Eighteen checkpoints landed 63 more than their counts, 24.19's 21 and
+            24.53's 8 the largest, and sixteen landed 22 fewer, each named with what it landed in
+            `ArchitectureConformance.PhaseTwentyFourMore`.
+Operating:  phase 24 opened seven operating rows, each still open:
+            - **The 6 Feb decision read off the case page**
+            - **The books' own exit read beside each live book after its first year**
+            - **The earnings premium's record on test read at 50 closed trades an index**
+            - **The AI stock picker's live record read at 300 closed picks**
+            - **The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for**, its code landed and its pin
+              move not made.
+            - **The heavyweights' setups find a code's history by its session in the first pin move after the 2027-02-06 run**
+            - **The 24.19 correction's shared code and 24.29's ranged variants land in the first pin move they are ready for**, whose
+              January pin move merged on 2026-11-27.
+            This report discharges neither pin move's row. `obligation-reconciles` states phase 24 at seven.
+Found:      during the phase, not fixed, to be picked up after the sign-off:
+            - AIZ's new order drawn twice.
+            - The Run page's night chooser too narrow for its words.
+            - The publish of 10:46 am on 30 November, which deleted the site's copy before writing the new one.
+            - Hosted CI runs cancelled or unfinished at merge, of pull requests 800 to 856: 818 and 855 cancelled; 812, 815, 821, 831, 833,
+              834, 837, 844, 849 and 856 unfinished and green after; 824, 826 and 845 unfinished and red after.
+            - A waiting survivor that buys at a price under the close, as the 16 do, has its picks stored and no result worked on the
+              Loop page, as 24.27 built it.
+Expected:   the pair's figures by hand: 1632 and the 269 each checkpoint landed.
+Mutated:    the rule, stated before the runs: one mutation a property the report adds, each filtered to its test over a baseline that
+            passed. 3 of 3 red: 24.44's count of more at none; 24.43's fewer at one; and phase 24 stated as opening six operating rows.
+            Not mutated: the screens, read back by hand.
+Claims:     1901, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4380 of 4380 tests ran with none failed, migrations 0 to 197
+            with none pending, schema version 197, against `data-ci` and never `data`; the phase report 70 tables, 1901
+            claims, 1901 passing, none out of scope and none unexamined, 1916 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Owed:       phase 23's sign-off; this phase's, by a fresh session; 24.45 after it; 24.7's replay of the AI stock picker; its first
+            lessons, at 30 closed picks; the trade-by-trade read of the 16 settings, on the operator's word; and the pin move.
