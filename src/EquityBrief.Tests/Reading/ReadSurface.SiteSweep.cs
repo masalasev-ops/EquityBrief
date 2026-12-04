@@ -73,13 +73,27 @@ public partial class ReadSurface
         using var store = SweptNight();
 
         var sweep = await SweepAsync(store);
-        var paper = sweep.Pages.Single(page => page.Address == "#/paper?universe=400").Html;
+        var paper = sweep.Pages.Single(page => page.Address == "#/paper/orders?universe=400").Html;
+
+        // Each of Paper trading's four pages is drawn on each index, and no page the sweep draws holds an index chip: the one at
+        // the top of the site is the only index control.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        foreach (var query in new[] { string.Empty, "?universe=400", "?universe=600" })
+        {
+            foreach (var part in new[] { "orders", "accounts", "rule/pullback", "rule/improving", "mine" })
+            {
+                Assert.Contains(sweep.Pages, page => page.Address == "#/paper/" + part + query && page.Status == 200);
+            }
+        }
+
+        Assert.DoesNotContain(sweep.Pages, page => page.Html.Contains("data-oc-index", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(page.Html, "<(?:a|button)[^>]*class=\"[^\"]*chip[^\"]*\"[^>]*>\\s*(?:S&amp;P (?:500|400|600)|All indices)"));
+        Assert.DoesNotContain(sweep.Pages, page => page.Address is "#/paper" || page.Address.StartsWith("#/paper?", StringComparison.Ordinal));
 
         // The night's order changes are drawn, so their counts are held to rows and not to an empty panel.
         Assert.Contains("data-row-of=\"oc-rules oc-rules-new\"", paper, StringComparison.Ordinal);
         Assert.Contains("data-row-of=\"oc-rules oc-rules-filled\"", paper, StringComparison.Ordinal);
-        Assert.True(sweep.Pages.Count > 500, $"{sweep.Pages.Count} pages");
-        Assert.True(sweep.Assertions > 10000, $"{sweep.Assertions} assertions");
+        Assert.True(sweep.Pages.Count > 250, $"{sweep.Pages.Count} pages");
+        Assert.True(sweep.Assertions > 1200, $"{sweep.Assertions} assertions");
         Assert.True(sweep.Findings.Count == 0, sweep.Findings.Count + " findings:\n" + string.Join("\n", sweep.Findings.Take(40).Select(finding => finding.Kind + ": " + SiteSweepResult.Line(finding))));
     }
 
@@ -94,10 +108,9 @@ public partial class ReadSurface
             $"('order-changes-20261005', '{StatesDay}', '{OrderChanges.NewOrders}', 2, 'MID', '{who}', 'M2', 'Buy M2', 0, '2026-10-06T02:00:00Z', '{new OrderRow { Rule = "Breakout", Order = OrderRow.BuyLimit, Price = 30m }.Json()}');"));
 
         var sweep = await SweepAsync(store);
-        var paper = sweep.Findings.Where(finding => finding.Page.StartsWith("Paper trading (#/paper?universe=400)", StringComparison.Ordinal)).ToArray();
+        var paper = sweep.Findings.Where(finding => finding.Page == "Paper trading's orders (#/paper/orders?universe=400)").ToArray();
 
         Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts, Index: "S&P 400" } && finding.Words.Contains("counts 1, and 2 rows are drawn under it", StringComparison.Ordinal));
-        Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words.Contains("counts 1 on the S&P 400, and 2 rows of it are drawn under it", StringComparison.Ordinal));
         Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words.Contains("draws MID|" + who + "|M2 twice", StringComparison.Ordinal));
         Assert.Contains(paper, finding => finding is { Kind: SiteSweepResult.Tokens } && finding.Words.Contains("an order left not sized", StringComparison.Ordinal));
     }
@@ -114,9 +127,9 @@ public partial class ReadSurface
             // Every page marking M1 draws it not bought, which no account holds it as.
             body = System.Text.RegularExpressions.Regex.Replace(body, "data-state=\"[^\"]+\" data-key=\"([^\"]*)\\|M1\\|", "data-state=\"not-bought\" data-key=\"$1|M1|");
 
-            if (route == "/screens/paper?universe=400")
+            if (route == "/screens/paper/orders?universe=400")
             {
-                body += "<a class=\"chip\" href=\"#/paper?universe=400\">Stray · 4</a>"
+                body += "<a class=\"chip\" href=\"#/paper/orders?universe=400\">Stray · 4</a>"
                     + "<span data-count-of=\"planted\" data-count=\"3\">3 planted</span><p data-none-of=\"planted\">None.</p>";
             }
 

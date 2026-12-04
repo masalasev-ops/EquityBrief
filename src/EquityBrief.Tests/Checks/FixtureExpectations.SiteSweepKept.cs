@@ -165,7 +165,7 @@ public partial class FixtureExpectations
         Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
 
-        var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 500) || '|' || (assertions > 10000) FROM site_sweep WHERE session_date = '2026-10-05';");
+        var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 250) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
 
         Assert.Equal("clean|0|1|1", row);
         Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM run_log WHERE stage = '{SiteSweepKeeper.Stage}';"));

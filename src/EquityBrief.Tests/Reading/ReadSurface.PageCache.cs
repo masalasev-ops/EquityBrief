@@ -216,9 +216,9 @@ public partial class ReadSurface
         var nights = Enumerable.Range(1, 25).Select(day => new DateOnly(2026, 10, day)).ToArray();
         var addresses = MainScreens.Addresses(nights);
 
-        // Three indices of ten screens, the nine shared, and for the newest night and each of the 20 before it its Home, its
-        // Plans on each index and its Run page.
-        Assert.Equal((3 * 10) + 9 + (21 * 5), addresses.Count);
+        // Three indices of thirteen screens, four of them Paper trading's from 24.57, the nine shared, and for the newest night and
+        // each of the 20 before it its Home, its Plans on each index and its Run page.
+        Assert.Equal((3 * 13) + 9 + (21 * 5), addresses.Count);
         Assert.Equal(addresses.Count, addresses.Distinct().Count());
         Assert.Equal(new DateOnly(2026, 10, 5), MainScreens.EarliestNight(nights));
         Assert.Contains("#/home/2026-10-05", addresses);
@@ -229,7 +229,7 @@ public partial class ReadSurface
         Assert.DoesNotContain(MainScreens.Addresses([]), address => address.Contains("2026", StringComparison.Ordinal));
 
         // A night's five follow one another, the newest night's first.
-        Assert.Equal(["#/home/2026-10-25", "#/night/2026-10-25", "#/night/2026-10-25?universe=400", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"], addresses.Skip(39).Take(6));
+        Assert.Equal(["#/home/2026-10-25", "#/night/2026-10-25", "#/night/2026-10-25?universe=400", "#/night/2026-10-25?universe=600", "#/run/2026-10-25", "#/home/2026-10-24"], addresses.Skip(48).Take(6));
 
         // Each is asked for under the name the shell's own ask is kept under, and by the endpoint that answers it.
         Assert.Equal("/screens/home", MainScreens.KeyOf("/screens/home", "?universe=500"));

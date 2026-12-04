@@ -5333,9 +5333,13 @@ public partial class ReadSurface
     internal static (string Family, string Standing)[] RevisionTilesOf(string page) =>
         [.. Regex.Matches(page, "<a class=\"revision-tile\" data-family=\"([^\"]+)\" data-standing=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value))];
 
-    // Paper trading's Show select, drawing the rule chosen's running revision, its variants and its earlier revisions.
-    internal static string ShowSelectOf(string page) =>
-        Regex.Match(page, "<select data-merge-key=\"show-rule\".*?</select>", RegexOptions.Singleline).Value;
+    // The rules a rule's page links, each to its own page, in their order; and the one drawn.
+    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+    internal static string[] RuleLinksOf(string page) =>
+        [.. Regex.Matches(page, "<a class=\"rule-link\" data-family=\"([^\"]+)\" href=\"#/paper/rule/\\1\\?universe=[0-9]+\"").Select(match => match.Groups[1].Value)];
+
+    internal static string RuleDrawnOf(string page) =>
+        Regex.Match(page, "<a class=\"rule-link\" data-family=\"([^\"]+)\" href=\"[^\"]*\" aria-current=\"page\">").Groups[1].Value;
 
     // Paper trading's variant rows of the rule chosen, by each account's key.
     internal static string[] VariantRowsOf(string page) =>

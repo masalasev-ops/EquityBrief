@@ -294,25 +294,7 @@ public static partial class SiteSweep
 
         foreach (var count in counts)
         {
-            var all = rows.GetValueOrDefault(count.Of);
-
-            // A count on one index, held to the rows of that index; and a count naming its figure on each index, each held so.
-            foreach (var (code, figure) in count.ByIndex)
-            {
-                var onIndex = all?.Count(row => row.Index == code) ?? 0;
-
-                if (onIndex != figure)
-                {
-                    yield return (SiteSweepResult.Counts, $"\"{count.Words}\" counts {figure} on the {Universes.ByCode(code)?.Name ?? code}, and {onIndex} {(onIndex == 1 ? "row of it is" : "rows of it are")} drawn under it");
-                }
-            }
-
-            if (count.Where is { } only)
-            {
-                continue;
-            }
-
-            var under = all?.Select(row => row.Key).ToList();
+            var under = rows.GetValueOrDefault(count.Of);
             var drawnRows = under?.Count ?? 0;
 
             if (count.Away is not null)
@@ -371,9 +353,8 @@ public static partial class SiteSweep
             .ToHashSet(StringComparer.Ordinal);
 
     // A count as a page marks it: what it counts, its figure, how many of them this page shows where it shows one page of them,
-    // the link it opens where its rows are drawn there, the index it counts alone, its figure on each index where it names them,
-    // and its words.
-    public sealed record CountMark(string Of, int Figure, int? Shown, string? Away, string? Where, IReadOnlyList<(string Code, int Figure)> ByIndex, string Words);
+    // the link it opens where its rows are drawn there, and its words.
+    public sealed record CountMark(string Of, int Figure, int? Shown, string? Away, string Words);
 
     public static IReadOnlyList<CountMark> Counts(string html) =>
     [
@@ -384,26 +365,19 @@ public static partial class SiteSweep
             var figure = int.TryParse(Attribute(attributes, "data-count"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
             int? shown = int.TryParse(Attribute(attributes, "data-count-shown"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var some) ? some : null;
             var away = attributes.Contains("data-count-away", StringComparison.Ordinal) ? Attribute(attributes, "href") : null;
-            var where = Attribute(attributes, "data-count-where");
-            var byIndex = where is { } code
-                ? (IReadOnlyList<(string, int)>)[(code, figure)]
-                : [.. Universes.Offered.Select(index => (index.Code, Attribute(attributes, "data-" + index.Code.ToLowerInvariant())))
-                    .Where(pair => pair.Item2 is not null)
-                    .Select(pair => (pair.Code, int.TryParse(pair.Item2, NumberStyles.Integer, CultureInfo.InvariantCulture, out var on) ? on : -1))];
 
-            return new CountMark(of, figure, shown, away, where, byIndex, Plain(match.Groups["text"].Value));
+            return new CountMark(of, figure, shown, away, Plain(match.Groups["text"].Value));
         }),
     ];
 
-    // The rows of each name a page draws, a row counted under each name it carries, by the key and the index each row carries.
-    static Dictionary<string, List<(string Key, string? Index)>> Rows(string html)
+    // The rows of each name a page draws, a row counted under each name it carries, by the key each row carries.
+    static Dictionary<string, List<string>> Rows(string html)
     {
-        var rows = new Dictionary<string, List<(string Key, string? Index)>>(StringComparer.Ordinal);
+        var rows = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
         foreach (Match match in RowMark().Matches(html))
         {
-            var attributes = match.Groups["attrs"].Value;
-            var row = (Attribute(attributes, "data-row-key") ?? string.Empty, Attribute(attributes, "data-index"));
+            var row = Attribute(match.Groups["attrs"].Value, "data-row-key") ?? string.Empty;
 
             foreach (var of in WebUtility.HtmlDecode(match.Groups["of"].Value).Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {

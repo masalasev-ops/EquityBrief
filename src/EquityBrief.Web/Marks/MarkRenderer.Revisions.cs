@@ -71,7 +71,7 @@ public sealed partial class MarkRenderer
             var waiting = (page.Waiting.GetValueOrDefault(head.Key) ?? []).Count;
             var quiet = QuietWords(head, held.Count, closed, waiting, page.MarketNights.GetValueOrDefault(head.Family));
 
-            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-waiting=\"{waiting}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" title=\"{Escaped(head.Words)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
+            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" data-waiting=\"{waiting}\" title=\"{Escaped(head.Words)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
             html.Append(FormattableString.Invariant($"<span class=\"fam-tag\" data-family=\"{Escaped(head.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span>{Escaped(FamilyName(head.Family))}</span>"));
             // The rule's own return the largest figure, its index's fund over the same days beneath it and smaller.
             html.Append(FormattableString.Invariant($"<b>{(head.Walk?.Return is { } made ? PaperPercent(made) : "no return yet")}</b>{TileFund(head.Walk, fund?.Fund)}"));
@@ -80,60 +80,6 @@ public sealed partial class MarkRenderer
         }
 
         html.Append("</div>");
-
-        return html.ToString();
-    }
-
-    // The Rule and Show controls: the rule, and what of it is drawn, its running revision first, then its variants each by
-    // its one change, then its earlier revisions with the dates they ran.
-    public static string RuleShowControls(IReadOnlyList<PaperAccountView> accounts, PaperAccountView head, string? pick)
-    {
-        var html = new StringBuilder();
-        var heads = accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).ToArray();
-        var variants = accounts.Where(account => account.Family == head.Family && account.Standing == PaperAccountView.Variant).ToArray();
-        var running = head.Revision;
-
-        html.Append("<div class=\"pick-bar\" data-controls=\"rule-show\" data-as-worded>");
-        html.Append(FormattableString.Invariant($"<label><span class=\"universe-lbl\">Rule</span> <select data-merge-key=\"{PaperLink.RuleKey}\" aria-label=\"The rule drawn below\">"));
-
-        foreach (var one in heads)
-        {
-            html.Append(FormattableString.Invariant($"<option value=\"{Escaped(one.Family)}\"{(one.Family == head.Family ? " selected" : string.Empty)}>{Escaped(FamilyName(one.Family))}</option>"));
-        }
-
-        html.Append("</select></label>");
-        html.Append(FormattableString.Invariant($"<label><span class=\"universe-lbl\">Show</span> <select data-merge-key=\"{PaperLink.PickKey}\" aria-label=\"What of the rule is drawn below\">"));
-        html.Append(FormattableString.Invariant($"<option value=\"\"{(pick is null ? " selected" : string.Empty)}>{Escaped(running?.Tag ?? "Its starting settings")}</option>"));
-
-        if (variants.Length > 0)
-        {
-            html.Append(FormattableString.Invariant($"<optgroup label=\"Variants of {Escaped(running?.Name.ToLowerInvariant() ?? "the rule")}: one change each, paper only\">"));
-
-            foreach (var variant in variants)
-            {
-                html.Append(FormattableString.Invariant($"<option value=\"{Escaped(variant.Key)}\"{(pick == variant.Key ? " selected" : string.Empty)}>{Escaped(VariantName(variant))}{(variant.Since is { } since ? FormattableString.Invariant($", since {since:d MMM yyyy}") : string.Empty)}</option>"));
-            }
-
-            html.Append("</optgroup>");
-        }
-
-        var earlier = head.Revisions.Where(revision => !revision.Running).Reverse().ToArray();
-
-        if (earlier.Length > 0)
-        {
-            html.Append("<optgroup label=\"Earlier revisions, no longer running\">");
-
-            foreach (var revision in earlier)
-            {
-                var value = PaperLink.RevisionPrefix + revision.Number.ToString(Invariant);
-
-                html.Append(FormattableString.Invariant($"<option value=\"{value}\"{(pick == value ? " selected" : string.Empty)}>{Escaped(revision.Tag)}</option>"));
-            }
-
-            html.Append("</optgroup>");
-        }
-
-        html.Append("</select></label></div>");
 
         return html.ToString();
     }
@@ -286,7 +232,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("What happened", "bought, sold, cancelled, or an order its plan placed no price for"));
         html.Append(TippedHeading("Price", "the price it was bought or sold at, or the price its cancelled order waited for", "r"));
         html.Append(TippedHeading("Result", "how it was bought, what the sale made on its buy, or why its order left unbought"));
-        html.Append(TippedHeading("Rule", "the rule whose live account placed it"));
+        html.Append(TippedHeading("Rule", "the rule whose own account placed it"));
         html.Append(TippedHeading("Revision", "the revision of the rule that placed it"));
         html.Append("</tr></thead><tbody>");
 
@@ -449,7 +395,7 @@ public sealed partial class MarkRenderer
 
     static string OpenRows(IReadOnlyList<PaperBoughtView> rows, Func<string, DateOnly, string>? against, string? revisionName, Func<string, DateOnly, string?>? placedBy, string counted)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Sells if it closes below</th><th class=\"r\">Takes profit at</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk</th><th class=\"r\">Sells if it closes below</th><th class=\"r\">Takes profit at</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var trade in rows)
         {
@@ -460,6 +406,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{counted}\">"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
+            html.Append(SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
             html.Append(trade.Stop is { } stop ? MoneyTd(stop) : FormattableString.Invariant($"<td>{Escaped(trade.Sells ?? "no price stop")}</td>"));
             html.Append(TakesProfitTd(trade, placedBy?.Invoke(trade.Ticker, trade.Listed)));
             html.Append(MoneyTd(position.Now));
@@ -475,7 +422,7 @@ public sealed partial class MarkRenderer
 
     static string WaitingRows(IReadOnlyList<WaitingRowView> rows, Func<string, DateOnly, string>? against, string? revisionName, string counted)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-waiting\"><thead><tr><th>Stock</th><th class=\"r\">Placed</th><th class=\"r\">Buys if it falls to</th><th class=\"r\">Last close</th><th class=\"r\">Would sell if it closes below</th><th class=\"r\">Would take profit at</th><th class=\"r\">Cancelled if not bought by</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-waiting\"><thead><tr><th>Stock</th><th class=\"r\">Placed</th><th class=\"r\">Buys if it falls to</th><th class=\"r\">Shares</th><th class=\"r\">Last close</th><th class=\"r\">Would sell if it closes below</th><th class=\"r\">Would take profit at</th><th class=\"r\">Cancelled if not bought by</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var row in rows)
         {
@@ -488,6 +435,7 @@ public sealed partial class MarkRenderer
             html.Append(row.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded }
                 ? FormattableString.Invariant($"<td class=\"r\" data-not-recorded>{Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel)}{(row.BuyPrice is { } waiting ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(Dollars(waiting))}</span>") : string.Empty)}</td>")
                 : row.BuyPrice is { } buy ? MoneyTd(buy) : FormattableString.Invariant($"<td>{Escaped(row.Words ?? "the next open")}</td>"));
+            html.Append(row.Status?.Shares is { } shares ? SharesTd(shares) : "<td class=\"r\">-</td>");
             html.Append(MoneyTd(row.LastClose, row.AboveBuy is { } above ? FormattableString.Invariant($"{Math.Abs(above) * 100:0.0}% {(above >= 0 ? "above" : "below")}") : null));
             html.Append(MoneyTd(row.Stop, row.Stop is null ? "worked from the price it pays" : null));
             html.Append(row.TakeProfit is { } profit ? MoneyTd(profit, row.TakeProfitFrom ?? (row.TakeProfitIsPart ? "on part of it" : null)) :MoneyTd(null, row.BuyPrice is null ? "worked from the price it pays" : "none: sells on its time limit"));

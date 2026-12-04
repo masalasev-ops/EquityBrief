@@ -201,21 +201,16 @@ public sealed record PaperLink(string Universe, string? Family = null, bool Clos
 
     public const string ClosedValue = "closed";
 
-    // What Show draws for the rule chosen, its running revision as the key's absence, a variant by its key or an earlier
-    // revision by its number; the tab of the drawn card's lists and its page; the variant
-    // unfolded in its table, and that variant's own tab and page.
+    // What of the rule is drawn, its running revision where none is named, a variant by its key or an earlier revision by its
+    // number; and the list whose page the address turns, with that page.
     public string? Pick { get; init; }
 
     public string? Tab { get; init; }
 
     public int Page { get; init; } = 1;
 
-    public string? Unfold { get; init; }
-
-    public string? VariantTab { get; init; }
-
-    public int VariantPage { get; init; } = 1;
-
+    // The keys an address of the one page named the same by before 24.57, beside the variant unfolded in its table with its own
+    // tab and page.
     public const string PickKey = "show-rule";
 
     public const string TabKey = "tab";
@@ -358,6 +353,16 @@ public sealed partial class MarkRenderer
 
             labelled = X(session);
             svg.Append(Invariant, $"<text class=\"paper-axis paper-date\" data-date=\"{DayOf(session)}\" x=\"{X(session):0.#}\" y=\"{height - 8}\" text-anchor=\"middle\">{session.ToString("d MMM", Invariant)}</text>");
+        }
+
+        // From 24.57 a dotted line at each day a rule's running revision started after the chart's first, naming the rules it
+        // started for.
+        // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
+        foreach (var began in drawn.Where(account => account.Head && account.Revision is not null).GroupBy(account => account.Revision!.From).Where(group => group.Key > sessions[0] && group.Key <= sessions[^1]).OrderBy(group => group.Key))
+        {
+            var session = sessions.First(one => one >= began.Key);
+
+            svg.Append(Invariant, $"<line class=\"paper-began\" data-revision-from=\"{DayOf(began.Key)}\" x1=\"{X(session):0.#}\" x2=\"{X(session):0.#}\" y1=\"{top}\" y2=\"{height - bottom}\"><title>{Escaped(string.Join(", ", began.Select(account => FamilyName(account.Family) + ", " + account.Revision!.Name.ToLowerInvariant())))} from {began.Key.ToString("d MMM", Invariant)}</title></line>");
         }
 
         foreach (var account in drawn)

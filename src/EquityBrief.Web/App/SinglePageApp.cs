@@ -739,7 +739,7 @@ public sealed partial class SinglePageApp : IComponent
           else if (setupRow) { setupRow.scrollIntoView({ block: 'center' }); }
           else if (query.get('name') && screen.querySelector('.buy-points tr.sel[data-fold]')) { const buyRow = screen.querySelector('.buy-points tr.sel[data-fold]'); const buyFold = document.getElementById(buyRow.getAttribute('data-fold')); const buyPlan = buyFold ? buyFold.querySelector('.card-plan') : null; (buyPlan || buyRow).scrollIntoView({ block: 'start' }); }
           else if (reasonRow) { reasonRow.scrollIntoView({ block: 'center' }); }
-          else if (query.get('{{{PaperLink.PickKey}}}') && screen.querySelector('.vrow.open')) { screen.querySelector('.vrow.open').scrollIntoView({ block: 'start' }); }
+          else if (view === 'paper-rule' && query.get('{{{PaperLink.TabKey}}}') && screen.querySelector('[data-list="' + CSS.escape(query.get('{{{PaperLink.TabKey}}}')) + '"]')) { screen.querySelector('[data-list="' + CSS.escape(query.get('{{{PaperLink.TabKey}}}')) + '"]').scrollIntoView({ block: 'start' }); }
           else if (query.get('{{{HomeSetupKey}}}') && document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}'))) { document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}')).scrollIntoView({ block: 'start' }); }
           else { scrollTo(0, 0); }
           {{{MarkRenderer.PaperChartToNewest}}}

@@ -58,7 +58,7 @@ public sealed partial class MarkRenderer
     static long? SharesOf(PaperBoughtView trade) => trade.Shares ?? trade.Status?.Shares;
 
     static string SharesTd(long? shares) =>
-        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\">{held:#,0}</td>") : "<td class=\"r\"><span class=\"degraded\">not sized</span></td>";
+        shares is { } held ? FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{held}\">{held:#,0}</td>") : "<td class=\"r\">-</td>";
 
     // What a trade's shares would lose were it sold at its stop from the price it paid.
     static string AtRiskTd(long? shares, decimal paid, decimal? stop) =>
@@ -89,7 +89,7 @@ public sealed partial class MarkRenderer
         {
             var shares = SharesOf(trade);
 
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-version=\"{Escaped(trade.Version ?? string.Empty)}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{OpenNowCounted}\">"));
+            html.Append(FormattableString.Invariant($"<tr class=\"held-now\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-version=\"{Escaped(trade.Version ?? string.Empty)}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{OpenNowCounted}\">"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td><span class=\"fam-tag\" data-family=\"{Escaped(trade.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(trade.Family)}\"></span>{Escaped(FamilyName(trade.Family))}</span>{(trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version.ToLowerInvariant())}</span>") : string.Empty)}</td>"));
             html.Append(MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant)));

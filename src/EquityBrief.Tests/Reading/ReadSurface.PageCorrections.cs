@@ -246,12 +246,11 @@ public partial class ReadSurface
         foreach (var (word, slug) in new[] { ("500", "s-p-500"), ("400", "s-p-400") })
         {
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?universe={word}&variants=quality&rule=quality"));
-            var rule = Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value;
 
             Assert.Equal(
                 [("quality", "live"), ("improving", "provisional")],
                 RevisionTilesOf(page).TakeLast(2));
-            Assert.Contains("<option value=\"quality\" selected>Quality at a fair price</option>", rule, StringComparison.Ordinal);
+            Assert.Equal("quality", RuleDrawnOf(page));
             Assert.Contains("<div class=\"score\" data-family=\"quality\" data-standing=\"live\"", page, StringComparison.Ordinal);
             Assert.DoesNotContain("No variant is registered for this rule.", page, StringComparison.Ordinal);
             // From the 19.4 correction of 2026-11-07 a family whose rule and seven variants hold no trade says so in one line in

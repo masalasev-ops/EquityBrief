@@ -102,9 +102,9 @@ public partial class ReadSurface
             [("quality", "live"), ("improving", "provisional")],
             RevisionTilesOf(page).TakeLast(2));
 
-        // The Rule select lists it before the Fundamentals family last and the link choosing it chooses it.
-        Assert.Equal(["quality", "improving"], Regex.Matches(Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value).TakeLast(2));
-        Assert.Contains("<option value=\"quality\" selected>", Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        // The rules' links hold it before the Fundamentals family last, and the one drawn is marked.
+        Assert.Equal(["quality", "improving"], RuleLinksOf(page).TakeLast(2));
+        Assert.Equal("quality", RuleDrawnOf(page));
 
         // Its running revision's card and a row for each of its seven variants, the one holding 20 carrying its two trades.
         var live = AccountRowOf(page, ReadApi.PageList + "-" + QualityRule.Name);

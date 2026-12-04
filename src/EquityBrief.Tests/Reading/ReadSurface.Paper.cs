@@ -163,14 +163,11 @@ public partial class ReadSurface
 
         // A tile a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
         // provisional where no freeze stands, and from 22.3 the short-term dip's in the page's order before the sector
-        // heavyweights', and from 22.13 none of the fundamentals-first family's; every family's accounts in that order on the
-        // variants' select and the scorecard's, the pullback's two standing variants counted beside its rule.
+        // heavyweights', and from 22.13 none of the fundamentals-first family's; and every rule linked in that order.
         Assert.Equal(
             [("pullback", "live"), ("breakout", "live"), ("drift", "live"), ("dip", "provisional"), ("heavyweight", "live"), ("quality", "provisional"), ("improving", "provisional")],
             RevisionTilesOf(page));
-        Assert.Equal(
-            ["pullback", "breakout", "drift", "dip", "heavyweight", "quality", "improving"],
-            Regex.Matches(Regex.Match(page, "<select data-merge-key=\"rule\".*?</select>", RegexOptions.Singleline).Value, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value));
+        Assert.Equal(["pullback", "breakout", "drift", "dip", "heavyweight", "quality", "improving"], RuleLinksOf(page));
 
         // Within the breakout the running revision that passed and the variant within luck; the variant's record since
         // registration too few, 2 of 300, beside its result and never in its verdict.
@@ -322,7 +319,7 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?variants=breakout&rule=breakout"));
         var key = RunScreen.Slug(ProvisionalBreakout);
         var row = AccountRowOf(page, key);
-        var unfolded = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper?variants=breakout&rule=breakout&unfold={Uri.EscapeDataString(key)}"));
+        var own = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/paper/rule/breakout/{Uri.EscapeDataString(key)}"));
 
         // A risk of 150, one and a half per cent of 10,000, over 3 a share would buy 50 shares; from the 19.4 correction of
         // 2026-11-07 a rule's account holds at most a tenth of its value in one stock, 1,000 at 100, 10 shares, whatever the
@@ -336,9 +333,10 @@ public partial class ReadSurface
         Assert.Contains($"<span class=\"pill\">{RuleVerdict.NotTested}</span>", row, StringComparison.Ordinal);
         Assert.Contains("too few trades (3 of 300)", row, StringComparison.Ordinal);
 
-        // It starts on 2026-09-21, its revision's first registration, and its unfolded account holds E2 open under it.
+        // It starts on 2026-09-21, its revision's first registration, and on its own page its account holds E2 open, the 10
+        // shares the walk above bought.
         Assert.Contains("<span class=\"row-note\">since 21 Sep 2026</span>", row, StringComparison.Ordinal);
-        Assert.Contains("$10,090", unfolded, StringComparison.Ordinal);
+        Assert.Contains("$10,090", own, StringComparison.Ordinal);
 
         // Its trade log counts all four under its one revision and folds none, E2's result so far 1 risk at 103 over 100 on
         // a risk of 3, and its running total E1's 1, N1's 2 and N2's -1 over its three ended trades.
