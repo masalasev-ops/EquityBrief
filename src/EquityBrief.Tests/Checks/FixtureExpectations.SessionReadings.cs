@@ -295,7 +295,10 @@ public partial class FixtureExpectations
     // picker's draw where no draw is stored, and the picker's lesson desk and the researcher working the review desk's walk;
     // no page reads it, the picker's pages reading the stored draw; no shipped component but the setup ledger writes it, the
     // widths test, the desks and the tester's run reading it alone, and only the read surface reads its years; and no source
-    // the build lives in is one a rule's version pins.
+    // the build lives in is one a rule's version pins. The recipe desk works its recipes through the panel a night whose
+    // standing rules name a recipe in what they also require reads for the sessions before it, the one night that reads the
+    // table, so the file naming it is that panel's.
+    // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
     [Fact]
     public void NoNightPageOrRuleReadsEveryMembersReadingsOnEverySessionAndNoRulesVersionMoves()
     {
@@ -306,7 +309,7 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeDesk.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
+        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeNight.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 

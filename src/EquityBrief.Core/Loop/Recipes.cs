@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 
 namespace EquityBrief.Core.Loop;
@@ -188,7 +189,7 @@ public static class Recipes
         Stored.ToList().IndexOf(column) is var beside and >= 0 ? LedgerReadings.Count + beside : LedgerReadings.IndexOf(column);
 
     // What the store lacks for ranking within an industry: each member's industry as it stood on each session.
-    public const string IndustryAsItStood = "each member's industry as it stood on each session";
+    public const string IndustryAsItStood = RuleWording.Recipes.IndustryAsItStood;
 
     // A line read into a term: spaces and case set aside, every operation of the closed list with its operands and span,
     // at most two deep; a field the store does not hold refuses the line and is listed beside it.
@@ -211,17 +212,17 @@ public static class Recipes
 
         if (lacking.Count > 0)
         {
-            why = "it names a field the store does not hold: " + string.Join(", ", lacking.Distinct(StringComparer.Ordinal));
+            why = RuleWording.Recipes.Lacking(lacking.Distinct(StringComparer.Ordinal));
             term = null;
         }
         else if (term.Depth > MostDepth)
         {
-            why = string.Create(CultureInfo.InvariantCulture, $"it nests {term.Depth} operations, and a recipe nests at most {MostDepth}");
+            why = RuleWording.Recipes.Nests(term.Depth, MostDepth);
             term = null;
         }
         else if (term is RecipeField)
         {
-            why = "it is a field of the catalogue already, and a recipe makes a new reading from one";
+            why = RuleWording.Recipes.FieldAlready;
             term = null;
         }
 
@@ -229,7 +230,7 @@ public static class Recipes
     }
 
     // What the store lacks before the reports' words have been read.
-    public const string ReportsWords = "how much each quarterly and annual report's words moved, read from the SEC";
+    public const string ReportsWords = RuleWording.Recipes.ReportsWords;
 
     // What a recipe needs that the store lacks, beside the fields its line names: each member's industry as it stood where
     // it reads one and the store holds none, and the reports' words where it reads them and none has been read.

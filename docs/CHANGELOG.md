@@ -7,6 +7,32 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - CLAUDE.md, docs/ARCHITECTURE.html and docs/SCHEMA.md - the tables a recipe a rule names reads on the night, and the setup ledger's and walk-forward tester's reads, at 24.37
+Decision: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+Was:
+> CLAUDE.md, Bars are append-only: the `filing_text` sentence ended "read by a recipe on test and the History page alone (see: ...)." with no sentence after it.
+> 7's Setup ledger row, Reads: "... long setups, long readings, departed setups"; its last clause ended "(see: A ledger build finds a setup's history by its code and its session, and runs one month over every code before it rebuilds)".
+> 7's Walk-forward tester row, Reads: "... reading pins, candidate register, rule tests"; its last clause ended "(see: The long test orders a rule by the expected value over the long ledger, a score fitted for each long fold)".
+> 7's Recipe desk row: "asking nothing of a network and read by no rule (see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue); from 24.38 ..."
+> 8's Every member's readings on every session row: "read by its own check and by no night (see: ...)"
+> 8's Reading recipes row: "a line entered once, and never updated or deleted; read by no rule (see: ...)"
+> 8's Recipe readings row: "inserted by the recipe desk alone and never updated or deleted; read by no rule, its figures a reading on test (see: ...)"
+> 8's Long holdings row: "the newest run's alone, removed with its snapshots, read by no night"
+> 8's Long filings row: "the newest run's alone, removed with the long bars, read by no night"
+> 8's Filing texts row: "read by a recipe on test and by the History page, and by no rule and no night (see: ...)"
+> SCHEMA `long_holding`: the bold line's citation was followed by "From 23.3 `long-members --write` ..."
+> SCHEMA `long_bar`: the bold line's citation was followed by the next sentence with nothing between.
+> SCHEMA `filing_text`: "and the History page counts it; no rule and no night reads it."
+> SCHEMA `session_reading`: "Read by the build to go on from where it stopped and by its check, and by no night, card, rule or page."
+> SCHEMA `recipe`: "Read by the recipe desk and by the read surface for the Improvement loop page, and by no rule."
+> SCHEMA `recipe_reading`: "Read by no rule: its figures are a reading on test, which from 24.38 the idea test run and the survivors' desk read for an idea naming the recipe by its number (see: ...)."
+Now:
+> CLAUDE.md: a sentence after it, "From 24.37 one night reads these tables: a night whose standing rules name a recipe in what they also require reads, for that recipe alone, the sessions before it in `session_reading` that the recipe's line reads back, and where its line reads them each stock's industry as it stood from `long_holding` and the reports' words from `filing_text` with `long_filing`, holding no bar and reading no price of them (see: ...)."
+> The Setup ledger row reads reading recipes, unreliable marks, long holdings and filing texts besides, and a clause after its last says the night's readings for the rules' hooks carry each recipe a registration names, worked over the every-session table's sessions before the night.
+> The Walk-forward tester row reads recipe readings besides, and a clause after its last says a rule naming a recipe is walked over the figures the recipe desk wrote on the index.
+> Each table row and SCHEMA statement above names the night, or the long test, that reads it from 24.37 where a standing rule names a recipe, citing the decision.
+Why: the pin move had the night's setup ledger work a named recipe over the every-session table, the long holdings, the filing texts and the long filings, and the long test read the recipe desk's figures, while these statements still said no night and no rule read them; the catalogue check refused the two components' declared reads their rows did not list.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the rules' parts: the book steps read the parts of a book's line that fit them, and a passed book waits for its registration on the Quality step, at 24.37
 Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
 Was:

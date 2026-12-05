@@ -139,13 +139,24 @@ public sealed record RuleHooks(
         "src/EquityBrief.Worker/Levels/LevelBuilder.cs",
     ];
 
-    // The recipes' grammar, the figures they carry and the night's working of them, which a rule naming a recipe in what it also
-    // requires lists through.
+    // The night's working of a recipe a rule names in what it also requires, with the readers it calls: each stock's industry as
+    // it stood, its reports' words by the day each was filed, and the marks that skip a stock's session. A book reads no recipe,
+    // so a book's evaluation runs through none of them.
+    public static IReadOnlyList<string> RecipeNightSources { get; } =
+    [
+        "src/EquityBrief.Worker/Loop/RecipeNight.cs",
+        "src/EquityBrief.Core/Readings/IndustryAsItStood.cs",
+        "src/EquityBrief.Core/History/FilingText.cs",
+        "src/EquityBrief.Worker/Ledger/UnreliableMarkRows.cs",
+    ];
+
+    // The recipes' grammar and the figures they carry, which a rule naming a recipe in what it also requires lists through, and
+    // the night's working of them.
     public static IReadOnlyList<string> RecipeSources { get; } =
     [
         "src/EquityBrief.Core/Loop/Recipes.cs",
         "src/EquityBrief.Core/Loop/RecipeReadings.cs",
-        "src/EquityBrief.Worker/Loop/RecipeNight.cs",
+        .. RecipeNightSources,
     ];
 
     public static IReadOnlyList<string> Sources { get; } = [.. RecipeSources, "src/EquityBrief.Core/Loop/BookHook.cs", "src/EquityBrief.Core/Loop/RuleHooks.cs", "src/EquityBrief.Core/Loop/ExitMenu.cs", "src/EquityBrief.Core/Loop/TreeScore.cs", "src/EquityBrief.Core/Loop/PlanHook.cs", "src/EquityBrief.Core/Loop/PlanPoints.cs", "src/EquityBrief.Core/Loop/PlanPrices.cs", "src/EquityBrief.Core/Loop/TakeProfit.cs", "src/EquityBrief.Core/Loop/BuyRanges.cs", .. PlanWalkSources, "src/EquityBrief.Core/Chart/SessionMarking.cs"];

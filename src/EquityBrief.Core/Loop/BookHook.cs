@@ -1,6 +1,15 @@
 using System.Globalization;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.Ledger;
 
 namespace EquityBrief.Core.Loop;
+
+// One reading a book ranks by: a catalogue reading, its weight from the closed list, and whether its highest tenths score
+// most or its lowest.
+public sealed record BookWeight(string Reading, int Weight, bool Highest)
+{
+    public string Line => FormattableString.Invariant($"{Reading} {Weight} {(Highest ? "highest" : "lowest")}");
+}
 
 // The parts of a book's line a book rule's registration states, each part left out keeping what the book does today: the
 // readings it ranks by with their weights and the cut points between each reading's tenths its test read, which rank every
@@ -25,13 +34,28 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
 
     public const string ReshuffleParameter = "book_reshuffle";
 
+    // The books' grammar's closed lists a line's parts are read against, held in a file every rule pins: the most readings it
+    // ranks by, each one's weight, how many it holds and the sessions between its reshuffles.
+    public const int MostReadings = 3;
+
+    public static IReadOnlyList<int> StatedWeights { get; } = [1, 2, 3];
+
+    public static IReadOnlyList<int> StatedHolds { get; } = [5, 10, 20];
+
+    public static IReadOnlyList<int> StatedReshuffles { get; } = [5, 10, 21, 63];
+
+    // A stop's typical days and a take-profit's multiples of the risk, the plan's own lists.
+    static IEnumerable<double> StopDays => PlanPoints.TypicalDays.Concat(PlanPoints.WiderDays);
+
+    static bool IsReading(string column) => LedgerReadings.All.Any(reading => reading.Column == column);
+
     // Whether the line states what the book ranks by, which ranks every member of the index in place of the book's own.
     public bool Ranks => Weights.Count > 0;
 
     // Whether a parameter's name is one of a book line's.
     public static bool IsParameter(string name) =>
         name is HoldsParameter or StopParameter or TakeProfitParameter or HalfParameter or ReshuffleParameter
-        || (name.StartsWith(RankPrefix, StringComparison.Ordinal) && IdeaGrammar.Readings.Contains(name[RankPrefix.Length..]))
+        || (name.StartsWith(RankPrefix, StringComparison.Ordinal) && IsReading(name[RankPrefix.Length..]))
         || CutOf(name) is not null;
 
     // The parts a registration's parameters state, none where they state none; a weight, a holding count, a stop, a
@@ -50,17 +74,17 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
 
         foreach (var (name, value) in stated.Where(pair => pair.Key.StartsWith(RankPrefix, StringComparison.Ordinal)).OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (!BookGrammar.Weights.Contains((int)Math.Abs(value)) || Math.Abs(value) != Math.Floor(Math.Abs(value)))
+            if (!StatedWeights.Contains((int)Math.Abs(value)) || Math.Abs(value) != Math.Floor(Math.Abs(value)))
             {
-                throw new ArgumentException(Invariant($"The book ranks by {name[RankPrefix.Length..]} at {value}, and a weight is one of {string.Join(", ", BookGrammar.Weights)}, over nought for the highest first and under it for the lowest."), nameof(parameters));
+                throw new ArgumentException(Invariant($"The book ranks by {name[RankPrefix.Length..]} at {value}, and a weight is one of {string.Join(", ", StatedWeights)}, over nought for the highest first and under it for the lowest."), nameof(parameters));
             }
 
             weights.Add(new BookWeight(name[RankPrefix.Length..], (int)Math.Abs(value), value > 0));
         }
 
-        if (weights.Count > BookGrammar.MostReadings)
+        if (weights.Count > MostReadings)
         {
-            throw new ArgumentException(Invariant($"The book ranks by {weights.Count} readings, and it ranks by at most {BookGrammar.MostReadings}."), nameof(parameters));
+            throw new ArgumentException(Invariant($"The book ranks by {weights.Count} readings, and it ranks by at most {MostReadings}."), nameof(parameters));
         }
 
         var cuts = new Dictionary<string, double[]>(StringComparer.Ordinal);
@@ -97,9 +121,9 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
 
         if (stated.TryGetValue(HoldsParameter, out var held))
         {
-            if (!BookGrammar.Holds.Contains((int)held) || held != Math.Floor(held))
+            if (!StatedHolds.Contains((int)held) || held != Math.Floor(held))
             {
-                throw new ArgumentException(Invariant($"The book holds {held}, and it holds {string.Join(", ", BookGrammar.Holds)}."), nameof(parameters));
+                throw new ArgumentException(Invariant($"The book holds {held}, and it holds {string.Join(", ", StatedHolds)}."), nameof(parameters));
             }
 
             holds = (int)held;
@@ -117,14 +141,14 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
                 throw new ArgumentException("The book states its stop and its take-profit together, nought for none.", nameof(parameters));
             }
 
-            if (days != 0 && !IdeaGrammar.StopDays.Contains(days))
+            if (days != 0 && !StopDays.Contains(days))
             {
-                throw new ArgumentException(Invariant($"The book's stop states {days}, and it states nought for none or one of {string.Join(", ", IdeaGrammar.StopDays)} typical days."), nameof(parameters));
+                throw new ArgumentException(Invariant($"The book's stop states {days}, and it states nought for none or one of {string.Join(", ", StopDays)} typical days."), nameof(parameters));
             }
 
-            if ((multiple != 0 && !IdeaGrammar.Multiples.Contains(multiple)) || (multiple != 0 && days == 0) || (half && multiple == 0) || (stated.TryGetValue(HalfParameter, out var flag) && flag is not (0 or 1)))
+            if ((multiple != 0 && !TakeProfit.Multiples.Contains(multiple)) || (multiple != 0 && days == 0) || (half && multiple == 0) || (stated.TryGetValue(HalfParameter, out var flag) && flag is not (0 or 1)))
             {
-                throw new ArgumentException(Invariant($"The book's take-profit states {multiple} times the risk, and it states nought for none or one of {string.Join(", ", IdeaGrammar.Multiples)} beside a stop, half only beside a multiple."), nameof(parameters));
+                throw new ArgumentException(Invariant($"The book's take-profit states {multiple} times the risk, and it states nought for none or one of {string.Join(", ", TakeProfit.Multiples)} beside a stop, half only beside a multiple."), nameof(parameters));
             }
 
             exit = new BookExit(days, multiple, TakeProfitPlacing.Risk, half);
@@ -134,9 +158,9 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
 
         if (stated.TryGetValue(ReshuffleParameter, out var sessions))
         {
-            if (!BookGrammar.Spans.Any(span => span.Sessions == sessions))
+            if (!StatedReshuffles.Contains((int)sessions) || sessions != Math.Floor(sessions))
             {
-                throw new ArgumentException(Invariant($"The book reshuffles every {sessions} sessions, and it reshuffles every {string.Join(", ", BookGrammar.Spans.Select(span => span.Sessions))}."), nameof(parameters));
+                throw new ArgumentException(Invariant($"The book reshuffles every {sessions} sessions, and it reshuffles every {string.Join(", ", StatedReshuffles)}."), nameof(parameters));
             }
 
             reshuffle = (int)sessions;
@@ -252,31 +276,25 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
 
             if (Ranks)
             {
-                parts.Add("a book idea run on the Quality step's ranking: ranks every member of the index by " + string.Join(" and ", Weights.OrderBy(one => one.Reading, StringComparer.Ordinal)
-                    .Select(one => Invariant($"{one.Reading} {(one.Highest ? "highest" : "lowest")} first with weight {one.Weight}")))
-                    + " and does not apply the Quality family's own pass test");
+                parts.Add(RuleWording.BookHook.Ranks(Weights.OrderBy(one => one.Reading, StringComparer.Ordinal).Select(one => (one.Reading, one.Highest, one.Weight))));
             }
 
             if (Holds is { } holds)
             {
-                parts.Add(Invariant($"holds {holds}"));
+                parts.Add(RuleWording.BookHook.Holds(holds));
             }
 
             if (Exit is { } exit)
             {
-                parts.Add(exit.Moves == 0 ? "no stop and no take-profit"
-                    : Invariant($"a stop {IdeaGrammar.Number(exit.Moves)} typical days under the buy")
-                        + (exit.Multiple == 0 ? " and no take-profit"
-                            : exit.Half ? Invariant($" and half sold at {IdeaGrammar.Number(exit.Multiple)} times the risk")
-                            : Invariant($" and the whole sold at {IdeaGrammar.Number(exit.Multiple)} times the risk")));
+                parts.Add(RuleWording.BookHook.Exit(exit.Moves, exit.Multiple, exit.Half));
             }
 
             if (Reshuffle is { } sessions)
             {
-                parts.Add("reshuffled " + BookGrammar.SpanWords(sessions));
+                parts.Add(RuleWording.BookHook.Reshuffled(sessions));
             }
 
-            return "book line: " + string.Join(", ", parts);
+            return RuleWording.BookHook.Line(parts);
         }
     }
 
@@ -290,7 +308,7 @@ public sealed record BookHook(IReadOnlyList<BookWeight> Weights, IReadOnlyDictio
         var rest = name[CutPrefix.Length..];
         var split = rest.LastIndexOf('_');
 
-        return split > 0 && IdeaGrammar.Readings.Contains(rest[..split])
+        return split > 0 && IsReading(rest[..split])
             && int.TryParse(rest[(split + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var place) && place is >= 1 and < IdeaGrammar.Tenths
                 ? (rest[..split], place)
                 : null;

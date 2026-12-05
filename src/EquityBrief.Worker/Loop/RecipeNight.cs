@@ -200,6 +200,19 @@ public static class RecipeNight
         return reports.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly, double)>)pair.Value, StringComparer.Ordinal);
     }
 
+    // A stock's reports' figure on each session of the calendar, its newest report filed before that session's.
+    static double?[] ReportFigures(IReadOnlyList<(DateOnly Filed, double Change)> own, IReadOnlyList<DateOnly> calendar)
+    {
+        var figures = new double?[calendar.Count];
+
+        for (var place = 0; place < calendar.Count; place++)
+        {
+            figures[place] = FilingText.On(own, calendar[place]);
+        }
+
+        return figures;
+    }
+
     // The panel a recipe is worked over: each member's standing on each session of the calendar the every-session table holds,
     // and its figure of each field the recipe reads, read from the table's lists, its newest report's words where it reads them,
     // and its industry as it stood where it reads one. Where the night's own readings are given, the calendar's last session is
@@ -295,7 +308,7 @@ public static class RecipeNight
 
             fields[Core.Loop.Recipes.PlaceOf(Core.Loop.Recipes.FilingTextChange)] = members.Keys.ToDictionary(
                 ticker => ticker,
-                ticker => reports.TryGetValue(ticker, out var own) ? calendar.Select(session => FilingText.On(own, session)).ToArray() : new double?[calendar.Count],
+                ticker => reports.TryGetValue(ticker, out var own) ? ReportFigures(own, calendar) : new double?[calendar.Count],
                 StringComparer.Ordinal);
         }
 

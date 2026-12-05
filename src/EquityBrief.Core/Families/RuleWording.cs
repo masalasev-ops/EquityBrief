@@ -1496,4 +1496,51 @@ public static class RuleWording
 
         public const string KeepingTheLastPart = ", keeping the last part where one close reaches the half's price and the last staged level together";
     }
+
+    // Recipes.cs, a file every rule pins once a rule's also-requires reads a recipe: why a recipe line is refused and what the
+    // store lacks for one.
+    public static class Recipes
+    {
+        public const string IndustryAsItStood = "each member's industry as it stood on each session";
+
+        public const string ReportsWords = "how much each quarterly and annual report's words moved, read from the SEC";
+
+        public static string Lacking(IEnumerable<string> fields) => "it names a field the store does not hold: " + string.Join(", ", fields);
+
+        public static string Nests(int depth, int most) => Invariant($"it nests {depth} operations, and a recipe nests at most {most}");
+
+        public const string FieldAlready = "it is a field of the catalogue already, and a recipe makes a new reading from one";
+    }
+
+    // BookHook.cs, a file every rule pins: the parts of a book's line in plain words.
+    public static class BookHook
+    {
+        public static string Ranks(IEnumerable<(string Reading, bool Highest, int Weight)> weights) =>
+            "a book idea run on the Quality step's ranking: ranks every member of the index by "
+            + string.Join(" and ", weights.Select(one => Invariant($"{one.Reading} {(one.Highest ? "highest" : "lowest")} first with weight {one.Weight}")))
+            + " and does not apply the Quality family's own pass test";
+
+        public static string Holds(int holds) => Invariant($"holds {holds}");
+
+        public static string Exit(double moves, double multiple, bool half) =>
+            moves == 0 ? "no stop and no take-profit"
+            : Invariant($"a stop {moves.ToString("0.##", CultureInfo.InvariantCulture)} typical days under the buy")
+                + (multiple == 0 ? " and no take-profit"
+                    : half ? Invariant($" and half sold at {multiple.ToString("0.##", CultureInfo.InvariantCulture)} times the risk")
+                    : Invariant($" and the whole sold at {multiple.ToString("0.##", CultureInfo.InvariantCulture)} times the risk"));
+
+        // A reshuffle's sessions in words, which the books' grammar reads a line's reshuffle from.
+        public static string SpanWords(int sessions) => sessions switch
+        {
+            5 => "weekly",
+            10 => "every two weeks",
+            21 => "monthly",
+            63 => "quarterly",
+            _ => throw new ArgumentOutOfRangeException(nameof(sessions), sessions, "A book reshuffles every 5, 10, 21 or 63 sessions."),
+        };
+
+        public static string Reshuffled(int sessions) => "reshuffled " + SpanWords(sessions);
+
+        public static string Line(IEnumerable<string> parts) => "book line: " + string.Join(", ", parts);
+    }
 }

@@ -212,13 +212,20 @@ public partial class FixtureExpectations
         Assert.Null(IndustryAsItStood.On([], new DateOnly(2015, 1, 2)));
     }
 
-    // No source a rule's version pins is one 24.38a writes, so no rule's code version moves.
+    // No source a rule's version pins is one 24.38a writes, so no rule's code version moves, but the recipes' grammar and the
+    // readers of a stock's industry as it stood and of its reports' words, which the pin move teaching a rule's also-requires to
+    // read a recipe pins on purpose.
+    // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
     [Fact]
     public void NoSourceARulesVersionPinsIsOneTheNewReadingsWrite()
     {
+        Assert.Contains("src/EquityBrief.Core/Loop/Recipes.cs", RuleHooks.RecipeSources);
+        Assert.Contains("src/EquityBrief.Core/Readings/IndustryAsItStood.cs", RuleHooks.RecipeSources);
+        Assert.Contains("src/EquityBrief.Core/History/FilingText.cs", RuleHooks.RecipeSources);
+
         string[] written =
         [
-            "src/EquityBrief.Core/History/FilingText.cs", "src/EquityBrief.Core/Readings/ExpectedReport.cs", "src/EquityBrief.Core/Readings/IndustryAsItStood.cs", "src/EquityBrief.Core/Loop/Recipes.cs",
+            "src/EquityBrief.Core/Readings/ExpectedReport.cs",
             "src/EquityBrief.Core/Loop/IdeaGrammar.cs", "src/EquityBrief.Worker/History/FilingTextPull.cs", "src/EquityBrief.Worker/Loop/RecipeDesk.cs", "src/EquityBrief.Worker/Loop/IdeaTestRun.Premium.cs",
             "src/EquityBrief.Worker/Loop/SurvivorDesk.Premium.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.SessionReadings.cs", "src/EquityBrief.Worker/Loop/PlanPointTest.cs",
         ];

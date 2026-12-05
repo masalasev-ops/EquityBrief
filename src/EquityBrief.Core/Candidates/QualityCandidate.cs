@@ -16,7 +16,7 @@ public sealed class QualityCandidate(string index) : OwnStepCandidate(index)
     public const string BookParameter = "book";
     public const string SaleParameter = "sale";
 
-    public override string Version => "aa93d43dcc55";
+    public override string Version => "3c05a1d91a65";
 
     public override string SetupFamily => QualityRule.Name;
 
@@ -26,8 +26,10 @@ public sealed class QualityCandidate(string index) : OwnStepCandidate(index)
     // and the valuation's place it reads as the night stored them, the pricing of a buy at the open and of the round trip,
     // the trend's average, the code that reads a registration and names the rules standing, and the money and statistic
     // crossings and the store. None of the sources the swing families share, which the step never reads, so a change to
-    // them moves no quality version.
+    // them moves no quality version, and none of the night's working of a recipe, which the step never reads either. The
+    // exchange's closures, which a book line's reshuffle counts its sessions through.
     // see: A registration names an evaluator the code carries, and its version is the pin of every source its evaluation runs through but the catalogue
+    // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
     public override IReadOnlyList<string> OwnSources { get; } =
     [
         "src/EquityBrief.Core/Families/QualityRule.cs",
@@ -46,7 +48,8 @@ public sealed class QualityCandidate(string index) : OwnStepCandidate(index)
         "src/EquityBrief.Data/Money.cs",
         "src/EquityBrief.Core/Prices/Statistic.cs",
         "src/EquityBrief.Data/StoreConnection.cs",
-        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal),
+        "src/EquityBrief.Core/Bars/ExchangeClosures.cs",
+        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal).Except(EquityBrief.Core.Loop.RuleHooks.RecipeNightSources, StringComparer.Ordinal),
 
         // From the operator's order of 2026-11-14 the stop and the take-profit each holding is bought with: the price it
         // turned down at before, read off its swings over its stored and pulled history, and its typical daily move.

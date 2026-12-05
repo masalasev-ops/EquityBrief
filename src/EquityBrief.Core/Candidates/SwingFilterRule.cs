@@ -81,7 +81,7 @@ public sealed class SwingFilterRule : GateEvaluator
 
     public override string Name => EvaluatorName;
 
-    public override string Version => "1d463af75fa0";
+    public override string Version => "d7fc5c5b1f26";
 
     // From 23.10's second part the hooks' reading and the plan's walk, which a swing filter rule's list is ordered and its
     // picks bought and sold through, beside the shared evaluation sources.
