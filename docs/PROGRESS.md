@@ -26539,6 +26539,18 @@ Built:      - Migration 199, `indicator_by_name` and `member_reading_by_session`
               copy, the local run, the quotes, the proof, the sweep and a line under a night change none.
 Tests:      3 new, one a theory of 11 cases: each page's read off its key and the same read without its last term off neither; no
             other statement carrying either last term; the answer kept across a quiet run and worked again after each other kind.
-Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. MUTATED_B
-Claims:     CLAIMS_B. Pins: none move.
-Verified:   VERIFIED_B
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The taken trades dropped
+            from the answer's key: `TheAccountsAnswerIsKeptAcrossARunThatChangesNoAccountAndWorkedAgainAfterOneThatMay` went
+            red, a trade taken reading as the answer before it. The 10 minutes dropped from the key: the same test stayed green,
+            since it held the later answer to one taken before a promotion was pressed; the test now holds it to the answer
+            after the press, and went red under the same mutation. "fill-check" added to the quiet stages: the same test went
+            red. The `member_reading_by_session` index's last term removed from migration 199: all 7 of its cases in
+            `APagesReadComesOffItsIndexAndTheSameReadWithoutItsLastTermDoesNot` went red, the read without its last term
+            walking the key. Each reverted before anything was committed.
+Carried:    the pages' times over the operator's store are measured by the next sweep once this is merged and migrated.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4444 of 4444 tests ran with none failed, migrations 0 to 199
+            with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

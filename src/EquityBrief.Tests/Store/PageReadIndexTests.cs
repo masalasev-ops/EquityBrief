@@ -113,12 +113,15 @@ public class PageReadIndexTests
         Assert.NotEqual(taken, exited);
 
         store.Execute("INSERT INTO promotion_press (index_code, family, variant, press, undoes, month, pressed_at) VALUES ('GSPC', 'pullback', 'v', 'promote', NULL, '2026-12', '2026-12-05T15:00:00Z');");
-        Assert.NotEqual(exited, await api.AccountsWrittenAsync());
+        var pressed = await api.AccountsWrittenAsync();
+
+        Assert.NotEqual(exited, pressed);
 
         // Ten minutes on, the same writes read as another answer.
         var later = new ReadApi(store.DatabaseFile, FixedClock.At(at + ReadApi.StatusesKeptAtMost, SessionZones.UnitedStates));
 
-        Assert.NotEqual(exited, await later.AccountsWrittenAsync());
+        Assert.Equal(pressed, await api.AccountsWrittenAsync());
+        Assert.NotEqual(pressed, await later.AccountsWrittenAsync());
         Assert.All(ReadApi.QuietStages, stage => Assert.False(string.IsNullOrWhiteSpace(stage)));
     }
 
