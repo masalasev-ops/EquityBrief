@@ -125,15 +125,28 @@ public static class StockPlans
             What = state.AgainNote is { } twice ? what + ". " + twice : what,
             Result = result,
             Hue = hue,
-            Flag = picker ? (state.Who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? "partner pick" : "AI pick") : state.Kind switch
-            {
-                OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",
-                OrderStatus.Bought or OrderStatus.Sold => "bought",
-                _ => state.RawReason == Core.Cards.PaperAccount.HeldAlready ? "met again" : "no trade",
-            },
+            Flag = FlagOf(state, picker),
             Until = state.Kind is OrderStatus.Sold or OrderStatus.NotBought ? state.On : null,
             StatusKey = OrderStatuses.Key(state.Who, state.Ticker, state.Listed),
         };
+    }
+
+    // A flag's words name the account that holds the plan and what became of it: "New high, bought", "AI picker version 1
+    // (paper only), bought", a paper-only version of the picker labelled as one.
+    // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+    static string FlagOf(OrderStatus state, bool picker)
+    {
+        var account = picker
+            ? EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)
+            : SetupNames.ShortOf(state.Family!);
+        var became = state.Kind switch
+        {
+            OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",
+            OrderStatus.Bought or OrderStatus.Sold => "bought",
+            _ => state.RawReason == Core.Cards.PaperAccount.HeldAlready ? "met again" : "no trade",
+        };
+
+        return account + ", " + became;
     }
 
     // What became of one plan in words, what it came to, and that figure's hue.

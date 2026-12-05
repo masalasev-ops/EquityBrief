@@ -26591,3 +26591,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: Reached today's waiting orders and open trades with their shares and money, and each chart flag naming its account   2026-12-05
+
+Ordered:    by the operator on 2026-12-05, item 4 of their order to finish phase 24, word for word in
+            `prompts/2026-12-05-24.58-finish-phase-24-order.md`, on the sweep of the night of 4 December.
+Found:      - 114 orders still waiting and trades still open drawn on Reached today with no shares, 53 on the S&P 500, 35 on the 400
+              and 26 on the 600: "Not bought: still waiting" and "Still open" said neither, where a buy and a sale did.
+            - LFST's chart drew a trade bought that no account held. Version 1 of the AI stock picker on the S&P 600, a paper-only
+              account, held it, and its flag read "AI pick"; the page had been opened under the S&P 500, and the sweep held a stock's
+              page to the accounts of the index it was opened under alone.
+Built:      - "Not bought: still waiting: 26 shares, $9,769, risking $409", "Still open: 30 shares, ..." and "Still open: closed above
+              its stop: ..." on Reached today, from the account's own words.
+            - each flag on a stock's chart names the account holding its plan and what became of it, "AI picker version 1 (paper
+              only), bought" or "New high, waiting", a paper-only account labelled as one.
+            - the sweep holds a stock's page to every index's accounts, each plan's account naming its own index.
+Tests:      3 new and 1 widened: the two states' words; Reached today's page held by the sweep's own shares rule, clean with them and
+            found without; each flag's account; a stock's page opened under another index held to its plan's own index.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The paper-only label dropped
+            from a picker version's flag: `EachFlagNamesTheAccountHoldingItsPlanAndAPaperOnlyVersionIsLabelledAsOne` went red.
+            The shares and money said only for a sale: `ReachedTodaysRecordedWordsAreTheAccountsForEachStateTheOneReadAnswers`
+            and `ReachedTodaysOrderStillWaitingAndTradeStillOpenEachStateTheirSharesAndMoneyAsTheSweepHoldsThem` went red. A
+            stock's chart held to the index it was opened under alone:
+            `AStocksPageOpenedUnderAnotherIndexIsHeldToTheAccountsOfTheIndexEachOfItsPlansNames` went red. Each reverted before
+            anything was committed.
+Not done:   MSI and CR, which wait on the operator's answer: MSI's sale of 4 December is of drift revision 2's plan, whose own
+            account never bought it ("The free cash was under its cost"), so no sale of it stands to be restored.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4461 of 4461 tests ran with none failed, migrations 0 to 199
+            with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

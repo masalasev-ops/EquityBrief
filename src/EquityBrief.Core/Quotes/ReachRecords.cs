@@ -62,7 +62,7 @@ public static class ReachRecords
                 return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + Money(status), bought, false, otherwise);
             }
 
-            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : StillWaiting;
+            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : StillWaiting + Held(status);
 
             return new ReachRecord(
                 words,
@@ -89,11 +89,11 @@ public static class ReachRecords
 
         if (kind == ReachChecks.Stop && state == ReachChecks.Below)
         {
-            return new ReachRecord(AboveItsStop, null, false, null);
+            return new ReachRecord(AboveItsStop + Held(status), null, false, null);
         }
 
         return new ReachRecord(
-            StillOpen,
+            StillOpen + Held(status),
             null,
             false,
             kind == ReachChecks.TakeProfit && state == ReachChecks.Reached && seen is { } high
@@ -107,6 +107,9 @@ public static class ReachRecords
     static string Money(OrderStatus status) => status.Kind == OrderStatus.Bought && status.Money is { } money ? ": " + money : string.Empty;
 
     static string SaleMoney(OrderStatus status) => status.Money is { } money ? ": " + money : string.Empty;
+
+    // An order still waiting and a trade still open state theirs as well: ": 66 shares, $7,348, risking $996".
+    static string Held(OrderStatus status) => status.Kind is OrderStatus.Waiting or OrderStatus.Bought && status.Money is { } money ? ": " + money : string.Empty;
 
     // A reason in the column's words, after "Not bought: ".
     static string NotBoughtWords(string? reason) => NotBought + (reason ?? "no reason recorded");
