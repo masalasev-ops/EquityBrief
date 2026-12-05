@@ -39,7 +39,7 @@ public sealed class NotebookFill(IClock clock, string databaseFile)
 
     public const string Operator = "the operator";
 
-    // The operator's two ideas, each written in the take-profit shape the grammar now holds for it and waiting for its test,
+    // The operator's two ideas, each written in the take-profit shape the grammar holds for it and waiting for its test,
     // which runs on the operator's word.
     public static IReadOnlyList<(string Key, string Words)> OperatorIdeas { get; } =
     [

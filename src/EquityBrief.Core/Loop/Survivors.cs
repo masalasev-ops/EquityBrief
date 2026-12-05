@@ -29,7 +29,7 @@ public static class Survivors
     // Why a book that passed queues: its line trades only once registered as a version on the Quality step, which ranks every
     // member by it.
     // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
-    public const string BookWaits = "Its line trades only once it is registered as a version on the Quality step, so it runs on paper by itself until then.";
+    public const string BookWaits = "Its line trades only once it is registered on the Quality step, so it runs on paper by itself until then.";
 
     public const string Retired = "retired";
 

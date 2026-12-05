@@ -5,6 +5,7 @@ using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Worker.Candidates;
 using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Quality;
 
@@ -71,7 +72,7 @@ public partial class FixtureExpectations
     public void KeepingTheLastPartHoldsItOnlyWhereOneCloseReachesTheHalfsPriceAndTheLastStagedLevelTogether()
     {
         var keeping = new PlanSale(null, null, [104, 108]) { HalfAt = 110, KeepLast = true };
-        double[] closes = [100, 111, 111, 111];
+        double[] closes = [100, 111, 111, 111, 100];
         double[] opens = [100, 100, 112, 112, 100];
 
         var kept = PlanPoints.Walk(closes, opens, 0, 100, 90, keeping, 4)!;
@@ -141,7 +142,7 @@ public partial class FixtureExpectations
         Assert.Null(BookHook.ScoreOf(lowest.Weights, _ => null, lowest.Cuts));
 
         // The stop and take-profit stated together, the book's own exit where it states none, and the reshuffle counted in
-        // sessions: a week after 26 October 2026 is 2 November, the four sessions to 30 October too few.
+        // sessions: the Monday a week after a Monday is five sessions on, the Friday before it four and too few.
         var exit = BookHook.Of(new Dictionary<string, double>(StringComparer.Ordinal) { [BookHook.StopParameter] = 2, [BookHook.TakeProfitParameter] = 2, [BookHook.HalfParameter] = 1 })!;
 
         Assert.Equal(new BookExit(2, 2, TakeProfitPlacing.Risk, true), exit.ExitOr(BookExit.Middle));
@@ -189,7 +190,7 @@ public partial class FixtureExpectations
 
     // The quality store's twelve S&P 400 members ranked by value_place lowest first over the cuts above: Q12 at 0.83 scores
     // 10, Q11 9, Q10 8, Q09 7 and Q08 6, so each of the two versions holds those five on the first night, Q12 among them at 6
-    // of 9, under the family's floor, which the line does not apply; the live rule holds its own ten. On 2 November Q08's
+    // of 9, under the family's floor, which the line does not apply; the live rule holds its own ten. On the third night Q08's
     // place reads 0.95 and it scores 1: the version reshuffling weekly, five sessions after the first night, sells it at that
     // close, 112, as no longer ranking among the five, and chooses Q07, next at 0.88; the one reshuffling every two weeks
     // keeps it.
@@ -201,6 +202,11 @@ public partial class FixtureExpectations
         var (code, said) = await RegisterVerbAt(store, QualityFrozenAt, RegisterVerb.IndexFamily, QualityRule.Name, "--index", "MID", "--parameters", "floor=7,valuation=1,trend=0,book=10,sale=0");
 
         Assert.True(code == 0, said);
+
+        // The family's room for two more: one of its frozen variants retired.
+        var spare = FamilyRows(store, $"SELECT candidate FROM candidate_register WHERE evaluator = 'quality-400' AND event = 'registered' AND candidate NOT LIKE '{FamilyRecords.LivePrefix}%' ORDER BY id DESC LIMIT 1;").Single();
+
+        Assert.Equal(0, (await RegisterVerbAt(store, QualityFrozenAt.AddSeconds(10), "--retire", spare, "--evidence", "room for the book's two lines")).Code);
 
         const string Weekly = "the S&P 400 quality rule ranked by value_place lowest, reshuffled weekly";
         const string Fortnightly = "the S&P 400 quality rule ranked by value_place lowest, reshuffled every two weeks";
@@ -276,8 +282,8 @@ public partial class FixtureExpectations
         Assert.Empty(FamilyRows(store, "SELECT id FROM candidate_register;"));
     }
 
-    // Recipe 1, rsi's change over 5 sessions, worked on the night after the every-session table's 30 weekdays to
-    // 12 February 2010 from the 5 sessions before it and the night's own readings: A's rsi reads 60 on the night against 35
+    // Recipe 1, rsi's change over 5 sessions, worked on the night after the every-session table's 30 weekdays
+    // from the 5 sessions before it and the night's own readings: A's rsi reads 60 on the night against 35
     // five sessions before, 25; B's 40 against 50, -10; C, a member on the night with no session before it, none. A rule requiring the
     // recipe at or above nought lists A alone, and a session written after the night changes no figure. A rule naming no recipe
     // reads a catalogue condition as before, its readings with the recipes beside them or without.
