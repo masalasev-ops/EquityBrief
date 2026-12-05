@@ -132,7 +132,8 @@ public static partial class PicksProof
     // trade bought, sold or an order that left unbought in the last five trading days a row of Paper trading's tab, a sale of a
     // revision since replaced naming the revision it sold under; an order bought on the night may still be drawn waiting that
     // night; an order of a revision since replaced never waits; and nothing drawn as waiting or as tonight's idea that no live
-    // order stands for. Each extra comes back in plain words as well.
+    // order stands for. A trade its plan filled and its account's walk bought none of, as the one read of the accounts says,
+    // moved nothing of the account's, so the tab lists no buy or sale of it. Each extra comes back in plain words as well.
     public static IReadOnlyList<PickLine> Check(
         string index,
         DateOnly night,
@@ -142,7 +143,8 @@ public static partial class PicksProof
         Func<string, string, DateOnly, DateOnly?> replacedOn,
         DrawnPages drawn,
         out IReadOnlyList<string> extras,
-        out IReadOnlyList<PicksProofLine> plainExtras)
+        out IReadOnlyList<PicksProofLine> plainExtras,
+        OrderStatusBook? accounts = null)
     {
         DateOnly[] recent = [.. sessions.Where(session => session <= night).OrderDescending().Take(LeftOrderView.Sessions)];
         var fromRecent = recent.Length > 0 ? recent.Min() : night;
@@ -210,7 +212,10 @@ public static partial class PicksProof
                     Expect(mismatches, "Plans", plansBought.Contains((row.Family, row.Ticker, Day(row.Listed))) ? BoughtRow : onPlans, BoughtRow);
                 }
 
-                var movedOn = row.Fill is not null
+                // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+                var untaken = accounts?.OfFamily(row.Family, row.Ticker, row.Listed) is { Kind: OrderStatus.NotBought, Untaken: not null };
+                var movedOn = untaken ? []
+                    : row.Fill is not null
                     ? new[] { row.FilledOn, row.EndedOn }.Where(day => day is { } on && on >= fromRecent && on <= night).ToArray()
                     : gone is { } went && went.On >= fromRecent && went.On <= night ? [went.On] : [];
 
