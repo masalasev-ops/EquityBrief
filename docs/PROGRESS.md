@@ -26807,3 +26807,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 8231e72
             carries unchanged as main: 4483 of 4483 tests, the phase report 1903 claims passing and none unexamined. This
             entry adds documents alone, and the checks that read the record, filtered, ran over the tree carrying it, the
             figure stated before that run: 185 of 185 tests with none failed.
+
+### 24.56 - correction: the picks proof holding no sale of a trade its account never bought to Paper trading's last five trading days   2026-12-05
+
+Ordered:    the operator, 2026-12-05, item 4 of the order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`, the
+            sweep's findings, MSI and CR among them; and their word of the same morning that a finding fixed must not stay on
+            the page, word for word in `prompts/2026-12-05-24.56-fixed-findings-off-the-page.md`.
+Found:      the picks proof of the night of 4 December named MSI on the S&P 500 and CR on the S&P 400, "Paper trading's last 5
+            trading days do not list it; the night's records say it is sold". Both are drift plans of the revision replaced on
+            10 November, filled and sold by their plans, that revision's account buying neither: its page lists each among the
+            picks not placed, "The free cash was under its cost". The tab was right to list no sale; the proof read the plan's
+            fill and sale alone and never the one read of the accounts, which already says not bought.
+Built:      - The proof takes the one read of the accounts it already holds every page's states to, and a trade its plan
+              filled that its account's walk bought none of is held to no buy or sale on the tab, as **A pick its account never
+              bought is no open trade, and is drawn on a line of its own with no return** rules.
+            - The proof run by hand over the store on 2026-12-05 from main's build left MSI and CR alone of the five the night's
+              proof named, AHR, COLM and SBH gone with the corrections before this one.
+Tests:      1 new: a replaced revision's plan filled and sold in the last five trading days, with the tab listing nothing of
+            it, found nothing amiss where the read says its account bought none of it, the missing sale named where the read
+            says the account bought and sold it, and named with no read given.
+Mutated:    the rule, stated before the run: the one property this adds broken once over a baseline that passed. The guard
+            dropped, so a trade its account never bought is held to the tab again: the new test went red. Reverted before
+            anything was committed. Not mutated: the route handing the read to the proof, which no test reads over a store.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4484 of 4484 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
