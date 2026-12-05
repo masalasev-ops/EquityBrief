@@ -91,6 +91,75 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
     // The longest the surface's sweep may run; past it the sweep's process is stopped and the night is kept as not run.
     public static readonly TimeSpan Longest = TimeSpan.FromHours(4);
 
+    // The longest the twenty nights' sweep waits to begin for the run it may not overlap, and how often it asks.
+    public static readonly TimeSpan NightsWait = TimeSpan.FromHours(4);
+    public static readonly TimeSpan NightsAsked = TimeSpan.FromMinutes(1);
+
+    // What the twenty nights' sweep may not begin beside, or none: a night, the drain's lock, which a drain and each step of the
+    // monthly run hold, the Sunday research run for the whole of its run, and the local model's lock, which the AI stock picker
+    // holds. The fill checks run on weekdays and the job on Sunday.
+    // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
+    public static string? NightsHeldBy(string dataRoot)
+    {
+        if (Local.LocalLocks.Holder(dataRoot) is { } held)
+        {
+            return held;
+        }
+
+        if (Local.ResearchRunning.Held(dataRoot))
+        {
+            return "the Sunday research run";
+        }
+
+        var local = Path.Combine(dataRoot, EquityBrief.Core.Research.WorkerDrainLauncher.CopiesFolder, Local.LocalLocks.FileName);
+
+        if (!File.Exists(local))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var probe = new FileStream(local, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+            return null;
+        }
+        catch (FileNotFoundException)
+        {
+            return null;
+        }
+        catch (IOException)
+        {
+            return "a run on the local model";
+        }
+    }
+
+    // Waits up to its bound for what the twenty nights' sweep may not overlap to end, and answers what still holds once it has
+    // waited that long, or none.
+    public static async Task<string?> WaitForNightsAsync(string dataRoot, IClock clock, Func<TimeSpan, Task> pause, TextWriter output)
+    {
+        var until = clock.UtcNow + NightsWait;
+        var said = false;
+
+        while (NightsHeldBy(dataRoot) is { } held)
+        {
+            if (clock.UtcNow >= until)
+            {
+                return held;
+            }
+
+            if (!said)
+            {
+                output.WriteLine($"{Stage}: the twenty nights' sweep waits for {held} to end");
+                said = true;
+            }
+
+            await pause(NightsAsked);
+        }
+
+        return null;
+    }
+
     // The read surface built beside this worker in the same copy, the same configuration and framework under the surface's
     // project; none where this worker is not running from its own project's build or the surface is not built there.
     public static string? SurfaceBeside(string workerBuild) =>
@@ -102,11 +171,12 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
     public static string? SurfaceFor(string workerBuild, string dataRoot) =>
         SurfaceBeside(workerBuild) ?? EquityBrief.Core.Configuration.NightBuild.NewestSurfaceBuild(dataRoot);
 
-    // The surface run over the store this worker writes with the verb named, the sweep's or the picks proof's, stopped past the
-    // longest, its lines printed once it ends.
-    public static int Run(string surfaceBuild, string dataRoot, string verb, TextWriter output)
+    // The surface run over the store this worker writes with the verb named and its flags, the sweep's or the picks proof's,
+    // stopped past the longest, its lines printed once it ends. The sweep stops itself before that between two pages where a
+    // night is due or running.
+    public static int Run(string surfaceBuild, string dataRoot, IReadOnlyList<string> arguments, TextWriter output)
     {
-        var (exit, lines) = Cloudflare.SitePublisher.RunSurface(surfaceBuild, dataRoot, [verb], Longest);
+        var (exit, lines) = Cloudflare.SitePublisher.RunSurface(surfaceBuild, dataRoot, [.. arguments], Longest);
 
         foreach (var line in lines)
         {

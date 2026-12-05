@@ -26558,3 +26558,36 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: the sweep stops between two pages where a night is due, and the twenty nights are swept on Sunday   2026-12-05
+
+Ordered:    by the operator on 2026-12-05, item 3 of their order to finish phase 24, word for word in
+            `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+Found:      the sweep after the night of 3 December drew the twenty nights before the newest as well, ran its 4 hours and was stopped,
+            so the night was kept as not run and nothing it found was stored.
+Built:      - the night's sweep draws the newest night's views alone; before each page it reads the night's lock and whether a weekday's
+              night is due within 10 minutes or started within 15, and stops there, kept as found with one finding saying how many
+              pages it drew and why.
+            - a sweep that stopped short is worded so on Home's banner and the Run page, "Not every page was checked after last
+              night's run." and "Stopped short", and never as a page that drew something wrong; the 6,000 pages' bound the same.
+            - `site-sweep --nights` sweeps the twenty nights as well, waiting up to 4 hours, a minute at a time, for a night, a drain,
+              a monthly step or a run on the local model to let go of its lock; RUNBOOK gives its Sunday task at 23:00 UTC, which the
+              operator's machine registers once this merges.
+            - the research run holds a file of its own from its start to its end, since its tests hold neither the local model's lock
+              nor the drain's, and the Sunday sweep waits for it.
+Tests:      5 new, one a theory of 10 cases: the stop between two pages and its wording; the night's sweep against the Sunday's; a
+            night due on a weekday's window alone; the stop while the night holds its lock; the wait for the locks and its bound.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The weekend dropped from a
+            night being due: 3 of the 10 cases of `ANightIsDueFromTenMinutesBeforeItsUsualStartToFifteenAfterOnAWeekday` went
+            red, a Saturday's and a Sunday's evening read as due. The night's lock unread by the stop:
+            `TheSweepStopsWhileANightHoldsItsLockAndNotOnceItHasLetGo` went red. The research run's file unread by the wait:
+            `TheTwentyNightsSweepWaitsForTheLocalModelsLockAndTheNightsAndGivesUpPastFourHours` went red. The stop's answer
+            unread between two pages: `TheSweepStopsBetweenTwoPagesWhereANightIsDueAndKeepsThePagesItDrewWithWhyItStopped`
+            went red, every page drawn. Each reverted before anything was committed.
+Carried:    the Sunday task is registered on the operator's machine once this is merged.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4458 of 4458 tests ran with none failed, migrations 0 to 199
+            with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

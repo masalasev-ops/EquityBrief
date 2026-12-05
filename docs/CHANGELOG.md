@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the sweep stops between two pages where a night is due, and the twenty nights are swept on Sunday, at 24.56's correction
+Decision: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
+Was:
+> ARCHITECTURE's site sweep keeper row run "each night in the AI stock picker's process once the picks proof is kept, and by hand, the worker's site-sweep verb", its rules ending "stopping it past 4 hours; reads the result".
+Now:
+> The row run each Sunday at 23:00 UTC with --nights as well, and the night's sweep drawing the newest night's views alone and stopping between two pages where a night is due; RUNBOOK's paragraph and the Sunday task added after the site sweep's.
+Why: the operator's order of 2026-12-05, item 3, word for word in `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+
 ### 2026-12-05 - docs/SCHEMA.md and docs/RUNBOOK.md - the line the operator asks for under a night, at 24.56's correction
 Decision: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
 Was:

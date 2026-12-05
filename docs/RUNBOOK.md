@@ -2460,6 +2460,21 @@ dotnet run --project src/EquityBrief.Worker -- site-sweep
 
 `site-sweep --keep` stores what the surface last kept and runs no sweep. The surface's verb alone, `dotnet run --project src/EquityBrief.Api -c Release -- site-sweep`, sweeps and keeps its file and stores nothing; a branch's build refuses the operator's store, as its server does. `tools/ci.*` runs the sweep over the suite's constructed night as its own step, where a finding fails the gate.
 
+From the operator's order of 2026-12-05 the night's sweep draws the newest night's views alone, and before each page it reads whether a night holds its lock or a weekday's night is due within 10 minutes or started within the last 15; where one is, it stops there and keeps its result as found, with one finding naming how many pages it drew and why it stopped. The twenty nights before the newest are drawn by `site-sweep --nights`, a job of its own each Sunday at 23:00 UTC, 6 pm Eastern in winter, after the research run: it waits up to 4 hours, asking each minute, while a night, a drain, a step of the monthly run or the AI stock picker holds its lock or the research run holds `research.lock` in the copies' folder, which it holds from its start to its end, sweeps nothing and says so where one still holds, and otherwise sweeps the newest night and each of the twenty before it, stopping between two pages as the night's sweep does (see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday). Its task:
+
+```powershell
+$root     = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
+$settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
+              -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
+              -ExecutionTimeLimit (New-TimeSpan -Hours 9)
+$sweep    = New-ScheduledTaskAction -Execute 'powershell.exe' `
+              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' site-sweep --nights`"" `
+              -WorkingDirectory $root
+$at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 6:00pm
+$at.StartBoundary = '2026-12-06T23:00:00Z'
+Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief site sweep' -Action $sweep -Trigger $at -Settings $settings
+```
+
 **A line under a night on the Run page.** Where the operator asks for a line to stand under a night, it is written once from `main` with the night's session and the operator's words, and the Run page draws it beneath that night's headline:
 
 ```
