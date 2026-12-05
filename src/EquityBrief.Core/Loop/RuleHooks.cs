@@ -3,13 +3,17 @@ using EquityBrief.Core.Ledger;
 
 namespace EquityBrief.Core.Loop;
 
-// One condition a rule also requires: a reading of the ledger's catalogue at or above a level, or at or under it.
+// One condition a rule also requires: a reading of the ledger's catalogue at or above a level, or at or under it; or a
+// recipe's figure, named by the recipe's number, which only readings carrying the night's recipes hold.
+// see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
 public sealed record AlsoRequires(int Reading, bool Above, double Level)
 {
-    public string Column => LedgerReadings.All[Reading].Column;
+    public long? Recipe { get; init; }
+
+    public string Column => Recipe is { } recipe ? Recipes.Prefix + recipe.ToString(System.Globalization.CultureInfo.InvariantCulture) : LedgerReadings.All[Reading].Column;
 
     public bool Holds(IReadOnlyList<double?> readings) =>
-        readings[Reading] is { } value && (Above ? value >= Level : value <= Level);
+        (Recipe is { } recipe ? (readings as RecipeReadings)?.Recipe(recipe) : readings[Reading]) is { } value && (Above ? value >= Level : value <= Level);
 }
 
 // The settings every engine's proposal turns, read off a rule's own registered parameters and all off where none is
@@ -135,9 +139,22 @@ public sealed record RuleHooks(
         "src/EquityBrief.Worker/Levels/LevelBuilder.cs",
     ];
 
-    public static IReadOnlyList<string> Sources { get; } = ["src/EquityBrief.Core/Loop/RuleHooks.cs", "src/EquityBrief.Core/Loop/ExitMenu.cs", "src/EquityBrief.Core/Loop/TreeScore.cs", "src/EquityBrief.Core/Loop/PlanHook.cs", "src/EquityBrief.Core/Loop/PlanPoints.cs", "src/EquityBrief.Core/Loop/PlanPrices.cs", "src/EquityBrief.Core/Loop/TakeProfit.cs", "src/EquityBrief.Core/Loop/BuyRanges.cs", .. PlanWalkSources, "src/EquityBrief.Core/Chart/SessionMarking.cs"];
+    // The recipes' grammar, the figures they carry and the night's working of them, which a rule naming a recipe in what it also
+    // requires lists through.
+    public static IReadOnlyList<string> RecipeSources { get; } =
+    [
+        "src/EquityBrief.Core/Loop/Recipes.cs",
+        "src/EquityBrief.Core/Loop/RecipeReadings.cs",
+        "src/EquityBrief.Worker/Loop/RecipeNight.cs",
+    ];
 
-    public bool IsOff => Exit == 0 && Also.Count == 0 && Score.Count == 0 && ScoreFloor is null && Trees is null && Exposure is null && Ranking == 0 && !ByExpected && Plan is null && TimeLimit is null && PerNight is null && RewardTraded is null;
+    public static IReadOnlyList<string> Sources { get; } = [.. RecipeSources, "src/EquityBrief.Core/Loop/BookHook.cs", "src/EquityBrief.Core/Loop/RuleHooks.cs", "src/EquityBrief.Core/Loop/ExitMenu.cs", "src/EquityBrief.Core/Loop/TreeScore.cs", "src/EquityBrief.Core/Loop/PlanHook.cs", "src/EquityBrief.Core/Loop/PlanPoints.cs", "src/EquityBrief.Core/Loop/PlanPrices.cs", "src/EquityBrief.Core/Loop/TakeProfit.cs", "src/EquityBrief.Core/Loop/BuyRanges.cs", .. PlanWalkSources, "src/EquityBrief.Core/Chart/SessionMarking.cs"];
+
+    public bool IsOff => Exit == 0 && Also.Count == 0 && Score.Count == 0 && ScoreFloor is null && Trees is null && Exposure is null && Ranking == 0 && !ByExpected && Plan is null && TimeLimit is null && PerNight is null && RewardTraded is null && Book is null;
+
+    // The parts of a book's line a book rule states, none for a rule stating none.
+    // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+    public BookHook? Book { get; init; }
 
     // Whether a member's readings are needed: a condition, a score, the exposure's two switches or a ranking by the
     // learned score.
@@ -169,6 +186,8 @@ public sealed record RuleHooks(
         || name == PerNightParameter
         || name == RewardTradedParameter
         || PlanHook.Parameters.Contains(name)
+        || BookHook.IsParameter(name)
+        || RecipeCondition(name) is not null
         || (name.StartsWith(ScorePrefix, StringComparison.Ordinal) && Column(name[ScorePrefix.Length..]) >= 0)
         || (name.StartsWith(AlsoPrefix, StringComparison.Ordinal) && name.EndsWith(AboveSuffix, StringComparison.Ordinal) && Column(name[AlsoPrefix.Length..^AboveSuffix.Length]) >= 0)
         || (name.StartsWith(AlsoPrefix, StringComparison.Ordinal) && name.EndsWith(BelowSuffix, StringComparison.Ordinal) && Column(name[AlsoPrefix.Length..^BelowSuffix.Length]) >= 0);
@@ -275,6 +294,10 @@ public sealed record RuleHooks(
             {
                 score[weighted] = value;
             }
+            else if (RecipeCondition(name) is { } recipe)
+            {
+                also.Add(new AlsoRequires(-1, recipe.Above, value) { Recipe = recipe.Recipe });
+            }
             else if (name.StartsWith(AlsoPrefix, StringComparison.Ordinal) && name.EndsWith(AboveSuffix, StringComparison.Ordinal) && Column(name[AlsoPrefix.Length..^AboveSuffix.Length]) is var above and >= 0)
             {
                 also.Add(new AlsoRequires(above, true, value));
@@ -306,7 +329,15 @@ public sealed record RuleHooks(
             throw new ArgumentException("The reward check on the traded plan reads the plan the rule states, and the rule states none.", nameof(parameters));
         }
 
-        return new RuleHooks(exit, also, score, floor, trees, null, exposure, ranking, byExpected, null, plan, timeLimit, perNight, rewardTraded);
+        // A book line ranking by its own readings is the rule's one order.
+        var book = BookHook.Of(parameters);
+
+        if (book is { Ranks: true } && (orders > 0 || also.Count > 0))
+        {
+            throw new ArgumentException("A book's line ranking by its own readings is the rule's one order and reads no condition beside it, so it trades as its test walked it.", nameof(parameters));
+        }
+
+        return new RuleHooks(exit, also, score, floor, trees, null, exposure, ranking, byExpected, null, plan, timeLimit, perNight, rewardTraded) { Book = book };
     }
 
     // The hooks with the tree model they name found by the reader given, none where they name none.
@@ -447,6 +478,13 @@ public sealed record RuleHooks(
             parts.Add("plan: " + plan.Words);
         }
 
+        // A book's line in plain words, a ranking by its own readings saying it ranks every member and applies none of the
+        // book's own pass test.
+        if (Book is { } book)
+        {
+            parts.Add(book.PartsWords);
+        }
+
         parts.AddRange(Also.Select(condition => RuleWording.RuleHooks.AlsoRequires(condition.Column, condition.Above, condition.Level)));
 
         var floor = ScoreFloor is { } least ? RuleWording.RuleHooks.ScoreFloor(least) : string.Empty;
@@ -493,6 +531,30 @@ public sealed record RuleHooks(
         }
 
         return string.Join("; ", parts);
+    }
+
+    // The recipes a rule's conditions read, by their numbers, none where it names none.
+    public IReadOnlyList<long> Recipes => [.. Also.Select(condition => condition.Recipe).OfType<long>().Distinct().Order()];
+
+    // The recipes a registration's parameters name in what it also requires, read without the rest of its hooks, so a reader
+    // of every registration finds them even where another hook of one would be refused.
+    public static IReadOnlyList<long> RecipesNamed(IReadOnlyDictionary<string, double> parameters) =>
+        [.. parameters.Keys.Select(RecipeCondition).OfType<(long Recipe, bool Above)>().Select(named => named.Recipe).Distinct().Order()];
+
+    // A condition's parameter naming a recipe, also_recipe_ and its number then above or below, read into the number and the
+    // side; none for any other name.
+    static (long Recipe, bool Above)? RecipeCondition(string name)
+    {
+        if (!name.StartsWith(AlsoPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var (reading, above) = name.EndsWith(AboveSuffix, StringComparison.Ordinal) ? (name[AlsoPrefix.Length..^AboveSuffix.Length], true)
+            : name.EndsWith(BelowSuffix, StringComparison.Ordinal) ? (name[AlsoPrefix.Length..^BelowSuffix.Length], false)
+            : (string.Empty, false);
+
+        return Loop.Recipes.NumberOf(reading) is { } recipe ? (recipe, above) : null;
     }
 
     static int Column(string column)

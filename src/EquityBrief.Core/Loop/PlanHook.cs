@@ -35,6 +35,16 @@ public sealed record PlanOrder(
 
     public bool Half { get; init; }
 
+    // Whether the take-profit sells in three parts, and whether a plan selling half keeps the last part on the close reaching
+    // the half's price and the last staged level together; left out of the stored order where off, so an order placed with
+    // neither is stored as it was.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Thirds { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepLast { get; init; }
+
     // On the operator's ruling of 2026-11-14, clause 5, the rules restart a take-profit was added at to a trade or an order placed
     // before it, which counts from the session after; none for an order placed with it.
     public DateOnly? TakeProfitAddedOn { get; init; }
@@ -69,7 +79,7 @@ public sealed record PlanOrder(
     // The sale walked from a fill: its own, with the take-profit price beside it as its shape places it where the order takes
     // profit.
     public PlanSale SaleFrom(double fill, double stop) =>
-        TakeProfit is { } multiple ? Loop.TakeProfit.Shaped(Sale, fill, stop, TurnedDown, multiple, Placing, Half) : Sale;
+        TakeProfit is { } multiple ? Loop.TakeProfit.Shaped(Sale, fill, stop, TurnedDown, multiple, Placing, Half, Thirds, KeepLast) : Sale;
 
     // The sale a walk sells by from a fill: where the take-profit was added at the rules restart, it counts from the bar the walk
     // names, the half's price and the target where the take-profit set it.
@@ -82,7 +92,7 @@ public sealed record PlanOrder(
 
     // The take-profit price a card draws from a fill, as the walk above places it; none where the order takes no profit.
     public TakeProfitPrice? TakeProfitFrom(double fill, double stop) =>
-        TakeProfit is { } multiple ? Loop.TakeProfit.PlacedShaped(Sale, fill, stop, TurnedDown, multiple, Placing, Half) : null;
+        TakeProfit is { } multiple ? Loop.TakeProfit.PlacedShaped(Sale, fill, stop, TurnedDown, multiple, Placing, Half, Thirds) : null;
 
     // From the January pin move the order's own reward over its own risk, the traded plan's: from the price it buys at, its
     // level or for an order at the next open or the first pullback the night's close, to the one price its sale takes the whole
@@ -105,6 +115,12 @@ public sealed record PlanOrder(
         if (sale.Trail is not null || sale.RsiAbove is not null)
         {
             return null;
+        }
+
+        // A take-profit in parts is checked at its first part, since a close reaching it sells there first.
+        if (sale.Parts.Count > 0)
+        {
+            return Math.Round((sale.Parts.Min() - buy) / (buy - stop), 6, MidpointRounding.AwayFromZero);
         }
 
         if (sale.HalfAt is { } half && half > buy)
@@ -169,12 +185,19 @@ public static class PlanHook
 
     // On the operator's ruling of 2026-11-15 on the shapes how the take-profit is placed: 0 today's, the nearest price above the
     // buy it turned down at; 1 the multiple of the risk alone; 2 the first price it turned down at that far above the buy or
-    // more; 3 half the shares at the multiple, the stop on the other half then moved up to the buy. Off where none is stated.
+    // more; 3 half the shares at the multiple, the stop on the other half then moved up to the buy; and the two below. Off where
+    // none is stated.
     public const string TakeProfitShapeParameter = "plan_take_profit_shape";
 
     public const int AtTheRisk = 1;
     public const int Beyond = 2;
     public const int OnHalf = 3;
+
+    // 4 in three parts at the parts' multiples of the risk where no price it turned down at stands above the buy, beside the
+    // highest of them; 5 on half keeping the last part.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public const int InThirds = 4;
+    public const int KeepingTheLast = 5;
 
     // From the January pin move the buy range of a plan buying at the next open: its ceiling's typical daily moves above the last
     // close and its floor's under it, each one of the widths the range's test walks, nought or none for no floor; no range where
@@ -278,9 +301,9 @@ public static class PlanHook
         // On the operator's ruling of 2026-11-15 on the shapes how the take-profit is placed, stated only beside a multiple.
         var shape = parameters.GetValueOrDefault(TakeProfitShapeParameter);
 
-        if (shape is not (0 or AtTheRisk or Beyond or OnHalf) || (shape != 0 && takeProfit == 0))
+        if (shape is not (0 or AtTheRisk or Beyond or OnHalf or InThirds or KeepingTheLast) || (shape != 0 && takeProfit == 0) || (shape == InThirds && takeProfit != TakeProfit.Parts[^1]))
         {
-            throw new ArgumentException(FormattableString.Invariant($"The plan's take-profit shape states {shape}, and it states 0 for today's, {AtTheRisk} for the multiple of the risk alone, {Beyond} for the first price it turned down at that far above the buy or {OnHalf} for half, beside a multiple."), nameof(parameters));
+            throw new ArgumentException(FormattableString.Invariant($"The plan's take-profit shape states {shape}, and it states 0 for today's, {AtTheRisk} for the multiple of the risk alone, {Beyond} for the first price it turned down at that far above the buy, {OnHalf} for half, {InThirds} for three parts beside a multiple of {TakeProfit.Parts[^1]} or {KeepingTheLast} for half keeping the last part, beside a multiple."), nameof(parameters));
         }
 
         // From the January pin move the buy range, stated only on a buy at the next open, at a ceiling and a floor the range's test
@@ -316,7 +339,9 @@ public static class PlanHook
         var combination = new PlanCombination(entry, window, stop, Sales[saleNumber])
         {
             TakeProfit = takeProfit > 0 ? takeProfit : null,
-            Half = shape == OnHalf,
+            Half = shape is OnHalf or KeepingTheLast,
+            KeepLast = shape == KeepingTheLast,
+            Thirds = shape == InThirds,
             Placing = shape switch { AtTheRisk => TakeProfitPlacing.Risk, Beyond => TakeProfitPlacing.Beyond, _ => TakeProfitPlacing.Turned },
             Range = range,
             LevelFloor = levelFloor,
@@ -359,9 +384,11 @@ public static class PlanHook
         {
             stated[TakeProfitParameter] = multiple;
 
-            if (combination.Half || combination.Placing != TakeProfitPlacing.Turned)
+            if (combination.Half || combination.Thirds || combination.Placing != TakeProfitPlacing.Turned)
             {
-                stated[TakeProfitShapeParameter] = combination.Half ? OnHalf : combination.Placing == TakeProfitPlacing.Risk ? AtTheRisk : Beyond;
+                stated[TakeProfitShapeParameter] = combination.Half ? (combination.KeepLast ? KeepingTheLast : OnHalf)
+                    : combination.Thirds ? InThirds
+                    : combination.Placing == TakeProfitPlacing.Risk ? AtTheRisk : Beyond;
             }
         }
 
@@ -419,6 +446,8 @@ public static class PlanHook
             TurnedDown = combination.TakeProfit is null || combination.Half ? [] : [.. (turnedDown ?? []).Where(turned => turned.Price > lowest)],
             Placing = combination.Placing,
             Half = combination.Half,
+            Thirds = combination.Thirds,
+            KeepLast = combination.KeepLast,
             Range = range,
             LevelFloor = combination.LevelFloor is { } moves && level is { } price && typicalDay > 0 && price - (moves * typicalDay) > 0 ? price - (moves * typicalDay) : null,
         };

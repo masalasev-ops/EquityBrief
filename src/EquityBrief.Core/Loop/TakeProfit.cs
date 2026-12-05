@@ -77,6 +77,10 @@ public static class TakeProfit
 
     public static IReadOnlyList<double> StopMoves { get; } = [2, 3, 4];
 
+    // The multiples of the risk a take-profit in three parts sells a third at, in the operator's words.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public static IReadOnlyList<double> Parts { get; } = [1.5, 2, 3];
+
     public const double MiddleMultiple = 2;
 
     public const double MiddleStopMoves = 3;
@@ -203,20 +207,35 @@ public static class TakeProfit
     // price above the buy it turned down at, the multiple of the risk alone, or the first price it turned down at that far above
     // the buy or more. One function, so the walk, the long test and a card place the same price.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-    public static PlanSale Shaped(PlanSale sale, double buy, double stop, Func<double, TurnedDown?> nearestAbove, double multiple, TakeProfitPlacing placing, bool half) =>
+    //
+    // The two shapes the operator added: in three parts, a sale naming no price of its own above the buy on a stock with no
+    // price it turned down at above the buy sells a third at each of the parts' multiples of the risk, and any other sells the
+    // whole as today's take-profit places it; keeping the last part, the half as on half, the close reaching the half's price
+    // and the last staged level together keeping the last part.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public static PlanSale Shaped(PlanSale sale, double buy, double stop, Func<double, TurnedDown?> nearestAbove, double multiple, TakeProfitPlacing placing, bool half, bool thirds = false, bool keepLast = false) =>
         half
-            ? sale with { HalfAt = buy + (multiple * (buy - stop)) }
-            : SaleWith(sale, buy, stop, NearestFor(nearestAbove, placing, buy, stop, multiple), multiple);
+            ? sale with { HalfAt = buy + (multiple * (buy - stop)), KeepLast = keepLast }
+            : thirds && InParts(sale, buy, stop, nearestAbove)
+                ? sale with { Parts = [.. Parts.Select(times => buy + (times * (buy - stop)))] }
+                : SaleWith(sale, buy, stop, NearestFor(nearestAbove, thirds ? TakeProfitPlacing.Turned : placing, buy, stop, multiple), multiple);
 
-    public static PlanSale Shaped(PlanSale sale, double buy, double stop, IReadOnlyList<TurnedDown> turnedDown, double multiple, TakeProfitPlacing placing, bool half) =>
-        Shaped(sale, buy, stop, price => NearestAbove(price, turnedDown), multiple, placing, half);
+    public static PlanSale Shaped(PlanSale sale, double buy, double stop, IReadOnlyList<TurnedDown> turnedDown, double multiple, TakeProfitPlacing placing, bool half, bool thirds = false, bool keepLast = false) =>
+        Shaped(sale, buy, stop, price => NearestAbove(price, turnedDown), multiple, placing, half, thirds, keepLast);
+
+    // Whether a take-profit in three parts sells in its parts: a sale naming no target of its own above the buy and staging no
+    // sales above it, on a stock with no price it turned down at above the buy and a stop beneath it.
+    public static bool InParts(PlanSale sale, double buy, double stop, Func<double, TurnedDown?> nearestAbove) =>
+        buy > stop && !(sale.Target is { } own && own > buy) && !sale.Staged.Any(level => level > buy) && nearestAbove(buy) is null;
 
     // The price a plan's take-profit is drawn at as its shape places it, with where it came from: the half's at the buy plus the
-    // multiple of the risk; the whole's as its placing reads it.
-    public static TakeProfitPrice? PlacedShaped(PlanSale sale, double buy, double stop, IReadOnlyList<TurnedDown> turnedDown, double multiple, TakeProfitPlacing placing, bool half) =>
+    // multiple of the risk; in three parts, the last part's; the whole's as its placing reads it.
+    public static TakeProfitPrice? PlacedShaped(PlanSale sale, double buy, double stop, IReadOnlyList<TurnedDown> turnedDown, double multiple, TakeProfitPlacing placing, bool half, bool thirds = false) =>
         half
             ? buy > stop ? new TakeProfitPrice(buy + (multiple * (buy - stop)), TakeProfitSource.Risk, Multiple: multiple) : null
-            : Placed(sale, buy, stop, NearestFor(price => NearestAbove(price, turnedDown), placing, buy, stop, multiple), multiple);
+            : thirds && InParts(sale, buy, stop, price => NearestAbove(price, turnedDown))
+                ? new TakeProfitPrice(buy + (Parts[^1] * (buy - stop)), TakeProfitSource.Risk, Multiple: Parts[^1])
+                : Placed(sale, buy, stop, NearestFor(price => NearestAbove(price, turnedDown), thirds ? TakeProfitPlacing.Turned : placing, buy, stop, multiple), multiple);
 
     // The price a plan's sale takes profit at from a buy, with where it came from: its own target above the buy; where it stages
     // its sales above the buy, the price what is left after the last level sells at, the nearest it turned down at above that

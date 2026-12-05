@@ -18,14 +18,16 @@ public sealed class LoopReadings
     readonly LedgerContext context;
     readonly DateOnly through;
     readonly ConcurrentDictionary<(int Name, int Session), IReadOnlyList<double?>> held;
+    readonly IReadOnlyDictionary<(string Ticker, DateOnly Session), IReadOnlyDictionary<long, double?>> recipes;
     readonly bool reversed;
 
-    LoopReadings(LoopRead read, LedgerMarket market, LedgerContext context, DateOnly through)
+    LoopReadings(LoopRead read, LedgerMarket market, LedgerContext context, DateOnly through, IReadOnlyDictionary<(string Ticker, DateOnly Session), IReadOnlyDictionary<long, double?>> recipes)
     {
         this.read = read;
         this.market = market;
         this.context = context;
         this.through = through;
+        this.recipes = recipes;
         closes = [.. read.Series.Select(one => one.Bars.Select(bar => Statistic.FromPrice(bar.Close)).ToArray())];
         held = new();
     }
@@ -38,7 +40,64 @@ public sealed class LoopReadings
         through = of.through;
         closes = of.closes;
         held = of.held;
+        recipes = of.recipes;
         this.reversed = reversed;
+    }
+
+    const string RegisteredParameters = "SELECT parameters FROM candidate_register;";
+
+    const string RecipeFigures = "SELECT ticker, session_date, recipe_id, value FROM recipe_reading WHERE index_code = $index AND recipe_id IN (SELECT value FROM json_each($ids)) AND session_date <= $through;";
+
+    // The figures the recipes' desk wrote on the index of every recipe a registration names in what it also requires, by stock
+    // and session, which a rule naming one is walked over as the one tester reads an idea's; none where no registration names
+    // one.
+    // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+    static async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), IReadOnlyDictionary<long, double?>>> RecipesAsync(string databaseFile, string index, DateOnly through, CancellationToken cancellation)
+    {
+        var figures = new Dictionary<(string Ticker, DateOnly Session), Dictionary<long, double?>>();
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(EquityBrief.Data.StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var named = new SortedSet<long>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = RegisteredParameters;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                named.UnionWith(EquityBrief.Core.Loop.RuleHooks.RecipesNamed(EquityBrief.Core.Candidates.CandidateEvaluator.Read(reader.GetString(0))));
+            }
+        }
+
+        if (named.Count > 0)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = RecipeFigures;
+            command.Parameters.AddWithValue("$index", index);
+            command.Parameters.AddWithValue("$ids", "[" + string.Join(",", named) + "]");
+            command.Parameters.AddWithValue("$through", through.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                var key = (reader.GetString(0), DateOnly.ParseExact(reader.GetString(1), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+                if (!figures.TryGetValue(key, out var own))
+                {
+                    figures[key] = own = [];
+                }
+
+                own[reader.GetInt64(2)] = reader.GetDouble(3);
+            }
+        }
+
+        return figures.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<long, double?>)pair.Value);
     }
 
     // From 21.14 the same readings with the VIX's direction reversed, its close over its median reflected about the median,
@@ -51,7 +110,7 @@ public sealed class LoopReadings
     {
         var (market, context) = await SetupLedger.HistoryReadingsAsync(databaseFile, read.Inputs, read.Series, read.Members, read.Income, through, cancellation, read.Index);
 
-        return new LoopReadings(read, market, context, through);
+        return new LoopReadings(read, market, context, through, await RecipesAsync(databaseFile, read.Index, through, cancellation));
     }
 
     // Whether the run reads the reading at a place in the catalogue.
@@ -60,10 +119,15 @@ public sealed class LoopReadings
     // A member's readings on a session at its bar.
     public IReadOnlyList<double?> Of(int name, int bar, int session)
     {
-        var readings = held.GetOrAdd((name, session), _ => Masked(LedgerSetups.Readings(read.Index, name, read.Series[name], closes[name], bar, read.Sessions[session], read.Members, read.Calendar, session, market, context, read.Series), through));
+        var readings = held.GetOrAdd((name, session), _ => WithRecipes(name, session, Masked(LedgerSetups.Readings(read.Index, name, read.Series[name], closes[name], bar, read.Sessions[session], read.Members, read.Calendar, session, market, context, read.Series), through)));
 
         return reversed ? Reflected(readings) : readings;
     }
+
+    // A member's readings with the recipes' figures on the session beside them, where a registration names a recipe.
+    IReadOnlyList<double?> WithRecipes(int name, int session, IReadOnlyList<double?> catalogue) =>
+        recipes.Count == 0 ? catalogue
+        : new EquityBrief.Core.Loop.RecipeReadings(catalogue, recipes.GetValueOrDefault((read.Series[name].Name.Ticker, read.Calendar[session])) ?? new Dictionary<long, double?>());
 
     // A session's readings with the VIX's close over its median reflected about the median, a copy, the readings left whole.
     public static IReadOnlyList<double?> Reflected(IReadOnlyList<double?> readings)
@@ -79,7 +143,7 @@ public sealed class LoopReadings
 
         copy[column] = (2 * EquityBrief.Core.Loop.RuleHooks.VixAtItsMedian) - over;
 
-        return copy;
+        return readings is EquityBrief.Core.Loop.RecipeReadings carrying ? carrying.With(copy) : copy;
     }
 
     // From 21.4 a member's business state off the SEC's facts as first filed before a session, through the catalogue's

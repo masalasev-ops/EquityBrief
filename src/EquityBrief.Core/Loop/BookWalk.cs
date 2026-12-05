@@ -98,21 +98,8 @@ public static class BookWalk
             return null;
         }
 
-        var score = 0;
-
-        foreach (var weight in line.Weights)
-        {
-            if (!cuts.TryGetValue(weight.Reading, out var levels) || !member.Readings.TryGetValue(weight.Reading, out var values) || !double.IsFinite(values[at]))
-            {
-                return null;
-            }
-
-            var tenth = IdeaGrammar.TenthOf(values[at], levels);
-
-            score += weight.Weight * (weight.Highest ? tenth : IdeaGrammar.Tenths + 1 - tenth);
-        }
-
-        return score;
+        // One function scores a member here and on a book rule's night.
+        return BookHook.ScoreOf(line.Weights, reading => member.Readings.TryGetValue(reading, out var values) && double.IsFinite(values[at]) ? values[at] : null, cuts);
     }
 
     // The members a book holds after a session: the highest-scored, a tie by ticker.

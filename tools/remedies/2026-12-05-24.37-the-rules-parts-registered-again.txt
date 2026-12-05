@@ -1,0 +1,8 @@
+# The operator's order of 2026-12-05, item 8, word for word in prompts/2026-12-05-24.37-rules-parts-go.md: "Start now, one pin
+# move". A rule's also-requires reads a recipe by its number, the book steps read the parts of a book's line that fit them, and
+# the plan's take-profit holds two shapes more, each off where a registration states none; the files they change are pinned by
+# every rule, so every standing rule's version moves and each would be skipped and named on the night until it is registered
+# again, under the replay over two copies that shows its trades unchanged. Run from main after the merge of 24.37's pull
+# request, in the same sitting as the replay and before the night, while no night, off-peak run, local run, ledger build,
+# monthly run, picker, sweep or fill check is writing. No migration, no request and no model call. Nothing goes live.
+register --moved --evidence "24.37's pin move: the rules' also-requires reads a recipe, the book steps read a book's line, and the plan's take-profit holds two shapes more, each off where a rule states none; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/REPLAY-RECORD

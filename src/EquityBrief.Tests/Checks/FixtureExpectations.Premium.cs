@@ -287,7 +287,8 @@ public partial class FixtureExpectations
 
         Assert.Equal([3L, 12L], recipes.Recipes);
         Assert.Empty(premium.Recipes);
-        Assert.Contains("no reading made by a recipe yet", Survivors.CannotRunYet(recipes), StringComparison.Ordinal);
+        Assert.Contains("order by no reading made by a recipe", Survivors.CannotRunYet(recipes), StringComparison.Ordinal);
+        Assert.DoesNotContain("recipe", Survivors.CannotRunYet(IdeaGrammar.Parse(Runs.Replace("volume_ratio", "recipe_12", StringComparison.Ordinal)).Line!) ?? string.Empty, StringComparison.Ordinal);
         Assert.Contains("r.recipe_id = 12 AND r.index_code = setup.index_code AND r.session_date = setup.session_date AND r.ticker = setup.ticker", IdeaTestRun.SetupsSql(recipes), StringComparison.Ordinal);
 
         foreach (var name in new[] { "recipe_0", "recipe_01", "recipe_", "recipe_x", "recipe_-1" })

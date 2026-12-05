@@ -1486,5 +1486,14 @@ public static class RuleWording
         public static string TakingAtRisk(double multiple) => FormattableString.Invariant($"taking profit at {multiple:0.##}{TakingClosing} alone");
 
         public static string TakingBeyond(double multiple) => FormattableString.Invariant($"taking profit at the first price it turned down at {multiple:0.##}{TakingClosing} or more above the buy");
+
+        // The two shapes the operator added.
+        // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+        public static string TakingInThirds(IReadOnlyList<double> parts) =>
+            "taking profit in three equal parts at " + string.Join(", ", parts.Take(parts.Count - 1).Select(part => part.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)))
+            + " and " + parts[^1].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + TakingClosing
+            + " where no price it turned down at stands above the buy, the stop then moved up to the buy, and otherwise at the nearest such price";
+
+        public const string KeepingTheLastPart = ", keeping the last part where one close reaches the half's price and the last staged level together";
     }
 }

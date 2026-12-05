@@ -1082,8 +1082,8 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
 
     static string Shown(double? figure) => figure is { } held ? held.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture) : "none";
 
-    // A take-profit's shape as the table names it: half, or one of the three full placings.
-    public static string ShapeOf(PlanCombination combination) => combination.Half ? "half" : combination.Placing switch
+    // A take-profit's shape as the table names it: half, half keeping the last part, in thirds, or one of the three full placings.
+    public static string ShapeOf(PlanCombination combination) => combination.Half ? (combination.KeepLast ? "half keeping the last part" : "half") : combination.Thirds ? "in thirds" : combination.Placing switch
     {
         TakeProfitPlacing.Risk => "full at the risk",
         TakeProfitPlacing.Beyond => "full beyond",
@@ -1139,7 +1139,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
             return held;
         });
 
-        readonly System.Collections.Concurrent.ConcurrentDictionary<(int At, double StopMoves, double? Reward, double? Trail, int Cap, int Zone, string Stop, string Sale, double? TakeProfit, bool Half, TakeProfitPlacing Placing), double?> benchmarks = new();
+        readonly System.Collections.Concurrent.ConcurrentDictionary<(int At, double StopMoves, double? Reward, double? Trail, int Cap, int Zone, string Stop, string Sale, double? TakeProfit, bool Half, TakeProfitPlacing Placing, bool Thirds, bool KeepLast), double?> benchmarks = new();
 
         // From the operator's order of 2026-11-14 every name's swings once, which the take-profit reads the nearest price a stock
         // turned down at above a price from, as of a bar, with nothing gathered.
@@ -1163,7 +1163,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
         {
             var zone = combination.Stop == PlanPoints.ZoneStop ? PlanPoints.Zones.ToList().IndexOf(combination.Entry) : -1;
 
-            return benchmarks.GetOrAdd((at, plan.StopMoves, plan.RewardToRisk, plan.TrailMoves, combination.CapOf(plan.Cap), zone, combination.Stop, combination.Exit, combination.TakeProfit, combination.Half, combination.Placing), key =>
+            return benchmarks.GetOrAdd((at, plan.StopMoves, plan.RewardToRisk, plan.TrailMoves, combination.CapOf(plan.Cap), zone, combination.Stop, combination.Exit, combination.TakeProfit, combination.Half, combination.Placing, combination.Thirds, combination.KeepLast), key =>
                 PlanPoints.BenchmarkOf(members.Value[key.At].Select(member =>
                 {
                     var (closes, opens) = prices[member.Name].Value;
@@ -1199,7 +1199,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
 
                     PlanSale? SaleAt(double fill) =>
                         Own(fill) is { } sale && key.TakeProfit is { } multiple && StopAt(fill) is { } placed
-                            ? TakeProfit.Shaped(sale, fill, placed, turnedDown, multiple, key.Placing, key.Half)
+                            ? TakeProfit.Shaped(sale, fill, placed, turnedDown, multiple, key.Placing, key.Half, key.Thirds, key.KeepLast)
                             : Own(fill);
 
                     return PlanPoints.MemberResult(closes, opens, member.Bar, risk, StopAt, SaleAt, key.Cap, rsis[member.Name].Value);
@@ -1420,8 +1420,9 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                 // read at the fill from the prices the stock turned down at before its session.
                 if (combination.TakeProfit is { } multiple)
                 {
-                    sale = TakeProfit.Shaped(sale, fill.Price, stop, TurnedDownAt(name, bar), multiple, combination.Placing, combination.Half);
+                    sale = TakeProfit.Shaped(sale, fill.Price, stop, TurnedDownAt(name, bar), multiple, combination.Placing, combination.Half, combination.Thirds, combination.KeepLast);
                     saleWords = combination.Half ? saleWords + FormattableString.Invariant($", taking profit on half at {sale.HalfAt:0.00}")
+                        : sale.Parts.Count > 0 ? saleWords + ", taking profit in parts at " + string.Join(", ", sale.Parts.Select(part => part.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)))
                         : sale.Target is { } taking ? saleWords + FormattableString.Invariant($", taking profit at {taking:0.00}")
                         : saleWords;
                 }

@@ -26,8 +26,10 @@ public static class Survivors
 
     public const string Queued = "queued";
 
-    // Why a book that passed queues: the three kinds of book run their own lines and read none of the books' grammar.
-    public const string BookWaits = "No setup that holds a ranked group of stocks reads its line yet, so it runs on paper by itself until one does.";
+    // Why a book that passed queues: its line trades only once registered as a version on the Quality step, which ranks every
+    // member by it.
+    // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+    public const string BookWaits = "Its line trades only once it is registered as a version on the Quality step, so it runs on paper by itself until then.";
 
     public const string Retired = "retired";
 
@@ -50,10 +52,12 @@ public static class Survivors
             return "no setup buys stocks before their reports, so it runs on test by itself, its picks shown as on test and no buy";
         }
 
+        // A rule reads a recipe in what it also requires and orders by none.
         // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
-        if (line.Recipes.Count > 0)
+        // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+        if (line.OrderBy is { } order && IdeaGrammar.RecipeOf(order) is not null)
         {
-            return "its setup's variants read no reading made by a recipe yet";
+            return "its setup's variants order by no reading made by a recipe";
         }
 
         // From 24.35 a filter's line is the S&P 500 swing filter at other dials, which its variant registers as its settings,
@@ -179,6 +183,19 @@ public static class Survivors
         if (line.Shape is IdeaGrammar.HalfThenBand or IdeaGrammar.HalfThenRule)
         {
             return new PlanCombination(line.Entry, line.Window, stop, line.Shape == IdeaGrammar.HalfThenBand ? PlanPoints.FirstBand : PlanPoints.RuleSale).Halving(line.Multiple!.Value);
+        }
+
+        // The two shapes the operator added: in three parts, held to the time limit otherwise; and half then the staged sales,
+        // keeping the last part.
+        // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+        if (line.Shape == IdeaGrammar.Thirds)
+        {
+            return new PlanCombination(line.Entry, line.Window, stop, PlanPoints.TimeLimit).InThirds();
+        }
+
+        if (line.Shape == IdeaGrammar.HalfThenStagedKeepingLast)
+        {
+            return new PlanCombination(line.Entry, line.Window, stop, PlanPoints.StagedSales).Halving(line.Multiple!.Value) with { KeepLast = true };
         }
 
         var plan = new PlanCombination(line.Entry, line.Window, stop, PlanPoints.TimeLimit);

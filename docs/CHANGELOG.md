@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the rules' parts: the book steps read the parts of a book's line that fit them, and a passed book waits for its registration on the Quality step, at 24.37
+Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+Was:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until the books' steps read its line, and each night walks it ..."
+> 24.37: "The steps of the sector heavyweights, Quality at a fair price and the Fundamentals family are taught the grammar's parts in one pin move, each defaulting to what the book does today, carried by the replay over two copies or not landed (owes: ...), a book idea running on test in its own tables until it lands."
+Now:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until its line is registered as a version on the Quality step (see: ...), and each night walks it ..."
+> 24.37: "The book steps are taught the grammar's parts that fit them in one pin move, ... a book idea running on test in its own tables until it lands: on the operator's answer of 2026-12-05 a ranked line, whichever book's idea it came from, is registered on the Quality step, ranking every member with none of the family's pass test, the Fundamentals step reads a line's stop and take-profit and the heavyweights' step those and its reshuffle (see: ...)."
+Why: the operator answered on 2026-12-05 that each book step takes only the parts of a line that fit its tables, with no migration, and that every ranked line runs on the Quality step's ranking; once the steps read a line, a passed book no longer waits for them but for its registration.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html - two rows' lists set apart so each part is read as the row states it, at 24.57's correction
 Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule; Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
 Was:

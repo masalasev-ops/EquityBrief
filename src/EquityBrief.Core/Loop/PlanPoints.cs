@@ -18,6 +18,16 @@ public sealed record PlanCombination(string Entry, int Window, string Stop, stri
     // On the operator's answer of 2026-11-14 on the tables how a full take-profit is placed; today's where none is named.
     public TakeProfitPlacing Placing { get; init; }
 
+    // The take-profit in three parts: where no price the stock turned down at stands above the buy, a third sells at each of
+    // the parts' multiples of the risk, the stop on what is left moved up to the buy once the first third sells; where one
+    // stands, the whole sells at the nearest such price, as today's take-profit places it.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public bool Thirds { get; init; }
+
+    // On a plan selling half and staging its sales, the close reaching the half's price and the last staged level together
+    // sells the half and the levels before the last, the last part held to the stop or the time limit.
+    public bool KeepLast { get; init; }
+
     // From the January pin move the buy range a buy at the next open is placed in, its widths in typical daily moves from the
     // last close; none for a plan buying at whatever price it opens.
     // see: Every buy at the next open carries a range from its last close, its widths chosen by test on the early years for each index
@@ -48,7 +58,9 @@ public sealed record PlanCombination(string Entry, int Window, string Stop, stri
     string WordsBeforeRange => (Window > 0
         ? FormattableString.Invariant($"{Entry} within {Window} sessions, {Stop}, {Exit}")
         : FormattableString.Invariant($"{Entry}, {Stop}, {Exit}"))
-        + (TakeProfit is { } multiple ? ", " + (Half ? EquityBrief.Core.Families.RuleWording.TakeProfit.TakingHalf(multiple) : Placing switch
+        + (TakeProfit is { } multiple ? ", " + (Half ? EquityBrief.Core.Families.RuleWording.TakeProfit.TakingHalf(multiple) + (KeepLast ? EquityBrief.Core.Families.RuleWording.TakeProfit.KeepingTheLastPart : string.Empty)
+            : Thirds ? EquityBrief.Core.Families.RuleWording.TakeProfit.TakingInThirds(EquityBrief.Core.Loop.TakeProfit.Parts)
+            : Placing switch
         {
             TakeProfitPlacing.Risk => EquityBrief.Core.Families.RuleWording.TakeProfit.TakingAtRisk(multiple),
             TakeProfitPlacing.Beyond => EquityBrief.Core.Families.RuleWording.TakeProfit.TakingBeyond(multiple),
@@ -66,6 +78,9 @@ public sealed record PlanCombination(string Entry, int Window, string Stop, stri
 
     // The same plan taking profit on half its shares at a multiple of its risk.
     public PlanCombination Halving(double multiple) => this with { TakeProfit = multiple, Half = true, Placing = TakeProfitPlacing.Turned };
+
+    // The same plan taking profit in three parts, the last at the highest of the parts' multiples.
+    public PlanCombination InThirds() => this with { TakeProfit = EquityBrief.Core.Loop.TakeProfit.Parts[^1], Half = false, Placing = TakeProfitPlacing.Turned, Thirds = true, KeepLast = false };
 }
 
 // What the sale reads: a target the close must reach, a trail the stop follows the highest close by, the staged levels
@@ -86,6 +101,14 @@ public sealed record PlanSale(double? Target, double? Trail, IReadOnlyList<doubl
     public int TakeProfitFromBar { get; init; }
 
     public bool TargetIsTakeProfit { get; init; }
+
+    // The prices a take-profit in parts sells an equal part of the whole at, the last selling what is left, the stop on what is
+    // left moved up to the buy once the first sells; none for a sale taking profit in no parts.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public IReadOnlyList<double> Parts { get; init; } = [];
+
+    // Whether the close reaching the half's price and the last staged level together keeps the last part rather than selling it.
+    public bool KeepLast { get; init; }
 }
 
 // How one filled pick ended: its result in its own risk before costs, the price each share sold at weighted by its share,
@@ -489,8 +512,9 @@ public static class PlanPoints
     // One filled pick walked over its closes from the fill's session, as the ledger walks a setup and its fill step sells
     // it: a close under the stop sells what is held; a close at or over a staged level sells its share; a close at or over
     // the target sells what is held; a close under the trail, the highest earlier close less its distance and never under
-    // the stop, sells what is held; and the close of the time limit's last session sells what is left; each sale at the
-    // next session's open. None where the history ends before the sale.
+    // the stop, sells what is held; a close at or over a part's price sells its part, the last part ending the trade; and the
+    // close of the time limit's last session sells what is left; each sale at the next session's open. None where the
+    // history ends before the sale.
     public static PlanOutcome? Walk(ReadOnlySpan<double> closes, ReadOnlySpan<double> opens, int fillBar, double fill, double stop, PlanSale sale, int cap, ReadOnlySpan<double> rsi = default)
     {
         if (!(fill > stop) || cap <= 0 || fillBar >= closes.Length)
@@ -500,8 +524,9 @@ public static class PlanPoints
 
         var levels = sale.Staged.Where(level => level > fill).Order().ToArray();
         var share = levels.Length > 0 ? 1.0 / (levels.Length + 1) : 1.0;
+        var parts = sale.Parts.Order().ToArray();
         var (held, sold, next, highest) = (1.0, 0.0, 0, fill);
-        var (halfAt, standing) = (sale.HalfAt, stop);
+        var (halfAt, standing, part, kept) = (sale.HalfAt, stop, 0, false);
 
         for (var session = fillBar; session < fillBar + cap; session++)
         {
@@ -521,17 +546,40 @@ public static class PlanPoints
                 return Ended(sold + (held * open), session, Stopped);
             }
 
+            var halving = false;
+
             if (halfAt is { } half && close >= half && session >= sale.TakeProfitFromBar)
             {
-                (sold, held, halfAt, standing) = (sold + (held / 2 * open), held / 2, null, Math.Max(standing, fill));
+                (sold, held, halfAt, standing, halving) = (sold + (held / 2 * open), held / 2, null, Math.Max(standing, fill), true);
             }
 
-            // A staged level sells its share or what is left where a half sold before it left less, never more than is held.
+            // A staged level sells its share or what is left where a half sold before it left less, never more than is held;
+            // on a plan keeping the last part, the close the half sells on reaching the last level too sells none of it.
             while (next < levels.Length && close >= levels[next])
             {
+                if (sale.KeepLast && halving && next == levels.Length - 1)
+                {
+                    (next, kept) = (levels.Length, true);
+
+                    break;
+                }
+
                 var taken = Math.Min(share, held);
 
                 (sold, held, next) = (sold + (taken * open), held - taken, next + 1);
+            }
+
+            // A part sells an equal part of the whole, the last what is left, the stop moved up to the buy once the first sells.
+            while (part < parts.Length && close >= parts[part])
+            {
+                var taken = part == parts.Length - 1 ? held : Math.Min(1.0 / parts.Length, held);
+
+                (sold, held, part, standing) = (sold + (taken * open), held - taken, part + 1, Math.Max(standing, fill));
+
+                if (part == parts.Length)
+                {
+                    return Ended(sold, session, Reached);
+                }
             }
 
             if (sale.Target is { } target && close >= target && (!sale.TargetIsTakeProfit || session >= sale.TakeProfitFromBar))
@@ -551,7 +599,7 @@ public static class PlanPoints
 
             if (session == fillBar + cap - 1)
             {
-                return Ended(sold + (held * open), session, levels.Length > 0 && next == levels.Length ? Reached : Timed);
+                return Ended(sold + (held * open), session, levels.Length > 0 && next == levels.Length && !kept ? Reached : Timed);
             }
         }
 

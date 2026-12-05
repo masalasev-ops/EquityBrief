@@ -3,15 +3,17 @@ using EquityBrief.Core.Ledger;
 
 namespace EquityBrief.Core.Loop;
 
-// From 24.30 a reading recipe: a new reading made from fields the store holds, one line of a closed set of operations a
-// session at a time: a change over a number of sessions, a ratio of two terms, an average over a number of sessions, a
-// rank within the index or the industry, and a difference from its own history. From 24.38 three more: the industry's rank
-// among the index's industries by its members' mean, the lead of the S&P 500's members of the stock's industry over the
-// stock, and the same season of the years before. A term is a field of the ledger's catalogue or one stored beside it, or an
-// operation over terms, at most two operations deep, each span from a closed list. A recipe stands apart from the pinned
-// catalogue: no rule's version reads it, and it is computed into a table of its own as a reading on test.
+// A reading recipe: a new reading made from fields the store holds, one line of a closed set of operations a session at a
+// time: a change over a number of sessions, a ratio of two terms, an average over a number of sessions, a rank within the
+// index or the industry, a difference from its own history, the industry's rank among the index's industries by its
+// members' mean, the lead of the S&P 500's members of the stock's industry over the stock, and the same season of the years
+// before. A term is a field of the ledger's catalogue or one stored beside it, or an operation over terms, at most two
+// operations deep, each span from a closed list. A recipe stands apart from the catalogue: it is computed into a table of
+// its own as a reading on test, and a rule reads one only where its registration names it in what it also requires, worked
+// on the night from the sessions before and the night's own readings.
 // see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue
 // see: The industry's rank and its lead and the same season are three recipe operations read from the session and those before it
+// see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
 public abstract record RecipeTerm
 {
     public abstract int Depth { get; }
@@ -130,6 +132,15 @@ public sealed class RecipePanel(
 
 public static class Recipes
 {
+    // A recipe named as a reading, by its number with no leading nought; none where the name is no recipe's.
+    public const string Prefix = "recipe_";
+
+    public static long? NumberOf(string reading) =>
+        reading.StartsWith(Prefix, StringComparison.Ordinal) && reading.Length > Prefix.Length && reading[Prefix.Length] != '0'
+        && long.TryParse(reading[Prefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var recipe)
+            ? recipe
+            : null;
+
     public const string Change = "change";
     public const string Ratio = "ratio";
     public const string Average = "average";
@@ -227,6 +238,18 @@ public static class Recipes
         .. term.ByIndustry && !holdsIndustries ? [IndustryAsItStood] : Array.Empty<string>(),
         .. term.Fields.Contains(FilingTextChange, StringComparer.Ordinal) && !holdsWords ? [ReportsWords] : Array.Empty<string>(),
     ];
+
+    // The sessions before its own a term's figure reads at most: a change and a difference from its own history their span, an
+    // average its span less the session itself, the same season its years less the month after each, and every operation its
+    // terms' own beside its own.
+    public static int Lookback(RecipeTerm term) => term switch
+    {
+        RecipeOperation { Operation: Change or History } operation => operation.Span + Lookback(operation.First),
+        RecipeOperation { Operation: Average } operation => operation.Span - 1 + Lookback(operation.First),
+        RecipeOperation { Operation: Season } operation => (operation.Span * YearSessions) - MonthSessions + Lookback(operation.First),
+        RecipeOperation operation => Math.Max(Lookback(operation.First), operation.Second is { } second ? Lookback(second) : 0),
+        _ => 0,
+    };
 
     // A member's figure of a term on a session, read from that session and those before it alone.
     public static double? Evaluate(RecipeTerm term, RecipePanel panel, string ticker, int session)
