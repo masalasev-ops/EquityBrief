@@ -26768,3 +26768,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 ruling - the queue to the sign-off, the twenty nights' sweep window, item 18's and the SEC read's windows, the picker's replay not run, and nothing deleted from the store without the rows and the operator's word   2026-12-05
+
+Not a checkpoint entry. It lands nothing and builds nothing; it records the operator's rulings of 4 and 5 Dec 2026 where the
+corpus can cite them.
+Ruled:      - The queue, the operator's order of 2026-12-05 at about 12:30 am ET, word for word in
+              `prompts/2026-12-05-24.58-finish-phase-24-order.md`: finish phase 24, everything already in it and every fault
+              found on the way, before the sign-off, and add no new feature or idea, one listed for after the sign-off instead.
+              In order: the finished-night branch; the slow pages; the sweep's safe stop and its Sunday job; the sweep's
+              findings; AHR, COLM and SBH and the six items of the 4 Dec order; the four carried page items; these ruling
+              entries; the rules code for 24.30, 24.37 and 24.38, shown as a stage first, then its replay; the runs over the
+              store, each with its hours shown first; then the phase report, a clean sweep on a quiet night and a fresh
+              session's sign-off. Each item merges as both local gates go green and only while no night, picker, fill check or
+              sweep runs. A fault found on the way is added in its place.
+            - The night of 4 Dec ran twice, the second at 8:04 pm ET by mistake. No remedy is built and the store stands as the
+              second run wrote it; the Run page carries one line under that night saying so, as the operator worded it,
+              written on 2026-12-05 by the remedy the finished-night correction carries.
+            - AHR, COLM and SBH, word for word in `prompts/2026-12-05-24.57-ahr-colm-sbh-ruling.md`: a rule's own account may buy
+              a stock another rule's account holds, the three orders stand, and Home and Plans draw each as an idea also held by
+              the other rule. It is recorded as the decision the 24.57 correction of 2026-12-05 names, beside the ruling of 14
+              Nov it replaces for such a stock, which stays where it stands with its reasoning.
+            - The twenty nights' sweep is a job of its own, run on Sunday after the research run, overlapping none of the
+              night, the picker, the fill checks, the monthly run and the research run; the sweep over the new night stays in
+              the night's job, and nothing more is added to the night (`prompts/2026-12-04-24.56-sweep-split-ruling.md`). Its
+              task was registered on 2026-12-05, first due Sunday 6 Dec at 23:00 UTC.
+            - Item 18, 24.37's model timing, is measured on a weekday before the next Sunday's run, in a window overlapping
+              none of the five.
+            - 24.38's SEC read of 59,645 reports, about 3 hours 20 minutes, runs on a weekday between the 10 am and 3 pm fill
+              checks, stopped at a safe point by 2:45 pm if not done and finished in the next such window; the hours of the
+              four recipes' runs and the 30 ideas' tests are shown before they run. 24.35's three searches and 24.30's and
+              24.37's own runs each show their hours before running.
+            - The picker's replay of 24.7 is answered: it is not run (`prompts/2026-12-04-24.7-picker-replay-answered.md`).
+            - Nothing is deleted from the store without the list of its rows, by table, count and night with what each page
+              shows before and after, copied to a file, and the operator's word; the same holds for any row a fix changes
+              (`prompts/2026-12-04-24.44-answers-on-what-is-left.md`).
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 8231e728, whose tree the merge of pull request 883
+            carries unchanged as main: 4483 of 4483 tests, the phase report 1903 claims passing and none unexamined. This
+            entry adds documents alone, and the checks that read the record, filtered, ran over the tree carrying it, the
+            figure stated before that run: 185 of 185 tests with none failed.
