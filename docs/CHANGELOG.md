@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/SCHEMA.md and docs/RUNBOOK.md - the line the operator asks for under a night, at 24.56's correction
+Decision: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
+Was:
+> SCHEMA's run log section named no row a person writes about a night, and the runbook no command writing one.
+Now:
+> SCHEMA's run log section gains the `night-note` row under `note-`, and the runbook the `night-note` command with the remedy file that writes the line under the night of 4 December.
+Why: the operator's order of 2026-12-05 to leave the store as the night's second run wrote it and say so in one line under that night.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - a night that has finished is not run again by the clock, at 24.56's correction
 Decision: A night started on the clock writes nothing where its session's night has finished already; and A script is read whole before it runs, so an edit to it never reaches a run already going
 Was:

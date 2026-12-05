@@ -2460,6 +2460,14 @@ dotnet run --project src/EquityBrief.Worker -- site-sweep
 
 `site-sweep --keep` stores what the surface last kept and runs no sweep. The surface's verb alone, `dotnet run --project src/EquityBrief.Api -c Release -- site-sweep`, sweeps and keeps its file and stores nothing; a branch's build refuses the operator's store, as its server does. `tools/ci.*` runs the sweep over the suite's constructed night as its own step, where a finding fails the gate.
 
+**A line under a night on the Run page.** Where the operator asks for a line to stand under a night, it is written once from `main` with the night's session and the operator's words, and the Run page draws it beneath that night's headline:
+
+```
+dotnet run --project src/EquityBrief.Worker -- night-note --session 2026-12-04 --words "The night ran a second time at 8:04 pm by mistake."
+```
+
+It writes one row on the run log and is refused for a session the run log holds no night of. It is run through a remedy file when a change owes it, as `tools/remedies/2026-12-05-24.56-the-line-under-the-night-of-4-december.txt` does.
+
 **A night's order changes written again, from the correction of 2026-12-01.** `order-changes --night <yyyy-MM-dd> --word --quiet` writes a night's lists again under the code as it stands, each line with the figures its table draws, sending no message and storing no trailing stop again; the pages and Reached today's Recorded column read the newest run of the night. After the correction's merge, while no writer runs, the remedy `tools/remedies/2026-12-01-24.53-the-order-changes-of-30-nov-again.txt` writes the night of 30 Nov again so its Reached today reads each account's own lines (see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker).
 
 `fill-odds` walks one index's live rules' past orders over the long history and writes how often each band and days left filled, which every waiting card reads; without `--word` it prints the live plans buying at a level and the past orders it would walk. It reads the store as the buy and sell points' test does, for as long, so run it on the operator's word while no night, off-peak run, build or monthly run is writing; until it has run on an index, that index's waiting cards say too few past orders say how often they filled.

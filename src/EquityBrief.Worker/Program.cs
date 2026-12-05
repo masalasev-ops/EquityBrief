@@ -153,6 +153,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "picks-proof" => await PicksProofVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
+    "night-note" => await NightNoteVerb(args),
     _ => NoVerb(),
 };
 
@@ -2175,10 +2176,28 @@ static async Task<int> WritersVerb()
     return await new EquityBrief.Worker.Merge.MergeGuard(store.DataRoot, store.DatabaseFile).RunAsync(Console.Out);
 }
 
+// A line the operator asked for under a stored night, written as one row on the run log, which the Run page draws beneath the
+// night's headline.
+// see: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
+static async Task<int> NightNoteVerb(string[] args)
+{
+    if (!DateOnly.TryParseExact(VerbArguments.Value(args, "--session") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var session)
+        || VerbArguments.Value(args, "--words") is not { Length: > 0 } words)
+    {
+        Console.Error.WriteLine("night-note: give '--session <yyyy-MM-dd>' and '--words <the line>'.");
+
+        return 2;
+    }
+
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await EquityBrief.Worker.Nights.NightNote.WriteAsync(store.DatabaseFile, SystemClock.ForUnitedStatesSessions(), session, words, Console.Out);
+}
+
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 115 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 116 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2493,6 +2512,7 @@ static int NoVerb()
         "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
+        "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +
         "fetches from the provider instead of from a capture, and '--session <yyyy-MM-dd>' runs the " +

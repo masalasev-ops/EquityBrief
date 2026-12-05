@@ -474,7 +474,8 @@ public sealed record NightView(
     IReadOnlyList<NightTry>? Tries = null,
     DateTimeOffset? NextTry = null,
     string? BuiltFrom = null,
-    IReadOnlyList<IndexMembers>? Members = null)
+    IReadOnlyList<IndexMembers>? Members = null,
+    IReadOnlyList<string>? Notes = null)
 {
     public IReadOnlyList<NightTry> TriesMade => Tries ?? [];
 }
@@ -7911,6 +7912,13 @@ public sealed partial class MarkRenderer : IComponent
         region.Append(Invariant, $"<div class=\"lbl\">The night of {night.Session:ddd yyyy-MM-dd}</div>");
         region.Append(Invariant, $"<p class=\"ns-headline\">{Escaped(NightHeadline(night))}</p>");
         region.Append(Invariant, $"<p class=\"ns-said\">{Escaped(NightSaid(night))}</p>");
+
+        // see: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
+        foreach (var note in night.Notes ?? [])
+        {
+            region.Append(Invariant, $"<p class=\"ns-note\">{Escaped(note)}</p>");
+        }
+
         region.Append(NightTries(night));
 
         // The commit the night was built from, as the night recorded it, where the night's script built it.

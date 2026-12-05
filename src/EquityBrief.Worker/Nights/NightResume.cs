@@ -37,6 +37,10 @@ public static class NightResume
     public static async Task<NightToResume?> FinishedAsync(string databaseFile, IClock clock, DateOnly session) =>
         (await NightsAsync(databaseFile, clock)).LastOrDefault(night => night.Session == session && night.Finished);
 
+    // The sessions the run log holds a night of.
+    public static async Task<IReadOnlySet<DateOnly>> SessionsAsync(string databaseFile, IClock clock) =>
+        (await NightsAsync(databaseFile, clock)).Select(night => night.Session).ToHashSet();
+
     // Every night the run log holds, oldest first.
     static async Task<IReadOnlyList<NightToResume>> NightsAsync(string databaseFile, IClock clock)
     {
