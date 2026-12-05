@@ -26534,8 +26534,8 @@ Found:      - every page's read of one indicator on a night, or of the members' 
               refresh or a report's paid call made worked it again for every page after it.
 Built:      - Migration 199, `indicator_by_name` and `member_reading_by_session`, each read by the pages' statements alone through a
               last term no rule's or night's statement carries, so none of theirs reads another key or comes in another order.
-            - the accounts' answer kept until a run that can change an account writes its row, a trade is taken, changed or closed,
-              a promotion is pressed or 10 minutes pass; the labeller, the ratings, the short interest, a report's calls, the store's
+            - the accounts' answer kept until a run that can change an account writes its row, a rule's fill or a night's order
+              change is written, a trade is taken, changed or closed, a promotion is pressed or 10 minutes pass; the labeller, the ratings, the short interest, a report's calls, the store's
               copy, the local run, the quotes, the proof, the sweep and a line under a night change none.
 Tests:      3 new, one a theory of 11 cases: each page's read off its key and the same read without its last term off neither; no
             other statement carrying either last term; the answer kept across a quiet run and worked again after each other kind.
@@ -26546,7 +26546,11 @@ Mutated:    the rule, stated before the runs: each property broken once over a b
             after the press, and went red under the same mutation. "fill-check" added to the quiet stages: the same test went
             red. The `member_reading_by_session` index's last term removed from migration 199: all 7 of its cases in
             `APagesReadComesOffItsIndexAndTheSameReadWithoutItsLastTermDoesNot` went red, the read without its last term
-            walking the key. Each reverted before anything was committed.
+            walking the key. The first run of `tools/ci.ps1` over this branch went red on
+            `EveryPageReadsEachOrdersStateFromTheOneReadInEachStateOfTheNight`: the night's order changes written with no run log
+            row of their own kept the answer that said not recorded yet, so the key now carries the newest fill and order change.
+            The order changes dropped from the key: that test and the key's own went red. Each reverted before anything was
+            committed.
 Carried:    the pages' times over the operator's store are measured by the next sweep once this is merged and migrated.
 Claims:     1903, none new. Pins: none move.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated

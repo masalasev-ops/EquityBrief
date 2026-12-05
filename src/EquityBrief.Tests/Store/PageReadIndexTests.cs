@@ -99,6 +99,19 @@ public class PageReadIndexTests
             Assert.True(seen.Add(await api.AccountsWrittenAsync()), stage);
         }
 
+        // A rule's fill and a night's order changes, written with no run log row of their own.
+        var unfilled = await api.AccountsWrittenAsync();
+
+        store.Execute("INSERT INTO trade_fill (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at) " +
+            "VALUES ('index_rule_trade', 'GSPC', 'breakout', 'AAA', '2026-12-04', '2026-12-05', '10', NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-05T15:00:00Z');");
+        var filled = await api.AccountsWrittenAsync();
+
+        store.Execute("INSERT INTO order_change (run_id, session_date, list, place, index_code, who, ticker, words, checked, written_at, row) " +
+            "VALUES ('order-changes-20261205', '2026-12-05', 'new', -1, '', '', '', 'None tonight', 0, '2026-12-06T02:00:00Z', NULL);");
+
+        Assert.NotEqual(unfilled, filled);
+        Assert.NotEqual(filled, await api.AccountsWrittenAsync());
+
         // A trade the page records, its exit and its forgetting, and a promotion pressed.
         var before = await api.AccountsWrittenAsync();
 

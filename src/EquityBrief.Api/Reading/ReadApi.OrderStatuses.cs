@@ -66,13 +66,15 @@ public sealed partial class ReadApi
         }
     }
 
-    // What the accounts were last written by: the newest run log row of a run that can change one, the trades taken as the
-    // pages record and forget them, the promotions pressed, and the ten minutes the clock is in.
+    // What the accounts were last written by: the newest run log row of a run that can change one, the newest fill and order
+    // change, which say whether a night has finished writing, the trades taken as the pages record and forget them, the
+    // promotions pressed, and the ten minutes the clock is in.
     const string AccountsWritten = @"
         SELECT (SELECT rowid FROM run_log
                 WHERE stage NOT IN (SELECT value FROM json_each($quiet))
                   AND NOT EXISTS (SELECT 1 FROM json_each($prefixes) WHERE substr(run_log.stage, 1, length(value)) = value)
                 ORDER BY rowid DESC LIMIT 1),
+               (SELECT IFNULL(MAX(rowid), 0) FROM trade_fill) || '.' || (SELECT IFNULL(MAX(rowid), 0) FROM order_change) || '.' ||
                (SELECT COUNT(*) || '.' || IFNULL(MAX(rowid), 0) || '.' || COUNT(exit_price) FROM taken_trade),
                (SELECT IFNULL(MAX(rowid), 0) FROM promotion_press);";
 
