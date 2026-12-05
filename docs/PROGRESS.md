@@ -26835,3 +26835,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.19 - correction: the point-in-time check rebuilding each setup under the frozen live rule its build read   2026-12-05
+
+Ordered:    the operator, 2026-12-05, the order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`, every fault
+            found along the way fixed.
+Found:      the monthly run of 2026-12-05 stopped at its S&P 400 point-in-time check at 2:19 pm ET, 4 of 200 sampled
+            setups differing: drift JBL 2021-03-16, KBH 2022-06-23, FND 2024-10-31 and JLL 2026-07-30, each with reward_to_risk
+            stored 3 and rebuilt 2.5. The build places a drift's target at its frozen live rule's own multiple, 3 on the S&P
+            400 since the rule's registration of 2026-10-20, where no band stands nearer; the check rebuilt each setup with no
+            live rule and so at the drift's own 2.5. The stored readings were right and the check was wrong.
+Built:      - The check reads the S&P 400's and 600's frozen live rules as a build reads them and rebuilds each sampled setup
+              under them (see: The setup ledger reads each S&P 400 and 600 family's frozen live rule where one stands, and a card draws setups like a pick only once its history is built under that rule).
+Tests:      none new. The frozen drift's test now builds its history and runs the check over it: the three reactions' targets
+            three times the risk by hand, no band standing above 104 over closes of 100 under highs of 101, so a reward to risk
+            of 3 stored against the drift's own 2.5, and the check names no difference.
+Mutated:    the rule, stated before the run: the one line the fix adds removed. The live rules dropped from the check's
+            rebuild: the test went red, "drift DA 2026-02-02: reward_to_risk stored", the finding the monthly run met.
+            Reverted before anything was committed.
+Carried:    the monthly run of 2026-12 goes on from check-MID once this lands, on the operator's word with its hours.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4484 of 4484 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

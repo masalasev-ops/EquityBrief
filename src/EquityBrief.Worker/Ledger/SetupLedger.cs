@@ -2347,6 +2347,11 @@ public sealed partial class SetupLedger : IComponent
                 longHistory is not null ? await longHistory.ReadAsync(IndexFamilies.LargeIndex, through, null, cancellation) : await history.ReadAsync(through, null, cancellation),
                 inputs.Sessions));
         var gics = await GicsAsync(connection, history: true, cancellation);
+
+        // The frozen live rules a build places a family's own target and stop by, read as a build reads them, so a setup is
+        // rebuilt under the rule it was built under.
+        // see: The setup ledger reads each S&P 400 and 600 family's frozen live rule where one stands, and a card draws setups like a pick only once its history is built under that rule
+        var liveRules = LedgerLiveRules.Of(await new CandidateRegistrar(clock, databaseFile).RowsAsync(cancellation), clock.UtcNow, index).Read;
         var findings = new List<string>();
         var read = 0;
         var unread = 0;
@@ -2358,7 +2363,7 @@ public sealed partial class SetupLedger : IComponent
 
             foreach (var row in session)
             {
-                var (held, rebuilt) = LedgerPointInTime.Setup(index, cut, cutMarket, income, sectors, facts, row.Family, row.Ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs, settlements);
+                var (held, rebuilt) = LedgerPointInTime.Setup(index, cut, cutMarket, income, sectors, facts, row.Family, row.Ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs, settlements, liveRules);
 
                 if (!held)
                 {
