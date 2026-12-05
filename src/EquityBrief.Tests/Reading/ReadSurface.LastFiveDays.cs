@@ -92,6 +92,29 @@ public partial class ReadSurface
         Assert.Equal(["Home's line counts 1 cancelled in the last 5 trading days, Paper trading's tab lists 0"], missing.Extras);
     }
 
+    // A plan of a replaced revision filled and sold within the last five trading days, and the tab lists nothing of it. Where the
+    // one read of the accounts says its account's walk bought none of it, the free cash under its cost, nothing is amiss; where
+    // the read says the account bought and sold it, the tab missing its sale is named; and with no read given, as before.
+    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
+    [Fact]
+    public void ATradeItsAccountNeverBoughtIsNotHeldToTheLastFiveDaysTab()
+    {
+        var listed = new DateOnly(2026, 11, 6);
+        PlannedTradeRow[] planned = [AgreeOrder("drift", "MSI", listed, null, new(2026, 11, 9), 100m, endedOn: new(2026, 11, 20))];
+        static DateOnly? Replaced(string index, string owner, DateOnly on) => new DateOnly(2026, 11, 10);
+        var pages = new PicksProof.DrawnPages(string.Empty, string.Empty, new Dictionary<DateOnly, string>(), new Dictionary<string, string>(), string.Empty);
+        var who = SetupNames.WhoOf("drift", "S&P 500");
+        IReadOnlyList<string> Found(OrderStatus? state) =>
+            PicksProof.Check("GSPC", AgreeNight, new DateOnly(2026, 11, 16), planned, AgreeSessions, Replaced, pages, out _, out _,
+                state is null ? null : new OrderStatusBook(AgreeNight, true, [state])).Single(line => line.Ticker == "MSI").Mismatches;
+        var never = new OrderStatus("GSPC", who, "MSI", listed, OrderStatus.NotBought) { Family = "drift", Reason = OrderStatuses.ReasonOf(PaperAccount.UnderTheCash), RawReason = PaperAccount.UnderTheCash, On = new DateOnly(2026, 11, 9), Untaken = PaperAccount.UnderTheCash };
+        var sold = new OrderStatus("GSPC", who, "MSI", listed, OrderStatus.Sold) { Family = "drift", BoughtOn = new DateOnly(2026, 11, 9), Paid = 100m, On = new DateOnly(2026, 11, 20), SoldAt = 95m };
+
+        Assert.Empty(Found(never));
+        Assert.Equal(["Paper trading's last 5 trading days name no move of it"], Found(sold));
+        Assert.Equal(["Paper trading's last 5 trading days name no move of it"], Found(null));
+    }
+
     // Over the family pages' store on the night of 2 Oct: the live pullback and breakout rules bought nine at the open in the
     // last five trading days, and the breakout sold B0 on 30 Sep at $53.00, bought on 25 Sep at $50.00. Worked by hand: Home
     // draws "In the last 5 trading days: 9 bought, 1 sold." and no list, and Paper trading's tab, across every rule, lists

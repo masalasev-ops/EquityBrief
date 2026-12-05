@@ -3057,7 +3057,8 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
                 nights,
                 waiting,
                 await TabRows(SinglePageApp.FirstRule, MarkRenderer.RecentTab));
-            var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras, out var plainExtras);
+            var book = await read.OrderStatusesAsync(universe.Code, newest, StatusSettings());
+            var lines = PicksProof.Check(universe.Code, newest, since, planned, sessions, replacedOn, pages, out var extras, out var plainExtras, book);
 
             // Every state each page marks held to the one read of each order's state as of the night.
             // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
@@ -3069,7 +3070,7 @@ app.MapGet(PicksProof.Route, async (HttpRequest request, string? format, string?
                 ("Paper trading's last 5 trading days", pages.PaperRecent),
                 (PicksProof.ReachedPage, await Drawn("/screens/reached", query)),
                 ("The AI stock picker", await Drawn("/screens/judge/{night?}", query)),
-            ], await read.OrderStatusesAsync(universe.Code, newest, StatusSettings()));
+            ], book);
 
             extras = [.. extras, .. states.Select(line => line.Words)];
             plainExtras = [.. plainExtras, .. states];
