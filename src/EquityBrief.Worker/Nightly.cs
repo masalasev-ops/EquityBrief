@@ -166,7 +166,8 @@ public static class Nightly
         FormingSettings? forming = null,
         string? adopt = null,
         DateTimeOffset? registerAt = null,
-        IReadOnlySet<string>? replaying = null)
+        IReadOnlySet<string>? replaying = null,
+        bool onceASession = false)
     {
         // The night's deadline, and the thing that can cancel it.
         //
@@ -209,6 +210,20 @@ public static class Nightly
             night.Dispose();
 
             return 1;
+        }
+
+        // Read once the lock is held, so a night that ended a moment before is seen.
+        // see: A night started on the clock writes nothing where its session's night has finished already
+        if (onceASession && await NightResume.FinishedAsync(store.DatabaseFile, clock, clock.SessionDateAt(nightStartedAt)) is { } finished)
+        {
+            var day = finished.Session.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+            output.WriteLine(
+                $"nightly: the night of {day} has finished already as {finished.FirstTry}, so this run wrote nothing. " +
+                $"To run it again on purpose, name it: nightly --session {day}");
+            night.Dispose();
+
+            return 0;
         }
 
         var (membership, historical, bulkFeed, corporate, calendar, _, companies, market) = feeds;

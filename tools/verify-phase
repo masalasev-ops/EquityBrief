@@ -11,6 +11,8 @@
 # nowhere.
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
@@ -56,3 +58,4 @@ fi
 code=0
 dotnet run --project src/EquityBrief.Tests -- "$root" artifacts/suite.trx || code=$?
 exit $code
+}

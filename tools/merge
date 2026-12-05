@@ -18,6 +18,8 @@
 # migration applies none.
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
@@ -51,3 +53,4 @@ git pull --ff-only
 
 # The migrations the merged main carries, applied at once; none pending applies none.
 exec dotnet run --project src/EquityBrief.Worker -- migrate
+}

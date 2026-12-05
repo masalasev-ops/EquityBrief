@@ -5268,7 +5268,7 @@ app.MapGet("/screens/run/{night?}", async (
     // How the night went, from its own run log rows, and the market and the funnel it drew, each read
     // once and handed to both the pictures at the top and the tables folded beneath them.
     // see: A night's state is read off its own run log rows and its tries, and the pages that state it read that one state
-    var how = NightFrom(log, dated, clock, store);
+    var how = NightFrom(log, dated, clock, store) with { Notes = await read.NightNotesAsync(dated) };
     var funnel = RunScreen.Funnel(await read.GateResultsAsync(dated), dated, await read.ListRuleAsync(dated));
     var market = RunScreen.Market(await read.MarketReadingAsync(dated));
     var picture = RunScreen.Pictured(

@@ -270,7 +270,8 @@ public partial class NightlyRun
 
         // The script ends on the night itself: a proof worked before the order changes are written fails on every order the day
         // bought or sold, as the one of 3 Dec 2026 did, so the picker's process works it.
-        Assert.EndsWith("\ndotnet \"$built\" nightly --built-from \"$short\" --build-note \"$note\" \"${pass[@]}\"\n", script, StringComparison.Ordinal);
+        // see: A script is read whole before it runs, so an edit to it never reaches a run already going
+        Assert.EndsWith("\ndotnet \"$built\" nightly --built-from \"$short\" --build-note \"$note\" \"${pass[@]}\"\nexit $?\n}\n", script, StringComparison.Ordinal);
 
         // The rest of a night whose commit the repository no longer holds is refused by name.
         File.WriteAllText(Path.Combine(checkout.Data, NightBuild.CommitFileName), "0123456789abcdef0123456789abcdef01234567\n");

@@ -20,6 +20,8 @@
 # see: The replay compares the old build and the new over two copies of the store capped night by night, and a moved live rule keeps its record only where every trade is the same
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
 cd "$root"
 
@@ -149,3 +151,4 @@ cat "$record"
 forget
 echo "replay: compared in $(((SECONDS - started) / 60)) minute(s), the comparison kept at $record"
 exit "$outcome"
+}

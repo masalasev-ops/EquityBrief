@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/SCHEMA.md and docs/RUNBOOK.md - the line the operator asks for under a night, at 24.56's correction
+Decision: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
+Was:
+> SCHEMA's run log section named no row a person writes about a night, and the runbook no command writing one.
+Now:
+> SCHEMA's run log section gains the `night-note` row under `note-`, and the runbook the `night-note` command with the remedy file that writes the line under the night of 4 December.
+Why: the operator's order of 2026-12-05 to leave the store as the night's second run wrote it and say so in one line under that night.
+
+### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - a night that has finished is not run again by the clock, at 24.56's correction
+Decision: A night started on the clock writes nothing where its session's night has finished already; and A script is read whole before it runs, so an edit to it never reaches a run already going
+Was:
+> ARCHITECTURE's paragraph on a night's tries ending its lock at "a run of the rest of one among them, is refused while one runs".
+> RUNBOOK's "Running a night twice produces identical stored state, makes no additional model call and asks for no member's quarters twice," and "A night for an earlier session is still run whole with `--session`."
+Now:
+> Each says a night started on the clock after its session's night has finished writes nothing, the runbook that one named with `--session` is run again and adds lines to the run log alone; and `.claude/rules/scripts.md` gains how a script's body is written.
+Why: the night of 2026-12-04 ran twice, its script edited on a branch while it ran, and the runbook's identical stored state was never true of the run log.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and CLAUDE.md - picks never bought, what a run overnight did not do, presses timed and the jobs' logs, at 24.57's and 24.56's corrections
 Decision: A pick its account never bought is no open trade, and is drawn on a line of its own with no return; A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days; and the eight beside them in DECISIONS of the same order
 Was:

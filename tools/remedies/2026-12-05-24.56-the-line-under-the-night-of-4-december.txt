@@ -1,0 +1,4 @@
+# The line the operator ordered on 2026-12-05 under the night of 4 December, which ran a second time whole: one row on the run
+# log, which the Run page draws beneath that night's headline. The store is otherwise left as the second run wrote it. Run from
+# main once this change is merged, while no night is running. No request and no model call.
+night-note --session 2026-12-04 --words "The night ran a second time at 8:04 pm by mistake. The second run read DG's new 10-Q and did not buy it, which the first run had."

@@ -2208,6 +2208,35 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
+    // The lines the operator asked for under a night, oldest first, read off the run log by the session each names.
+    // see: A line the operator asks for under a night is one row on the run log, drawn beneath that night's headline on the Run page
+    public async Task<IReadOnlyList<string>> NightNotesAsync(DateOnly night)
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = @"
+            SELECT json_extract(detail, '$.note')
+            FROM run_log
+            WHERE stage = 'night-note' AND json_valid(detail) AND json_extract(detail, '$.session') = $session
+            ORDER BY started_at, rowid;";
+        command.Parameters.AddWithValue("$session", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        var notes = new List<string>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            if (!reader.IsDBNull(0) && reader.GetString(0) is { Length: > 0 } note)
+            {
+                notes.Add(note);
+            }
+        }
+
+        return notes;
+    }
+
     // The newest monthly run's steps, the rows its steps wrote in the order they were written; none where no monthly run
     // has started.
     const string NewestMonthlyRun = @"
