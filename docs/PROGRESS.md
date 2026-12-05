@@ -26744,6 +26744,11 @@ Built:      - The AI stock picker's and the trained partner's open and closed tr
             - Found on the way: `tools/schedule`, added by the correction above that lists every scheduled task, was not one
               group of commands ending by leaving, which the rule of the finished-night branch holds every script to; the two
               met first on this branch, stacked on that one. The script is wrapped as the others are and the test counts 15.
+            - Found on the way: two clauses in section 15, the family card's of the correction above and the picker's three
+              accounts' of the one before it, each formed a run of three or more comma-separated items, which the conformance
+              check reads as parts each owing a verdict; both are set apart by semicolons, their words unchanged.
+            - Found on the way: the cash tile first said how many trades are open in words the sweep cannot hold to rows; the
+              count stays in the counts' tile beside it, marked, and the cash tile says what is invested in its open trades.
 Tests:      2 new: the picker's buys marked where no night listed them before the open, worked by hand on four stocks and
             three sessions; and M3 on Reached today, 20 shares, $964, risking $60, worked by hand from an account of 10,000 at
             1% under the tenth's cap, before and after the night writes the day. One extended: the S&P 400's pullback page

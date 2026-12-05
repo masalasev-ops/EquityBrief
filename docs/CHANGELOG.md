@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html - two rows' lists set apart so each part is read as the row states it, at 24.57's correction
+Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule; Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+Was:
+> 15.7's family card: "... a stock another setup's account holds or has ordered, which its own setup's live rule ordered on the night, drawn on Home among the night's ideas under its own setup and counted in them, and on Plans as a new plan, each naming the other setup "Also held by" where its account bought the stock, "Also ordered by" with "not bought yet" where that account's order still waits, and neither where that order bought nothing"
+> 15.26's three accounts: "... a card of every other version trading on paper on the index, the fixed 5 and the trained partner and each version the monthly run made and version 1, each with one line on how it differs and its own account's result so far and how a version replaces the running one, at the operator's press alone"
+Now:
+> The same words, the parts after the colon set apart by semicolons: "... ordered on the night: drawn on Home ...; on Plans as a new plan; each naming ...; "Also ordered by" ...; and neither ..." and "... on the index: the fixed 5 and ... version 1; each with one line ... so far; and how a version replaces the running one, at the operator's press alone".
+Why: the conformance check reads a run of three or more comma-separated items in a section 15 row as parts each owing a verdict of its own; the two clauses, written by the two corrections above, formed such runs, and the suite went red on this branch.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html - the picker's buys marked, a rule's cash and Reached today's open trades' shares, at 24.57's correction
 Decision: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do; Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
 Was:
