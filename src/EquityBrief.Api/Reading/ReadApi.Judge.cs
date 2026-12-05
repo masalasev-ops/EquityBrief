@@ -100,12 +100,13 @@ public sealed partial class ReadApi
 
     const string JudgeBarsFrom = "SELECT ticker, session_date, open, close, low FROM bar WHERE session_date >= $from ORDER BY ticker, session_date;";
 
-    const string JudgeTypicals = "SELECT ticker, session_date, value FROM indicator WHERE name = $name AND session_date IN (SELECT value FROM json_each($nights));";
+    // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
+    const string JudgeTypicals = "SELECT ticker, session_date, value FROM indicator WHERE name = $name AND session_date IN (SELECT value FROM json_each($nights)) AND session_date <> '';";
 
     // From 24.24 each member with its index, every field list's rows counted once.
     const string JudgeMembers = "SELECT DISTINCT session_date, index_code, ticker FROM judge_fact WHERE session_date IN (SELECT value FROM json_each($nights)) ORDER BY session_date, ticker;";
 
-    const string JudgeCosts = "SELECT ticker, session_date, cost FROM member_reading WHERE cost IS NOT NULL AND session_date IN (SELECT value FROM json_each($nights));";
+    const string JudgeCosts = "SELECT ticker, session_date, cost FROM member_reading WHERE cost IS NOT NULL AND session_date IN (SELECT value FROM json_each($nights)) AND ticker <> '';";
 
     const string ClosesOn = "SELECT ticker, close FROM bar WHERE session_date = $on AND ticker IN (SELECT value FROM json_each($tickers));";
 

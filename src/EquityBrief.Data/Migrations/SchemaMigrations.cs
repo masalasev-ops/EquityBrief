@@ -819,7 +819,18 @@ public static class SchemaMigrations
         new Migration(196, "create survivor_book_night, each night a passed book idea ran on paper", CreateSurvivorBookNight),
         new Migration(197, "create filing_text, how much each quarterly and annual report's words moved in a year", CreateFilingText),
         new Migration(198, "create setup_settled, each family's closed setups on an index the newest first, which the Ledger page alone reads", CreateSetupSettled),
+        new Migration(199, "create indicator_by_name and member_reading_by_session, which the pages alone read", CreatePageReadIndexes),
     ];
+
+    // The pages' reads of one indicator on a night, and of the members' readings on a night or of one stock, which read the
+    // whole of each table where its key starts with a column they do not name: about 2 GB a page on the operator's store, and
+    // 467 GB over the night's sweep of 4 December. Each last term is always true and is written so a statement reads the index
+    // only by carrying it, and no rule's or night's read of either table changes the order it comes in.
+    // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
+    const string CreatePageReadIndexes = @"
+        CREATE INDEX indicator_by_name ON indicator (name, session_date) WHERE session_date <> '';
+        CREATE INDEX member_reading_by_session ON member_reading (session_date, ticker) WHERE ticker <> '';
+    ";
 
     // The Ledger page's newest closed setups of one family on an index. The index on setup by its index code alone walks back
     // through every other family's, which took a family held for months 7.8 seconds on the operator's disk. Its last term is always

@@ -251,6 +251,9 @@ public sealed partial class ReadApi
     public Task<IReadOnlyDictionary<string, double>> TypicalMovesAsync(DateOnly night) =>
         KeptAsync("typical-moves|" + night.DayNumber.ToString(CultureInfo.InvariantCulture), () => ReadTypicalMovesAsync(night));
 
+    // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
+    const string TypicalMovesOn = "SELECT ticker, value FROM indicator WHERE name = $name AND session_date = $night AND value > 0 AND session_date <> '';";
+
     async Task<IReadOnlyDictionary<string, double>> ReadTypicalMovesAsync(DateOnly night)
     {
         var moves = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -258,7 +261,7 @@ public sealed partial class ReadApi
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT ticker, value FROM indicator WHERE name = $name AND session_date = $night AND value > 0;";
+        command.CommandText = TypicalMovesOn;
         command.Parameters.AddWithValue("$name", EquityBrief.Core.Indicators.IndicatorSeries.Atr14);
         command.Parameters.AddWithValue("$night", Stamp(night));
 

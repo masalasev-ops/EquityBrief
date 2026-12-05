@@ -46,11 +46,14 @@ public sealed partial class PaperReads
         WHERE session_date >= $from AND session_date <= $night AND ticker IN (SELECT value FROM json_each($tickers))
         ORDER BY ticker, session_date;";
 
+    // Each read off the index the pages' reads carry its last term for, and each into a table keyed by stock and night; an index
+    // holds one stock's rows of a night in the order they were written, so the row each key keeps is the one a scan kept.
+    // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
     const string PickerCostRows = @"
         SELECT ticker, session_date, cost FROM member_reading
-        WHERE cost IS NOT NULL AND session_date >= $from AND ticker IN (SELECT value FROM json_each($tickers));";
+        WHERE cost IS NOT NULL AND session_date >= $from AND ticker IN (SELECT value FROM json_each($tickers)) AND ticker <> '';";
 
-    const string TypicalMoveRows = "SELECT ticker, value FROM indicator WHERE name = $name AND session_date = $night AND value > 0;";
+    const string TypicalMoveRows = "SELECT ticker, value FROM indicator WHERE name = $name AND session_date = $night AND value > 0 AND session_date <> '';";
 
     const string TrailStopsBefore = @"
         SELECT family, ticker, listed_on, session_date, first_stop, stop FROM trail_stop
