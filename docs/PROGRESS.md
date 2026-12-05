@@ -26687,3 +26687,38 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: a stock its own setup's rule ordered while another setup's account holds it drawn as one of the night's ideas, and AHR never read as held   2026-12-05
+
+Ordered:    the operator, 2026-12-05, word for word in `prompts/2026-12-05-24.57-ahr-colm-sbh-ruling.md`, built as item 5 of the
+            order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+Built:      - Home draws a stock its own setup's live rule ordered while another setup's account holds or has ordered it among the
+              night's ideas under its own setup, counted in the heading, among those bought only on a dip where its order waits
+              for a price, and in its setup's chip: "Also held by" and the other setup's name where that account bought it, "Also
+              ordered by" it with "not bought yet" where its order waits, and neither where that order bought nothing.
+            - Plans draws each as a new plan placed on the night, the same words on its row and its header; the stocks already
+              held are those the setup's own account bought.
+            - AHR: Home read it as held by drift because the ordered stock's label was one label whatever the drift order had done;
+              that order was cancelled on 16 Nov, and the label now reads "Ordered by its own rule" and the line says the drift
+              account listed it and its order bought nothing.
+            - The decision "A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea
+              also held by that rule" replaces, for a stock its own setup's rule ordered, the clause of 14 Nov that such a stock is
+              bought again by nothing. That decision stays where it stands with its reasoning rather than moving to Previously
+              decided, because the rule-pinned `DecisionCards.cs` cites it and repointing the citation would move the pin; for
+              the operator.
+            - Found on the way: the renumbering of the picker's versions in the entry above left one test asking for the S&P
+              500's earlier version as version 1, which is now version 2; the test asks for version 2.
+Tests:      3 new: the label and the line for an ordered stock whose other account bought, waits or bought nothing; Home's ideas
+            drawing COLM and AHR and the one held row; and Plans drawing both as new plans.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The also-held cards dropped
+            from Home: `AStockItsOwnRuleOrderedWhileAnotherSetupHoldsItIsOneOfHomesIdeasNamingThatSetup` went red. An ended
+            order named as ordered: all three new tests went red. Plans filing the ordered stock among the held:
+            `PlansDrawsAStockItsOwnRuleOrderedWhileAnotherSetupHoldsItAsANewPlanNamingThatSetup` went red. The dip count leaving
+            out the also-held cards: the Home test went red. Each reverted before anything was committed. Not covered by a
+            test: the read's count of the ideas in `Program.cs`, which the heading and the picks proof read.
+Claims:     1903, none new: section 15's family card row says more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and the two above it, the
+            figures below stated before that run: all seven steps, 0 warnings, 0 errors, 4481 of 4481 tests ran with none failed,
+            migrations 0 to 199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70
+            tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.

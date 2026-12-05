@@ -3773,7 +3773,7 @@ async Task<IResult> HomeAsync(
         Moved(EquityBrief.Core.Families.MarketCloses.Vix),
         vix is not null && median is { } middle ? vix.Close > middle : null,
         carded,
-        carded.Length,
+        carded.Length + heldAgain.Count(card => card.HeldAgain is { Ordered: true }),
         opens.EndsWith("'s", StringComparison.Ordinal) ? opens[..^2] : opens,
         (checks is { Count: > 0 } ? checks.All(check => !check.Open) : line is { Open: false }) ? "The market was too weak for the rules to buy tonight." : "No stock met every rule tonight.",
         past,

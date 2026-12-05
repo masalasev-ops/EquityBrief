@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html - a stock its own setup's rule ordered while another setup's account holds it is one of the night's ideas, at 24.57's correction
+Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+Was:
+> The family card's row in section 15 naming, after the stocks met again drawn on Home as Home's ideas say, no stock its own setup's rule ordered while another setup's account held it.
+Now:
+> The row draws such a stock on Home among the night's ideas under its own setup and on Plans as a new plan, each naming the other setup by what its account did.
+Why: the operator's ruling of 2026-12-05 on AHR, COLM and SBH, word for word in `prompts/2026-12-05-24.57-ahr-colm-sbh-ruling.md`.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the sweep stops between two pages where a night is due, and the twenty nights are swept on Sunday, at 24.56's correction
 Decision: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
 Was:

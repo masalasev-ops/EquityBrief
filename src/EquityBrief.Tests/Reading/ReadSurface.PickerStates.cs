@@ -70,7 +70,8 @@ public partial class ReadSurface
         using var client = host.CreateClient();
         var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge?universe=500"));
         var trades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?universe=500"));
-        var earlier = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge-trades?universe=500&{EquityBrief.Web.App.JudgeTradesLink.AccountKey}=version-1"));
+        // The version across all 1,500 stocks is version 1, so the S&P 500's earlier version is version 2.
+        var earlier = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge-trades?universe=500&{EquityBrief.Web.App.JudgeTradesLink.AccountKey}=version-2"));
         var five = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/judge-trades?universe=500&{EquityBrief.Web.App.JudgeTradesLink.AccountKey}=fixed-five"));
         var both = earlier + five;
 

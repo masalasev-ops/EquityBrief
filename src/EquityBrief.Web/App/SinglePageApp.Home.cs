@@ -513,7 +513,7 @@ public sealed partial class SinglePageApp
 
         // Tonight's ideas, those bought at the next session's open and those bought only on a dip counted apart.
         var title = IdeasTitle(view);
-        var onDip = view.Ideas.Count(idea => idea.Zone is not null);
+        var onDip = OnDipOf(view);
 
         // From 24.15 the same night picker Tonight uses, and on a past night a banner saying whose picks these are.
         // see: Home shows a past night's picks as they were listed with what has happened since, and tonight's as before
@@ -640,7 +640,7 @@ public sealed partial class SinglePageApp
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     public static string IdeasTitle(HomeView view)
     {
-        var onDip = view.Ideas.Count(idea => idea.Zone is not null);
+        var onDip = OnDipOf(view);
 
         return MarkRenderer.ToBuyCounted(view.IdeasCount - onDip, onDip, view.Night) is { } counted
             ? "Latest ideas: " + counted
@@ -652,10 +652,34 @@ public sealed partial class SinglePageApp
     // see: On Home a stock its setup's rules met again is drawn once, on its waiting order's card or as a bought trade's one-line row
     public static (IReadOnlyList<DecisionCardView> Waiting, IReadOnlyList<DecisionCardView> Held) MetAgainOf(HomeView view)
     {
-        DecisionCardView[] waiting = [.. view.HeldAgain.Where(card => view.StillWaiting.Any(order => MarkRenderer.AgainOf(order, [card]) is not null))];
-        DecisionCardView[] held = [.. view.HeldAgain.Where(card => card.HeldAgain is not null && !waiting.Contains(card))];
+        DecisionCardView[] waiting = [.. view.HeldAgain.Where(card => card.HeldAgain is { Ordered: false } && view.StillWaiting.Any(order => MarkRenderer.AgainOf(order, [card]) is not null))];
+        DecisionCardView[] held = [.. view.HeldAgain.Where(card => card.HeldAgain is { Ordered: false } && !waiting.Contains(card))];
 
         return (waiting, held);
+    }
+
+    // From the operator's ruling of 2026-12-05 each stock another setup holds whose own setup's rule ordered it tonight, one of
+    // tonight's ideas of its own setup.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    public static IReadOnlyList<DecisionCardView> AlsoHeldOf(HomeView view) =>
+        [.. view.HeldAgain.Where(card => card.HeldAgain is { Ordered: true })];
+
+    // Tonight's ideas bought only on a dip: the new picks waiting for a price, and the stocks another setup holds whose own
+    // setup's rule ordered them at a price.
+    public static int OnDipOf(HomeView view) =>
+        view.Ideas.Count(idea => idea.Zone is not null) + AlsoHeldOf(view).Count(card => card.HeldAgain!.OrderedAt is not null);
+
+    // Tonight's ideas the night's list held back for another setup's trade, its own setup's rule ordering each all the same.
+    public static string AlsoIdea(DecisionCardView card, string? company, string universeWord = "500")
+    {
+        var held = card.HeldAgain!;
+        var also = held.AlsoWords;
+
+        return Invariant($"<article class=\"home-idea fam-edge also-held\" data-family=\"{Escaped(card.Family)}\" data-ticker=\"{Escaped(card.Ticker)}\" data-also-held=\"{Escaped(also is null ? string.Empty : held.Family)}\">")
+            + Invariant($"<div class=\"home-idea-h\"><div><div class=\"home-ticker\">{Escaped(card.Ticker)}</div>{(company is { Length: > 0 } named ? Invariant($"<div class=\"home-co\">{Escaped(named)}</div>") : string.Empty)}</div>{(also is null ? string.Empty : Invariant($"<b class=\"wo-again wo-also\">{Escaped(also)}</b>"))}</div>")
+            + Invariant($"<p class=\"again-line\">{Escaped(held.Line(card.Ticker, card.Family))}</p>")
+            + MarkRenderer.AgainFold(card, MarkRenderer.QualifiedHeading)
+            + Invariant($"<a class=\"home-plan\" href=\"{Escaped(MarkRenderer.PlanHref(card.Ticker, universeWord))}\">See the plan</a></article>");
     }
 
     // The rows of the stocks met again while a trade holds them: the stock and its company, the setup and the day it bought
@@ -716,9 +740,10 @@ public sealed partial class SinglePageApp
         // order waits stands among tonight's ideas under its setup, counted apart from the new ones.
         // see: A stock its setup's rules met again while its order waits stands among tonight's ideas, its waiting card keeping only its mark
         (DecisionCardView Card, WaitingOrderView Order)[] again = copying ? [] : AgainIdeasOf(view);
-        var groups = view.Ideas.Select(idea => idea.Family).Concat(again.Select(one => one.Card.Family)).Distinct(StringComparer.Ordinal)
-            .Select(family => (Family: family, Watched: false, Ideas: view.Ideas.Where(idea => idea.Family == family).ToArray(), Again: again.Where(one => one.Card.Family == family).ToArray()))
-            .Concat(view.Watching.GroupBy(idea => idea.Family, StringComparer.Ordinal).Select(group => (Family: group.Key, Watched: true, Ideas: group.ToArray(), Again: Array.Empty<(DecisionCardView Card, WaitingOrderView Order)>())))
+        var also = AlsoHeldOf(view);
+        var groups = view.Ideas.Select(idea => idea.Family).Concat(also.Select(card => card.Family)).Concat(again.Select(one => one.Card.Family)).Distinct(StringComparer.Ordinal)
+            .Select(family => (Family: family, Watched: false, Ideas: view.Ideas.Where(idea => idea.Family == family).ToArray(), Again: again.Where(one => one.Card.Family == family).ToArray(), Also: also.Where(card => card.Family == family).ToArray()))
+            .Concat(view.Watching.GroupBy(idea => idea.Family, StringComparer.Ordinal).Select(group => (Family: group.Key, Watched: true, Ideas: group.ToArray(), Again: Array.Empty<(DecisionCardView Card, WaitingOrderView Order)>(), Also: Array.Empty<DecisionCardView>())))
             .ToArray();
 
         if (groups.Length == 0)
@@ -731,24 +756,24 @@ public sealed partial class SinglePageApp
 
         for (var at = 0; at < groups.Length; at++)
         {
-            var (family, watched, ideas, metAgain) = groups[at];
+            var (family, watched, ideas, metAgain, alsoHeld) = groups[at];
             var key = Escaped(family + (watched ? "-watched" : string.Empty));
             var fam = Escaped(family);
 
             html.Append(Invariant($"<input type=\"radio\" class=\"setup-switch-input\" name=\"home-setup\" id=\"setup-switch-{key}\" value=\"{key}\"{(at == 0 ? " checked" : string.Empty)}>"));
-            html.Append(Invariant($"<label class=\"setup-switch-chip\" for=\"setup-switch-{key}\" data-family=\"{fam}\" data-setup=\"{key}\"><span class=\"fam-swatch\" data-family=\"{fam}\"></span>{Escaped(IdeaTag(family))}{(watched ? " (watched)" : string.Empty)}<span class=\"setup-switch-count\">{Escaped(ChipCount(ideas.Length, metAgain.Length))}</span></label>"));
+            html.Append(Invariant($"<label class=\"setup-switch-chip\" for=\"setup-switch-{key}\" data-family=\"{fam}\" data-setup=\"{key}\"><span class=\"fam-swatch\" data-family=\"{fam}\"></span>{Escaped(IdeaTag(family))}{(watched ? " (watched)" : string.Empty)}<span class=\"setup-switch-count\">{Escaped(ChipCount(ideas.Length + alsoHeld.Length, metAgain.Length))}</span></label>"));
         }
 
-        html.Append(Invariant($"<span class=\"setup-switch-hint\">{Escaped(SwitcherHint(view.Ideas.Count, groups.Count(group => !group.Watched), view.Watching.Count, groups.Count(group => group.Watched), again.Length))}</span></div>"));
+        html.Append(Invariant($"<span class=\"setup-switch-hint\">{Escaped(SwitcherHint(view.Ideas.Count + also.Count, groups.Count(group => !group.Watched), view.Watching.Count, groups.Count(group => group.Watched), again.Length))}</span></div>"));
 
         for (var at = 0; at < groups.Length; at++)
         {
-            var (family, watched, ideas, metAgain) = groups[at];
+            var (family, watched, ideas, metAgain, alsoHeld) = groups[at];
 
             html.Append(Invariant($"<div class=\"setup-switch-panel\" data-setup=\"{Escaped(family + (watched ? "-watched" : string.Empty))}\"{(at == 0 ? string.Empty : " hidden")}>"));
             html.Append(watched && watchingLine is not null ? watchingLine : string.Empty);
             html.Append(Invariant($"<div class=\"home-ideas\" data-group=\"{(watched ? "watch" : "buy")}\">"));
-            html.Append(SetupGroups(ideas, copying, view.Reading, watched, view.Night, watched ? null : view.Since, metAgain, family, view.HeldCompanies));
+            html.Append(SetupGroups(ideas, copying, view.Reading, watched, view.Night, watched ? null : view.Since, metAgain, family, view.HeldCompanies, alsoHeld));
             html.Append("</div></div>");
         }
 
@@ -779,25 +804,27 @@ public sealed partial class SinglePageApp
     // picked tonight, the sentence its cards share, its verdict, for a watched setup why it is not bought, and its record; then
     // its cards, a carousel where it holds more than one, four across on a wide screen and one at a time on a phone.
     // see: Home draws each setup's ideas under one header saying once what they share, its cards a carousel beneath it
-    public static string SetupGroups(IReadOnlyList<HomeIdea> ideas, bool copying, UniverseChoice reading, bool watched, DateOnly? night, IReadOnlyDictionary<string, string>? since, IReadOnlyList<(DecisionCardView Card, WaitingOrderView Order)>? again = null, string? againFamily = null, IReadOnlyDictionary<string, string>? companies = null)
+    public static string SetupGroups(IReadOnlyList<HomeIdea> ideas, bool copying, UniverseChoice reading, bool watched, DateOnly? night, IReadOnlyDictionary<string, string>? since, IReadOnlyList<(DecisionCardView Card, WaitingOrderView Order)>? again = null, string? againFamily = null, IReadOnlyDictionary<string, string>? companies = null, IReadOnlyList<DecisionCardView>? alsoHeld = null)
     {
         var html = new StringBuilder();
-        var families = ideas.Select(idea => idea.Family).Concat(again is { Count: > 0 } && againFamily is { } only ? [only] : []).Distinct(StringComparer.Ordinal);
+        var families = ideas.Select(idea => idea.Family).Concat((again is { Count: > 0 } || alsoHeld is { Count: > 0 }) && againFamily is { } only ? [only] : []).Distinct(StringComparer.Ordinal);
 
         foreach (var key in families)
         {
             HomeIdea[] cards = [.. ideas.Where(idea => idea.Family == key)];
             (DecisionCardView Card, WaitingOrderView Order)[] metAgain = [.. (again ?? []).Where(one => one.Card.Family == key)];
+            DecisionCardView[] also = [.. (alsoHeld ?? []).Where(card => card.Family == key)];
             var first = cards.FirstOrDefault();
             var family = Escaped(key);
             var header = "idea-setup-" + key + (watched ? "-watched" : string.Empty);
             var shared = first is not null && cards.Select(idea => idea.Why).Distinct(StringComparer.Ordinal).Count() == 1 ? first.Why : null;
-            var total = cards.Length + metAgain.Length;
+            var fresh = cards.Length + also.Length;
+            var total = fresh + metAgain.Length;
             var rolling = total > 1;
-            var counted = (cards.Length > 0 || metAgain.Length == 0 ? Invariant($"{cards.Length} {(watched ? cards.Length == 1 ? "pick" : "picks" : cards.Length == 1 ? "idea" : "ideas")} tonight") : string.Empty)
-                + (metAgain.Length > 0 ? Invariant($"{(cards.Length > 0 ? ", " : string.Empty)}{metAgain.Length} met the rules again") : string.Empty);
+            var counted = (fresh > 0 || metAgain.Length == 0 ? Invariant($"{fresh} {(watched ? fresh == 1 ? "pick" : "picks" : fresh == 1 ? "idea" : "ideas")} tonight") : string.Empty)
+                + (metAgain.Length > 0 ? Invariant($"{(fresh > 0 ? ", " : string.Empty)}{metAgain.Length} met the rules again") : string.Empty);
 
-            html.Append(Invariant($"<div class=\"idea-setup wo\" id=\"{Escaped(header)}\" data-family=\"{family}\" data-setup-ideas=\"{cards.Length}\" data-setup-again=\"{metAgain.Length}\" data-carousel=\"{(rolling ? "true" : "false")}\">"));
+            html.Append(Invariant($"<div class=\"idea-setup wo\" id=\"{Escaped(header)}\" data-family=\"{family}\" data-setup-ideas=\"{fresh}\" data-setup-again=\"{metAgain.Length}\" data-carousel=\"{(rolling ? "true" : "false")}\">"));
             html.Append(Invariant($"<div class=\"idea-setup-h fam-edge\" data-family=\"{family}\"><div class=\"idea-setup-t\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(IdeaTag(key))}</span>{RevisionTags.For(key, night ?? DateOnly.MaxValue)}<span class=\"idea-setup-n\">{Escaped(counted)}</span></div>"));
             html.Append(shared is null ? string.Empty : Invariant($"<p class=\"home-why\" data-shared>{(watched ? Invariant($"<b>{PickedLabel}</b> ") : string.Empty)}{Escaped(shared)}</p>"));
 
@@ -827,6 +854,11 @@ public sealed partial class SinglePageApp
             foreach (var idea in cards)
             {
                 html.Append(Idea(idea, copying, reading, watched, header, shared is not null, night, since?.GetValueOrDefault(idea.Family + "|" + idea.Ticker)));
+            }
+
+            foreach (var card in also)
+            {
+                html.Append(AlsoIdea(card, companies?.GetValueOrDefault(card.Ticker), reading.Word));
             }
 
             foreach (var (card, order) in metAgain)
