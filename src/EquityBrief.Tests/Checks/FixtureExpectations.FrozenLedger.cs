@@ -508,6 +508,18 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, await Builder(16).BuildAsync(copy.Root, "MID", reaction, calendar[FrozenReaction + 12], new StringWriter(), again: true));
         Assert.Equal(rows, FrozenRows(copy, "MID", DriftRule.Name, reaction, SetupLedger.HistorySource));
+
+        // Every close before the reaction at 100 under a high of 101, so no band stands above the reaction's close of 104 and
+        // each target is the frozen rule's three times the risk: a reward to risk of 3 where the drift's own default is 2.5.
+        // The point-in-time check rebuilds each under the frozen rule the build read, so it finds every reading the same.
+        Assert.Equal(["3", "3", "3"], FamilyRows(copy, $"SELECT ROUND(reward_to_risk, 9) FROM setup WHERE index_code = 'MID' AND family = 'drift' AND session_date = '{Day(reaction)}' AND source = '{SetupLedger.HistorySource}' ORDER BY ticker;"));
+
+        var checkedOutput = new StringWriter();
+
+        await Builder(17).CheckAsync("MID", checkedOutput);
+
+        Assert.DoesNotContain("reward_to_risk stored", checkedOutput.ToString(), StringComparison.Ordinal);
+        Assert.Contains("every reading the same", checkedOutput.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

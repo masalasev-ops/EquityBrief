@@ -98,16 +98,19 @@ public static class LedgerPointInTime
         IReadOnlyDictionary<string, IReadOnlyList<LedgerTrend>>? trends = null,
         IReadOnlyDictionary<string, IReadOnlyList<LedgerShortInterest>>? shortInterest = null,
         IReadOnlyDictionary<string, IReadOnlyList<LedgerOneOff>>? oneOffs = null,
-        IReadOnlyList<DateOnly>? settlements = null)
+        IReadOnlyList<DateOnly>? settlements = null,
+        IReadOnlyDictionary<string, Indices.IndexRule>? liveRules = null)
     {
         if (Read(cut, income, sectors, facts, ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs) is not { } read)
         {
             return (false, null);
         }
 
+        // The live rules the build places a family's own target and stop by, so a setup is rebuilt as it was built.
+        var context = liveRules is null ? read.Context : read.Context with { LiveRules = liveRules };
         var readings = family == HeavyweightRule.Name
-            ? LedgerSetups.Readings(index, read.Name, read.Series[read.Name], Closes(read.Series[read.Name]), read.Bar, read.Sessions[read.At], read.Members, read.Calendar, read.At, market, read.Context, read.Series)
-            : LedgerSetups.On(index, read.Series, read.Sessions, read.Members, read.Calendar, read.At, market, read.Context)
+            ? LedgerSetups.Readings(index, read.Name, read.Series[read.Name], Closes(read.Series[read.Name]), read.Bar, read.Sessions[read.At], read.Members, read.Calendar, read.At, market, context, read.Series)
+            : LedgerSetups.On(index, read.Series, read.Sessions, read.Members, read.Calendar, read.At, market, context)
                 .Where(setups => setups.Family == family)
                 .SelectMany(setups => setups.Rows)
                 .FirstOrDefault(setup => string.Equals(setup.Ticker, ticker, StringComparison.Ordinal))?.Readings;
