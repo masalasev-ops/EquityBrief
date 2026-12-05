@@ -29,6 +29,11 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
 
     public bool Account { get; init; }
 
+    // A trade's shares and money as the newest night the account recorded left it, which the row states until the night has
+    // written the day and its Recorded column states them.
+    // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
+    public string? Holding { get; init; }
+
     // Whether its open, its day's low or high and what it paid were read from the day's bar and the night's fill, once the night
     // has written the day, or from the delayed quote before it.
     public bool FromBar { get; init; }
@@ -270,7 +275,7 @@ public sealed partial class SinglePageApp
 
             foreach (var row in view.NotYet)
             {
-                html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\"><td></td><td>{Stock(row, "lamp off")}</td><td>{Escaped(row.HeldSince is null ? Picked(row, chosen) : Held(row, chosen))}</td><td>{Escaped(Watching(row.Kind))}</td><td class=\"num\">${Figures.Price(row.Price)}</td>{(written ? RecordedCell(row, chosen) : string.Empty)}</tr>"));
+                html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\"><td></td><td>{Stock(row, "lamp off")}</td><td>{Escaped(row.HeldSince is null ? Picked(row, chosen) : Held(row, chosen))}{HoldingWords(row)}</td><td>{Escaped(Watching(row.Kind))}</td><td class=\"num\">${Figures.Price(row.Price)}</td>{(written ? RecordedCell(row, chosen) : string.Empty)}</tr>"));
             }
 
             html.Append("</tbody></table></div>");
@@ -342,7 +347,7 @@ public sealed partial class SinglePageApp
 
         foreach (var row in rows)
         {
-            html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td></td><td>{Stock(row, lamp)}</td><td>{Escaped(when(row))}</td>"));
+            html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td></td><td>{Stock(row, lamp)}</td><td>{Escaped(when(row))}{HoldingWords(row)}</td>"));
             html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
             html.Append(written ? RecordedCell(row, chosen) : string.Empty);
             html.Append(Invariant($"<td><a href=\"{Escaped(LinkOf(row, chosen))}\">{go}</a></td></tr>"));
@@ -381,6 +386,11 @@ public sealed partial class SinglePageApp
 
     static string Held(ReachedRowView row, UniverseChoice chosen) =>
         (row.HeldSince ?? row.Listed).ToString("d MMM", CultureInfo.InvariantCulture) + " · " + WhoWords(row.Who, chosen);
+
+    // An open trade's shares and money beneath when it was bought, which the read gives until the night has written the day and
+    // the Recorded column states them.
+    static string HoldingWords(ReachedRowView row) =>
+        row.Holding is { } held ? Invariant($"<small class=\"rt-holding\" data-holding>{Escaped(held)}</small>") : string.Empty;
 
     // A live rule's order opens its plan, the picker's and the partner's their page, and a trade its stock's own page.
     static string LinkOf(ReachedRowView row, UniverseChoice chosen) =>

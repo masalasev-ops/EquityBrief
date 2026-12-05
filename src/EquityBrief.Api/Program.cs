@@ -3260,12 +3260,9 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
 
     // Each buy no night's order changes told the operator to place before the open it was bought at, marked so.
     // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
-    var told = await read.ToldAsync(reading.Code);
+    var untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(reading.Code, await read.ToldAsync(reading.Code), clock.SessionZone);
     PaperBoughtView Marked(PaperBoughtView trade) =>
-        RegularSession.On(trade.Bought, clock.SessionZone) is { } session
-            && !EquityBrief.Core.Paper.OrderChanges.WasTold(reading.Code, trade.Ticker, trade.Listed, session.Open, told)
-            ? trade with { Untold = true }
-            : trade;
+        untold(trade.Ticker, trade.Listed, trade.Bought) ? trade with { Untold = true } : trade;
 
     drawn = drawn with { Open = [.. drawn.Open.Select(Marked)], Closed = [.. drawn.Closed.Select(Marked)] };
 
@@ -4632,7 +4629,7 @@ app.MapGet("/screens/judge/{night?}", async (string? night, HttpRequest request,
 // night the address names open.
 // see: The AI stock picker's trades are drawn on Paper trading's own tab, every list paged at ten rows and one past night open at a time
 // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
-app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, SinglePageApp page, StoreLocation store) =>
+app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, SinglePageApp page, StoreLocation store, IClock clock) =>
 {
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.PickerTradesRoute) : string.Empty;
@@ -4649,7 +4646,14 @@ app.MapGet("/screens/judge-trades", async (HttpRequest request, ReadApi read, Si
         PageAt(JudgeTradesLink.NightsKey),
         DateOnly.TryParseExact(request.Query[JudgeTradesLink.NightKey].FirstOrDefault(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var opened) ? opened : null);
 
-    return Results.Content(page.JudgeTradesRegion(await JudgeViewAsync(read, store, within, tiles: true), link, selector), "text/html; charset=utf-8");
+    // Each of the picker's and the partner's buys no night's order changes listed before the open it was bought at, marked so.
+    // see: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do
+    var view =await JudgeViewAsync(read, store, within, tiles: true) with
+    {
+        Untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(within.Code, await read.ToldAsync(within.Code), clock.SessionZone),
+    };
+
+    return Results.Content(page.JudgeTradesRegion(view, link, selector), "text/html; charset=utf-8");
 });
 
 // What the AI stock picker learns, on the index chosen: how the parts connect, how the trained partner's newest fit held up on

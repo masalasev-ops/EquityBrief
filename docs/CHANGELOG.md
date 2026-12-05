@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html - the picker's buys marked, a rule's cash and Reached today's open trades' shares, at 24.57's correction
+Decision: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do; Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
+Was:
+> A buy not in the order changes: from the operator's ruling of 2026-11-30 each open or closed trade listed on or after 27 Nov 2026 ... marked "Not in the order changes before the open" beside its buy (see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading)
+> Paper trading's revisions paragraph: "... what changed from the revision before, its tiles, and four tabs, ..."; and 15.28 said nothing of an open trade's shares before the night writes the day.
+Now:
+> The row adds the AI stock picker's and the trained partner's open and closed trades marked by the same check; the revisions paragraph names among the tiles the running revision's cash, what its open trades cost and how many are open; and a paragraph under 15.28's route states each open trade's shares, cost and risk until the night has written the day.
+Why: items 20 to 22 of the four carried page items, from the operator's correction of 2026-11-30 items 4, 6 and 8, carried as item 6 of their order of 2026-12-05, word for word in `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html - a stock its own setup's rule ordered while another setup's account holds it is one of the night's ideas, at 24.57's correction
 Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
 Was:

@@ -291,6 +291,11 @@ public sealed record JudgeView(
     public string? FailingLine { get; init; }
 
     public string? RuleCountLine { get; init; }
+
+    // Whether a buy of a stock picked on a night was listed in no night's order changes before the open it was bought at, given
+    // the stock, its night and the session it was bought; none where the page was not given the order changes.
+    // see: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do
+    public Func<string, DateOnly, DateOnly, bool>? Untold { get; init; }
 }
 
 // From 24.33 one of an index's own picker versions as its page draws it: the order it was made in, where it stands, its rule

@@ -155,6 +155,11 @@ public partial class ReadSurface
         Assert.Contains("<h3>Closed</h3><em class=\"count\" data-count-of=\"paper-closed\" data-count=\"2\" data-count-shown=\"2\">2</em>", List("closed"), StringComparison.Ordinal);
         Assert.StartsWith("<section", List("waiting"), StringComparison.Ordinal);
 
+        // Its header states its cash and what it holds, from the walk the tiles' test works by hand: 7,131.20 in cash beside
+        // O1's and S1's 1,000 and O2's 950. The breakout's: 9,000 in cash beside O3's 1,000.
+        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"7131.20\" data-invested=\"2950.00\" data-open=\"3\"><b>$7,131</b><span>Cash; $2,950 invested in 3 open trades</span></div>", rule, StringComparison.Ordinal);
+        Assert.Contains("<div data-tile=\"cash\" data-account-head data-cash=\"9000.00\" data-invested=\"1000.00\" data-open=\"1\"><b>$9,000</b><span>Cash; $1,000 invested in 1 open trade</span></div>", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/rule/breakout?universe=400")), StringComparison.Ordinal);
+
         foreach (var fold in new[] { "recent", "left", "not-placed" })
         {
             Assert.StartsWith($"<details class=\"rule-list\" data-list=\"{fold}\"><summary>", List(fold), StringComparison.Ordinal);

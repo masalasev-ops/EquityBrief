@@ -26722,3 +26722,41 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             migrations 0 to 199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70
             tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled
             against a floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: the picker's buys marked, each rule's cash in its header, and an open trade's shares on Reached today before the night   2026-12-05
+
+Ordered:    the operator, 2026-11-30, items 4, 6 and 8 of their correction order, word for word in
+            `prompts/2026-11-30-24.53-correction-one-record-shares-accounts-apart.md`, carried as item 6 of the order kept in
+            `prompts/2026-12-05-24.58-finish-phase-24-order.md`, the four carried page items each confirmed done or built.
+Built:      - The AI stock picker's and the trained partner's open and closed trades mark a buy "Not in the order changes before
+              the open" by the one check Paper trading's rules' trades read, now one function every page calls.
+            - A rule's page states among its running revision's tiles its cash, what its open trades cost and how many are open,
+              as its walk left them on its last session.
+            - Reached today states each open trade's shares, cost and money at risk at its stop beneath the day it was bought,
+              read from the account as the newest night it recorded left it, until the night has written the day and the
+              Recorded column states them. A trade the account's walk does not hold, one read from its plan's fill alone,
+              states none, as it states none once the night has written.
+            - The fourth item, the trained partner's account in the picker's question and its yardstick's label, was built by
+              the 24.53 correction entry of 2026-12-01 (the answers of 2:07 pm) and is confirmed there, with its tests.
+            - Two decisions record the three: "The AI stock picker's and the trained partner's buys carry the order changes'
+              mark as the rules' do", and "Each rule's account states its cash in its header, and Reached today states an open
+              trade's shares before the night writes the day".
+Tests:      2 new: the picker's buys marked where no night listed them before the open, worked by hand on four stocks and
+            three sessions; and M3 on Reached today, 20 shares, $964, risking $60, worked by hand from an account of 10,000 at
+            1% under the tenth's cap, before and after the night writes the day. One extended: the S&P 400's pullback page
+            states 7,131.20 in cash beside 2,950 invested in 3 open trades, and the breakout's 9,000 beside 1,000 in 1, from
+            the walk the tiles' test works by hand.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The check read against
+            the session's close instead of its open: the picker's test went red. The trades tab never drawing the mark: red.
+            The cash tile's invested figure reading the cash: the accounts test went red. The read giving a trade's holding
+            after the night has written the day as well: the Reached test went red. The holding read from a sold state in
+            place of a bought one: red. A sixth, the page's own guard against drawing the holding once the day is written,
+            survived, since the read already gives none then; the guard was removed as a repeat rather than kept. Each reverted
+            before anything was committed.
+Claims:     1903, none new: section 15's row on a buy not in the order changes says more, and the two others are written
+            into the revisions paragraph and a paragraph under 15.28's route. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4483 of 4483 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
