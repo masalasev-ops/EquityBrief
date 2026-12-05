@@ -199,13 +199,13 @@ static async Task<int> PicksProofVerb(string[] args)
 
 // The read surface run over this worker's store with the verb named, and the instant it was started, so a result kept before it
 // is never taken for this one's.
-static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.IClock clock, string verb)
+static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.IClock clock, string verb, params string[] flags)
 {
     var from = clock.UtcNow;
 
     if (EquityBrief.Worker.Paper.SiteSweepKeeper.SurfaceFor(AppContext.BaseDirectory, store.DataRoot) is { } surface)
     {
-        EquityBrief.Worker.Paper.SiteSweepKeeper.Run(surface, store.DataRoot, verb, Console.Out);
+        EquityBrief.Worker.Paper.SiteSweepKeeper.Run(surface, store.DataRoot, [verb, .. flags], Console.Out);
     }
     else
     {
@@ -217,14 +217,28 @@ static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.I
 
 // The night's site sweep, run by the AI stock picker's process once its order changes are written and by hand: the read surface
 // sweeps every screen of the store this worker writes and keeps its result, which is then stored as the night's row, and where
-// it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept alone.
+// it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept alone. The night's sweep
+// draws the newest night's views alone; with '--nights', the job of its own on Sunday, each of the twenty nights before it as well.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
 static async Task<int> SiteSweepVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
-    var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage);
+    string[] flags = args.Contains(EquityBrief.Core.Paper.SiteSweepResult.NightsFlag, StringComparer.Ordinal) ? [EquityBrief.Core.Paper.SiteSweepResult.NightsFlag] : [];
+
+    // The twenty nights' sweep begins beside none of the night, the picker, the monthly run and the Sunday research, waiting for
+    // them up to its bound and running nothing where one still holds.
+    if (flags.Length > 0 && !args.Contains("--keep", StringComparer.Ordinal)
+        && await EquityBrief.Worker.Paper.SiteSweepKeeper.WaitForNightsAsync(store.DataRoot, clock, wait => Task.Delay(wait), Console.Out) is { } held)
+    {
+        Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: {held} still held after {EquityBrief.Worker.Paper.SiteSweepKeeper.NightsWait.TotalHours:0} hours, so the twenty nights were not swept");
+
+        return 3;
+    }
+
+    var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
 
     try
     {
@@ -2509,7 +2523,7 @@ static int NoVerb()
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
-        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +

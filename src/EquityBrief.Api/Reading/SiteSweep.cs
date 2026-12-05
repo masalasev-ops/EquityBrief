@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Paper;
+using EquityBrief.Core.Time;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
 
@@ -17,6 +18,8 @@ namespace EquityBrief.Api.Reading;
 public static partial class SiteSweep
 {
     public const string Verb = "site-sweep";
+
+    public const string NightsFlag = SiteSweepResult.NightsFlag;
 
     // The exit code of a sweep that found something.
     public const int Found = 5;
@@ -67,15 +70,20 @@ public static partial class SiteSweep
     // A page as the sweep drew it: its address, the index and filter it was drawn under, its answer and how long it took.
     public sealed record Drawn(string Address, string Index, string Filter, int Status, string Html, TimeSpan Took, bool Newest);
 
-    public sealed record Sweep(IReadOnlyList<Drawn> Pages, IReadOnlyList<SiteSweepFinding> Findings, int Assertions);
+    // A sweep stopped at a safe point names why, and the pages it drew of those it had found.
+    public sealed record Sweep(IReadOnlyList<Drawn> Pages, IReadOnlyList<SiteSweepFinding> Findings, int Assertions, string? Stopped = null);
 
+    // Asked before each page, and the sweep stops there where it answers a reason: a night holding its lock, or a night due to
+    // start, which the AI stock picker follows.
+    // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
     public static async Task<Sweep> RunAsync(
         Func<string, Task<(int Status, string Body)>> surface,
         Func<string, Task<OrderStatusBook?>> statuses,
         DateOnly earliest,
         Action<string> say,
         IReadOnlyList<SitePress>? presses = null,
-        Func<SitePress, Task<(int Status, string Body)>>? press = null)
+        Func<SitePress, Task<(int Status, string Body)>>? press = null,
+        Func<string?>? stopFor = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -130,8 +138,17 @@ public static partial class SiteSweep
             }
         }
 
+        string? stopped = null;
+
         while (queue.Count > 0)
         {
+            if (stopFor?.Invoke() is { } why)
+            {
+                stopped = why;
+
+                break;
+            }
+
             var (address, index) = queue.Dequeue();
 
             if (SinglePageApp.ServerRouteOf(address) is not { } server)
@@ -198,6 +215,18 @@ public static partial class SiteSweep
 
         say($"{order.Count} pages drawn");
 
+        // Stopped at a safe point: the pages drawn are kept with what each was found to hold, and the counts held against other
+        // pages and the presses, which read pages not drawn, are left for a sweep that draws them.
+        if (stopped is not null)
+        {
+            var line = string.Create(CultureInfo.InvariantCulture, $"it stopped at a safe point, {order.Count} of {order.Count + queue.Count} pages found so far drawn, because {stopped}");
+
+            findings.Add(new SiteSweepFinding(SiteSweepResult.Itself, string.Empty, string.Empty, SiteSweepResult.Links, line));
+            say(line);
+
+            return new Sweep(order, findings, assertions, stopped);
+        }
+
         foreach (var page in order.Where(page => page.Status == 200))
         {
             var away = Counts(page.Html).Where(count => count.Away is not null).ToArray();
@@ -217,11 +246,46 @@ public static partial class SiteSweep
 
         if (skipped > 0)
         {
-            findings.Add(new SiteSweepFinding("the sweep", string.Empty, string.Empty, SiteSweepResult.Links,
+            findings.Add(new SiteSweepFinding(SiteSweepResult.Itself, string.Empty, string.Empty, SiteSweepResult.Links,
                 string.Create(CultureInfo.InvariantCulture, $"it stopped at {Bound} pages, so {skipped} more {(skipped == 1 ? "address was" : "addresses were")} not drawn")));
         }
 
         return new Sweep(order, findings, assertions);
+    }
+
+    // How long before a night's usual start the sweep stops, and how long after it a night that has not taken its lock yet is
+    // still read as due.
+    public static readonly TimeSpan DueBefore = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan DueAfter = TimeSpan.FromMinutes(15);
+
+    // Why the sweep stops before its next page, or none: a night holding its lock, which a night gives up before the AI stock
+    // picker asks anything and so before the sweep the picker's process runs, or a weekday's night due to start, from ten minutes before the newest nights' usual start to fifteen after.
+    // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
+    public static Func<string?> StopFor(string dataRoot, IClock clock, TimeOnly? usual) => () =>
+    {
+        if (EquityBrief.Core.Configuration.NightLock.Holder(dataRoot) is { } night)
+        {
+            return $"the night {night} holds its lock";
+        }
+
+        return usual is { } start && Due(clock.UtcNow, start, clock.SessionZone)
+            ? string.Create(CultureInfo.InvariantCulture, $"the night is due to start at {start:HH:mm} UTC")
+            : null;
+    };
+
+    public static bool Due(DateTimeOffset now, TimeOnly usual, TimeZoneInfo zone)
+    {
+        var day = TimeZoneInfo.ConvertTime(now, zone).DayOfWeek;
+
+        if (day is DayOfWeek.Saturday or DayOfWeek.Sunday)
+        {
+            return false;
+        }
+
+        var minutes = ((TimeOnly.FromDateTime(now.UtcDateTime) - usual).TotalMinutes + (24 * 60)) % (24 * 60);
+        var from = (24 * 60) - DueBefore.TotalMinutes;
+
+        return minutes >= from || minutes < DueAfter.TotalMinutes;
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.

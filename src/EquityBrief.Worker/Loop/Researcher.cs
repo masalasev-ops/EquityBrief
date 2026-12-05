@@ -139,6 +139,9 @@ public sealed partial class Researcher(
             return LocalRun.Ended(Kind, LocalRun.LockHeld, "the night holds the store");
         }
 
+        // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
+        await using var running = ResearchRunning.Hold(dataRoot);
+
         var inputs = new List<ResearchInput>();
 
         foreach (var index in Indices)
