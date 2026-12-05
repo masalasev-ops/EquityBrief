@@ -106,7 +106,7 @@ public sealed partial class ReadApi
 
     // The stock's own industry as its member reading on the night filed it, under the index that held it.
     const string IndustryOf = @"
-        SELECT industry FROM member_reading WHERE ticker = $ticker AND session_date = $night
+        SELECT industry FROM member_reading WHERE ticker = $ticker AND session_date = $night AND ticker <> ''
         ORDER BY CASE index_code WHEN 'GSPC' THEN 0 WHEN 'MID' THEN 1 ELSE 2 END
         LIMIT 1;
     ";
@@ -122,7 +122,8 @@ public sealed partial class ReadApi
         FROM member_reading m
         LEFT JOIN fundamental_reading f ON f.ticker = m.ticker AND f.session_date = m.session_date
         WHERE m.session_date = $night
-          AND ((m.index_code = 'GSPC' AND m.industry = $industry) OR m.ticker = $ticker);
+          AND ((m.index_code = 'GSPC' AND m.industry = $industry) OR m.ticker = $ticker) AND m.ticker <> ''
+        ORDER BY m.rowid;
     ";
 
     public async Task<ReportInputs> ReportInputsAsync(string ticker, DateOnly? on, DateOnly night)

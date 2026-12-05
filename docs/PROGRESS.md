@@ -26522,3 +26522,23 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: the pages' reads of the indicators and the members' readings off two keys, and the accounts' answer kept across writes   2026-12-05
+
+Ordered:    by the operator on 2026-12-05, item 2 of their order to finish phase 24, word for word in
+            `prompts/2026-12-05-24.58-finish-phase-24-order.md`, after the sweep of 4 December found 117 pages past 3 seconds.
+Found:      - every page's read of one indicator on a night, or of the members' readings on a night or of one stock, scanned the table:
+              a stock's typical moves, the AI judge's typical moves and costs, a pick's cost, a report's industry and peers, the
+              breadth average and the count of stocks rated four times.
+            - the accounts' one read was kept only until the store's file was next written, so every write the labeller, the ratings
+              refresh or a report's paid call made worked it again for every page after it.
+Built:      - Migration 199, `indicator_by_name` and `member_reading_by_session`, each read by the pages' statements alone through a
+              last term no rule's or night's statement carries, so none of theirs reads another key or comes in another order.
+            - the accounts' answer kept until a run that can change an account writes its row, a trade is taken, changed or closed,
+              a promotion is pressed or 10 minutes pass; the labeller, the ratings, the short interest, a report's calls, the store's
+              copy, the local run, the quotes, the proof, the sweep and a line under a night change none.
+Tests:      3 new, one a theory of 11 cases: each page's read off its key and the same read without its last term off neither; no
+            other statement carrying either last term; the answer kept across a quiet run and worked again after each other kind.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. MUTATED_B
+Claims:     CLAIMS_B. Pins: none move.
+Verified:   VERIFIED_B

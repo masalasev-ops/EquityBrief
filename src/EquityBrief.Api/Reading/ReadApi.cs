@@ -3448,9 +3448,10 @@ public sealed partial class ReadApi : IComponent
 
     // A member's readings for the night a page is drawn for, or its newest where the page is tonight's. A member holds
     // one index on a session, so the index orders nothing but a row the store should not hold.
-    const string MemberReadingOn = "SELECT " + MemberColumns + " FROM member_reading WHERE ticker = $ticker AND session_date = $on ORDER BY index_code LIMIT 1;";
+    // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
+    const string MemberReadingOn = "SELECT " + MemberColumns + " FROM member_reading WHERE ticker = $ticker AND session_date = $on AND ticker <> '' ORDER BY index_code LIMIT 1;";
 
-    const string NewestMemberReading = "SELECT " + MemberColumns + " FROM member_reading WHERE ticker = $ticker ORDER BY session_date DESC, index_code LIMIT 1;";
+    const string NewestMemberReading = "SELECT " + MemberColumns + " FROM member_reading WHERE ticker = $ticker AND ticker <> '' ORDER BY session_date DESC, index_code LIMIT 1;";
 
     // A member's readings for a night, or its newest where no night is named, and none where the member reader stored
     // none for it.
@@ -3782,7 +3783,7 @@ public sealed partial class ReadApi : IComponent
                                 AND (c.strong_buy IS NOT NULL OR c.buy IS NOT NULL OR c.hold IS NOT NULL OR c.sell IS NOT NULL OR c.strong_sell IS NOT NULL)) >= 4
                         THEN 1 ELSE 0 END)
         FROM member_reading r
-        WHERE r.index_code IN ('MID', 'SML') AND r.session_date = (SELECT MAX(session_date) FROM member_reading);
+        WHERE r.index_code IN ('MID', 'SML') AND r.session_date = (SELECT MAX(session_date) FROM member_reading WHERE ticker <> '');
     ";
 
     // The swing filter's columns, in the order every read of them takes them.
@@ -5511,7 +5512,7 @@ public sealed partial class ReadApi : IComponent
         LEFT JOIN indicator i ON i.ticker = b.ticker AND i.session_date = b.session_date AND i.name = $average
         WHERE b.session_date IN (
               SELECT DISTINCT session_date FROM indicator
-              WHERE name = $average AND value IS NOT NULL AND session_date <= $on
+              WHERE name = $average AND value IS NOT NULL AND session_date <= $on AND session_date <> ''
               ORDER BY session_date DESC LIMIT $sessions)
         ORDER BY b.session_date;
     ";
