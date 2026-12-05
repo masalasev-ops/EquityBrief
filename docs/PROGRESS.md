@@ -26741,6 +26741,9 @@ Built:      - The AI stock picker's and the trained partner's open and closed tr
             - Two decisions record the three: "The AI stock picker's and the trained partner's buys carry the order changes'
               mark as the rules' do", and "Each rule's account states its cash in its header, and Reached today states an open
               trade's shares before the night writes the day".
+            - Found on the way: `tools/schedule`, added by the correction above that lists every scheduled task, was not one
+              group of commands ending by leaving, which the rule of the finished-night branch holds every script to; the two
+              met first on this branch, stacked on that one. The script is wrapped as the others are and the test counts 15.
 Tests:      2 new: the picker's buys marked where no night listed them before the open, worked by hand on four stocks and
             three sessions; and M3 on Reached today, 20 shares, $964, risking $60, worked by hand from an account of 10,000 at
             1% under the tenth's cap, before and after the night writes the day. One extended: the S&P 400's pullback page

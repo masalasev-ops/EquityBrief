@@ -11,7 +11,9 @@
 # record of when one was switched off, since Windows keeps none unless its scheduler's history is turned on. The last two are
 # added to alone, a dozen short lines a day.
 # see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
 set -uo pipefail
+{
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
 data="${EquityBrief__DataRoot:-$root/data}"
@@ -92,3 +94,5 @@ awk -F '\t' -v now="$now" '
 
 mv -f "$new" "$kept/tasks"
 cat "$kept/tasks"
+exit $?
+}
