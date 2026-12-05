@@ -58,13 +58,74 @@ public partial class ReadSurface
             "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\">Drawn at 9:28 pm. Nothing has changed since.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: true, Stands: true)));
         Assert.Equal(
-            "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm on 30 Nov. Something has changed since, and a newer page is being drawn; open it again in a minute.</p>",
+            "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm on 30 Nov. Something has changed since, and a newer page is being drawn now; open this page again to see it.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at.AddDays(-1)), Earlier: true, Stands: false)));
 
         // One drawn as it was asked for says when, and nothing more.
         Assert.Matches(
             "^<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"now\">Drawn at 9:28.pm\\.</p>$",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: false, Stands: false)));
+    }
+
+    // While the night writes, a page written over since answers with its kept drawing and none is drawn behind it, and its line
+    // names the night; while any other run goes it is drawn as ever, and its line names that run where the drawing passes the wait.
+    // see: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes
+    [Fact]
+    public async Task APageWaitingForANewerDrawingNamesTheRunItWaitsForAndNoneIsDrawnBehindItWhileTheNightWrites()
+    {
+        var at = new DateTimeOffset(2026, 12, 2, 2, 28, 0, TimeSpan.Zero);
+        var clock = FixedClock.At(at, SessionZones.UnitedStates);
+        using var root = new TemporaryDirectory();
+        var written = "a";
+        var cache = new PageCache(clock, clock.SessionZone, () => written, going: () => RunningWork.TheRedrawWaitsFor(root.Path));
+        var drawings = 0;
+
+        async Task<PageCache.Drawing> Draw(TimeSpan takes)
+        {
+            drawings++;
+            var body = "drawing " + drawings;
+            await Task.Delay(takes);
+
+            return Drawn(body, at);
+        }
+
+        Assert.Null(RunningWork.TheRedrawWaitsFor(root.Path));
+        Assert.Equal(("drawing 1", false, false), Said(await cache.AnswerAsync("/screens/home", () => Draw(TimeSpan.Zero))));
+
+        written = "b";
+
+        using (NightLock.Take(root.Path, "night-20261202T000000Z"))
+        {
+            var during = await cache.AnswerAsync("/screens/home", () => Draw(TimeSpan.Zero));
+
+            Assert.Equal(("drawing 1", true, false), Said(during));
+            Assert.Equal(1, drawings);
+            Assert.EndsWith(" data-stands=\"false\">Drawn at 9:28 pm. Something has changed since. A newer page will be drawn after the night finishes.</p>", cache.DrawnLine(during), StringComparison.Ordinal);
+
+            // A page never drawn is drawn even so, since there is nothing to answer with.
+            Assert.Equal(("drawing 2", false, false), Said(await cache.AnswerAsync("/screens/run", () => Draw(TimeSpan.Zero))));
+        }
+
+        foreach (var (verb, words) in new[] { ("judge-pick", "the AI stock picker"), ("site-sweep", "the site sweep"), ("picks-proof", "the picks proof"), ("fill-check", "the fill check"), ("backup", "the store's copy"), ("loop-month", "the monthly run"), ("filter-sweep", "the run going now") })
+        {
+            using (RunningWork.Begin(root.Path, verb))
+            {
+                Assert.Equal((words, false), RunningWork.TheRedrawWaitsFor(root.Path));
+            }
+        }
+
+        using (RunningWork.Begin(root.Path, "judge-pick"))
+        {
+            var slow = await cache.AnswerAsync("/screens/home", () => Draw(TimeSpan.FromMilliseconds(800)), TimeSpan.FromMilliseconds(50));
+
+            Assert.Equal(("drawing 1", true, false), Said(slow));
+            Assert.Equal(3, drawings);
+            Assert.EndsWith(">Drawn at 9:28 pm. Something has changed since, and a newer page is being drawn, which takes longer while the AI stock picker goes; it will be drawn again after that finishes.</p>", cache.DrawnLine(slow), StringComparison.Ordinal);
+        }
+
+        // With neither going it is the page's own drawing the line names, and no line says how long it takes.
+        Assert.Null(RunningWork.TheRedrawWaitsFor(root.Path));
+        Assert.DoesNotContain("minute", cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: true, Stands: false)), StringComparison.Ordinal);
     }
 
     [Fact]

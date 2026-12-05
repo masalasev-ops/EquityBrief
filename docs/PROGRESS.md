@@ -26623,3 +26623,67 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: a page naming what its newer drawing waits for, every scheduled task on the Run page, and nothing started by hand beside the night   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`, its items 1, 2, 3 and 5.
+Found:      - At 7:05 pm the pages waited on the night, which had begun at seven. Each opening began a drawing behind the page over a store
+              the night was writing, out of date before it was done.
+            - Windows keeps no history of its scheduler unless it is turned on, and it was off, so no record says what switched the off-peak
+              run's task off between 30 November and 2 December or the copy's after 21 November. No script and no command a session ran
+              did. The operator had written on 26 November that they turned the scheduler off.
+            - The copy of the store started by hand at 5:55 pm was still being read back at seven, and was ended then.
+Built:      - While a night writes, a page written over since answers with its newest drawing at once, none is begun behind it, and its line
+              says a newer page will be drawn after the night finishes. While another run goes the line names that run.
+            - `tools/schedule` reads the machine's scheduler as each job starts and keeps the reading, each start and each change of a task
+              between on, off and gone. The Run page lists the twelve tasks, the Sunday sweep's among them; Home opens on one off, gone or not started
+              within two hours.
+            - A worker verb started by hand waits for the night, the picker, the picks proof, the sweep and a fill check. The drain, the
+              labeller, the ledger's build and the monthly run give way between two steps, and the store's copy wherever it has got to.
+            - The table of page times says the hour the app started, which its times are since.
+            - The runbook states the public copy's upload as the task runs it, 1:50 am in New York from Monday to Saturday.
+Not held:   a build, a test, a gate or a reading of the store a session starts is no worker verb, so CLAUDE.md states it and no code does. A
+            verb of one short step waits only before it begins. A fill check counts from its task's start, up to an hour before it reads.
+            - Its first build and run, over the sweep's correction of 2026-12-05, found three faults in its own code: a name drawn twice
+              in one scope on the picker's page; a day held as UTC turned through New York's clock, which threw on every weekly task
+              and gave the Run page a 500; and two expectations of a time written with a plain space where the page draws a
+              no-break one. Each is mended here, and the Sunday sweep of the twenty nights is the twelfth task.
+Tests:      15 new: the page's line while the night writes and while another run goes; each task's state, last run and next; a task
+            missed from two hours after its time for a day; Home told of each one off, gone or missed and of nothing having started;
+            the twelve tasks the runbook's; the script's reading, starts and changes and the scheduler's scripts marking their
+            starts; the Run page's table; a run by hand waiting for each of the five and the scheduler's own not; a page's ask
+            waiting for nothing; a run over a copy waiting for the runs over its store; a drain by hand letting its lock go; and the
+            copy stopping where a run begins, written whole after it, its read-back standing still meanwhile.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. A page drawn behind its
+            kept drawing while the night writes:
+            `APageWaitingForANewerDrawingNamesTheRunItWaitsForAndNoneIsDrawnBehindItWhileTheNightWrites` went red. The fill
+            check dropped from what a run by hand waits for: `ARunStartedByHandWaitsForEachOfTheFiveAndTheSchedulersOwnDoesNot`
+            and `APagesAskWaitsForNothingAndARunWaitedForHandsItsOwnMarkOn` went red. A task said missed an hour after its time:
+            `ATaskThatDidNotStartIsSaidFromTwoHoursAfterItsTimeForADay` went red. The copy's steps blind to a run beginning:
+            `ACopyStopsWhereARunItGivesWayToBeginsAndIsWrittenWholeAfterIt` went red. Each reverted before anything was committed.
+Claims:     1903, none new: the rows on a page's time, on what a run overnight did not do and on the store's copy say more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures the newest entry
+            states being this tree's.
+
+### 24.57 - correction: each index's card naming its picker's version, the others on paper listed, and the corrected accounts saying so   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`, its items 4 and 6.
+Built:      - Each index's card of the AI stock picker names its running version and the night it began, and one line under the cards gives the
+              fixed rule in plain words, worked from the picker's own constants.
+            - Beneath them every other version trading on paper on the index: the fixed 5, the trained partner, each version the monthly run
+              made and version 1, each with how it differs and its own account so far, and how a version replaces the running one.
+            - The version that picked across all 1,500 stocks on 20 November is version 1 wherever it is named, and an index's own follow it.
+            - The picker's account and its fixed 5's on the S&P 400 and 600 open on one line saying they were corrected on 4 December 2026,
+              BILL and VCEL counted and GXO and AIN bought in their place. No pick's row was changed.
+Tests:      2 new: each index's card naming its running version with the night it began, the fixed rule's line and the others on
+            paper with how each differs; and an account walked again saying so on its page.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The night dropped from the
+            running version's words: `EachIndexsCardNamesItsRunningVersionAndTheOthersOnPaperAreListedWithHowEachDiffers` went red.
+            The S&P 600's line of its correction dropped: `AnAccountWalkedAgainWithoutAPickItNeverBoughtSaysSoOnItsPage` went red.
+            Each reverted before anything was committed.
+Claims:     1903, none new: three of section 15.26's rows say more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4478 of 4478 tests ran with none failed, migrations 0 to 199
+            with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

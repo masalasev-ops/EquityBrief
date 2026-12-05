@@ -178,7 +178,14 @@ public sealed record JudgeTile(string Index, double? Return, int Open, int Close
     public bool Started { get; init; } = true;
 
     public DateOnly? StartsOn { get; init; }
+
+    // Its running version's name and the night it began, none before its first night and on a past night before it began.
+    public (string Name, DateOnly Since)? Running { get; init; }
 }
+
+// One version trading on paper beside the index's running one: its number, how it differs, the day it was made and its account,
+// none before its first night.
+public sealed record JudgePaperVersion(int Made, string How, DateOnly MadeOn, JudgeVersionView? Account);
 
 // One account's line on the chart: its name and its value on each session.
 public sealed record JudgeLineView(string Name, IReadOnlyList<(DateOnly Session, decimal Value)> Values);
@@ -273,6 +280,11 @@ public sealed record JudgeView(
     // From 24.33 the index's own rule versions, the line where none has passed, the running version's failing line, and the
     // count line of a night its running version's rule qualified the stocks.
     public IReadOnlyList<PickerVersionView> OwnVersions { get; init; } = [];
+
+    // The version the index runs now and the night it began, and each trading on paper beside it, newest first.
+    public (string Name, DateOnly Since)? RunningVersion { get; init; }
+
+    public IReadOnlyList<JudgePaperVersion> OnPaper { get; init; } = [];
 
     public string? NoOwnRuleLine { get; init; }
 
@@ -387,7 +399,8 @@ public sealed partial class SinglePageApp
         region.Append(Cards.Computed("AI stock picker", $"<p data-summary>{Escaped(JudgeLede)}</p>{RunLine(view)}{CountedFromLine(view)}", title: "Your local AI picks its own stocks, in its own paper account", region: "judge-lede"));
         if (view.Tiles.Count > 1)
         {
-            region.Append(Cards.Computed("Its three accounts", IndexTiles(view.Tiles, chosen, view.Past ? view.Shown : null) + AcrossOpenLine(view, chosen), title: "The AI stock picker in each index", lede: Escaped(TilesLede), region: "judge-tiles"));
+            region.Append(Cards.Computed("Its three accounts", IndexTiles(view.Tiles, chosen, view.Past ? view.Shown : null) + FixedRuleLine() + AcrossOpenLine(view, chosen), title: "The AI stock picker in each index", lede: Escaped(TilesLede), region: "judge-tiles"));
+            region.Append(Cards.Computed("Its other versions, " + chosen.Name, OtherVersions(view, chosen), title: $"What else trades on paper in the {Escaped(chosen.Name)}", lede: Escaped(HowAVersionChanges), region: "judge-versions"));
         }
 
         if (view.Across is { } across && view.AcrossTonight.Count > 0)
@@ -1019,7 +1032,7 @@ public sealed partial class SinglePageApp
                 ? $"<b>{(tile.Return is { } made ? Figures.Share(made) : "No trade yet")}</b><span>{CountAt(OpenCounted, tile.Open, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Open} open")} · {CountAt(ClosedCounted, tile.Closed, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Closed} closed")} · picked {tile.Tonight} {(past ? "that night" : "tonight")}</span>"
                 : $"<b>Not started</b><span data-started=\"no\">{Escaped(NotStartedWords(tile.StartsOn)["Not started. ".Length..])}</span>";
 
-            html.Append(CultureInfo.InvariantCulture, $"<a href=\"{route}?{Universes.Query}={of.Word}\" data-index=\"{Escaped(of.Code)}\"{(showing ? " class=\"on\" aria-current=\"page\"" : string.Empty)}><span>{Escaped(of.Name)}, {Escaped(of.Cap)}s{(showing ? " (showing)" : string.Empty)}</span>{body}</a>");
+            html.Append(CultureInfo.InvariantCulture, $"<a href=\"{route}?{Universes.Query}={of.Word}\" data-index=\"{Escaped(of.Code)}\"{(showing ? " class=\"on\" aria-current=\"page\"" : string.Empty)}><span>{Escaped(of.Name)}, {Escaped(of.Cap)}s{(showing ? " (showing)" : string.Empty)}</span>{(tile.Running is { } running ? $"<span class=\"idx-version\" data-running-version data-since=\"{Cards.Day(running.Since)}\">{Escaped(RunningWords(running))}</span>" : string.Empty)}{body}</a>");
         }
 
         return html.Append("</div>").ToString();
@@ -1029,10 +1042,11 @@ public sealed partial class SinglePageApp
     public static string NotStartedWords(DateOnly? startsOn) =>
         "Not started. " + (startsOn is { } night ? "Its first picks come from the night of " + night.ToString("ddd d MMM", CultureInfo.InvariantCulture) + "." : "Its first picks come from its first night.");
 
-    // The earlier version that picked across the three indices before it picked within each, drawn under its own number.
-    public const int AcrossNumber = 0;
+    // The picker's first version, which picked across the three indices before it picked within each.
+    // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+    public const int AcrossNumber = 1;
 
-    public const string AcrossTitle = "Picked across all 1,500 stocks by the earlier version, before it picked within each index";
+    public const string AcrossTitle = "Picked across all 1,500 stocks by version 1, before it picked within each index";
 
     // From the operator's correction of 2026-11-23 the earlier version's picks stand in the region of the night it picked on,
     // in the carousel and tabs, each naming the index its stock belongs to and what its own account did with it. They are
@@ -1045,7 +1059,7 @@ public sealed partial class SinglePageApp
         var closed = across.Score.Closed == 0
             ? "None of its trades has closed yet."
             : string.Create(CultureInfo.InvariantCulture, $"{across.Score.Closed} of its trades {(across.Score.Closed == 1 ? "has" : "have")} closed") + (across.Score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked." : ".");
-        var summary = string.Create(CultureInfo.InvariantCulture, $"{count} pick{(count == 1 ? string.Empty : "s")} made on the night of {night:d MMM}, before the picker picked within each index, so none is an index's pick. They are bought and walked in the earlier version's own account, never in an index's account. ") + closed;
+        var summary = string.Create(CultureInfo.InvariantCulture, $"{count} pick{(count == 1 ? string.Empty : "s")} made on the night of {night:d MMM}, before the picker picked within each index, so none is an index's pick. They are bought and walked in version 1's own account, never in an index's account. ") + closed;
 
         return Cards.Computed("The night of " + night.ToString("d MMM", CultureInfo.InvariantCulture), $"<p class=\"judge-version\" data-version=\"across\" data-summary>{Escaped(summary)}</p>" + Carousel(across.Picks, across.Score, Universes.Large, "judge-across-slide", "judge-across", across), title: AcrossTitle, region: "judge-across");
     }
@@ -1057,11 +1071,11 @@ public sealed partial class SinglePageApp
             ? $"<p class=\"judge-across-open\" data-across-open=\"{open.Open.ToString(CultureInfo.InvariantCulture)}\">{Escaped(AcrossOpenWords(open.Night, open.Open))} <a href=\"{JudgeNightRoute}{Cards.Day(open.Night)}?{Universes.Query}={chosen.Word}\">See that night.</a></p>"
             : string.Empty;
 
-    // "The earlier version, across all 1,500 stocks: 4 trades still open from the night of 20 Nov."
+    // "The earlier version, version 1, across all 1,500 stocks: 4 trades still open from the night of 20 Nov."
     public static string AcrossOpenWords(DateOnly night, int open) =>
-        string.Create(CultureInfo.InvariantCulture, $"The earlier version, across all 1,500 stocks: {open} trade{(open == 1 ? string.Empty : "s")} still open from the night of {night:d MMM}.");
+        string.Create(CultureInfo.InvariantCulture, $"{AcrossName}: {open} trade{(open == 1 ? string.Empty : "s")} still open from the night of {night:d MMM}.");
 
-    public const string AcrossName = "The earlier version, across all 1,500 stocks";
+    public const string AcrossName = "The earlier version, version 1, across all 1,500 stocks";
 
     // The earlier version's record in the scoreboard, an earlier version's, apart from the record.
     static string AcrossRecord(JudgeView view) =>
@@ -1091,7 +1105,7 @@ public sealed partial class SinglePageApp
     // bought and sold with its result per $1 risked.
     public static string HeldWords(JudgeCardView pick, JudgeVersionView version)
     {
-        var account = version.Number == AcrossNumber ? "the earlier version's own account" : string.Create(CultureInfo.InvariantCulture, $"version {version.Number}'s own account");
+        var account = version.Variant == Core.Judge.PartnerPicks.AccountName ? "the trained partner's own account" : string.Create(CultureInfo.InvariantCulture, $"version {version.Number}'s own account");
 
         static string Day(DateOnly day) => day.ToString("ddd d MMM", CultureInfo.InvariantCulture);
 

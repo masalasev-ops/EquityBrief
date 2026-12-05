@@ -210,6 +210,43 @@ Load with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.nightly.plist`,
 
 The night keeps its own words on the run log. Every other job the scheduler starts goes through `tools/scheduled`, which keeps what the job prints in a file of its own run, `data/logs/<job>/<UTC start>.log`, and ends with what the job ended with. A run that ends at nought has its file renamed to `<UTC start>.clean.log`, and the job's next run removes it as it starts, so the newest is always there to read. A run that ends otherwise, or that is stopped before it ends, keeps its file for 30 days (see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days). The job is a script under `tools/` or, where there is none of the name, a verb of the worker run from the checkout's own Release build, which is how `fill-check` is started. Nothing else under the data root is removed by it.
 
+### The scheduled tasks, and whether each is on
+
+`tools/schedule` reads the machine's own scheduler and keeps what it says under `data/schedule/`. Every job reads it as it starts, so it is read a dozen times on a weekday, and it can be run by hand at any time, which prints the reading:
+
+```
+tools/schedule.ps1
+```
+
+The Run page draws the twelve tasks the system needs from it, each with whether it is on, its last run and what that came to, and its next. Home and the Run page open on a line the first morning one is switched off, is gone from the scheduler or did not start within two hours of its time, and where nothing scheduled has started for more than a day (see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run). The tasks, all in the `\EquityBrief\` folder:
+
+| Task | What it starts |
+|---|---|
+| `EquityBrief nightly` | the night |
+| `EquityBrief offpeak` | the off-peak run, at its two starts |
+| `EquityBrief publish` | the public copy's upload |
+| `EquityBrief backup` | the store's copy |
+| `EquityBrief fill check morning` | the 10 am check |
+| `EquityBrief fill check afternoon` | the 3 pm check |
+| `EquityBrief fill check` | the 4:30 pm check |
+| `EquityBrief localrun early` | the local model's morning run |
+| `EquityBrief localrun late` | the local model's afternoon run |
+| `EquityBrief research` | the Sunday research |
+| `EquityBrief monthly` | the monthly run, which works on a month's first Saturday alone |
+| `EquityBrief site sweep` | the Sunday sweep of the twenty nights |
+
+**To find when a task was switched off** read `data/schedule/changes`, a line each time a reading found a task on, off or gone where the reading before found it otherwise, so it names the hour and not the hand that did it. Windows keeps that only where its scheduler's history is turned on, once, from a PowerShell opened as an administrator:
+
+```powershell
+wevtutil sl Microsoft-Windows-TaskScheduler/Operational /e:true
+```
+
+To switch one on again: `Enable-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief backup'`. Windows keeps a task started on named days at its wall clock through a change of daylight saving and one started every day at its UTC time, and the page's next runs are worked that way. On macOS `launchctl` says whether a job is loaded and how it last ended, so the table states that alone and Home says nothing of it.
+
+### What waits for the night, the picker, the sweep and the fill checks
+
+Nothing started by hand runs while the night, the AI stock picker, its picks proof, the site sweep or a fill check runs (see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs). A worker verb typed at a command or started by a page's press says what it waits for and begins once that has finished. One still going when one of the five begins stops at its next safe point and goes on after it: the drain between two reports, the ledger's build between two nights and the monthly run between two steps; the labeller ends between two articles and the next off-peak run labels the rest. The store's copy gives way whoever started it, removing what it had written and writing it again. A verb of one short step waits only before it begins. The scheduler's own runs are told apart by `EquityBrief__StartedBy`, which `tools/scheduled` and `tools/nightly` set for everything they start. A fill check counts from the moment its task starts, up to an hour before it reads. The night never waits. Builds, tests, the gates and readings of the store are no worker verb and nothing holds them, so they are not started by hand in those hours either.
+
 ## Opening the screens
 
 The screens are one page the read surface serves from the store the night writes. From the repository root, in a terminal left open:
@@ -613,15 +650,15 @@ On macOS the same is `tools/publish-site`. It builds main's own commit as the of
 
 **The first run is by hand and uploads nothing.** Run `tools/publish-site.ps1` and read `data/site-report.txt`: the read surface's own lines with each index's reports and their versions, the file count and size and each page's size against the host's 25 MB a file and 20,000 files, every form, address of the surface, data attribute and script left in any file, the other sites linked by host, and every refusal, each naming its file. It refuses the upload for any form, any address a press or a fetch is sent to, the page's press header, a script loaded from anywhere or one asking another site, any value of the secrets file, any absolute path of this machine, and the account's settings by their names and, where `account.json` holds settings other than the example every page draws without them, their size. From 22.17 it refuses it too where the read surface's lines name a leak of the method, each by its file and its text: a route to the Loop or the Ledger, the name of a rule, version or variant the register holds, a live rule's setting in its registration's words, a version's label, a settings line, or "floor of" or "at or above" outside a report's written prose. Read it, open `data/site/index.html` through a local server if you want to see it, and only then run `tools/publish-site.ps1 --upload`, which prints the deployment's address.
 
-**Scheduling it.** Once the first report has been read, daily at 04:20 UTC, its start boundary pinned in UTC as the night's is, waiting while the off-peak run is still running so the copy carries the reports its drain wrote, its output kept as every job's is, and stopped at five hours so it never runs into the off-peak run at 10:05. It is registered disabled, and enabled once the operator has read the first hand run's report:
+**Scheduling it.** Once the first report has been read, at 1:50 am in New York from Monday to Saturday, so Friday's night is uploaded on Saturday, waiting while the off-peak run is still running so the copy carries the reports its drain wrote, its output kept as every job's is, and stopped at five hours so it never runs into the off-peak run at 10:05. It is registered disabled, and enabled once the operator has read the first hand run's report:
 
 ```powershell
 $root    = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
 $action  = New-ScheduledTaskAction -Execute 'powershell.exe' `
              -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"while ((Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief offpeak').State -eq 'Running') { Start-Sleep -Seconds 60 }; & '$root\tools\scheduled.ps1' publish-site --upload`"" `
              -WorkingDirectory $root
-$at      = New-ScheduledTaskTrigger -Daily -At 12:20am
-$at.StartBoundary = '2026-10-29T04:20:00Z'
+$at      = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday, Saturday -At 12:50am
+$at.StartBoundary = '2026-10-29T05:50:00Z'
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
              -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
              -ExecutionTimeLimit (New-TimeSpan -Hours 5)
@@ -631,7 +668,7 @@ Disable-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief publish'
 Enable-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief publish'
 ```
 
-On macOS a job at twenty past every hour runs at 04 UTC alone and waits while the off-peak worker runs: `h="$(date -u +%H)"; [ "$h" = 04 ] || exit 0; while pgrep -f 'EquityBrief.Worker.dll (label-news|drain)' >/dev/null; do sleep 60; done; exec "$HOME/EquityBrief/tools/scheduled" publish-site --upload`, in a plist laid out as the off-peak run's is.
+On macOS a job at ten to every hour runs at 06 UTC alone and waits while the off-peak worker runs: `h="$(date -u +%H)"; [ "$h" = 06 ] || exit 0; while pgrep -f 'EquityBrief.Worker.dll (label-news|drain)' >/dev/null; do sleep 60; done; exec "$HOME/EquityBrief/tools/scheduled" publish-site --upload`, in a plist laid out as the off-peak run's is.
 
 **Letting friends in with Cloudflare Access.** The first upload makes the site public at the address it prints, `equitybrief.pages.dev` or one Cloudflare chose near it. Access puts an email check in front of every file, free for up to 50 people, and nothing in the copy changes for it:
 

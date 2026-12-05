@@ -225,7 +225,13 @@ public static class JudgeScreen
         // first night, the same money, sizing and costs as the record's, each card saying what its account did with it.
         JudgeVersionView Apart((string Key, DateOnly First, DateOnly Last) one, int number, bool fixedFive = false)
         {
-            var its = (fixedFive ? ranked : every).Where(pick => KeyOf(pick) == one.Key).OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank).ToArray();
+            return AccountOf([.. (fixedFive ? ranked : every).Where(pick => KeyOf(pick) == one.Key)], one, number, fixedFive);
+        }
+
+        // One account walked over the picks given, from its first night.
+        JudgeVersionView AccountOf(JudgePickRow[] picked, (string Key, DateOnly First, DateOnly Last) one, int number, bool fixedFive = false)
+        {
+            var its = picked.OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank).ToArray();
             var itsTrades = its.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)).ToArray();
             var walk = PickerAccounts.Walk(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close, Unbought(its));
             var cards = its.Select((pick, at) => WithNow(Card(pick, its.Count(other => other.Session == pick.Session)) with { Night = pick.Session, Held = HeldFor(pick, itsTrades[at], walk) })).ToArray();
@@ -242,7 +248,11 @@ public static class JudgeScreen
             };
         }
 
-        var numbered = versions.Select((one, at) => (One: one, Number: at + 1)).ToArray();
+        // The picker's versions are numbered in the order each first ran: the one that picked across the three indices is version 1
+        // wherever it ran, and an index's own follow it.
+        // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+        var before = picks.Any(pick => !pick.Replayed && pick.RunIndex is null) ? SinglePageApp.AcrossNumber : 0;
+        var numbered = versions.Select((one, at) => (One: one, Number: before + at + 1)).ToArray();
         var apart = numbered.Where(pair => pair.One.Key != version).Select(pair => Apart(pair.One, pair.Number)).ToArray();
         int? recordNumber = earlier ? numbered.Single(pair => pair.One.Key == version).Number : null;
 
@@ -262,7 +272,7 @@ public static class JudgeScreen
             double? noneOver = null;
             (double? Result, double? OverSamePlan)[] acrossResults = [.. acrossTrades.Select(trade => (trade is { } held ? JudgeAccounts.ResultOf(held) : null, noneOver))];
 
-            acrossView = new JudgeVersionView(0, acrossFirst, acrossPicks[^1].Session, cards, JudgeScore.Of(acrossResults), acrossWalk.Values);
+            acrossView = new JudgeVersionView(SinglePageApp.AcrossNumber, acrossFirst, acrossPicks[^1].Session, cards, JudgeScore.Of(acrossResults), acrossWalk.Values);
             acrossOpen = cards.Any(card => card.Held is null or { Skipped: null, Ended: null });
         }
 
@@ -431,6 +441,32 @@ public static class JudgeScreen
 
         PickerVersionView[] ownVersions = [.. own.Versions.Where(one => one.Index == within).Select(ViewOf).OfType<PickerVersionView>()];
 
+        // The version the index runs now, by its own number where a paper version took its place, and the night it began; and each
+        // version trading on paper beside it, whatever it was made from, in an account walked as every picker account is.
+        // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+        (string Name, DateOnly Since)? runningVersion = !started ? null
+            : runningNow > 0 && own.Standings.Where(one => one.Index == within && one.Made == runningNow && one.Standing == "running" && one.From <= today).Select(one => (DateOnly?)one.From).Max() is { } promoted
+                ? (SinglePageApp.PaperVersionName(runningNow), promoted)
+                : (SinglePageApp.NumberedVersion(numbered.Where(pair => pair.One.Key == version).Select(pair => pair.Number).DefaultIfEmpty(before + 1).First()), first);
+
+        JudgePaperVersion[] onPaper =
+        [
+            .. own.Versions.Where(one => one.Index == within && one.Made != runningNow && standingNow.GetValueOrDefault(one.Made, "paper") is "paper" or "replaced").OrderByDescending(one => one.Made).Select(stored =>
+            {
+                var ids = indexRuns.Where(run => runMade[run.RunId] == stored.Made).Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);
+                JudgePickRow[] its = [.. everyPick.Where(pick => !pick.Replayed && pick.InQuarter && ids.Contains(pick.RunId))];
+                var nights = indexRuns.Where(run => ids.Contains(run.RunId)).Select(run => run.Session).ToArray();
+
+                return new JudgePaperVersion(
+                    stored.Made,
+                    stored.RuleLine is { } ruled && Core.Loop.PickerRules.Parse(ruled).Rule is { } rule ? "picks from the stocks a rule of its own finds each night. " + rule.Words
+                        : stored.Lessons is { Count: > 0 } ? PickerVersions.LessonsWords
+                        : PickerVersions.PastCasesWords,
+                    stored.MadeOn,
+                    nights.Length == 0 ? null : AccountOf(its, (string.Empty, nights.Min(), nights.Max()), stored.Made));
+            }),
+        ];
+
         // A card names the rule that qualified it where its run's version picks from a rule of its own.
         (int, string)? QualifiedOf(JudgePickRow pick) =>
             runMade.TryGetValue(pick.RunId, out var made) && storedOf.TryGetValue(made, out var stored) && stored.RuleLine is { } line && Core.Loop.PickerRules.Parse(line).Rule is { } rule
@@ -472,7 +508,7 @@ public static class JudgeScreen
             .ToArray();
         var recordAccount = live.Length == 0
             ? null
-            : new JudgeVersionView(recordNumber ?? 1, live.Min(pick => pick.Session), live.Max(pick => pick.Session), recordCards, score, judgeWalk.Values)
+            : new JudgeVersionView(recordNumber ?? before + 1, live.Min(pick => pick.Session), live.Max(pick => pick.Session), recordCards, score, judgeWalk.Values)
             {
                 Walk = judgeWalk,
                 Before = PickerAccounts.Before(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close),
@@ -531,6 +567,7 @@ public static class JudgeScreen
         {
             Started = started,
             StartsOn = startsOn,
+            Running = runningVersion is { } going && (drawnNight is not { } on || going.Since <= on) ? going : null,
         };
 
         return new JudgeView(
@@ -574,12 +611,14 @@ public static class JudgeScreen
             Shown = shown,
             Nights = ranNights,
             Past = shown is { } chosenOn && ranNights.Length > 0 && chosenOn < ranNights[0],
-            AcrossTonight = acrossView is null || shown is not { } on ? [] : [.. acrossView.Picks.Where(card => card.Night == on)],
+            AcrossTonight = acrossView is null || shown is not { } shownOn ? [] : [.. acrossView.Picks.Where(card => card.Night == shownOn)],
             AcrossStillOpen = AcrossOpenOn(acrossView, shown, ranNights.Length > 0 && shown < ranNights[0]),
             Record = recordAccount,
             Partner = partnerView,
             MarkedOn = markedOn,
             OwnVersions = ownVersions,
+            OnPaper = onPaper,
+            RunningVersion = runningVersion,
             NoOwnRuleLine = ownVersions.Length == 0 && own.Tried.TryGetValue(within, out var tried) && tried > 0 ? PickerVersions.NoRuleWords(indexName, tried) : null,
             FailingLine = failingLine,
             RuleCountLine = ruleCount,

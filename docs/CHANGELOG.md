@@ -32,6 +32,15 @@ Now:
 > Each says a night started on the clock after its session's night has finished writes nothing, the runbook that one named with `--session` is run again and adds lines to the run log alone; and `.claude/rules/scripts.md` gains how a script's body is written.
 Why: the night of 2026-12-04 ran twice, its script edited on a branch while it ran, and the runbook's identical stored state was never true of the run log.
 
+### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - what a redraw waits for, the scheduled tasks, runs by hand and the picker's versions, at 24.56's and 24.57's corrections
+Decision: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes; Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs; Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run; and the two beside them in DECISIONS of the same order
+Was:
+> ARCHITECTURE's paragraph on a drawing reading "and the line says a newer page is being drawn. No drawing stands"; the store backup's row "waits while a night holds its lock, for the labeller where it is told to"; section 15.10's row "Every page's time" ending "read off no store; and a line where none is timed yet"; section 15.24's row "What a run overnight did not do" ending "once the report is written or taken out or a copy is made; none of them on the read-only copy"; and section 15.26's rows "Its three accounts" ending "and counting that night's picks", "The earlier version's picks across all three indices" ending "as an earlier version's" and "Its trades" ending "the carousels' two arrows".
+> RUNBOOK's public copy "daily at 04:20 UTC, its start boundary pinned in UTC as the night's is," with `New-ScheduledTaskTrigger -Daily -At 12:20am` at `2026-10-29T04:20:00Z`, and its macOS job "at twenty past every hour runs at 04 UTC alone".
+Now:
+> Each of those rows goes on with what the order added, no region taken out; and the upload is at 1:50 am in New York from Monday to Saturday, as the task has run.
+Why: the operator's order of 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`.
+
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and CLAUDE.md - picks never bought, what a run overnight did not do, presses timed and the jobs' logs, at 24.57's and 24.56's corrections
 Decision: A pick its account never bought is no open trade, and is drawn on a line of its own with no return; A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days; and the eight beside them in DECISIONS of the same order
 Was:

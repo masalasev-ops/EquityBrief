@@ -255,7 +255,9 @@ var pages = new PageCache(
     app.Services.GetRequiredService<IClock>().SessionZone,
     () => MainScreens.Standing(app.Services.GetRequiredService<StoreLocation>().DataRoot, PhaseReportFile(builder, checkout), app.Services.GetRequiredService<IClock>(), QueuePrices(builder.Configuration)),
     // Set by the suite alone, which holds the surface to no wait at all, as a busy disk does.
-    double.TryParse(builder.Configuration["EquityBrief:Pages:WaitSeconds"], NumberStyles.Float, CultureInfo.InvariantCulture, out var waits) ? TimeSpan.FromSeconds(waits) : null);
+    double.TryParse(builder.Configuration["EquityBrief:Pages:WaitSeconds"], NumberStyles.Float, CultureInfo.InvariantCulture, out var waits) ? TimeSpan.FromSeconds(waits) : null,
+    // The sweep holds a run of its own and times every page, so it names none.
+    sweeping ? null : () => EquityBrief.Core.Configuration.RunningWork.TheRedrawWaitsFor(app.Services.GetRequiredService<StoreLocation>().DataRoot));
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -5483,9 +5485,15 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         clock.UtcNow,
         clock.SessionZone);
 
-    var marked = string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind == MorningNotices.StoreNotCopied ? null : SinglePageApp.QueueRoute)))
+    // From the operator's second order of 2026-12-04, each scheduled task off, gone or not started when it was due, and on the Run
+    // page the table of them all.
+    // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+    var schedule = EquityBrief.Core.Configuration.ScheduledTasks.Read(store.DataRoot);
+
+    var marked = string.Concat(MorningNotices.Scheduled(schedule, clock.UtcNow, clock.SessionZone).Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : SinglePageApp.RunRoute)))
+        + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind == MorningNotices.StoreNotCopied ? null : SinglePageApp.QueueRoute)))
         + MarkRenderer.ProofBanner(proofs, SinglePageApp.RunRoute) + MarkRenderer.SweepBanner(sweeps, SinglePageApp.RunRoute)
-        + (run ? MarkRenderer.ProofCard(proofs) + MarkRenderer.SweepCard(sweeps) : string.Empty);
+        + (run ? ScheduleScreen.Card(schedule, clock.UtcNow, clock.SessionZone) + MarkRenderer.ProofCard(proofs) + MarkRenderer.SweepCard(sweeps) : string.Empty);
 
     return marked.Length == 0 ? drawn : Results.Content(marked + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
 }

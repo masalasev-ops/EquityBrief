@@ -38,6 +38,9 @@ public static class PickerVersions
     // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
     public const string FromPastCases = "past cases";
 
+    // How a version made from the past cases reads on its page.
+    public const string PastCasesWords = "Picks as the running version does, with one line added to each stock's facts in its second round: how past setups like it ended.";
+
     public const string QueuedNotRun = "queued, not run";
 
     // The live closed picks a running version needs before the failing check reads it.

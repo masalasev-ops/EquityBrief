@@ -105,6 +105,10 @@ new_worker="$(build_of "$new")"
 
 [ -n "$old_worker" ] && [ -n "$new_worker" ] || refuse "a build left no worker assembly under $builds"
 
+# Each step over a copy waits for the runs over the store it was copied from, as a run started by hand over that store does.
+# see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
+export EquityBrief__BesideDataRoot="$data"
+
 EquityBrief__DataRoot="$data" dotnet "$new_worker" replay-copy --into "$copies"
 
 forget() {

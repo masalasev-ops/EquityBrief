@@ -79,6 +79,43 @@ public sealed class RunningWork : IDisposable
     public static bool DelaysTheRedraw(string dataRoot) =>
         NightLock.Holder(dataRoot) is not null || Held(dataRoot).Any(run => !Background.Contains(run.Verb, StringComparer.Ordinal));
 
+    // The runs a page waiting for a newer drawing names, in the order they are named where two are going, the night first.
+    static readonly (string Verb, string Words)[] NamedOnAPage =
+    [
+        ("nightly", "the night"),
+        ("judge-pick", "the AI stock picker"),
+        ("picks-proof", "the picks proof"),
+        ("site-sweep", "the site sweep"),
+        ("fill-check", "the fill check"),
+        ("monthly", "the monthly run"),
+        ("loop-month", "the monthly run"),
+        ("backup", "the store's copy"),
+    ];
+
+    // The run a redraw waits for now, in the words a page names it by, and whether it is the night itself, whose half-written
+    // rows no page is drawn over; none where nothing a redraw waits for is going.
+    // see: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes
+    public static (string Words, bool Night)? TheRedrawWaitsFor(string dataRoot)
+    {
+        if (NightLock.Holder(dataRoot) is not null)
+        {
+            return (NamedOnAPage[0].Words, true);
+        }
+
+        string[] verbs = [.. Held(dataRoot).Select(run => run.Verb).Where(verb => !Background.Contains(verb, StringComparer.Ordinal))];
+
+        return verbs.Length == 0
+            ? null
+            : NamedOnAPage.FirstOrDefault(one => verbs.Contains(one.Verb, StringComparer.Ordinal)) is { Words: { } words } named
+                ? (words, named.Verb == NamedOnAPage[0].Verb)
+                : ("the run going now", false);
+    }
+
+    // The words a page or a run names one by.
+    public static string WordsFor(string verb) => NamedOnAPage.FirstOrDefault(one => one.Verb == verb).Words ?? "the run going now";
+
+    public static bool IsAsk(string verb) => Asks.Contains(verb, StringComparer.Ordinal);
+
     static bool IsHeld(string file)
     {
         try

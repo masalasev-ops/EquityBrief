@@ -35,6 +35,20 @@ public static class PickerAccounts
 
     public const string HeldAlreadyOrder = "Not bought in your account: it holds this stock already";
 
+    // What an account's page says where the 24.57 correction of 2026-12-04 walked it again without a pick it had never ordered,
+    // a second one of a stock it held when it was picked: the record's and its fixed 5's on the S&P 400 and the S&P 600, the one
+    // index where neither changed being the S&P 500. The pick's own row stands in the store as the picker wrote it.
+    // see: An account walked again without a pick it never bought says so on its page, and the change stays in the store
+    public static string? CorrectedOn(string index, bool pickers) => (index, pickers) switch
+    {
+        ("MID", true) => CorrectedWords("BILL", "GXO"),
+        ("SML", true) => CorrectedWords("VCEL", "AIN"),
+        _ => null,
+    };
+
+    static string CorrectedWords(string counted, string instead) =>
+        $"Corrected on 4 Dec 2026: a second pick of {counted}, which the account held already and never ordered, had been counted as bought; {instead} was bought in its place.";
+
     // The size a pick is measured at on its own: a tenth of the example account.
     public static decimal OnItsOwnSize => AccountSettings.Example.Size * PaperAccount.AccountCap;
 

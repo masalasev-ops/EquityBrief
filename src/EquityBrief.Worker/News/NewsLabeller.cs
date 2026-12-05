@@ -114,6 +114,7 @@ public sealed class NewsLabeller : IComponent
     public const string BatchEnded = NewsLabelling.BatchEnded;
     public const string LockHeld = NewsLabelling.LockHeld;
     public const string NextLocalSlot = NewsLabelling.NextLocalSlot;
+    public const string GaveWay = NewsLabelling.GaveWay;
 
     // What a pinning run comes to where it writes no version.
     public const string PinUnchanged = "the pin holds this model, its file, the instruction and the window already";
@@ -487,6 +488,15 @@ public sealed class NewsLabeller : IComponent
                     if (now >= until.At)
                     {
                         stop = until.Stop;
+
+                        return false;
+                    }
+
+                    // Started by hand, it ends here and lets the local model go, since the picker waits for that lock.
+                    // see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
+                    if (EquityBrief.Core.Configuration.HandRuns.MustGiveWay(dataRoot) is not null)
+                    {
+                        stop = GaveWay;
 
                         return false;
                     }

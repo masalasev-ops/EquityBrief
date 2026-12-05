@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Reads the machine's own scheduler and writes what it says of each EquityBrief task under the data root, where the Run page and
+# Home read it: whether the task is on, when it last ran and what that came to, and the times it starts at. Run by tools/scheduled
+# and tools/nightly as each job starts, so it is read several times a day, and by hand.
+#
+#   tools/schedule                      read the tasks, and print what was read
+#   tools/schedule started <job words>  write down that the job started, then read the tasks
+#
+# Three files under <data root>/schedule: `tasks`, the newest reading, replaced whole; `starts`, a line a job started; and
+# `changes`, a line each time a reading found a task on, off or gone where the reading before found it otherwise, which is the
+# record of when one was switched off, since Windows keeps none unless its scheduler's history is turned on. The last two are
+# added to alone, a dozen short lines a day.
+# see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+set -uo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
+data="${EquityBrief__DataRoot:-$root/data}"
+case "$data" in
+    /*|[A-Za-z]:*) ;;
+    *) data="$root/$data" ;;
+esac
+
+kept="$data/schedule"
+mkdir -p "$kept" || exit 1
+
+tab="$(printf '\t')"
+now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+if [ "${1:-}" = started ]; then
+    shift
+    printf '%s\t%s\n' "$now" "$*" >> "$kept/starts"
+fi
+
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        system=windows
+        # No double quote and no slash anywhere in it, so it reaches PowerShell as it is written here.
+        read -r -d '' asked <<'PS' || true
+$ErrorActionPreference = 'Stop'
+$tab = [string][char]9
+Get-ScheduledTask -TaskPath '\EquityBrief\' | Sort-Object TaskName | ForEach-Object {
+    $said = $_ | Get-ScheduledTaskInfo
+    $times = @($_.Triggers | Where-Object { $_.Enabled } | ForEach-Object {
+        $kind = $_.CimClass.CimClassName
+        $kind = if ($kind -like '*Weekly*') { 'weekly' } elseif ($kind -like '*Daily*') { 'daily' } else { 'other' }
+        $kind + '|' + $_.StartBoundary + '|' + [int]$_.DaysOfWeek
+    }) -join ';'
+    $state = if ([string]$_.State -eq 'Disabled' -or $times -eq '') { 'off' } else { 'on' }
+    $last = if ($said.LastRunTime -and $said.LastRunTime.Year -gt 2000) { $said.LastRunTime.ToUniversalTime().ToString('yyyy-MM-dd\THH:mm:ss\Z') } else { '-' }
+    if ($times -eq '') { $times = '-' }
+    @('task', $_.TaskName, $state, $last, [string]$said.LastTaskResult, $times) -join $tab
+}
+PS
+        tasks="$(timeout 60 powershell.exe -NoProfile -NonInteractive -Command "$asked" 2>/dev/null | tr -d '\r')"
+        ;;
+    Darwin)
+        system=launchd
+        # launchd says whether a job is loaded and how it last ended, and neither when it ran nor when it runs next.
+        loaded="$(launchctl list 2>/dev/null | awk '$3 ~ /^dev\.equitybrief\./ { print $3 "\t" $2 }')"
+        tasks="$(
+            for plist in "$HOME"/Library/LaunchAgents/dev.equitybrief.*.plist; do
+                [ -f "$plist" ] || continue
+                label="$(basename "$plist" .plist)"
+                ended="$(printf '%s\n' "$loaded" | awk -F '\t' -v label="$label" '$1 == label { print $2 }')"
+                printf 'task\tEquityBrief %s\t%s\t-\t%s\t-\n' "${label#dev.equitybrief.}" "${ended:+on}" "${ended:--}"
+            done | awk -F '\t' 'BEGIN { OFS = "\t" } { if ($3 == "") $3 = "off"; print }'
+        )"
+        ;;
+    *)
+        echo "schedule: no scheduler is read on this system" >&2
+        exit 0
+        ;;
+esac
+
+if ! printf '%s\n' "$tasks" | grep -q "^task$tab"; then
+    echo "schedule: the machine's scheduler named no EquityBrief task, so the reading before stands" >&2
+    exit 1
+fi
+
+new="$kept/tasks.$$"
+{ printf 'read\t%s\t%s\n' "$now" "$system"; printf '%s\n' "$tasks"; } > "$new"
+
+# A task the reading before did not hold was on, so one first read as off is a change and one first read as on is none.
+before="$kept/tasks"
+[ -f "$before" ] || before=/dev/null
+awk -F '\t' -v now="$now" '
+    $1 != "task" { next }
+    FILENAME != ARGV[2] { was[$2] = $3; next }
+    { held[$2] = 1; if ($3 != (($2 in was) ? was[$2] : "on")) print now "\t" $2 "\t" $3 }
+    END { for (name in was) if (!(name in held)) print now "\t" name "\tgone" }
+' "$before" "$new" >> "$kept/changes"
+
+mv -f "$new" "$kept/tasks"
+cat "$kept/tasks"

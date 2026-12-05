@@ -135,7 +135,7 @@ public static class MainScreens
         var written = new DirectoryInfo(dataRoot).EnumerateFiles().Select(file => file.LastWriteTimeUtc.Ticks).DefaultIfEmpty(0).Max();
         var reported = File.Exists(phaseReport) ? File.GetLastWriteTimeUtc(phaseReport).Ticks : 0;
 
-        return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}|{EquityBrief.Core.Research.OffPeakLog.StandingOn(dataRoot)}|{MorningNotices.PastToday(pricings ?? [], clock.UtcNow)}");
+        return string.Create(CultureInfo.InvariantCulture, $"{clock.SessionDateAt(clock.UtcNow):yyyy-MM-dd}|{written}|{reported}|{EquityBrief.Core.Research.OffPeakLog.StandingOn(dataRoot)}|{MorningNotices.PastToday(pricings ?? [], clock.UtcNow)}|{EquityBrief.Core.Configuration.ScheduledTasks.StandingOn(dataRoot, clock.UtcNow, clock.SessionZone)}");
     }
 
     // The endpoint a screen's path is answered by, with the values its pattern reads out of the path.

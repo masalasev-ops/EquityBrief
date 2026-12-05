@@ -1,0 +1,278 @@
+using System.Globalization;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Configuration;
+using EquityBrief.Core.Time;
+using Xunit;
+
+namespace EquityBrief.Tests.Tools;
+
+// The 24.56 correction of 2026-12-04: every task the system needs, read off what tools/schedule wrote, worked by hand at 8 am in New
+// York on Friday 4 December 2026 over a machine whose copy of the store was switched off, whose afternoon fill check did not start
+// the day before, and whose local model's morning run is in no scheduler.
+// see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+public class ScheduledTasksTests
+{
+    internal static readonly TimeZoneInfo NewYork = SessionZones.ResolveSessionZone(SessionZones.UnitedStates);
+
+    internal static DateTimeOffset At(string instant) => DateTimeOffset.Parse(instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+
+    // Windows keeps a weekly task at its wall clock and a daily one at its UTC time: the night was registered in daylight time, so its
+    // 23:00 UTC then is 7 pm in New York and 00:00 UTC in December.
+    internal static readonly string[] Tasks =
+    [
+        "read\t2026-12-04T10:05:02Z\twindows",
+        "task\tEquityBrief backup\toff\t2026-11-21T07:00:01Z\t0\tweekly|2026-11-20T07:00:00Z|124",
+        "task\tEquityBrief fill check\ton\t2026-12-03T21:30:01Z\t0\tweekly|2026-11-30T21:30:00Z|62",
+        "task\tEquityBrief fill check afternoon\ton\t2026-12-02T19:00:01Z\t0\tweekly|2026-12-01T19:00:00Z|62",
+        "task\tEquityBrief fill check morning\ton\t2026-12-03T14:00:01Z\t0\tweekly|2026-12-01T14:00:00Z|62",
+        "task\tEquityBrief localrun late\ton\t2026-12-03T21:40:01Z\t0\tdaily|2026-10-18T21:40:00Z|0",
+        "task\tEquityBrief monthly\ton\t2026-11-28T12:00:00Z\t0\tweekly|2026-11-07T12:00:00Z|64",
+        "task\tEquityBrief nightly\ton\t2026-12-04T00:00:02Z\t0\tweekly|2026-09-14T23:00:00Z|62",
+        "task\tEquityBrief offpeak\ton\t2026-12-04T10:05:01Z\t267009\tdaily|2026-10-14T04:05:00Z|0;daily|2026-10-14T10:05:00Z|0",
+        "task\tEquityBrief publish\ton\t2026-12-04T06:50:00Z\t1\tweekly|2026-10-29T05:50:00Z|126",
+        "task\tEquityBrief research\ton\t-\t267011\tweekly|2026-12-06T13:00:00Z|1",
+        "task\tEquityBrief site sweep\ton\t-\t267011\tweekly|2026-12-06T23:00:00Z|1",
+    ];
+
+    internal static readonly string[] Changes =
+    [
+        "2026-12-02T20:11:00Z\tEquityBrief backup\toff",
+        "2026-12-03T21:30:02Z\tEquityBrief localrun early\tgone",
+    ];
+
+    internal static readonly string[] Starts =
+    [
+        "2026-12-03T10:05:01Z\toffpeak",
+        "2026-12-03T14:00:01Z\tfill-check --word",
+        "2026-12-03T21:30:01Z\tfill-check --word",
+        "2026-12-03T21:40:01Z\tlocalrun --slot late",
+        "2026-12-04T00:00:02Z\tnightly",
+        "2026-12-04T04:05:01Z\toffpeak",
+        "2026-12-04T06:50:00Z\tpublish-site --upload",
+        "2026-12-04T10:05:01Z\toffpeak",
+    ];
+
+    internal static void Written(string dataRoot, string[] tasks, string[] changes, string[] starts)
+    {
+        var folder = Path.Combine(dataRoot, ScheduledTasks.FolderName);
+
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, ScheduledTasks.TasksFile), string.Join('\n', tasks) + "\n");
+        File.WriteAllText(Path.Combine(folder, ScheduledTasks.ChangesFile), string.Join('\n', changes) + "\n");
+        File.WriteAllText(Path.Combine(folder, ScheduledTasks.StartsFile), string.Join('\n', starts) + "\n");
+    }
+
+    static TaskRow Row(IReadOnlyList<TaskRow> rows, string name) => Assert.Single(rows, row => row.Task.Name == name);
+
+    [Fact]
+    public void EachTaskIsReadWithItsStateItsLastRunAndItsNext()
+    {
+        using var root = new TemporaryDirectory();
+
+        Assert.Null(ScheduledTasks.Read(root.Path));
+        Written(root.Path, Tasks, Changes, Starts);
+
+        var now = At("2026-12-04T13:00:00Z");
+        var rows = ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork);
+
+        (string Name, string State, string? Found, string? Last, string? Next, string? Missed)[] expected =
+        [
+            ("EquityBrief nightly", "on", null, "2026-12-04T00:00:02Z", "2026-12-05T00:00:00Z", null),
+            ("EquityBrief offpeak", "on", null, "2026-12-04T10:05:01Z", "2026-12-05T04:05:00Z", null),
+            ("EquityBrief publish", "on", null, "2026-12-04T06:50:00Z", "2026-12-05T06:50:00Z", null),
+            ("EquityBrief backup", "off", "2026-12-02T20:11:00Z", "2026-11-21T07:00:01Z", null, null),
+            ("EquityBrief fill check morning", "on", null, "2026-12-03T14:00:01Z", "2026-12-04T14:00:00Z", null),
+            ("EquityBrief fill check afternoon", "on", null, "2026-12-02T19:00:01Z", "2026-12-04T19:00:00Z", "2026-12-03T19:00:00Z"),
+            ("EquityBrief fill check", "on", null, "2026-12-03T21:30:01Z", "2026-12-04T21:30:00Z", null),
+            ("EquityBrief localrun early", "gone", "2026-12-03T21:30:02Z", null, null, null),
+            ("EquityBrief localrun late", "on", null, "2026-12-03T21:40:01Z", "2026-12-04T21:40:00Z", null),
+            ("EquityBrief research", "on", null, null, "2026-12-06T13:00:00Z", null),
+            ("EquityBrief monthly", "on", null, "2026-11-28T12:00:00Z", "2026-12-05T12:00:00Z", null),
+            ("EquityBrief site sweep", "on", null, null, "2026-12-06T23:00:00Z", null),
+        ];
+
+        static string? Said(DateTimeOffset? at) => at?.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+        Assert.Equal(expected, rows.Select(row => (row.Task.Name, row.State, Said(row.FoundAt), Said(row.LastRun), Said(row.Next), Said(row.Missed))));
+
+        // The monthly run works in a month's first week alone, so after Saturday the 5th it is next due on 2 January.
+        Assert.Equal("2027-01-02T12:00:00Z", Said(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-05T12:30:00Z"), NewYork), "EquityBrief monthly").Next));
+
+        // In daylight time the night's 7 pm is 23:00 UTC again, where the off-peak run keeps its UTC time.
+        var spring = ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2027-03-15T13:00:00Z"), NewYork);
+
+        Assert.Equal("2027-03-15T23:00:00Z", Said(Row(spring, "EquityBrief nightly").Next));
+        Assert.Equal("2027-03-16T04:05:00Z", Said(Row(spring, "EquityBrief offpeak").Next));
+    }
+
+    // A run is late two hours after it was due and is said for a day; a start by the task sharing its job is not its own.
+    [Fact]
+    public void ATaskThatDidNotStartIsSaidFromTwoHoursAfterItsTimeForADay()
+    {
+        using var root = new TemporaryDirectory();
+
+        DateTimeOffset? Missed(string now, params string[] more)
+        {
+            Written(root.Path, Tasks, Changes, [.. Starts.Where(start => string.CompareOrdinal(start, now) < 0), .. more]);
+
+            return Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At(now), NewYork), "EquityBrief fill check afternoon").Missed;
+        }
+
+        Assert.Null(Missed("2026-12-03T20:59:59Z"));
+        Assert.Equal(At("2026-12-03T19:00:00Z"), Missed("2026-12-03T21:00:00Z"));
+        Assert.Equal(At("2026-12-03T19:00:00Z"), Missed("2026-12-04T13:00:00Z"));
+        Assert.Null(Missed("2026-12-04T21:00:01Z", "2026-12-04T19:00:01Z\tfill-check --word"));
+        Assert.Null(Missed("2026-12-04T13:00:00Z", "2026-12-03T19:00:02Z\tfill-check --word"));
+
+        // A time due before the first start ever written down is not called missed.
+        Written(root.Path, Tasks, Changes, ["2026-12-03T21:30:01Z\tfill-check --word"]);
+        Assert.Null(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-04T13:00:00Z"), NewYork), "EquityBrief fill check afternoon").Missed);
+    }
+
+    [Fact]
+    public void HomeIsToldOfEachTaskOffGoneOrMissedAndOfNothingHavingStartedForADay()
+    {
+        using var root = new TemporaryDirectory();
+
+        Written(root.Path, Tasks, Changes, Starts);
+
+        var read = ScheduledTasks.Read(root.Path)!;
+        var now = At("2026-12-04T13:00:00Z");
+
+        Assert.Equal(
+            [
+                new MorningNotice(MorningNotices.TaskOff, "The store's copy is switched off.", "Its scheduled task, \"EquityBrief backup\", does not run until it is switched on in Windows' Task Scheduler. It was first found so at 3:11 pm ET on 2 Dec."),
+                new MorningNotice(MorningNotices.TaskMissed, "The afternoon's fill check missed its run.", "It was due at 2:00 pm ET on 3 Dec and did not start. It runs next at 2:00 pm ET."),
+                new MorningNotice(MorningNotices.TaskOff, "The local model's morning run has no scheduled task.", "No task named \"EquityBrief localrun early\" is in the machine's scheduler, so it does not run. It was first found so at 4:30 pm ET on 3 Dec."),
+            ],
+            MorningNotices.Scheduled(read, now, NewYork));
+
+        // Every task on and none missed says nothing, and neither does a machine whose scheduler has not been read or is not Windows'.
+        var well = read with
+        {
+            Tasks = [.. read.Tasks.Select(task => task with { On = true, LastRun = task.Name.EndsWith("afternoon", StringComparison.Ordinal) ? At("2026-12-03T19:00:01Z") : task.LastRun }), read.Tasks[0] with { Name = "EquityBrief localrun early", On = true, LastRun = null, Times = [] }],
+            Starts = [.. read.Starts, (At("2026-12-04T07:00:01Z"), "backup")],
+        };
+
+        Assert.Empty(MorningNotices.Scheduled(well, now, NewYork));
+        Assert.Empty(MorningNotices.Scheduled(null, now, NewYork));
+        Assert.Empty(MorningNotices.Scheduled(read with { System = "launchd" }, now, NewYork));
+
+        // The newest job started at 10:05 UTC on the 4th; from 26 hours after it nothing has started for more than a day.
+        Assert.DoesNotContain(MorningNotices.Scheduled(read, At("2026-12-05T12:05:02Z"), NewYork), notice => notice.Kind == MorningNotices.NothingScheduled);
+        Assert.Equal(
+            new MorningNotice(MorningNotices.NothingScheduled, "No scheduled job has started for more than a day.", "The newest started at 5:05 am ET on 4 Dec, so the computer or its scheduler may have been off since."),
+            MorningNotices.Scheduled(read, At("2026-12-05T12:05:03Z"), NewYork)[0]);
+
+        // A kept drawing of Home stands on all three, so each is drawn the moment it is so.
+        var off = ScheduledTasks.StandingOn(root.Path, now, NewYork);
+
+        Assert.Equal(off, ScheduledTasks.StandingOn(root.Path, now.AddMinutes(5), NewYork));
+        Assert.NotEqual(off, ScheduledTasks.StandingOn(root.Path, At("2026-12-03T20:59:59Z"), NewYork));
+        Assert.EndsWith("|stale", ScheduledTasks.StandingOn(root.Path, At("2026-12-05T12:05:03Z"), NewYork), StringComparison.Ordinal);
+    }
+
+    // The twelve tasks are the ones the runbook registers, each with the job it is started with.
+    [Fact]
+    public void EveryTaskTheRunbookRegistersIsOneTheSystemNeeds()
+    {
+        var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
+
+        Assert.Equal(12, ScheduledTasks.Needed.Count);
+
+        foreach (var task in ScheduledTasks.Needed)
+        {
+            Assert.Contains($"| `{task.Name}` |", runbook, StringComparison.Ordinal);
+            Assert.Contains(task.Job == "nightly" ? "tools\\nightly.ps1" : $"tools\\scheduled.ps1' {task.Job}", runbook, StringComparison.Ordinal);
+        }
+    }
+
+    // The script over a stand-in scheduler: what it reads, the job that started, and a line each time a task is found otherwise than
+    // the reading before found it; a scheduler that answers nothing leaves the reading before it as it stood.
+    [Fact]
+    public void TheScriptKeepsEachReadingEachStartAndEachChange()
+    {
+        var bash = Shell.Bash();
+
+        if (bash is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines here carry a bash.");
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+        var stands = Path.Combine(root.Path, "bin");
+        var answer = Path.Combine(root.Path, "answer");
+        var data = Path.Combine(root.Path, "data");
+        var kept = Path.Combine(data, ScheduledTasks.FolderName);
+
+        Directory.CreateDirectory(stands);
+
+        foreach (var (name, body) in new[] { ("uname", "echo MINGW64_NT"), ("timeout", "shift\nexec \"$@\""), ("powershell.exe", "cat \"$STUB_TASKS\"") })
+        {
+            var file = Path.Combine(stands, name);
+
+            File.WriteAllText(file, "#!/usr/bin/env bash\n" + body + "\n");
+
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        ShellResult Read(string[] tasks, params string[] arguments)
+        {
+            File.WriteAllText(answer, string.Concat(tasks.Select(task => task + "\r\n")));
+
+            return Shell.Run(bash, [Repository.Tool("schedule").Replace('\\', '/'), .. arguments], environment: new Dictionary<string, string>
+            {
+                ["PATH"] = stands + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
+                ["STUB_TASKS"] = answer.Replace('\\', '/'),
+                ["EquityBrief__DataRoot"] = data.Replace('\\', '/'),
+            });
+        }
+
+        string[] Lines(string file) => [.. File.ReadAllLines(Path.Combine(kept, file))];
+
+        const string Copy = "task\tEquityBrief backup\ton\t2026-12-04T07:00:01Z\t0\tweekly|2026-11-20T07:00:00Z|124";
+        const string Night = "task\tEquityBrief nightly\ton\t2026-12-04T00:00:02Z\t0\tweekly|2026-09-14T23:00:00Z|62";
+
+        // First read with both on: a reading, the job that started, and no change.
+        var first = Read([Copy, Night], "started", "fill-check", "--word");
+
+        Assert.True(first.ExitCode == 0, first.Output);
+        Assert.Equal([Copy, Night], Lines(ScheduledTasks.TasksFile).Skip(1));
+        Assert.Matches(@"^read\t20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\twindows$", Lines(ScheduledTasks.TasksFile)[0]);
+        Assert.Matches(@"^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ\tfill-check --word$", Assert.Single(Lines(ScheduledTasks.StartsFile)));
+        Assert.Empty(Lines(ScheduledTasks.ChangesFile));
+
+        // The copy switched off, the same again, then on with the night's task gone: a line each time one is found otherwise.
+        var off = Copy.Replace("\ton\t", "\toff\t", StringComparison.Ordinal);
+
+        Assert.Equal(0, Read([off, Night]).ExitCode);
+        Assert.Equal(0, Read([off, Night]).ExitCode);
+        Assert.EndsWith("\tEquityBrief backup\toff", Assert.Single(Lines(ScheduledTasks.ChangesFile)), StringComparison.Ordinal);
+        Assert.Equal(0, Read([Copy]).ExitCode);
+        Assert.Equal(
+            ["EquityBrief backup\toff", "EquityBrief backup\ton", "EquityBrief nightly\tgone"],
+            Lines(ScheduledTasks.ChangesFile).Select(line => line[(line.IndexOf('\t', StringComparison.Ordinal) + 1)..]));
+        Assert.Single(Lines(ScheduledTasks.StartsFile));
+
+        // Nothing answered: refused, and the reading before it stands.
+        var stood = Lines(ScheduledTasks.TasksFile);
+
+        Assert.Equal(1, Read([]).ExitCode);
+        Assert.Equal(stood, Lines(ScheduledTasks.TasksFile));
+        Assert.Equal([ScheduledTasks.ChangesFile, ScheduledTasks.StartsFile, ScheduledTasks.TasksFile], Directory.GetFiles(kept).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+        Assert.Equal((1, 1), (ScheduledTasks.Read(data)!.Tasks.Count, ScheduledTasks.Read(data)!.Starts.Count));
+    }
+
+    // The script the scheduler calls hands the job's words on to the reader as it starts, and the night's script its own.
+    [Fact]
+    public void EachScheduledJobWritesDownThatItStarted()
+    {
+        Assert.Contains("bash \"$root/tools/schedule\" started \"$job${*:+ $*}\"", File.ReadAllText(Repository.Tool("scheduled")), StringComparison.Ordinal);
+        Assert.Contains("bash \"$root/tools/schedule\" started nightly ", File.ReadAllText(Repository.Tool("nightly")), StringComparison.Ordinal);
+    }
+}

@@ -555,6 +555,71 @@ public partial class FixtureExpectations
         }
     }
 
+    // A run the copy gives way to that begins while the copy is written: what was written goes, the copy waits until that run has
+    // finished, and it is written again whole. Copied a page at a time, with the picker beginning after the third page.
+    // see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
+    [Fact]
+    public async Task ACopyStopsWhereARunItGivesWayToBeginsAndIsWrittenWholeAfterIt()
+    {
+        using var store = CopyStore();
+        var folder = Path.Combine(store.Root, "copies");
+        var clock = new CopyClock(CopyStart);
+        var looks = 0;
+        var waits = 0;
+        var written = new List<string[]>();
+
+        string[] There() => [.. Directory.GetFiles(folder).Select(Path.GetFileName).OfType<string>().Where(file => !file.EndsWith("-journal", StringComparison.Ordinal))];
+
+        // The first look is before the copy begins, the next three between its pages, and the picker goes until two waits have passed.
+        string? Going()
+        {
+            looks++;
+
+            if (looks == 4)
+            {
+                written.Add(There());
+            }
+
+            return looks >= 4 && waits < 2 ? "the AI stock picker" : null;
+        }
+
+        var made = await new StoreBackup(clock, store.Root, store.DatabaseFile, folder, TimeSpan.FromMinutes(20), (span, _) =>
+        {
+            written.Add(There());
+            clock.UtcNow += span;
+            waits++;
+
+            return Task.CompletedTask;
+        }, going: Going, pagesAStep: 1).RunAsync(afterTheLabeller: false);
+
+        Assert.Equal(StoreBackup.Copied, made.Outcome);
+        Assert.Equal(CopyStart + (2 * StoreBackup.Between), clock.UtcNow);
+        Assert.Equal(StoreCopies.NameAt(clock.UtcNow), made.Copy);
+
+        // The first try's file stood as it was written and was gone before the first wait, so the one copy there is the second's.
+        Assert.Equal(StoreCopies.NameAt(CopyStart) + StoreCopies.Unfinished, Assert.Single(written[0]));
+        Assert.Equal([0, 0], written.Skip(1).Select(files => files.Length));
+        Assert.Equal([made.Copy!], There());
+        Assert.Equal(["the AI stock picker"], Names(CopyRow(store, StoreBackup.RunIdAt(CopyStart), out _), "waited"));
+
+        var check = await StoreBackup.CheckAsync(Path.Combine(folder, made.Copy!));
+
+        Assert.Equal((true, "2026-10-02", 2L), (check.Reads, check.Newest, check.Bars));
+        Assert.Equal(2048, StoreBackup.PagesAStep);
+    }
+
+    // Reading a copy back stands still for as long as such a run goes, and reads the same once it has finished.
+    [Fact]
+    public async Task ACopyReadBackStandsStillWhileARunItGivesWayToGoes()
+    {
+        using var store = CopyStore();
+        var stood = 0;
+        var check = await StoreBackup.CheckAsync(store.DatabaseFile, default, () => ++stood < 5, stepsALook: 50, looksEvery: TimeSpan.FromMilliseconds(1));
+
+        Assert.True(stood >= 5, $"The reading looked {stood} times.");
+        Assert.Equal((true, "opened and read", "2026-10-02", 2L), check);
+    }
+
     // A clock that steps a second at each read and, at each, asks for the drain's lock as the drain asks for it and
     // lets it go at once, so every instant a copy reads says whether the lock was held at that moment.
     sealed class DrainProbe(DateTimeOffset start, string dataRoot) : IClock

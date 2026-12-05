@@ -136,7 +136,7 @@ public sealed partial class SinglePageApp
 
         if (view.Across is { } across)
         {
-            accounts.Add(new TradesAccount("across", "The earlier version, all 1,500 stocks", across, false, true));
+            accounts.Add(new TradesAccount("across", "Version 1, all 1,500 stocks", across, false, true));
         }
 
         return accounts;
@@ -180,6 +180,7 @@ public sealed partial class SinglePageApp
         var version = account.Version;
 
         html.Append(TradesTiles(view, account));
+        html.Append(CorrectedLine(view, account));
         html.Append(AccountHeader(version));
         html.Append(TradesChart(view, account));
         html.Append(OpenTrades(version, link, chosen));

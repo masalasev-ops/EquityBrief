@@ -34,6 +34,15 @@ esac
 
 shift
 
+# The job and all it starts are the scheduler's, so none of them waits as a run started by hand does.
+# see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
+export EquityBrief__StartedBy=scheduler
+
+# That the job started, and what the machine's scheduler says of every task, which never holds the job up or stops it.
+if [ -f "$root/tools/schedule" ]; then
+    EquityBrief__DataRoot="$data" bash "$root/tools/schedule" started "$job${*:+ $*}" > /dev/null 2>&1 < /dev/null &
+fi
+
 logs="$data/logs/$job"
 mkdir -p "$logs" || exit 1
 

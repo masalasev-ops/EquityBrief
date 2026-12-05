@@ -23,6 +23,12 @@ public static class MorningNotices
 
     public const string StoreNotCopied = "store-not-copied";
 
+    public const string TaskOff = "task-off";
+
+    public const string TaskMissed = "task-missed";
+
+    public const string NothingScheduled = "nothing-scheduled";
+
     // How long after a run is due it is given to start before a page says it did not.
     public static readonly TimeSpan Late = TimeSpan.FromHours(2);
 
@@ -55,6 +61,46 @@ public static class MorningNotices
         }
 
         return notices;
+    }
+
+    // What the machine's scheduler did not do, as it was last read: a task the system needs switched off or gone, one whose run of
+    // the last day was due and did not start, and nothing scheduled having started for longer than a day.
+    // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+    public static IReadOnlyList<MorningNotice> Scheduled(ScheduleRead? read, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        // launchd says neither when a job ran nor when it runs next, and holds one job where Windows holds several, so nothing is said
+        // of it here and the Run page's card states what it does say.
+        if (read is not { System: ScheduledTasks.Windows })
+        {
+            return [];
+        }
+
+        var notices = new List<MorningNotice>();
+
+        if (now - read.ReadAt > ScheduledTasks.Stale)
+        {
+            notices.Add(new MorningNotice(NothingScheduled, "No scheduled job has started for more than a day.", $"The newest started at {OffPeakScreen.Stated(read.ReadAt, now, zone)}, so the computer or its scheduler may have been off since."));
+        }
+
+        foreach (var row in ScheduledTasks.Rows(read, now, zone))
+        {
+            if (row.State != ScheduledTasks.On)
+            {
+                var found = row.FoundAt is { } at ? $" It was first found so at {OffPeakScreen.Stated(at, now, zone)}." : string.Empty;
+
+                notices.Add(row.State == ScheduledTasks.Off
+                    ? new MorningNotice(TaskOff, $"{Named(row.Task)} is switched off.", $"Its scheduled task, \"{row.Task.Name}\", does not run until it is switched on in Windows' Task Scheduler.{found}")
+                    : new MorningNotice(TaskOff, $"{Named(row.Task)} has no scheduled task.", $"No task named \"{row.Task.Name}\" is in the machine's scheduler, so it does not run.{found}"));
+            }
+            else if (row.Missed is { } due)
+            {
+                notices.Add(new MorningNotice(TaskMissed, $"{Named(row.Task)} missed its run.", $"It was due at {OffPeakScreen.Stated(due, now, zone)} and did not start.{(row.Next is { } next ? $" It runs next at {OffPeakScreen.Stated(next, now, zone)}." : string.Empty)}"));
+            }
+        }
+
+        return notices;
+
+        static string Named(NeededTask task) => task.Words.Split(',')[0];
     }
 
     // The requests an off-peak run was due to have written: each asked for before a run whose start is past by more than the time

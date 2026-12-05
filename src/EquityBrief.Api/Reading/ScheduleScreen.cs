@@ -1,0 +1,50 @@
+using System.Globalization;
+using EquityBrief.Core.Configuration;
+using EquityBrief.Web.Marks;
+
+namespace EquityBrief.Api.Reading;
+
+// The Run page's card of the scheduled tasks, from the file tools/schedule writes as each job starts.
+// see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+public static class ScheduleScreen
+{
+    // What Windows' scheduler answers for a task going now, never started, and ended from outside.
+    const long Running = 267009;
+
+    const long NotYetRun = 267011;
+
+    const long Ended = 267014;
+
+    public static string Card(ScheduleRead? read, DateTimeOffset now, TimeZoneInfo zone) =>
+        read is null
+            ? MarkRenderer.ScheduleCard([], null)
+            : MarkRenderer.ScheduleCard([.. ScheduledTasks.Rows(read, now, zone).Select(row => View(row, now, zone))], OffPeakScreen.Stated(read.ReadAt, now, zone));
+
+    public static ScheduledTaskView View(TaskRow row, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var found = row.FoundAt is { } at ? ", found so at " + OffPeakScreen.Stated(at, now, zone) : string.Empty;
+
+        return new ScheduledTaskView(
+            row.Task.Words,
+            row.Task.Name,
+            row.State,
+            row.State != ScheduledTasks.On || row.Missed is not null,
+            row.State switch
+            {
+                ScheduledTasks.Off => "Switched off" + found,
+                ScheduledTasks.Gone => "Not in the scheduler" + found,
+                _ when row.Missed is { } missed => "On, but did not start at " + OffPeakScreen.Stated(missed, now, zone),
+                _ => "On",
+            },
+            row.LastRun is { } last ? OffPeakScreen.Stated(last, now, zone) : "Not run yet",
+            row.LastResult switch
+            {
+                null or NotYetRun => string.Empty,
+                0 => "ended well",
+                Running => "was running when read",
+                Ended => "was stopped before it ended",
+                { } code => "ended in an error, " + code.ToString(CultureInfo.InvariantCulture),
+            },
+            row.Next is { } next ? OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off");
+    }
+}
