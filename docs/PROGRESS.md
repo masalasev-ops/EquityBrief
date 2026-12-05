@@ -26889,10 +26889,11 @@ Built:      - A rule's also-requires reads a recipe by its number, worked on the
 Tests:      8 new: the thirds and the kept last part walked by hand; a line read, ranked and refused by hand; two Quality
             versions under a line, weekly and fortnightly, over the quality store; the Fundamentals and S&P 500
             heavyweights versions each taking a line's stop and take-profit over constructed stores; a line refused on a step
-            not reading its parts; a recipe in the also-requires over the every-session table. 5 widened: the survivor
+            not reading its parts; a recipe in the also-requires over the every-session table. 6 widened: the survivor
             reading a recipe in its order alone; the lists of the sources naming the every-session table, the pulled tables
-            and the long tables, each holding the night's recipe working; and the sources the new readings write, the
-            recipes' grammar and the two readers now pinned on purpose.
+            and the long tables, each holding the night's recipe working; the sources the new readings write, the
+            recipes' grammar and the two readers now pinned on purpose; and the hooks' pin, the night's recipe working
+            pinned by the rules whose night reads it alone.
 Pins:       every rule pinning the rules' hooks, the plan's take-profit or the recipes moves: the eleven evaluators' versions
             raised to their pins, each rule registered again by
             `tools/remedies/2026-12-05-24.37-the-rules-parts-registered-again.txt` under the replay.

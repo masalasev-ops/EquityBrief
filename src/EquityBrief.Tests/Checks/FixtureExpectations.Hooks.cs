@@ -275,8 +275,16 @@ public partial class FixtureExpectations
 
         // From 23.10 the plan's walk and the levels it places an order at are among them, and a Quality, Fundamentals or S&P 500
         // heavyweights book states no plan, so its rules pin every other. From the operator's order of 2026-11-14 the swings a
-        // take-profit is read off join the walk's, seven.
-        var read = RuleHooks.Sources.Except(RuleHooks.PlanWalkSources, StringComparer.Ordinal).ToArray();
+        // take-profit is read off join the walk's, seven. The night's working of a recipe a rule names in what it also requires
+        // is pinned by the rules whose night reads it, the listings' families and the swing filter, and by no step reading none.
+        // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+        var read = RuleHooks.Sources.Except(RuleHooks.PlanWalkSources, StringComparer.Ordinal).Except(RuleHooks.RecipeNightSources, StringComparer.Ordinal).ToArray();
+
+        Assert.Equal(4, RuleHooks.RecipeNightSources.Count);
+        Assert.Equal(
+            hooked.Where(name => !name.StartsWith("quality-", StringComparison.Ordinal) && !name.StartsWith("improving-", StringComparison.Ordinal) && !name.StartsWith("dip-", StringComparison.Ordinal) && name != "heavyweight"),
+            CandidateEvaluators.All.Where(evaluator => RuleHooks.RecipeNightSources.All(evaluator.OwnSources.Contains)).Select(evaluator => evaluator.Name).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(CandidateEvaluators.All, evaluator => RuleHooks.RecipeNightSources.Any(evaluator.OwnSources.Contains) && !RuleHooks.RecipeNightSources.All(evaluator.OwnSources.Contains));
 
         Assert.Equal(7, RuleHooks.PlanWalkSources.Count);
         Assert.Subset(RuleHooks.Sources.ToHashSet(StringComparer.Ordinal), RuleHooks.PlanWalkSources.ToHashSet(StringComparer.Ordinal));
