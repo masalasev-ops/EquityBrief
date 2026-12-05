@@ -8,6 +8,8 @@
 # that a failing step fails the script it runs in.
 set -uo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
@@ -81,3 +83,5 @@ step "migrate again"   ./tools/migrate
 step "site sweep"      dotnet test src/EquityBrief.Tests --no-build --nologo --filter "FullyQualifiedName=EquityBrief.Tests.Checks.FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean"
 
 printf '\nci: green\n'
+exit 0
+}

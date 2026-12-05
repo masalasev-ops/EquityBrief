@@ -12,6 +12,8 @@
 # see: A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days
 set -uo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
 cd "$root" || exit 1
 
@@ -54,3 +56,4 @@ if [ "$ended" = 0 ]; then
 fi
 
 exit "$ended"
+}

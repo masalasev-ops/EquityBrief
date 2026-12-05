@@ -6,7 +6,10 @@
 # place whoever calls this and from wherever.
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 exec dotnet run --project src/EquityBrief.Worker -- migrate "$@"
+}

@@ -109,4 +109,55 @@ public class ScheduledTests
             Assert.Contains($"tools\\scheduled.ps1' {job}", runbook, StringComparison.Ordinal);
         }
     }
+
+    // Bash reads a script a piece at a time as it runs it, so a script edited while its job ran went on into the edit where the old
+    // one had ended. Each script is one group of commands that ends by leaving, so it is read whole before any of it runs.
+    // see: A script is read whole before it runs, so an edit to it never reaches a run already going
+    [Fact]
+    public void EveryScriptIsReadWholeBeforeAnyOfItRunsAndEndsByLeaving()
+    {
+        // The sourced file holds functions alone, and the probes print a line and end.
+        string[] apart = ["flood-probe", "nights-keep", "wrapper-probe"];
+        var read = 0;
+
+        foreach (var script in Repository.ToolScripts().Where(path => Path.GetExtension(path) != ".ps1" && !apart.Contains(Path.GetFileName(path), StringComparer.Ordinal)))
+        {
+            var lines = File.ReadAllLines(script).Where(line => line.Length > 0 && !line.StartsWith('#')).ToArray();
+
+            Assert.True(lines[0] is "set -euo pipefail" or "set -uo pipefail", $"{script} opens with '{lines[0]}'.");
+            Assert.True(lines[1] == "{" && lines[^1] == "}" && (lines[^2].StartsWith("exec ", StringComparison.Ordinal) || lines[^2].StartsWith("exit ", StringComparison.Ordinal)), $"{script} is not one group of commands that ends by leaving.");
+            read++;
+        }
+
+        Assert.Equal(14, read);
+    }
+
+    [Fact]
+    public void AJobWhoseScriptIsWrittenOverWhileItRunsEndsAsItBegan()
+    {
+        var bash = Shell.Bash();
+
+        if (bash is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines here carry a bash.");
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+        var script = Checkout(root.Path);
+        var data = Path.Combine(root.Path, "data");
+        var ran = Forward(Path.Combine(root.Path, "ran-on"));
+
+        // The job writes a longer file over the script that started it, every line of which leaves a mark where bash reads on.
+        File.WriteAllText(
+            Path.Combine(Path.GetDirectoryName(script)!, "edit"),
+            $"#!/usr/bin/env bash\nfor line in $(seq 2000); do echo 'touch \"{ran}\"'; done > '{Forward(script)}'\necho edited\n");
+
+        var run = Shell.Run(bash, [Forward(script), "edit"], environment: new Dictionary<string, string> { ["EquityBrief__DataRoot"] = Forward(data) });
+
+        Assert.True(run.ExitCode == 0, run.Output);
+        Assert.Equal("edited", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(data, "logs", "edit"), "*.clean.log"))).Trim());
+        Assert.Contains("touch", File.ReadAllText(script), StringComparison.Ordinal);
+        Assert.False(File.Exists(ran), "The script read on into what was written over it.");
+    }
 }

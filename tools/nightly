@@ -36,6 +36,8 @@
 # run would build and run, and runs nothing, which is what the suite reads.
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 # The root in the form the platform's own tools read: `pwd -W` on a Windows bash
 # gives the drive-lettered path a .NET process resolves, and elsewhere it is
 # not a flag and `pwd` is used.
@@ -180,3 +182,5 @@ export EquityBrief__SecretsFile="$secrets"
 # copy's read surface once it has written the night's order changes: until then every order the day bought or sold reads as not
 # recorded yet, and a proof worked here would fail on each.
 dotnet "$built" nightly --built-from "$short" --build-note "$note" "${pass[@]}"
+exit $?
+}

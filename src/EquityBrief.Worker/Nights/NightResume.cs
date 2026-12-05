@@ -27,15 +27,37 @@ public static class NightResume
     // The words a stop is written with, which leave a stage unfinished.
     static readonly string[] Stops = [NightClose.Failed, NightClose.Stopped, NightClose.Refused];
 
-    public static async Task<NightToResume?> NewestAsync(string databaseFile, IClock clock)
+    const string HasRunLog = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'run_log';";
+
+    public static async Task<NightToResume?> NewestAsync(string databaseFile, IClock clock) =>
+        (await NightsAsync(databaseFile, clock)).LastOrDefault();
+
+    // The newest night of a session that closed its arithmetic, none where the store holds none.
+    // see: A night started on the clock writes nothing where its session's night has finished already
+    public static async Task<NightToResume?> FinishedAsync(string databaseFile, IClock clock, DateOnly session) =>
+        (await NightsAsync(databaseFile, clock)).LastOrDefault(night => night.Session == session && night.Finished);
+
+    // Every night the run log holds, oldest first.
+    static async Task<IReadOnlyList<NightToResume>> NightsAsync(string databaseFile, IClock clock)
     {
         if (!File.Exists(databaseFile))
         {
-            return null;
+            return [];
         }
 
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync();
+
+        await using (var held = connection.CreateCommand())
+        {
+            held.CommandText = HasRunLog;
+
+            if (await held.ExecuteScalarAsync() is not (long and > 0))
+            {
+                return [];
+            }
+        }
+
         await using var command = connection.CreateCommand();
 
         command.CommandText = NightRows;
@@ -59,15 +81,14 @@ public static class NightResume
             held.Add((runId, reader.GetString(1), reader.GetString(2)));
         }
 
-        if (nights.Count == 0)
-        {
-            return null;
-        }
+        return [.. nights.Select(night => Read(night, rows[night], clock))];
+    }
 
-        var newest = nights[^1];
+    static NightToResume Read(string firstTry, IReadOnlyList<(string RunId, string Stage, string Outcome)> rows, IClock clock)
+    {
         var done = new HashSet<string>(StringComparer.Ordinal);
 
-        foreach (var (_, stage, outcome) in rows[newest]
+        foreach (var (_, stage, outcome) in rows
                      .Where(row => row.Stage != NightClose.TryAgainStage)
                      .OrderBy(row => TryNumber(row.RunId)))
         {
@@ -82,9 +103,9 @@ public static class NightResume
         }
 
         return new NightToResume(
-            newest,
-            SessionOf(newest, clock),
-            rows[newest].Max(row => TryNumber(row.RunId)) + 1,
+            firstTry,
+            SessionOf(firstTry, clock),
+            rows.Max(row => TryNumber(row.RunId)) + 1,
             done);
     }
 

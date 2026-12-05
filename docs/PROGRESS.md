@@ -26486,3 +26486,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: a night that has finished is not run again by the clock, and a script edited while its job runs is never read on into   2026-12-04
+
+Ordered:    the operator, 2026-12-04, at 9:15 pm New York time: "i need this resolved tonight".
+Found:      the night of 4 December ran from 7:00 to 8:04 pm and then a second time whole to 8:45 pm. A session had edited `tools/nightly`
+            on a branch while the night started from that file was running; bash reads a script as it runs it, and read on into the
+            longer file, where the line starting the night stood again. Nothing refused a night whose session had finished: the lock
+            refuses one only while another runs. The second run's picker and the first's stood at once, and the operator had the first
+            ended, which had asked nothing.
+Built:      - A night started on the clock reads the run log once it holds the lock, and where its session's night has closed its arithmetic
+              it says which night that was, writes no row and ends at nought. One named with `--session` runs as it did.
+            - Each of the 14 bash scripts but the sourced file and the two probes is one group of commands that ends by leaving, so it is
+              read whole before any of it runs.
+Tests:      6 new: a whole night over the fixture started twice on the clock, every table's rows the same after the second; a night that
+            stopped before its close is no finished one, and a later try's close makes it one; a night run again on purpose grows no
+            table but the run log; the worker's own verb refusing a finished night; every script's shape; and a job that writes over
+            the script that started it ending as it began.
+Mutated:    MUTATED
+Not done here: the duplicate rows the second run wrote to the operator's store, which are compared and deleted by hand on their order.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4430 of 4430 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

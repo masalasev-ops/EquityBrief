@@ -4610,7 +4610,8 @@ static async Task<int> NightlyRun(string[] args)
         cards: EquityBrief.Core.Cards.CardSettings.From(key => configuration[key]),
         forming: EquityBrief.Core.Cards.FormingSettings.From(key => configuration[key]),
         adopt: configuration[EquityBrief.Core.Loop.LoopDecisions.AdoptSetting],
-        registerAt: registerAt);
+        registerAt: registerAt,
+        onceASession: named is null && rest is null);
 }
 
 // One night of the replay over a copy of the store capped at its ceiling session: the migration and the night's deciding

@@ -13,6 +13,8 @@
 # see: The store is copied by a scheduled run of its own holding the drain's lock for the copy alone, and the oldest beyond two is removed once the new copy is opened and read
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 # The root in the form the platform's own tools read, as tools/nightly reads it.
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
 cd "$root"
@@ -66,3 +68,4 @@ export EquityBrief__DataRoot="$data"
 export EquityBrief__SecretsFile="$secrets"
 
 exec dotnet "$built" backup
+}

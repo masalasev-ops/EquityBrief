@@ -18,6 +18,8 @@
 # because a remedy closes and opens the windows a running night is scoring under.
 set -euo pipefail
 
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
@@ -134,3 +136,5 @@ for step in "${steps[@]}"; do
 done
 
 echo "remedy done: all $count step(s)"
+exit 0
+}
