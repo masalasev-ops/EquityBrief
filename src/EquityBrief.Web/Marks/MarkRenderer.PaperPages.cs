@@ -25,14 +25,16 @@ public sealed partial class MarkRenderer
         page.Statuses is { } statuses ? trade with { Status = statuses.OfFamily(trade.Family, trade.Ticker, trade.Listed) } : trade;
 
     // What a card says of the trades its rule holds: every one whatever revision bought it, those an earlier revision bought
-    // named by it, "9 open (2 bought under revision 2)".
+    // named by it, "9 open (2 bought under revision 2)", and those bought before its rule was registered last.
     public static string TileHeldWords(IReadOnlyList<PaperBoughtView> held)
     {
-        var earlier = held.Where(trade => trade.Version is not null).GroupBy(trade => trade.Version!, StringComparer.Ordinal).OrderByDescending(group => group.Key, StringComparer.Ordinal).ToArray();
+        static bool Before(string version) => version == Core.Paper.PaperBooks.BeforeRegistration;
+
+        var earlier = held.Where(trade => trade.Version is not null).GroupBy(trade => trade.Version!, StringComparer.Ordinal).OrderBy(group => Before(group.Key)).ThenByDescending(group => group.Key, StringComparer.Ordinal).ToArray();
 
         return FormattableString.Invariant($"{held.Count} open") + (earlier.Length == 0
             ? string.Empty
-            : " (" + string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought under {group.Key.ToLowerInvariant()}"))) + ")");
+            : " (" + string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought {(Before(group.Key) ? string.Empty : "under ")}{group.Key.ToLowerInvariant()}"))) + ")");
     }
 
     // Why a rule with no trade and no order since its revision started is quiet: how many of the nights it was read on its market

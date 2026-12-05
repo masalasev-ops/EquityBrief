@@ -275,6 +275,7 @@ public partial class ReadSurface
         Assert.Equal("2 open", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", null)]));
         Assert.Equal("3 open (2 bought under revision 2)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 2")]));
         Assert.Equal("3 open (1 bought under revision 3, 1 bought under revision 2)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", "Revision 2"), Trade("C", "Revision 3")]));
+        Assert.Equal("3 open (1 bought under revision 1, 1 bought before its first registration)", MarkRenderer.TileHeldWords([Trade("A", null), Trade("B", EquityBrief.Core.Paper.PaperBooks.BeforeRegistration), Trade("C", "Revision 1")]));
     }
 
     // The pages over a constructed rule of two revisions, its running one holding twelve trades and having closed twelve and its
@@ -370,6 +371,20 @@ public partial class ReadSurface
         var mark = Assert.Single(Regex.Matches(chart, "<line class=\"paper-began\" data-revision-from=\"([^\"]+)\".*?<title>(.*?)</title></line>"));
 
         Assert.Equal(("2026-11-02", "Breakout, revision 2 from 2 Nov"), (mark.Groups[1].Value, mark.Groups[2].Value));
+    }
+
+    // A count's mark reads as the words around it: every rule that draws the spans inside a tile as lines of their own, or smaller
+    // than the figure they stand in, leaves the marks inline at the size and colour of their line.
+    [Fact]
+    public void ACountsMarkInsideATileIsDrawnAsTheWordsAroundIt()
+    {
+        var blocks = Regex.Matches(Stylesheet.Css, "^(?<tile>\\.[a-z-]*tiles(?: \\.tile| a)?) span\\{display:block", RegexOptions.Multiline).Select(match => match.Groups["tile"].Value).Order(StringComparer.Ordinal).ToArray();
+        var marks = Assert.Single(Regex.Matches(Stylesheet.Css, "^(?<tiles>\\S.*) :is\\(span,b\\) \\[data-count-of\\]\\{display:inline;font-size:inherit;color:inherit\\}", RegexOptions.Multiline)).Groups["tiles"].Value;
+
+        Assert.Equal([".idx-tiles", ".judge-tiles .tile", ".setup-tiles a"], blocks);
+        Assert.Equal(blocks, marks.Split(" :is(span,b) [data-count-of],").Order(StringComparer.Ordinal));
+        Assert.Contains("\n.tiles div>span{font-size:13px;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".tiles span{font-size", Stylesheet.Css, StringComparison.Ordinal);
     }
 
     // The AI accounts' cards, each opening its own trades on its own page on the index.

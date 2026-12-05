@@ -26462,3 +26462,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: a count's mark inside a card drawn as the words around it, and a trade bought before its rule was registered said so   2026-12-04
+
+Found:      on the operator's pages after the correction above was merged. The mark naming what each count counts took its card's own
+            style, so a rule's card, an AI account's and each index's of the picker broke "10 open · 4 closed" over three lines, and a
+            rule's page drew "0 open · 5 waiting" small. Quality's card said "7 bought under before its first registration".
+Built:      a mark is drawn inline at the size and colour of its line, a figure in a rule page's tile at the figure's size, and the card says
+            "7 bought before its first registration", after the revisions it names.
+Moved:      what the correction above changed on the operator's accounts, read off each page before and after it.
+            - The AI stock picker on the S&P 400, its record and its fixed 5: BILL's second trade gone, picked on 1 December while the first
+              was held. GXO, picked the same night with no cash for it, is bought in its place. Cash $2,527.85 to $2,534.87, the return
+              2.9% to 3.2%.
+            - On the S&P 600, the same two accounts: VCEL's second gone and AIN bought in its place. Cash $6,424.25 to $6,899.68, the return
+              3.8% to 3.9%. VCEL, picked again on 3 December, waits for its open as any pick does.
+            - Nothing moved on the S&P 500, in the trained partner's accounts or in any rule's.
+Tests:      1 new: every rule drawing a card's spans as lines of their own has the marks inside it drawn inline.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. 4 of 4 red: one kind of card left out;
+            the rule page's figures small; the trade said as under a revision; it said before the revisions.
+Claims:     1903, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4424 of 4424 tests ran with none failed, migrations 0 to 198
+            with none pending, schema version 198, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

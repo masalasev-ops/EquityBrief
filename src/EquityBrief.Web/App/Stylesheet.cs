@@ -2065,7 +2065,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:16px 0 6px}
 .tiles div{border:1px solid var(--hair-2);border-radius:8px;padding:10px 12px;background:var(--surface)}
 .tiles b{display:block;font:600 21px var(--sans);font-variant-numeric:tabular-nums;color:var(--ink)}
-.tiles span{font-size:13px;color:var(--soft)}
+.tiles div>span{font-size:13px;color:var(--soft)}
 /* Paper trading's four pages, from 24.57: the rules as links, each list a section or a fold with its count, and the cards */
 .rule-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .rule-link{font:600 13.5px var(--sans);padding:6px 14px;border:1px solid var(--hair-2);border-radius:999px;background:var(--surface);color:var(--ink-2);text-decoration:none}
@@ -2114,6 +2114,7 @@ p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .setup-tiles a.revision-tile>b{font-size:24px;margin:4px 0 0}
 .setup-tiles a.revision-tile .pt-fund{font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums;margin:0 0 4px}
 .setup-tiles a.revision-tile .pt-fund span,.setup-tiles a.revision-tile>b span{display:inline;font-size:inherit}
+.setup-tiles a :is(span,b) [data-count-of],.judge-tiles .tile :is(span,b) [data-count-of],.idx-tiles :is(span,b) [data-count-of]{display:inline;font-size:inherit;color:inherit}
 .running-line{margin:8px 0 0;font-size:14.5px;color:var(--ink-2)}
 .running{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 4px;padding:12px 16px;border:2px solid var(--up);border-radius:10px;background:var(--up-fill)}
 .running.was-running{border-color:var(--hair-2);background:var(--s1)}
