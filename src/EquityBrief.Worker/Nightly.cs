@@ -216,9 +216,11 @@ public static class Nightly
         // see: A night started on the clock writes nothing where its session's night has finished already
         if (onceASession && await NightResume.FinishedAsync(store.DatabaseFile, clock, clock.SessionDateAt(nightStartedAt)) is { } finished)
         {
-            output.WriteLine(FormattableString.Invariant(
-                $"nightly: the night of {finished.Session:yyyy-MM-dd} has finished already as {finished.FirstTry}, so this run wrote nothing. ") +
-                FormattableString.Invariant($"To run it again on purpose, name it: nightly --session {finished.Session:yyyy-MM-dd}"));
+            var day = finished.Session.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+            output.WriteLine(
+                $"nightly: the night of {day} has finished already as {finished.FirstTry}, so this run wrote nothing. " +
+                $"To run it again on purpose, name it: nightly --session {day}");
             night.Dispose();
 
             return 0;

@@ -384,15 +384,16 @@ public class StoreNeverDeleted
         // A worker the suite starts reads the machine's settings, the copies' folder among them, and a night it
         // runs ends by starting the store's copy, which put the suite's store into the operator's folder on
         // 2026-10-02. Every suite source that starts the worker's own build hands it its store's worker
-        // environment, which names a copies' folder under that store's root; three such sources, stated in advance, the third
-        // from 24.56 starting the worker's site sweep over a constructed night.
+        // environment, which names a copies' folder under that store's root; four such sources, stated in advance, the third
+        // from 24.56 starting the worker's site sweep over a constructed night, and the fourth from 24.56's correction of
+        // 2026-12-04 starting a night on the clock over a store whose night has finished.
         var starts = "BuildOutput(\"EquityBrief." + "Worker\"";
         var starting = Repository.SourceFiles()
             .Where(IsTheSuite)
             .Where(file => File.ReadAllText(file).Contains(starts, StringComparison.Ordinal))
             .ToArray();
 
-        Assert.Equal(["FixtureExpectations.SiteSweepKept.cs", "NightlyRun.NightRequest.cs", "NightlyRun.cs"], starting.Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["FixtureExpectations.SiteSweepKept.cs", "NightlyRun.Finished.cs", "NightlyRun.NightRequest.cs", "NightlyRun.cs"], starting.Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.All(starting, file => Assert.Contains(".WorkerEnvironment()", File.ReadAllText(file), StringComparison.Ordinal));
         Assert.All(starting, file => Assert.DoesNotContain("[\"EquityBrief__DataRoot\"]", File.ReadAllText(file), StringComparison.Ordinal));
 
