@@ -271,8 +271,15 @@ public sealed partial class MarkRenderer
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
         var listed = entry.Listed ?? (entry.Group == PlanEntryView.New ? night : null);
 
-        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}</span><span class=\"r-fig\">{figure}</span></a>");
+        return Formatted($"<a class=\"pl-row{(on ? " on" : string.Empty)}{(extra ? " pl-extra" : string.Empty)}\" href=\"{Escaped(href)}\" data-plan-id=\"{Escaped(entry.Id)}\" data-g=\"{entry.Group}\" data-ticker=\"{Escaped(entry.Ticker)}\" data-family=\"{Escaped(entry.Family)}\" data-listed=\"{(listed is { } placed ? DayOf(placed) : "none")}\"{(entry.Group == PlanEntryView.BoughtToday ? App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, entry.Order?.Status) : entry.Group == PlanEntryView.Waiting ? App.SinglePageApp.WaitingMarks(entry.Order?.Status) : string.Empty)} data-ld-row=\"{Escaped(entry.Id)}\"{(on ? " aria-current=\"true\"" : string.Empty)}{hidden}><span class=\"r-t\">{Escaped(entry.Ticker)}</span><span class=\"r-co\">{Escaped(company)}</span><span class=\"r-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}{(entry.MetAgain ? " <span class=\"r-again\">met again</span>" : string.Empty)}{AlsoHeldMark(entry, "r-again r-also")}</span><span class=\"r-fig\">{figure}</span></a>");
     }
+
+    // From the operator's ruling of 2026-12-05 a new idea another setup's account holds or has ordered names that setup.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    static string AlsoHeldMark(PlanEntryView entry, string kind) =>
+        entry.Group == PlanEntryView.New && entry.Card?.HeldAgain is { AlsoWords: { } words } held
+            ? Formatted($" <span class=\"{kind}\" data-also-held=\"{Escaped(held.Family)}\">{Escaped(words)}</span>")
+            : string.Empty;
 
     static string NewFigure(PlanEntryView entry)
     {
@@ -344,7 +351,7 @@ public sealed partial class MarkRenderer
         body.Append("<header class=\"pp-h\"><div>");
         body.Append(Invariant, $"<h3><span class=\"pp-t\">{Escaped(entry.Ticker)}</span> <span class=\"pp-co\">{Escaped(company ?? string.Empty)}</span></h3>");
         // A stock another setup passed as well carries that setup's label, as its row of tomorrow's buys did.
-        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>")));
+        var also = string.Concat((entry.Pick?.Also ?? []).Select(label => Formatted($" <span class=\"also-family\" data-also=\"{Escaped(label)}\">also {Escaped(Article(label))}</span>"))) + AlsoHeldMark(entry, "also-family");
 
         body.Append(Invariant, $"<p class=\"pp-meta\"><span class=\"pp-fam\"><i class=\"fam-swatch\" data-family=\"{Escaped(entry.Family)}\"></i>{Escaped(ShortOf(entry.Family))}</span>{also}{revision}<span class=\"pp-st\" data-state=\"{entry.Group}\">{Escaped(StateWords(entry, night))}</span>{(entry.Pick?.Row.Suspect is { } suspect ? SuspectMark(suspect) : string.Empty)}</p>");
         body.Append(Invariant, $"</div><div class=\"pp-links\"><a class=\"open-stock\" href=\"{Escaped(stockHref ?? ChartOf(entry.Ticker))}\">Open {Escaped(entry.Ticker)}'s page</a>{(entry.Pick is { } chosenPick && !Copying ? ReportPart(chosenPick.Row) : string.Empty)}</div></header>");

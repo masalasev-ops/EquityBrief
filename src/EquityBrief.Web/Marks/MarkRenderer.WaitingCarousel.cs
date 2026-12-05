@@ -38,17 +38,19 @@ public sealed partial class MarkRenderer
         + (again.Zone is { NoBuy: false } zone ? " Tonight's rules would have placed it at " + Dollars(zone.Price) + "." : string.Empty);
 
     // Tonight's checks folded under one line, "Why it qualified again on 24 Nov (5 checks)", the count read off the card's
-    // checklist; none where the card holds no checklist.
-    public static string AgainFold(DecisionCardView again)
+    // checklist; none where the card holds no checklist. An idea's own fold says "Why it qualified".
+    public static string AgainFold(DecisionCardView again, string said = AgainHeading)
     {
         var checks = AgainChecks(again);
-        var heading = AgainHeading + FormattableString.Invariant($" on {again.Night:d MMM}");
+        var heading = said + FormattableString.Invariant($" on {again.Night:d MMM}");
         var drawn = WhyItQualified(again, heading).Replace("<h5>" + Escaped(heading) + "</h5>", string.Empty, StringComparison.Ordinal);
 
         return drawn.Length == 0
             ? string.Empty
-            : Formatted($"<details class=\"again-fold\" data-checks=\"{checks}\"><summary>{Escaped(AgainHeading)} on {again.Night:d MMM} ({checks} {(checks == 1 ? "check" : "checks")})</summary>{drawn}</details>");
+            : Formatted($"<details class=\"again-fold\" data-checks=\"{checks}\"><summary>{Escaped(said)} on {again.Night:d MMM} ({checks} {(checks == 1 ? "check" : "checks")})</summary>{drawn}</details>");
     }
+
+    public const string QualifiedHeading = "Why it qualified";
 
     // The checks a card's setup passed, read from its first line as its checklist draws them.
     public static int AgainChecks(DecisionCardView card) =>

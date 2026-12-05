@@ -7,6 +7,32 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html - two rows' lists set apart so each part is read as the row states it, at 24.57's correction
+Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule; Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+Was:
+> 15.7's family card: "... a stock another setup's account holds or has ordered, which its own setup's live rule ordered on the night, drawn on Home among the night's ideas under its own setup and counted in them, and on Plans as a new plan, each naming the other setup "Also held by" where its account bought the stock, "Also ordered by" with "not bought yet" where that account's order still waits, and neither where that order bought nothing"
+> 15.26's three accounts: "... a card of every other version trading on paper on the index, the fixed 5 and the trained partner and each version the monthly run made and version 1, each with one line on how it differs and its own account's result so far and how a version replaces the running one, at the operator's press alone"
+Now:
+> The same words, the parts after the colon set apart by semicolons: "... ordered on the night: drawn on Home ...; on Plans as a new plan; each naming ...; "Also ordered by" ...; and neither ..." and "... on the index: the fixed 5 and ... version 1; each with one line ... so far; and how a version replaces the running one, at the operator's press alone".
+Why: the conformance check reads a run of three or more comma-separated items in a section 15 row as parts each owing a verdict of its own; the two clauses, written by the two corrections above, formed such runs, and the suite went red on this branch.
+
+### 2026-12-05 - docs/ARCHITECTURE.html - the picker's buys marked, a rule's cash and Reached today's open trades' shares, at 24.57's correction
+Decision: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do; Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
+Was:
+> A buy not in the order changes: from the operator's ruling of 2026-11-30 each open or closed trade listed on or after 27 Nov 2026 ... marked "Not in the order changes before the open" beside its buy (see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading)
+> Paper trading's revisions paragraph: "... what changed from the revision before, its tiles, and four tabs, ..."; and 15.28 said nothing of an open trade's shares before the night writes the day.
+Now:
+> The row adds the AI stock picker's and the trained partner's open and closed trades marked by the same check; the revisions paragraph names among the tiles the running revision's cash, what its open trades cost and how many are open; and a paragraph under 15.28's route states each open trade's shares, cost and risk until the night has written the day.
+Why: items 20 to 22 of the four carried page items, from the operator's correction of 2026-11-30 items 4, 6 and 8, carried as item 6 of their order of 2026-12-05, word for word in `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+
+### 2026-12-05 - docs/ARCHITECTURE.html - a stock its own setup's rule ordered while another setup's account holds it is one of the night's ideas, at 24.57's correction
+Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+Was:
+> The family card's row in section 15 naming, after the stocks met again drawn on Home as Home's ideas say, no stock its own setup's rule ordered while another setup's account held it.
+Now:
+> The row draws such a stock on Home among the night's ideas under its own setup and on Plans as a new plan, each naming the other setup by what its account did.
+Why: the operator's ruling of 2026-12-05 on AHR, COLM and SBH, word for word in `prompts/2026-12-05-24.57-ahr-colm-sbh-ruling.md`.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the sweep stops between two pages where a night is due, and the twenty nights are swept on Sunday, at 24.56's correction
 Decision: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
 Was:
@@ -31,6 +57,15 @@ Was:
 Now:
 > Each says a night started on the clock after its session's night has finished writes nothing, the runbook that one named with `--session` is run again and adds lines to the run log alone; and `.claude/rules/scripts.md` gains how a script's body is written.
 Why: the night of 2026-12-04 ran twice, its script edited on a branch while it ran, and the runbook's identical stored state was never true of the run log.
+
+### 2026-12-04 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - what a redraw waits for, the scheduled tasks, runs by hand and the picker's versions, at 24.56's and 24.57's corrections
+Decision: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes; Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs; Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run; and the two beside them in DECISIONS of the same order
+Was:
+> ARCHITECTURE's paragraph on a drawing reading "and the line says a newer page is being drawn. No drawing stands"; the store backup's row "waits while a night holds its lock, for the labeller where it is told to"; section 15.10's row "Every page's time" ending "read off no store; and a line where none is timed yet"; section 15.24's row "What a run overnight did not do" ending "once the report is written or taken out or a copy is made; none of them on the read-only copy"; and section 15.26's rows "Its three accounts" ending "and counting that night's picks", "The earlier version's picks across all three indices" ending "as an earlier version's" and "Its trades" ending "the carousels' two arrows".
+> RUNBOOK's public copy "daily at 04:20 UTC, its start boundary pinned in UTC as the night's is," with `New-ScheduledTaskTrigger -Daily -At 12:20am` at `2026-10-29T04:20:00Z`, and its macOS job "at twenty past every hour runs at 04 UTC alone".
+Now:
+> Each of those rows goes on with what the order added, no region taken out; and the upload is at 1:50 am in New York from Monday to Saturday, as the task has run.
+Why: the operator's order of 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`.
 
 ### 2026-12-04 - docs/ARCHITECTURE.html, docs/RUNBOOK.md and CLAUDE.md - picks never bought, what a run overnight did not do, presses timed and the jobs' logs, at 24.57's and 24.56's corrections
 Decision: A pick its account never bought is no open trade, and is drawn on a line of its own with no return; A scheduled job's log is removed as its next run starts, and one that ended in an error is kept 30 days; and the eight beside them in DECISIONS of the same order

@@ -8,12 +8,15 @@ using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Research;
 using Microsoft.Data.Sqlite;
+using SQLitePCL;
 
 namespace EquityBrief.Worker.Backup;
 
 public sealed record StoreBackupOutcome(string Outcome, string? Copy, string Detail);
 
-// The store's copy, run by its own schedule and by hand. It waits while a night holds its lock and, with
+// The store's copy, run by its own schedule and by hand. It waits while a night, the picker, the proof, the sweep or a
+// fill check runs, and where one begins while it writes, it stops, removes what it had written and begins again once that has
+// finished; reading the written copy back, it stands still for as long as one runs. It waits too, with
 // '--after-labeller', until the labeller has written its last row or the latest instant a labeller started with it
 // could end has passed, its time limit counted over the hours outside any peak window a paid labeller waited through,
 // none on the local model, then holds the drain's lock so no pass writes beneath it while it copies the store page by
@@ -26,10 +29,11 @@ public sealed record StoreBackupOutcome(string Outcome, string? Copy, string Det
 // data root and never as an absolute path, and naming the copies its own earlier rows kept that are gone from the
 // folder, removed by no copy.
 // see: The store is copied by a scheduled run of its own holding the drain's lock for the copy alone, and the oldest beyond two is removed once the new copy is opened and read
+// see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
 // see: A store's copy counts and removes only the copies its own rows name, and a test or a rehearsal names a copies' folder of its own
 // see: The operator's store is never deleted, and every site that removes a file is stated where a check holds it
 // see: The news labeller waits for the local model's lock and stops before the local run's next slot, its time limit counted from its start
-public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFile, string folder, TimeSpan labellerLimit, Func<TimeSpan, CancellationToken, Task>? wait = null, EquityBrief.Core.Providers.ResearchPricing? labellerPricing = null) : IComponent
+public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFile, string folder, TimeSpan labellerLimit, Func<TimeSpan, CancellationToken, Task>? wait = null, EquityBrief.Core.Providers.ResearchPricing? labellerPricing = null, Func<string?>? going = null, int pagesAStep = StoreBackup.PagesAStep) : IComponent
 {
     public static ComponentAccess Access => new(
         Stores:
@@ -59,6 +63,12 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
     // How long between looks at what still holds the store.
     public static readonly TimeSpan Between = TimeSpan.FromSeconds(30);
 
+    // How many pages of the store are copied between two looks at what is running, eight megabytes of a store of 4 KB pages.
+    public const int PagesAStep = 2048;
+
+    // How many of SQLite's own steps a copy is read back for between two looks at what is running.
+    const int StepsALook = 5_000_000;
+
     // How long past the labeller's own time limit its end is waited for, its last answer and its row among it.
     public static readonly TimeSpan PastTheLabellersLimit = TimeSpan.FromMinutes(10);
 
@@ -87,6 +97,9 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
 
     readonly Func<TimeSpan, CancellationToken, Task> pause = wait ?? Task.Delay;
 
+    // The run the copy gives way to, read off the files the runs hold.
+    readonly Func<string?> givesWayTo = going ?? (() => HandRuns.Going(dataRoot));
+
     public static string RunIdAt(DateTimeOffset at) => RunPrefix + at.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
 
     public async Task<StoreBackupOutcome> RunAsync(bool afterTheLabeller, CancellationToken cancellation = default)
@@ -100,14 +113,26 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
         // before it finished is a start the run log holds with no end.
         await RecordAsync(started, started, StoreCopies.StartStage, Started, new { afterTheLabeller }, cancellation);
 
-        // The night, then the labeller the night started, each looked at again until neither holds.
+        while (true)
+        {
+            if (await TriedAsync(started, givesUpAt, labellerBy, waitedFor, afterTheLabeller, cancellation) is { } outcome)
+            {
+                return outcome;
+            }
+        }
+    }
+
+    // One try at the copy: none where a run it gives way to began while it was being written.
+    async Task<StoreBackupOutcome?> TriedAsync(DateTimeOffset started, DateTimeOffset givesUpAt, DateTimeOffset labellerBy, SortedSet<string> waitedFor, bool afterTheLabeller, CancellationToken cancellation)
+    {
+        // The night and what runs after it, then the labeller, each looked at again until none holds.
         while (true)
         {
             var holding = new List<string>();
 
-            if (NightLock.Holder(dataRoot) is not null)
+            if (givesWayTo() is { } run)
             {
-                holding.Add("the night");
+                holding.Add(run);
             }
 
             if (afterTheLabeller && clock.UtcNow < labellerBy && !await LabellerEndedAsync(started, cancellation))
@@ -146,7 +171,7 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
         return await CopyAsync(started, waitedFor, drain, cancellation);
     }
 
-    async Task<StoreBackupOutcome> CopyAsync(DateTimeOffset started, IReadOnlyCollection<string> waitedFor, FileStream drain, CancellationToken cancellation)
+    async Task<StoreBackupOutcome?> CopyAsync(DateTimeOffset started, SortedSet<string> waitedFor, FileStream drain, CancellationToken cancellation)
     {
         Directory.CreateDirectory(folder);
 
@@ -174,6 +199,7 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
         var missing = lastKept.Where(kept => !File.Exists(Path.Combine(folder, kept))).ToArray();
 
         (string? Newest, long Bars) source;
+        string? gaveWayTo;
 
         using (drain)
         {
@@ -190,12 +216,20 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
             await using var copy = new SqliteConnection(target.ConnectionString);
 
             await copy.OpenAsync(cancellation);
-            store.BackupDatabase(copy);
+            gaveWayTo = WriteTheCopy(store, copy);
+        }
+
+        if (gaveWayTo is not null)
+        {
+            File.Delete(partial);
+            waitedFor.Add(gaveWayTo);
+
+            return null;
         }
 
         File.Move(partial, finished);
 
-        var check = await CheckAsync(finished, cancellation);
+        var check = await CheckAsync(finished, cancellation, () => givesWayTo() is not null);
 
         if (!check.Reads || check.Newest != source.Newest || check.Bars != source.Bars)
         {
@@ -245,8 +279,43 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
         }, name, cancellation);
     }
 
-    // Whether a copy opens and reads: SQLite's own quick check of its pages, and its bars read back.
-    public static async Task<(bool Reads, string Said, string? Newest, long Bars)> CheckAsync(string copy, CancellationToken cancellation = default)
+    // The store written to the copy a step of pages at a time, its read held from the first step to the last so a page's press
+    // written between two of them never begins the copy again. The run it stopped for, or none where it was written whole.
+    string? WriteTheCopy(SqliteConnection store, SqliteConnection copy)
+    {
+        using var reading = store.BeginTransaction(deferred: true);
+        using var first = store.CreateCommand();
+
+        first.Transaction = reading;
+        first.CommandText = "SELECT COUNT(*) FROM sqlite_master;";
+        first.ExecuteScalar();
+
+        var backup = raw.sqlite3_backup_init(copy.Handle!, "main", store.Handle!, "main");
+
+        SqliteException.ThrowExceptionForRC(raw.sqlite3_errcode(copy.Handle!), copy.Handle!);
+
+        string? run = null;
+        int step;
+
+        do
+        {
+            step = raw.sqlite3_backup_step(backup, pagesAStep);
+        }
+        while (step == raw.SQLITE_OK && (run = givesWayTo()) is null);
+
+        var ended = raw.sqlite3_backup_finish(backup);
+
+        if (run is null)
+        {
+            SqliteException.ThrowExceptionForRC(step == raw.SQLITE_DONE ? ended : step, copy.Handle!);
+        }
+
+        return run;
+    }
+
+    // Whether a copy opens and reads: SQLite's own quick check of its pages, and its bars read back. The reading stands still
+    // while the caller says a run it gives way to is going, which holds no lock but the copy's own.
+    public static async Task<(bool Reads, string Said, string? Newest, long Bars)> CheckAsync(string copy, CancellationToken cancellation = default, Func<bool>? standsStill = null, int stepsALook = StepsALook, TimeSpan? looksEvery = null)
     {
         try
         {
@@ -258,6 +327,19 @@ public sealed class StoreBackup(IClock clock, string dataRoot, string databaseFi
             await using var connection = new SqliteConnection(reading.ConnectionString);
 
             await connection.OpenAsync(cancellation);
+
+            if (standsStill is not null)
+            {
+                raw.sqlite3_progress_handler(connection.Handle!, stepsALook, _ =>
+                {
+                    while (!cancellation.IsCancellationRequested && standsStill())
+                    {
+                        Thread.Sleep(looksEvery ?? HandRuns.Poll);
+                    }
+
+                    return cancellation.IsCancellationRequested ? 1 : 0;
+                }, null);
+            }
 
             await using (var quick = connection.CreateCommand())
             {

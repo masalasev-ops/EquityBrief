@@ -404,6 +404,8 @@ p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;back
 .proof-card .proof-list{margin:10px 0 0;padding-left:22px;font-size:14px}
 .proof-card .proof-list li{margin:3px 0;overflow-wrap:anywhere}
 .proof-card .proof-list-h{margin:16px 0 0;font-size:14px}
+.schedule-tasks .schedule-warns{color:var(--warn)}
+.schedule-tasks td{vertical-align:top}
 p.degraded,nav.walk .degraded{font-size:14px}
 p.degraded[data-sessions],p.degraded[data-bands='0'],p.degraded[data-readings='0'],p.degraded[data-rows='0'],p.degraded[data-moves='none']{border:1.3px dashed var(--dash-ink);border-radius:8px;padding:18px 20px;font-style:normal;color:var(--ink-2);background:var(--surface)}
 p[data-last-asked-at],.no-year,p[data-sessions]:not(.degraded){margin:20px 0 0;border:1px solid var(--hair-2);border-top:3px solid var(--accent);border-radius:8px;background:var(--surface);padding:12px 14px;font-size:14px}
@@ -1475,6 +1477,11 @@ b.probable-none,dd.probable-none{font-weight:500;color:var(--soft)}
 .idx-tiles a.on{border-color:var(--research);box-shadow:inset 0 0 0 1px var(--research)}
 .idx-tiles b{display:block;margin:2px 0;font:600 18px var(--sans);font-variant-numeric:tabular-nums}
 .idx-tiles span{display:block;font-size:12.5px;color:var(--soft)}
+.idx-tiles .idx-version{color:var(--ink);font-weight:600}
+.judge-fixed-rule{margin:12px 0 0}
+.judge-others{margin:0;padding-left:20px}
+.judge-others li{margin:8px 0;overflow-wrap:anywhere}
+.judge-others-r{color:var(--ink-2)}
 @media (max-width:640px){.judge-facts col.l{width:44%} .judge-facts col.v{width:34%} .judge-facts col.b{width:22%} .judge-facts col.c{width:0} .judge-facts td.c{display:none}}
 .judge-version{font-size:13.5px;color:var(--ink-2)}
 .judge-since{margin:8px 0;padding:7px 10px;border:1px solid var(--research);border-radius:6px;font-size:14px;color:var(--ink)}
@@ -2006,7 +2013,7 @@ tr.band[data-role='resistance'] td:first-child::before{content:"";display:inline
 .wo-again{display:inline-block;font:600 11px var(--sans);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 7px;white-space:nowrap}
 .wo-chip .wo-again{margin-left:6px}
 .wo-again-line{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
-.again-idea .home-idea-h{align-items:center} .again-line{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
+.again-idea .home-idea-h,.also-held .home-idea-h{align-items:center} .again-line{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
 .again-fold summary{cursor:pointer;font:600 13.5px var(--sans);color:var(--ink-2)} .again-fold .card-why{margin:8px 0 0}
 .wo-card .card-why{margin:0}
 .wo-card .card-why h5{margin:0 0 4px;font:600 11.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}

@@ -448,7 +448,7 @@ public sealed partial class SinglePageApp
         }
 
         var body = new StringBuilder();
-        var started = since is { } at ? FormattableString.Invariant($" since it started at {at.UtcDateTime:yyyy-MM-dd HH:mm} UTC") : string.Empty;
+        var started = since is { } at ? " since the app started at " + TimeZoneInfo.ConvertTime(at, NewYork).ToString("h:mm tt", System.Globalization.CultureInfo.InvariantCulture).ToLowerInvariant() + " ET on " + TimeZoneInfo.ConvertTime(at, NewYork).ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
 
         if (times.Count == 0)
         {
@@ -456,6 +456,7 @@ public sealed partial class SinglePageApp
         }
         else
         {
+            body.Append(started.Length == 0 ? string.Empty : $"<p class=\"card-summary\" data-route-times-since>Every page asked for{started}.</p>");
             body.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table route-times\" data-route-times=\"{times.Count}\"><thead><tr><th>Route</th><th class=\"r\">Requests</th><th class=\"r\">Median</th><th class=\"r\">Slowest</th></tr></thead><tbody>"));
 
             foreach (var time in times)

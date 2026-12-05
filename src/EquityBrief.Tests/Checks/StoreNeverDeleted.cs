@@ -187,6 +187,7 @@ public class StoreNeverDeleted
                 "SourceMeasurementRun.cs: File.WriteAllTextAsync(file)",
                 "StoreBackup.cs: File.Delete(leftover)",
                 "StoreBackup.cs: File.Delete(old)",
+                "StoreBackup.cs: File.Delete(partial)",
                 "StoreBackup.cs: File.Move(partial)",
                 "SweepIdeasRunner.cs: File.WriteAllText(figures)",
                 "SweepIdeasRunner.cs: File.WriteAllText(report)",
@@ -268,7 +269,8 @@ public class StoreNeverDeleted
         // phase report removes its own artifacts, the suite's result and its stamp among them only where it runs the
         // suite itself; and from the replay fix the replay's script removes its two copies whole, made by the worker in a
         // folder outside the data root that held no copy before; and from the 24.57 correction of 2026-12-04 the script the
-        // scheduler calls removes a job's own logs, in the job's folder under the data root's folder of logs alone.
+        // scheduler calls removes a job's own logs, in the job's folder under the data root's folder of logs alone; and from the 24.56 correction of the same
+        // day the script that reads the machine's scheduler writes its newest reading over the one before, in a folder of its own.
         Assert.Equal(
             [
                 "ci.ps1: Step \"drop the store\"  { if (Test-Path data-ci) { Remove-Item -Recurse -Force data-ci } }",
@@ -287,6 +289,7 @@ public class StoreNeverDeleted
                 "offpeak: rm -rf \"$copy\" \"$copy.partial\"",
                 "offpeak: mv \"$copy.partial\" \"$copy\"",
                 "replay: rm -rf \"$copies\"",
+                "schedule: mv -f \"$new\" \"$kept/tasks\"",
                 "scheduled: rm -f \"$logs\"/*.clean.log",
                 "scheduled: find \"$logs\" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +",
                 "scheduled: mv \"$log\" \"$logs/$started.clean.log\"",

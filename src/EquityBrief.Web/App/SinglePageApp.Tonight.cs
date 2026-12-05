@@ -218,6 +218,19 @@ public sealed partial class SinglePageApp
         }
 
         var again = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is not null).ToArray();
+
+        // A stock another setup holds whose own setup's rule ordered it tonight is one of tonight's new ideas, marked also held.
+        // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+        entries.AddRange(again
+            .Where(card => card.HeldAgain is { Ordered: true })
+            .Select(card => new PlanEntryView(PlanEntryView.New, card.Family, card.Ticker)
+            {
+                Card = card,
+                Listed = card.Night,
+                Close = card.HeldAgain!.LastClose ?? card.Zone?.Close ?? card.Entry,
+                OnDip = card.HeldAgain.OrderedAt is not null,
+            }));
+
         // An order the account bought on the latest trading day stands under "Bought today" and never under the orders still
         // waiting, each group read from the one read of each order's state.
         // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
@@ -245,10 +258,9 @@ public sealed partial class SinglePageApp
             .Where(card => card.HeldAgain is { Waiting: true, Ordered: false } && !orders.Any(order => order.Ticker == card.Ticker))
             .Select(card => new PlanEntryView(PlanEntryView.Waiting, card.HeldAgain!.Family, card.Ticker) { Card = card, Since = card.HeldAgain.Night, Listed = card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
 
-        // A stock another setup holds whose own setup's rule ordered it tonight was placed tonight; one bought, on its order's night.
         entries.AddRange(again
-            .Where(card => card.HeldAgain is { Bought: true } or { Ordered: true })
-            .Select(card => new PlanEntryView(PlanEntryView.Held, card.Family, card.Ticker) { Card = card, Since = card.HeldAgain!.BoughtOn ?? card.HeldAgain.Night, Listed = card.HeldAgain.Ordered ? card.Night : card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
+            .Where(card => card.HeldAgain is { Bought: true, Ordered: false })
+            .Select(card => new PlanEntryView(PlanEntryView.Held, card.Family, card.Ticker) { Card = card, Since = card.HeldAgain!.BoughtOn ?? card.HeldAgain.Night, Listed = card.HeldAgain.Night, MetAgain = true, Close = card.HeldAgain.LastClose }));
 
         return entries;
     }

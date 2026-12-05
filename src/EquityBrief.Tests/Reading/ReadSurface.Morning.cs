@@ -157,6 +157,54 @@ public partial class ReadSurface
         Assert.NotEqual(At("2026-12-02T08:59:00Z"), At("2026-12-02T09:01:00Z"));
     }
 
+    // The scheduled tasks on the Run page in a table, and at the top of it and of Home a line for each that needs the operator, over
+    // the machine worked by hand in the tests of the reading: the store's copy off, the afternoon's fill check not started and the
+    // local model's morning run in no scheduler.
+    // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+    [Fact]
+    public async Task TheRunPageListsEveryScheduledTaskAndHomeOpensOnTheOnesThatNeedTheOperator()
+    {
+        using var store = SweptNight();
+        var starts = 0;
+
+        async Task<string> Page(string route)
+        {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-04T13:00:00Z").AddMinutes(starts++), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync(route));
+        }
+
+        // A machine whose scheduler was never read says so on the Run page alone.
+        Assert.Contains("<p class=\"degraded\" data-schedule=\"unread\">The scheduler has not been read yet. It is read as the next scheduled job starts.</p>", await Page("/screens/run"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-morning=\"task", await Page("/screens/home"), StringComparison.Ordinal);
+
+        Tools.ScheduledTasksTests.Written(store.Root, Tools.ScheduledTasksTests.Tasks, Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
+
+        var (home, run) = (await Page("/screens/home"), await Page("/screens/run"));
+
+        foreach (var page in new[] { home, run })
+        {
+            Assert.Equal(["task-off", "task-missed", "task-off"], System.Text.RegularExpressions.Regex.Matches(page, "data-morning=\"(task-[a-z]+)\"").Select(match => match.Groups[1].Value));
+            Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"task-off\"><p><b>The store's copy is switched off.</b> ", page, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("See every scheduled task on the Run page.", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-card=\"scheduled-tasks\"", home, StringComparison.Ordinal);
+
+        var card = Blocks(run, "<section class=\"card proof-card\" id=\"scheduled-tasks\".*?</section>").Single();
+
+        Assert.Contains("data-tasks=\"12\"", card, StringComparison.Ordinal);
+        Assert.Contains("<caption>As read at 5:05 am ET</caption>", card, StringComparison.Ordinal);
+        Assert.Equal(12, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
+        Assert.Contains("<tr data-task=\"EquityBrief nightly\" data-state=\"on\" data-warns=\"false\"><td>The night</td><td>On</td><td>7:00 pm ET on 3 Dec<br><span class=\"muted\">ended well</span></td><td>7:00 pm ET</td></tr>", card, StringComparison.Ordinal);
+        Assert.Contains("<tr data-task=\"EquityBrief backup\" data-state=\"off\" data-warns=\"true\"><td>The store's copy</td><td><b class=\"schedule-warns\">Switched off, found so at 3:11 pm ET on 2 Dec</b></td>", card, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 2:00 pm ET on 3 Dec</b>", card, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"schedule-warns\">Not in the scheduler, found so at 4:30 pm ET on 3 Dec</b>", card, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"muted\">ended in an error, 1</span>", card, StringComparison.Ordinal);
+        Assert.Contains("<td>The Sunday research</td><td>On</td><td>Not run yet</td><td>8:00 am ET on 6 Dec</td>", card, StringComparison.Ordinal);
+    }
+
     static void CopyRow(TemporaryStore store, string at)
     {
         var name = StoreCopies.NameAt(UtcAt(at));

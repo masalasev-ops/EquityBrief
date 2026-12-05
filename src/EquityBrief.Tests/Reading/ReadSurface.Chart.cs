@@ -786,5 +786,8 @@ public partial class ReadSurface
         Assert.Matches("<tr data-route=\"/screens/chart/\\{ticker\\} monthly\" data-requests=\"1\" data-median=\"[0-9.]+\" data-slowest=\"[0-9.]+\">", table);
         Assert.Matches("<tr data-route=\"/screens/tonight/\\{night\\?\\}\" data-requests=\"1\"", table);
         Assert.Contains("Every page's time", run, StringComparison.Ordinal);
+
+        // The times are the app's since it started, which the card says in the reader's own time.
+        Assert.Matches("<p class=\"card-summary\" data-route-times-since>Every page asked for since the app started at [0-9]{1,2}:[0-9]{2}.[ap]m ET on [0-9]{1,2} [A-Z][a-z]{2}\\.</p>", run);
     }
 }

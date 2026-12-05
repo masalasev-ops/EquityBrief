@@ -128,6 +128,10 @@ public sealed partial class ReadApi
         // not recorded yet until the night's order changes have written the day.
         // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
         var statuses = recorded ? await OrderStatusesAsync(index, day, settings ?? EquityBrief.Core.Cards.AccountSettings.Example) : null;
+
+        // Until then, each open trade's shares and money as the newest night the account recorded left it.
+        // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
+        var before = !recorded && newest is { } recordedLast && rows.Any(row => row.Held is not null) ? await OrderStatusesAsync(index, recordedLast, settings ?? EquityBrief.Core.Cards.AccountSettings.Example) : null;
         var lastRun = rows[^1].Run;
         var newestRows = rows.Where(row => row.Run == lastRun).ToArray();
         var buys = new List<ReachedRowView>();
@@ -160,6 +164,7 @@ public sealed partial class ReadApi
                 AtCheck = row.Last,
                 FilledAt = record?.Price ?? ReachChecks.FilledAt(row.Kind, row.Price, row.Floor, open),
                 Recorded = record,
+                Holding = row.Held is not null && before is { Recorded: true } prior && prior.Of(row.Who, row.Ticker, row.Listed) is { Kind: EquityBrief.Core.Paper.OrderStatus.Bought, Money: { } money } ? money : null,
                 Account = IsAccount(row.Who),
                 FromBar = barred,
             };

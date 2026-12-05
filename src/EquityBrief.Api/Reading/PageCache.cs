@@ -12,8 +12,10 @@ namespace EquityBrief.Api.Reading;
 // left open never piles drawings onto the night's disk. A press that writes drops every drawing, so no screen answers a press
 // with how it stood before it. It keeps drawings in memory alone and writes no store.
 // see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+// While the night writes, a kept drawing answers at once and none is drawn behind it.
 // see: A press has its page drawn afresh before the page shows again, and every page says when it was drawn
-public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null, TimeSpan? waits = null)
+// see: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes
+public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null, TimeSpan? waits = null, Func<(string Words, bool Night)?>? going = null)
 {
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(2.5);
 
@@ -36,8 +38,9 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
     // the store, the files beside it and the day before its drawing began.
     public sealed record Drawing(int Status, string? ContentType, byte[] Body, DateTimeOffset DrawnAt, string? Standing = null);
 
-    // A screen's answer: its drawing; whether it was drawn before it was asked for; and whether nothing has been written since.
-    public sealed record Answered(Drawing Answer, bool Earlier, bool Stands);
+    // A screen's answer: its drawing; whether it was drawn before it was asked for; whether nothing has been written since; and
+    // where something has, the run its newer drawing waits for, none where none is going.
+    public sealed record Answered(Drawing Answer, bool Earlier, bool Stands, (string Words, bool Night)? Going = null);
 
     // How many presses have written since the surface started.
     public int Presses => Volatile.Read(ref presses);
@@ -60,6 +63,13 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
             return new Answered(stands, true, true);
         }
 
+        var run = going?.Invoke();
+
+        if (run is { Night: true } && drawings.GetValueOrDefault(key) is { } before)
+        {
+            return new Answered(before, true, false, run);
+        }
+
         var running = Running(key, draw, limited: true);
         var kept = drawings.GetValueOrDefault(key);
 
@@ -73,12 +83,12 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         // A drawing that fails within the wait fails the screen as it always has; only one still drawing is answered for.
         if (done == running)
         {
-            return await running is { } fresh ? new Answered(fresh, false, false) : new Answered(kept, true, false);
+            return await running is { } fresh ? new Answered(fresh, false, false) : new Answered(kept, true, false, run);
         }
 
         _ = running.ContinueWith(failed => _ = failed.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
-        return new Answered(kept, true, false);
+        return new Answered(kept, true, false, run);
     }
 
     // One of the main screens drawn again where what it was drawn from has been written since, and kept whatever is drawn after
@@ -162,6 +172,8 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
             + "Drawn at " + time + day
             + (!answered.Earlier ? ".</p>"
                 : answered.Stands ? ". Nothing has changed since.</p>"
-                : ". Something has changed since, and a newer page is being drawn; open it again in a minute.</p>");
+                : answered.Going is { Night: true } night ? ". Something has changed since. A newer page will be drawn after " + night.Words + " finishes.</p>"
+                : answered.Going is { } run ? ". Something has changed since, and a newer page is being drawn, which takes longer while " + run.Words + " goes; it will be drawn again after that finishes.</p>"
+                : ". Something has changed since, and a newer page is being drawn now; open this page again to see it.</p>");
     }
 }

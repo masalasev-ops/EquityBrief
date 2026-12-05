@@ -32,6 +32,13 @@ using Microsoft.Extensions.Configuration;
 IClock startedOn = SystemClock.ForUnitedStatesSessions();
 EquityBrief.Core.Sweep.SweepFigures.ScoreThrough(startedOn.SessionDateAt(startedOn.UtcNow));
 
+// A run started by hand waits until the night, the picker, the proof, the sweep and a fill check have finished.
+// see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs
+if (DataRootNow(args) is { } over)
+{
+    await HandRuns.BeforeAsync(over, args[0], Console.Out);
+}
+
 // The run named under the data root for as long as it goes, which the screens' redraw waits for and the merge script refuses on.
 // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
 using var running = RunningNow(args);
@@ -157,18 +164,22 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     _ => NoVerb(),
 };
 
-// This run's own file under the data root. Settings that cannot be read are refused by the verb itself, in its own words.
-static RunningWork? RunningNow(string[] args)
+// The data root a verb runs over, none where no verb is given. Settings that cannot be read are refused by the verb itself, in its
+// own words.
+static string? DataRootNow(string[] args)
 {
     try
     {
-        return args.Length > 0 && Configuration()[StoreLocation.DataRootKey] is { Length: > 0 } root ? RunningWork.Begin(new StoreLocation(root).DataRoot, args[0]) : null;
+        return args.Length > 0 && Configuration()[StoreLocation.DataRootKey] is { Length: > 0 } root ? new StoreLocation(root).DataRoot : null;
     }
     catch (Exception unread) when (unread is InvalidOperationException or InvalidDataException or FormatException or IOException)
     {
         return null;
     }
 }
+
+// This run's own file under the data root.
+static RunningWork? RunningNow(string[] args) => DataRootNow(args) is { } root ? RunningWork.Begin(root, args[0]) : null;
 
 // The night's picks proof, run by the AI stock picker's process once its order changes are written and by hand: the read surface
 // works it over the store this worker writes and keeps its result, which is then stored as the night's row, and where it did not
@@ -4421,7 +4432,8 @@ static async Task<int> Drain(string[] args)
                 return;
             }
 
-            var (taken, written) = await RequestDrain.DrainAsync(store.DatabaseFile, clock, ResearchPass, pricings, WaitUntil);
+            var (taken, written) = await RequestDrain.DrainAsync(
+                store.DatabaseFile, clock, ResearchPass, pricings, WaitUntil, giveWay: async () => held = await DrainLock.GiveWayAsync(store.DataRoot, held, args[0], Console.Out, Pause));
 
             Console.WriteLine(FormattableString.Invariant(
                 $"drain: {taken} request(s) taken, {written} written and {taken - written} refused"));

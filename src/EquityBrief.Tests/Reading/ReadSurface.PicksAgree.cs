@@ -259,9 +259,28 @@ public partial class ReadSurface
         var held = HeldAgainView.Of("{\"family\":\"breakout\",\"night\":\"2026-10-23\",\"index\":\"MID\",\"ordered\":\"55.33\"}")! with { Fill = 54.31m, BoughtOn = new DateOnly(2026, 10, 26) };
 
         Assert.True(held.Ordered);
-        Assert.Equal(HeldAgainView.OrderedLabel, held.Labelled);
+        Assert.Equal("Also held by New high", held.Labelled);
         Assert.Equal("CART met the pullback rules tonight. Breakout bought it on 26 Oct and that trade is still open; the pullback's own account holds no trade in it, so its rule placed its order tonight: it buys if it falls to $55.33.", held.Line("CART", "pullback"));
         Assert.False(HeldAgainView.Of("{\"family\":\"breakout\",\"night\":\"2026-10-23\",\"index\":\"MID\"}")!.Ordered);
+    }
+
+    // From the operator's ruling of 2026-12-05 a stock another setup's account holds, ordered by its own setup's rule, names that
+    // setup by what its account did: held where it bought, ordered where its order waits, and nothing where that order bought
+    // nothing, as AHR's drift order cancelled on 16 Nov, whose line says its order bought nothing and never that drift holds it.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    [Fact]
+    public void AStockOrderedWhileAnotherSetupListsItNamesThatSetupByWhatItsAccountDid()
+    {
+        var ordered = HeldAgainView.Of("{\"family\":\"drift\",\"night\":\"2026-11-13\",\"index\":\"GSPC\",\"ordered\":\"\"}")!;
+        var waiting = ordered;
+        var ended = ordered with { Ended = "cancelled: its revision was replaced on 16 Nov" };
+        var bought = ordered with { Fill = 30.10m, BoughtOn = new DateOnly(2026, 11, 14) };
+
+        Assert.Equal(["Also ordered by Strong earnings, not bought yet", HeldAgainView.OrderedAloneLabel, "Also held by Strong earnings"], new[] { waiting, ended, bought }.Select(view => view.Labelled));
+        Assert.Null(ended.AlsoWords);
+        Assert.Equal("AHR met the breakout rules tonight. Earnings drift listed it on 13 Nov and its order bought nothing: cancelled: its revision was replaced on 16 Nov; the breakout's own account holds no trade in it, so its rule placed its order tonight.", ended.Line("AHR", "breakout"));
+        Assert.DoesNotContain("held", ended.Labelled, StringComparison.Ordinal);
+        Assert.DoesNotContain("still open", ended.Line("AHR", "breakout"), StringComparison.Ordinal);
     }
 
     // The S&P 400 breakout's live rule registered again at 22:00 UTC on 1 Oct, before that night ran, at a change, so its new

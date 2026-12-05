@@ -136,7 +136,7 @@ public sealed partial class SinglePageApp
 
         if (view.Across is { } across)
         {
-            accounts.Add(new TradesAccount("across", "The earlier version, all 1,500 stocks", across, false, true));
+            accounts.Add(new TradesAccount("across", "Version 1, all 1,500 stocks", across, false, true));
         }
 
         return accounts;
@@ -180,11 +180,12 @@ public sealed partial class SinglePageApp
         var version = account.Version;
 
         html.Append(TradesTiles(view, account));
+        html.Append(CorrectedLine(view, account));
         html.Append(AccountHeader(version));
         html.Append(TradesChart(view, account));
-        html.Append(OpenTrades(version, link, chosen));
+        html.Append(OpenTrades(version, link, chosen, view.Untold));
         html.Append(WaitingTrades(version, link));
-        html.Append(ClosedTrades(version, link));
+        html.Append(ClosedTrades(version, link, view.Untold));
         html.Append(PastNights(view, account, link, chosen));
         html.Append(BeforeTheCorrection(version));
         html.Append("</section>");
@@ -359,9 +360,16 @@ public sealed partial class SinglePageApp
             : $"<p class=\"empty\" data-none-of=\"{of}\">{Escaped(empty)}</p>")
         + "</div></section>";
 
+    // A bought trade's buy, and beside it the mark where no night's order changes listed it before the open it was bought at.
+    // see: The AI stock picker's and the trained partner's buys carry the order changes' mark as the rules' do
+    public static string BoughtCell(JudgeCardView pick, JudgeHeld held, Func<string, DateOnly, DateOnly, bool>? untold) =>
+        $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}"
+        + (untold is not null && pick.Night is { } listed && untold(pick.Ticker, listed, held.Bought) ? $" <span class=\"pill pb-untold\" data-untold>{Escaped(Core.Paper.OrderChanges.Untold)}</span>" : string.Empty)
+        + "</td>";
+
     // Open now: each bought and not yet sold, with its plan's prices from the price it paid, its newest close and how long it
     // has been held of its limit.
-    static string OpenTrades(JudgeVersionView version, JudgeTradesLink link, UniverseChoice chosen)
+    static string OpenTrades(JudgeVersionView version, JudgeTradesLink link, UniverseChoice chosen, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {
         JudgeCardView[] open = [.. version.Picks.Where(pick => pick.Held is { Skipped: null, Ended: null }).OrderByDescending(pick => pick.Night).ThenBy(pick => pick.Rank)];
         var (page, rows) = PageOf(open, link.Open);
@@ -376,7 +384,7 @@ public sealed partial class SinglePageApp
 
             return RowOf(pick, OpenCounted) + Stock(pick)
                 + $"<td>{DayOf(pick.Night)}</td>"
-                + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + BoughtCell(pick, held, untold)
                 + MoneyCells(held)
                 + $"<td class=\"dn\">{Dollars(held.Stop ?? pick.Stop)}</td>"
                 + $"<td class=\"up\">{(whole ? Dollars(target) : "half at " + Dollars(target) + ", then trails")}</td>"
@@ -488,7 +496,7 @@ public sealed partial class SinglePageApp
         _ => "sold",
     };
 
-    static string ClosedTrades(JudgeVersionView version, JudgeTradesLink link)
+    static string ClosedTrades(JudgeVersionView version, JudgeTradesLink link, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {
         JudgeCardView[] closed = [.. version.Picks.Where(pick => pick.Held is { Skipped: null, Ended: not null }).OrderByDescending(pick => pick.Held!.Ended).ThenBy(pick => pick.Rank)];
         var (page, rows) = PageOf(closed, link.Closed);
@@ -499,7 +507,7 @@ public sealed partial class SinglePageApp
             double? result = held.Sold is { } sold && held.Paid > 0m ? Core.Prices.Statistic.FromRatio((sold / held.Paid) - 1m) : null;
 
             return RowOf(pick, ClosedCounted) + Stock(pick)
-                + $"<td>{DayOf(held.Bought)} at {Dollars(held.Paid)}</td>"
+                + BoughtCell(pick, held, untold)
                 + MoneyCells(held)
                 + $"<td>{DayOf(held.Ended)}{(held.Sold is { } at ? " at " + Dollars(at) : string.Empty)}</td>"
                 + $"<td>{Escaped(WhySold(held))}</td>"

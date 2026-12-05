@@ -121,7 +121,7 @@ public partial class ReadSurface
             Assert.Contains("Pick 1 of 3 on the night of 20 Nov, a stock of the S&P 500", across, StringComparison.Ordinal);
             Assert.Contains("Pick 2 of 3 on the night of 20 Nov, a stock of the S&P 600", across, StringComparison.Ordinal);
             Assert.Contains("Pick 3 of 3 on the night of 20 Nov, a stock of the S&P 400", across, StringComparison.Ordinal);
-            Assert.Contains("Picked before its range began, so it buys at the open. In the earlier version's own account.", across, StringComparison.Ordinal);
+            Assert.Contains("Picked before its range began, so it buys at the open. In version 1's own account.", across, StringComparison.Ordinal);
             Assert.DoesNotContain("large-cap picks tonight (3)", page, StringComparison.Ordinal);
             Assert.Contains("<span class=\"night-picker\" data-route=\"#/picker/\" data-night=\"2026-11-20\">", page, StringComparison.Ordinal);
         }
@@ -145,7 +145,7 @@ public partial class ReadSurface
             var tiles = Blocks(newest[code], "<section class=\"card\" data-card=\"judge-tiles\">.*?</section>").Single();
 
             Assert.Contains($"<p class=\"judge-across-open\" data-across-open=\"3\">{SinglePageApp.AcrossOpenWords(new DateOnly(2026, 11, 20), 3)} <a href=\"#/picker/2026-11-20?universe={word}\">See that night.</a></p>", tiles, StringComparison.Ordinal);
-            Assert.Equal("The earlier version, across all 1,500 stocks: 3 trades still open from the night of 20 Nov.", SinglePageApp.AcrossOpenWords(new DateOnly(2026, 11, 20), 3));
+            Assert.Equal("The earlier version, version 1, across all 1,500 stocks: 3 trades still open from the night of 20 Nov.", SinglePageApp.AcrossOpenWords(new DateOnly(2026, 11, 20), 3));
             Assert.Empty(Blocks(newest[code], "<section class=\"card\" data-card=\"judge-across\">.*?</section>"));
             Assert.Contains("<span class=\"night-picker\" data-route=\"#/picker/\" data-night=\"2026-11-23\">", newest[code], StringComparison.Ordinal);
             Assert.Contains($"href=\"#/picker/2026-11-20?universe={word}\" title=\"The night before, 2026-11-20\"", newest[code], StringComparison.Ordinal);

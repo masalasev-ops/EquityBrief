@@ -28,6 +28,7 @@ public static class NewsLabelling
     public const string BatchEnded = "the batch's end";
     public const string LockHeld = "the local model's lock";
     public const string NextLocalSlot = "the local run's next slot";
+    public const string GaveWay = "a run nothing by hand goes beside";
 
     // The session a batch over every stored story is recorded under, since it reads no night's window.
     public const string EveryStory = "every stored story";

@@ -554,13 +554,20 @@ public sealed class RequestDrain : IComponent
         Func<string[], Task> pass,
         IReadOnlyList<ResearchPricing> pricings,
         Func<DateTimeOffset, Task> waitUntil,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default,
+        Func<Task>? giveWay = null)
     {
         var taken = 0;
         var written = 0;
 
         while (true)
         {
+            // Between two reports, where a drain started by hand holds no request.
+            if (giveWay is not null)
+            {
+                await giveWay();
+            }
+
             await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
 
             await connection.OpenAsync(cancellation);

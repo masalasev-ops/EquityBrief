@@ -176,7 +176,18 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
 
     public const string EndedLabel = "Held back by its setup's list; its order was ended";
 
-    public string Labelled => Ordered ? OrderedLabel : Bought ? Label : Ended is not null ? EndedLabel : WaitingLabel;
+    public string Labelled => Ordered ? AlsoWords ?? OrderedAloneLabel : Bought ? Label : Ended is not null ? EndedLabel : WaitingLabel;
+
+    // From the operator's ruling of 2026-12-05 a stock another setup holds, which this setup's own rule ordered, is one of its
+    // ideas, and names the other setup by what its account did: "Also held by Strong earnings" where it bought the stock, "Also
+    // ordered by Strong earnings, not bought yet" where its order still waits, and nothing where that order bought nothing.
+    // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
+    public string? AlsoWords => !Ordered ? null
+        : Bought ? "Also held by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family)
+        : Waiting ? "Also ordered by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family) + ", not bought yet"
+        : null;
+
+    public const string OrderedAloneLabel = "Ordered by its own rule";
 
     static string Setup(string family) => (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant();
 
@@ -189,7 +200,7 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     // Pullback placed its order on 19 Nov and it has not been filled, so paper trading places no second one."
     public string Line(string ticker, string matched) =>
         Ordered && matched != Family
-            ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules tonight. {Capital(Setup(Family))} {(Bought ? "bought it on " + Day(BoughtOn ?? Night) + " and that trade is still open" : "placed its order on " + Day(Night) + " and it has not been filled")}; the {Setup(matched)}'s own account holds no trade in it, so its rule placed its order tonight") + (OrderedAt is { } at ? FormattableString.Invariant($": it buys if it falls to ${at:N2}.") : ".")
+            ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules tonight. {Capital(Setup(Family))} {(Bought ? "bought it on " + Day(BoughtOn ?? Night) + " and that trade is still open" : Ended is { } endedWhy ? "listed it on " + Day(Night) + " and its order bought nothing: " + endedWhy : "placed its order on " + Day(Night) + " and it has not been filled")}; the {Setup(matched)}'s own account holds no trade in it, so its rule placed its order tonight") + (OrderedAt is { } at ? FormattableString.Invariant($": it buys if it falls to ${at:N2}.") : ".")
         : Bought
             ? FormattableString.Invariant($"{ticker} met the {Setup(matched)} rules again tonight. {Capital(Setup(Family))} bought it on {Day(BoughtOn ?? Night)} and that trade is still open, so paper trading will not buy it again until it ends.")
             : Ended is { } why
@@ -202,8 +213,6 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     public bool Ordered { get; init; }
 
     public decimal? OrderedAt { get; init; }
-
-    public const string OrderedLabel = "Held by another setup, ordered by its own rule";
 
     // On a waiting order's card: "Met the pullback rules again on the night of 20 Nov. Its order of 19 Nov at $178.10 stands;
     // tonight's rules would have placed it at $176.02."

@@ -219,6 +219,10 @@ public sealed partial class MarkRenderer
         {
             html.Append(FormattableString.Invariant($"<div data-tile=\"account\"><b>${walk.Values[^1].Value:#,0}</b><span>Account now, {(walk.Return is { } made ? PaperPercent(made) : "no return yet")}{(head.Since is { } since ? FormattableString.Invariant($" since {since:d MMM}") : string.Empty)}</span></div>"));
             html.Append(FormattableString.Invariant($"<div data-tile=\"fund\"><b>{(walk.FundReturn is { } fund ? PaperPercent(fund) : "not read")}</b><span>The index's fund over the same days</span></div>"));
+
+            // The account as its last session left it, as each picker account's header states it.
+            // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
+            html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-invested=\"{walk.Invested:0.00}\" data-open=\"{walk.Open}\"><b>${walk.Cash:#,0}</b><span>Cash, beside ${walk.Invested:#,0} invested in its open trades</span></div>"));
         }
 
         html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span></div>"));

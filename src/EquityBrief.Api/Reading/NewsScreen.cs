@@ -204,6 +204,7 @@ public static class NewsScreen
             NewsLabelling.PinDiffers => ("The local model, its file, the instruction or its window differs from the label pin, so nothing was labelled until a pin is written for it.", "pin"),
             NewsLabelling.LockHeld => ("Another local process held the local model when the labeller ran, so this name's articles wait for the next run.", "lock"),
             NewsLabelling.NextLocalSlot => ("The local run's next slot came before this name, so its articles wait for the next run.", "slot"),
+            NewsLabelling.GaveWay => ("The labeller was started by hand and stopped when the night began, so this name's articles wait for the next run.", "gave-way"),
             _ => rows.All(row => row.State is NewsRow.Refused or NewsRow.Unreadable)
                 ? ("The labeller reached this name and every article was refused by admissibility or could not be read.", "reached")
                 : ("The labeller reached this name and labelled none of its articles.", "reached"),

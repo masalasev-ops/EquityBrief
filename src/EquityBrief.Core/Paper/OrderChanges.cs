@@ -178,6 +178,12 @@ public static class OrderChanges
         listed < FirstOwed
         || (told.TryGetValue((index, ticker, listed), out var written) && written < boughtOpen);
 
+    // Whether a buy on an index was untold, given its stock, the night that listed it and the session it was bought at, that
+    // session's open read in the exchange's zone; a day the exchange did not open is never untold. Every account's trades on
+    // every page read it, the rules', the AI stock picker's and the trained partner's.
+    public static Func<string, DateOnly, DateOnly, bool> UntoldOn(string index, IReadOnlyDictionary<(string Index, string Ticker, DateOnly Night), DateTimeOffset> told, TimeZoneInfo zone) =>
+        (ticker, listed, bought) => Quotes.RegularSession.On(bought, zone) is { } session && !WasTold(index, ticker, listed, session.Open, told);
+
     public static OrderSummary Of(DateOnly night, DateOnly previous, IReadOnlyList<IndexOrders> indices, IReadOnlyList<FillCheckRow>? checks = null, IReadOnlyList<ReachedRow>? reached = null)
     {
         var changes = new List<OrderChange>();

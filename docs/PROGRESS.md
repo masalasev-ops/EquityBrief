@@ -26623,3 +26623,148 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: a page naming what its newer drawing waits for, every scheduled task on the Run page, and nothing started by hand beside the night   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`, its items 1, 2, 3 and 5.
+Found:      - At 7:05 pm the pages waited on the night, which had begun at seven. Each opening began a drawing behind the page over a store
+              the night was writing, out of date before it was done.
+            - Windows keeps no history of its scheduler unless it is turned on, and it was off, so no record says what switched the off-peak
+              run's task off between 30 November and 2 December or the copy's after 21 November. No script and no command a session ran
+              did. The operator had written on 26 November that they turned the scheduler off.
+            - The copy of the store started by hand at 5:55 pm was still being read back at seven, and was ended then.
+Built:      - While a night writes, a page written over since answers with its newest drawing at once, none is begun behind it, and its line
+              says a newer page will be drawn after the night finishes. While another run goes the line names that run.
+            - `tools/schedule` reads the machine's scheduler as each job starts and keeps the reading, each start and each change of a task
+              between on, off and gone. The Run page lists the twelve tasks, the Sunday sweep's among them; Home opens on one off, gone or not started
+              within two hours.
+            - A worker verb started by hand waits for the night, the picker, the picks proof, the sweep and a fill check. The drain, the
+              labeller, the ledger's build and the monthly run give way between two steps, and the store's copy wherever it has got to.
+            - The table of page times says the hour the app started, which its times are since.
+            - The runbook states the public copy's upload as the task runs it, 1:50 am in New York from Monday to Saturday.
+Not held:   a build, a test, a gate or a reading of the store a session starts is no worker verb, so CLAUDE.md states it and no code does. A
+            verb of one short step waits only before it begins. A fill check counts from its task's start, up to an hour before it reads.
+            - Its first build and run, over the sweep's correction of 2026-12-05, found three faults in its own code: a name drawn twice
+              in one scope on the picker's page; a day held as UTC turned through New York's clock, which threw on every weekly task
+              and gave the Run page a 500; and two expectations of a time written with a plain space where the page draws a
+              no-break one. Each is mended here, and the Sunday sweep of the twenty nights is the twelfth task.
+Tests:      15 new: the page's line while the night writes and while another run goes; each task's state, last run and next; a task
+            missed from two hours after its time for a day; Home told of each one off, gone or missed and of nothing having started;
+            the twelve tasks the runbook's; the script's reading, starts and changes and the scheduler's scripts marking their
+            starts; the Run page's table; a run by hand waiting for each of the five and the scheduler's own not; a page's ask
+            waiting for nothing; a run over a copy waiting for the runs over its store; a drain by hand letting its lock go; and the
+            copy stopping where a run begins, written whole after it, its read-back standing still meanwhile.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. A page drawn behind its
+            kept drawing while the night writes:
+            `APageWaitingForANewerDrawingNamesTheRunItWaitsForAndNoneIsDrawnBehindItWhileTheNightWrites` went red. The fill
+            check dropped from what a run by hand waits for: `ARunStartedByHandWaitsForEachOfTheFiveAndTheSchedulersOwnDoesNot`
+            and `APagesAskWaitsForNothingAndARunWaitedForHandsItsOwnMarkOn` went red. A task said missed an hour after its time:
+            `ATaskThatDidNotStartIsSaidFromTwoHoursAfterItsTimeForADay` went red. The copy's steps blind to a run beginning:
+            `ACopyStopsWhereARunItGivesWayToBeginsAndIsWrittenWholeAfterIt` went red. Each reverted before anything was committed.
+Claims:     1903, none new: the rows on a page's time, on what a run overnight did not do and on the store's copy say more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures the newest entry
+            states being this tree's.
+
+### 24.57 - correction: each index's card naming its picker's version, the others on paper listed, and the corrected accounts saying so   2026-12-04
+
+Ordered:    the operator, 2026-12-04, word for word in `prompts/2026-12-04-24.58-review-of-877-and-878.md`, its items 4 and 6.
+Built:      - Each index's card of the AI stock picker names its running version and the night it began, and one line under the cards gives the
+              fixed rule in plain words, worked from the picker's own constants.
+            - Beneath them every other version trading on paper on the index: the fixed 5, the trained partner, each version the monthly run
+              made and version 1, each with how it differs and its own account so far, and how a version replaces the running one.
+            - The version that picked across all 1,500 stocks on 20 November is version 1 wherever it is named, and an index's own follow it.
+            - The picker's account and its fixed 5's on the S&P 400 and 600 open on one line saying they were corrected on 4 December 2026,
+              BILL and VCEL counted and GXO and AIN bought in their place. No pick's row was changed.
+Tests:      2 new: each index's card naming its running version with the night it began, the fixed rule's line and the others on
+            paper with how each differs; and an account walked again saying so on its page.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The night dropped from the
+            running version's words: `EachIndexsCardNamesItsRunningVersionAndTheOthersOnPaperAreListedWithHowEachDiffers` went red.
+            The S&P 600's line of its correction dropped: `AnAccountWalkedAgainWithoutAPickItNeverBoughtSaysSoOnItsPage` went red.
+            Each reverted before anything was committed.
+Claims:     1903, none new: three of section 15.26's rows say more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4478 of 4478 tests ran with none failed, migrations 0 to 199
+            with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: a stock its own setup's rule ordered while another setup's account holds it drawn as one of the night's ideas, and AHR never read as held   2026-12-05
+
+Ordered:    the operator, 2026-12-05, word for word in `prompts/2026-12-05-24.57-ahr-colm-sbh-ruling.md`, built as item 5 of the
+            order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`.
+Built:      - Home draws a stock its own setup's live rule ordered while another setup's account holds or has ordered it among the
+              night's ideas under its own setup, counted in the heading, among those bought only on a dip where its order waits
+              for a price, and in its setup's chip: "Also held by" and the other setup's name where that account bought it, "Also
+              ordered by" it with "not bought yet" where its order waits, and neither where that order bought nothing.
+            - Plans draws each as a new plan placed on the night, the same words on its row and its header; the stocks already
+              held are those the setup's own account bought.
+            - AHR: Home read it as held by drift because the ordered stock's label was one label whatever the drift order had done;
+              that order was cancelled on 16 Nov, and the label now reads "Ordered by its own rule" and the line says the drift
+              account listed it and its order bought nothing.
+            - The decision "A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea
+              also held by that rule" replaces, for a stock its own setup's rule ordered, the clause of 14 Nov that such a stock is
+              bought again by nothing. That decision stays where it stands with its reasoning rather than moving to Previously
+              decided, because the rule-pinned `DecisionCards.cs` cites it and repointing the citation would move the pin; for
+              the operator.
+            - Found on the way: the renumbering of the picker's versions in the entry above left one test asking for the S&P
+              500's earlier version as version 1, which is now version 2; the test asks for version 2.
+Tests:      3 new: the label and the line for an ordered stock whose other account bought, waits or bought nothing; Home's ideas
+            drawing COLM and AHR and the one held row; and Plans drawing both as new plans.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The also-held cards dropped
+            from Home: `AStockItsOwnRuleOrderedWhileAnotherSetupHoldsItIsOneOfHomesIdeasNamingThatSetup` went red. An ended
+            order named as ordered: all three new tests went red. Plans filing the ordered stock among the held:
+            `PlansDrawsAStockItsOwnRuleOrderedWhileAnotherSetupHoldsItAsANewPlanNamingThatSetup` went red. The dip count leaving
+            out the also-held cards: the Home test went red. Each reverted before anything was committed. Not covered by a
+            test: the read's count of the ideas in `Program.cs`, which the heading and the picks proof read.
+Claims:     1903, none new: section 15's family card row says more. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry and the two above it, the
+            figures below stated before that run: all seven steps, 0 warnings, 0 errors, 4481 of 4481 tests ran with none failed,
+            migrations 0 to 199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70
+            tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled
+            against a floor of 34, 57 checks on the roster run and passed.
+
+### 24.57 - correction: the picker's buys marked, each rule's cash in its header, and an open trade's shares on Reached today before the night   2026-12-05
+
+Ordered:    the operator, 2026-11-30, items 4, 6 and 8 of their correction order, word for word in
+            `prompts/2026-11-30-24.53-correction-one-record-shares-accounts-apart.md`, carried as item 6 of the order kept in
+            `prompts/2026-12-05-24.58-finish-phase-24-order.md`, the four carried page items each confirmed done or built.
+Built:      - The AI stock picker's and the trained partner's open and closed trades mark a buy "Not in the order changes before
+              the open" by the one check Paper trading's rules' trades read, now one function every page calls.
+            - A rule's page states among its running revision's tiles its cash, what its open trades cost and how many are open,
+              as its walk left them on its last session.
+            - Reached today states each open trade's shares, cost and money at risk at its stop beneath the day it was bought,
+              read from the account as the newest night it recorded left it, until the night has written the day and the
+              Recorded column states them. A trade the account's walk does not hold, one read from its plan's fill alone,
+              states none, as it states none once the night has written.
+            - The fourth item, the trained partner's account in the picker's question and its yardstick's label, was built by
+              the 24.53 correction entry of 2026-12-01 (the answers of 2:07 pm) and is confirmed there, with its tests.
+            - Two decisions record the three: "The AI stock picker's and the trained partner's buys carry the order changes'
+              mark as the rules' do", and "Each rule's account states its cash in its header, and Reached today states an open
+              trade's shares before the night writes the day".
+            - Found on the way: `tools/schedule`, added by the correction above that lists every scheduled task, was not one
+              group of commands ending by leaving, which the rule of the finished-night branch holds every script to; the two
+              met first on this branch, stacked on that one. The script is wrapped as the others are and the test counts 15.
+            - Found on the way: two clauses in section 15, the family card's of the correction above and the picker's three
+              accounts' of the one before it, each formed a run of three or more comma-separated items, which the conformance
+              check reads as parts each owing a verdict; both are set apart by semicolons, their words unchanged.
+            - Found on the way: the cash tile first said how many trades are open in words the sweep cannot hold to rows; the
+              count stays in the counts' tile beside it, marked, and the cash tile says what is invested in its open trades.
+Tests:      2 new: the picker's buys marked where no night listed them before the open, worked by hand on four stocks and
+            three sessions; and M3 on Reached today, 20 shares, $964, risking $60, worked by hand from an account of 10,000 at
+            1% under the tenth's cap, before and after the night writes the day. One extended: the S&P 400's pullback page
+            states 7,131.20 in cash beside 2,950 invested in 3 open trades, and the breakout's 9,000 beside 1,000 in 1, from
+            the walk the tiles' test works by hand.
+Mutated:    the rule, stated before the runs: each property broken once over a baseline that passed. The check read against
+            the session's close instead of its open: the picker's test went red. The trades tab never drawing the mark: red.
+            The cash tile's invested figure reading the cash: the accounts test went red. The read giving a trade's holding
+            after the night has written the day as well: the Reached test went red. The holding read from a sold state in
+            place of a bought one: red. A sixth, the page's own guard against drawing the holding once the day is written,
+            survived, since the read already gives none then; the guard was removed as a repeat rather than kept. Each reverted
+            before anything was committed.
+Claims:     1903, none new: section 15's row on a buy not in the order changes says more, and the two others are written
+            into the revisions paragraph and a paragraph under 15.28's route. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4483 of 4483 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

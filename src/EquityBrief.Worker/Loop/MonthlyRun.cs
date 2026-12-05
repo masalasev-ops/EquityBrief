@@ -480,6 +480,8 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
 
             await pause(Poll, cancellation);
         }
+
+        await HandRuns.GiveWayAsync(dataRoot, Verb, said, pause, cancellation: cancellation);
     }
 
     // Until the step ends, a line every beat naming the step and the whole minutes it has run. The beat's wait is taken

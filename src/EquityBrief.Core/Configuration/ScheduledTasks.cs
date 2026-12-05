@@ -1,0 +1,235 @@
+using System.Globalization;
+
+namespace EquityBrief.Core.Configuration;
+
+// One task the system needs: its name in the machine's scheduler, the words a page names it by, the job tools/scheduled or
+// tools/nightly is started with, and whether it works in a month's first week alone, its scheduler starting it every week.
+public sealed record NeededTask(string Name, string Words, string Job, bool FirstWeekAlone = false);
+
+// One time a task is started at: every day at one UTC time, or on named days of the week at one wall-clock time, as Windows'
+// scheduler keeps each across a change of daylight saving.
+public sealed record TaskTime(bool Daily, DateTimeOffset Start, int Days);
+
+// A task as the scheduler stated it when it was last read.
+public sealed record TaskRead(string Name, bool On, DateTimeOffset? LastRun, long? LastResult, IReadOnlyList<TaskTime> Times);
+
+public sealed record ScheduleRead(
+    DateTimeOffset ReadAt,
+    string System,
+    IReadOnlyList<TaskRead> Tasks,
+    IReadOnlyList<(DateTimeOffset At, string Name, string State)> Changes,
+    IReadOnlyList<(DateTimeOffset At, string Job)> Starts);
+
+// One task's row: whether it is on, since when a reading found it otherwise, its last run and what that came to, its next, and the
+// newest time of the last day it was due at and did not start.
+public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? FoundAt, DateTimeOffset? LastRun, long? LastResult, DateTimeOffset? Next, DateTimeOffset? Missed);
+
+// The scheduled tasks the system needs, read off the file tools/schedule writes under the data root as each job starts, so the read
+// surface asks the machine's scheduler nothing itself.
+// see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+public static class ScheduledTasks
+{
+    public const string FolderName = "schedule";
+
+    public const string TasksFile = "tasks";
+
+    public const string ChangesFile = "changes";
+
+    public const string StartsFile = "starts";
+
+    // The scheduler a reading names, on Windows.
+    public const string Windows = "windows";
+
+    public const string On = "on";
+
+    public const string Off = "off";
+
+    public const string Gone = "gone";
+
+    // How long after a task is due it is given to start before a page says it did not.
+    public static readonly TimeSpan Late = TimeSpan.FromHours(2);
+
+    // How long a missed run is said for.
+    public static readonly TimeSpan SaidFor = TimeSpan.FromDays(1);
+
+    // How old the newest reading may be, since a job starts every day: past it nothing scheduled has started.
+    public static readonly TimeSpan Stale = TimeSpan.FromHours(26);
+
+    // A scheduler that starts a job a moment early still started it.
+    static readonly TimeSpan Early = TimeSpan.FromMinutes(5);
+
+    public static readonly IReadOnlyList<NeededTask> Needed =
+    [
+        new("EquityBrief nightly", "The night", "nightly"),
+        new("EquityBrief offpeak", "The off-peak run, which writes the reports", "offpeak"),
+        new("EquityBrief publish", "The public copy's upload", "publish-site --upload"),
+        new("EquityBrief backup", "The store's copy", "backup"),
+        new("EquityBrief fill check morning", "The morning's fill check", "fill-check --word"),
+        new("EquityBrief fill check afternoon", "The afternoon's fill check", "fill-check --word"),
+        new("EquityBrief fill check", "The fill check after the close", "fill-check --word"),
+        new("EquityBrief localrun early", "The local model's morning run", "localrun --slot early"),
+        new("EquityBrief localrun late", "The local model's afternoon run", "localrun --slot late"),
+        new("EquityBrief research", "The Sunday research", "localrun --research"),
+        new("EquityBrief monthly", "The monthly run", "monthly", FirstWeekAlone: true),
+        new("EquityBrief site sweep", "The Sunday sweep of the twenty nights", "site-sweep --nights"),
+    ];
+
+    public static ScheduleRead? Read(string dataRoot)
+    {
+        var folder = Path.Combine(dataRoot, FolderName);
+        var lines = Lines(Path.Combine(folder, TasksFile));
+
+        if (lines.FirstOrDefault(line => line[0] == "read" && line.Length >= 3) is not { } read || Instant(read[1]) is not { } at)
+        {
+            return null;
+        }
+
+        return new ScheduleRead(
+            at,
+            read[2],
+            [
+                .. lines.Where(line => line[0] == "task" && line.Length >= 6).Select(line => new TaskRead(
+                    line[1],
+                    line[2] == On,
+                    Instant(line[3]),
+                    long.TryParse(line[4], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var result) ? result : null,
+                    Times(line[5]))),
+            ],
+            [.. Lines(Path.Combine(folder, ChangesFile)).Where(line => line.Length >= 3 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1], line[2]))],
+            [.. Lines(Path.Combine(folder, StartsFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))]);
+    }
+
+    // A row a task the system needs, in their order. The zone is the one the machine's scheduler keeps its wall clock in.
+    public static IReadOnlyList<TaskRow> Rows(ScheduleRead read, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var rows = new List<TaskRow>();
+
+        foreach (var needed in Needed)
+        {
+            var task = read.Tasks.FirstOrDefault(one => one.Name == needed.Name);
+            var state = task is null ? Gone : task.On ? On : Off;
+            var found = state == On ? null : read.Changes.Where(one => one.Name == needed.Name).Select(one => ((DateTimeOffset At, string State)?)(one.At, one.State)).LastOrDefault();
+
+            if (task is null || !task.On)
+            {
+                rows.Add(new TaskRow(needed, state, found is { } change && change.State == state ? change.At : null, task?.LastRun, task?.LastResult, null, null));
+                continue;
+            }
+
+            // Every time due of the tasks sharing this one's job, so a start is counted to the newest time due before it.
+            DateTimeOffset[] shared =
+            [
+                .. Needed.Where(one => one.Job == needed.Job)
+                    .SelectMany(one => read.Tasks.Where(other => other.Name == one.Name && other.On).SelectMany(other => Due(one, other, now - SaidFor - Late, now, zone)))
+                    .Order(),
+            ];
+
+            var known = read.Starts.Count == 0 ? DateTimeOffset.MaxValue : read.Starts.Min(one => one.At);
+            var due = Due(needed, task, now - SaidFor - Late, now, zone);
+
+            bool Ran(DateTimeOffset at)
+            {
+                var until = shared.Where(one => one > at).Select(one => (DateTimeOffset?)one).FirstOrDefault() ?? DateTimeOffset.MaxValue;
+
+                return read.Starts.Where(one => one.Job == needed.Job).Select(one => one.At)
+                    .Concat(task.LastRun is { } last ? [last] : [])
+                    .Any(one => one >= at - Early && one < until - Early);
+            }
+
+            var missed = due.Where(at => at >= known && at + Late <= now && !Ran(at)).Select(at => (DateTimeOffset?)at).LastOrDefault();
+
+            // A start written since the reading is this task's where its own newest time due is the one before it.
+            var newest = due.Count == 0 ? null : read.Starts
+                .Where(one => one.Job == needed.Job && one.At >= due[^1] - Early && (task.LastRun is null || one.At > task.LastRun))
+                .Select(one => (DateTimeOffset?)one.At).LastOrDefault();
+
+            if (newest is { } since && shared.Any(one => one > due[^1] && since >= one - Early))
+            {
+                newest = null;
+            }
+
+            rows.Add(new TaskRow(
+                needed, state, null,
+                newest ?? task.LastRun,
+                newest is null ? task.LastResult : null,
+                Due(needed, task, now, now.AddDays(62), zone).Where(at => at > now).Select(at => (DateTimeOffset?)at).FirstOrDefault(),
+                missed));
+        }
+
+        return rows;
+    }
+
+    // What a kept drawing stands on: which tasks are not on, which missed a run, and whether the reading is stale.
+    public static string StandingOn(string dataRoot, DateTimeOffset now, TimeZoneInfo zone) =>
+        Read(dataRoot) is not { } read ? "unread"
+            : string.Join(',', Rows(read, now, zone).Where(row => row.State != On || row.Missed is not null).Select(row => FormattableString.Invariant($"{row.Task.Name}:{row.State}:{row.Missed?.UtcTicks}")))
+                + (now - read.ReadAt > Stale ? "|stale" : string.Empty);
+
+    // Each time a task is due within a span, both ends in it, oldest first.
+    static IReadOnlyList<DateTimeOffset> Due(NeededTask needed, TaskRead task, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone)
+    {
+        var due = new SortedSet<DateTimeOffset>();
+
+        foreach (var time in task.Times)
+        {
+            var wall = TimeZoneInfo.ConvertTime(time.Start, zone).TimeOfDay;
+
+            for (var day = from.UtcDateTime.Date.AddDays(-1); day <= to.UtcDateTime.Date.AddDays(1); day = day.AddDays(1))
+            {
+                DateTimeOffset at;
+
+                if (time.Daily)
+                {
+                    at = new DateTimeOffset(day + time.Start.UtcDateTime.TimeOfDay, TimeSpan.Zero);
+                }
+                else if ((time.Days & (1 << (int)day.DayOfWeek)) == 0)
+                {
+                    continue;
+                }
+                else
+                {
+                    var local = DateTime.SpecifyKind(day + wall, DateTimeKind.Unspecified);
+
+                    // A wall clock a change of daylight saving skips is the hour after it.
+                    local = zone.IsInvalidTime(local) ? local.AddHours(1) : local;
+                    at = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zone), TimeSpan.Zero);
+                }
+
+                if (at >= from && at <= to && at >= time.Start && (!needed.FirstWeekAlone || at.Day <= 7))
+                {
+                    due.Add(at);
+                }
+            }
+        }
+
+        return [.. due];
+    }
+
+    static IReadOnlyList<TaskTime> Times(string stated) =>
+    [
+        .. stated.Split(';', StringSplitOptions.RemoveEmptyEntries)
+            .Select(one => one.Split('|'))
+            .Where(one => one is ["daily" or "weekly", _, _])
+            .Select(one => (Kind: one[0], At: DateTimeOffset.TryParse(one[1], CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var start) ? start : (DateTimeOffset?)null, Days: int.TryParse(one[2], NumberStyles.None, CultureInfo.InvariantCulture, out var days) ? days : 0))
+            .Where(one => one.At is not null)
+            .Select(one => new TaskTime(one.Kind == "daily", one.At!.Value, one.Days)),
+    ];
+
+    static DateTimeOffset? Instant(string stated) =>
+        DateTimeOffset.TryParseExact(stated, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+
+    // A file's lines by their tabs, none where it is not there or is being replaced as it is read.
+    static IReadOnlyList<string[]> Lines(string file)
+    {
+        try
+        {
+            using var reading = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+
+            return [.. reading.ReadToEnd().Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).Select(line => line.Split('\t'))];
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+}

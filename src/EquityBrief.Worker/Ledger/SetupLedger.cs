@@ -2425,6 +2425,8 @@ public sealed partial class SetupLedger : IComponent
 
             await pause(Poll, cancellation);
         }
+
+        await HandRuns.GiveWayAsync(dataRoot, "ledger-build", output, pause, cancellation: cancellation);
     }
 
     // The sessions the ledger holds rows of on the index from one source, the history build's or the night's.
