@@ -26860,3 +26860,43 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.37 - the rules' parts of 24.30, 24.37 and 24.38 in one pin move: a recipe in a rule's also-requires, a book's line on the book steps and the two take-profit shapes   2026-12-05
+
+Ordered:    the operator, 2026-12-05, item 8 of the order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`, and
+            their go and answers of the same day word for word in `prompts/2026-12-05-24.37-rules-parts-go.md`.
+Built:      - A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the
+              night's own readings (see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings).
+            - A book's line read from a registration's parameters. A ranked line is registered on the Quality step alone,
+              ranking every member of the index with none of the family's pass test, holding its own count and reshuffling
+              on its own sessions, its rule's words stating what it does; the Fundamentals step reads a line's stop and
+              take-profit and the S&P 500 heavyweights' step those and its reshuffle; each part left out is kept as the
+              book trades today, and a part a step does not read is refused at the registration (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today).
+            - The plan's take-profit holds the two shapes the operator added, each off where a rule states none (see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together).
+            - A book idea that passed waits on the Survivor desk until its line is registered on the Quality step. No
+              migration, no request and no model call.
+Tests:      8 new: the thirds and the kept last part walked by hand; a line read, ranked and refused by hand; two Quality
+            versions under a line, weekly and fortnightly, over the quality store; the Fundamentals and S&P 500
+            heavyweights versions each taking a line's stop and take-profit over constructed stores; a line refused on a step
+            not reading its parts; a recipe in the also-requires over the every-session table. 1 widened: the survivor
+            reading a recipe in its order alone.
+Pins:       every rule pinning the rules' hooks, the plan's take-profit or the recipes moves, each registered again by
+            `tools/remedies/2026-12-05-24.37-the-rules-parts-registered-again.txt` under the replay.
+Mutated:    the rule, stated before the run: one mutation a property this adds, the one line carrying it broken over a
+            baseline that passed. m1 the stop not raised to the buy after the first third: red; m2 the last part kept where
+            the half does not sell on the same close: red; m3 the Quality step reshuffling on the family's own calendar
+            under a line: red; m4 the rule's words refused where they state the line: red; m5 a step taking parts it does
+            not read: red; m6 the recipe reading the sessions after the night: red; m7 the Fundamentals step taking its
+            book's own exit under a line: red; m8 the heavyweights' step the same: red. Filtered to the new tests and
+            reverted before anything was committed. Not mutated: the heavyweights' step reshuffling on a line's sessions,
+            which no store test reaches with the sessions a week needs; the reshuffle it calls is held by the line's own
+            test and by m3.
+Claims:     1903, none new: section 7's Survivor desk row widened in place and section 13.13's paragraph.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4492 of 4492 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the replay over two copies of the store after the sweep of Sunday 6 December, its hours stated first, every live
+            trade and book holding the same or each change listed, to the operator before the merge; then the remedy in the
+            same sitting as the merge, before the night (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).

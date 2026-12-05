@@ -15,7 +15,8 @@ namespace EquityBrief.Tests.Checks;
 // figure passes on a constructed night, worked from the sessions before the night and its own readings alone, and a rule
 // naming none lists as before; a book's line is read from a registration's parameters and refused outside the books'
 // grammar, a constructed book ranked, held, sold and reshuffled by hand under two lines on the Quality step, ranking every
-// member and applying none of the family's pass test, and refused on a step that does not read its parts; and the two
+// member and applying none of the family's pass test, a line's stop and take-profit taken by a Fundamentals and an S&P 500
+// heavyweights version over constructed stores, and refused on a step that does not read its parts; and the two
 // take-profit shapes the operator added place their sales by hand on a constructed trade.
 // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
 // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
@@ -339,6 +340,87 @@ public partial class FixtureExpectations
         Assert.Equal(["A", "C"], new[] { "A", "B", "C" }.Where(ticker => plain.Passes(tonight[ticker])));
         Assert.Equal(["A", "C"], new[] { "A", "B", "C" }.Where(ticker => plain.Passes(new RecipeReadings(tonight[ticker], figures[ticker]))));
         Assert.False(RuleHooks.IsHook("also_recipe_01_above"));
+    }
+
+    // The stop and take-profit a book line states, a typical day under the buy and twice the risk over it.
+    static string LineExit => FormattableString.Invariant($"{BookHook.StopParameter}=1,{BookHook.TakeProfitParameter}=2");
+
+    static decimal Price(string stored) => decimal.Parse(stored, CultureInfo.InvariantCulture);
+
+    // The S&P 400's Fundamentals rule frozen at its starting setting over the improving store, a version at the same setting
+    // registered with the line's exit in place of the 9-of-9 version: I01, chosen on the first night with a typical daily
+    // move of $2 that night, is bought at the next open of 102 under both. The version's stop stands one move under the buy,
+    // 100, and its take-profit twice that risk over it, 106; the live rule's stop stands its book's own moves under the buy.
+    [Fact]
+    public async Task AFundamentalsVersionUnderABookLineTakesTheLinesStopAndTakeProfitAndTheLiveRuleItsBooksOwn()
+    {
+        using var store = ImprovingStore();
+        var frozenAt = new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero);
+        const string Setting = "buy=8,flag=0,rise=1,faster=1,hold=7,limit=126";
+
+        var (code, said) = await RegisterVerbAt(store, frozenAt, RegisterVerb.IndexFamily, ImprovingRule.Name, "--index", "MID", "--parameters", Setting);
+
+        Assert.True(code == 0, said);
+
+        var live = ImprovingLive("S&P 400", ImprovingGrid.Starting);
+        var spare = ImprovingVersion("S&P 400", ImprovingGrid.Starting with { BuyInNine = 9 });
+        var stated = FamilyRows(store, $"SELECT rule, test FROM candidate_register WHERE candidate = '{live.Replace("'", "''", StringComparison.Ordinal)}';").Single().Split('|');
+        const string Line = "the S&P 400 Fundamentals rule at its starting setting, stopped a typical day under the buy and taking profit at twice the risk";
+
+        Assert.Equal(0, (await RegisterVerbAt(store, frozenAt.AddSeconds(10), "--retire", spare, "--evidence", "room for the line")).Code);
+
+        var (registered, words) = await RegisterVerbAt(store, frozenAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "improving-400", "--parameters", Setting + "," + LineExit);
+
+        Assert.True(registered == 0, words);
+        store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('I01', '{ImprovingFirst}', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");
+
+        await ImprovingNightsAsync(store, 2);
+
+        string[] Exit(string rule) => FamilyRows(store, $"SELECT fill, stop, take_profit FROM improving_trade WHERE index_code = 'MID' AND ticker = 'I01' AND rule = '{rule.Replace("'", "''", StringComparison.Ordinal)}';").Single().Split('|');
+
+        var line = Exit(Line);
+        var book = Exit(live);
+        var moves = BookExits.Of(ImprovingRule.Name, "MID").Moves;
+
+        Assert.Equal((102m, 100m, 106m), (Price(line[0]), Price(line[1]), Price(line[2])));
+        Assert.Equal((102m, 102m - (decimal)(moves * 2)), (Price(book[0]), Price(book[1])));
+        Assert.NotEqual(1.0, moves);
+    }
+
+    // The S&P 500's sector heavyweights frozen, a version at the live setting registered with the line's exit: C01, bought
+    // at its close of 130 on October's first session with a typical daily move of $2, stands one move under it, 128, and
+    // takes profit at twice that risk over it, 134, under the version; the live rule's stop stands its book's own moves
+    // under the buy.
+    [Fact]
+    public async Task AHeavyweightsVersionUnderABookLineTakesTheLinesStopAndTakeProfitAndTheLiveRuleItsBooksOwn()
+    {
+        using var store = FreezeStore();
+
+        Assert.Equal(0, (await RegisterVerbAt(store, FreezeRegisteredAt, RegisterVerb.Family, HeavyweightRule.Name)).Code);
+
+        var live = TheSetupFamilies.Heavyweights[0];
+        var setting = string.Join(",", live.Parameters.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => FormattableString.Invariant($"{pair.Key}={pair.Value}")));
+        const string Line = "the sector heavyweights rule at the live setting, stopped a typical day under the buy and taking profit at twice the risk";
+
+        var (registered, words) = await RegisterVerbAt(store, FreezeRegisteredAt.AddMinutes(1), "--candidate", Line, "--rule", live.Rule, "--test", live.Test, "--evaluator", live.Evaluator, "--parameters", setting + "," + LineExit);
+
+        Assert.True(registered == 0, words);
+        store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('C01', '{FreezeNight.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");
+
+        var register = await new CandidateRegistrar(FreezeClock(FreezeNight), store.DatabaseFile).RowsAsync();
+        var rules = Worker.Families.HeavyweightBook.Standing(register, new DateTimeOffset(2026, 10, 1, 23, 30, 0, TimeSpan.Zero));
+
+        await new Worker.Families.HeavyweightBook(FreezeClock(FreezeNight), store.DatabaseFile).RunAsync("GSPC", "night-line-1", default, rules);
+
+        string[] Exit(string candidate) => FamilyRows(store, $"SELECT entry_close, stop, take_profit FROM heavyweight_rule_holding WHERE ticker = 'C01' AND candidate = '{candidate.Replace("'", "''", StringComparison.Ordinal)}';").Single().Split('|');
+
+        var line = Exit(Line);
+        var book = Exit(live.Candidate);
+        var moves = BookExits.Of(HeavyweightRule.Name, "GSPC").Moves;
+
+        Assert.Equal((130m, 128m, 134m), (Price(line[0]), Price(line[1]), Price(line[2])));
+        Assert.Equal((130m, 130m - (decimal)(moves * 2)), (Price(book[0]), Price(book[1])));
+        Assert.NotEqual(1.0, moves);
     }
 
     // A pullback idea in the rules' grammar taking profit in the shape given.
