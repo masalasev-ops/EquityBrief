@@ -324,6 +324,24 @@ public static partial class SiteSweep
 
         if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && StateMark().IsMatch(page.Html) && await statuses(index.Code) is { } book)
         {
+            // A stock's one page draws its plans and trades in every account on every index, whichever index it was opened
+            // under, so each is held to the read of its own index's accounts; each account's name carries its index.
+            // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
+            if (page.Address.StartsWith(SinglePageApp.ChartRoute, StringComparison.Ordinal))
+            {
+                var books = new List<OrderStatusBook>();
+
+                foreach (var each in Universes.Offered)
+                {
+                    if (await statuses(each.Code) is { } own)
+                    {
+                        books.Add(own);
+                    }
+                }
+
+                book = new OrderStatusBook(book.Day, books.All(one => one.Recorded), [.. books.SelectMany(one => one.States)]);
+            }
+
             foreach (var line in PicksProof.States(index.Code, [(NameOf(page.Address), page.Html)], book))
             {
                 Say(SiteSweepResult.States, line.Words);

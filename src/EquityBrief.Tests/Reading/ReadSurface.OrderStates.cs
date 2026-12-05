@@ -165,16 +165,22 @@ public partial class ReadSurface
 
         Assert.Equal(("Bought at $375.74: 26 shares, $9,769, risking $409", 375.74m, OrderStatus.Bought, "bought"), (bought.Words, bought.Price!.Value, bought.Status, bought.Recorded));
         Assert.Equal("Not bought: no cash at the open", Record(buy, reached, Of(OrderStatus.NotBought) with { Reason = "no cash at the open" }).Words);
-        Assert.Equal(
-            ("Not bought: still waiting", "The 10 am check read its day's low at $374.62, at or under its buy price of $375.74, and the account did not buy it."),
-            (Record(buy, reached, Of(OrderStatus.Waiting)).Words, Record(buy, reached, Of(OrderStatus.Waiting)).Otherwise));
+        // An order still waiting and a trade still open state their shares and money as a buy and a sale do: on the night of
+        // 4 Dec 2026 Reached today drew 114 of them with neither.
+        // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
+        var waiting = Of(OrderStatus.Waiting) with { Shares = 26, Money = "26 shares, $9,769, risking $409" };
 
-        var open = Of(OrderStatus.Bought) with { BoughtOn = listed, Paid = 380m, Shares = 26 };
+        Assert.Equal(
+            ("Not bought: still waiting: 26 shares, $9,769, risking $409", "The 10 am check read its day's low at $374.62, at or under its buy price of $375.74, and the account did not buy it."),
+            (Record(buy, reached, waiting).Words, Record(buy, reached, waiting).Otherwise));
+        Assert.Equal(EquityBrief.Core.Quotes.ReachRecords.StillWaiting, Record(buy, reached, Of(OrderStatus.Waiting)).Words);
+
+        var open = Of(OrderStatus.Bought) with { BoughtOn = listed, Paid = 380m, Shares = 26, Money = "26 shares, $9,880, risking $520" };
 
         Assert.Equal(
-            ("Still open", "The 10 am check read its day's high at $401.00, at or over its take-profit of $400.00, and the account did not sell it.", "open"),
+            ("Still open: 26 shares, $9,880, risking $520", "The 10 am check read its day's high at $401.00, at or over its take-profit of $400.00, and the account did not sell it.", "open"),
             (Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Words, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Otherwise, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Recorded));
-        Assert.Equal("Still open: closed above its stop", Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open).Words);
+        Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open).Words);
 
         // Sold on its stop at 359: 26 x (359 - 380) = -546.00 less no round trip.
         var sold = Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open with { Kind = OrderStatus.Sold, On = day, SoldAt = 359m, Reason = "its stop", Money = "26 shares, -$546.00" });
