@@ -27003,7 +27003,9 @@ Built:      the check reads each stock's split steps over its whole history once
             one stored share stood for before it, and each rebuilt setup's series carries the shares the steps after its cut
             session stand for, which the dollars traded multiply in. A stock whose closes step by no held split reads 1, as
             before. ARCHITECTURE's sentence on the check names the splits it keeps. No migration, no request, no model call,
-            and no rule's version moves: the check's and the ledger's setups' files are in no rule's sources. The monthly
+            and no rule's version and no readings version moves: the check's files are in no pin's sources, and the
+            ledger's setups, a source the readings version pins, are unchanged, the check placing a cut series' shares in
+            their cache from its own file and stopping where it cannot find that cache. The monthly
             run's steps after the S&P 600's check did not run this month; the order says not to start that run again, so
             they wait for the operator's word.
 Tests:      1 new: the dip ledger's constructed S&P 400 history with BBB traded at a quarter of its close until a split of
@@ -27014,7 +27016,10 @@ Tests:      1 new: the dip ledger's constructed S&P 400 history with BBB traded 
             off its own source.
 Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the shares after a
             session read as 1 where a step falls past it: red; m2 the check by hand handing no steps to the setups it
-            rebuilds: red. Filtered to the new test and reverted before anything was committed.
+            rebuilds: red; m3 a cut series' shares placed without the steps after the cut: red, the setup rebuilt as
+            none. Filtered to the new test and reverted before anything was committed. The first run of the gates over
+            this entry's first commit failed on the readings version's pin test, the fix having first been written into
+            the ledger's setups; that file is back as it was and m1 and m3 ran over the code as it stands.
 Claims:     1903, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all seven steps, 0 warnings, 0 errors, 4497 of 4497 tests ran with none failed, migrations 0 to

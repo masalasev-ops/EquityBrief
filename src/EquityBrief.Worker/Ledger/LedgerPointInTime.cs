@@ -67,6 +67,24 @@ public static class LedgerPointInTime
         return 1m;
     }
 
+    // A cut series' shares traded on each bar, its own splits' steps times those after the cut, placed in the cache the
+    // ledger's dollars traded read before they are first read. The ledger's setups are a source the readings version
+    // pins, so the check places them from here, and a cache it cannot find stops the check rather than reading 1.
+    static void HoldSharesTraded(SweepSeries one, decimal later)
+    {
+        var cache = typeof(LedgerSetups).GetField("SharesTradedOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null)
+            as System.Runtime.CompilerServices.ConditionalWeakTable<SweepSeries, decimal[]>
+            ?? throw new InvalidOperationException("the ledger's cache of each series' shares traded was not found, so the check cannot read a cut's dollars as the build does");
+        var shares = StoredSplits.SharesTraded(one.Bars, one.Name.Splits);
+
+        for (var at = 0; at < shares.Length; at++)
+        {
+            shares[at] *= later;
+        }
+
+        cache.AddOrUpdate(one, shares);
+    }
+
     public static LedgerMarket Cut(LedgerMarket market, DateOnly session) =>
         new(market.Series.ToDictionary(
             pair => pair.Key,
@@ -149,9 +167,9 @@ public static class LedgerPointInTime
         {
             for (var at = 0; at < read.Series.Length; at++)
             {
-                if (splitSteps[at] is { } steps)
+                if (splitSteps[at] is { } steps && SharesAfter(steps, read.Calendar[read.At]) is var later && later != 1m)
                 {
-                    LedgerSetups.HoldLaterShares(read.Series[at], SharesAfter(steps, read.Calendar[read.At]));
+                    HoldSharesTraded(read.Series[at], later);
                 }
             }
         }
