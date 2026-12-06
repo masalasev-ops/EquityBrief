@@ -22,7 +22,7 @@ public sealed class IndexDriftCandidate(string index) : IndexRuleCandidate(index
     public const string EntryParameter = "entry";
     public const string RevenueGrewParameter = "revenueGrew";
 
-    public override string Version => "069714d28680";
+    public override string Version => "276fc1123979";
 
     public override string SetupFamily => DriftRule.Name;
 

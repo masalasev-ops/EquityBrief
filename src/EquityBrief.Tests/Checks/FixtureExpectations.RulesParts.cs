@@ -15,8 +15,9 @@ namespace EquityBrief.Tests.Checks;
 // figure passes on a constructed night, worked from the sessions before the night and its own readings alone, and a rule
 // naming none lists as before; a book's line is read from a registration's parameters and refused outside the books'
 // grammar, a constructed book ranked, held, sold and reshuffled by hand under two lines on the Quality step, ranking every
-// member and applying none of the family's pass test, a line's stop and take-profit taken by a Fundamentals and an S&P 500
-// heavyweights version over constructed stores, and refused on a step that does not read its parts; and the two
+// member and applying none of the family's pass test, a line's stop and take-profit taken by a Fundamentals, an S&P 500
+// heavyweights and an S&P 400 heavyweights version over constructed stores, and refused on a step that does not read its
+// parts; and the two
 // take-profit shapes the operator added place their sales by hand on a constructed trade.
 // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
 // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
@@ -324,8 +325,9 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("book(s) queued walked", await new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile, store.Root).NightAsync("night-2"), StringComparison.Ordinal);
     }
 
-    // The Fundamentals step reads a line's stop and take-profit alone and the heavyweights' step those and its reshuffle, so a
-    // line stating what either does not read is refused, as a line on a rule that is not a book's is, and nothing is written.
+    // The Fundamentals step reads a line's stop and take-profit alone and the heavyweights' step those and its reshuffle, the
+    // S&P 400's and 600's without the half, so a line stating what either does not read is refused, as a line on a rule that is
+    // not a book's is, a line that cannot be read and a hook on an S&P 400 or 600 heavyweights rule, and nothing is written.
     [Fact]
     public async Task ABookLineIsRefusedOnAStepThatDoesNotReadItsParts()
     {
@@ -338,6 +340,10 @@ public partial class FixtureExpectations
             ("heavyweight", "book_holds=10", "parts of a book's line its step does not read"),
             ("heavyweight", string.Join(",", BookLineParameters(1, null, null).Select(pair => FormattableString.Invariant($"{pair.Key}={pair.Value}"))), "parts of a book's line its step does not read"),
             ("drift", "book_stop=2,book_take_profit=2", "only a book's rule reads"),
+            ("heavyweight-400", Typed(Worker.Indices.IndexRules.Provisional(HeavyweightIndexEvaluator("heavyweight-400"))) + ",book_holds=10", "parts of a book's line its step does not read"),
+            ("heavyweight-400", Typed(Worker.Indices.IndexRules.Provisional(HeavyweightIndexEvaluator("heavyweight-400"))) + ",book_stop=1,book_take_profit=2,book_take_profit_half=1", "the take-profit without the half"),
+            ("heavyweight-600", Typed(Worker.Indices.IndexRules.Provisional(HeavyweightIndexEvaluator("heavyweight-600"))) + ",book_stop=1", "cannot be read"),
+            ("heavyweight-600", Typed(Worker.Indices.IndexRules.Provisional(HeavyweightIndexEvaluator("heavyweight-600"))) + ",also_rsi_above=50", "reads ["),
         }.Select((one, minute) => (one, minute)))
         {
             var (code, said) = await RegisterVerbAt(store, QualityFrozenAt.AddMinutes(minute), "--candidate", "a book line on " + evaluator, "--rule", "the rule", "--test", "the test", "--evaluator", evaluator, "--parameters", parameters);
@@ -487,6 +493,48 @@ public partial class FixtureExpectations
         Assert.Equal((130m, 128m, 134m), (Price(line[0]), Price(line[1]), Price(line[2])));
         Assert.Equal((130m, 130m - (decimal)(moves * 2)), (Price(book[0]), Price(book[1])));
         Assert.NotEqual(1.0, moves);
+    }
+
+    // The S&P 400's sector heavyweights frozen at its own book's settings, a version at the same settings registered with the
+    // line's exit: L1, bought on October's first session at its close with a typical daily move of $2 that night, stands one
+    // move under the buy and takes profit at twice that risk over it under the version; the live rule's stop stands its book's
+    // own moves under the buy.
+    [Fact]
+    public async Task AnSP400HeavyweightsVersionUnderABookLineTakesTheLinesStopAndTakeProfitAndTheLiveRuleItsBooksOwn()
+    {
+        var (store, closes) = HeavyweightRuleStore();
+
+        using (store)
+        {
+            var freezeAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero);
+            var setting = Typed(Worker.Indices.IndexRules.Provisional(HeavyweightIndexEvaluator("heavyweight-400")));
+
+            Assert.Equal(0, (await RegisterVerbAt(store, freezeAt, RegisterVerb.IndexFamily, "heavyweight", "--index", "MID", "--parameters", setting)).Code);
+
+            var stated = FamilyRows(store, "SELECT rule, test FROM candidate_register WHERE id = 1;").Single().Split('|');
+            const string Line = "the S&P 400 sector heavyweights rule at its book's settings, stopped a typical day under the buy and taking profit at twice the risk";
+            var (registered, words) = await RegisterVerbAt(store, freezeAt.AddMinutes(1), "--candidate", Line, "--rule", stated[0], "--test", stated[1], "--evaluator", "heavyweight-400", "--parameters", setting + "," + LineExit);
+
+            Assert.True(registered == 0, words);
+            store.Execute($"INSERT INTO indicator (ticker, session_date, name, value, bar_count) VALUES ('L1', '2026-10-01', '{Core.Indicators.IndicatorSeries.Atr14}', 2.0, 252);");
+
+            var register = await new CandidateRegistrar(FixedClock.At(freezeAt, SessionZones.UnitedStates), store.DatabaseFile).RowsAsync();
+
+            await new Worker.Indices.IndexFamilies(FixedClock.At(new DateTimeOffset(2026, 10, 1, 23, 40, 0, TimeSpan.Zero), SessionZones.UnitedStates), store.DatabaseFile)
+                .RunAsync("night-line-400", default, register, freezeAt.AddHours(1));
+
+            string[] Exit(long id) => FamilyRows(store, FormattableString.Invariant($"SELECT h.entry_close, h.stop, h.take_profit FROM index_heavyweight_rule_holding h JOIN candidate_register r ON r.candidate = h.candidate WHERE h.ticker = 'L1' AND r.id = {id};")).Single().Split('|');
+
+            var buy = closes["L1"][260];
+            var line = Exit(2);
+            var book = Exit(1);
+            var moves = BookExits.Of(HeavyweightRule.Name, "MID").Moves;
+
+            Assert.Equal((buy, buy - 2m), (Price(line[0]), Price(line[1])));
+            Assert.True(Math.Abs(Price(line[2]) - (buy + 4m)) < 0.0001m, line[2]);
+            Assert.Equal((buy, buy - (decimal)(moves * 2)), (Price(book[0]), Price(book[1])));
+            Assert.NotEqual(1.0, moves);
+        }
     }
 
     // A pullback idea in the rules' grammar taking profit in the shape given.

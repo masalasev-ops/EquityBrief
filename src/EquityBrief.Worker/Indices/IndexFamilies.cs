@@ -1561,6 +1561,14 @@ public static class IndexHeavyweights
             ? exit
             : throw new InvalidOperationException($"The {index} heavyweights book's exit sells half, which its holdings do not carry.");
 
+    // The exit a registered heavyweights rule's holdings take: its book line's where it states one, the index book's own
+    // otherwise; neither sells half, which the holdings do not carry and the registrar refuses.
+    // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+    static EquityBrief.Core.Loop.BookExit RuleBookExit(string index, EquityBrief.Core.Loop.BookHook? line) =>
+        line?.Exit is not { } stated ? IndexBookExit(index)
+        : stated.Half ? throw new InvalidOperationException($"A {index} heavyweights rule's book line sells half, which its holdings do not carry.")
+        : stated;
+
     // From the operator's order of 2026-11-14 a holding's stop, take-profit and where it came from as a buy stores them.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     static IEnumerable<(string, object)> BookExitParameters((double Stop, EquityBrief.Core.Loop.TakeProfitPrice? TakeProfit)? exits) =>
@@ -1978,6 +1986,12 @@ public static class IndexHeavyweights
             var multiple = p[Core.Candidates.IndexRuleCandidate.FloorsParameter] == 2 ? 2m : 1m;
             var key = new (string, object)[] { ("$candidate", rule.Candidate), ("$night", Stamp(night)) };
 
+            // A registered rule's book line, where it states one, sets its exit and the sessions between its rebalances, and the
+            // index book's own stand for each part it leaves out.
+            // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+            var line = EquityBrief.Core.Loop.BookHook.Of(p);
+            var exit = RuleBookExit(index, line);
+
             // On the operator's answer of 2026-11-17 the day the index's live rule was registered at the rules restart; none for a
             // background version, whose holdings keep the exits they were bought with.
             var restartedOn = Core.Candidates.FamilyRecords.IsLive(rule.Candidate)
@@ -2028,7 +2042,7 @@ public static class IndexHeavyweights
                 var (stop, takeProfit) = (one.Stop, one.TakeProfit);
 
                 if (restartedOn is { } restart && stop is null && takeProfit is null && one.Entered < restart
-                    && await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, one.Ticker, one.Entered, one.Entry, IndexBookExit(index), cancellation) is { } added)
+                    && await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, one.Ticker, one.Entered, one.Entry, exit, cancellation) is { } added)
                 {
                     (stop, takeProfit) = (Statistic.ToPrice(added.Stop), added.TakeProfit is { } taking ? Statistic.ToPrice(taking.Price) : null);
                     await ExecuteAsync(connection, transaction, AddedRuleExit, [.. key, ("$ticker", one.Ticker), ("$entered_on", Stamp(one.Entered)), .. BookExitParameters(added)], cancellation);
@@ -2066,7 +2080,7 @@ public static class IndexHeavyweights
             IReadOnlyList<(string Ticker, string Sector, IReadOnlyList<string> Cut)>? buys = null;
             var leads = NoLeads;
 
-            if (HeavyweightRule.Rebalances(night, last))
+            if (line?.Reshuffle is not null ? line.ReshufflesOn(night, last, Core.Bars.ExchangeClosures.IsSession) : HeavyweightRule.Rebalances(night, last))
             {
                 if (setting is null)
                 {
@@ -2112,7 +2126,7 @@ public static class IndexHeavyweights
                     }
 
                     var cut = buy.Cut.Select(ticker => new CutMember(ticker, 1.0, Stamp(night))).ToList();
-                    var exits = await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, buy.Ticker, night, close, IndexBookExit(index), cancellation);
+                    var exits = await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, buy.Ticker, night, close, exit, cancellation);
 
                     await ExecuteAsync(connection, transaction, RuleBuy, [.. key, ("$index", index), ("$ticker", buy.Ticker), ("$sector", buy.Sector), ("$entry_close", Money.ToStorage(close)), ("$cut", JsonSerializer.Serialize(cut)), ("$lead", leads.TryGetValue(buy.Ticker, out var lead) ? lead : DBNull.Value), .. BookExitParameters(exits)], cancellation);
                     holding[buy.Ticker] = (night, close, 1.0, cut);

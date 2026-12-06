@@ -9,8 +9,10 @@ namespace EquityBrief.Core.Candidates;
 // lead is read over, the industries read, nought for every one leading, and the members bought in each. Each states its
 // quality and its dollar volume floor beside them, and a design's own dials are nought on the other's registration. The
 // index families' step keeps its book. Design (a) may read its members' twelve months' strength skipping the latest month
-// in the look-back's place.
+// in the look-back's place. A version may state a book's line's stop, take-profit and reshuffle, the sessions between its
+// rebalances counted through the exchange's closures.
 // see: A rule of the S&P 400's or 600's sector heavyweights keeps a book of its own in either design, read by the index families' step
+// see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
 // see: An index family's variants may stand registered before its freeze, its provisional rule staying the live one
 public sealed class IndexHeavyweightCandidate(string index) : IndexRuleCandidate(index)
 {
@@ -30,7 +32,7 @@ public sealed class IndexHeavyweightCandidate(string index) : IndexRuleCandidate
     public const int DesignA = 0;
     public const int DesignB = 1;
 
-    public override string Version => "1181d7bd8110";
+    public override string Version => "25970e6a3dbc";
 
     public override string SetupFamily => HeavyweightRule.Name;
 
@@ -48,5 +50,6 @@ public sealed class IndexHeavyweightCandidate(string index) : IndexRuleCandidate
             "src/EquityBrief.Core/Families/CompanyValue.cs",
             "src/EquityBrief.Core/Families/CompanyRank.cs",
             "src/EquityBrief.Core/Families/GicsSectors.cs",
-            "src/EquityBrief.Core/Families/TwelveMonthStrength.cs");
+            "src/EquityBrief.Core/Families/TwelveMonthStrength.cs",
+            "src/EquityBrief.Core/Bars/ExchangeClosures.cs");
 }

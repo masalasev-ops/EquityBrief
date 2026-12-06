@@ -119,23 +119,28 @@ public static class IndexRules
     public static string? Refusal(IndexRuleCandidate evaluator, IReadOnlyDictionary<string, double> parameters)
     {
         // The engines' hooks a swing rule may state beside its own parameters are read by its keeping and its walk and
-        // not by its evaluation; a heavyweights book reads none.
+        // not by its evaluation; a heavyweights book reads none but a book's line's stop, take-profit and reshuffle.
         // see: The engines' hooks are eight forms a registration states and all default off, and every source a rule pins moves only in a checkpoint that registers every rule reading it again
+        // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
         var hooked = evaluator is not IndexHeavyweightCandidate;
 
-        if (hooked)
+        try
         {
-            try
+            if (hooked)
             {
                 EquityBrief.Core.Loop.RuleHooks.Of(parameters);
             }
-            catch (ArgumentException refused)
+            else if (EquityBrief.Core.Loop.BookHook.Of(parameters) is { } line && (line.Ranks || line.Holds is not null || line.Exit is { Half: true }))
             {
-                return refused.Message;
+                return "the registration states parts of a book's line the S&P 400's and 600's heavyweights step does not read.";
             }
         }
+        catch (ArgumentException refused)
+        {
+            return refused.Message;
+        }
 
-        if (parameters.Keys.Where(name => !hooked || !EquityBrief.Core.Loop.RuleHooks.IsHook(name)).Except([.. evaluator.Parameters, .. ReleaseTone.OptionalOf(evaluator)], StringComparer.Ordinal).FirstOrDefault() is { } unread)
+        if (parameters.Keys.Where(name => hooked ? !EquityBrief.Core.Loop.RuleHooks.IsHook(name) : !EquityBrief.Core.Loop.BookHook.IsParameter(name)).Except([.. evaluator.Parameters, .. ReleaseTone.OptionalOf(evaluator)], StringComparer.Ordinal).FirstOrDefault() is { } unread)
         {
             return $"'{evaluator.Name}' reads no parameter named '{unread}'.";
         }

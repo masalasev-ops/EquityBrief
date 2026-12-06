@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the S&P 400's and 600's heavyweights take a book line's parts, at 24.37
+Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+Was:
+> 13.13's rules' parts paragraph: "the Fundamentals step its exit; and the heavyweights' step its exit and its reshuffle (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today)."
+> RUNBOOK, the hooks a registration states: "A ranked line is registered on the Quality step alone, the Fundamentals step taking a line's stop and take-profit and the heavyweights' step those and its reshuffle, and the registrar refuses any other part on either (see: ...)."
+Now:
+> The architecture's paragraph says the S&P 400's and 600's heavyweights take the exit and the reshuffle in the index families' step as the S&P 500's do in its own, without the half their holdings do not carry; the runbook says the same of `book_take_profit_half`.
+Why: the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`, item 2: "Build the S&P 400's and 600's heavyweight parts into PR 887 with their tests, in the worktree, so this pin move covers every heavyweight step."
+
 ### 2026-12-05 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a passed book idea registers by itself on its index's Quality step, at 24.37
 Decision: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
 Was:

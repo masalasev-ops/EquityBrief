@@ -26865,14 +26865,16 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 
 Ordered:    the operator, 2026-12-05, item 8 of the order kept in `prompts/2026-12-05-24.58-finish-phase-24-order.md`, and
             their go and answers of the same day word for word in `prompts/2026-12-05-24.37-rules-parts-go.md` and
-            `prompts/2026-12-05-24.37-finish-answers.md`.
+            `prompts/2026-12-05-24.37-finish-answers.md`, and their order of that evening, item 2, word for word in
+            `prompts/2026-12-05-24.37-finish-on-my-own-order.md`.
 Built:      - A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the
               night's own readings (see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings).
             - A book's line read from a registration's parameters. A ranked line is registered on the Quality step alone,
               ranking every member of the index with none of the family's pass test, holding its own count and reshuffling
               on its own sessions, its rule's words stating what it does; the Fundamentals step reads a line's stop and
-              take-profit and the S&P 500 heavyweights' step those and its reshuffle; each part left out is kept as the
-              book trades today, and a part a step does not read is refused at the registration (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today).
+              take-profit and each heavyweights' step those and its reshuffle, the S&P 500's in its own step and the S&P
+              400's and 600's in the index families' step, these without the half their holdings do not carry; each part
+              left out is kept as the book trades today, and a part a step does not read is refused at the registration (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today).
             - The plan's take-profit holds the two shapes the operator added, each off where a rule states none (see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together).
             - A book idea that passed registers by itself as a paper version on its index's Quality step, at the running
               revision's settings with its line, where the family holds fewer than nine or a version past 63 nights makes
@@ -26886,16 +26888,18 @@ Built:      - A rule's also-requires reads a recipe by its number, worked on the
               filed and the marks that skip a stock's session, are pinned with the recipes, and the steps that read no
               recipe, the heavyweights' book, Quality, the dip and Improving, leave that working out of their pins. The
               books' grammar's closed lists a line is read against sit in the pinned line file, the grammar reading them
-              there, and Quality pins the exchange's closures its line's reshuffle counts sessions through. Every standing
+              there, and Quality and the S&P 400's and 600's heavyweights pin the exchange's closures a line's reshuffle
+              counts sessions through. Every standing
               rule's version raised to its pin.
             - CLAUDE.md, section 7's setup ledger, walk-forward tester and recipe desk rows, section 8's rows of the
               every-session table, the recipes, the recipe readings, the long holdings, the long filings and the filing
               texts, and SCHEMA's statements on them name the one night that reads them, one whose standing rules name a
               recipe in what they also require, and the long test reading the recipe desk's figures.
-Tests:      9 new: the thirds and the kept last part walked by hand; a line read, ranked and refused by hand; two Quality
-            versions under a line, weekly and fortnightly, over the quality store; the Fundamentals and S&P 500
-            heavyweights versions each taking a line's stop and take-profit over constructed stores; a line refused on a step
-            not reading its parts; a recipe in the also-requires over the every-session table; passed books admitted on the
+Tests:      10 new: the thirds and the kept last part walked by hand; a line read, ranked and refused by hand; two Quality
+            versions under a line, weekly and fortnightly, over the quality store; the Fundamentals, S&P 500 heavyweights
+            and S&P 400 heavyweights versions each taking a line's stop and take-profit over constructed stores; a line
+            refused on a step not reading its parts, the S&P 400's and 600's heavyweights refusing a holding count, the half,
+            a line that cannot be read and any other hook; a recipe in the also-requires over the every-session table; passed books admitted on the
             quality store's S&P 400 Quality step, registered with the running revision's dials, the line and its cuts until
             the family's nine stand, the next queued and registered the night after a version retires. 7 widened: the
             survivors' step's words counting the books registered; the survivor
@@ -26914,15 +26918,17 @@ Mutated:    the rule, stated before the run: one mutation a property this adds, 
             book's own exit under a line: red; m8 the heavyweights' step the same: red; m9 Quality's pin without the
             exchange's closures, its version raised to that pin: red on the sources its step reaches; m10 a passed book always
             queued in place of its room read: red; m11 the room read past the night's end and not now: red, the registrar
-            refusing the book the room let in. Filtered to the new tests and reverted before anything was committed. Not
-            mutated: the heavyweights' step reshuffling on a line's sessions, which no store test reaches with the sessions a
+            refusing the book the room let in; m12 the S&P 400's and 600's heavyweights rules buying at their book's own exit
+            under a line: red; m13 the registrar letting the half through on an S&P 400 or 600 heavyweights rule: red.
+            Filtered to the new tests and reverted before anything was committed. Not mutated: the heavyweights' steps
+            reshuffling on a line's sessions, the S&P 500's and the S&P 400's and 600's, which no store test reaches with the sessions a
             week needs; the reshuffle it calls is held by the line's own test and by m3; and a queued rule survivor admitted
             again past the newest night, which no store test reaches with its setup's running revision; the reading it
             shares with the books is held by m11.
 Claims:     1903, none new: section 7's Survivor desk, setup ledger, walk-forward tester and recipe desk rows, section 8's six
             rows and section 13.13's paragraph widened in place.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 4493 of 4493 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 4494 of 4494 tests ran with none failed, migrations 0 to
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
