@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/RUNBOOK.md - the one tester writes each pick it walked to a file given one, at 24.35
+Decision: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
+Was:
+> RUNBOOK, the idea test's paragraph, ended: "each night after the store copy's row walks the queued survivors and admits each again, and nothing it writes changes a running revision (see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go)."
+Now:
+> The paragraph adds that `idea-test` given `--picks <file>` walks each line, one the notebook holds among them, writes each pick it walked to the file a row under a stated header, and writes nothing to the store, for the trade-by-trade read of a line's figures.
+Why: the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`, item 4: "the read-only read of 24.35's 16 settings, trade by trade". No command printed a line's picks one by one, and the tester refuses a line the notebook holds before walking it.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the S&P 400's and 600's heavyweights take a book line's parts, at 24.37
 Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
 Was:

@@ -26935,3 +26935,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the replay over two copies of the store after the sweep of Sunday 6 December, its hours stated first, every live
             trade and book holding the same or each change listed, to the operator before the merge; then the remedy in the
             same sitting as the merge, before the night (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).
+
+### 24.35 - its fourth part: the one tester writing each pick of the lines it walks to a file and nothing to the store, for the search's settings read trade by trade   2026-12-05
+
+Ordered:    the operator, 2026-12-05, item 4 of the order kept word for word in
+            `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: the read-only read of 24.35's 16 settings, trade by trade; and
+            their instruction of that evening to build it and gate it now, in `prompts/2026-12-05-24.37-build-now-order.md`.
+Built:      `idea-test --picks <file>`. No command printed a line's picks one by one, and the tester refuses a line the notebook
+            holds before walking it, so the 16 settings could not be read trade by trade. Given a file, the tester walks each
+            line given, one the notebook holds among them, writes each pick it walked to the file a row, its line, stock,
+            session, whether it filled, its result and edges in its own risk, its sessions and how it ended, and writes nothing
+            to the store: no notebook row, no survivor and no run-log row. Without one it runs as before. No migration, no
+            request and no model call, and no pin moves: the tester's file is in no evaluator's sources. The file is written
+            whole once every line is walked, and the run prints where it went.
+Tests:      1 new: over the premium test's store, a line the notebook holds walked with a file, its one pick in the file under
+            the header, the notebook's one row and an empty run log unchanged; and the same line without a file refused with
+            the day it was tested.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 a run naming a file still
+            refusing a line the notebook holds: red; m2 a run naming a file going on to write the notebook: red. Filtered to
+            the new test and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4495 of 4495 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
