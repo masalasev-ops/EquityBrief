@@ -26936,6 +26936,33 @@ Carried:    the replay over two copies of the store after the sweep of Sunday 6 
             trade and book holding the same or each change listed, to the operator before the merge; then the remedy in the
             same sitting as the merge, before the night (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).
 
+### 24.37 - correction: an order placed with neither take-profit shape stored as it was before them   2026-12-06
+
+Corrects:   the entry above, found by its replay over two copies of the store on 2026-12-06, the nights of 30 November to 4
+            December: 29 of 290 rule and book tables differed, every difference one of 88 orders whose stored sale carried
+            the two shapes' fields, `"parts":[]` and `"keepLast":false`, and nothing else. Every ticker, price, stop, target,
+            fill and result was the same. The order's own two fields were left out of the stored plan where off and the
+            sale's two were not, so every order the new build placed stored a text the old never did, and the remedy's
+            `--replayed` would have refused on the live rules the record names.
+Ordered:    the operator's order of 2026-12-05, "Fix every fault you find along the way as part of this order", word for
+            word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`.
+Built:      the sale's parts and its keeping the last part left out of a stored order, whose sale is built from the order's
+            own target, trail and staged levels and holds neither, so an order is stored as it was before them.
+Tests:      1 new: ULTA's live drift order of the night of 4 December as the build before stored it, its prices turned down
+            at cut to two, read and written again as the same text, and an order with both shapes reading both back.
+Pins:       the eleven evaluators' versions raised to their pins again; the remedy unchanged.
+Mutated:    the rule, stated before the runs: each property this adds broken once over a baseline that passed. m1 the parts
+            written with the sale: red; m2 keeping the last part written where off: red. Filtered to the new test and
+            reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4495 of 4495 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the replay again over this head before the merge, every live trade and book holding the same or each change
+            listed (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).
+
 ### 24.35 - its fourth part: the one tester writing each pick of the lines it walks to a file and nothing to the store, for the search's settings read trade by trade   2026-12-05
 
 Ordered:    the operator, 2026-12-05, item 4 of the order kept word for word in
@@ -27021,8 +27048,8 @@ Mutated:    the rule, stated before the run: each property broken once over a ba
             this entry's first commit failed on the readings version's pin test, the fix having first been written into
             the ledger's setups; that file is back as it was and m1 and m3 ran over the code as it stands.
 Claims:     1903, none new.
-Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 4497 of 4497 tests ran with none failed, migrations 0 to
-            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
-            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
-            floor of 34, 57 checks on the roster run and passed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry with main merged in
+            after 24.37's pin move, the figures below stated before that run: all seven steps, 0 warnings, 0 errors, 4498 of
+            4498 tests ran with none failed, migrations 0 to 199 with none pending, schema version 199, against `data-ci` and
+            never `data`; the phase report 70 tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918
+            placements and verdicts reconciled against a floor of 34, 57 checks on the roster run and passed.

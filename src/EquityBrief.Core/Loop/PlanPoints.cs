@@ -105,9 +105,13 @@ public sealed record PlanSale(double? Target, double? Trail, IReadOnlyList<doubl
     // The prices a take-profit in parts sells an equal part of the whole at, the last selling what is left, the stop on what is
     // left moved up to the buy once the first sells; none for a sale taking profit in no parts.
     // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    // Neither is written with a stored order's sale, which is built from the order's own target, trail and staged levels and
+    // holds neither, so an order is stored as it was before them.
+    [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<double> Parts { get; init; } = [];
 
     // Whether the close reaching the half's price and the last staged level together keeps the last part rather than selling it.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepLast { get; init; }
 }
 

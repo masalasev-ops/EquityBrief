@@ -23,7 +23,7 @@ public sealed class DriftCandidate : FamilyRuleEvaluator
 
     public override string Name => EvaluatorName;
 
-    public override string Version => "2724c294339a";
+    public override string Version => "f1cb5233263e";
 
     public override string Family => DriftRule.Name;
 

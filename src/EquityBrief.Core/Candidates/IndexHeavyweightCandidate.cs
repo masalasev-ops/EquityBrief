@@ -32,7 +32,7 @@ public sealed class IndexHeavyweightCandidate(string index) : IndexRuleCandidate
     public const int DesignA = 0;
     public const int DesignB = 1;
 
-    public override string Version => "25970e6a3dbc";
+    public override string Version => "e1691b282f58";
 
     public override string SetupFamily => HeavyweightRule.Name;
 

@@ -5,4 +5,4 @@
 # again, under the replay over two copies that shows its trades unchanged. Run from main after the merge of 24.37's pull
 # request, in the same sitting as the replay and before the night, while no night, off-peak run, local run, ledger build,
 # monthly run, picker, sweep or fill check is writing. No migration, no request and no model call. Nothing goes live.
-register --moved --evidence "24.37's pin move: the rules' also-requires reads a recipe, the book steps read a book's line, and the plan's take-profit holds two shapes more, each off where a rule states none; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/REPLAY-RECORD
+register --moved --evidence "24.37's pin move: the rules' also-requires reads a recipe, the book steps read a book's line, and the plan's take-profit holds two shapes more, each off where a rule states none; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/20261206T112950Z-0dd4fa3655ea-0cc0dccbfeea.txt
