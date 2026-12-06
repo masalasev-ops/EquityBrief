@@ -1,0 +1,159 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// The operator's review of the Improvement loop's pages of 2026-12-06, read back over the pages' own functions: the page saying
+// which monthly run it shows and that the newest has not finished; an idea's words with every reading named plainly and its
+// chance of luck in words; a variant from a change the monthly run passed found by its settings and named as that change, its
+// past years the run's where no per-rule test read it; the case page's own exit said as one figure against the book's; a
+// change's stand on paper against the count a case needs; and every reason an order is removed said as what happened and what
+// to do at the broker.
+public partial class ReadSurface
+{
+    static readonly MonthlyRunState November = new("2026-11", new DateOnly(2026, 11, 7), new DateOnly(2026, 11, 7));
+
+    [Fact]
+    public void TheLoopPageSaysWhichMonthlyRunItShowsAndThatTheNewestHasNotFinished()
+    {
+        var running = new MonthlyRunState("2026-12", new DateOnly(2026, 12, 5), null);
+        var line = WebUtility.HtmlDecode(SinglePageApp.MonthlyRunLine("2026-11", [running, November]));
+
+        Assert.Contains("This page shows the monthly run for November 2026, which finished on 7 Nov 2026.", line, StringComparison.Ordinal);
+        Assert.Contains("December 2026's monthly run started on 5 Dec 2026 and has not finished", line, StringComparison.Ordinal);
+        Assert.Contains("data-monthly-finished=\"no\"", line, StringComparison.Ordinal);
+
+        // The newest finished and shown says only the run it shows.
+        var shown = WebUtility.HtmlDecode(SinglePageApp.MonthlyRunLine("2026-12", [running with { Finished = new DateOnly(2026, 12, 7) }, November]));
+
+        Assert.Contains("This page shows the monthly run for December 2026, which finished on 7 Dec 2026.</p>", shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("has not finished", shown, StringComparison.Ordinal);
+        Assert.Contains("data-monthly-finished=\"yes\"", shown, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, SinglePageApp.MonthlyRunLine(null, []));
+    }
+
+    [Fact]
+    public void AnIdeasWordsNameEveryReadingPlainlyAndItsLuckInWords()
+    {
+        var said = IdeaWords.Plain("Pullbacks to support, S&P 400, only where relative_strength_high in its highest 4 tenths and volume_ratio in its lowest 3 tenths, ordered by highest_since_years");
+
+        Assert.DoesNotMatch(@"\b[a-z]+_[a-z_]+\b", said);
+        Assert.Contains("in the top 4 tenths of the index", said, StringComparison.Ordinal);
+        Assert.Contains("in the bottom 3 tenths of the index", said, StringComparison.Ordinal);
+        Assert.Equal("Its result could easily be luck (about even odds); it needed odds under 1 in 1,040.", IdeaWords.Luck(1.0, 1.0 / 1040));
+        Assert.Equal("Its result could easily be luck (about even odds); it needed odds under 1 in 1,040.", IdeaWords.Why("Reached 1 in 1, the bar 1 in 1040."));
+    }
+
+    [Fact]
+    public void AVariantFromAChangeTheMonthlyRunPassedIsFoundByItsSettingsAndNamedAsThatChange()
+    {
+        IReadOnlyList<LoopPass> passes =
+        [
+            new("GSPC", "quality", "loop-test-GSPC-20261107T192031Z", "the learned score, its lowest fifth left off", "w", 4, 4, 0.0029, LoopPass.HooksOf("{\"hooks\":{\"score_rsi\":0.5,\"score_floor\":0.2}}")),
+            new("GSPC", "quality", "loop-test-GSPC-20261107T192031Z", "the learned score, ordering the list", "w", 4, 4, 0.00245, LoopPass.HooksOf("{\"hooks\":{\"score_rsi\":0.5}}")),
+        ];
+
+        Assert.Equal("the learned score, ordering the list", LoopPass.Of("quality", "{\"book\":10,\"score_rsi\":0.5}", passes)?.Proposal);
+        Assert.Equal("the learned score, its lowest fifth left off", LoopPass.Of("quality", "{\"book\":10,\"score_rsi\":0.5,\"score_floor\":0.2}", passes)?.Proposal);
+        Assert.Null(LoopPass.Of("quality", "{\"book\":10,\"score_rsi\":0.4}", passes));
+        Assert.Null(LoopPass.Of("pullback", "{\"score_rsi\":0.5}", passes));
+        Assert.Equal("Passed the monthly run of 7 Nov 2026: better than the rule it was tested against in 4 of 4 complete years, with odds of about 1 in 408 that luck alone would do as well.", passes[1].Said());
+
+        // The order by a learned score said plainly, its readings named apart behind a closed line.
+        Assert.Equal("buys in the order set by a score learned from past results", RuleSentences.OrderWords("ordered by a score over rsi, volume_ratio"));
+        Assert.Equal(["rsi", "volume_ratio"], RuleSentences.ScoreReadings("10 held; ordered by a score over rsi, volume_ratio"));
+
+        var reads = WebUtility.HtmlDecode(MarkRenderer.ScoreReads("ordered by a score over rsi, volume_ratio"));
+
+        Assert.Contains("<summary>What the score reads</summary>", reads, StringComparison.Ordinal);
+        Assert.DoesNotContain("volume_ratio", reads, StringComparison.Ordinal);
+        Assert.DoesNotContain(" open", reads.Split('>')[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheCasePagesOwnExitIsOneFigureAgainstTheBooksAndAChangeOnPaperSaysWhenItCanFirstBePut()
+    {
+        Assert.Equal(
+            "Sold the old way, with no stop and no take-profit, the book's holdings would have made +0.50 points a month against -0.25 points a month as the book trades now, over the same nights. It is a record kept beside the book, not a variant, and it is brought to you after its first 12 months if it leads.",
+            SinglePageApp.OwnExitWords((0.5, -0.25)));
+
+        var record = new PromotionRecord(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 4), 3, 0, 0.2, 0);
+        var view = new PromotionCaseView("GSPC", "S&P 500", "quality", true, 4, new DateOnly(2026, 12, 1), "v", "Buys in the order set by a score learned from past results", [], record, record with { Figure = 0.1 }, null, null, new PromotionConditions(true, false, false), 4, 1, [], []);
+        var account = new PaperAccountView("v", "quality", PaperAccountView.Variant, "v", "w", RuleVerdict.NotTested, null, "points", [], null, 3, 0, null, new DateOnly(2026, 12, 1));
+        var stands = SinglePageApp.Stands(new PaperSince(view, account, account, [], "SPY", new DateOnly(2027, 2, 6)));
+
+        Assert.Contains("So far it is ahead of today's rule over the same nights.", stands, StringComparison.Ordinal);
+        Assert.Contains("It has 0 of the 12 months a book needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027", stands, StringComparison.Ordinal);
+    }
+
+    // The second of three pages of 45 ideas: the fold open on a page past the first, rows 21 to 40, and the pages before and
+    // after linked on the same index; the first page folded closed.
+    // see: The notebook opens folded under its counts, its rows paged twenty at a time
+    [Fact]
+    public void TheNotebookPagesItsRowsTwentyAtATimeUnderItsFoldedCounts()
+    {
+        NotebookRow Row(int at) => new("2026-11-20", "the researcher", "SML", $"idea {at}", null, null, null, "failed", "Fell short.");
+        var counts = new Dictionary<string, int> { ["failed"] = 45 };
+        var second = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(21, 20).Select(Row)], counts) { Page = 2 }));
+
+        Assert.Contains("<details class=\"fold notebook-fold\" data-notebook-fold open><summary>", second, StringComparison.Ordinal);
+        Assert.Contains("Showing 21 to 40 of 45</span>, newest first, 20 a page.", second, StringComparison.Ordinal);
+        Assert.Equal(20, Regex.Matches(second, "data-row-of=\"notebook\"").Count);
+        Assert.Contains("<nav class=\"notebook-paging\" data-page=\"2\" data-pages=\"3\">", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&notebook=1\">previous</a>", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&notebook=3\">next</a>", second, StringComparison.Ordinal);
+
+        var first = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(1, 20).Select(Row)], counts)));
+
+        Assert.Contains("<details class=\"fold notebook-fold\" data-notebook-fold><summary>", first, StringComparison.Ordinal);
+        Assert.Contains("data-page=\"none\" rel=\"prev\">previous</span>", first, StringComparison.Ordinal);
+    }
+
+    // A setup with three variants, the best meeting the rule, one from a change the monthly run passed and one not: the passed
+    // one drawn under the best named as that change, the third only in the closed list of all three.
+    // see: The case page lists each setup's variants from a change the monthly run passed under its best, and every variant behind a closed line
+    [Fact]
+    public void TheCasePageListsAPassedChangesVariantUnderTheBestAndEveryVariantBehindAClosedLine()
+    {
+        var best = ConstructedCase();
+        var pass = new LoopPass("SML", best.Family, "loop-test-SML-20261107T192031Z", "p", "w", 4, 4, 0.0029, new Dictionary<string, double>());
+        var passed = best with { Variant = "passed", VariantName = "the passed one", Conditions = best.Conditions with { Enough = false }, Passed = pass };
+        var plain = best with { Variant = "plain", VariantName = "the plain one", Conditions = best.Conditions with { Enough = false } };
+        PromotionRowView[] rows = [new("SML", "S&P 600", best.Family, false, 7, new DateOnly(2026, 11, 16), best.RunningSame, [plain, passed, best])];
+        var page = WebUtility.HtmlDecode(new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 1, 4), null, rows, 1214, 3)));
+
+        Assert.Single(Regex.Matches(page, "data-passed-variant>"));
+        Assert.Contains("data-passed-variant><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">the passed one, the change that passed in November 2026:", page, StringComparison.Ordinal);
+        Assert.Contains("data-all-variants=\"3\"><td colspan=\"4\"><details class=\"fold case-variants\"><summary>All 3 variants of ", page, StringComparison.Ordinal);
+
+        var fold = page[page.IndexOf("data-all-variants", StringComparison.Ordinal)..];
+
+        Assert.Single(Regex.Matches(page, "the plain one"));
+        Assert.Contains("<li>the plain one: ", fold, StringComparison.Ordinal);
+        Assert.True(fold.IndexOf(best.VariantName + ":", StringComparison.Ordinal) < fold.IndexOf("the plain one", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryReasonAnOrderIsRemovedSaysWhatHappenedAndWhatToDoAtTheBroker()
+    {
+        var night = new DateOnly(2026, 12, 4);
+
+        Assert.Equal(EquityBrief.Worker.Fills.TradeFiller.NotFilled, RemoveReasons.Every[1].Reason);
+        Assert.Equal("Its waiting time ran out on 4 Dec without the price coming down to $123.45. Cancel the order at your broker.", RemoveReasons.Sentence("Limit", night, 123.45m));
+
+        foreach (var (reason, opening) in RemoveReasons.Every)
+        {
+            var sentence = RemoveReasons.Sentence(opening ? reason + "16 Nov" : reason, night);
+
+            Assert.Contains("broker", sentence, StringComparison.Ordinal);
+            Assert.DoesNotContain(reason, sentence, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Equal("Something new. Cancel the order at your broker.", RemoveReasons.Sentence("something new", night));
+    }
+}

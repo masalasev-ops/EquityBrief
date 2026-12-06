@@ -90,12 +90,28 @@ public sealed class PageBrowser : IAsyncDisposable
         return opened;
     }
 
+    // On Windows the browser holds the port file shut to readers while it writes it, so a read
+    // that meets it then is read again on the next wait rather than failing the page.
+    static string[]? PortLines(string port)
+    {
+        try
+        {
+            return File.Exists(port) ? File.ReadAllLines(port) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
     async Task ConnectAsync()
     {
         var port = Path.Combine(profile, "DevToolsActivePort");
         var waited = Stopwatch.StartNew();
 
-        while (!File.Exists(port) || File.ReadAllLines(port).Length < 2)
+        string[]? lines;
+
+        while ((lines = PortLines(port)) is not { Length: >= 2 })
         {
             if (waited.Elapsed > Patience)
             {
@@ -104,8 +120,6 @@ public sealed class PageBrowser : IAsyncDisposable
 
             await Task.Delay(100);
         }
-
-        var lines = File.ReadAllLines(port);
 
         await socket.ConnectAsync(new Uri($"ws://127.0.0.1:{lines[0].Trim()}{lines[1].Trim()}"), CancellationToken.None);
         reading = Task.Run(ReadAsync);

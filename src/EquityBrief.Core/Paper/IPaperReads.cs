@@ -33,6 +33,9 @@ public interface IPaperReads
 
     Task<(IReadOnlyList<RuleTestRow> Rules, IReadOnlyList<RuleTestYearRow> Years)> RuleTestsAsync(string index, string history = Loop.LongTest.Standing);
 
+    // Every change the monthly run's tester passed on an index stating a change, oldest first.
+    Task<IReadOnlyList<Loop.LoopPass>> LoopPassesAsync(string index);
+
     Task<IReadOnlyList<DateOnly>> SessionsFromAsync(DateOnly from);
 
     Task<IReadOnlyDictionary<string, PaperStockRow>> PaperStocksAsync(IReadOnlyList<string> tickers, DateOnly night);

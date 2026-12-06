@@ -460,7 +460,12 @@ public static class OrderChanges
         // the next open that its fill step bought nothing of today, and each pick its range did not buy.
         foreach (var row in buying.Where(row => row.Fill is null && row.NotFilled && (row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window)) == night))
         {
-            yield return new OrderChange(Ended, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: {row.Why ?? PlanOrderWords.NotFilledOf(row.Order)}");
+            // The order's buy price is kept beside its reason, which the "To remove" list says the window passed without reaching.
+            // see: Each order to remove says in a plain sentence what happened and what to do at the broker
+            yield return new OrderChange(Ended, index.Index, WhoOf(row), row.Ticker, $"{row.Ticker}, {WhoOf(row)}: {row.Why ?? PlanOrderWords.NotFilledOf(row.Order)}")
+            {
+                Row = new OrderRow { Rule = RuleOf(WhoOf(row)), Note = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), Price = row.Order.Level is { } level ? Statistic.ToPrice(level) : null },
+            };
         }
 
         foreach (var account in index.Accounts)

@@ -2066,6 +2066,14 @@ dotnet run --project src/EquityBrief.Worker -- register --background "<the live 
 
 It is refused for a name that is no live rule standing, a move outside those, moves leaving the rule at its own settings, a variant standing or waiting already, and any move but the floor alone into a full family, writing nothing; the registration's own checks run as any registration's. The variants of 2026-11-27 are registered and entered by the remedy `tools/remedies/2026-11-27-24.19-the-background-variants.txt`, run from `main` after the merge while no writer runs. The Run page lists every variant entered to wait, with its record so far beside its live rule's over the same orders.
 
+**Every variant on its running revision's plan**, from the 24.35 correction of 2026-12-06 on the operator's order of that day: each variant of a running revision stating a plan, whose one change is not the plan, is retired and registered again at one instant under its own name with the revision's plan in place of its own, its other settings as they were, so its record restarts at the plan from the next night (see: Every variant runs on its running revision's plan with its one change, unless its one change is the plan):
+
+```
+dotnet run --project src/EquityBrief.Worker -- register --on-the-plan --evidence "the operator's order it is registered on"
+```
+
+A variant whose one change is the plan, one on the plan already, a rule kept in the background and every running revision are left, so no live rule's row is written and no live trade moves. It is refused with nothing written where no variant needs moving or any one registration is refused. It runs once, through the remedy `tools/remedies/2026-12-06-24.35-variants-on-the-plan.txt`, from `main` after the merge and after the monthly run of 2026-12-05 has ended, while no night is running.
+
 **The Fundamentals family's live rule without its flag** is registered on one index by one command, from 21.17 on the operator's ruling of 2026-10-31: the live rule and the version standing at its setting without the flag are retired and registered again as each other at one instant, the unflagged setting the live rule and the flagged one a version, the family keeping its nine rules (see: The Fundamentals family's live rule on the S&P 400 and 600 asks no flag, the flagged rule standing beside it as a version).
 
 ```

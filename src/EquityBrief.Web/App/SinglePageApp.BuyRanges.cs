@@ -25,6 +25,14 @@ public sealed partial class SinglePageApp
 
     public const string BuyRangeProvisional = "Provisional: walked as the AI stock picker buys, under each plan of its menu, over every stock and session the four price families flagged, since the picker has no history of its own. It runs again over every member on every session once that table is rebuilt, and that width replaces this one from the next night.";
 
+    // What the decisions say of the widths in use: the picker's approved on 24 Nov 2026, the live books' from 1 Dec 2026 on the
+    // ruling of 30 Nov, and the price families' table read by no plan.
+    // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public const string BuyRangeApproved = "You approved half a typical daily move above the close and two under it on all three indices on 24 Nov 2026, provisional until the run over every member, and every AI stock picker version buys within it; the live books buy within the same range from 1 Dec 2026 on your ruling of 30 Nov.";
+
+    public const string BuyRangeUnread = "No plan reads this table and you have not approved it: each live price family's plan buys at a level its long test chose. The AI stock picker buys within half a typical daily move above the close and two under it, which you approved on 24 Nov 2026, and the live books within the same range from 1 Dec 2026 on your ruling of 30 Nov.";
+
     public const string BuyRangeEveryMember = "Walked as the AI stock picker buys, under each plan of its menu, over every member of the index on every session the every-session table holds from 2005. Its width replaces the provisional one from the next night where it differs, and the change is listed.";
 
     // The close and typical daily move a card's plan is shown at.
@@ -42,7 +50,7 @@ public sealed partial class SinglePageApp
         var rows = table.Rows.Where(row => row.Index == chosen.Code).ToArray();
         var picked = rows.FirstOrDefault(row => row.Chosen && row.Family == BuyRanges.AllSetups);
         var html = new StringBuilder(picked?.Widths is { } widths
-            ? $"<p data-summary data-ranges=\"chosen\">The test of {Escaped(DayOf(table.Day))} on the {Escaped(chosen.Name)} chose {Escaped(widths.Words)}: the highest edge a pick over 2005 to 2018. {(table.EveryMember ? "It replaces the provisional width from the next night where it differs." : "It waits for your approval.")}</p>"
+            ? $"<p data-summary data-ranges=\"chosen\">The test of {Escaped(DayOf(table.Day))} on the {Escaped(chosen.Name)} chose {Escaped(widths.Words)}: the highest edge a pick over 2005 to 2018. {(table.EveryMember ? "It replaces the provisional width from the next night where it differs." : table.Provisional ? Escaped(BuyRangeApproved) : Escaped(BuyRangeUnread))}</p>"
             : $"<p data-summary data-ranges=\"unchosen\">The test of {Escaped(DayOf(table.Day))} on the {Escaped(chosen.Name)} chose no width: none bought the {PlanPoints.FewestFills} picks over 2005 to 2018 a choice rests on.</p>");
 
         // see: The picker's buy range width is chosen first over the price families' setups under its menu and then over every member on every session

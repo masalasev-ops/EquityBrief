@@ -5006,14 +5006,21 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
 
     // The notebook beneath the page's own regions, its ideas on the index the page reads and the operator's own.
     // see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
-    var notebook = page.NeverStuckRegion(await read.NeverStuckAsync()) + page.ResearchRegion(reading, await read.ResearchAsync(reading.Code)) + page.IdeaBoxRegion(await read.IdeaBoxAsync()) + page.NotebookRegion(reading, await read.NotebookAsync(reading.Code)) + page.RecipesRegion(reading, await read.RecipesAsync(reading.Code)) + page.BuyRangeRegion(reading, await read.BuyRangesAsync(reading.Code)) + page.PullbackSearchRegion(reading, await read.PullbackSearchAsync(reading.Code));
+    // see: The notebook opens folded under its counts, its rows paged twenty at a time
+    var notebookPage = int.TryParse(request.Query["notebook"].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var askedPage) ? askedPage : 1;
+    var notebook = page.NeverStuckRegion(await read.NeverStuckAsync(reading.Code)) + page.ResearchRegion(reading, await read.ResearchAsync(reading.Code)) + page.IdeaBoxRegion(await read.IdeaBoxAsync()) + page.NotebookRegion(reading, await read.NotebookAsync(reading.Code, notebookPage)) + page.RecipesRegion(reading, await read.RecipesAsync(reading.Code)) + page.BuyRangeRegion(reading, await read.BuyRangesAsync(reading.Code)) + page.PullbackSearchRegion(reading, await read.PullbackSearchAsync(reading.Code));
 
     // The survivors on the index, a registered one's record carried across its registration: its queued picks and its
     // variant's closed trades over the nights it shares with its running revision, as the case page reads them.
     // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
     var survivors = await read.SurvivorsAsync(reading.Code, night);
 
-    if (night is { } walked && survivors.Any(one => one.Candidate is not null))
+    // The accounts are walked where a survivor is registered or the run drawn passed a change, which draws what it has done on
+    // paper since it started beside today's rule.
+    // see: Each change the monthly run puts to the operator draws what it has done on paper beside today's rule since it started
+    Dictionary<string, PaperSince>? paperSince = null;
+
+    if (night is { } walked && (survivors.Any(one => one.Candidate is not null) || proposals.Any(one => one.Passed)))
     {
         var accounts = await PaperAccountsAsync(read, reading, walked, EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot) ?? EquityBrief.Core.Cards.AccountSettings.Example);
         var variants = EquityBrief.Core.Loop.PromotionCases.Rows(reading.Code, reading.Name, accounts.Sources, accounts.Views, accounts.Sessions, [], walked)
@@ -5023,9 +5030,29 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
         survivors = [.. survivors.Select(one => one.Candidate is { } name && variants.TryGetValue(EquityBrief.Core.Paper.RuleRegister.Slug(name), out var variant)
             ? one with { RegisteredClosed = variant.Same.Closed, RegisteredPerDollar = variant.Same.Figure }
             : one)];
+
+        if (run is { } drawn)
+        {
+            (DateOnly Session, decimal Close)[] fundCloses =
+            [
+                .. (accounts.Sessions ?? []).Select(session => (Session: session, Close: accounts.Fund?.Invoke(session))).Where(one => one.Close is not null).Select(one => (one.Session, one.Close!.Value)),
+            ];
+
+            paperSince = new Dictionary<string, PaperSince>(StringComparer.Ordinal);
+
+            foreach (var passed in proposals.Where(one => one.Passed))
+            {
+                if (accounts.Views.FirstOrDefault(view => view.Standing == EquityBrief.Core.Paper.PaperAccountView.Variant && view.Passed is { } pass && pass.Run == drawn.RunId && pass.Proposal == passed.Proposal) is { } variant
+                    && variants.TryGetValue(variant.Key, out var shownCase)
+                    && accounts.Views.FirstOrDefault(view => view.Family == variant.Family && view.Head) is { } today)
+                {
+                    paperSince[SinglePageApp.PaperSinceKey(passed.Family, passed.Proposal)] = new PaperSince(shownCase, variant, today, fundCloses, EquityBrief.Core.Paper.PaperBooks.Fund(reading.Code), read.FrozenUntil());
+                }
+            }
+        }
     }
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), request.Query["part"].FirstOrDefault()) + page.SurvivorsRegion(reading, survivors) + notebook, "text/html; charset=utf-8");
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), request.Query["part"].FirstOrDefault(), await read.MonthlyRunsAsync(), paperSince) + page.SurvivorsRegion(reading, survivors) + notebook, "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.

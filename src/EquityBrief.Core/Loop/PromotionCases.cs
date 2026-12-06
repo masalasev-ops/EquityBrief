@@ -32,7 +32,14 @@ public sealed record PromotionCaseView(
     IReadOnlyList<string> Tonight,
     IReadOnlyList<string> RunningTonight,
     string? LongTestMonth = null,
-    string? LongTestRun = null);
+    string? LongTestRun = null)
+{
+    // The change the monthly run passed that the variant came from, none for any other; left out of a case's stored figures,
+    // so a stored case's words are not asked for again for it.
+    // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+    [System.Text.Json.Serialization.JsonIgnore]
+    public LoopPass? Passed { get; init; }
+}
 
 // One running revision on an index as the table under the cases reads it, with each variant beside it, and for a book its
 // own exit's points a month beside the book's over the same nights, none where none is walked.
@@ -116,7 +123,7 @@ public static class PromotionCases
                     Tonight(source.Trades, night),
                     Tonight(sources[head.Key].Trades, night),
                     judged is null ? null : longTest?.Month,
-                    judged is null ? null : longTest?.Run));
+                    judged is null ? null : longTest?.Run) { Passed = variant.Passed });
             }
 
             rows.Add(new PromotionRowView(

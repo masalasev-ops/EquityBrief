@@ -120,6 +120,11 @@ public static class RegisterVerb
     // see: A background variant a full family has no room for is walked each night from its live rule's own orders and registers in the first slot that frees
     public const string Background = "--background";
 
+    // On the operator's order of 2026-12-06 the flag that registers again every variant whose one change is not the plan on
+    // its running revision's plan.
+    // see: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
+    public const string OnThePlan = "--on-the-plan";
+
     public static IReadOnlyList<VerbForm> Forms { get; } =
     [
         new("--candidate", ["--candidate", "--rule", "--test", "--evaluator"], ["--parameters"], []),
@@ -140,6 +145,7 @@ public static class RegisterVerb
         new(Planned, [Planned, "--combination", "--evidence"], [], [VariantOnly]),
         new(Withdraw, [Withdraw, "--evidence"], [], []),
         new(Background, [Background, "--moves", "--evidence"], [], []),
+        new(OnThePlan, ["--evidence"], [], [OnThePlan]),
     ];
 
     // The run id, to the ten-millionth of a second, so two commands a second apart never share one.
@@ -210,6 +216,11 @@ public static class RegisterVerb
             return EquityBrief.Core.Loop.PlanPrices.Named(Given("--combination")) is { } combination
                 ? await Said(await registrar.RegisterPlannedAsync(Given(Planned), combination, !args.Contains(VariantOnly, StringComparer.Ordinal), Given("--evidence"), runId), output, error)
                 : await RefusedAsync(registrar, runId, $"'{Given("--combination")}' names no plan the test of the buy and sell points walks, so nothing was written.", error);
+        }
+
+        if (form.Flag == OnThePlan)
+        {
+            return await Said(await registrar.RegisterOnThePlanAsync(Given("--evidence"), runId), output, error);
         }
 
         if (form.Flag == Withdraw)
