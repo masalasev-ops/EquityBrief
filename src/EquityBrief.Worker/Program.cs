@@ -782,7 +782,7 @@ static async Task<int> IdeaTestVerb(string[] args)
         return 1;
     }
 
-    return await new EquityBrief.Worker.Loop.IdeaTestRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out)
+    return await new EquityBrief.Worker.Loop.IdeaTestRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, Console.Out) { PicksFile = VerbArguments.Value(args, "--picks") }
         .RunAsync(lines, VerbArguments.Value(args, "--source") ?? "the operator");
 }
 
@@ -2519,7 +2519,7 @@ static int NoVerb()
         "'paper-figures --session <yyyy-MM-dd>' prints every paper account's figures on each index as Paper trading draws them, or with '--index <code>' one, writing nothing, " +
         "'case-words' asks the local model for the case for and the case against of each case the newest monthly run stored that holds no words for its figures, as each local run slot does after its releases, " +
         "'notebook-fill' writes to the notebook every idea the monthly runs, the searches over the long history and the tests of the buy and sell points tested and the operator's two waiting for their shapes, nothing twice, " +
-        "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, " +
+        "'idea-test --line <line>' or '--file <path>' tests each grammar line given over the long history, every line of the run judged together from 2019, and writes each to the notebook, '--source' naming who wrote it, or with '--picks <file>' writes each pick it walked to the file, a line the notebook holds among them, and nothing to the store, " +
         "'book-test --line <line>' or '--file <path>' walks each book line given over every member of its index from 2005, every book of the run judged together in points a month, and writes each to the notebook, a passed book run each night on paper, or with '--measure' walks and times them and writes nothing, " +
         "'pullback-search --index GSPC', MID or SML, prints the pullbacks' search's lines, their count and the time measured on the live setting's line, and with '--word' walks them in two stages and writes each to the notebook, " +
         "'buy-range-widths' walks each setup whose live rule buys at the next open at the open and at each buy range's width over the long history and writes the widths table, or with '--index <code>' one index, and with '--picker' the AI stock picker's menu over every setup the price families flagged, or with '--every-member' over every member on every session the every-session table holds, registering nothing, " +
