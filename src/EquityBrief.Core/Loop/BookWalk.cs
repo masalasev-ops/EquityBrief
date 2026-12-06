@@ -361,7 +361,7 @@ public static class BookWalk
 
     // A passed book's sessions from the night it began: its worth and the equal-weighted hold's, its share in stocks, and the
     // members leading each night, which a line selling when a stock stops leading reads from its first night.
-    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     public static IReadOnlyList<BookDay> DaysOf(BookLine line, BookPanel panel, IReadOnlyDictionary<string, double[]> cuts)
     {
         var walked = Walk(line, panel, cuts);

@@ -96,7 +96,7 @@ public partial class ReadSurface
 
     // A book idea that passed in the queue with its record on paper and who leads it, and a week's book idea and the books'
     // failure lists among the setups', in the reader's words.
-    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
     [Fact]
     public async Task TheLoopPageDrawsABookIdeaInTheQueueWithItsMonthsAndItsLeadersAndTheWeeksBookAmongTheIdeas()
@@ -108,7 +108,7 @@ public partial class ReadSurface
             + $"(1, 'SML', 'book', '{QueuedBook}', '{{}}', '2026-11-27', '2026-11-27T23:00:00Z', 'r'), "
             + $"(2, 'SML', 'book', '{QueuedBook.Replace("hold 5", "hold 10", StringComparison.Ordinal)}', '{{}}', '2027-01-04', '2027-01-04T23:00:00Z', 'r');");
         store.Execute("INSERT INTO survivor_state (survivor_id, at, state, candidate, why, run_id) VALUES "
-            + $"(1, '2026-11-27T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits}', 'r'), (2, '2027-01-04T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits}', 'r');");
+            + $"(1, '2026-11-27T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits.Replace("'", "''", StringComparison.Ordinal)}', 'r'), (2, '2027-01-04T23:00:00Z', 'queued', NULL, '{Core.Loop.Survivors.BookWaits.Replace("'", "''", StringComparison.Ordinal)}', 'r');");
 
         // By hand: the month it began in is left out; over December its account went from 1.01 to 1.03 and the index's stocks
         // from 1.00 to 1.01, 1.98% less 1.00%, +0.98 points; January has not ended. The second has run one night since its first.

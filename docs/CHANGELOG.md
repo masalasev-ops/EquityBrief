@@ -7,6 +7,19 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a passed book idea registers by itself on its index's Quality step, at 24.37
+Decision: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
+Was:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until its line is registered as a version on the Quality step (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today), and each night walks it on an account of its own from the night it passed over the night's readings and the stored bars, storing the account's worth, the index's members held equally beside it, its share in stocks and the members leading it (see: A passed book idea runs each night in a table of its own until the books' steps read its line);"
+> 14's survivors step: "from 24.37b walk each book idea that passed on an account of its own and store the night's worth and leaders; arithmetic over the night's stored rows, calling no model and asking nothing of a network (see: ...) (see: A passed book idea runs each night in a table of its own until the books' steps read its line)."
+> 15.20's Survivors and the queue row: "the members leading it now (see: A passed book idea runs each night in a table of its own until the books' steps read its line);"
+> 16's Survivor book nights row: "one row per night a passed book idea ran on paper from 24.37b: ..." and its last cell cited "(see: A passed book idea runs each night in a table of its own until the books' steps read its line)".
+> SCHEMA `survivor_book_night`: "**Inserted by the survivors' desk alone, and never updated or deleted** (see: A passed book idea runs each night in a table of its own until the books' steps read its line). Each night not yet stored ..."
+> RUNBOOK, the book test: "One that passes runs on paper each night from that night and is drawn in the Improvement loop page's queue (see: A passed book idea runs each night in a table of its own until the books' steps read its line)."
+Now:
+> The Survivor desk row admits a book that passed on its index's Quality step as a version where the family holds fewer than nine or a version past 63 nights makes room, queued with why otherwise, and walks each queued book each night, then admits it again; the night step admits each queued book again; the book nights row says it holds a book's nights while it queued; SCHEMA says a book's nights are written while it queues and none after; RUNBOOK says one that passes registers by itself as a paper version where the family has room and goes live only on the operator's approval; each cites the new decision.
+Why: the operator's answer of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-answers.md`, item 3: a book idea that passes registers on the Quality step by itself as a paper version waiting for a slot, as every other passing idea does, and goes live only on their click.
+
 ### 2026-12-05 - CLAUDE.md, docs/ARCHITECTURE.html and docs/SCHEMA.md - the tables a recipe a rule names reads on the night, and the setup ledger's and walk-forward tester's reads, at 24.37
 Decision: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
 Was:

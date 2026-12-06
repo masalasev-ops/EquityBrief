@@ -258,6 +258,72 @@ public partial class FixtureExpectations
         Assert.Equal("Q08,Q09,Q10,Q11,Q12", Held(Fortnightly));
     }
 
+    // Books that passed on the S&P 400 admitted by themselves on the index's Quality step. The first registers as a version
+    // beside the running revision, never as it: the running revision's five dials with the book's line and its nine cuts, its
+    // rule's words what the line does, and the book's own test. Each next one registers while the family has room; once the
+    // family holds its nine with no version past 63 nights the next queues, saying so, and is walked on paper; the night after
+    // a version is retired the slot registers it, and it is walked by itself no more.
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
+    [Fact]
+    public async Task APassedBookRegistersByItselfOnItsIndexsQualityStepWhereTheFamilyHasRoomAndQueuesWhereItHasNone()
+    {
+        using var store = QualityStore();
+
+        var (code, said) = await RegisterVerbAt(store, QualityFrozenAt, RegisterVerb.IndexFamily, QualityRule.Name, "--index", "MID", "--parameters", "floor=7,valuation=1,trend=0,book=10,sale=0");
+
+        Assert.True(code == 0, said);
+
+        for (var book = 1; book <= 9; book++)
+        {
+            store.Execute(FormattableString.Invariant($"INSERT INTO notebook (entered_at, source, index_code, family, words, line, verdict, why, tested_on, run_id) VALUES ('2026-10-26T00:00:00Z', 'the researcher', 'MID', 'book', 'w', 'l{book}', 'passed', 'y', '2026-10-26', 'r');"));
+        }
+
+        var cuts = new Dictionary<string, double[]>(StringComparer.Ordinal) { ["value_place"] = ValuePlaceCuts };
+        var first = DateOnly.ParseExact(QualityFirst, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var desk = new SurvivorDesk(QualityClock(QualityFirst), store.DatabaseFile, store.Root);
+
+        BookLine Line(int holds, string reshuffle) => BookGrammar.Parse($"book 400 · rank by value_place 1 lowest · hold {holds} · stop 2 typical days · take profit half at 2 risks · reshuffle {reshuffle}").Line!;
+
+        Assert.Equal(Survivors.Registered, (await desk.AdmitBookAsync(1, Line(5, "weekly"), cuts, first, "admit-1")).Outcome);
+
+        var name = SurvivorDesk.NameOf(BookGrammar.Family, 1);
+        var registered = FamilyRows(store, $"SELECT rule || '|' || test || '|' || evaluator || '|' || parameters FROM candidate_register WHERE candidate = '{name}' AND event = 'registered';").Single().Split('|');
+        var stated = CandidateEvaluator.Read(registered[3]);
+
+        Assert.Equal(RuleHooks.Of(stated).Book!.PartsWords, registered[0]);
+        Assert.Contains("does not apply the Quality family's own pass test", registered[0], StringComparison.Ordinal);
+        Assert.Equal((SurvivorDesk.BookTest, "quality-400"), (registered[1], registered[2]));
+        Assert.Equal((7.0, 1.0, 0.0, 10.0, 0.0), (stated["floor"], stated["valuation"], stated["trend"], stated["book"], stated["sale"]));
+        Assert.Equal((-1.0, 5.0, 2.0, 2.0, 1.0, 5.0), (stated["book_rank_value_place"], stated[BookHook.HoldsParameter], stated[BookHook.StopParameter], stated[BookHook.TakeProfitParameter], stated[BookHook.HalfParameter], stated[BookHook.ReshuffleParameter]));
+        Assert.Equal(ValuePlaceCuts, Enumerable.Range(1, 9).Select(place => stated[FormattableString.Invariant($"{BookHook.CutPrefix}value_place_{place}")]));
+        Assert.False(FamilyRecords.IsLive(name));
+
+        // The next books fill the family's nine, and the one after queues.
+        var lines = new[] { 10, 20 }.SelectMany(holds => new[] { "weekly", "every two weeks", "monthly", "quarterly" }.Select(span => Line(holds, span))).ToArray();
+        var at = 0;
+        SurvivorAdmission admitted;
+
+        do
+        {
+            admitted = await desk.AdmitBookAsync(at + 2, lines[at], cuts, first, FormattableString.Invariant($"admit-{at + 2}"));
+            at++;
+        }
+        while (admitted.Outcome == Survivors.Registered && at < lines.Length);
+
+        Assert.Equal(Survivors.Queued, admitted.Outcome);
+        Assert.StartsWith($"All {Survivors.Room} slots held; none can make room yet", admitted.Why, StringComparison.Ordinal);
+
+        var queued = at + 1;
+        var spare = FamilyRows(store, $"SELECT candidate FROM candidate_register WHERE evaluator = 'quality-400' AND event = 'registered' AND candidate NOT LIKE '{FamilyRecords.LivePrefix}%' AND candidate NOT LIKE 'the book survivor %' ORDER BY id DESC LIMIT 1;").Single();
+
+        Assert.Equal(0, (await RegisterVerbAt(store, QualityFrozenAt.AddSeconds(10), "--retire", spare, "--evidence", "room for the book")).Code);
+        Assert.EndsWith(", 1 registered", await new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile, store.Root).NightAsync("night"), StringComparison.Ordinal);
+        Assert.Equal(
+            [$"queued|", $"registered|{SurvivorDesk.NameOf(BookGrammar.Family, queued)}"],
+            FamilyRows(store, FormattableString.Invariant($"SELECT state || '|' || COALESCE(candidate, '') FROM survivor_state WHERE survivor_id = {queued} ORDER BY rowid;")));
+        Assert.DoesNotContain("book(s) queued walked", await new SurvivorDesk(QualityClock(QualityNext), store.DatabaseFile, store.Root).NightAsync("night-2"), StringComparison.Ordinal);
+    }
+
     // The Fundamentals step reads a line's stop and take-profit alone and the heavyweights' step those and its reshuffle, so a
     // line stating what either does not read is refused, as a line on a rule that is not a book's is, and nothing is written.
     [Fact]

@@ -3182,7 +3182,7 @@ Grain: one row per night a passed book idea ran on paper, from 24.37b.
 
 Primary key: `survivor_id`, `session_date`.
 
-**Inserted by the survivors' desk alone, and never updated or deleted** (see: A passed book idea runs each night in a table of its own until the books' steps read its line). Each night not yet stored is written by the night's step, so a night the step missed is written by the next. Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere.
+**Inserted by the survivors' desk alone, and never updated or deleted** (see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues). A book's nights are written while it queues and none after it registers. Each night not yet stored is written by the night's step, so a night the step missed is written by the next. Read by the read surface for the Improvement loop page alone, and drawn among no buys anywhere.
 
 ### waiting_variant
 Grain: one row per background variant entered to wait for a slot in a family holding nine, from the 24.19 correction of 2026-11-27.

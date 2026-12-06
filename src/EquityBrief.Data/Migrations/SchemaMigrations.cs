@@ -860,7 +860,7 @@ public static class SchemaMigrations
     // A passed book idea's nights on an account of its own, 1 at its first: its worth, the index's members' held equally, its
     // share in stocks, whether it reshuffles at the next open, and the members leading at the close as a list of tickers. Kept
     // for good: its triggers refuse an update and a delete.
-    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     const string CreateSurvivorBookNight = @"
         CREATE TABLE survivor_book_night (
             survivor_id   INTEGER NOT NULL,
