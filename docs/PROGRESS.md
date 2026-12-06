@@ -26987,3 +26987,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.19 - correction: the point-in-time check reading the splits after a setup's session as the build does   2026-12-06
+
+Corrects:   24.19's point-in-time check, found when the monthly run of 2026-12 stopped on the S&P 600's check at 07:44 UTC on
+            2026-12-06, which named two dip setups, BNED's of 2021-10-15 and GPMT's of 2021-12-01, as setups the family's
+            loose gates over the cut history passed none of. The build reads each session's dollars traded as its close as
+            traded times its stored volume times the step of every split read after it over the whole history; the cut at
+            the session holds no bar past it, so the check read no split after it. BNED split one for 100 in 2024 and GPMT
+            one for 10 on 2026-10-06, so the check read their dollars a hundredth and a tenth of those that traded, under the
+            dip's floor. The ledger is right and the check was wrong.
+Ordered:    the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: "Fix
+            every fault you find along the way as part of this order", riding 24.35's fourth part's pull request.
+Built:      the check reads each stock's split steps over its whole history once, the session each falls on and the shares
+            one stored share stood for before it, and each rebuilt setup's series carries the shares the steps after its cut
+            session stand for, which the dollars traded multiply in. A stock whose closes step by no held split reads 1, as
+            before. ARCHITECTURE's sentence on the check names the splits it keeps. No migration, no request, no model call,
+            and no rule's version moves: the check's and the ledger's setups' files are in no rule's sources. The monthly
+            run's steps after the S&P 600's check did not run this month; the order says not to start that run again, so
+            they wait for the operator's word.
+Tests:      1 new: the dip ledger's constructed S&P 400 history with BBB traded at a quarter of its close until a split of
+            one for four three sessions after its dip, its stored volume restated, worked by hand: the build holds the dip,
+            its dollars between the floor and the S&P 400's $10m; its one step read, its shares 4 before and 1 on the
+            split's session; the check reading the steps rebuilds the setup with every reading the same, and without them
+            reads it as one its gates pass none of; and the check by hand hands the steps to every setup it rebuilds, read
+            off its own source.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the shares after a
+            session read as 1 where a step falls past it: red; m2 the check by hand handing no steps to the setups it
+            rebuilds: red. Filtered to the new test and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4497 of 4497 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

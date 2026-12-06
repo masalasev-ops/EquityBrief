@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/ARCHITECTURE.html - the point-in-time check reads the splits after a setup's session as the build does, a 24.19 correction
+Decision: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
+Was:
+> ARCHITECTURE, the setup ledger's point-in-time check: "The point-in-time check by hand takes a seeded sample of each year's history setups and rebuilds each one's readings from the history cut at its own session, holding only what stood then, the earnings calendar kept whole since a report's date is announced before it; a reading that read past its session differs, and is named."
+Now:
+> The sentence adds that the check keeps each stock's splits its whole history reads after the session, which bring the session's stored volume back to the shares that traded as the build reads them, citing the decision above.
+Why: the monthly run of 2026-12-06 stopped on the S&P 600's check, which named two dip setups, BNED's of 2021-10-15 and GPMT's of 2021-12-01, as setups its gates passed none of. Each stock's reverse split, BNED's one for 100 in 2024 and GPMT's one for 10 on 2026-10-06, falls after the session, the build read it over the whole history and the cut no longer held it, so the check read the dollars a tenth or a hundredth of those that traded and the floor failed them.
+
 ### 2026-12-06 - docs/RUNBOOK.md - a drain finding nothing queued ends without waiting for the lock, an 11.2 correction
 Decision: A drain finding no request outstanding or being written ends without waiting for the lock
 Was:

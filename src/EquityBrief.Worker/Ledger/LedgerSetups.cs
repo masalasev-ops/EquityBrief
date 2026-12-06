@@ -1184,15 +1184,36 @@ public static class LedgerSetups
 
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SweepSeries, decimal[]> SharesTradedOf = new();
 
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SweepSeries, System.Runtime.CompilerServices.StrongBox<decimal>> LaterSharesOf = new();
+
+    // The shares one stored share stood for on the last bar of a series cut at a session, from the splits the whole
+    // history reads after it, which the cut no longer holds; held before the series' dollars traded are first read.
+    // see: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
+    public static void HoldLaterShares(SweepSeries one, decimal later) =>
+        LaterSharesOf.AddOrUpdate(one, new System.Runtime.CompilerServices.StrongBox<decimal>(later));
+
     // The mean dollars that changed hands over the 50 sessions to a bar: each session's close as traded times its stored
     // volume brought back to the shares that traded that day by the splits the tables hold after it, so no later split
     // or dividend moves it; none where fewer than 50 are held.
     // see: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
     public static decimal? DollarsTraded(SweepSeries one, int bar)
     {
-        var shares = SharesTradedOf.GetValue(one, series => StoredSplits.SharesTraded(series.Bars, series.Name.Splits));
+        var shares = SharesTradedOf.GetValue(one, series => WithLaterShares(series, StoredSplits.SharesTraded(series.Bars, series.Name.Splits)));
 
         return MemberReadings.DollarVolume(StoredSplits.TradedDollars(one.Bars, shares, Math.Max(0, bar - MemberReadings.DollarVolumeSessions + 1), bar));
+    }
+
+    static decimal[] WithLaterShares(SweepSeries one, decimal[] shares)
+    {
+        if (LaterSharesOf.TryGetValue(one, out var later) && later.Value != 1m)
+        {
+            for (var at = 0; at < shares.Length; at++)
+            {
+                shares[at] *= later.Value;
+            }
+        }
+
+        return shares;
     }
 
     static IReadOnlyList<SetupRow> Ordered(List<SetupRow> rows)
