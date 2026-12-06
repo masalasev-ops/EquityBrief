@@ -27053,3 +27053,64 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             4498 tests ran with none failed, migrations 0 to 199 with none pending, schema version 199, against `data-ci` and
             never `data`; the phase report 70 tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918
             placements and verdicts reconciled against a floor of 34, 57 checks on the roster run and passed.
+
+### 24.44 - the phase report's runs of the operator's order of 5 December: the monthly run, the research run, the pin move's replay and remedy, item 18's timing and the 16 settings read trade by trade   2026-12-06
+
+Not a checkpoint entry. It lands nothing and builds nothing; it records the results of steps 1 to 4 of the operator's order
+of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`, amended in
+`prompts/2026-12-05-24.37-build-now-order.md` and `prompts/2026-12-06-24.37-power-cut-order.md`, and each decision taken
+without the operator under it.
+Monthly:    the run of 2026-12 did not finish. Held: facts in 23 min, dividends in 1 min and history in 167 min on 5
+            December; the S&P 500's check in 123 min; the S&P 400's in 122 min on its second try, 04:38 UTC on 6 December,
+            the first stopped on four differences 24.19's correction of pull request 886 fixed. Stopped: the S&P 600's check
+            at 07:44 UTC after 186 min on two dip setups, BNED's of 2021-10-15 and GPMT's of 2021-12-01, which 24.19's
+            correction above fixed. Not run, so waiting for the operator's word, since the order says not to start the run
+            again: the links, the ideas, the tests and the rules on each of the three indices, the pooled test, the picker's
+            lessons, the report, the promotion cases and the long test.
+Research:   started by hand at 07:46 UTC on 6 December as the monthly run stopped, its weekly trigger moved to 13 December so
+            it ran once; ended 10:27 UTC. 12 of 12 setups answered, 10 ideas tested, 34 waiting; 3 books tested; none passed.
+            The model 111 s, the tests 3,807 s. The picker's rules: 8 of 8 asks answered, 5 tested, none passed, 3 the
+            notebook held; the judge asked of nothing. 5 recipes the picker asked for refused by the recipes' grammar, each
+            a list of fields and no recipe, nothing written.
+Replay:     0dd4fa36 against 24.37's head f9f7ffa4 over the nights of 30 November to 4 December: 261 of 290 rule and book
+            tables the same. Run again by hand with both copies kept, every one of the 29 differences was one of 88 orders
+            whose stored sale named the two new shapes' fields and nothing else, every ticker, price, stop, target, fill and
+            result the same; corrected by 24.37's correction above. Against 0cc0dccb: 290 of 290 the same, the record
+            `data/replays/20261206T112950Z-0dd4fa3655ea-0cc0dccbfeea.txt`.
+Remedy:     its rows read from the store before it ran: 169 standing rules, none whose settings it changes, no dip still
+            naming its sell dial exit and no S&P 400 or 600 rule stating no plan in a family whose live rule takes profit;
+            the new build's replay copy read the same. Pull request 887 merged at 11:43 UTC and the remedy ran at 11:44 UTC:
+            169 retired and registered again at one instant, each unchanged, the eleven evaluators at their new pins. Pull
+            request 888 merged after it, the read surface on 5152 restarted from main's Release build after each merge.
+Item 18:    the researcher's model timed over constructed inputs on 6 December: 35 asks over 12 setups and 3 for the books,
+            every one answered, the model 93 s of 113 s; the picker's rules 3 asks, the model 7 s of 34 s; the judge 3, 5 s
+            of 14 s. Over the constructed inputs the picker's 3 answers and the judge's 3 were refused by their own checks.
+Settings:   24.35's 16 S&P 400 pullback settings walked by `idea-test --picks`, 93,134 picks of which 40,083 filled, nothing
+            written to the store. Wins run 50% to 55% on every line and span. Trades over 10 times their risk carry 26% to 68%
+            of a line's mean; with every result capped at 5 times its risk every line still gains on both spans. The best,
+            arrival 8, reward 2.5 and band 6, makes +1.143 over 502 trades to 2018 and +1.455 over 680 from 2019, +0.486 and
+            +0.724 capped, +0.251 and +0.566 over the fund. Band 0 and band 2 buy the same trades. The 16 stay one finding
+            and change no rule, pick or plan.
+Decided:    each without the operator, on the order's word to pick the option recommended and record it:
+            - The research run started as the monthly run stopped rather than at its hour, and step 4 run on Sunday after
+              the runs rather than on Monday, Sunday holding no fill check: the operator's word of 6 December to start each
+              step as soon as what it waits on ends.
+            - The fill checks' schedule read and left as it was: they read at 10 am and 3 pm in New York.
+            - Gates held at the idle priority while the monthly run went, it running below normal; the S&P 400's check held
+              in 122 min against 123 the try before.
+            - The off-peak run of 6 December stopped by hand on the operator's word, its drain waiting on the monthly run's
+              lock with nothing queued, and 11.2's correction above built; the operator then turned the off-peak task off.
+            - The S&P 600's check fixed rather than left for the sign-off, and the monthly run not started again.
+            - The replay's differences read off two copies kept by hand before the merge was held: no live trade or book
+              holding changed, only the stored text, so the fault was corrected and the replay run again rather than the
+              pull request left open.
+            - The remedy applied: its list held neither of the two cases named, every row's settings unchanged.
+            - Pull request 888, closed by GitHub when 887's branch was deleted under it, reopened on its base restored for
+              the purpose, retargeted to main and the branch deleted again.
+            - Both gates run again over the commit naming the replay's record before the merge.
+Owed:       the monthly run's steps above, on the operator's word; a night whose sweep finds nothing; this phase's sign-off,
+            by a fresh session; 24.45 after it.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 14f78bd6, whose tree the merge of pull request 888
+            carries unchanged as main: 4498 of 4498 tests, the phase report 1903 claims passing and none unexamined. This
+            entry adds documents alone, and the checks that read the record, filtered, ran over the tree carrying it, the
+            figure stated before that run: 185 of 185 tests with none failed.
