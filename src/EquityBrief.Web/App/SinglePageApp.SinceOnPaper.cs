@@ -40,7 +40,7 @@ public sealed partial class SinglePageApp
         var html = new StringBuilder();
         var from = one.Same.From;
 
-        html.Append(Invariant($"<div class=\"cu-paper\" data-paper-since=\"{Escaped(since.Variant.Key)}\" data-from=\"{from:yyyy-MM-dd}\"><h4>{SinceOnPaperHeading}</h4>"));
+        html.Append(Invariant($"<div class=\"cu-paper\" data-paper-since=\"{Escaped(since.Variant.Key)}\" data-from=\"{from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\"><h4>{SinceOnPaperHeading}</h4>"));
         html.Append(Invariant($"<p class=\"lm-small\">From {Day(from)} the change has traded on paper as a variant of today's rule, never as picks. Both are read over the same {one.Sessions} trading day{(one.Sessions == 1 ? string.Empty : "s")}.</p>"));
         html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table lm-narrow\" data-paper-since-table><thead><tr><th></th><th class=\"r\">The change</th><th class=\"r\">Today's rule</th></tr></thead><tbody>");
         html.Append(Invariant($"<tr data-row=\"opened\"><td>{(book ? "Holdings bought" : "Trades opened")}</td><td class=\"r num\" data-h=\"The change\">{one.Same.Listed}</td><td class=\"r num\" data-h=\"Today's rule\">{one.RunningSame.Listed}</td></tr>"));
