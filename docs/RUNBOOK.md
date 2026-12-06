@@ -2527,6 +2527,14 @@ dotnet run --project src/EquityBrief.Worker -- night-note --session 2026-12-04 -
 
 It writes one row on the run log and is refused for a session the run log holds no night of. It is run through a remedy file when a change owes it, as `tools/remedies/2026-12-05-24.56-the-line-under-the-night-of-4-december.txt` does.
 
+**A queued survivor taken out of the queue, from the 24.35 correction of 2026-12-06.** Where the operator says a queued survivor is to leave the queue, it is retired once from `main` with its number on the Improvement loop page and the operator's words, while no night is running:
+
+```
+dotnet run --project src/EquityBrief.Worker -- survivor-retire --id 15 --why "It buys the same trades as survivor 14."
+```
+
+It writes the survivor's retired state alone: its picks and its row in the notebook stay, no night walks it again, and the Improvement loop page draws it among the retired with the words. It is refused for a survivor not queued and for no words, a registered one being retired as its variant through the registrar. It is run through a remedy file when a change owes it, as `tools/remedies/2026-12-06-24.35-survivor-15-retired.txt` does.
+
 **A night's order changes written again, from the correction of 2026-12-01.** `order-changes --night <yyyy-MM-dd> --word --quiet` writes a night's lists again under the code as it stands, each line with the figures its table draws, sending no message and storing no trailing stop again; the pages and Reached today's Recorded column read the newest run of the night. After the correction's merge, while no writer runs, the remedy `tools/remedies/2026-12-01-24.53-the-order-changes-of-30-nov-again.txt` writes the night of 30 Nov again so its Reached today reads each account's own lines (see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker).
 
 `fill-odds` walks one index's live rules' past orders over the long history and writes how often each band and days left filled, which every waiting card reads; without `--word` it prints the live plans buying at a level and the past orders it would walk. It reads the store as the buy and sell points' test does, for as long, so run it on the operator's word while no night, off-peak run, build or monthly run is writing; until it has run on an index, that index's waiting cards say too few past orders say how often they filled.

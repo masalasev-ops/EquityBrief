@@ -1,0 +1,4 @@
+# The operator's order of 2026-12-06, item 4: of 24.35's two S&P 400 pullback lines that buy the same trades, survivor 14
+# (band 0) is kept and survivor 15 (band 2) leaves the queue. One survivor state row is written; its picks stay. Run from main
+# once this change is merged, while no night is running. No request and no model call.
+survivor-retire --id 15 --why "Retired from the queue on the operator's word of 6 December 2026: it bought the same trades as survivor 14 at every pick from 2005, each fill and result the same, the two lines differing only in band 2 against band 0. Survivor 14 is kept, since its band asks no strength."

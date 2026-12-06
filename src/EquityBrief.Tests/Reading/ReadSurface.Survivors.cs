@@ -67,7 +67,7 @@ public partial class ReadSurface
         var survivors = Blocks(small, "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
 
         Assert.Contains("<h2>Ideas that passed, running by themselves</h2>", survivors, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-survivors=\"count\">On the S&P 600: 0 running in the background, 2 waiting for a slot, 1 retired to make room.</p>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-survivors=\"count\">On the S&P 600: 0 running in the background, 2 waiting for a slot, 1 retired.</p>", survivors, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.QueueLine, survivors, StringComparison.Ordinal);
 
         // The queue in the order it passed, 16 Nov before 17 Nov; walked from the night it passed to the newest night, 20 Nov:
@@ -80,7 +80,8 @@ public partial class ReadSurface
         Assert.True(survivors.IndexOf("16 Nov 2026", StringComparison.Ordinal) < survivors.IndexOf("17 Nov 2026", StringComparison.Ordinal));
 
         // The retired one under the name it ran by, with its record and why.
-        Assert.Contains("<td data-h=\"Variant\">the breakout survivor 3<code class=\"idea-line\">", survivors, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-h\">Retired</p>", survivors, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Survivor\">the breakout survivor 3<code class=\"idea-line\">", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Its record\">none closed</td><td data-h=\"Why\">Retired to make room for survivor 5.</td>", survivors, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 survivor", survivors, StringComparison.Ordinal);
         Assert.Contains("None yet.", survivors, StringComparison.Ordinal);
@@ -135,7 +136,7 @@ public partial class ReadSurface
         var survivors = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
         var research = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
 
-        Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired to make room.", survivors, StringComparison.Ordinal);
+        Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired.", survivors, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"idea-line\" data-as-worded>{QueuedBook}</code></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Nights walked\">2</td><td data-h=\"Its record so far\">no whole month yet: +1.2% against the index's -0.5%<span", survivors, StringComparison.Ordinal);
         Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);
