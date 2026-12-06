@@ -1,0 +1,6 @@
+# The operator's order of 2026-12-06, item 1: every variant of a running revision that states a plan, whose one change is not
+# the plan, is registered again under its own name with the revision's plan in place of its own, its record restarting from
+# the next night. Variants whose one change is the plan, background rules and every running revision are left, so no live
+# trade moves. Run from main once this change is merged and the monthly run of 2026-12-05 has ended, while no night is
+# running. No request and no model call.
+register --on-the-plan --evidence "The operator's order of 6 December 2026, item 1: each variant runs on its running revision's plan with only its one change, unless its one change is the plan."

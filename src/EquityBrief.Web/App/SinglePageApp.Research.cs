@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Web.App;
@@ -47,13 +48,13 @@ public sealed partial class SinglePageApp
             {
                 var became = idea.Outcome switch
                 {
-                    "tested" when idea.Verdict is { } verdict => $"<b>{Escaped(VerdictWords(verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))}",
+                    "tested" when idea.Verdict is { } verdict => $"<b>{Escaped(VerdictWords(verdict))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.Why(idea.Why ?? string.Empty)))}",
                     "tested" => "Tested; its result was not written.",
                     "held" => "Already in the notebook, so not tested again.",
                     _ => "Waits for next week's tests.",
                 };
 
-                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Setup\">{Escaped(IdeaGrammar.FamilyWords(idea.Family))}</td><td data-h=\"The idea\">{Escaped(idea.Reason)}{LineCode(idea.Line)}</td><td data-h=\"What became of it\">{became}</td></tr>");
+                html.Append(CultureInfo.InvariantCulture, $"<tr data-research=\"{Escaped(idea.Outcome)}\"><td data-h=\"Setup\">{Escaped(IdeaGrammar.FamilyWords(idea.Family))}</td><td data-h=\"The idea\">{Escaped(IdeaWords.OfLine(idea.Line))}<p class=\"lm-small\" data-why-tried>Why the researcher tried it: {Escaped(idea.Reason)}</p>{IdeaWords.AsTested(LineCode(idea.Line))}</td><td data-h=\"What became of it\">{became}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -85,7 +86,7 @@ public sealed partial class SinglePageApp
 
                 foreach (var row in rows)
                 {
-                    html.Append(CultureInfo.InvariantCulture, $"<tr data-failures=\"{population}\"><td data-h=\"Reading\">{Escaped(row.Reading)}</td><td data-h=\"Band\">{Escaped(row.Band)}</td><td data-h=\"Share of its losers\" class=\"r num\">{row.LosersShare:0%}</td><td data-h=\"Share of its picks\" class=\"r num\">{row.PicksShare:0%}</td><td data-h=\"Picks in the band\" class=\"r num\">{row.InBand:N0}</td></tr>");
+                    html.Append(CultureInfo.InvariantCulture, $"<tr data-failures=\"{population}\"><td data-h=\"Reading\">{Escaped(ReadingNames.Of(row.Reading))}</td><td data-h=\"Band\">{Escaped(row.Band)}</td><td data-h=\"Share of its losers\" class=\"r num\">{row.LosersShare:0%}</td><td data-h=\"Share of its picks\" class=\"r num\">{row.PicksShare:0%}</td><td data-h=\"Picks in the band\" class=\"r num\">{row.InBand:N0}</td></tr>");
                 }
 
                 html.Append("</tbody></table></div>");

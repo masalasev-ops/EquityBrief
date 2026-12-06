@@ -59,6 +59,10 @@ public sealed record PaperAccountSource(
     // From 24.23 whether its same trades were carried to it by a promotion's swap rather than reproduced by a replay.
     public bool CarriedBySwap { get; init; }
 
+    // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
+    // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+    public Loop.LoopPass? Passed { get; init; }
+
     // The trades above its own walk, or for an earlier revision's that revision's own, bought none of, each with the walk's reason,
     // by the stock and the night that listed it.
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
@@ -996,6 +1000,7 @@ public static class PaperBooks
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,
+                Passed = account.Passed,
             };
         });
 

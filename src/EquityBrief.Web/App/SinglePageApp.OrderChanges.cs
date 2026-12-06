@@ -269,17 +269,22 @@ public sealed partial class SinglePageApp
                 continue;
             }
 
+            // An order to remove says what happened and what to do at the broker, under a line saying what the list is.
+            // see: Each order to remove says in a plain sentence what happened and what to do at the broker
+            var removing = list == OrderChanges.Ended;
+
             html.Append(Section(list));
-            html.Append(Group(null, heading, list, null));
+            html.Append(Group(null, heading, list, removing ? RemoveReasons.Lede : null));
             html.Append(Invariant($"<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-{list}\"><thead><tr><th>Stock</th><th>Rule</th><th>{Escaped(column)}</th></tr></thead><tbody>"));
 
             foreach (var change in lines)
             {
                 var row = RowOf(change);
+                var note = removing ? RemoveReasons.Sentence(row.Note ?? string.Empty, summary.Night, row.Price) : row.Note ?? string.Empty;
 
                 html.Append(Row(change, row));
                 html.Append(StockCell(change));
-                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"{Escaped(column)}\">{Escaped(row.Note ?? string.Empty)}</td></tr>"));
+                html.Append(Invariant($"<td data-label=\"Rule\" data-as-worded>{Escaped(row.Rule)}</td><td data-label=\"{Escaped(column)}\"{(removing ? Invariant($" data-reason=\"{Escaped(row.Note ?? string.Empty)}\"") : string.Empty)}>{Escaped(note)}</td></tr>"));
             }
 
             html.Append("</tbody></table></div></div>");

@@ -972,6 +972,122 @@ public sealed class CandidateRegistrar : IComponent
         return new RegistrationOutcome(Registered, null, detail);
     }
 
+    // How a rule buys and sells: its plan's parameters, its exit of the menu and the swing filter's trade plan. A variant
+    // differing from its running revision in these alone has the plan as its one change.
+    public static IReadOnlyList<string> HowItTrades { get; } = [.. PlanHook.Parameters, RuleHooks.ExitParameter, SwingFilterRule.TradeParameter];
+
+    // On the operator's order of 2026-12-06 every variant of a running revision stating a plan, whose one change is not the
+    // plan, registered again under its own name at its own settings with the revision's plan in place of its own, at one
+    // instant or not at all: retired on the evidence and registered again, so its record restarts at the plan from the next
+    // night. A variant differing from its revision only in how it buys and sells is left, its one change being the plan; one
+    // already on the plan, a rule kept in the background and every running revision are left; nothing is retired to make
+    // room, each taking its own slot again.
+    // see: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
+    public async Task<RegistrationOutcome> RegisterOnThePlanAsync(string evidence, string runId, CancellationToken cancellation = default)
+    {
+        var startedAt = clock.UtcNow;
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        async Task<RegistrationOutcome> RefuseAsync(string said)
+        {
+            await transaction.RollbackAsync(cancellation);
+            await RecordAsync(connection, runId, startedAt, Refused, 0, said, cancellation);
+
+            return new RegistrationOutcome(Refused, null, said);
+        }
+
+        if (string.IsNullOrWhiteSpace(evidence))
+        {
+            return await RefuseAsync("no variant is registered again on no evidence, so nothing was written.");
+        }
+
+        var rows = await RowsAsync(connection, cancellation);
+        var standing = CandidateFamily.Standing(rows, startedAt);
+        var taken = rows.ToList();
+        var said = new List<string>();
+        var left = 0;
+
+        static bool Trades(string key) => HowItTrades.Contains(key);
+
+        static bool Same(IReadOnlyDictionary<string, double> one, IReadOnlyDictionary<string, double> other, Func<string, bool> read) =>
+            one.Keys.Concat(other.Keys).Where(read).All(key => one.GetValueOrDefault(key) == other.GetValueOrDefault(key));
+
+        foreach (var live in standing.Where(row => FamilyRecords.IsLive(row.Candidate)).OrderBy(row => row.Id))
+        {
+            var running = CandidateEvaluator.Read(live.Parameters);
+
+            if (!running.Any(pair => PlanHook.Parameters.Contains(pair.Key) && pair.Value != 0) || CandidateEvaluators.Find(live.Evaluator) is not { } carried)
+            {
+                continue;
+            }
+
+            foreach (var variant in standing.Where(row => row.Evaluator == live.Evaluator && !FamilyRecords.IsLive(row.Candidate) && !FamilyRecords.IsBackground(row.Candidate)).OrderBy(row => row.Id))
+            {
+                var own = CandidateEvaluator.Read(variant.Parameters);
+
+                if (Same(own, running, key => !Trades(key)) || Same(own, running, Trades))
+                {
+                    left++;
+
+                    continue;
+                }
+
+                var moved = own.Where(pair => !Trades(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+                foreach (var (name, value) in running.Where(pair => Trades(pair.Key)))
+                {
+                    moved[name] = value;
+                }
+
+                taken.Add(variant with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = variant.Candidate, RegisteredAt = startedAt, Evidence = evidence });
+
+                if (Refusal(taken, variant.Candidate, variant.Evaluator, moved, startedAt) is { } refusal)
+                {
+                    return await RefuseAsync($"'{variant.Candidate}' on its revision's plan was refused, so nothing was written: {refusal}");
+                }
+
+                taken.Add(variant with
+                {
+                    Id = taken.Max(one => one.Id) + 1,
+                    Parameters = CandidateEvaluator.Write(moved),
+                    EvaluatorVersion = carried.Version,
+                    Event = Registered,
+                    Retires = null,
+                    RegisteredAt = startedAt,
+                    Evidence = null,
+                });
+                said.Add($"'{variant.Candidate}'");
+            }
+        }
+
+        if (said.Count == 0)
+        {
+            return await RefuseAsync(FormattableString.Invariant($"every variant beside a running revision stating a plan runs on it already or has the plan as its one change ({left} left), so nothing was written."));
+        }
+
+        var appended = rows;
+
+        foreach (var added in taken.Skip(rows.Count))
+        {
+            var id = await AppendAsync(
+                connection, appended, added.Candidate, added.Rule, added.Test, added.Evaluator, added.Parameters,
+                added.EvaluatorVersion, added.Event, added.Retires, startedAt, added.Evidence, cancellation);
+
+            appended = [.. appended, added with { Id = id }];
+        }
+
+        var detail = FormattableString.Invariant($"{said.Count} variant(s) registered again on their running revision's plan, {left} left with the plan as their one change or on it already: {string.Join(", ", said)}, on the evidence: {evidence}");
+
+        await RecordAsync(connection, runId, startedAt, Registered, taken.Count - rows.Count, detail, cancellation);
+        await transaction.CommitAsync(cancellation);
+
+        return new RegistrationOutcome(Registered, null, detail);
+    }
+
     public const string Entered = "entered";
 
     // The moves a background variant may name: the floor under an order at a level with the ceiling off, the reward check on

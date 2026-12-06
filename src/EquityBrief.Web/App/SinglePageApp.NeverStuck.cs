@@ -12,6 +12,8 @@ public sealed partial class SinglePageApp
 {
     public const string StuckLede = "Whether the loop is finding anything. Where no idea has passed since the monthly run before the newest, the ideas that came closest to the bar are named, with what the researcher tried next from each. A week the model answered nothing is asked once more, counted here, and the next week runs regardless.";
 
+    static string PlacedWords(string line) => IdeaWords.OfLine(line);
+
     public string NeverStuckRegion(StuckView view)
     {
         var next = view.NextWeek.ToString("ddd d MMM", CultureInfo.InvariantCulture);
@@ -38,11 +40,9 @@ public sealed partial class SinglePageApp
 
                 foreach (var (miss, tried) in view.Nearest)
                 {
-                    var reached = Invariant($"reached 1 in {Math.Round(1 / miss.Adjusted!.Value):0}, the bar 1 in {Math.Round(1 / miss.Bar):0}");
-
-                    html.Append(Invariant($"<li data-miss=\"{miss.Id}\"><p><b>{Escaped(IdeaGrammar.FamilyWords(miss.Family))}, {Escaped(IdeaGrammar.IndexWords(miss.Index))}</b>: {Escaped(miss.Words)}</p><p class=\"lm-small\">It {Escaped(reached)}.</p>"));
+                    html.Append(Invariant($"<li data-miss=\"{miss.Id}\"><p><b>{Escaped(IdeaGrammar.FamilyWords(miss.Family))}, {Escaped(IdeaGrammar.IndexWords(miss.Index))}</b>: {Escaped(IdeaWords.Plain(miss.Words))}</p>{(miss.Line is { } missed ? IdeaWords.AsTested(LineCode(missed)) : string.Empty)}<p class=\"lm-small\" data-luck>{Escaped(IdeaWords.Luck(miss.Adjusted!.Value, miss.Bar))}</p>"));
                     html.Append(tried is { } idea
-                        ? Invariant($"<p class=\"lm-small\" data-next=\"tried\">What the researcher tried next: {Escaped(idea.Reason)}</p>{LineCode(idea.Line)}")
+                        ? Invariant($"<p class=\"lm-small\" data-next=\"tried\">What the researcher tried next: {Escaped(PlacedWords(idea.Line))}</p><p class=\"lm-small\" data-why-tried>Why the researcher tried it: {Escaped(idea.Reason)}</p>{IdeaWords.AsTested(LineCode(idea.Line))}")
                         : Invariant($"<p class=\"lm-small\" data-next=\"waiting\">The researcher reads it among the setup's tested ideas on {Escaped(next)}.</p>"));
                     html.Append("</li>");
                 }

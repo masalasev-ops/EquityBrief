@@ -46,13 +46,16 @@ public sealed partial class SinglePageApp
 {
     public const string SurvivorsLede = "From the night it passes, a survivor is walked every night by itself, as a variant of its setup's running revision where it has a slot, like a paper account no one trades. No survivor sets Tonight's buys.";
 
+    // What a survivor is beside the notebook's count of passes, which holds passes that never run by themselves.
+    public const string SurvivorsCounted = "The notebook below counts every pass, among them the tests of the buy and sell points and the monthly run's changes, which you decide on and which do not run here.";
+
     public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first. A ranked group of stocks that passed runs on an account of its own here, its stocks bought and sold on paper alone, and is judged in points a month against the same money spread equally over the index's stocks.";
 
     public string SurvivorsRegion(UniverseChoice chosen, IReadOnlyList<SurvivorRow> survivors)
     {
         if (survivors.Count == 0)
         {
-            return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-summary>No idea has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself.</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
+            return Cards.Computed("Survivors and the queue", $"<p class=\"empty\" data-survivors=\"none\" data-summary>No idea from the researcher, the searches over the long history or your own has passed the tester on the {Escaped(chosen.Name)} yet, so none runs by itself. {Escaped(SurvivorsCounted)}</p>", title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");
         }
 
         var running = survivors.Where(one => one.State == Survivors.Registered).ToArray();
@@ -65,7 +68,7 @@ public sealed partial class SinglePageApp
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<code class=\"idea-line\">{Escaped(one.Line)}</code>", PassedOn(one.Passed), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? string.Empty)}<span class=\"lm-small\" data-plain>{Escaped(IdeaWords.Plain(one.Words))}</span>{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), string.Create(CultureInfo.InvariantCulture, $"{closed} of {PromotionRule.Trades}"), Made(made) });
         })));
 
         html.Append("<p class=\"lm-h\">Waiting for a slot</p>");
@@ -77,10 +80,10 @@ public sealed partial class SinglePageApp
             // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
             if (one.BookDays is { } days)
             {
-                return (one.State, new[] { Number(at + 1), $"{Escaped(one.Words)}{LineCode(one.Line)}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
+                return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });
             }
 
-            return (one.State, new[] { Number(at + 1), $"{Escaped(one.Words)}<code class=\"idea-line\">{Escaped(one.Line)}</code>", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
+            return (one.State, new[] { Number(at + 1), $"{Escaped(IdeaWords.Plain(one.Words))}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), Number(one.Nights), RecordWords(closed, made), Escaped(ExpectedWords(one.Reviewed, one.Figured, one.Expected)), Escaped(one.Why) });
         })));
         html.Append($"<p class=\"lm-p\" data-survivor-expected>{Escaped(ExpectedNote)}</p>");
 
@@ -89,7 +92,7 @@ public sealed partial class SinglePageApp
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 
-            return (one.State, new[] { $"{Escaped(one.Candidate ?? one.Words)}<code class=\"idea-line\">{Escaped(one.Line)}</code>", PassedOn(one.Passed), RecordWords(closed, made), Escaped(one.Why) });
+            return (one.State, new[] { $"{Escaped(one.Candidate ?? IdeaWords.Plain(one.Words))}{(one.Candidate is null ? string.Empty : $"<span class=\"lm-small\" data-plain>{Escaped(IdeaWords.Plain(one.Words))}</span>")}{IdeaWords.AsTested(LineCode(one.Line))}", PassedOn(one.Passed), RecordWords(closed, made), Escaped(one.Why) });
         })));
 
         return Cards.Computed("Survivors and the queue", html.ToString(), title: "Ideas that passed, running by themselves", lede: Escaped(SurvivorsLede), region: "loop-survivors");

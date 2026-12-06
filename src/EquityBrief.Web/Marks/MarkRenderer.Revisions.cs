@@ -98,6 +98,48 @@ public sealed partial class MarkRenderer
 
     public static string VariantName(PaperAccountView variant) => PaperNames.VariantName(variant);
 
+    // A variant from a change the monthly run passed named as that change, and where its change orders by a learned score the
+    // readings the score weighs in plain words behind a closed line.
+    // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+    public static string PassedNotes(PaperAccountView variant)
+    {
+        var html = new StringBuilder();
+
+        if (variant.Passed is { } pass)
+        {
+            html.Append(FormattableString.Invariant($"<span class=\"row-note\" data-passed=\"{Escaped(pass.Run)}\">The change that passed{(pass.Tested is { } day ? " in " + day.ToString("MMMM yyyy", Invariant) : string.Empty)}.</span>"));
+        }
+
+        html.Append(ScoreReads(string.Join("; ", variant.Differences.Select(change => change.Words).Append(variant.Words))));
+
+        return html.ToString();
+    }
+
+    // The readings a learned score weighs, each by its plain name, behind a closed "What the score reads" line; nothing where the
+    // words order by no score.
+    public static string ScoreReads(string words) => ScoreReadsOf(RuleSentences.ScoreReadings(words));
+
+    // The same line from a stored change's weights, each a reading the score weighs.
+    public static string ScoreReadsOfChange(string? change) =>
+        ScoreReadsOf([.. LoopPass.HooksOf(change).Keys
+            .Where(key => key.StartsWith(RuleHooks.ScorePrefix, StringComparison.Ordinal) && key != RuleHooks.ScoreFloorParameter && key != RuleHooks.TreesParameter)
+            .Select(key => key[RuleHooks.ScorePrefix.Length..])
+            .Order(StringComparer.Ordinal)]);
+
+    static string ScoreReadsOf(IReadOnlyList<string> readings)
+    {
+        return readings.Count == 0
+            ? string.Empty
+            : FormattableString.Invariant($"<details class=\"fold score-reads\" data-score-reads=\"{readings.Count}\"><summary>What the score reads</summary><div class=\"fold-b\"><p class=\"record-said\">It weighs {readings.Count} readings of each stock and of the market, its weights learned from past results: {Escaped(string.Join(", ", readings.Select(EquityBrief.Core.Ledger.ReadingNames.Of)))}.</p></div></details>");
+    }
+
+    // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
+    // monthly run passed, that run's.
+    static string PastCell(PaperAccountView variant) =>
+        variant.Verdict == RuleVerdict.NotTested && variant.Passed is { } pass
+            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} The per-rule test has not read it yet.</span>")
+            : FormattableString.Invariant($"<span class=\"pill\"{(variant.Adjusted is { } adjusted ? FormattableString.Invariant($" title=\"adjusted p {adjusted.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}");
+
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
     // The revision Show draws: the running box, the plan, what changed from the one before, its tiles and its four tabs.
@@ -739,10 +781,10 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr class=\"vrow\" data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-trades=\"{trades.Count}\" data-changes=\"{ChangesOf(variant)}\" id=\"variant-{Escaped(variant.Key)}\">"));
             var also = AlsoDiffers(variant);
 
-            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{AccountNote(variant)}<a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">trade log</a></td>"));
+            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{PassedNotes(variant)}{AccountNote(variant)}<a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">trade log</a></td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Count}</td><td class=\"r num\">{alone}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num vres\" data-return=\"{(variant.Walk?.Return is { } held ? held.ToString("R", Invariant) : "none")}\"><span class=\"vres-line\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</span>{(variant.Walk?.Return is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)} on the account</span>") : string.Empty)}{(variant.TooFew is { } few ? FormattableString.Invariant($"<span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}</td>"));
-            html.Append(FormattableString.Invariant($"<td class=\"vpast\"><span class=\"pill\"{(variant.Adjusted is { } p ? FormattableString.Invariant($" title=\"adjusted p {p.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}</td>"));
+            html.Append(FormattableString.Invariant($"<td class=\"vpast\">{PastCell(variant)}</td>"));
             html.Append("</tr>");
         }
 
@@ -779,7 +821,7 @@ public sealed partial class MarkRenderer
 
         var html = new StringBuilder(FormattableString.Invariant($"<div class=\"revision-card variant-card\" data-as-worded data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-changes=\"{ChangesOf(variant)}\">"));
 
-        html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.</div>"));
+        html.Append(FormattableString.Invariant($"<div class=\"plan-box\" data-plan=\"changed\"><div class=\"k chg\">Its change<span class=\"chg-tag\">Changed</span></div><div class=\"v chg\">{Escaped(VariantName(variant))}.{PassedNotes(variant)}{(variant.Passed is { } pass ? FormattableString.Invariant($"<span class=\"row-note\" data-passed-said>{Escaped(pass.Said())}</span>") : string.Empty)}</div>"));
 
         foreach (var change in also)
         {

@@ -27201,3 +27201,50 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.35 - correction: the Improvement loop's pages and the orders to remove, on the operator's review   2026-12-06
+
+Corrects:   the three Improvement loop pages and the orders page as the operator reviewed them on 6 December. A variant of a
+            running revision stating a plan kept its own plan, so it differed in two things. The learned-score variant was
+            "not tested yet" while the loop showed it passed. The case page listed the best variant alone. The page named no
+            monthly run. Ideas were drawn as grammar lines with raw reading names. The notebook's 25 passes and the
+            survivors' "none" disagreed. Buy ranges said "It waits for your approval" for a range in use. The S&P 500 page
+            drew other indices' near misses. The notebook was open and unpaged. "To remove" showed code words such as
+            "Limit".
+Ordered:    the operator's review of 2026-12-06, items 1 to 10, and its addition on "To remove", word for word in
+            `prompts/2026-12-06-24.35-loop-pages-review-order.md`.
+Built:      - The registrar's `register --on-the-plan --evidence` registers every variant of a running revision stating a
+              plan, whose one change is not the plan, again under its own name on the revision's plan, at one instant or
+              not at all. Plan-only variants, background rules and running revisions are left; no live row is written.
+              Read on the store: 52 variants on 12 setups move, the S&P 500 pullback states no plan. Its remedy
+              `tools/remedies/2026-12-06-24.35-variants-on-the-plan.txt` runs after the merge and the monthly run.
+            - A variant is matched to the change the monthly run passed by its settings. It is named as that change,
+              its learned score's order in plain words with "What the score reads" closed, and the run's result shown
+              where no per-rule test read it.
+            - The case page lists passed-change variants under each setup's best and every variant in a closed "All n
+              variants" line. The book's own exit is one sentence against the book.
+            - Each change put to the operator draws "Since it started on paper": both accounts' trades, results and
+              returns, a chart with the fund, where it stands and when it can first be put, and two links.
+            - The loop page names the monthly run it shows and whether the newest has finished; Never stuck reads the
+              chosen index alone.
+            - Every idea reads in plain words first, its line in a closed "As tested", its luck in words and the
+              researcher's sentence as "Why the researcher tried it". The notebook opens folded on its counts, says what
+              its passes are, and pages twenty at a time. Buy ranges says what the decisions approved.
+            - "To remove" opens on the operator's line, and each reason is a sentence of what happened and to cancel at
+              the broker; stored rows are read as they stand.
+            No migration, no request, no model call and no pin moves: no file changed is in an evaluator's sources.
+Tests:      8 new: the on-the-plan registration over a constructed register; the monthly run line; plain words and luck;
+            a variant matched to its pass; the own exit and a change's stand on paper; notebook paging; the case page's
+            passed rows and fold; every reason to remove. 6 widened to the new drawing: the notebook, the week's research,
+            Never stuck, the survivors (2) and buy ranges.
+Mutated:    the rule, stated before the run: each new property broken once over a baseline that passed. m1 the passed
+            change matched on any of its settings in place of all: red, the wrong change named. m2 the "limit" reason's
+            sentence taken out: red, "Limit." drawn. m3 the registrar no longer leaving a variant whose one change is the
+            plan: red, the count registered wrong. Filtered to the tests they touch and reverted before anything was
+            committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4509 of 4509 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

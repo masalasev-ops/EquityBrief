@@ -4239,7 +4239,9 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyList<EquityBrief.Core.Loop.LoopPooledRow>? pooled = null,
         (IReadOnlyList<LongSearchRow> Searches, IReadOnlyList<PlanPointRow> Points)? longRead = null,
         string? strategy = null,
-        string? part = null)
+        string? part = null,
+        IReadOnlyList<EquityBrief.Core.Loop.MonthlyRunState>? monthlyRuns = null,
+        IReadOnlyDictionary<string, PaperSince>? paper = null)
     {
         static string Named(string word) => word switch
         {
@@ -4267,6 +4269,7 @@ public sealed partial class SinglePageApp : IComponent
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
         region.Append(selector);
+        region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
 
         if (shown is not null || section is not null)
         {
@@ -4351,7 +4354,11 @@ public sealed partial class SinglePageApp : IComponent
             {
                 var replaced = (reading == Universes.Large && family != EquityBrief.Core.Families.SetupFamilies.Pullback) || decided?.Registered?.Contains(family) == true;
 
-                changes.Append(marks.CheckUpChangeBlock(new CheckUpChange(put, [.. tests.Where(test => test.Family == family && test.Proposal == put.Proposal)], presses, word, row.Pooled, replaced)));
+                // see: Each change the monthly run puts to the operator draws what it has done on paper beside today's rule since it started
+                changes.Append(marks.CheckUpChangeBlock(new CheckUpChange(put, [.. tests.Where(test => test.Family == family && test.Proposal == put.Proposal)], presses, word, row.Pooled, replaced)
+                {
+                    Paper = paper is null ? string.Empty : SinceOnPaper(marks, reading, paper.GetValueOrDefault(PaperSinceKey(family, put.Proposal))),
+                }));
             }
 
             var body = new StringBuilder(MarkRenderer.CardSummary(MarkRenderer.LoopTriedSaid(own.Length, own.Count(proposal => proposal.Passed), put is not null, word is null)));

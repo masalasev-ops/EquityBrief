@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Core.Paper;
@@ -323,6 +324,10 @@ public static partial class RuleSentences
             {
                 parts.Add("Also needs " + part["also requires ".Length..]);
             }
+            else if (OrderWords(part) is { } order)
+            {
+                parts.Add(char.ToUpperInvariant(order[0]) + order[1..]);
+            }
             else if (part.StartsWith("ordered by", StringComparison.Ordinal) || part.StartsWith("ranked over", StringComparison.Ordinal))
             {
                 parts.Add("Takes its picks " + part);
@@ -355,10 +360,54 @@ public static partial class RuleSentences
                 part.StartsWith("plan: ", StringComparison.Ordinal) ? "buys at the next open and sells at its setup's own stop and sale, without the running revision's plan"
                 : part.StartsWith("exit: ", StringComparison.Ordinal) ? "sells by its setup's own sale, without the running revision's exit, " + part["exit: ".Length..]
                 : part.StartsWith("also requires ", StringComparison.Ordinal) ? "does not also need " + part["also requires ".Length..]
+                : OrderWords(part) is not null ? "buys in the night's own order, without the running revision's order by a score learned from past results"
                 : "leaves out the running revision's " + part),
         ];
 
         return char.ToUpperInvariant(said[0][0]) + string.Join("; and ", said)[1..];
+    }
+
+    // An order by a learned score in plain words, the readings it weighs named on the pages that draw it apart; none for any
+    // other part.
+    // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+    public static string? OrderWords(string part)
+    {
+        if (part.StartsWith(RuleWording.RuleHooks.OrderedByAScoreOver, StringComparison.Ordinal))
+        {
+            var floor = part.IndexOf(", a score under ", StringComparison.Ordinal) is var at and > 0
+                ? ", leaving off a pick scoring under " + part[(at + ", a score under ".Length)..].Replace(" left off", string.Empty, StringComparison.Ordinal)
+                : string.Empty;
+
+            return "buys in the order set by a score learned from past results" + floor;
+        }
+
+        if (part.StartsWith("ordered by the learned trees ", StringComparison.Ordinal))
+        {
+            return "buys in the order set by decision trees learned from past results";
+        }
+
+        return null;
+    }
+
+    // The readings an order by a learned score weighs, as its part names them; none for any other part.
+    public static IReadOnlyList<string> ScoreReadings(string words)
+    {
+        foreach (var part in words.Split("; ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.StartsWith(RuleWording.RuleHooks.OrderedByAScoreOver, StringComparison.Ordinal))
+            {
+                var list = part[RuleWording.RuleHooks.OrderedByAScoreOver.Length..];
+
+                if (list.IndexOf(", a score under ", StringComparison.Ordinal) is var at and > 0)
+                {
+                    list = list[..at];
+                }
+
+                return [.. list.Split(", ", StringSplitOptions.RemoveEmptyEntries)];
+            }
+        }
+
+        return [];
     }
 
     static string? Filled(string key, string words, IEnumerable<(string Key, Regex Words, string Sentence)> templates)

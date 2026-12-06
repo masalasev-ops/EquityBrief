@@ -325,11 +325,31 @@ public sealed partial class SinglePageApp
             html.Append($"<tr data-family=\"{Escaped(row.Family)}\"><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(running)}</td>");
             html.Append(best is null
                 ? "<td data-h=\"Its best variant\">No variant runs beside it</td><td data-h=\"Meets the rule?\">No variant to read</td></tr>"
-                : $"<td data-h=\"Its best variant\">{Escaped(best.VariantName)}: {Escaped(Record(best.Book, best.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(best.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(best))}</td></tr>");
+                : $"<td data-h=\"Its best variant\">{Escaped(VariantWords(best))}: {Escaped(Record(best.Book, best.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(best.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(best))}</td></tr>");
+
+            // Under the best variant every variant from a change the monthly run passed, named as such, then every variant
+            // behind a closed line.
+            // see: The case page lists each setup's variants from a change the monthly run passed under its best, and every variant behind a closed line
+            foreach (var passed in row.Variants.Where(one => one.Passed is not null && !ReferenceEquals(one, best)))
+            {
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-passed-variant><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">{Escaped(VariantWords(passed))}: {Escaped(Record(passed.Book, passed.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(passed.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(passed))}</td></tr>");
+            }
+
+            if (row.Variants.Count > 0)
+            {
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-all-variants=\"{row.Variants.Count.ToString(CultureInfo.InvariantCulture)}\"><td colspan=\"4\"><details class=\"fold case-variants\"><summary>All {row.Variants.Count.ToString(CultureInfo.InvariantCulture)} variant{(row.Variants.Count == 1 ? string.Empty : "s")} of {Escaped(MarkRenderer.FamilyName(row.Family))}</summary><ol class=\"lm-small\">");
+
+                foreach (var one in row.Variants.OrderByDescending(one => one.Conditions.Meets).ThenByDescending(one => PromotionRule.Nearness(one.Book, one.Conditions, one.Same, one.RunningSame)))
+                {
+                    html.Append($"<li>{Escaped(VariantWords(one))}: {Escaped(Record(one.Book, one.Same))}. {Escaped(Meets(one))}</li>");
+                }
+
+                html.Append("</ol></details></td></tr>");
+            }
 
             if (row.OwnExit is { } own)
             {
-                html.Append(string.Create(CultureInfo.InvariantCulture, $"<tr data-family=\"{Escaped(row.Family)}\" data-own-exit><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}, its own exit</td><td data-h=\"Running revision\">{Points(own.Book)} over the same nights</td><td data-h=\"Its best variant\">Its own exit, kept as a record: {Points(own.Own)}</td><td data-h=\"Meets the rule?\">A record only; brought to you after its first {PromotionRule.Months} months if it leads</td></tr>"));
+                html.Append(string.Create(CultureInfo.InvariantCulture, $"<tr data-family=\"{Escaped(row.Family)}\" data-own-exit><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}, sold the old way</td><td colspan=\"3\" data-h=\"What it is\">{Escaped(OwnExitWords(own))}</td></tr>"));
             }
         }
 
@@ -337,6 +357,16 @@ public sealed partial class SinglePageApp
 
         return html.ToString();
     }
+
+    // A variant's name, and for one from a change the monthly run passed, that it is that change.
+    public static string VariantWords(PromotionCaseView one) =>
+        one.Passed is { } pass
+            ? $"{one.VariantName}, the change that passed{(pass.Tested is { } day ? " in " + day.ToString("MMMM yyyy", CultureInfo.InvariantCulture) : string.Empty)}"
+            : one.VariantName;
+
+    // A book's own exit in one sentence: what it is, its one figure and what that figure is read against.
+    public static string OwnExitWords((double Own, double Book) own) =>
+        $"Sold the old way, with no stop and no take-profit, the book's holdings would have made {Points(own.Own)} against {Points(own.Book)} as the book trades now, over the same nights. It is a record kept beside the book, not a variant, and it is brought to you after its first {PromotionRule.Months.ToString(CultureInfo.InvariantCulture)} months if it leads.";
 
     // Whether a variant meets the rule, and where not the first condition it falls short of.
     public static string Meets(PromotionCaseView one) =>

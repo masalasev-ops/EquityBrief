@@ -86,6 +86,22 @@ public static class PaperWork
 
         accounts = PaperBooks.Carried(accounts, rows, PromotionSwaps.CarriesOf(presses, answers, code, night));
 
+        // A variant whose registered parameters hold a change the monthly run passed on the index.
+        // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+        var passes = await reads.LoopPassesAsync(code);
+
+        if (passes.Count > 0)
+        {
+            accounts =
+            [
+                .. accounts.Select(account => account.Standing == PaperAccountView.Variant
+                    && register.LastOrDefault(row => row.Candidate == account.Words && row.Event == "registered") is { } registered
+                    && Loop.LoopPass.Of(account.Family, registered.Parameters, passes) is { } pass
+                    ? account with { Passed = pass }
+                    : account),
+            ];
+        }
+
         return new PaperSources(accounts, planned, register, rows, provisional);
     }
 

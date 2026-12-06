@@ -5,7 +5,11 @@ namespace EquityBrief.Web.Marks;
 
 // What a change that reached the operator draws on the Monthly check-up: the change, its record year by year, its four
 // checks and the word given or the presses asking for it, and the verdict across the three indexes beside them.
-public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopTestRow> Years, string Presses, LoopDecisionRow? Word, LoopPooledRow? Pooled, bool RunsBeside);
+public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopTestRow> Years, string Presses, LoopDecisionRow? Word, LoopPooledRow? Pooled, bool RunsBeside)
+{
+    // What it has done on paper since it started, drawn beneath its years; nothing where the page read no account.
+    public string Paper { get; init; } = string.Empty;
+}
 
 // The page's opening: how many changes each state holds, read off the run and the words given on it.
 public sealed record CheckUpState(int Tried, int Setups, int Put, int Waiting, IReadOnlyList<LoopDecisionRow> Words, DateOnly Next);
@@ -105,11 +109,13 @@ public sealed partial class MarkRenderer
         html.Append(Formatted($"<div class=\"cu-change\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-state=\"{kind}\">"));
         html.Append(Formatted($"<div class=\"cu-change-head\"><span class=\"fam-tag\" data-family=\"{Escaped(proposal.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(proposal.Family)}\"></span>{Escaped(FamilyName(proposal.Family))}</span><span class=\"pill cu-state\" data-state=\"{kind}\">{Escaped(state)}</span></div>"));
         html.Append($"<p class=\"cu-what\">{Escaped(LoopPlain.Explained(proposal))}</p>");
+        html.Append(ScoreReadsOfChange(proposal.Change));
         html.Append("<div class=\"cu-grid\"><div class=\"cu-years\"><h4>How it would have done, year by year</h4>");
         html.Append(CheckUpYears(proposal, change.Years));
         html.Append("</div><div class=\"cu-checks\"><h4>The four checks every change must pass</h4>");
         html.Append(CheckUpChecks(proposal));
         html.Append("</div></div>");
+        html.Append(change.Paper);
 
         if (change.Pooled is { Passed: false } pooled)
         {

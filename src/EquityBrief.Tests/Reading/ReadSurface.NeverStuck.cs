@@ -57,13 +57,16 @@ public partial class ReadSurface
         Assert.Contains("<h2>Is the loop finding anything</h2>", card, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-stuck=\"stuck\">No idea has passed since the monthly run of 7 Nov 2026.</p>", card, StringComparison.Ordinal);
 
-        // The three nearest by hand, 1 in 500, 1 in 333 and 1 in 250; the older miss before the run and the fourth left out.
-        Assert.Equal(["1", "3", "2"], [.. Regex.Matches(card, "<li data-miss=\"([0-9]+)\">").Select(match => match.Groups[1].Value)]);
-        Assert.Contains("<b>Pullbacks to support, S&P 600</b>: Small cap pullbacks with momentum</p><p class=\"lm-small\">It reached 1 in 500, the bar 1 in 1040.</p>", card, StringComparison.Ordinal);
-        Assert.Contains("What the researcher tried next: Narrow the band where momentum holds.</p><code class=\"idea-line\">event pullback(600) · if rsi above tenth 5", card, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Matches(card, "data-next=\"waiting\">The researcher reads it among the setup's tested ideas on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}.</p>").Count);
+        // The S&P 600's nearest by hand, 1 in 500 and 1 in 100; the older miss before the run, and the S&P 400's and the S&P 500's
+        // misses, left out.
+        // see: A month with no idea passed names its nearest misses and what the researcher tried next, and a failed week is counted and never stops the next
+        Assert.Equal(["1", "4"], [.. Regex.Matches(card, "<li data-miss=\"([0-9]+)\">").Select(match => match.Groups[1].Value)]);
+        Assert.Contains("<b>Pullbacks to support, S&P 600</b>: Small cap pullbacks with momentum</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">line 1</code></details><p class=\"lm-small\" data-luck>Its result is unlikely to be luck (about 1 in 500); it needed odds under 1 in 1,040.</p>", card, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Narrow the band where momentum holds.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if rsi above tenth 5", card, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(card, "data-next=\"waiting\">The researcher reads it among the setup's tested ideas on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}.</p>"));
         Assert.DoesNotContain("An older near miss", card, StringComparison.Ordinal);
-        Assert.DoesNotContain("Small cap dips at the lows", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mid cap breakouts on heavy volume", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Large cap drift after a strong quarter", card, StringComparison.Ordinal);
 
         // The failed week counted beside the next, which runs regardless.
         Assert.Matches("data-stuck=\"failed\">1 of the researcher's 2 week\\(s\\) since failed: each was asked once more before it was counted. The next week runs [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2} regardless.</p>", card);

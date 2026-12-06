@@ -49,7 +49,7 @@ public partial class ReadSurface
         var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
 
         Assert.Contains("<h2>How far from the last close a buy may open</h2>", ranges, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-ranges=\"chosen\">The test of 1 Dec 2026 on the S&P 600 chose a ceiling 1 typical day above the last close and a floor 2 typical days under it: the highest edge a pick over 2005 to 2018. It waits for your approval.</p>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-ranges=\"chosen\">The test of 1 Dec 2026 on the S&P 600 chose a ceiling 1 typical day above the last close and a floor 2 typical days under it: the highest edge a pick over 2005 to 2018. " + EquityBrief.Web.App.SinglePageApp.BuyRangeUnread + "</p>", ranges, StringComparison.Ordinal);
 
         // Each years' table: the open first, then the widths, the chosen one marked; bought of offered, each side, and the
         // three figures a pick.

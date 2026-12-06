@@ -115,4 +115,8 @@ public sealed record PaperAccountView(
 
     // A variant's settings that differ from its running revision, each a plain sentence; none for any other account.
     public IReadOnlyList<ChangeLine> Differences { get; init; } = [];
+
+    // A variant's change the monthly run passed, none for any other account or a variant no pass gave.
+    // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+    public Loop.LoopPass? Passed { get; init; }
 }

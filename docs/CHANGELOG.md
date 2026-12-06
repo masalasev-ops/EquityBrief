@@ -7,6 +7,25 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the Improvement loop's pages and the orders to remove, on the operator's review, a 24.35 correction
+Decision: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
+Decision: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+Decision: The case page lists each setup's variants from a change the monthly run passed under its best, and every variant behind a closed line
+Decision: Each change the monthly run puts to the operator draws what it has done on paper beside today's rule since it started
+Decision: The Improvement loop page says which monthly run it shows and whether the newest has finished
+Decision: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+Decision: The notebook opens folded under its counts, its rows paged twenty at a time
+Decision: Each order to remove says in a plain sentence what happened and what to do at the broker
+Was:
+> ARCHITECTURE, section 7's "Candidate registrar" row named no form registering variants again on their revision's plan, and "Paper reads" read no loop proposals.
+> Section 15.20's rows: the summary opening on its sentence alone and a change's card ending at its presses; the survivors, the week's research and the notebook drawing each idea's words above its line, the notebook "the count of each verdict and how many of them are shown, newest first"; Buy ranges naming no approval; Never stuck reading every index's passes and misses.
+> Section 15.21's test years verdict naming no change the monthly run passed, and its order changes drawing each order to remove with its stored reason.
+> Section 15.27's table drawing each setup's best variant alone and "under each book its own exit's points a month beside the book's".
+> RUNBOOK named no command registering variants on their revision's plan.
+Now:
+> Each row adds its clause from the 24.35 correction of 2026-12-06, every clause citing its decision, and RUNBOOK gains `register --on-the-plan` with its remedy.
+Why: the operator's review of the Improvement loop's pages of 2026-12-06 and its addition on the orders to remove, word for word in `prompts/2026-12-06-24.35-loop-pages-review-order.md`.
+
 ### 2026-12-06 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a queued survivor retired by hand on the operator's word, a 24.35 correction
 Decision: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again
 Was:

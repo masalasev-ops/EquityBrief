@@ -51,6 +51,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             new StoreTouch(Store.FilterVersion, Touch.Read),
             new StoreTouch(Store.LoopRule, Touch.Read),
             new StoreTouch(Store.LoopRuleYear, Touch.Read),
+            new StoreTouch(Store.LoopProposal, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read),
             new StoreTouch(Store.PromotionPress, Touch.Read),
@@ -325,6 +326,37 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
         }
 
         return read;
+    }
+
+    // Every change the monthly run's tester passed on an index stating a change, oldest first.
+    // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
+    public async Task<IReadOnlyList<Core.Loop.LoopPass>> LoopPassesAsync(string index)
+    {
+        var passes = new List<Core.Loop.LoopPass>();
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT run_id, index_code, family, proposal, words, better, counted, adjusted, change FROM loop_proposal WHERE passed = 1 AND index_code = $index AND change IS NOT NULL ORDER BY run_id, proposal;";
+        command.Parameters.AddWithValue("$index", index);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            passes.Add(new Core.Loop.LoopPass(
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(0),
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
+                reader.IsDBNull(6) ? 0 : reader.GetInt32(6),
+                Optional(reader, 7),
+                Core.Loop.LoopPass.HooksOf(reader.GetString(8))));
+        }
+
+        return passes;
     }
 
     // An index's newest per-rule test and its test years, none where no test has run on it; from 23.7 over the standing

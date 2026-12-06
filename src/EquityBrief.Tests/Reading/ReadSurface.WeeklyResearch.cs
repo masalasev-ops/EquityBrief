@@ -48,8 +48,10 @@ public partial class ReadSurface
 
         // The ideas by setup, each sentence above its line, what became of each.
         Assert.Equal(["waiting", "held", "tested"], [.. Regex.Matches(research, "<tr data-research=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
-        Assert.Contains("Its losers gather where momentum is weakest.<code class=\"idea-line\">event pullback(600) · if rsi above tenth 3", research, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"What became of it\"><b>Failed</b> Reached 1 in 7, the bar 1 in 1040.</td>", research, StringComparison.Ordinal);
+        // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Its losers gather where momentum is weakest.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if rsi above tenth 3", research, StringComparison.Ordinal);
+        Assert.DoesNotContain("<td data-h=\"The idea\">event ", research, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"What became of it\"><b>Failed</b> Its result could well be luck (about 1 in 7); it needed odds under 1 in 1,040.</td>", research, StringComparison.Ordinal);
         Assert.Contains("Already in the notebook, so not tested again.", research, StringComparison.Ordinal);
         Assert.Contains("Waits for next week's tests.", research, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 idea", research, StringComparison.Ordinal);
@@ -58,7 +60,7 @@ public partial class ReadSurface
         // The pullback's failure list over the early years: rsi's lowest three tenths hold 30% of its picks and, by hand,
         // 210 of its 500 losers, 42%; its live list and every other setup's say none is listed.
         Assert.Contains("Over 2005 to 2018, of 1,000 closed picks, 500 losers:", research, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"Reading\">rsi</td><td data-h=\"Band\">its lowest three tenths</td><td data-h=\"Share of its losers\" class=\"r num\">42%</td><td data-h=\"Share of its picks\" class=\"r num\">30%</td><td data-h=\"Picks in the band\" class=\"r num\">300</td>", research, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Reading\">Momentum (RSI)</td><td data-h=\"Band\">its lowest three tenths</td><td data-h=\"Share of its losers\" class=\"r num\">42%</td><td data-h=\"Share of its picks\" class=\"r num\">30%</td><td data-h=\"Picks in the band\" class=\"r num\">300</td>", research, StringComparison.Ordinal);
         Assert.Equal(7, Regex.Matches(research, "data-failures=\"(early|live)\">[^<]*: no reading holds 30 of its closed picks").Count);
 
         // A week counted failed says so, and a store holding no week says the researcher has not run.
