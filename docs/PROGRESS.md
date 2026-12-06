@@ -27140,3 +27140,29 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.56 - correction: the site sweep and the picks proof by hand build the surface first and run in Release   2026-12-06
+
+Corrects:   RUNBOOK's sweep and proof by hand. The worker runs the read surface built beside it, its own run builds the
+            worker alone, and a Debug surface refuses the operator's store. The sweep by hand as RUNBOOK gave it ran a Debug
+            worker on 6 December, whose surface refused the store and kept the night of 2026-12-04 as not run; run again in
+            Release after pull request 890 merged, it swept the surface last built in Release at 12:03 UTC, before that
+            merge, and found the 6 findings 890 had fixed.
+Ordered:    the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: "Fix
+            every fault you find along the way as part of this order".
+Built:      RUNBOOK's sweep and proof by hand build the surface in Release first and run the worker in Release, the sweep's
+            sentence saying why. Documents and one check; no shipped source, no migration, no pin moves.
+Sweep:      with the surface built in Release from main at 58dee05c, the sweep by hand of the night of 2026-12-04 ran from
+            13:17 to 13:28 UTC: clean, 0 findings over 3,423 screens and 20,101 assertions. Step 5 of the order is met by
+            this sweep over the newest night; the twenty nights' sweep runs as its own job at 23:00 UTC on Sundays.
+Tests:      1 new: RUNBOOK's two commands running the worker's sweep and proof, each in Release with the surface's Release
+            build just before it.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the sweep's worker
+            command without `-c Release`: red; m2 the proof's surface build taken out: red. Filtered to the new test and
+            reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4500 of 4500 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

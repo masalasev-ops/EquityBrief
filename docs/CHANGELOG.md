@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/RUNBOOK.md - the site sweep and the picks proof by hand build the surface first and run in Release, a 24.56 correction
+Corrects: the sweep by hand as RUNBOOK gave it ran a Debug worker, whose surface beside it refused the operator's store and kept the night of 2026-12-04 as not run, and run again in Release it swept the surface last built in Release, before pull request 890's merge, and found the 6 findings 890 had fixed, since the worker's run builds the worker alone.
+Decision: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+Was:
+> RUNBOOK, the site sweep: "By hand, from a build of `main` and only while no night, off-peak run, local run or monthly run is writing:" over `dotnet run --project src/EquityBrief.Worker -- site-sweep`
+> RUNBOOK, the night's clean copy: "By hand, while no writer runs and once the night's order changes are written: `dotnet run --project src/EquityBrief.Worker -- picks-proof`, or with `--keep` ..."
+Now:
+> Each by hand builds the surface in Release first, `dotnet build src/EquityBrief.Api -c Release`, and runs the worker with `-c Release`, the sweep's sentence saying why: the worker runs the surface built beside it, its own run builds the worker alone, and a Debug surface refuses the operator's store.
+Why: the operator's order of 2026-12-05, "Fix every fault you find along the way as part of this order".
+
 ### 2026-12-06 - docs/ARCHITECTURE.html - the point-in-time check reads the splits after a setup's session as the build does, a 24.19 correction
 Decision: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
 Was:
