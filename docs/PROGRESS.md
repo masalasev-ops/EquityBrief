@@ -26950,7 +26950,7 @@ Built:      `idea-test --picks <file>`. No command printed a line's picks one by
             whole once every line is walked, and the run prints where it went.
 Tests:      1 new: over the premium test's store, a line the notebook holds walked with a file, its one pick in the file under
             the header, the notebook's one row and an empty run log unchanged; and the same line without a file refused with
-            the day it was tested.
+            the day it was tested. 1 widened: the sites `store-never-deleted` states, naming the picks file the tester writes.
 Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 a run naming a file still
             refusing a line the notebook holds: red; m2 a run naming a file going on to write the notebook: red. Filtered to
             the new test and reverted before anything was committed.

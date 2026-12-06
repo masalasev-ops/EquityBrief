@@ -106,7 +106,9 @@ public class StoreNeverDeleted
         // read; the store itself it only reads, through SQLite's own backup. From the replay fix ReplayCopy writes the mark beside
         // each of a replay's two copies, in a folder outside the data root that held no copy, the store read through SQLite's
         // own backup alone. From the 24.57 correction of 2026-12-04 OffPeakLog removes the off-peak runs' own logs, files it
-        // listed from the data root's folder for them, once each has ended without an error or is 30 days old.
+        // listed from the data root's folder for them, once each has ended without an error or is 30 days old. From 24.35's
+        // fourth part IdeaTestRun writes the picks file the operator names on its command, never the store, to which that run
+        // writes nothing.
         Assert.Equal(
             [
                 "AccountPlan.cs: File.Move(next)",
@@ -133,6 +135,7 @@ public class StoreNeverDeleted
                 "HistoryEndFilings.cs: File.WriteAllTextAsync(Path.Combine(documents, FilerFilings.DocumentFile(filing)))",
                 "HistoryEndFilings.cs: File.WriteAllTextAsync(Path.Combine(folder, IndexFile))",
                 "HistoryEndFilings.cs: File.WriteAllTextAsync(Path.Combine(folder, page))",
+                "IdeaTestRun.cs: File.WriteAllLinesAsync(PicksFile)",
                 "IndexSweepRunner.cs: File.WriteAllText(Path.Combine(folder, FiguresFile))",
                 "IndexSweepRunner.cs: File.WriteAllText(Path.Combine(folder, SweepAnswer.File))",
                 "IndexSweepRunner.cs: File.WriteAllText(report)",
