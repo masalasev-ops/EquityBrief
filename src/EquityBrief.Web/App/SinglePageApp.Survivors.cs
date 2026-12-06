@@ -38,9 +38,10 @@ public sealed record SurvivorRow(
 }
 
 // The survivors on the Improvement loop page for the index it reads: those running in the background as their setup's
-// variants, those waiting for a slot with why, in the order they passed, and those retired to make room, each with its one
-// record carried across its registration.
+// variants, those waiting for a slot with why, in the order they passed, and those retired, to make room or from the queue on
+// the operator's word, each with its one record carried across its registration and why.
 // see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens
+// see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again
 public sealed partial class SinglePageApp
 {
     public const string SurvivorsLede = "From the night it passes, a survivor is walked every night by itself, as a variant of its setup's running revision where it has a slot, like a paper account no one trades. No survivor sets Tonight's buys.";
@@ -57,7 +58,7 @@ public sealed partial class SinglePageApp
         var running = survivors.Where(one => one.State == Survivors.Registered).ToArray();
         var waiting = survivors.Where(one => one.State == Survivors.Queued).ToArray();
         var retired = survivors.Where(one => one.State == Survivors.Retired).ToArray();
-        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-survivors=\"count\">On the {Escaped(chosen.Name)}: {running.Length} running in the background, {waiting.Length} waiting for a slot, {retired.Length} retired to make room.</p>"));
+        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-survivors=\"count\">On the {Escaped(chosen.Name)}: {running.Length} running in the background, {waiting.Length} waiting for a slot, {retired.Length} retired.</p>"));
 
         html.Append("<p class=\"lm-h\">Running in the background</p>");
         html.Append(running.Length == 0 ? "<p class=\"empty\">None yet.</p>" : Table(["Variant", "Passed", "Nights walked", $"Closed trades, of the {PromotionRule.Trades} a case needs", "Per $1 risked"], running.Select(one =>
@@ -83,8 +84,8 @@ public sealed partial class SinglePageApp
         })));
         html.Append($"<p class=\"lm-p\" data-survivor-expected>{Escaped(ExpectedNote)}</p>");
 
-        html.Append("<p class=\"lm-h\">Retired to make room</p>");
-        html.Append(retired.Length == 0 ? "<p class=\"empty\">None retired.</p>" : Table(["Variant", "Passed", "Its record", "Why"], retired.Select(one =>
+        html.Append("<p class=\"lm-h\">Retired</p>");
+        html.Append(retired.Length == 0 ? "<p class=\"empty\">None retired.</p>" : Table(["Survivor", "Passed", "Its record", "Why"], retired.Select(one =>
         {
             var (closed, made) = Survivors.Record(one.Queued, one.RegisteredClosed, one.RegisteredPerDollar);
 

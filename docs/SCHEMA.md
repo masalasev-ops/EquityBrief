@@ -3144,7 +3144,7 @@ Grain: one row per state a survivor reached, from 24.27.
 | `survivor_id` | INTEGER | the survivor |
 | `at` | TEXT | UTC instant |
 | `state` | TEXT | `queued`, `registered` or `retired`, constrained in the table |
-| `candidate` | TEXT | the name it registered under; null while queued |
+| `candidate` | TEXT | the name it registered under; null while queued and for one retired from the queue |
 | `why` | TEXT | why, in words |
 | `run_id` | TEXT | the run that wrote it |
 
@@ -3164,7 +3164,7 @@ Grain: one row per survivor, session and stock it was walked to while it queued,
 
 Primary key: `survivor_id`, `session_date`, `ticker`.
 
-**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read. Read by the read surface for the Improvement loop page, and from 24.38 for Tonight's card of the stocks about to report, which says none of them is a buy, and drawn among no buys anywhere (see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading).
+**Inserted by the survivors' desk alone, and never updated or deleted** (see: A survivor that has to queue is walked each night as a record drawn among no buys and carries it when a slot opens). A survivor is written when the tester passes it and admitted at once; a state is written where it differs from the survivor's last, so a survivor queued for one reason night after night holds one row for it; and a queued survivor's picks are stored each night it queues, its record walked from them when the page is read. From the 24.35 correction of 2026-12-06 the worker's `survivor-retire` writes a queued survivor's `retired` state by hand on the operator's word, its `candidate` null, its `why` the operator's words and its `run_id` under `survivor-retire-` and its instant; nothing else is written, its picks stay and no night walks it again (see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again). Read by the read surface for the Improvement loop page, and from 24.38 for Tonight's card of the stocks about to report, which says none of them is a buy, and drawn among no buys anywhere (see: The earnings announcement premium buys at most 5 new stocks a night on an index, ordered by how its past reports crowded its trading).
 
 ### survivor_book_night
 Grain: one row per night a passed book idea ran on paper, from 24.37b.

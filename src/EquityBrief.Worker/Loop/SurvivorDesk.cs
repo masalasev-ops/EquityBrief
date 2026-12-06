@@ -379,6 +379,49 @@ public sealed partial class SurvivorDesk(IClock clock, string databaseFile, stri
             ? SurvivorOf(candidate, candidate[4..at])
             : null;
 
+    // A queued survivor retired by hand on the operator's word, with why: its retired state written and nothing else, so its
+    // picks and its place in the notebook stay and no night walks it again. A survivor not queued is refused, a registered one
+    // being retired through its variant's own retirement.
+    // see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again
+    public async Task<int> RetireQueuedAsync(long id, string why, TextWriter output, CancellationToken cancellation = default)
+    {
+        if (why.Trim().Length == 0)
+        {
+            await output.WriteLineAsync("survivor-retire: give '--why <words>', which the Improvement loop page draws beside it.");
+
+            return 1;
+        }
+
+        string? state;
+
+        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            await using var latest = connection.CreateCommand();
+
+            latest.CommandText = Latest;
+            latest.Parameters.AddWithValue("$survivor_id", id);
+
+            await using var reader = await latest.ExecuteReaderAsync(cancellation);
+
+            state = await reader.ReadAsync(cancellation) ? reader.GetString(0) : null;
+        }
+
+        if (state != Survivors.Queued)
+        {
+            await output.WriteLineAsync(state is null
+                ? FormattableString.Invariant($"survivor-retire: no survivor {id} is stored, so nothing was written.")
+                : FormattableString.Invariant($"survivor-retire: survivor {id} is {state}, not queued, so nothing was written; a registered one is retired as its variant."));
+
+            return 1;
+        }
+
+        await StateAsync(id, Survivors.Retired, null, why.Trim(), FormattableString.Invariant($"survivor-retire-{clock.UtcNow.UtcDateTime:yyyyMMddTHHmmssZ}"), cancellation);
+        await output.WriteLineAsync(FormattableString.Invariant($"survivor-retire: survivor {id} retired, its picks kept and no night walking it again: {why.Trim()}"));
+
+        return 0;
+    }
+
     const string Latest = "SELECT state, why FROM survivor_state WHERE survivor_id = $survivor_id ORDER BY at DESC, rowid DESC LIMIT 1;";
 
     // A state is written where it differs from the survivor's last, so a survivor queued for the same reason night after
