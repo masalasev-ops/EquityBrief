@@ -1492,6 +1492,7 @@ public partial class ComponentAccess
 
         Assert.Equal(["alpha", "beta", "bet", "gamma"], DispatchedVerbs(Arms));
         Assert.True(ShownIn("dotnet run --project src/EquityBrief.Worker -- gamma --rule x", "gamma"));
+        Assert.True(ShownIn("dotnet run --project src/EquityBrief.Worker -c Release -- gamma", "gamma"));
         Assert.False(ShownIn("the gamma verb, described and never shown", "gamma"));
     }
 
@@ -1530,8 +1531,9 @@ public partial class ComponentAccess
         ];
     }
 
+    // A command run in Release, as the sweep's and the proof's by hand are, shows its verb as one in the default build does.
     static bool ShownIn(string runbook, string verb) =>
-        Regex.IsMatch(runbook, @"src/EquityBrief\.Worker -- " + Regex.Escape(verb) + @"\b")
+        Regex.IsMatch(runbook, @"src/EquityBrief\.Worker(?: -c Release)? -- " + Regex.Escape(verb) + @"\b")
         || runbook.Contains($"`tools/{verb}`", StringComparison.Ordinal);
 
     static string HelpText(string program) =>

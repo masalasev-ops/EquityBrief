@@ -283,4 +283,24 @@ public partial class FixtureExpectations
             "1",
             Joined(store, "SELECT (SELECT MAX(written_at) FROM order_change WHERE session_date = '2026-10-05') <= (SELECT worked_at FROM picks_proof) AND (SELECT kept_at FROM picks_proof) <= (SELECT worked_at FROM site_sweep);"));
     }
+
+    // The sweep and the proof by hand as RUNBOOK gives them. The worker runs the surface built beside it, its own run builds the
+    // worker alone, and a Debug surface refuses the operator's store, so each command running either verb on the worker runs in
+    // Release with the surface's Release build just before it. The sweep by hand of 2026-12-06 swept a surface built before the
+    // merge it was run to check.
+    // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    [Fact]
+    public void TheSweepAndTheProofByHandBuildTheSurfaceFirstAndRunInRelease()
+    {
+        var runbook = Corpus.Read("docs/RUNBOOK.md");
+        var runs = System.Text.RegularExpressions.Regex.Matches(runbook, @"dotnet\s+run\s+(?:--no-build\s+)?--project\s+src/EquityBrief\.Worker(?<flags>[^`\n]*?)\s+--\s+(?<verb>site-sweep|picks-proof)\b");
+
+        Assert.Equal(["picks-proof", "site-sweep"], runs.Select(run => run.Groups["verb"].Value).Order(StringComparer.Ordinal));
+
+        foreach (System.Text.RegularExpressions.Match run in runs)
+        {
+            Assert.Matches(@"(?:^|\s)-c\s+Release(?:\s|$)", run.Groups["flags"].Value);
+            Assert.Matches(@"dotnet\s+build\s+src/EquityBrief\.Api\s+-c\s+Release", runbook[Math.Max(0, run.Index - 200)..run.Index]);
+        }
+    }
 }
