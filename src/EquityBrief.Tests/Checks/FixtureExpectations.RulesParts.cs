@@ -97,6 +97,25 @@ public partial class FixtureExpectations
         Assert.Equal(plan, PlanHook.Of(PlanHook.ParametersOf(plan)));
     }
 
+    // An order placed with neither shape is stored as it was before them. The text is ULTA's live drift order of the night of
+    // 2026-12-04 as the build before the shapes stored it, its prices turned down at cut to two: read and written again it is
+    // the same text, its sale naming neither parts nor keeping the last. With the parts and the keeping set, the order says so
+    // and reads both back.
+    [Fact]
+    public void AnOrderPlacedWithNeitherShapeIsStoredAsItWasBeforeThem()
+    {
+        // The text as stored writes the apostrophe as its JSON escape.
+        var stored ="""{"words":"2.22 typical days under the close within 20 sessions, 4 typical days under the buy, the rule's sale, taking profit at the first price it turned down at 2 times the risk or more above the buy","entry":"2.22 typical days under the close","level":629.3838449725254,"window":20,"stop":"4 typical days under the buy","ruleStop":644.0516,"zoneStop":null,"typicalDay":20.04781757994353,"target":748.486,"staged":[],"trail":null,"rsiAbove":null,"cap":60,"takeProfit":2,"turnedDown":[{"price":702.53,"on":"2026-02-27"},{"price":714.97,"on":"2026-02-18"}],"placing":2,"half":false,"takeProfitAddedOn":null,"sale":{"target":748.486,"trail":null,"staged":[],"rsiAbove":null,"halfAt":null,"takeProfitFromBar":0,"targetIsTakeProfit":false}}""".Replace("'", @"\" + "u0027", StringComparison.Ordinal);
+
+        var order = PlanOrder.FromJson(stored)!;
+
+        Assert.Equal(stored, order.Json());
+
+        var shaped = PlanOrder.FromJson((order with { Thirds = true, KeepLast = true }).Json())!;
+
+        Assert.Equal((true, true), (shaped.Thirds, shaped.KeepLast));
+    }
+
     static readonly double[] ValuePlaceCuts = [0.835, 0.845, 0.855, 0.865, 0.875, 0.885, 0.895, 0.905, 0.915];
 
     static Dictionary<string, double> BookLineParameters(int weight, int? holds, int? reshuffle)
