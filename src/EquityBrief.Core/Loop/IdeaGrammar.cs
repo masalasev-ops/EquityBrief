@@ -86,6 +86,8 @@ public sealed record IdeaLine(
             IdeaGrammar.FirstBand => Multiple is { } fallBack ? FormattableString.Invariant($"take profit first band else {IdeaGrammar.Number(fallBack)} risks") : "take profit first band",
             IdeaGrammar.HalfThenBand => FormattableString.Invariant($"take profit half at {IdeaGrammar.Number(Multiple!.Value)} risks then first band"),
             IdeaGrammar.HalfThenRule => FormattableString.Invariant($"take profit half at {IdeaGrammar.Number(Multiple!.Value)} risks then rule sale"),
+            IdeaGrammar.Thirds => "take profit thirds",
+            IdeaGrammar.HalfThenStagedKeepingLast => FormattableString.Invariant($"take profit half at {IdeaGrammar.Number(Multiple!.Value)} risks then staged sales keeping the last part"),
             _ => FormattableString.Invariant($"take profit {Shape} at {IdeaGrammar.Number(Multiple!.Value)} risks"),
         };
         yield return FormattableString.Invariant($"sell after {Sessions} sessions");
@@ -115,6 +117,9 @@ public sealed record IdeaLine(
                     + (Multiple is { } fallBack ? FormattableString.Invariant($", or at {IdeaGrammar.Number(fallBack)} times the risk where no band stands above") : string.Empty),
                 IdeaGrammar.HalfThenBand => FormattableString.Invariant($"half sold at {IdeaGrammar.Number(Multiple!.Value)} times the risk and the rest at the first price band above the buy where it turned down before"),
                 IdeaGrammar.HalfThenRule => FormattableString.Invariant($"half sold at {IdeaGrammar.Number(Multiple!.Value)} times the risk and the rest by the rule's own sale"),
+                IdeaGrammar.Thirds => "a third sold at each of " + string.Join(", ", TakeProfit.Parts.Take(TakeProfit.Parts.Count - 1).Select(IdeaGrammar.Number)) + " and " + IdeaGrammar.Number(TakeProfit.Parts[^1])
+                    + " times the risk where no price it turned down at stands above the buy, the stop then moved up to the buy, and otherwise the whole at the nearest such price",
+                IdeaGrammar.HalfThenStagedKeepingLast => FormattableString.Invariant($"half sold at {IdeaGrammar.Number(Multiple!.Value)} times the risk and the rest at the stock's staged levels, the last part kept where one close reaches the half's price and the last level together"),
                 _ => "no take-profit",
             };
             var cap = Cap is { } most ? FormattableString.Invariant($", at most {most} a night, {(Highest ? "highest" : "lowest")} {OrderBy} first") : string.Empty;
@@ -153,13 +158,9 @@ public static class IdeaGrammar
 
     // A recipe named as a reading, by its number, which a condition or an order may read; none where the name is no recipe's.
     // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
-    public const string RecipePrefix = "recipe_";
+    public const string RecipePrefix = Loop.Recipes.Prefix;
 
-    public static long? RecipeOf(string reading) =>
-        reading.StartsWith(RecipePrefix, StringComparison.Ordinal) && reading.Length > RecipePrefix.Length && reading[RecipePrefix.Length] != '0'
-        && long.TryParse(reading[RecipePrefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out var recipe)
-            ? recipe
-            : null;
+    public static long? RecipeOf(string reading) => Loop.Recipes.NumberOf(reading);
 
     // Whether a condition or an order may name a reading: the catalogue's, a recipe's or the premium's own.
     public static bool Reads(string reading) => Readings.Contains(reading) || reading == Crowding || RecipeOf(reading) is not null;
@@ -182,8 +183,17 @@ public static class IdeaGrammar
 
     public const string HalfThenRule = "half then rule sale";
 
-    // Whether a line sells by a band or the rule's own sale, which a queued pick is stored without.
-    public static bool SellsByPlace(string shape) => shape is FirstBand or HalfThenBand or HalfThenRule;
+    // The two take-profit shapes the operator added: a third at each of the parts' multiples of the risk where no price the
+    // stock turned down at stands above the buy, and half at a multiple of the risk with the rest at the stock's staged levels,
+    // the last part kept on the close reaching the half's price and the last level together.
+    // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+    public const string Thirds = "thirds";
+
+    public const string HalfThenStagedKeepingLast = "half then staged sales keeping the last part";
+
+    // Whether a line sells by a band, the rule's own sale, the stock's levels or the prices it turned down at, which a queued
+    // pick is stored without.
+    public static bool SellsByPlace(string shape) => shape is FirstBand or HalfThenBand or HalfThenRule or Thirds or HalfThenStagedKeepingLast;
 
     // The distances a buy under the close may name, in typical daily moves: every hundredth from a quarter to three, so the
     // distance each live rule registered can be named.
@@ -383,9 +393,19 @@ public static class IdeaGrammar
                     {
                         (shape, multiple) = (rest == "first band" ? HalfThenBand : HalfThenRule, first);
                     }
+                    else if (part == "take profit thirds")
+                    {
+                        (shape, multiple) = (Thirds, TakeProfit.Parts[^1]);
+                    }
+                    else if (words.Length == 13 && part.StartsWith("take profit half at ", StringComparison.Ordinal) && words[5] is "risk" or "risks"
+                        && string.Join(' ', words[6..]) == "then staged sales keeping the last part"
+                        && NumberOf(words[4]) is { } kept && Multiples.Contains(kept))
+                    {
+                        (shape, multiple) = (HalfThenStagedKeepingLast, kept);
+                    }
                     else
                     {
-                        return (null, $"the take-profit is none, the whole or half at {string.Join(", ", Multiples.Select(Number))} risks, the first band, else one of those risks, or half at one of those risks then the first band or the rule's sale: \"{part}\"");
+                        return (null, $"the take-profit is none, the whole or half at {string.Join(", ", Multiples.Select(Number))} risks, the first band, else one of those risks, half at one of those risks then the first band, the rule's sale or the staged sales keeping the last part, or thirds: \"{part}\"");
                     }
 
                     break;
@@ -487,18 +507,8 @@ public static class IdeaGrammar
             : [.. Enumerable.Range(1, Tenths - 1).Select(k => sorted[(int)Math.Ceiling(k * sorted.Length * 1.0 / Tenths) - 1])];
     }
 
-    // The tenth a value stands in against the early years' cut points: 1 at or under the first, 10 above the ninth.
-    public static int TenthOf(double value, IReadOnlyList<double> cuts)
-    {
-        var tenth = 1;
-
-        while (tenth < Tenths && value > cuts[tenth - 1])
-        {
-            tenth++;
-        }
-
-        return tenth;
-    }
+    // The tenth a value stands in against the early years' cut points, read where a book rule's night reads it.
+    public static int TenthOf(double value, IReadOnlyList<double> cuts) => BookHook.TenthOf(value, cuts);
 
     // Whether a setup's reading holds the condition's band; a reading it does not hold holds none.
     public static bool Holds(IdeaCondition condition, double? value, IReadOnlyList<double> cuts) =>

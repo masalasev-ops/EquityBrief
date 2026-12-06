@@ -98,21 +98,8 @@ public static class BookWalk
             return null;
         }
 
-        var score = 0;
-
-        foreach (var weight in line.Weights)
-        {
-            if (!cuts.TryGetValue(weight.Reading, out var levels) || !member.Readings.TryGetValue(weight.Reading, out var values) || !double.IsFinite(values[at]))
-            {
-                return null;
-            }
-
-            var tenth = IdeaGrammar.TenthOf(values[at], levels);
-
-            score += weight.Weight * (weight.Highest ? tenth : IdeaGrammar.Tenths + 1 - tenth);
-        }
-
-        return score;
+        // One function scores a member here and on a book rule's night.
+        return BookHook.ScoreOf(line.Weights, reading => member.Readings.TryGetValue(reading, out var values) && double.IsFinite(values[at]) ? values[at] : null, cuts);
     }
 
     // The members a book holds after a session: the highest-scored, a tie by ticker.
@@ -374,7 +361,7 @@ public static class BookWalk
 
     // A passed book's sessions from the night it began: its worth and the equal-weighted hold's, its share in stocks, and the
     // members leading each night, which a line selling when a stock stops leading reads from its first night.
-    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     public static IReadOnlyList<BookDay> DaysOf(BookLine line, BookPanel panel, IReadOnlyDictionary<string, double[]> cuts)
     {
         var walked = Walk(line, panel, cuts);

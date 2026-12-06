@@ -11,7 +11,7 @@ public sealed record BookBar(string Ticker, DateOnly Session, double Open, doubl
 // each: the one tester's from the every-session table and the long history's reader, a passed book's nights from the night's
 // own readings and the stored bars. Both tables hold the catalogue's readings as one list in its order.
 // see: A book idea is ranked by its readings' weighted tenths and held within the tenth cap, judged in points a month against the index's members
-// see: A passed book idea runs each night in a table of its own until the books' steps read its line
+// see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
 public static class BookPanels
 {
     static readonly IReadOnlyDictionary<string, int> Places = Core.Ledger.LedgerReadings.All.Select((reading, at) => (reading.Column, at)).ToDictionary(one => one.Column, one => one.at, StringComparer.Ordinal);

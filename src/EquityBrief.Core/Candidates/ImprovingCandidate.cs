@@ -18,7 +18,7 @@ public sealed class ImprovingCandidate(string index) : OwnStepCandidate(index)
     public const string HoldParameter = "hold";
     public const string LimitParameter = "limit";
 
-    public override string Version => "3ca59abbcc48";
+    public override string Version => "4621fef7ddb9";
 
     public override string SetupFamily => ImprovingRule.Name;
 
@@ -63,7 +63,9 @@ public sealed class ImprovingCandidate(string index) : OwnStepCandidate(index)
         "src/EquityBrief.Data/Money.cs",
         "src/EquityBrief.Core/Prices/Statistic.cs",
         "src/EquityBrief.Data/StoreConnection.cs",
-        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal),
+
+        // None of the night's working of a recipe, which the family's step never reads.
+        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal).Except(EquityBrief.Core.Loop.RuleHooks.RecipeNightSources, StringComparer.Ordinal),
 
         // From the operator's order of 2026-11-14 the stop and the take-profit each trade is bought with: the price it turned
         // down at before, read off its swings over its stored and pulled history, and its typical daily move.

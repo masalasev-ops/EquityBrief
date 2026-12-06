@@ -68,7 +68,8 @@ public sealed class QualityFamily : IComponent
     // The rule the holdings are kept under before a freeze registers one.
     public const string ProvisionalRule = "provisional";
 
-    // Why a holding ended, as the step stores it and the card draws it.
+    // Why a holding ended, as the step stores it and the card draws it; no longer qualifying is also a holding a book line
+    // ranking by its own readings no longer ranks among the best it holds.
     public const string NoLongerQualifies = RuleWording.QualityFamily.NoLongerQualifies;
 
     public const string LeftTheIndex = RuleWording.QualityFamily.LeftTheIndex;
@@ -496,7 +497,16 @@ public sealed class QualityFamily : IComponent
 
         // From 21.4 the members the rule's hooks keep, in the hooks' order where they state a score and the family's own
         // where they state none, read off the catalogue's readings the ledger stored for the night.
-        var ranked = hooks.Order(QualityRule.Ranked(answered.Where(one => one.Answer.Passed), one => (one.Passed, one.Applied, one.Place, one.Ticker)), one => inputs.Readings.GetValueOrDefault(one.Ticker));
+        // A book line ranking by its own readings ranks every member answered on the night, applying none of the family's pass test.
+        // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+        var book = hooks.Book;
+        var ranks = book is { Ranks: true };
+        var ranked = ranks
+            ? book!.Ranked(answered, one => one.Ticker, (one, reading) => inputs.Readings.GetValueOrDefault(one.Ticker) is { } readings && LedgerReadings.IndexOf(reading) is var place and >= 0 && place < readings.Length ? readings[place] : null)
+            : hooks.Order(QualityRule.Ranked(answered.Where(one => one.Answer.Passed), one => (one.Passed, one.Applied, one.Place, one.Ticker)), one => inputs.Readings.GetValueOrDefault(one.Ticker));
+        var holds = book?.Holds ?? settings.Holdings;
+        var top = ranked.Take(holds).Select(one => one.Ticker).ToHashSet(StringComparer.Ordinal);
+        var bookExit = book?.ExitOr(EquityBrief.Core.Loop.BookExits.Of(QualityRule.Name, index)) ?? EquityBrief.Core.Loop.BookExits.Of(QualityRule.Name, index);
         var rank = ranked.Select((one, place) => (one.Ticker, Place: place + 1)).ToDictionary(pair => pair.Ticker, pair => pair.Place, StringComparer.Ordinal);
         var tonight = answered.ToDictionary(one => one.Ticker, StringComparer.Ordinal);
 
@@ -505,7 +515,9 @@ public sealed class QualityFamily : IComponent
         await ExecuteAsync(connection, transaction, ClearTheNight, [("$rule", rule), ("$index", index), ("$night", Stamp(night))], cancellation);
 
         var lastReshuffle = await ScalarAsync(connection, transaction, ReshuffleBefore, [("$rule", rule), ("$index", index), ("$night", Stamp(night))], cancellation) is string reshuffled ? Date(reshuffled) : (DateOnly?)null;
-        var reshuffle = QualityRule.Reshuffles(night, lastReshuffle);
+        // A line ranking by its own readings waits to reshuffle for a night that stored them, so a night reading none sells nothing.
+        var reshuffle = (book?.Reshuffle is not null ? book.ReshufflesOn(night, lastReshuffle, Core.Bars.ExchangeClosures.IsSession) : QualityRule.Reshuffles(night, lastReshuffle))
+            && !(ranks && inputs.Readings.Count == 0);
         var holdings = new List<Holding>();
 
         await foreach (var row in RowsAsync(connection, transaction, OpenHoldings, [("$rule", rule), ("$index", index)], cancellation))
@@ -561,7 +573,7 @@ public sealed class QualityFamily : IComponent
             // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
             if (restartedOn is { } restart && holding is { Stop: null, TakeProfit: null, Fill: { } paid } && holding.ChosenOn < restart)
             {
-                var exit = EquityBrief.Core.Loop.BookExits.Of(QualityRule.Name, index);
+                var exit = bookExit;
 
                 if (await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, holding.Ticker, holding.ChosenOn, paid, exit, cancellation) is { } placed)
                 {
@@ -603,7 +615,7 @@ public sealed class QualityFamily : IComponent
             // function; one whose next session is not stored yet waits for it.
             if (!gone && holding.BoughtOn is null)
             {
-                if (await FillAsync(connection, transaction, index, rule, holding, bars, cancellation) is { } filled)
+                if (await FillAsync(connection, transaction, index, rule, holding, bars, bookExit, cancellation) is { } filled)
                 {
                     holding = filled;
                     written++;
@@ -616,19 +628,19 @@ public sealed class QualityFamily : IComponent
 
             // On a reshuffle one that no longer qualifies is sold at tonight's close; one with no close stored tonight was
             // not answered and is kept.
-            var failing = reshuffle && !gone && tonight.TryGetValue(holding.Ticker, out var answer) && !answer.Answer.Passed;
+            var failing = reshuffle && !gone && tonight.TryGetValue(holding.Ticker, out var answer) && (ranks ? !top.Contains(holding.Ticker) : !answer.Answer.Passed);
 
             // Where the rule reads it, one whose score stood at or above the floor the night before and stands under it
             // tonight is sold at tonight's close, the night a filing dropping its score is first read, and stored as no
             // longer qualifying, which it no longer does, the table holding the two reasons it was created with.
-            var filed = !gone && !failing && settings.SellOnFiling
+            var filed = !gone && !failing && !ranks && settings.SellOnFiling
                 && tonight.TryGetValue(holding.Ticker, out var scoredNow) && scoredThen.TryGetValue(holding.Ticker, out var was)
                 && Clears(was) && !Clears((scoredNow.Passed, scoredNow.Applied));
 
             // From 21.16, where the rule reads it, one bought before tonight whose close stands under its 200-day average is
             // sold at tonight's close, as the history test sells it.
             // see: Every change the engines propose is one its family's night reads, so each is put to the operator
-            var under = !gone && !failing && !filed && settings.SoldUnderAverage
+            var under = !gone && !failing && !filed && !ranks && settings.SoldUnderAverage
                 && holding.BoughtOn is { } bought && bought < night && inputs.Below.TryGetValue(holding.Ticker, out var isBelow) && isBelow;
 
             // From the operator's order of 2026-11-14 one bought by tonight is sold at tonight's close under its stop or at or
@@ -665,7 +677,7 @@ public sealed class QualityFamily : IComponent
         {
             var heldNow = holdings.Select(holding => holding.Ticker).Where(ticker => !sold.Contains(ticker, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
 
-            foreach (var one in ranked.Where(one => !heldNow.Contains(one.Ticker)).Take(Math.Max(0, settings.Holdings - kept)))
+            foreach (var one in ranked.Where(one => !heldNow.Contains(one.Ticker)).Take(Math.Max(0, holds - kept)))
             {
                 await ExecuteAsync(connection, transaction, InsertHolding,
                 [
@@ -707,7 +719,7 @@ public sealed class QualityFamily : IComponent
     // A holding's buy at the open of the first session after its choice the store holds, and its benchmark's gap over the
     // members answered on the night it was chosen, each at the open of its own first session after that night, both
     // through the core's one pricing function; none where the store holds no later session of the stock's yet.
-    async Task<Holding?> FillAsync(SqliteConnection connection, SqliteTransaction transaction, string index, string rule, Holding holding, IReadOnlyDictionary<string, SortedDictionary<DateOnly, Daily>> bars, CancellationToken cancellation)
+    async Task<Holding?> FillAsync(SqliteConnection connection, SqliteTransaction transaction, string index, string rule, Holding holding, IReadOnlyDictionary<string, SortedDictionary<DateOnly, Daily>> bars, EquityBrief.Core.Loop.BookExit exit, CancellationToken cancellation)
     {
         if (After(bars, holding.Ticker, holding.ChosenOn) is not { } next || Close(bars, holding.Ticker, holding.ChosenOn) is not { } close)
         {
@@ -736,7 +748,6 @@ public sealed class QualityFamily : IComponent
         // From the operator's order of 2026-11-14 its stop placed under the fill in the stock's typical moves on the night it was
         // chosen, and the price it takes profit at.
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-        var exit = EquityBrief.Core.Loop.BookExits.Of(QualityRule.Name, index);
         var exits = await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, holding.Ticker, holding.ChosenOn, next.Day.Open, exit, cancellation);
         var filled = holding with
         {

@@ -149,7 +149,7 @@ public sealed partial class ReadApi
     const string BookNights = "SELECT session_date, worth, benchmark, leaders FROM survivor_book_night WHERE survivor_id = $survivor_id ORDER BY session_date;";
 
     // Each night a passed book idea has run on paper, and the members leading it on the newest.
-    // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
     static async Task<(IReadOnlyList<(DateOnly Session, double Worth, double Benchmark)> Days, IReadOnlyList<string> Leaders)> BookDaysAsync(Microsoft.Data.Sqlite.SqliteConnection connection, long survivor)
     {
         var days = new List<(DateOnly, double, double)>();

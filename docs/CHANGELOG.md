@@ -7,6 +7,64 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the S&P 400's and 600's heavyweights take a book line's parts, at 24.37
+Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+Was:
+> 13.13's rules' parts paragraph: "the Fundamentals step its exit; and the heavyweights' step its exit and its reshuffle (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today)."
+> RUNBOOK, the hooks a registration states: "A ranked line is registered on the Quality step alone, the Fundamentals step taking a line's stop and take-profit and the heavyweights' step those and its reshuffle, and the registrar refuses any other part on either (see: ...)."
+Now:
+> The architecture's paragraph says the S&P 400's and 600's heavyweights take the exit and the reshuffle in the index families' step as the S&P 500's do in its own, without the half their holdings do not carry; the runbook says the same of `book_take_profit_half`.
+Why: the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`, item 2: "Build the S&P 400's and 600's heavyweight parts into PR 887 with their tests, in the worktree, so this pin move covers every heavyweight step."
+
+### 2026-12-05 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a passed book idea registers by itself on its index's Quality step, at 24.37
+Decision: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
+Was:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until its line is registered as a version on the Quality step (see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today), and each night walks it on an account of its own from the night it passed over the night's readings and the stored bars, storing the account's worth, the index's members held equally beside it, its share in stocks and the members leading it (see: A passed book idea runs each night in a table of its own until the books' steps read its line);"
+> 14's survivors step: "from 24.37b walk each book idea that passed on an account of its own and store the night's worth and leaders; arithmetic over the night's stored rows, calling no model and asking nothing of a network (see: ...) (see: A passed book idea runs each night in a table of its own until the books' steps read its line)."
+> 15.20's Survivors and the queue row: "the members leading it now (see: A passed book idea runs each night in a table of its own until the books' steps read its line);"
+> 16's Survivor book nights row: "one row per night a passed book idea ran on paper from 24.37b: ..." and its last cell cited "(see: A passed book idea runs each night in a table of its own until the books' steps read its line)".
+> SCHEMA `survivor_book_night`: "**Inserted by the survivors' desk alone, and never updated or deleted** (see: A passed book idea runs each night in a table of its own until the books' steps read its line). Each night not yet stored ..."
+> RUNBOOK, the book test: "One that passes runs on paper each night from that night and is drawn in the Improvement loop page's queue (see: A passed book idea runs each night in a table of its own until the books' steps read its line)."
+Now:
+> The Survivor desk row admits a book that passed on its index's Quality step as a version where the family holds fewer than nine or a version past 63 nights makes room, queued with why otherwise, and walks each queued book each night, then admits it again; the night step admits each queued book again; the book nights row says it holds a book's nights while it queued; SCHEMA says a book's nights are written while it queues and none after; RUNBOOK says one that passes registers by itself as a paper version where the family has room and goes live only on the operator's approval; each cites the new decision.
+Why: the operator's answer of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-answers.md`, item 3: a book idea that passes registers on the Quality step by itself as a paper version waiting for a slot, as every other passing idea does, and goes live only on their click.
+
+### 2026-12-05 - CLAUDE.md, docs/ARCHITECTURE.html and docs/SCHEMA.md - the tables a recipe a rule names reads on the night, and the setup ledger's and walk-forward tester's reads, at 24.37
+Decision: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+Was:
+> CLAUDE.md, Bars are append-only: the `filing_text` sentence ended "read by a recipe on test and the History page alone (see: ...)." with no sentence after it.
+> 7's Setup ledger row, Reads: "... long setups, long readings, departed setups"; its last clause ended "(see: A ledger build finds a setup's history by its code and its session, and runs one month over every code before it rebuilds)".
+> 7's Walk-forward tester row, Reads: "... reading pins, candidate register, rule tests"; its last clause ended "(see: The long test orders a rule by the expected value over the long ledger, a score fitted for each long fold)".
+> 7's Recipe desk row: "asking nothing of a network and read by no rule (see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue); from 24.38 ..."
+> 8's Every member's readings on every session row: "read by its own check and by no night (see: ...)"
+> 8's Reading recipes row: "a line entered once, and never updated or deleted; read by no rule (see: ...)"
+> 8's Recipe readings row: "inserted by the recipe desk alone and never updated or deleted; read by no rule, its figures a reading on test (see: ...)"
+> 8's Long holdings row: "the newest run's alone, removed with its snapshots, read by no night"
+> 8's Long filings row: "the newest run's alone, removed with the long bars, read by no night"
+> 8's Filing texts row: "read by a recipe on test and by the History page, and by no rule and no night (see: ...)"
+> SCHEMA `long_holding`: the bold line's citation was followed by "From 23.3 `long-members --write` ..."
+> SCHEMA `long_bar`: the bold line's citation was followed by the next sentence with nothing between.
+> SCHEMA `filing_text`: "and the History page counts it; no rule and no night reads it."
+> SCHEMA `session_reading`: "Read by the build to go on from where it stopped and by its check, and by no night, card, rule or page."
+> SCHEMA `recipe`: "Read by the recipe desk and by the read surface for the Improvement loop page, and by no rule."
+> SCHEMA `recipe_reading`: "Read by no rule: its figures are a reading on test, which from 24.38 the idea test run and the survivors' desk read for an idea naming the recipe by its number (see: ...)."
+Now:
+> CLAUDE.md: a sentence after it, "From 24.37 one night reads these tables: a night whose standing rules name a recipe in what they also require reads, for that recipe alone, the sessions before it in `session_reading` that the recipe's line reads back, and where its line reads them each stock's industry as it stood from `long_holding` and the reports' words from `filing_text` with `long_filing`, holding no bar and reading no price of them (see: ...)."
+> The Setup ledger row reads reading recipes, unreliable marks, long holdings and filing texts besides, and a clause after its last says the night's readings for the rules' hooks carry each recipe a registration names, worked over the every-session table's sessions before the night.
+> The Walk-forward tester row reads recipe readings besides, and a clause after its last says a rule naming a recipe is walked over the figures the recipe desk wrote on the index.
+> Each table row and SCHEMA statement above names the night, or the long test, that reads it from 24.37 where a standing rule names a recipe, citing the decision.
+Why: the pin move had the night's setup ledger work a named recipe over the every-session table, the long holdings, the filing texts and the long filings, and the long test read the recipe desk's figures, while these statements still said no night and no rule read them; the catalogue check refused the two components' declared reads their rows did not list.
+
+### 2026-12-05 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the rules' parts: the book steps read the parts of a book's line that fit them, and a passed book waits for its registration on the Quality step, at 24.37
+Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+Was:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until the books' steps read its line, and each night walks it ..."
+> 24.37: "The steps of the sector heavyweights, Quality at a fair price and the Fundamentals family are taught the grammar's parts in one pin move, each defaulting to what the book does today, carried by the replay over two copies or not landed (owes: ...), a book idea running on test in its own tables until it lands."
+Now:
+> 7's Survivor desk row: "and from 24.37b writes a book idea that passed as a survivor queued until its line is registered as a version on the Quality step (see: ...), and each night walks it ..."
+> 24.37: "The book steps are taught the grammar's parts that fit them in one pin move, ... a book idea running on test in its own tables until it lands: on the operator's answer of 2026-12-05 a ranked line, whichever book's idea it came from, is registered on the Quality step, ranking every member with none of the family's pass test, the Fundamentals step reads a line's stop and take-profit and the heavyweights' step those and its reshuffle (see: ...)."
+Why: the operator answered on 2026-12-05 that each book step takes only the parts of a line that fit its tables, with no migration, and that every ranked line runs on the Quality step's ranking; once the steps read a line, a passed book no longer waits for them but for its registration.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html - two rows' lists set apart so each part is read as the row states it, at 24.57's correction
 Decision: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule; Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
 Was:

@@ -587,7 +587,7 @@ public static class PlanTrades
 
             PlanSale? SaleAt(double fill) =>
                 Own(fill) is { } sale && combination.TakeProfit is { } multiple && StopAt(fill) is { } stop
-                    ? TakeProfit.Shaped(sale, fill, stop, turnedDown, multiple, combination.Placing, combination.Half)
+                    ? TakeProfit.Shaped(sale, fill, stop, turnedDown, multiple, combination.Placing, combination.Half, combination.Thirds, combination.KeepLast)
                     : Own(fill);
 
             results.Add(PlanPoints.MemberResult(closes, opens, bar, risk, StopAt, SaleAt, combination.CapOf(cap), PlanPoints.RsiOf(closes)));

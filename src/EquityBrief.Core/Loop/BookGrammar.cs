@@ -1,13 +1,7 @@
 using System.Globalization;
+using EquityBrief.Core.Families;
 
 namespace EquityBrief.Core.Loop;
-
-// One reading a book ranks by: a catalogue reading, its weight from the closed list, and whether its highest tenths score
-// most or its lowest.
-public sealed record BookWeight(string Reading, int Weight, bool Highest)
-{
-    public string Line => FormattableString.Invariant($"{Reading} {Weight} {(Highest ? "highest" : "lowest")}");
-}
 
 // A book idea in the books' grammar: its index; up to three readings it ranks by, each weighted; how many it holds; its stop
 // in typical days under the buy, none where it holds to the reshuffle; its take-profit shape at a multiple of the risk; and
@@ -53,21 +47,22 @@ public sealed record BookLine(string Index, IReadOnlyList<BookWeight> Weights, i
 // see: The books join the loop through a small closed grammar of their own, each book idea tested and corrected for luck as any idea
 public static class BookGrammar
 {
-    public const int MostReadings = 3;
+    // The closed lists are the ones a book rule's line is read against, kept with that reading.
+    public const int MostReadings = BookHook.MostReadings;
 
     // The family a book idea's notebook row, ask and survivor are written under.
     public const string Family = "book";
 
     const string TakeProfit = "take profit ";
 
-    public static IReadOnlyList<int> Weights { get; } = [1, 2, 3];
+    public static IReadOnlyList<int> Weights => BookHook.StatedWeights;
 
-    public static IReadOnlyList<int> Holds { get; } = [5, 10, 20];
+    public static IReadOnlyList<int> Holds => BookHook.StatedHolds;
 
     // The reshuffles in words and the sessions each holds between them.
-    public static IReadOnlyList<(string Words, int Sessions)> Spans { get; } = [("weekly", 5), ("every two weeks", 10), ("monthly", 21), ("quarterly", 63)];
+    public static IReadOnlyList<(string Words, int Sessions)> Spans { get; } = [.. BookHook.StatedReshuffles.Select(sessions => (RuleWording.BookHook.SpanWords(sessions), sessions))];
 
-    public static string SpanWords(int sessions) => Spans.First(span => span.Sessions == sessions).Words;
+    public static string SpanWords(int sessions) => RuleWording.BookHook.SpanWords(sessions);
 
     // A line read into the grammar's parts, or the reason it is refused. Its parts may come in any order, separated by the
     // middle dot or a semicolon, in any case and spacing.

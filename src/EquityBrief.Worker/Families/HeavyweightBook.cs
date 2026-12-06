@@ -452,7 +452,12 @@ public sealed class HeavyweightBook : IComponent
 
             var last = await ScalarAsync(connection, ledger.Candidate is null ? LastRebalance : LastRuleRebalance, [.. Owned(ledger), ("$night", Stamp(night))], cancellation, transaction) is string stored ? Day(stored) : (DateOnly?)null;
 
-            if (!HeavyweightRule.Rebalances(night, last, ledger.Settings.Weekly))
+            // A registered version's book line, where it states one, sets the sessions between its reshuffles and its exit, and
+            // the book's own stand for each part it leaves out.
+            // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+            var line = ledger.Hooks?.Book;
+
+            if (!(line?.Reshuffle is not null ? line.ReshufflesOn(night, last, Core.Bars.ExchangeClosures.IsSession) : HeavyweightRule.Rebalances(night, last, ledger.Settings.Weekly)))
             {
                 return (new HeavyweightRuleOutcome(ledger.Candidate ?? string.Empty, false, entered, ended, open.Count), 0, rows + ended.Count);
             }
@@ -537,7 +542,7 @@ public sealed class HeavyweightBook : IComponent
                     // From the operator's order of 2026-11-14 its stop under the close it is bought at in its typical moves
                     // tonight, and the price it takes profit at, beside the reshuffle.
                     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-                    var exit = EquityBrief.Core.Loop.BookExits.Of(HeavyweightRule.Name, "GSPC");
+                    var exit = line?.ExitOr(bookExit) ?? bookExit;
                     var exits = await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, leader, night, close, exit, cancellation);
 
                     rows += await ExecuteAsync(connection, transaction, ledger.Candidate is null ? Enter : EnterRule,

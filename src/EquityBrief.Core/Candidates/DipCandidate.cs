@@ -26,7 +26,7 @@ public sealed class DipCandidate(string index) : OwnStepCandidate(index)
 
     public const string SellParameterBefore = "exit";
 
-    public override string Version => "5b8ba4a8de0f";
+    public override string Version => "77bbc23e0f35";
 
     public override string SetupFamily => DipRule.Name;
 
@@ -112,7 +112,8 @@ public sealed class DipCandidate(string index) : OwnStepCandidate(index)
         "src/EquityBrief.Worker/Sweep/SweepColumns.cs",
         "src/EquityBrief.Worker/Sweep/SweepHistory.cs",
         "src/EquityBrief.Worker/Sweep/SweepIdeas.cs",
-        .. EquityBrief.Core.Loop.RuleHooks.Sources,
+        // None of the night's working of a recipe, which the dip's step never reads.
+        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.RecipeNightSources, StringComparer.Ordinal),
         "src/EquityBrief.Core/Loop/LooseSetup.cs",
     ];
 

@@ -39,14 +39,15 @@ public sealed class NotebookFill(IClock clock, string databaseFile)
 
     public const string Operator = "the operator";
 
-    // The operator's two ideas, each waiting for the take-profit shape that writes it.
+    // The operator's two ideas, each written in the take-profit shape the grammar holds for it and waiting for its test,
+    // which runs on the operator's word.
     public static IReadOnlyList<(string Key, string Words)> OperatorIdeas { get; } =
     [
         ("operator|three-parts", "For a stock with no earlier turned-down price above its buy: sell in three equal parts at 1.5, 2 and 3 times the risk, the stop moving up to the buy once the first part sells; for the drift, breakout and pullback on each index."),
         ("operator|keep-the-last-part", "The one close that reaches the last staged level and the half's price together: keep the last part instead of selling it all."),
     ];
 
-    public const string WaitingForShape = "Waiting for its shape: the grammar has no take-profit shape that writes it yet.";
+    public const string WaitingForShape = "Waiting for its test: the grammar writes its take-profit shape, and its test runs on the operator's word.";
 
     const string Proposals = @"
         SELECT p.run_id, p.index_code, p.family, p.proposal, p.words, p.current_words, p.blocks, p.adjusted, p.gate, p.stable, p.counts, p.passed,

@@ -12,11 +12,11 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Loop;
 
-// From 24.30 the reading recipes' desk: a recipe's line entered once, refused outside the closed grammar, a field or a
-// piece of data the store lacks listed once for the operator and blocking nothing; and, on the operator's word alone, each
-// recipe not yet run on an index worked over the readings of every member on every session the every-session table holds,
-// its figures written only where the figures of evenly spaced sessions, worked again with every later session removed, are
-// the same. No rule's version reads a recipe.
+// The reading recipes' desk: a recipe's line entered once, refused outside the closed grammar, a field or a piece of data the
+// store lacks listed once for the operator and blocking nothing; and, on the operator's word alone, each recipe not yet run on
+// an index worked over the readings of every member on every session the every-session table holds, its figures written only
+// where the figures of evenly spaced sessions, worked again with every later session removed, are the same. The table it
+// writes is a reading on test; a rule reads a recipe only as the night works it.
 // see: A reading recipe is a closed set of operations over stored fields and is kept apart from the pinned catalogue
 public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoot, TextWriter output, Func<TimeSpan, CancellationToken, Task>? pause = null) : IComponent
 {
@@ -63,7 +63,6 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
 
     const string Recipes = "SELECT id, line FROM recipe WHERE id NOT IN (SELECT recipe_id FROM recipe_run WHERE index_code = $index) ORDER BY id;";
 
-    const string Calendar = "SELECT DISTINCT session_date FROM session_reading WHERE index_code = $index ORDER BY session_date;";
 
     const string InsertReading = "INSERT INTO recipe_reading (recipe_id, index_code, session_date, ticker, value, run_id) VALUES ($recipe, $index, $session, $ticker, $value, $run);";
 
@@ -306,195 +305,29 @@ public sealed class RecipeDesk(IClock clock, string databaseFile, string dataRoo
     }
 
     // The S&P 500, whose members of a stock's industry a lead is read from on every index.
-    static string LargeIndex => WalkForwardTester.LargeIndex;
+    static string LargeIndex => RecipeNight.LargeIndex;
 
-    static bool LeadsFromLarge(RecipeTerm term) =>
-        term is RecipeOperation operation && (operation.Operation == Core.Loop.Recipes.Lead || LeadsFromLarge(operation.First) || (operation.Second is { } second && LeadsFromLarge(second)));
+    static bool LeadsFromLarge(RecipeTerm term) => RecipeNight.LeadsFromLarge(term);
 
-    // Whether the store holds any stock's industry as it stood, and any report's words read from the SEC.
-    static async Task<(bool Industries, bool Words)> HoldsAsync(SqliteConnection connection, SqliteTransaction? transaction, CancellationToken cancellation)
-    {
-        async Task<bool> AnyAsync(string sql)
-        {
-            await using var command = Command(connection, transaction, sql);
+    static Task<(bool Industries, bool Words)> HoldsAsync(SqliteConnection connection, SqliteTransaction? transaction, CancellationToken cancellation) => RecipeNight.HoldsAsync(connection, transaction, cancellation);
 
-            return await command.ExecuteScalarAsync(cancellation) is long held && held == 1;
-        }
+    static Task<List<DateOnly>> CalendarAsync(SqliteConnection connection, string index, CancellationToken cancellation) => RecipeNight.CalendarAsync(connection, index, cancellation);
 
-        return (await AnyAsync("SELECT EXISTS(SELECT 1 FROM long_holding WHERE industry IS NOT NULL AND ticker IS NOT NULL);"), await AnyAsync("SELECT EXISTS(SELECT 1 FROM filing_text);"));
-    }
-
-    static async Task<List<DateOnly>> CalendarAsync(SqliteConnection connection, string index, CancellationToken cancellation)
-    {
-        var calendar = new List<DateOnly>();
-
-        await using var command = Command(connection, null, Calendar, ("$index", index));
-        await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-        while (await reader.ReadAsync(cancellation))
-        {
-            calendar.Add(Day(reader.GetString(0)));
-        }
-
-        return calendar;
-    }
-
-    // Each stock's industry as it stood: the funds' schedules' headings whichever index filed it, the provider's GICS industry
-    // after them, and the first night each industry a night stored for it was.
-    // see: A stock's industry as it stood is the funds' schedules' heading to 2018-09-30 and the provider's GICS industry after it
     async Task<IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>>> IndustriesAsync(CancellationToken cancellation)
     {
-        var schedules = new Dictionary<string, List<(DateOnly, string)>>(StringComparer.Ordinal);
-        var filed = new Dictionary<string, string>(StringComparer.Ordinal);
-        var nights = new Dictionary<string, List<(DateOnly, string)>>(StringComparer.Ordinal);
-
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        async Task EachAsync(string sql, Action<SqliteDataReader> take)
-        {
-            await using var command = Command(connection, null, sql);
-            await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-            while (await reader.ReadAsync(cancellation))
-            {
-                take(reader);
-            }
-        }
-
-        static void Add(Dictionary<string, List<(DateOnly, string)>> into, SqliteDataReader reader)
-        {
-            if (!into.TryGetValue(reader.GetString(0), out var held))
-            {
-                into[reader.GetString(0)] = held = [];
-            }
-
-            held.Add((Day(reader.GetString(1)), reader.GetString(2)));
-        }
-
-        await EachAsync("SELECT DISTINCT ticker, period, industry FROM long_holding WHERE ticker IS NOT NULL AND industry IS NOT NULL ORDER BY ticker, period;", reader => Add(schedules, reader));
-        await EachAsync("SELECT ticker, industry FROM pulled_company WHERE industry IS NOT NULL;", reader => filed[reader.GetString(0)] = reader.GetString(1));
-        await EachAsync("SELECT ticker, MIN(session_date), industry FROM member_reading WHERE industry IS NOT NULL GROUP BY ticker, industry;", reader => Add(nights, reader));
-
-        return schedules.Keys.Concat(filed.Keys).Concat(nights.Keys).Distinct(StringComparer.Ordinal).ToDictionary(
-            ticker => ticker,
-            ticker => IndustryAsItStood.Of(schedules.GetValueOrDefault(ticker) ?? [], filed.GetValueOrDefault(ticker), nights.GetValueOrDefault(ticker) ?? []),
-            StringComparer.Ordinal);
+        return await RecipeNight.IndustriesAsync(connection, cancellation);
     }
 
-    // Each stock's reports' figures by the day each was filed, oldest first.
-    static async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Filed, double Change)>>> ReportsAsync(SqliteConnection connection, CancellationToken cancellation)
-    {
-        var reports = new Dictionary<string, List<(DateOnly, double)>>(StringComparer.Ordinal);
-
-        await using var command = Command(connection, null, @"
-            SELECT DISTINCT l.ticker, t.filed, t.accession, t.moved FROM filing_text t
-            JOIN long_filing l ON l.cik = t.cik AND l.accession = t.accession
-            ORDER BY l.ticker, t.filed, t.accession;");
-        await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-        while (await reader.ReadAsync(cancellation))
-        {
-            if (!reports.TryGetValue(reader.GetString(0), out var held))
-            {
-                reports[reader.GetString(0)] = held = [];
-            }
-
-            held.Add((Day(reader.GetString(1)), reader.GetDouble(3)));
-        }
-
-        return reports.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly, double)>)pair.Value, StringComparer.Ordinal);
-    }
-
-    // The panel a recipe is worked over: each member's standing on each session of the index the every-session table
-    // holds, and its figure of each field the recipe reads, read from the table's lists, its newest report's words where it
-    // reads them, and its industry as it stood where it reads one. The index's own sessions stand where no calendar is given.
+    // The panel a recipe is worked over across the calendar given, or the index's own sessions where none is given.
     async Task<RecipePanel> PanelAsync(string index, IReadOnlyList<DateOnly>? given, RecipeTerm term, IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>>? stood, RecipePanel? large, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        var calendar = given ?? await CalendarAsync(connection, index, cancellation);
-        int[] places = [.. term.Fields.Where(field => !Core.Loop.Recipes.Stored.Contains(field, StringComparer.Ordinal)).Select(Core.Loop.Recipes.PlaceOf)];
-        var at = calendar.Select((session, place) => (session, place)).ToDictionary(pair => pair.session, pair => pair.place);
-        var members = new Dictionary<string, bool[]>(StringComparer.Ordinal);
-        var fields = places.ToDictionary(place => place, _ => new Dictionary<string, double?[]>(StringComparer.Ordinal));
-
-        var marked = await Ledger.UnreliableMarkRows.ReadAsync(connection, cancellation);
-
-        // A year a statement, so no read holds the store from a writer for longer than a year's rows take.
-        foreach (var year in calendar.Select(session => session.Year).Distinct())
-        {
-            await using var command = connection.CreateCommand();
-
-            command.CommandText = "SELECT ticker, session_date"
-                + string.Concat(places.Select((place, column) => $", json_extract(readings, $p{column})"))
-                + " FROM session_reading WHERE index_code = $index AND session_date >= $from AND session_date < $until;";
-            command.Parameters.AddWithValue("$index", index);
-            command.Parameters.AddWithValue("$from", FormattableString.Invariant($"{year}-01-01"));
-            command.Parameters.AddWithValue("$until", FormattableString.Invariant($"{year + 1}-01-01"));
-
-            for (var column = 0; column < places.Length; column++)
-            {
-                command.Parameters.AddWithValue($"$p{column}", FormattableString.Invariant($"$[{places[column]}]"));
-            }
-
-            await using var reader = await command.ExecuteReaderAsync(cancellation);
-
-            while (await reader.ReadAsync(cancellation))
-            {
-                var ticker = reader.GetString(0);
-
-                // A stock-session the check marked unreliable or excluded is skipped.
-                // see: A difference of 1% or more the check finds is settled by a second source's closes where one agrees with a side, and otherwise its stock-session is marked unreliable and skipped by every reader of the table
-                if (!at.TryGetValue(Day(reader.GetString(1)), out var session) || marked.Skips(ticker, Day(reader.GetString(1))))
-                {
-                    continue;
-                }
-
-                if (!members.TryGetValue(ticker, out var on))
-                {
-                    members[ticker] = on = new bool[calendar.Count];
-
-                    foreach (var place in places)
-                    {
-                        fields[place][ticker] = new double?[calendar.Count];
-                    }
-                }
-
-                on[session] = true;
-
-                for (var column = 0; column < places.Length; column++)
-                {
-                    fields[places[column]][ticker][session] = reader.IsDBNull(2 + column) ? null : reader.GetDouble(2 + column);
-                }
-            }
-        }
-
-        if (term.Fields.Contains(Core.Loop.Recipes.FilingTextChange, StringComparer.Ordinal))
-        {
-            var reports = await ReportsAsync(connection, cancellation);
-
-            fields[Core.Loop.Recipes.PlaceOf(Core.Loop.Recipes.FilingTextChange)] = members.Keys.ToDictionary(
-                ticker => ticker,
-                ticker => reports.TryGetValue(ticker, out var own) ? calendar.Select(session => FilingText.On(own, session)).ToArray() : new double?[calendar.Count],
-                StringComparer.Ordinal);
-        }
-
-        return new RecipePanel(
-            calendar,
-            members,
-            fields.ToDictionary(pair => pair.Key, pair => (IReadOnlyDictionary<string, double?[]>)pair.Value),
-            stood is null ? null : IndustriesOn(calendar, members.Keys, stood),
-            large);
-    }
-
-    // Each member's industry on each session of a calendar, worked once.
-    static Func<string, int, string?> IndustriesOn(IReadOnlyList<DateOnly> calendar, IEnumerable<string> members, IReadOnlyDictionary<string, IReadOnlyList<IndustryFrom>> stood)
-    {
-        var held = members.Where(stood.ContainsKey).ToDictionary(ticker => ticker, ticker => calendar.Select(session => IndustryAsItStood.On(stood[ticker], session)).ToArray(), StringComparer.Ordinal);
-
-        return (ticker, session) => held.TryGetValue(ticker, out var own) ? own[session] : null;
+        return await RecipeNight.PanelAsync(connection, index, given ?? await CalendarAsync(connection, index, cancellation), term, stood, large, null, cancellation);
     }
 
     // A recipe's figures in the order its table is keyed by, each session's members by ticker, so a run adds to the table's end

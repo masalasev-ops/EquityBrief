@@ -23,7 +23,7 @@ public sealed class SectorHeavyweightCandidate : BookEvaluator
 
     public override string Name => EvaluatorName;
 
-    public override string Version => "f34aed5f70b8";
+    public override string Version => "5198b1126272";
 
     public override string Family => HeavyweightRule.Name;
 
@@ -35,7 +35,7 @@ public sealed class SectorHeavyweightCandidate : BookEvaluator
     // statistic crossings and the store, and the indicator arithmetic whose averages its trend gate reads. None of the
     // sources the listings' candidates share, which no book reads, so a change to them moves no heavyweights version. From
     // 23.10's second part the hooks a book reads, its conditions and its score over the catalogue's readings, and not the
-    // plan's walk, since a book states no plan.
+    // plan's walk, since a book states no plan, nor the night's working of a recipe, since a book reads none.
     // see: A registration names an evaluator the code carries, and its version is the pin of every source its evaluation runs through but the catalogue
     // see: The S&P 500's swing filter reads the hooks its night keeps a pick under, and its heavyweight book a book's
     public override IReadOnlyList<string> OwnSources { get; } =
@@ -55,7 +55,7 @@ public sealed class SectorHeavyweightCandidate : BookEvaluator
         "src/EquityBrief.Core/Indicators/IndicatorSeries.cs",
         "src/EquityBrief.Worker/Indicators/IndicatorEngine.cs",
         "src/EquityBrief.Core/Ledger/LedgerReadings.cs",
-        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal),
+        .. EquityBrief.Core.Loop.RuleHooks.Sources.Except(EquityBrief.Core.Loop.RuleHooks.PlanWalkSources, StringComparer.Ordinal).Except(EquityBrief.Core.Loop.RuleHooks.RecipeNightSources, StringComparer.Ordinal),
 
         // From the operator's order of 2026-11-14 the stop and the take-profit each holding is bought with: the price it
         // turned down at before, read off its swings over its stored and pulled history, and its typical daily move.

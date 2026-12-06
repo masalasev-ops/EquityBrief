@@ -15,10 +15,11 @@ namespace EquityBrief.Tests.Checks;
 // fixture-expectations: 24.37b, the books in the loop. The researcher's ask for a book idea answers one closed object code
 // writes the line from, its prompt holding no ticker, date or later year's figure; a week's books are those that waited and
 // each index's answer, a repeat held; the book ideas and the rule ideas of one run are read in one step-down, worked by hand;
-// the week tests its books beside its rule ideas and writes their asks, lists and outcomes; and a book that passed queues and
-// runs each night on an account of its own, its worth, its benchmark and its leaders stored once and worked by hand.
+// the week tests its books beside its rule ideas and writes their asks, lists and outcomes; and a book that passed where its
+// index's Quality step runs no rule queues and runs each night on an account of its own, its worth, its benchmark and its
+// leaders stored once and worked by hand.
 // see: The researcher asks for one book idea an index a week from the books' failure lists, tested beside the ten rule ideas
-// see: A passed book idea runs each night in a table of its own until the books' steps read its line
+// see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
 public partial class FixtureExpectations
 {
     internal static readonly string[] BookResearchClaims =
@@ -286,7 +287,7 @@ public partial class FixtureExpectations
         Assert.Equal(["SML|book|queued"], Query(store, "SELECT s.index_code || '|' || s.family || '|' || t.state FROM survivor s JOIN survivor_state t ON t.survivor_id = s.id;"));
 
         // 25 sessions stand from the night it passed, each written once; the five highest rsi lead every night, A above B.
-        Assert.Equal("no night's setups are stored, so no survivor was walked; 1 book(s) queued walked, 25 night(s) written", await desk.NightAsync("night-1"));
+        Assert.Equal("no night's setups are stored, so no survivor was walked; 1 book(s) queued walked, 25 night(s) written, 0 registered", await desk.NightAsync("night-1"));
         Assert.Equal(25L, Scalar(store, "SELECT COUNT(*) FROM survivor_book_night;"));
         Assert.Equal(["[\"F\",\"E\",\"D\",\"C\",\"A\"]"], Query(store, "SELECT DISTINCT leaders FROM survivor_book_night;"));
 
@@ -305,7 +306,7 @@ public partial class FixtureExpectations
         await desk.AdmitBookAsync(2, BookGrammar.Parse(BookAnsweredLine.Replace("stop none", "stop 2 typical days", StringComparison.Ordinal)).Line!, cuts, passed, "admit-2");
 
         // Run again, it writes nothing twice; and the table takes inserts alone.
-        Assert.EndsWith("2 book(s) queued walked, 25 night(s) written", await desk.NightAsync("night-2"), StringComparison.Ordinal);
+        Assert.EndsWith("2 book(s) queued walked, 25 night(s) written, 0 registered", await desk.NightAsync("night-2"), StringComparison.Ordinal);
         Assert.InRange(double.Parse(Query(store, "SELECT invested FROM survivor_book_night WHERE survivor_id = 2 ORDER BY session_date LIMIT 1 OFFSET 1;").Single(), CultureInfo.InvariantCulture), 0.4999, 0.5003);
 
         foreach (var write in new[] { "UPDATE survivor_book_night SET worth = 2;", "DELETE FROM survivor_book_night;" })

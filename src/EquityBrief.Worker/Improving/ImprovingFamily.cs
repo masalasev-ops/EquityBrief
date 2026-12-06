@@ -611,6 +611,10 @@ public sealed class ImprovingFamily : IComponent
             ? EquityBrief.Worker.Loop.PlanTrades.RegisteredOn(await EquityBrief.Worker.Loop.PlanTrades.RegisterRowsAsync(connection, transaction, cancellation), rule)
             : null;
 
+        // The stop and the take-profit a book line states, the book's own where it states none.
+        // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+        var bookExit = hooks.Book?.ExitOr(EquityBrief.Core.Loop.BookExits.Of(ImprovingRule.Name, index)) ?? EquityBrief.Core.Loop.BookExits.Of(ImprovingRule.Name, index);
+
         foreach (var open in trades)
         {
             var trade = open;
@@ -620,7 +624,7 @@ public sealed class ImprovingFamily : IComponent
             // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
             if (restartedOn is { } restart && trade is { Stop: null, TakeProfit: null, Fill: { } paid } && trade.ChosenOn < restart)
             {
-                var exit = EquityBrief.Core.Loop.BookExits.Of(ImprovingRule.Name, index);
+                var exit = bookExit;
 
                 if (await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, trade.Ticker, trade.ChosenOn, paid, exit, cancellation) is { } placed)
                 {
@@ -655,7 +659,7 @@ public sealed class ImprovingFamily : IComponent
             // function; one whose next session is not stored yet waits for it.
             if (!gone && trade.BoughtOn is null)
             {
-                if (await FillAsync(connection, transaction, index, rule, trade, bars, cancellation) is { } filled)
+                if (await FillAsync(connection, transaction, index, rule, trade, bars, bookExit, cancellation) is { } filled)
                 {
                     trade = filled;
                     written++;
@@ -813,7 +817,7 @@ public sealed class ImprovingFamily : IComponent
     // A trade's buy at the open of the first session after its choice the store holds, and its benchmark's gap over the
     // members answered on the night it was chosen, each at the open of its own first session after that night, both through
     // the core's one pricing function; none where the store holds no later session of the stock's yet.
-    async Task<Trade?> FillAsync(SqliteConnection connection, SqliteTransaction transaction, string index, string rule, Trade trade, IReadOnlyDictionary<string, SortedDictionary<DateOnly, Daily>> bars, CancellationToken cancellation)
+    async Task<Trade?> FillAsync(SqliteConnection connection, SqliteTransaction transaction, string index, string rule, Trade trade, IReadOnlyDictionary<string, SortedDictionary<DateOnly, Daily>> bars, EquityBrief.Core.Loop.BookExit exit, CancellationToken cancellation)
     {
         if (After(bars, trade.Ticker, trade.ChosenOn) is not { } next || Close(bars, trade.Ticker, trade.ChosenOn) is not { } close)
         {
@@ -842,7 +846,6 @@ public sealed class ImprovingFamily : IComponent
         // From the operator's order of 2026-11-14 its stop placed under the fill in the stock's typical moves on the night it was
         // chosen, and the price it takes profit at, beside its filing exit.
         // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-        var exit = EquityBrief.Core.Loop.BookExits.Of(ImprovingRule.Name, index);
         var exits = await EquityBrief.Worker.Loop.PlanTrades.BookExitAsync(connection, transaction, trade.Ticker, trade.ChosenOn, next.Day.Open, exit, cancellation);
         var filled = trade with
         {

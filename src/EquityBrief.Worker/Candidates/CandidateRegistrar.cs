@@ -127,7 +127,7 @@ public sealed class CandidateRegistrar : IComponent
 
         var rows = await RowsAsync(connection, cancellation);
 
-        if ((Unstated(rule, test) ?? Refusal(rows, candidate, evaluator, parameters, startedAt) ?? await VersionRefusalAsync(connection, transaction, candidate, parameters, cancellation)) is { } refusal)
+        if ((Unstated(rule, test) ?? Refusal(rows, candidate, evaluator, parameters, startedAt) ?? BookWordsRefusal(rule, evaluator, parameters) ?? await VersionRefusalAsync(connection, transaction, candidate, parameters, cancellation)) is { } refusal)
         {
             await transaction.RollbackAsync(cancellation);
             await RecordAsync(connection, runId, startedAt, Refused, 0, refusal, cancellation);
@@ -1605,6 +1605,28 @@ public sealed class CandidateRegistrar : IComponent
     public static string? DipHooksUnread(EquityBrief.Core.Loop.RuleHooks hooks) =>
         hooks.RewardTraded is null ? null : "the dip's night reads no reward check on the traded plan, its sale naming no one price it takes the whole at";
 
+    // A Quality version ranking by a book's line states in its rule's words what the line does, as its page draws them, so it
+    // is not read as the family's own book in a new order; a line the hooks cannot read is refused by the refusal below.
+    // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+    public static string? BookWordsRefusal(string rule, string evaluator, IReadOnlyDictionary<string, double> parameters)
+    {
+        if (CandidateEvaluators.Find(evaluator) is not QualityCandidate)
+        {
+            return null;
+        }
+
+        try
+        {
+            return EquityBrief.Core.Loop.BookHook.Of(parameters) is { Ranks: true } line && !rule.Contains(line.PartsWords, StringComparison.Ordinal)
+                ? $"'{evaluator}' is registered with a book's line ranking by its own readings, and its rule's words state what the line does, as its page draws them: {line.PartsWords}."
+                : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     // Why a registration is refused, or null. Apart from the write so the check
     // reads the same reader the registrar does rather than a copy of it, and so
     // each refusal can be put to it over constructed rows.
@@ -1640,12 +1662,32 @@ public sealed class CandidateRegistrar : IComponent
 
         // A family rule whose trades are walked one at a time may state the engines' hooks beside its own parameters,
         // each off where it is not stated, and from 21.4 so may the dip's rule, as the swing rules do, and a book's rule
-        // its conditions and its score alone; an S&P 400's or 600's heavyweights book reads none, so its hooks are refused
-        // as any parameter it does not read is. From 23.10's second part the S&P 500's swing filter states the hook its
-        // night keeps a pick under, the plan, and the S&P 500's heavyweight book a book's.
+        // its conditions and its score alone; an S&P 400's or 600's heavyweights book reads none but a book's line, so its
+        // other hooks are refused as any parameter it does not read is. From 23.10's second part the S&P 500's swing filter
+        // states the hook its night keeps a pick under, the plan, and the S&P 500's heavyweight book a book's.
         // see: The engines' hooks are eight forms a registration states and all default off, and every source a rule pins moves only in a checkpoint that registers every rule reading it again
         // see: The S&P 500's swing filter reads the hooks its night keeps a pick under, and its heavyweight book a book's
         var hooked = carried is FamilyRuleEvaluator and not IndexHeavyweightCandidate || carried is SwingFilterRule or SectorHeavyweightCandidate;
+
+        // The S&P 400's and 600's heavyweights step takes the parts of a book's line the S&P 500's does but the half, which
+        // their holdings do not carry.
+        // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+        var booked = carried is IndexHeavyweightCandidate;
+
+        if (booked)
+        {
+            try
+            {
+                if (EquityBrief.Core.Loop.BookHook.Of(parameters) is { } line && (line.Ranks || line.Holds is not null || line.Exit is { Half: true }))
+                {
+                    return $"'{evaluator}' is registered with parts of a book's line its step does not read: the S&P 400's and 600's heavyweights step reads the stop, the take-profit without the half and the reshuffle.";
+                }
+            }
+            catch (ArgumentException refused)
+            {
+                return $"'{evaluator}' is registered with a book's line that cannot be read: {refused.Message}";
+            }
+        }
 
         if (hooked)
         {
@@ -1656,6 +1698,19 @@ public sealed class CandidateRegistrar : IComponent
                 if (carried is QualityCandidate or ImprovingCandidate or SectorHeavyweightCandidate && !hooks.AreABooks)
                 {
                     return $"'{evaluator}' is registered with hooks a book does not read: {EquityBrief.Core.Loop.RuleHooks.NotABooks}.";
+                }
+
+                if (carried is not (QualityCandidate or ImprovingCandidate or SectorHeavyweightCandidate) && hooks.Book is not null)
+                {
+                    return $"'{evaluator}' is registered with a book's line, which only a book's rule reads.";
+                }
+
+                // The Fundamentals and heavyweights steps take the parts of a book's line that fit them, and a line ranking by its
+                // own readings runs on the Quality step's ranking alone.
+                // see: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
+                if (carried is ImprovingCandidate or SectorHeavyweightCandidate && hooks.Book is { } line && (line.Ranks || line.Holds is not null || (carried is ImprovingCandidate && line.Reshuffle is not null)))
+                {
+                    return $"'{evaluator}' is registered with parts of a book's line its step does not read: the Fundamentals step reads the stop and the take-profit, the heavyweights' step those and the reshuffle, and a line ranking by its own readings is registered on the Quality step.";
                 }
 
                 if (carried is SwingFilterRule && SwingHooksUnread(hooks) is { } unread)
@@ -1687,7 +1742,7 @@ public sealed class CandidateRegistrar : IComponent
         }
 
         var given = parameters.Keys
-            .Where(name => (!hooked || !EquityBrief.Core.Loop.RuleHooks.IsHook(name)) && !optional.Contains(name, StringComparer.Ordinal))
+            .Where(name => (!hooked || !EquityBrief.Core.Loop.RuleHooks.IsHook(name)) && (!booked || !EquityBrief.Core.Loop.BookHook.IsParameter(name)) && !optional.Contains(name, StringComparer.Ordinal))
             .OrderBy(name => name, StringComparer.Ordinal)
             .ToArray();
         var wanted = carried.Parameters.OrderBy(name => name, StringComparer.Ordinal).ToArray();

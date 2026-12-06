@@ -26,8 +26,9 @@ public static class Survivors
 
     public const string Queued = "queued";
 
-    // Why a book that passed queues: the three kinds of book run their own lines and read none of the books' grammar.
-    public const string BookWaits = "No setup that holds a ranked group of stocks reads its line yet, so it runs on paper by itself until one does.";
+    // Why a book that passed queues where its index's Quality step runs no rule to register it beside.
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
+    public const string BookWaits = "Its index's Quality step runs no rule to register it beside, so it runs on paper by itself until one does.";
 
     public const string Retired = "retired";
 
@@ -50,10 +51,12 @@ public static class Survivors
             return "no setup buys stocks before their reports, so it runs on test by itself, its picks shown as on test and no buy";
         }
 
+        // A rule reads a recipe in what it also requires and orders by none.
         // see: An idea may read a recipe by its number and waits to run until its setup reads recipes
-        if (line.Recipes.Count > 0)
+        // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+        if (line.OrderBy is { } order && IdeaGrammar.RecipeOf(order) is not null)
         {
-            return "its setup's variants read no reading made by a recipe yet";
+            return "its setup's variants order by no reading made by a recipe";
         }
 
         // From 24.35 a filter's line is the S&P 500 swing filter at other dials, which its variant registers as its settings,
@@ -159,6 +162,22 @@ public static class Survivors
         return settings;
     }
 
+    // A book's version's registered settings on its index's Quality step: the running revision's own, less any book line they
+    // state, with the book's line and the early years' cut points its test read, so it ranks every member of the index by
+    // its line and applies none of the family's pass test.
+    // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
+    public static IReadOnlyDictionary<string, double> BookParameters(BookLine line, IReadOnlyDictionary<string, double> running, IReadOnlyDictionary<string, double[]> cuts)
+    {
+        var settings = running.Where(pair => !BookHook.IsParameter(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+        foreach (var (name, value) in BookHook.ParametersOf(line, cuts))
+        {
+            settings[name] = value;
+        }
+
+        return settings;
+    }
+
     // The plan a line buys and sells by: its buy, its stop in typical days under the buy, sold on its time limit, taking
     // profit on the whole or on half at its multiple of the risk; or from 24.35 sold at the first band above the buy, the live
     // pullback rule's sale, falling back to its multiple of the risk where no band stands above, as that rule registers it:
@@ -181,6 +200,19 @@ public static class Survivors
             return new PlanCombination(line.Entry, line.Window, stop, line.Shape == IdeaGrammar.HalfThenBand ? PlanPoints.FirstBand : PlanPoints.RuleSale).Halving(line.Multiple!.Value);
         }
 
+        // The two shapes the operator added: in three parts, held to the time limit otherwise; and half then the staged sales,
+        // keeping the last part.
+        // see: The two take-profit shapes the operator added sell in three parts where no turned-down price stands above the buy, or keep the last part on the close reaching the half's price and the last staged level together
+        if (line.Shape == IdeaGrammar.Thirds)
+        {
+            return new PlanCombination(line.Entry, line.Window, stop, PlanPoints.TimeLimit).InThirds();
+        }
+
+        if (line.Shape == IdeaGrammar.HalfThenStagedKeepingLast)
+        {
+            return new PlanCombination(line.Entry, line.Window, stop, PlanPoints.StagedSales).Halving(line.Multiple!.Value) with { KeepLast = true };
+        }
+
         var plan = new PlanCombination(line.Entry, line.Window, stop, PlanPoints.TimeLimit);
 
         return line.Shape switch
@@ -195,13 +227,13 @@ public static class Survivors
     // room; registered in the place of the variant with the lowest result per $1 risked over the same nights among those
     // past the minimum, never the running revision and never one with no closed trade, the oldest first where two tie; and
     // queued where none can go.
-    public static SurvivorAdmission Admit(IdeaLine line, IReadOnlyList<SurvivorSlot> standing)
-    {
-        if (CannotRunYet(line) is { } why)
-        {
-            return new SurvivorAdmission(Queued, null, char.ToUpperInvariant(why[0]) + why[1..] + ".");
-        }
+    public static SurvivorAdmission Admit(IdeaLine line, IReadOnlyList<SurvivorSlot> standing) =>
+        CannotRunYet(line) is { } why ? new SurvivorAdmission(Queued, null, char.ToUpperInvariant(why[0]) + why[1..] + ".") : Placed(standing);
 
+    // Where a survivor its setup can run goes among the setup's slots, a book's on its index's Quality step as a rule's on
+    // its own setup.
+    public static SurvivorAdmission Placed(IReadOnlyList<SurvivorSlot> standing)
+    {
         if (standing.Count < Room)
         {
             return new SurvivorAdmission(Registered, null, string.Create(CultureInfo.InvariantCulture, $"Its setup held {standing.Count} of its {Room}."));

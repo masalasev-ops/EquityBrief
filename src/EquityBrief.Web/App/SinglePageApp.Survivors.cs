@@ -73,7 +73,7 @@ public sealed partial class SinglePageApp
         {
             var (closed, made) = Survivors.Record(one.Queued, 0, null);
 
-            // see: A passed book idea runs each night in a table of its own until the books' steps read its line
+            // see: A passed book idea registers by itself as a version on its index's Quality step where it has room, and runs in a table of its own while it queues
             if (one.BookDays is { } days)
             {
                 return (one.State, new[] { Number(at + 1), $"{Escaped(one.Words)}{LineCode(one.Line)}", PassedOn(one.Passed), Number(days.Count), $"{Escaped(BookRecordWords(days))}{(one.Leaders.Count == 0 ? string.Empty : $"<span class=\"lm-small\" data-book-leaders=\"{one.Leaders.Count}\">Leading it now: {Escaped(string.Join(", ", one.Leaders))}</span>")}", "judged by its months alone", Escaped(one.Why) });

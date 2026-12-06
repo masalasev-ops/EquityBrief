@@ -112,6 +112,10 @@ public sealed partial class SetupLedger : IComponent
             new StoreTouch(Store.DepartedSetup, Touch.Read | Touch.Insert | Touch.Delete),
             new StoreTouch(Store.DataCheck, Touch.Read),
             new StoreTouch(Store.LongSpan, Touch.Read),
+            new StoreTouch(Store.Recipe, Touch.Read),
+            new StoreTouch(Store.UnreliableMark, Touch.Read),
+            new StoreTouch(Store.LongHolding, Touch.Read),
+            new StoreTouch(Store.FilingText, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: []);
@@ -485,16 +489,70 @@ public sealed partial class SetupLedger : IComponent
 
     // The catalogue's shared readings of an index's members on the newest night, for a rule whose hooks read them: each
     // member's read as the night's own setups read theirs, from the same inputs, and none for a member the night holds no
-    // bar for. Read only where a standing rule's hooks ask, so a night with none reads nothing.
+    // bar for. Read only where a standing rule's hooks ask, so a night with none reads nothing. Where a registration names a
+    // recipe in what it also requires, each member's readings carry the night's figure of every recipe so named beside them,
+    // worked over the sessions it reads before the night and every member's readings on it; where none names one they are
+    // the catalogue's alone.
     // see: The engines' hooks are eight forms a registration states and all default off, and every source a rule pins moves only in a checkpoint that registers every rule reading it again
+    // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
     public async Task<Func<string, IReadOnlyList<double?>?>> ReadingsTonightAsync(string index, CancellationToken cancellation = default)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        if (await TonightAsync(connection, index, cancellation) is not (var inputs, var market, var context))
+        if (await CatalogueTonightAsync(connection, index, cancellation) is not { } tonight)
         {
             return _ => null;
+        }
+
+        var (night, held, catalogue) = tonight;
+
+        if (await RecipesNamedAsync(connection, cancellation) is not { Count: > 0 } recipes)
+        {
+            return catalogue;
+        }
+
+        async Task<IReadOnlyDictionary<string, IReadOnlyList<double?>>> LargeTonightAsync(CancellationToken token) =>
+            await CatalogueTonightAsync(connection, Loop.RecipeNight.LargeIndex, token) is { } large ? Everyone(large.Held, large.Catalogue) : new Dictionary<string, IReadOnlyList<double?>>();
+
+        var figures = await Loop.RecipeNight.TonightAsync(connection, index, night, recipes, Everyone(held, catalogue), index == Loop.RecipeNight.LargeIndex ? null : LargeTonightAsync, cancellation);
+        var none = new Dictionary<long, double?>();
+
+        return ticker => catalogue(ticker) is { } readings ? new RecipeReadings(readings, figures.GetValueOrDefault(ticker) ?? none) : null;
+    }
+
+    const string RegisteredParameters = "SELECT parameters FROM candidate_register;";
+
+    // Every member the night holds a bar for with its readings, one the night reads none for left out.
+    static Dictionary<string, IReadOnlyList<double?>> Everyone(IReadOnlyList<string> held, Func<string, IReadOnlyList<double?>?> catalogue) =>
+        held.Select(ticker => (Ticker: ticker, Readings: catalogue(ticker))).Where(one => one.Readings is not null).ToDictionary(one => one.Ticker, one => one.Readings!, StringComparer.Ordinal);
+
+    // The recipes every registration names in what it also requires, by their numbers.
+    static async Task<IReadOnlyList<long>> RecipesNamedAsync(SqliteConnection connection, CancellationToken cancellation)
+    {
+        var named = new SortedSet<long>();
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = RegisteredParameters;
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            named.UnionWith(RuleHooks.RecipesNamed(Core.Candidates.CandidateEvaluator.Read(reader.GetString(0))));
+        }
+
+        return [.. named];
+    }
+
+    // The newest night, the members it holds a bar for, and each member's catalogue readings on it as the night's own setups
+    // read theirs; none where the store holds no night or the index no member with a bar on it.
+    async Task<(DateOnly Night, IReadOnlyList<string> Held, Func<string, IReadOnlyList<double?>?> Catalogue)?> CatalogueTonightAsync(SqliteConnection connection, string index, CancellationToken cancellation)
+    {
+        if (await TonightAsync(connection, index, cancellation) is not (var inputs, var market, var context))
+        {
+            return null;
         }
 
         var read = new Dictionary<string, IReadOnlyList<double?>?>(StringComparer.Ordinal);
@@ -513,7 +571,7 @@ public sealed partial class SetupLedger : IComponent
             return LedgerSetups.Readings(index, name, inputs.Series[name], closes, bar, inputs.Sessions[inputs.At], inputs.Members, inputs.Calendar, inputs.At, market, context, inputs.Series);
         }
 
-        return ticker => read.TryGetValue(ticker, out var held) ? held : read[ticker] = Of(ticker);
+        return (inputs.Night, [.. inputs.Held.Select(name => inputs.Series[name].Name.Ticker)], ticker => read.TryGetValue(ticker, out var held) ? held : read[ticker] = Of(ticker));
     }
 
     // From 21.4 each member's business state off the SEC's facts as first filed, read off the catalogue's readings of the
