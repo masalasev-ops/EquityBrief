@@ -161,6 +161,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
     "night-note" => await NightNoteVerb(args),
+    "survivor-retire" => await SurvivorRetireVerb(args),
     _ => NoVerb(),
 };
 
@@ -2219,10 +2220,27 @@ static async Task<int> NightNoteVerb(string[] args)
     return await EquityBrief.Worker.Nights.NightNote.WriteAsync(store.DatabaseFile, SystemClock.ForUnitedStatesSessions(), session, words, Console.Out);
 }
 
+// A queued survivor retired by hand on the operator's word, with why, through the survivors' desk.
+// see: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again
+static async Task<int> SurvivorRetireVerb(string[] args)
+{
+    if (!long.TryParse(VerbArguments.Value(args, "--id") ?? string.Empty, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+        || VerbArguments.Value(args, "--why") is not { Length: > 0 } why)
+    {
+        Console.Error.WriteLine("survivor-retire: give '--id <survivor>' and '--why <words>'.");
+
+        return 2;
+    }
+
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+
+    return await new EquityBrief.Worker.Loop.SurvivorDesk(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot).RetireQueuedAsync(id, why, Console.Out);
+}
+
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 116 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 117 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2538,6 +2556,7 @@ static int NoVerb()
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
+        "'survivor-retire --id <survivor> --why <words>' retires a queued survivor on the operator's word, its picks kept and no night walking it again, refusing one not queued, " +
         "and 'outcomes-again --names <codes> --from <yyyy-MM-dd>' scores again the named stocks' outcomes decided on or " +
         "after a day, over the bars a ruled correction replaced. '--live' " +
         "fetches from the provider instead of from a capture, and '--session <yyyy-MM-dd>' runs the " +

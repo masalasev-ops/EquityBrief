@@ -27169,3 +27169,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.35 - correction: a queued survivor retired by hand on the operator's word, and survivor 15 leaving the queue   2026-12-06
+
+Corrects:   24.35's queue. Its search passed 16 S&P 400 pullback settings on 3 December, queued as survivors 1 to 16, each
+            waiting because its index's rule reads other gates beside the swing filter's dials. Read trade by trade on 6
+            December, survivor 14 (band 0) and survivor 15 (band 2) bought the same trades at every pick from 2005, each fill
+            and result the same. A survivor left the queue only by registering, so nothing could take one out.
+Ordered:    the operator's order of 2026-12-06, item 4, word for word in `prompts/2026-12-06-24.35-review-follow-ups-order.md`:
+            "24.35's lines 14 and 15 buy the same trades. If both are registered or queued as variants, keep one, record why,
+            and free the other's slot."
+Built:      - The worker's `survivor-retire --id <survivor> --why <words>` writes a queued survivor's retired state through
+              the survivors' desk with the operator's words, and nothing else: its picks and its notebook row stay, and no
+              night walks it again. Refused for a survivor not stored, one not queued and no words, writing nothing.
+            - The Improvement loop page counts and lists every retired survivor under "Retired", to make room or from the
+              queue, each with why, where it said "retired to make room".
+            - The remedy `tools/remedies/2026-12-06-24.35-survivor-15-retired.txt` retires survivor 15. Survivor 14 is kept:
+              its band asks no strength, so it holds no setting that never bound a trade.
+            No migration, no request, no model call and no pin moves: the desk's and the page's files are in no evaluator's
+            sources.
+Tests:      1 new: two queued survivors walked, one retired by hand and refused again, the refusals writing nothing, and
+            the next night walking the other alone with the retired one's pick kept. 1 widened: the loop page's retired
+            survivor under "Retired" and its count.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the desk's check
+            that the survivor is queued taken out: red, a second retirement answering 0 where it is refused; m2 the
+            page's heading back to "Retired to make room": red, the heading not found. Filtered to the tests they touch
+            and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4501 of 4501 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

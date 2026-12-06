@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - a queued survivor retired by hand on the operator's word, a 24.35 correction
+Decision: A queued survivor is retired by hand on the operator's word with why, its picks kept and no night walking it again
+Was:
+> ARCHITECTURE, the survivor desk's row: run "from 24.27 when the idea test run passes an idea, and each night after the store copy's row", retiring a survivor only as a variant making room; the Improvement loop page's survivors: "how many run in the background and how many wait or were retired to make room", "and each retired one with its record and why".
+> SCHEMA, `survivor_state`'s `candidate`: "the name it registered under; null while queued", and the survivors' tables' note naming no state written by hand.
+> RUNBOOK named no command taking a survivor out of the queue.
+Now:
+> The desk also runs by hand on the operator's word, retiring a queued survivor with why, its retired state written alone; the page counts and lists every retired one, to make room or from the queue, with why. SCHEMA's `candidate` is null for one retired from the queue too, and its note states the row `survivor-retire` writes. RUNBOOK gains the `survivor-retire` command with the remedy retiring survivor 15.
+Why: the operator's order of 2026-12-06, item 4: "24.35's lines 14 and 15 buy the same trades. If both are registered or queued as variants, keep one, record why, and free the other's slot."
+
 ### 2026-12-06 - docs/RUNBOOK.md - the site sweep and the picks proof by hand build the surface first and run in Release, a 24.56 correction
 Corrects: the sweep by hand as RUNBOOK gave it ran a Debug worker, whose surface beside it refused the operator's store and kept the night of 2026-12-04 as not run, and run again in Release it swept the surface last built in Release, before pull request 890's merge, and found the 6 findings 890 had fixed, since the worker's run builds the worker alone.
 Decision: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
