@@ -27156,10 +27156,13 @@ Sweep:      with the surface built in Release from main at 58dee05c, the sweep b
             13:17 to 13:28 UTC: clean, 0 findings over 3,423 screens and 20,101 assertions. Step 5 of the order is met by
             this sweep over the newest night; the twenty nights' sweep runs as its own job at 23:00 UTC on Sundays.
 Tests:      1 new: RUNBOOK's two commands running the worker's sweep and proof, each in Release with the surface's Release
-            build just before it.
+            build just before it. 1 widened: component-access's matcher for a verb RUNBOOK shows reads a command run with
+            `-c Release` as one in the default build, with a case of its own.
 Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the sweep's worker
             command without `-c Release`: red; m2 the proof's surface build taken out: red. Filtered to the new test and
-            reverted before anything was committed.
+            reverted before anything was committed. The first run of the gates over this entry's first commit failed on
+            component-access, its matcher reading `picks-proof` as shown nowhere once RUNBOOK ran it in Release, and with
+            it 301 claims; that run is m3, the matcher as it was, red, and the matcher is widened above.
 Claims:     1903, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all seven steps, 0 warnings, 0 errors, 4500 of 4500 tests ran with none failed, migrations 0 to
