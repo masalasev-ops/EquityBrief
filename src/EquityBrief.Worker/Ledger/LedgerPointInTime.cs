@@ -12,7 +12,8 @@ namespace EquityBrief.Worker.Ledger;
 // The point-in-time check: a setup's readings rebuilt from the history cut at its own session, holding only what stood
 // then, and held to the readings the ledger stored for it. The cut keeps the calendar to the session, each name's bars to
 // it and each market series to its day; it keeps the members' spans and the earnings calendar whole, since a member's
-// span is dated and a report's date is announced before it; the quarters and the filed facts are read as filed before
+// span is dated and a report's date is announced before it, and the splits each stock's whole history reads after the
+// session, which bring its stored volume back to the shares that traded as the build does; the quarters and the filed facts are read as filed before
 // the session by the readings themselves. The history cut is read through the session the build read it through, since
 // the pulled years are scaled onto the stored closes by the median ratio over the sessions both hold through that end,
 // so a history read to another end prices them a rounding apart. A reading that read anything past its session differs
@@ -30,6 +31,59 @@ public static class LedgerPointInTime
             Sessions = [.. inputs.Sessions.Where(day => day <= session)],
             Names = [.. inputs.Names.Select(name => name with { Bars = [.. name.Bars.Where(bar => bar.Session <= session)] })],
         };
+
+    // Each stock's split steps in the whole history, in the order of its names, which a cut keeps: the session each falls
+    // on and the shares one stored share stood for on the sessions before it, as the build reads them over every bar;
+    // none for a stock whose closes step by no split a table holds.
+    public static (DateOnly Session, decimal Before)[]?[] SplitSteps(SweepHistoryInputs whole) =>
+        [.. whole.Names.Select(name =>
+        {
+            var shares = StoredSplits.SharesTraded(name.Bars, name.Splits);
+            var steps = new List<(DateOnly, decimal)>();
+
+            for (var at = 1; at < shares.Length; at++)
+            {
+                if (shares[at - 1] != shares[at])
+                {
+                    steps.Add((name.Bars[at].Session, shares[at - 1]));
+                }
+            }
+
+            return steps.Count == 0 ? null : steps.ToArray();
+        })];
+
+    // The shares one stored share stood for on a session from the splits read after it: the first step past it, which
+    // holds every later step, and 1 where none is.
+    public static decimal SharesAfter(IReadOnlyList<(DateOnly Session, decimal Before)> steps, DateOnly session)
+    {
+        foreach (var step in steps)
+        {
+            if (step.Session > session)
+            {
+                return step.Before;
+            }
+        }
+
+        return 1m;
+    }
+
+    // A cut series' shares traded on each bar, its own splits' steps times those after the cut, placed in the cache the
+    // ledger's dollars traded read before they are first read. The ledger's setups are a source the readings version
+    // pins, so the check places them from here, and a cache it cannot find stops the check rather than reading 1.
+    static void HoldSharesTraded(SweepSeries one, decimal later)
+    {
+        var cache = typeof(LedgerSetups).GetField("SharesTradedOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.GetValue(null)
+            as System.Runtime.CompilerServices.ConditionalWeakTable<SweepSeries, decimal[]>
+            ?? throw new InvalidOperationException("the ledger's cache of each series' shares traded was not found, so the check cannot read a cut's dollars as the build does");
+        var shares = StoredSplits.SharesTraded(one.Bars, one.Name.Splits);
+
+        for (var at = 0; at < shares.Length; at++)
+        {
+            shares[at] *= later;
+        }
+
+        cache.AddOrUpdate(one, shares);
+    }
 
     public static LedgerMarket Cut(LedgerMarket market, DateOnly session) =>
         new(market.Series.ToDictionary(
@@ -99,11 +153,25 @@ public static class LedgerPointInTime
         IReadOnlyDictionary<string, IReadOnlyList<LedgerShortInterest>>? shortInterest = null,
         IReadOnlyDictionary<string, IReadOnlyList<LedgerOneOff>>? oneOffs = null,
         IReadOnlyList<DateOnly>? settlements = null,
-        IReadOnlyDictionary<string, Indices.IndexRule>? liveRules = null)
+        IReadOnlyDictionary<string, Indices.IndexRule>? liveRules = null,
+        IReadOnlyList<(DateOnly Session, decimal Before)[]?>? splitSteps = null)
     {
         if (Read(cut, income, sectors, facts, ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs) is not { } read)
         {
             return (false, null);
+        }
+
+        // The splits the whole history reads after the cut, so the dollars traded the floors read are the build's.
+        // see: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
+        if (splitSteps is not null)
+        {
+            for (var at = 0; at < read.Series.Length; at++)
+            {
+                if (splitSteps[at] is { } steps && SharesAfter(steps, read.Calendar[read.At]) is var later && later != 1m)
+                {
+                    HoldSharesTraded(read.Series[at], later);
+                }
+            }
         }
 
         // The live rules the build places a family's own target and stop by, so a setup is rebuilt as it was built.

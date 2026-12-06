@@ -69,7 +69,7 @@ public partial class ReadSurface
         verb = verb[..end];
 
         var locked = verb.IndexOf("DrainLock.AcquireAsync", StringComparison.Ordinal);
-        var guarded = verb.IndexOf("RequestDrain.GuardAsync", StringComparison.Ordinal);
+        var guarded = verb.IndexOf("stopped = await RequestDrain.GuardAsync", StringComparison.Ordinal);
         var putBack = verb.IndexOf("RequestDrain.PutBackAsync", StringComparison.Ordinal);
         var drained = verb.IndexOf("RequestDrain.DrainAsync", StringComparison.Ordinal);
         var failing = verb.IndexOf("if (stopped is not null)", StringComparison.Ordinal);

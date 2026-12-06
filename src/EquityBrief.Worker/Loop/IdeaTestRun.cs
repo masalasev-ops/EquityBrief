@@ -15,7 +15,8 @@ namespace EquityBrief.Worker.Loop;
 // skipped where the notebook already holds its line; each other is walked over its index's setups from 2005, its tenths'
 // cut points read from 2005 to 2018 alone, each pick bought, stopped and sold as the line says through the plan test's own
 // walk; every line of the run is judged together from 2019 at the weekly bar; and each is written to the notebook with its
-// figures, its verdict and why. It moves no pick, plan, rule or version.
+// figures, its verdict and why. It moves no pick, plan, rule or version. A run naming a picks file writes each pick it walked
+// there and nothing to the store.
 // see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
 // see: An idea is one line of a closed grammar that code parses into one canonical line and tests with no build session
 public sealed partial class IdeaTestRun(IClock clock, string databaseFile, string dataRoot, TextWriter output)
@@ -312,6 +313,28 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
     // The lines a run given a deadline started no walk for once it had passed, by their canonical line.
     public IReadOnlySet<string> Unstarted { get; private set; } = new HashSet<string>(StringComparer.Ordinal);
 
+    // The file a run writes each pick it walked to, one a row, where one is named: the trade-by-trade read of a line's figures.
+    // Such a run walks a line the notebook already holds as well and writes nothing to the store.
+    public string? PicksFile { get; init; }
+
+    public const string PicksHeader = "line,ticker,session,filled,result,edge,fund_edge,sessions,end";
+
+    // A walked pick as its file's row: the line, the stock and its setup's session, whether it filled, its result and its edge
+    // in its own risk, its edge against its index's fund, the sessions held and how it ended, each empty where it has none.
+    static string PickRow(string line, string ticker, DateOnly session, PlanPick? pick) =>
+        string.Join(",",
+            "\"" + line.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"",
+            ticker,
+            session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            pick is { Filled: true } ? "1" : "0",
+            Figure(pick?.Result),
+            Figure(pick?.Edge),
+            Figure(pick?.FundEdge),
+            pick is null ? string.Empty : pick.Sessions.ToString(CultureInfo.InvariantCulture),
+            pick?.End ?? string.Empty);
+
+    static string Figure(double? value) => value is { } read ? read.ToString("R", CultureInfo.InvariantCulture) : string.Empty;
+
     // Each line tested, and where the run is given an instant to stop starting by, each line not yet walked at that instant
     // left untested; the lines walked are judged together as one run. From 24.39 a line may be written under a source of its
     // own, named by its canonical line, the rest under the run's. From 24.37b the figures of the book ideas walked in the same
@@ -361,8 +384,10 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
             {
                 output.WriteLine($"{Verb}: refused, {refused}");
             }
-            else if (tested.TryGetValue(idea.Canonical, out var on) || ideas.Any(one => one.Canonical == idea.Canonical))
+            else if ((PicksFile is null && tested.ContainsKey(idea.Canonical)) || ideas.Any(one => one.Canonical == idea.Canonical))
             {
+                var on = tested.GetValueOrDefault(idea.Canonical);
+
                 output.WriteLine($"{Verb}: the notebook already holds this idea{(on is null ? string.Empty : ", tested " + on)}: {idea.Canonical}");
             }
             else
@@ -383,6 +408,7 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
         var chosenOn = new IReadOnlyDictionary<string, double[]>[ideas.Count];
         var rows = new long[ideas.Count];
         var walkers = new Dictionary<string, (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)>(StringComparer.Ordinal);
+        var printed = new List<string>();
 
         await WalkAsync(0);
 
@@ -444,13 +470,20 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
                     var combination = CombinationOf(idea);
                     var walked = setups.Where(one => chosen.Contains(one.Setup)).ToArray();
                     var picks = new IdeaPick[walked.Length];
+                    var bought = new PlanPick?[walked.Length];
 
                     Parallel.For(0, walked.Length, new ParallelOptions { CancellationToken = cancellation }, one =>
                     {
                         var pick = walker.PicksUnder(walked[one].Flagged with { Cap = idea.Sessions }, [combination]) is { Length: > 0 } read ? read[0] : null;
 
                         picks[one] = new IdeaPick(walked[one].Setup.Session, pick?.Edge);
+                        bought[one] = pick;
                     });
+
+                    if (PicksFile is not null)
+                    {
+                        printed.AddRange(walked.Select((one, place) => PickRow(idea.Canonical, one.Setup.Ticker, one.Setup.Session, bought[place])));
+                    }
 
                     figures[at] = IdeaTester.FiguresOf(picks, SessionOf, newest, idea.Sessions);
                     throughs[at] = through;
@@ -473,6 +506,14 @@ public sealed partial class IdeaTestRun(IClock clock, string databaseFile, strin
         if (ideas.Count == 0)
         {
             return 2;
+        }
+
+        if (PicksFile is not null)
+        {
+            await File.WriteAllLinesAsync(PicksFile, [PicksHeader, .. printed], cancellation);
+            output.WriteLine(FormattableString.Invariant($"{Verb}: {printed.Count} pick(s) of {ideas.Count} line(s) written to {PicksFile}; nothing written to the store"));
+
+            return 0;
         }
 
         var verdicts = IdeaTester.Together(figures, alongside ?? []).Rules;

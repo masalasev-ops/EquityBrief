@@ -2410,6 +2410,11 @@ public sealed partial class SetupLedger : IComponent
         // rebuilt under the rule it was built under.
         // see: The setup ledger reads each S&P 400 and 600 family's frozen live rule where one stands, and a card draws setups like a pick only once its history is built under that rule
         var liveRules = LedgerLiveRules.Of(await new CandidateRegistrar(clock, databaseFile).RowsAsync(cancellation), clock.UtcNow, index).Read;
+
+        // The splits each stock's whole history reads, which the build brings each session's stored volume back to the
+        // shares that traded by and a cut no longer holds after its session.
+        // see: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
+        var splitSteps = LedgerPointInTime.SplitSteps(inputs);
         var findings = new List<string>();
         var read = 0;
         var unread = 0;
@@ -2421,7 +2426,7 @@ public sealed partial class SetupLedger : IComponent
 
             foreach (var row in session)
             {
-                var (held, rebuilt) = LedgerPointInTime.Setup(index, cut, cutMarket, income, sectors, facts, row.Family, row.Ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs, settlements, liveRules);
+                var (held, rebuilt) = LedgerPointInTime.Setup(index, cut, cutMarket, income, sectors, facts, row.Family, row.Ticker, insiders, releases, largeBreadth, gics, actions, trends, shortInterest, oneOffs, settlements, liveRules, splitSteps);
 
                 if (!held)
                 {

@@ -7,6 +7,30 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/ARCHITECTURE.html - the point-in-time check reads the splits after a setup's session as the build does, a 24.19 correction
+Decision: A ledger's dollar volume floor reads the dollars that traded each session, so no later split or dividend moves a setup's existence
+Was:
+> ARCHITECTURE, the setup ledger's point-in-time check: "The point-in-time check by hand takes a seeded sample of each year's history setups and rebuilds each one's readings from the history cut at its own session, holding only what stood then, the earnings calendar kept whole since a report's date is announced before it; a reading that read past its session differs, and is named."
+Now:
+> The sentence adds that the check keeps each stock's splits its whole history reads after the session, which bring the session's stored volume back to the shares that traded as the build reads them, citing the decision above.
+Why: the monthly run of 2026-12-06 stopped on the S&P 600's check, which named two dip setups, BNED's of 2021-10-15 and GPMT's of 2021-12-01, as setups its gates passed none of. Each stock's reverse split, BNED's one for 100 in 2024 and GPMT's one for 10 on 2026-10-06, falls after the session, the build read it over the whole history and the cut no longer held it, so the check read the dollars a tenth or a hundredth of those that traded and the floor failed them.
+
+### 2026-12-06 - docs/RUNBOOK.md - a drain finding nothing queued ends without waiting for the lock, an 11.2 correction
+Decision: A drain finding no request outstanding or being written ends without waiting for the lock
+Was:
+> RUNBOOK, One drain at a time: "A drain holds `data/drains/drain.lock` open for as long as it runs, and a drain started while another holds it waits for it to end and then takes whatever it left, so the queue page's times, which assume one pass after another, are the order passes run in. A drain run by hand waits the same way."
+Now:
+> The paragraph adds that a drain finding no request outstanding or being written prints that it ends without waiting for the queue and ends before it waits, so the off-peak run's drain does not sit behind a monthly step or a ledger build holding the lock with nothing to write.
+Why: the operator's word of 2026-12-06, after the off-peak run's drain waited from 04:31 UTC to past 06:00 UTC behind the monthly run's S&P 600 check with no request queued: "If its not doing anything it needs to shut down", and then "yes, build the fix".
+
+### 2026-12-05 - docs/RUNBOOK.md - the one tester writes each pick it walked to a file given one, at 24.35
+Decision: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
+Was:
+> RUNBOOK, the idea test's paragraph, ended: "each night after the store copy's row walks the queued survivors and admits each again, and nothing it writes changes a running revision (see: A passed idea registers by itself as its setup's variant where it has room or a variant past its minimum makes room, and queues where none can go)."
+Now:
+> The paragraph adds that `idea-test` given `--picks <file>` walks each line, one the notebook holds among them, writes each pick it walked to the file a row under a stated header, and writes nothing to the store, for the trade-by-trade read of a line's figures.
+Why: the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`, item 4: "the read-only read of 24.35's 16 settings, trade by trade". No command printed a line's picks one by one, and the tester refuses a line the notebook holds before walking it.
+
 ### 2026-12-05 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the S&P 400's and 600's heavyweights take a book line's parts, at 24.37
 Decision: A book rule's registration states the parts of a book's line it trades by, each part it leaves out kept as the book trades today
 Was:

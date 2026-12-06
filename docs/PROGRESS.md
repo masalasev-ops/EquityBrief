@@ -26962,3 +26962,94 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the replay again over this head before the merge, every live trade and book holding the same or each change
             listed (owes: The rules parts of 24.30, 24.37 and 24.38 land in the first pin move they are ready for).
+
+### 24.35 - its fourth part: the one tester writing each pick of the lines it walks to a file and nothing to the store, for the search's settings read trade by trade   2026-12-05
+
+Ordered:    the operator, 2026-12-05, item 4 of the order kept word for word in
+            `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: the read-only read of 24.35's 16 settings, trade by trade; and
+            their instruction of that evening to build it and gate it now, in `prompts/2026-12-05-24.37-build-now-order.md`.
+Built:      `idea-test --picks <file>`. No command printed a line's picks one by one, and the tester refuses a line the notebook
+            holds before walking it, so the 16 settings could not be read trade by trade. Given a file, the tester walks each
+            line given, one the notebook holds among them, writes each pick it walked to the file a row, its line, stock,
+            session, whether it filled, its result and edges in its own risk, its sessions and how it ended, and writes nothing
+            to the store: no notebook row, no survivor and no run-log row. Without one it runs as before. No migration, no
+            request and no model call, and no pin moves: the tester's file is in no evaluator's sources. The file is written
+            whole once every line is walked, and the run prints where it went.
+Tests:      1 new: over the premium test's store, a line the notebook holds walked with a file, its one pick in the file under
+            the header, the notebook's one row and an empty run log unchanged; and the same line without a file refused with
+            the day it was tested. 1 widened: the sites `store-never-deleted` states, naming the picks file the tester writes.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 a run naming a file still
+            refusing a line the notebook holds: red; m2 a run naming a file going on to write the notebook: red. Filtered to
+            the new test and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4495 of 4495 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+
+### 11.2 - correction: a drain finding no request outstanding or being written ending without waiting for the lock   2026-12-06
+
+Ordered:    the operator, 2026-12-06, after the off-peak run that started at 04:10 UTC had its drain wait from 04:31 UTC to
+            past 06:00 UTC on the lock the monthly run's S&P 600 check held, with no request queued: "If its not doing
+            anything it needs to shut down", then "yes, build the fix" and "add it to the existing PR", so it rides 24.35's
+            fourth part's pull request.
+Built:      the drain verb counts the requests outstanding or being written before it waits for the lock, and with none
+            prints that it ends without waiting and ends; with any it waits, puts back and drains as before. A request being
+            written counts, since only a drain holding the lock puts one back. A read that fails stops on the drain's own row
+            through its guard. New decision: A drain finding no request outstanding or being written ends without waiting
+            for the lock. No migration, no request, no model call and no pin moves: the drain is in no evaluator's sources.
+            The off-peak run of 2026-12-06 stopped by hand at the operator's word, its labeller, ratings, short interest and
+            names done and its drain holding nothing; its reviewer runs in the next off-peak run.
+Tests:      1 new: the queue's count over an empty store, over written, refused and withdrawn requests, then with one being
+            written and one outstanding, and the verb reading it and ending on none before it waits for the lock, read off
+            its own source. 1 widened: the guard's order test names the guard around the put-back and the queue, since the
+            verb now runs the guard once before the lock.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the count reading
+            outstanding requests alone, leaving one being written uncounted: red; m2 the verb going on to wait for the lock
+            on none: red. Filtered to the new and widened tests and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4496 of 4496 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+
+### 24.19 - correction: the point-in-time check reading the splits after a setup's session as the build does   2026-12-06
+
+Corrects:   24.19's point-in-time check, found when the monthly run of 2026-12 stopped on the S&P 600's check at 07:44 UTC on
+            2026-12-06, which named two dip setups, BNED's of 2021-10-15 and GPMT's of 2021-12-01, as setups the family's
+            loose gates over the cut history passed none of. The build reads each session's dollars traded as its close as
+            traded times its stored volume times the step of every split read after it over the whole history; the cut at
+            the session holds no bar past it, so the check read no split after it. BNED split one for 100 in 2024 and GPMT
+            one for 10 on 2026-10-06, so the check read their dollars a hundredth and a tenth of those that traded, under the
+            dip's floor. The ledger is right and the check was wrong.
+Ordered:    the operator's order of 2026-12-05, word for word in `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: "Fix
+            every fault you find along the way as part of this order", riding 24.35's fourth part's pull request.
+Built:      the check reads each stock's split steps over its whole history once, the session each falls on and the shares
+            one stored share stood for before it, and each rebuilt setup's series carries the shares the steps after its cut
+            session stand for, which the dollars traded multiply in. A stock whose closes step by no held split reads 1, as
+            before. ARCHITECTURE's sentence on the check names the splits it keeps. No migration, no request, no model call,
+            and no rule's version and no readings version moves: the check's files are in no pin's sources, and the
+            ledger's setups, a source the readings version pins, are unchanged, the check placing a cut series' shares in
+            their cache from its own file and stopping where it cannot find that cache. The monthly
+            run's steps after the S&P 600's check did not run this month; the order says not to start that run again, so
+            they wait for the operator's word.
+Tests:      1 new: the dip ledger's constructed S&P 400 history with BBB traded at a quarter of its close until a split of
+            one for four three sessions after its dip, its stored volume restated, worked by hand: the build holds the dip,
+            its dollars between the floor and the S&P 400's $10m; its one step read, its shares 4 before and 1 on the
+            split's session; the check reading the steps rebuilds the setup with every reading the same, and without them
+            reads it as one its gates pass none of; and the check by hand hands the steps to every setup it rebuilds, read
+            off its own source.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the shares after a
+            session read as 1 where a step falls past it: red; m2 the check by hand handing no steps to the setups it
+            rebuilds: red; m3 a cut series' shares placed without the steps after the cut: red, the setup rebuilt as
+            none. Filtered to the new test and reverted before anything was committed. The first run of the gates over
+            this entry's first commit failed on the readings version's pin test, the fix having first been written into
+            the ledger's setups; that file is back as it was and m1 and m3 ran over the code as it stands.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry with main merged in
+            after 24.37's pin move, the figures below stated before that run: all seven steps, 0 warnings, 0 errors, 4498 of
+            4498 tests ran with none failed, migrations 0 to 199 with none pending, schema version 199, against `data-ci` and
+            never `data`; the phase report 70 tables, 1903 claims, 1903 passing, none out of scope and none unexamined, 1918
+            placements and verdicts reconciled against a floor of 34, 57 checks on the roster run and passed.
