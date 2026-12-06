@@ -4367,6 +4367,28 @@ static async Task<int> Drain(string[] args)
         return 1;
     }
 
+    // A queue holding nothing to take or put back ends the drain before it waits for the lock,
+    // since a monthly step or a ledger build holds that lock for hours and the drain would wait
+    // them out for nothing. A read that fails stops on the drain's own row, as its work does.
+    // see: A drain finding no request outstanding or being written ends without waiting for the lock
+    var queued = 0;
+    var unread = await RequestDrain.GuardAsync(
+        store.DatabaseFile, store.DataRoot, clock, async () => queued = await RequestDrain.QueuedAsync(store.DatabaseFile));
+
+    if (unread is not null)
+    {
+        Console.Error.WriteLine("drain: " + unread);
+
+        return 1;
+    }
+
+    if (queued == 0)
+    {
+        Console.WriteLine("drain: no request is outstanding or being written, so this drain ends without waiting for the queue");
+
+        return 0;
+    }
+
     // One drain at a time over a store, so the order the queue page states is the order the
     // passes run in: a drain started while another runs waits for it to end, and then takes
     // whatever it left.

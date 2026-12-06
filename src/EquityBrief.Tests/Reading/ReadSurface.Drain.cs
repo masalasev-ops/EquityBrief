@@ -716,4 +716,46 @@ public partial class ReadSurface
 
         Assert.True(locked >= 0 && putBack > locked && drained > putBack, "The drain verb does not put back after taking the lock and before it drains.");
     }
+
+    // A drain counts the requests outstanding or being written before it waits for the lock, and with none ends there:
+    // a settled request counts for nothing, and one a drain left being written counts, since only a drain holding the
+    // lock puts it back.
+    // see: A drain finding no request outstanding or being written ends without waiting for the lock
+    [Fact]
+    public async Task ADrainFindingNoRequestOutstandingOrBeingWrittenEndsBeforeItWaitsForTheLock()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        Assert.Equal(0, await RequestDrain.QueuedAsync(store.DatabaseFile));
+
+        store.Execute(
+            "INSERT INTO research_request (ticker, asked_at, asked_from, lane, state, settled_at, run_id, reason) VALUES " +
+            "('AAPL', '2026-10-01T10:00:00Z', 'name', 'paid', 'written', '2026-10-01T10:05:00Z', 'research-20261001T100100Z-AAPL', NULL), " +
+            "('MO', '2026-10-01T11:00:00Z', 'name', 'paid', 'refused', '2026-10-01T11:05:00Z', NULL, 'the pass left no run at all'), " +
+            "('IT', '2026-10-01T12:00:00Z', 'list', 'paid', 'withdrawn', '2026-10-01T12:01:00Z', NULL, NULL);");
+
+        Assert.Equal(0, await RequestDrain.QueuedAsync(store.DatabaseFile));
+
+        store.Execute(
+            "INSERT INTO research_request (ticker, asked_at, asked_from, lane, state, settled_at, run_id, reason) VALUES " +
+            "('QCOM', '2026-10-03T00:26:14Z', 'night', 'paid', 'writing', NULL, NULL, NULL);");
+
+        Assert.Equal(1, await RequestDrain.QueuedAsync(store.DatabaseFile));
+
+        store.Execute(
+            "INSERT INTO research_request (ticker, asked_at, asked_from, lane, state, settled_at, run_id, reason) VALUES " +
+            "('KEYS', '2026-10-03T01:00:00Z', 'list', 'paid', 'outstanding', NULL, NULL, NULL);");
+
+        Assert.Equal(2, await RequestDrain.QueuedAsync(store.DatabaseFile));
+
+        // The drain verb reads the queue and ends on none before it waits for the lock, read off its own source.
+        var program = File.ReadAllText(Path.Combine(Repository.Root, "src", "EquityBrief.Worker", "Program.cs"));
+        var drainVerb = program[program.IndexOf("static async Task<int> Drain(string[] args)", StringComparison.Ordinal)..];
+        var queued = drainVerb.IndexOf("RequestDrain.QueuedAsync", StringComparison.Ordinal);
+        var none = drainVerb.IndexOf("if (queued == 0)", StringComparison.Ordinal);
+        var locked = drainVerb.IndexOf("DrainLock.AcquireAsync", StringComparison.Ordinal);
+
+        Assert.True(queued >= 0 && none > queued && locked > none, "The drain verb does not read the queue and end on none before it waits for the lock.");
+        Assert.Contains("return 0;", drainVerb[none..locked], StringComparison.Ordinal);
+    }
 }

@@ -470,6 +470,26 @@ public sealed class RequestDrain : IComponent
         return await command.ExecuteNonQueryAsync(cancellation);
     }
 
+    const string Queued = @"
+        SELECT COUNT(*) FROM research_request WHERE state IN ('outstanding', 'writing');
+    ";
+
+    // The requests a drain has to take or put back, read before it waits for the lock: none means no drain has work, so
+    // the drain ends there rather than waiting out a run holding the lock for hours. A request being written counts,
+    // because only a drain holding the lock puts back one a drain left being written when it ended.
+    // see: A drain finding no request outstanding or being written ends without waiting for the lock
+    public static async Task<int> QueuedAsync(string databaseFile, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = Queued;
+
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture);
+    }
+
     const string AppendStop = @"
         INSERT INTO run_log (
             run_id, stage, started_at, ended_at, outcome,

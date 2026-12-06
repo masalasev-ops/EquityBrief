@@ -26960,3 +26960,30 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 11.2 - correction: a drain finding no request outstanding or being written ending without waiting for the lock   2026-12-06
+
+Ordered:    the operator, 2026-12-06, after the off-peak run that started at 04:10 UTC had its drain wait from 04:31 UTC to
+            past 06:00 UTC on the lock the monthly run's S&P 600 check held, with no request queued: "If its not doing
+            anything it needs to shut down", then "yes, build the fix" and "add it to the existing PR", so it rides 24.35's
+            fourth part's pull request.
+Built:      the drain verb counts the requests outstanding or being written before it waits for the lock, and with none
+            prints that it ends without waiting and ends; with any it waits, puts back and drains as before. A request being
+            written counts, since only a drain holding the lock puts one back. A read that fails stops on the drain's own row
+            through its guard. New decision: A drain finding no request outstanding or being written ends without waiting
+            for the lock. No migration, no request, no model call and no pin moves: the drain is in no evaluator's sources.
+            The off-peak run of 2026-12-06 stopped by hand at the operator's word, its labeller, ratings, short interest and
+            names done and its drain holding nothing; its reviewer runs in the next off-peak run.
+Tests:      1 new: the queue's count over an empty store, over written, refused and withdrawn requests, then with one being
+            written and one outstanding, and the verb reading it and ending on none before it waits for the lock, read off
+            its own source. 1 widened: the guard's order test names the guard around the put-back and the queue, since the
+            verb now runs the guard once before the lock.
+Mutated:    the rule, stated before the run: each property broken once over a baseline that passed. m1 the count reading
+            outstanding requests alone, leaving one being written uncounted: red; m2 the verb going on to wait for the lock
+            on none: red. Filtered to the new and widened tests and reverted before anything was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4496 of 4496 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

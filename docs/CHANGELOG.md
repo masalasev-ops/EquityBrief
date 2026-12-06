@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-06 - docs/RUNBOOK.md - a drain finding nothing queued ends without waiting for the lock, an 11.2 correction
+Decision: A drain finding no request outstanding or being written ends without waiting for the lock
+Was:
+> RUNBOOK, One drain at a time: "A drain holds `data/drains/drain.lock` open for as long as it runs, and a drain started while another holds it waits for it to end and then takes whatever it left, so the queue page's times, which assume one pass after another, are the order passes run in. A drain run by hand waits the same way."
+Now:
+> The paragraph adds that a drain finding no request outstanding or being written prints that it ends without waiting for the queue and ends before it waits, so the off-peak run's drain does not sit behind a monthly step or a ledger build holding the lock with nothing to write.
+Why: the operator's word of 2026-12-06, after the off-peak run's drain waited from 04:31 UTC to past 06:00 UTC behind the monthly run's S&P 600 check with no request queued: "If its not doing anything it needs to shut down", and then "yes, build the fix".
+
 ### 2026-12-05 - docs/RUNBOOK.md - the one tester writes each pick it walked to a file given one, at 24.35
 Decision: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
 Was:
