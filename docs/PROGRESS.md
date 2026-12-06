@@ -27114,3 +27114,29 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 14f78bd
             carries unchanged as main: 4498 of 4498 tests, the phase report 1903 claims passing and none unexamined. This
             entry adds documents alone, and the checks that read the record, filtered, ran over the tree carrying it, the
             figure stated before that run: 185 of 185 tests with none failed.
+
+### 24.56 - correction: a paper version's open and closed counts on the picker's page marked as its account's own record   2026-12-06
+
+Corrects:   the picker's page of each index, found by the site sweep run by hand from main's Release build over the night of
+            2026-12-04 on 6 December: 3,423 screens, 20,101 assertions and 6 findings, each "10 open" or "2 closed" in a
+            paper version's line, "a count the sweep cannot hold to rows: it carries no mark naming what it counts", on the
+            picker's page of the S&P 500, 400 and 600. A paper version's trades are listed on its own tab of the order
+            changes and on no page of the picker's, so the line's counts are the account's own record, and the line carried
+            no mark saying so.
+Ordered:    the operator's order of 2026-12-05, step 5, word for word in
+            `prompts/2026-12-05-24.37-finish-on-my-own-order.md`: "Fix anything the sweep finds as part of this order and
+            sweep again until one is clean."
+Built:      a paper version's line marks its open and closed counts as the account's own record, the mark the sweep already
+            reads for a record's own figure; the words drawn are unchanged. No migration, no request, no model call and no
+            pin moves: the line's file is in no evaluator's sources.
+Tests:      1 new: a paper version's line over each index's picker page found by nothing, and the same words without the mark
+            found as the sweep found them, both counts named.
+Mutated:    the rule, stated before the run: the property broken once over a baseline that passed. m1 the line's counts
+            drawn without the mark: red, the sweep finding both. Filtered to the new test and reverted before anything was
+            committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4499 of 4499 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

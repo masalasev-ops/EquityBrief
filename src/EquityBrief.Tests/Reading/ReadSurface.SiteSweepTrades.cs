@@ -120,4 +120,25 @@ public partial class ReadSurface
         Assert.Empty(Over("a", string.Empty, "M1"));
         Assert.Empty(Over("p", " data-event", "M1 bought"));
     }
+
+    // A paper version's line on the picker's page of each index, whose trades the page draws no rows of: its open and closed counts
+    // are marked as the account's own record and found by nothing, and the same words with no mark are found as the sweep of the
+    // night of 2026-12-04 found them.
+    [Fact]
+    public void APaperVersionsCountsOnThePickersPageAreMarkedAsItsAccountsOwnRecord()
+    {
+        var version = new JudgeVersionView(2, new DateOnly(2026, 11, 24), new DateOnly(2026, 12, 4), [], new EquityBrief.Core.Judge.JudgeScoreboard(0, 0, null, null, 300), []);
+        var words = SinglePageApp.PaperAccountWords(version);
+        var unmarked = Regex.Replace(words, "<span data-record-count>(.*?)</span>", "<span>$1</span>");
+
+        Assert.Equal("Its own account: 0.0% since Wed 25 Nov, <span>0 open, 0 closed</span>.", unmarked);
+
+        foreach (var address in new[] { SinglePageApp.PickerTabRoute, SinglePageApp.PickerTabRoute + "?universe=400", SinglePageApp.PickerTabRoute + "?universe=600" })
+        {
+            Assert.Empty(CountsOn(words, address));
+            Assert.Equal(
+                ["\"0 open\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts", "\"0 closed\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts"],
+                CountsOn(unmarked, address));
+        }
+    }
 }

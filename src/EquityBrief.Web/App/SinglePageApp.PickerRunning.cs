@@ -83,14 +83,15 @@ public sealed partial class SinglePageApp
         return html.Append("</ul>").ToString();
     }
 
-    // A paper version's account so far, its trades listed on its own tab of the order changes and on no page of the picker's.
+    // A paper version's account so far, its trades listed on its own tab of the order changes and on no page of the picker's,
+    // so its counts are marked as the account's own record, which the page draws no rows of.
     public static string PaperAccountWords(JudgeVersionView version)
     {
         var change = version.Values.Count > 0 ? Math.Round(ReturnFrom(version.Values[^1].Value, version.Values[0].Value) * 100, 1) : 0.0;
         var open = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: null });
         var closed = version.Picks.Count(pick => pick.Held is { Skipped: null, Ended: not null });
 
-        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {(change == 0.0 ? 0.0 : change):0.0}% since {Open(version.First):ddd d MMM}, {open} open, {closed} closed.");
+        return string.Create(CultureInfo.InvariantCulture, $"Its own account: {(change == 0.0 ? 0.0 : change):0.0}% since {Open(version.First):ddd d MMM}, <span data-record-count>{open} open, {closed} closed</span>.");
     }
 
     // The line an account's page carries where the account was walked again without a pick it never bought.
