@@ -164,8 +164,19 @@ public partial class ReadSurface
         var accounts = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")) + MarkRenderer.StatementOpen(page));
         var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, null, new PaperLink("500")));
 
-        Assert.Contains("<span class=\"row-note\" data-held-twice>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
-        Assert.Contains("data-held-twice>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\" data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);
+
+        // The page's words for the reader leave the line as worded: it never reads "already kept" on Accounts or the rule's page.
+        // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
+        foreach (var drawn in new[] { accounts, rule })
+        {
+            var read = ReaderText.Page(drawn);
+
+            Assert.Contains(Says, read, StringComparison.Ordinal);
+            Assert.Contains("Holds two stocks twice: MO and MSCI", read, StringComparison.Ordinal);
+            Assert.DoesNotContain("already kept", read, StringComparison.Ordinal);
+        }
         Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(accounts, "<tr class=\"st-trade\".*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
         Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(rule, "<tr data-ticker=.*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
         Assert.Null(MarkRenderer.HeldTwice([]));

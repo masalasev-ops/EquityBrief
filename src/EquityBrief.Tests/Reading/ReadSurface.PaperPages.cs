@@ -224,11 +224,13 @@ public partial class ReadSurface
         Assert.Contains("<tr class=\"st-sub\" data-on-group=\"pullback\" data-subtotal-of=\"Pullback, revision 1\"><td colspan=\"3\">Pullback, <span data-count-of=\"statement-open-list-pullback\" data-count=\"7\" data-count-same>7 open</span></td><td class=\"r num\" data-cost=\"700.00\">$700</td><td></td><td class=\"r num\" data-in-open=\"740.00\">$740</td><td class=\"r num\" data-open-result=\"40.00\">", html, StringComparison.Ordinal);
 
         // The summary: the pullback's 10,000 less 700 in cash and 740 in its trades, 10,040 in all; the breakout and the drift
-        // untouched, saying no trade yet and why the drift is quiet where its nights are read; and every rule together 30,040.
+        // untouched, saying no trade yet and why the drift is quiet where its nights are read; and the running revisions together
+        // 30,040, with no replaced revisions' line where no revision is replaced.
         Assert.Contains("<tr data-statement=\"Pullback, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
         Assert.Matches("data-statement=\"Pullback, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
-        Assert.Matches("<tr data-statement=\"Every rule together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
+        Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
+        Assert.DoesNotContain("data-total-replaced", summary, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
 
         var drift = WebUtility.HtmlDecode(MarkRenderer.StatementUntaken(page));
@@ -280,13 +282,54 @@ public partial class ReadSurface
         Assert.Equal(
             [
                 "its statement row \"Pullback, revision 1\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
-                "its statement row \"Every rule together\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
+                "its statement row \"The running revisions together\": Does not add up: started with plus its results comes to $10,040.00, not $10,050.00; cash plus its open trades comes to $10,040.00, not $10,050.00.",
             ],
             SiteSweep.NotAddingUp(planted));
 
         var (found, _) = await SiteSweep.CheckAsync(new SiteSweep.Drawn("/screens/paper/accounts", "S&P 500", string.Empty, 200, planted, TimeSpan.FromSeconds(1), false), new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal), _ => Task.FromResult<EquityBrief.Core.Paper.OrderStatusBook?>(null));
 
         Assert.Equal(2, found.Count(finding => finding.Kind == EquityBrief.Core.Paper.SiteSweepResult.Money));
+    }
+
+    // Two running revisions, the pullback's 10,000 now 10,040 and the breakout's 10,000 untouched, and the pullback's replaced
+    // revision 6 holding one trade of 10 shares bought at 10 and now 12 with 9,900 in cash: the running revisions together start
+    // with 20,000 and hold 20,040, the replaced revisions' accounts together 10,000 and 10,020 on a line of their own beneath, each
+    // adding up; and the replaced line planted to hold 10,030 is marked and named by the sweep while the running total is not.
+    // see: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
+    [Fact]
+    public void AccountsTotalsTheRunningRevisionsAndTheReplacedOnTwoRowsEachAddingUp()
+    {
+        var last = new DateOnly(2026, 11, 30);
+        var bought = Enumerable.Range(1, 7).Select(at => (Taken: new PaperTaken(new PaperTrade("P" + at, new DateOnly(2026, 11, at), 10m, 9m, null, null, null, 1), 10, null), Now: at == 7 ? 8m : 11m)).ToArray();
+        var kept = new PaperTaken(new PaperTrade("R1", new DateOnly(2026, 11, 2), 10m, 9m, null, null, null, 1), 10, null);
+        decimal? Close(string ticker, DateOnly day) => day != last ? 10m : ticker == "R1" ? 12m : bought.First(one => one.Taken.Trade.Ticker == ticker).Now;
+        var walk = new PaperWalk([(last, 10_040m)], [.. bought.Select(one => one.Taken)], 7, 0, 0, null, null, null, null, null, []) { Cash = 9_300m };
+        var none = new PaperWalk([(last, 10_000m)], [], 0, 0, 0, null, null, null, null, null, []) { Cash = 10_000m };
+        PaperWalk Replaced(decimal now) => new([(last, now)], [kept], 1, 0, 0, null, null, null, null, null, []) { Cash = 9_900m };
+        PaperPageView Page(decimal replacedNow) => new([], [], [], [], new PaperNotBought([]), [], null)
+        {
+            Statement =
+            [
+                new PaperStatementRow("pullback", "list-pullback", "revision 7", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, Close)),
+                new PaperStatementRow("pullback", "list-pullback", "revision 6, its own account", true, EquityBrief.Core.Paper.PaperStatement.Of(Replaced(replacedNow), 10_000m, Close)),
+                new PaperStatementRow("breakout", "list-breakout", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(none, 10_000m, Close)),
+            ],
+        };
+
+        var summary = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500")));
+        var running = summary.IndexOf("data-statement=\"The running revisions together\"", StringComparison.Ordinal);
+        var replaced = summary.IndexOf("data-statement=\"The replaced revisions' accounts together\"", StringComparison.Ordinal);
+
+        Assert.True(running > 0 && replaced > running);
+        Assert.Matches("<tr data-statement=\"The running revisions together\" data-adds=\"yes\" data-total>.*?data-started=\"20000.00\".*?data-now=\"20040.00\".*?data-cash=\"19300.00\".*?data-in-open=\"740.00\"", summary);
+        Assert.Matches("<tr data-statement=\"The replaced revisions' accounts together\" data-adds=\"yes\" data-total-replaced>.*?each runs its trades to their own exits and counts in its own revision's record.*?data-started=\"10000.00\".*?data-now=\"10020.00\".*?data-cash=\"9900.00\".*?data-in-open=\"120.00\"", summary);
+        Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500"))));
+
+        var planted = SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_030m), new PaperLink("500")));
+
+        Assert.Contains(planted, line => line.StartsWith("its statement row \"The replaced revisions' accounts together\": Does not add up", StringComparison.Ordinal));
+        Assert.DoesNotContain(planted, line => line.Contains("The running revisions together", StringComparison.Ordinal));
     }
 
     // The words naming an earlier revisions' row: one revision or several, and trades bought before the rule's first registration.

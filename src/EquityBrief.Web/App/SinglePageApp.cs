@@ -547,6 +547,10 @@ public sealed partial class SinglePageApp : IComponent
           } else if (path.startsWith('{{{MarkRenderer.OldPlanRoute}}}')) {
             path = '{{{MarkRenderer.PlanRoute}}}' + path.slice('{{{MarkRenderer.OldPlanRoute}}}'.length);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
+          } else if (path.startsWith('{{{NameRoute}}}') && !path.slice('{{{NameRoute}}}'.length).includes('/')) {
+            // A stock's one page stands at one address: a name alone opens it there, and a name and a date stays that evening's page.
+            path = '{{{ChartRoute}}}' + path.slice('{{{NameRoute}}}'.length);
+            history.replaceState(null, '', path + (query ? '?' + query : ''));
           } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}' || path === '{{{PicksRoute}}}') {
             // Paper trading's one page as it was, each address opening the page of the four that holds what it named, and Past
             // picks' address Accounts.
@@ -3720,53 +3724,52 @@ public sealed partial class SinglePageApp : IComponent
         // see: A registered rule's looks and its futility are monitoring, and a change is adopted only by the operator's approval of a tested proposal
         if (monthly is { } month)
         {
-            region.Append(Cards.Computed(
+            region.Append(MarkRenderer.BoardPart(MarkRenderer.MonthlyPart, Cards.Computed(
                 "The monthly run",
                 marks.MonthlyRunRegion(month, LoopRoute + "?universe=" + Universes.Large.Word, PaperAccountsRoute + "?universe=" + Universes.Large.Word),
                 title: "What the monthly run tested",
                 lede: "Each month the tester reads every family's proposals and every registered rule over the ledger's test years; a rule changes only when you approve a proposal that passed.",
                 stamp: Cards.Night(night),
-                region: "monthly-run"));
+                region: "monthly-run")));
         }
 
         // Tonight's picks beside a version's, picks only.
         // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
         if (compare is { } compared)
         {
-            region.Append(Cards.Computed(
+            region.Append(MarkRenderer.BoardPart(MarkRenderer.ComparePart, Cards.Computed(
                 "Variants",
                 marks.CompareRegion(compared, RunRoute + night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), NameRoute),
                 title: "Compare tonight's picks",
                 lede: "What a registered variant would have picked on this night, beside the running revision's picks. Picks only.",
                 stamp: Cards.Night(night),
-                region: "compare-picture"));
+                region: "compare-picture")));
         }
 
         // Research, from 19.7 the heading over what research spent, the prose it wrote and the reports over the week, with
         // how each report did folded in the detail beneath.
         if (research is { } written)
         {
-            region.Append("<h2 class=\"run-heading\" data-heading=\"research\">Research</h2>");
-            region.Append(Cards.Computed(
+            region.Append(MarkRenderer.BoardPart(MarkRenderer.ReportsPart, Cards.Computed(
                 "Research",
-                marks.NightResearch(night, spend, prose) + marks.ResearchRegion(written) + "<p class=\"run-reports-link\">How each report did, section by section, is folded in the detail beneath.</p>",
+                marks.NightResearch(night, spend, prose) + marks.ResearchRegion(written) + "<p class=\"run-reports-link\">How each report did, section by section, is folded under the night's row.</p>",
                 title: "Written reports and what they cost",
                 lede: "What the paid model spent this month against its cap, and the reports written over the last week.",
                 stamp: Cards.Night(night),
-                region: "research-picture"));
+                region: "research-picture")));
         }
 
-        // From 20.1 the local model's runs under Research, newest first, each with the pin it read.
+        // From 20.1 the local model's runs, newest first, each with the pin it read.
         // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
         if (localRuns is { } runs)
         {
-            region.Append(Cards.Computed(
+            region.Append(MarkRenderer.BoardPart(MarkRenderer.LocalModelPart, Cards.Computed(
                 "Local model",
                 marks.LocalModelRegion(runs),
                 title: "The local model's runs",
                 lede: "Each run of the local model, newest first whatever the night: what it read, the answers it refused and why, how long a call took, and the model, file, runtime and prompt it was pinned to.",
                 stamp: Cards.Night(null),
-                region: "local-model"));
+                region: "local-model")));
         }
 
         // The detail: every table the page drew before, each in a section folded shut, so a reader checking
@@ -3959,7 +3962,7 @@ public sealed partial class SinglePageApp : IComponent
         region.Append(Folded);
 
         // From 19.11 every page's time, kept by the read surface in memory since it started.
-        region.Append(RouteTimesRegion(routeTimes, routeTimesSince));
+        region.Append(MarkRenderer.BoardPart(MarkRenderer.PageTimesPart, RouteTimesRegion(routeTimes, routeTimesSince)));
 
         // From 19.5 the correction notices older than their age, folded at the page's end.
         // see: A correction notice older than thirty days by the newest session it affects is folded onto the Run page

@@ -53,11 +53,20 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
 
     // The key the picks proof and the sweep read its state by, as every page marks an order's or a trade's element.
     public string StatusKey { get; init; } = string.Empty;
+
+    // The lines its card adds beneath its state: a replaced revision's trade running to its own exit, a second trade bought
+    // while the account held the stock, and a stop closer than the gate allows on an order placed before it.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    public IReadOnlyList<string> Notes { get; init; } = [];
 }
 
-// What a stock's page opens on, from 24.58: each live plan or trade of the stock in every account, the one the address names
-// chosen or the first; every time a rule or an account picked it, newest first; and where no plan is live the closest it came.
-public sealed record StockPlansView(string Ticker, IReadOnlyList<StockPlanView> Live, IReadOnlyList<StockPlanView> Every, string? Chosen, string? Closest);
+// What a stock's page opens on: each live plan or trade of the stock in every account, the one the address names chosen or the
+// first; each trade sold, newest first; every time a rule or an account picked it, newest first; and where no plan is live the
+// closest it came.
+public sealed record StockPlansView(string Ticker, IReadOnlyList<StockPlanView> Live, IReadOnlyList<StockPlanView> Every, string? Chosen, string? Closest)
+{
+    public IReadOnlyList<StockPlanView> Sold { get; init; } = [];
+}
 
 // The stock's page's plans and trades, its history under the chart and the trail saying where the page was opened from.
 // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
@@ -80,28 +89,57 @@ public sealed partial class MarkRenderer
 
         if (view.Live.Count == 0)
         {
-            return Formatted($"<p class=\"card-summary\" data-summary data-live=\"0\"><b>{NoLivePlan}</b>{(view.Closest is { } closest ? " " + Escaped(closest) : string.Empty)}</p>");
+            html.Append(Formatted($"<p class=\"card-summary\" data-summary data-live=\"0\"><b>{NoLivePlan}</b>{(view.Closest is { } closest ? " " + Escaped(closest) : string.Empty)}</p>"));
         }
-
-        html.Append(Invariant, $"<div class=\"sk-plans\" data-live=\"{view.Live.Count}\">");
-
-        foreach (var plan in view.Live)
+        else
         {
-            var on = plan.Key == view.Chosen;
-            var marks = Formatted($" data-state=\"{Escaped(plan.Kind)}\" data-key=\"{Escaped(plan.StatusKey)}\"");
+            html.Append(Invariant, $"<div class=\"sk-plans\" data-live=\"{view.Live.Count}\">");
 
-            html.Append(Invariant, $"<article class=\"sk-plan{(on ? " on" : string.Empty)}{(plan.Family is { } family ? Formatted($" fam-edge\" data-family=\"{Escaped(family)}") : string.Empty)}\" data-plan-set=\"{Escaped(plan.Key)}\" role=\"button\" tabindex=\"0\" aria-pressed=\"{(on ? "true" : "false")}\"{marks}>");
-            html.Append(Invariant, $"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\">{Escaped(plan.Placed)}</p><dl>");
-            html.Append(Invariant, $"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>");
-            html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
-            html.Append(Invariant, $"<dt>Stop · take profit</dt><dd><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>");
-            html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
-            html.Append("</dl>");
-            html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
-            html.Append(Invariant, $"<p class=\"sk-shown\"><span data-shown-words>{(on ? "Shown on the chart" : "Press to show it on the chart")}</span>{(plan.PlanHref is { } full ? Formatted($" · <a href=\"{Escaped(full)}\">The full plan</a>") : string.Empty)}</p></article>");
+            foreach (var plan in view.Live)
+            {
+                html.Append(PlanCard(plan, plan.Key == view.Chosen, pressable: true));
+            }
+
+            html.Append("</div>");
         }
 
-        return html.Append("</div>").ToString();
+        if (view.Sold.Count > 0)
+        {
+            html.Append(Formatted($"<h4 class=\"sk-sold-h\">Sold</h4><div class=\"sk-plans sk-sold\" data-sold=\"{view.Sold.Count}\">"));
+            html.Append(string.Concat(view.Sold.Select(plan => PlanCard(plan, on: false, pressable: false))));
+            html.Append("</div>");
+        }
+
+        return html.ToString();
+    }
+
+    // One plan or trade's card: its state, its rule, the line naming the revision that placed it and where it stands, what it
+    // buys or bought at, its size, its exits and how it stands, and the lines its state adds; a live one shows on the chart when
+    // pressed.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    static string PlanCard(StockPlanView plan, bool on, bool pressable)
+    {
+        var html = new StringBuilder();
+        var marks = Formatted($" data-state=\"{Escaped(plan.Kind)}\" data-key=\"{Escaped(plan.StatusKey)}\"");
+        var family = plan.Family is { } named ? Formatted($" fam-edge\" data-family=\"{Escaped(named)}") : string.Empty;
+
+        html.Append(pressable
+            ? Formatted($"<article class=\"sk-plan{(on ? " on" : string.Empty)}{family}\" data-plan-set=\"{Escaped(plan.Key)}\" role=\"button\" tabindex=\"0\" aria-pressed=\"{(on ? "true" : "false")}\"{marks}>")
+            : Formatted($"<article class=\"sk-plan{family}\"{marks}>"));
+        html.Append(Formatted($"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\" data-placed>{Escaped(plan.Placed)}</p><dl>"));
+        html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
+        html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
+        html.Append(Formatted($"<dt>Stop · take profit</dt><dd><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
+        html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
+        html.Append(plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.Length > 0 ? Formatted($"<dt>It came to</dt><dd class=\"{plan.Hue ?? string.Empty}\">{Escaped(plan.Result)}</dd>") : string.Empty);
+        html.Append("</dl>");
+        html.Append(string.Concat(plan.Notes.Select(note => Formatted($"<p class=\"sk-note\" data-note{ReaderText.AsWordedMark}>{Escaped(note)}</p>"))));
+        html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
+        html.Append(pressable
+            ? Formatted($"<p class=\"sk-shown\"><span data-shown-words>{(on ? "Shown on the chart" : "Press to show it on the chart")}</span>{(plan.PlanHref is { } full ? Formatted($" · <a href=\"{Escaped(full)}\">The full plan</a>") : string.Empty)}</p>")
+            : string.Empty);
+
+        return html.Append("</article>").ToString();
     }
 
     // The page's own provisional plan, drawn where no rule and no account holds a live one and never beside one.

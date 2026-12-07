@@ -128,8 +128,14 @@ public partial class ReadSurface
         Assert.Contains($"href=\"{SinglePageApp.PaperAccountsRoute}?universe=500\"", monthly, StringComparison.Ordinal);
         Assert.Matches("<p class=\"mr-shape\" data-ordinary=\"\\d+\" data-wanted=\"60\">The shape clock: \\d+ of the 60 ordinary nights", monthly);
 
-        // Above the detail, beneath the Health heading and its night, with none of the retired loop's words anywhere.
-        Assert.True(page.IndexOf("data-card=\"monthly-run\"", StringComparison.Ordinal) < page.IndexOf("<section class=\"run-detail\">", StringComparison.Ordinal));
+        // In the board under the monthly run's row, or the night's where the scheduler was not read, with none of the retired
+        // loop's words anywhere.
+        // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+        var at = page.IndexOf("data-card=\"monthly-run\"", StringComparison.Ordinal);
+        var row = page.LastIndexOf("<details class=\"sb-row", at, StringComparison.Ordinal);
+
+        Assert.True(row > 0, "The monthly run's card stands outside the board.");
+        Assert.Contains(Regex.Match(page[row..], "data-status-row=\"([a-z-]+)\"").Groups[1].Value, new[] { "task-equitybrief-monthly", StatusScreen.NightKey });
 
         foreach (var retired in new[] { "How the system learns", "At a checkpoint", "Checkpoint 1", "about two years", "stays hidden until", "unlocks at checkpoint" })
         {

@@ -650,7 +650,7 @@ public partial class ReadSurface
             // From the 19.3 correction of 2026-10-17 no link names a stock to select its row: a row selects itself, and its
             // ticker opens the chart page.
             Assert.DoesNotMatch("<a [^>]*href=\"#/night/[^\"]*\\?name=", markup);
-            counts.Add($"{route} {Regex.Matches(markup, "href=\"#/chart/[A-Z.]+[\"?]").Count}");
+            counts.Add($"{route} {Regex.Matches(markup, "href=\"#/chart/[A-Z.]+(\"|\\?(?!tab=business\"))").Count}");
         }
 
         // Tonight's four names and Universe's four, the one each of Researched, the Queue and the Watch list hold here;
@@ -664,10 +664,14 @@ public partial class ReadSurface
         Assert.Contains("location.hash = '#/chart/' + encodeURIComponent(ticker);", shell, StringComparison.Ordinal);
         Assert.Contains("const response = await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''));", shell, StringComparison.Ordinal);
 
-        // The report links on a row of the list keep opening the report.
+        // The report links on a row of the list keep opening the report, under The business on the stock's one page, and none
+        // opens the name page that stood apart.
+        // see: A stock's one page holds its plans and trades alone under the first tab and every link to the stock's name opens it
         var tonight = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/tonight"));
 
-        Assert.DoesNotMatch("<a class=\"open[^\"]*\" href=\"#/chart/", tonight);
+        Assert.Matches("<a class=\"open[^\"]*\" href=\"#/chart/[A-Z.]+\\?tab=business\"", tonight);
+        Assert.DoesNotMatch("<a class=\"open[^\"]*\" href=\"#/chart/[A-Z.]+\"", tonight);
+        Assert.DoesNotMatch("<a class=\"open[^\"]*\" href=\"#/name/", tonight);
     }
 
     // The column naming the newest close and each plan price is as wide as the longest of them, so every label ends inside

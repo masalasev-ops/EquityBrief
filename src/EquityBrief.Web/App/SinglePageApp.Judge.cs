@@ -664,12 +664,36 @@ public sealed partial class SinglePageApp
         + ", are bought at the open on " + open.ToString("ddd d MMM", CultureInfo.InvariantCulture)
         + (number is null ? ". The accounts start from then." : ". Its record and the four accounts start from then.");
 
-    // The record counts every pick measured on its own and the index's card the trades
-    // its account bought, so the record says how many of its closed picks the account bought.
-    public static string BoughtOfClosed(JudgeView view) =>
-        view.RecordTile is { } tile && tile.Closed != view.Score.Closed
-            ? string.Create(CultureInfo.InvariantCulture, $"; its account bought {tile.Closed} of them and did not buy the other {view.Score.Closed - tile.Closed}")
-            : string.Empty;
+    // The record counts every pick measured on its own and the index's card the trades its account bought, so the record says
+    // how many of its closed picks the account bought and why it bought none of the rest, each reason its account's walk gave.
+    // see: The picker's record says how many of its closed picks its account bought and why it bought none of the rest
+    public static string BoughtOfClosed(JudgeView view)
+    {
+        if (view.RecordTile is not { } tile || tile.Closed == view.Score.Closed)
+        {
+            return string.Empty;
+        }
+
+        var other = view.Score.Closed - tile.Closed;
+        var reasons = (view.Record?.Picks ?? [])
+            .Where(pick => pick.Held is { Skipped: not null } held && (held.Ended is not null || held.OnItsOwn?.Dollars is not null))
+            .GroupBy(pick => pick.Held!.Skipped!, StringComparer.Ordinal)
+            .Select(group => (Count: group.Count(), Why: SkippedWords(group.Key)))
+            .ToArray();
+
+        return reasons.Length > 0 && reasons.Sum(reason => reason.Count) == other
+            ? string.Create(CultureInfo.InvariantCulture, $"; its account bought {tile.Closed} of them, and {string.Join(" and ", reasons.Select(reason => $"{reason.Count} of them {reason.Why}"))}, measured on their own")
+            : string.Create(CultureInfo.InvariantCulture, $"; its account bought {tile.Closed} of them and did not buy the other {other}, measured on their own");
+    }
+
+    // Why the picker's account bought none of a pick, as its record says it.
+    static string SkippedWords(string why) => why switch
+    {
+        Core.Cards.PaperAccount.UnderTheCash => "its account had no cash to buy",
+        Core.Cards.PaperAccount.HeldAlready => "its account already held",
+        JudgeAccounts.OpenedAbove or JudgeAccounts.OpenedBelow => "opened outside the range its account buys in",
+        _ => "its account did not buy: " + why,
+    };
 
     // The scoreboard: its line, and its tiles and verdict once a pick is bought; before then the line alone, the four accounts
     // saying when the first picks buy.

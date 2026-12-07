@@ -14,7 +14,9 @@ public sealed partial class ReadApi
     // standing writes none, so the newest run's own count says nothing of what stands.
     const string LongEndsMarked = "SELECT COUNT(*) FROM session_mark WHERE kind = $kind;";
 
-    public async Task<LongPricesView> LongPricesAsync()
+    public Task<LongPricesView> LongPricesAsync() => KeptAsync("long-prices", LongPricesReadAsync);
+
+    async Task<LongPricesView> LongPricesReadAsync()
     {
         await using var connection = Open();
 

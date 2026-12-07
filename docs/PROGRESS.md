@@ -27402,3 +27402,49 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the audit over the operator's store, read-only, from main's Release build once this is merged, its list to the
             operator, who decides each breach. No stored trade changes.
+
+### 24.59 - correction: a stock's cards and one page, the Run page's board alone, the History reads, Accounts' two totals and the picker's record   2026-12-07
+
+Ordered:    the operator's review of #897 and #898, 2026-12-07, items 1 to 6 and the answer on the words, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`.
+Found:      - "Already kept" on Accounts: the reader's word list turns held into kept on every page, the bought-again line
+              and the held-twice line among them.
+            - The Run page opened the night's row by default, and that row held every old section.
+            - The stock's first tab held the report's standing, the brief, the entry check and the short version.
+            - The 75 slow pages were the sweep of 7 Dec at 12:26 am, before #897 merged: 74 plan addresses and one stock page,
+              which #897 had already made read one drawing. Timed on the surface after #897 with nothing else running,
+              only the History parts' pages stood over 3 seconds, 3.8 to 5.2 s, each reading all seven history tables.
+Built:      - Each card under Its plans and trades now names its revision and state in one line, "Bought 27 Nov by Pullback
+              revision 7 · still held", "Sold ... at ... · bought ... by ...", "Waiting since ... · placed by ...", read off
+              the one read of every order's state; a replaced revision's trade says it runs to its own exit in that
+              revision's record; the second trade says it was bought again; a trade listed before 1 Dec with a stop the gate
+              now refuses says how close it is. Sold trades stand beneath under Sold.
+            - The first tab holds the plans and trades alone; the brief moves under Chart, the report's standing and short
+              version open The business, the entry check opens Value and technicals. A bare name address is replaced by the
+              one page's in the browser, and every report link opens The business.
+            - The Run page draws no row open. The night's prices and the variants are rows of their own; the monthly run,
+              the comparison, the research, the local model and the pages' times each stand under their own row.
+            - A History part reads only its own tables, the opening all seven, each read kept until the store is next
+              written.
+            - Accounts totals The running revisions together, and the replaced revisions' accounts on a line beneath, each
+              held to the statement's two sums.
+            - The picker's record says how many of its closed picks its account bought and why it bought none of the rest.
+            - The bought-again and held-twice lines are drawn as worded, so no page says "already kept".
+            Six decisions; ARCHITECTURE six clauses. No migration, no request, no model call, no pin moves.
+Tests:      4 new: the cards' revision, replaced, again and close-stop lines through the one read; the two totals adding up
+            and a planted replaced line failing the sweep alone; each Run page part under its row with none open; a History
+            part reading only its own tables and each read kept. 18 updated for the moved words and links.
+Mutated:    the rule, stated before the runs: each property the correction adds broken once in the one expression that
+            decides it. 12 of 12 red: a replaced revision never marked; the close-stop line from 1 Dec on; the running total
+            counting replaced revisions; the pages' times under the night; the night's row open; a skipped pick still open
+            counted; every History part reading every table; the data check's read not kept; the standing back under the
+            first tab; the bought-again line not drawn as worded; the shell's name rewrite removed; a row's report link bare.
+            Filtered to the tests each reaches and reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4536 of 4536 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    every page timed on the operator's surface from main's Release build once merged, with nothing else running;
+            then the sweep over the store, and the Quality variant's replay on two copies before its pin move.

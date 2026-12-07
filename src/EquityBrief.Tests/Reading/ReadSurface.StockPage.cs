@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using EquityBrief.Api.Cloudflare;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Web.App;
@@ -41,7 +42,7 @@ public partial class ReadSurface
 
         return new OrderStatusBook(StockNight, true,
         [
-            StockState(pullback, new(2026, 11, 27), OrderStatus.Waiting, "pullback") with { Price = 117.27m, LastDay = new(2026, 12, 26), Stop = 109.10m, TakeProfit = 131.40m, Shares = 85, Money = "85 shares, $9,968, risking $694" },
+            StockState(pullback, new(2026, 11, 27), OrderStatus.Waiting, "pullback") with { Revision = "Revision 7", Price = 117.27m, LastDay = new(2026, 12, 26), Stop = 109.10m, TakeProfit = 131.40m, Shares = 85, Money = "85 shares, $9,968, risking $694" },
             StockState(pullback, StockNight, OrderStatus.NotBought, "pullback") with { RawReason = Core.Cards.PaperAccount.HeldAlready, Reason = "the account holds this stock already", On = StockNight },
             StockState(OrderChanges.Picker + " on the S&P 500", new(2026, 11, 25), OrderStatus.Bought, null) with { BoughtOn = new(2026, 11, 27), Paid = 110m, Shares = 45, Stop = 104m, TakeProfit = 125m, On = new(2026, 11, 27), Money = "45 shares, $4,950, risking $270" },
             StockState(pullback, new(2026, 11, 12), OrderStatus.NotBought, "pullback") with { Reason = "its price never came down to it", RawReason = "its price never came down to it", On = new(2026, 11, 20) },
@@ -73,13 +74,14 @@ public partial class ReadSurface
         var pick = Regex.Match(cards, "<article class=\"sk-plan\".*?</article>").Value;
 
         Assert.Contains($"data-plan-set=\"{Order}\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\" data-state=\"waiting\" data-key=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\"", order, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\">Placed 27 Nov · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Pullback revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
+        Assert.DoesNotContain("sk-note", order, StringComparison.Ordinal);
         Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
         Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
         Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP\">The full plan</a>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("So far", order, StringComparison.Ordinal);
 
-        Assert.Contains("data-kind=\"bought\">Bought 27 Nov</p><h3>The AI stock picker</h3><p class=\"sk-placed\">Picked 25 Nov in its own account</p>", pick, StringComparison.Ordinal);
+        Assert.Contains("data-kind=\"bought\">Still held</p><h3>The AI stock picker</h3><p class=\"sk-placed\" data-placed>Bought 27 Nov in its own account · still held</p>", pick, StringComparison.Ordinal);
         Assert.Contains("<dt>Bought at</dt><dd>$110.00</dd><dt>On its account</dt><dd>45 shares, $4,950, risking $270</dd>", pick, StringComparison.Ordinal);
 
         // 121 over 110 is a tenth up.
@@ -104,6 +106,59 @@ public partial class ReadSurface
         Assert.Contains("data-qualified=\"7\">7 times since 3 Nov.</p>", history, StringComparison.Ordinal);
         Assert.Equal(5, Regex.Matches(history[..history.IndexOf("<details", StringComparison.Ordinal)], "<tr data-plan-of=").Count);
         Assert.Contains("<details class=\"qualified-more\"><summary>2 earlier</summary>", history, StringComparison.Ordinal);
+    }
+
+    // COP on the S&P 500's pullback, whose revision 6 ran 1 to 20 Nov and revision 7 runs from 21 Nov: revision 6 bought it on 19
+    // Nov at 100 with its stop 0.15 under, half a typical day of 2.00 being 1.00, and earlier bought on 6 Nov at 90 and sold on 12
+    // Nov at 95; revision 7 bought it again on 27 Nov at 101 while the first was held. Each card names the revision that bought it
+    // and its state; the replaced revision's trades say they run, or ran, to their own exits in its record; the second trade says
+    // it was bought again; and only the first, listed before 1 Dec, says how close its stop sits.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void EachCardNamesTheRevisionThatBoughtItAndAReplacedRevisionsTradeRunsToItsOwnExit()
+    {
+        var night = new DateOnly(2026, 12, 4);
+        PaperTrade[] trades =
+        [
+            new PaperTrade("COP", new DateOnly(2026, 11, 6), 90m, 85m, new DateOnly(2026, 11, 12), 95m, null, 1, Listed: new DateOnly(2026, 11, 5), Target: 95m) { TypicalDay = 2.0 },
+            new PaperTrade("COP", new DateOnly(2026, 11, 19), 100m, 99.85m, null, null, null, 1, Listed: new DateOnly(2026, 11, 18), Target: 110m) { TypicalDay = 2.0 },
+            new PaperTrade("COP", new DateOnly(2026, 11, 27), 101m, 95m, null, null, null, 1, Listed: new DateOnly(2026, 11, 25), Target: 112m) { TypicalDay = 2.0 },
+        ];
+        var rules = new AccountOrders(SetupNames.WhoOf("pullback", "S&P 500"), false, trades, [], "pullback")
+        {
+            Walked = [.. trades.Select(trade => new PaperTaken(trade, 10, null))],
+            Revisions = [new RevisionView(6, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 20), null), new RevisionView(7, new DateOnly(2026, 11, 21), null, null)],
+        };
+        var states = OrderStatuses.Of(new IndexOrders("GSPC", "S&P 500", [], [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)), night, true);
+        var stock = StockPlans.Of("COP", new OrderStatusBook(night, true, states), 102m, [], null, null, _ => null, "500");
+        StockPlanView Live(int listed) => stock.Live.Single(plan => plan.Listed == new DateOnly(2026, 11, listed));
+
+        Assert.Equal(("Revision 6", true, 0.15m), states.Where(state => state.Listed == new DateOnly(2026, 11, 18)).Select(state => (state.Revision, state.Replaced, state.CloseStop)).Single());
+        Assert.Equal(("Revision 7", false, (decimal?)null), states.Where(state => state.Listed == new DateOnly(2026, 11, 25)).Select(state => (state.Revision, state.Replaced, state.CloseStop)).Single());
+
+        Assert.Equal("Bought 19 Nov by Pullback revision 6 · still held", Live(18).Placed);
+        Assert.Equal(
+            [
+                "Bought by Pullback revision 6, which a later revision has replaced; it runs to its own exit and counts in Pullback revision 6's record.",
+                "Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.",
+            ],
+            Live(18).Notes);
+
+        Assert.Equal("Bought 27 Nov by Pullback revision 7 · still held", Live(25).Placed);
+        Assert.Equal([OrderStatuses.AgainWords + "."], Live(25).Notes);
+
+        var sold = Assert.Single(stock.Sold);
+
+        Assert.Equal("Sold 12 Nov at $95.00 · bought 6 Nov by Pullback revision 6", sold.Placed);
+        Assert.Equal(["Bought by Pullback revision 6, which a later revision has replaced; it ran to its own exit and counts in Pullback revision 6's record."], sold.Notes);
+
+        // Drawn as worded beneath each card, and the sold trade beneath the live ones under its own heading.
+        var cards = WebUtility.HtmlDecode(new MarkRenderer().StockPlans(stock));
+
+        Assert.Contains("<p class=\"sk-note\" data-note data-as-worded>Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.</p>", cards, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"sk-note\" data-note data-as-worded>{OrderStatuses.AgainWords}.</p>", cards, StringComparison.Ordinal);
+        Assert.True(cards.IndexOf("Sold 12 Nov at $95.00", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Pullback revision 7", StringComparison.Ordinal));
+        Assert.Contains("Bought again while the account already held this stock", ReaderText.Page(cards), StringComparison.Ordinal);
     }
 
     // No plan live: the line saying so with the closest it came, by how many checks, on which night and which check; or that none is
@@ -303,7 +358,7 @@ public partial class ReadSurface
         // Sized on the example account of $100,000 risking 1% with a tenth of it at most in one stock: $10,000 at $47.50 is 210 shares,
         // $9,975, and 210 x (47.50 - 44.50) is $630, its plan's stop 1.5 typical days of 2.00 under the buy.
         Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On your account</dt><dd>210 shares, $9,975, risking $630</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$44.50</span>", m2, StringComparison.Ordinal);
-        Assert.Contains("Placed 30 Sep · met the rules again 2 Oct, no second order", m2, StringComparison.Ordinal);
+        Assert.Matches("<p class=\"sk-placed\" data-placed>Waiting since 30 Sep · placed by [A-Za-z ]+ revision [0-9]+ · met the rules again 2 Oct, no second order</p>", m2);
         Assert.Matches($"<g class=\"plan-set on\" data-plan-lines=\"{key}\"><line class=\"plan-line plan-buy\" data-rule=\"New high\" data-kind=\"buy\" data-price=\"47.5\"", m2);
         Assert.Matches("<g class=\"pick-flag\" data-flag=\"" + key + "\" data-kind=\"waiting\" data-session=\"2026-09-30\"", m2);
         Assert.Contains("Met the rules again; its order of 30 Sep still waiting", m2, StringComparison.Ordinal);
@@ -313,10 +368,11 @@ public partial class ReadSurface
         Assert.DoesNotContain("id=\"own-plan\"", m2, StringComparison.Ordinal);
         Assert.DoesNotContain("data-panel=\"way-in\"", m2, StringComparison.Ordinal);
 
-        // The plans and trades first, every time it qualified and the brief under the same tab, then the chart under its own, and
-        // the report's chart of its levels under Value and technicals with an id of its own.
+        // The plans and trades first and every time it qualified under the same tab, then the chart and the brief under their own,
+        // and the report's chart of its levels under Value and technicals with an id of its own.
+        // see: A stock's one page holds its plans and trades alone under the first tab and every link to the stock's name opens it
         Assert.Equal(
-            ["stock-plans", "qualified", "brief", "candles", "chart"],
+            ["stock-plans", "qualified", "candles", "brief", "chart"],
             Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|candles|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
 
         var m1 = await Page("#/chart/M1");

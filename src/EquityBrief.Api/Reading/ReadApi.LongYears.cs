@@ -12,7 +12,9 @@ public sealed partial class ReadApi
         FROM long_reading
         ORDER BY family, year, index_code, reading;";
 
-    public async Task<LongYearsView> LongYearsAsync()
+    public Task<LongYearsView> LongYearsAsync() => KeptAsync("long-years", LongYearsReadAsync);
+
+    async Task<LongYearsView> LongYearsReadAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

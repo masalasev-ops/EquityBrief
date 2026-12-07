@@ -6,8 +6,8 @@ using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Web.Marks;
 
-// Accounts as a statement: a row a rule's running account, its earlier revisions' accounts together beneath it, and every
-// rule together, each what it started with, its closed and open results, what it holds now, its cash and what its open trades
+// Accounts as a statement: a row a rule's running account, its earlier revisions' accounts together beneath it, the running
+// revisions together and the replaced revisions' accounts together, each what it started with, its closed and open results, what it holds now, its cash and what its open trades
 // are worth; then every open trade a group a row, each group's subtotal its row's open figures, and every closed trade, whose
 // total is the closed result. A row that does not add up is marked and says by how much.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
@@ -18,8 +18,10 @@ public sealed partial class MarkRenderer
 
     public const string StatementClosedCounted = "statement-closed";
 
-    // The name of the row of every rule together.
-    public const string EveryRuleTogether = "Every rule together";
+    // The total row of every rule's running revision, and the line beneath it of every replaced revision's account.
+    public const string RunningTogether = "The running revisions together";
+
+    public const string ReplacedTogether = "The replaced revisions' accounts together";
 
     // A sum of money with its sign written, "+$1,234", "-$56" or "$0", in the class its sign gives.
     public static string SignedMoney(decimal money)
@@ -109,7 +111,7 @@ public sealed partial class MarkRenderer
             var twice = row.Earlier || head is null ? null : HeldTwice(HeldNow(page, head));
             var first = row.Earlier
                 ? FormattableString.Invariant($"<td class=\"st-earlier\"><span class=\"st-rule\">{Escaped(Capitalised(row.Covers))}</span><span class=\"row-note\">{RowCounts(row)}</span>")
-                : FormattableString.Invariant($"<td><a class=\"st-rule\" href=\"{opens}\"{(head is null ? string.Empty : FormattableString.Invariant($" title=\"{Escaped(head.Words)}\""))}><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</a><span class=\"row-note\">{Escaped(row.Covers)} · {RowCounts(row)}{(waiting > 0 ? ", " + App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")) : string.Empty)}</span>{(twice is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-held-twice>{Escaped(twice)}</span>"))}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-quiet>{Escaped(quiet)}</span>"))}");
+                : FormattableString.Invariant($"<td><a class=\"st-rule\" href=\"{opens}\"{(head is null ? string.Empty : FormattableString.Invariant($" title=\"{Escaped(head.Words)}\""))}><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</a><span class=\"row-note\">{Escaped(row.Covers)} · {RowCounts(row)}{(waiting > 0 ? ", " + App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")) : string.Empty)}</span>{(twice is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}</span>"))}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"row-note\" data-quiet>{Escaped(quiet)}</span>"))}");
             // The index's fund over the account's own days, and where its closes start after the account's first day, so.
             var fund = row.Earlier ? null
                 : row.Statement.Fund is { } made ? PaperPercent(made)
@@ -125,11 +127,22 @@ public sealed partial class MarkRenderer
             html.Append(StatementTr(row.Named, row.Statement, first, fund, row.Earlier || head is null ? "-" : Escaped(TestWords(head.Verdict)), marks));
         }
 
-        var all = PaperStatement.Together(page.Statement.Select(row => row.Statement));
+        // The running revisions' accounts are the total; the replaced revisions' accounts, each still holding trades to their own
+        // exits, are totalled on a line of their own beneath it, so the total starts with the running accounts' money alone.
+        // see: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
+        var running = PaperStatement.Together(page.Statement.Where(row => !row.Earlier).Select(row => row.Statement));
 
-        html.Append(StatementTr(EveryRuleTogether, all, FormattableString.Invariant($"<td class=\"st-total\">{EveryRuleTogether}"), page.Fund?.Return is { } fundMade ? PaperPercent(fundMade) : null, string.Empty, " data-total"));
+        html.Append(StatementTr(RunningTogether, running, FormattableString.Invariant($"<td class=\"st-total\">{RunningTogether}"), page.Fund?.Return is { } fundMade ? PaperPercent(fundMade) : null, string.Empty, " data-total"));
+
+        if (page.Statement.Any(row => row.Earlier))
+        {
+            var replaced = PaperStatement.Together(page.Statement.Where(row => row.Earlier).Select(row => row.Statement));
+
+            html.Append(StatementTr(ReplacedTogether, replaced, FormattableString.Invariant($"<td class=\"st-total st-earlier\">{Escaped(ReplacedTogether)}<span class=\"row-note\">each runs its trades to their own exits and counts in its own revision's record</span>"), null, string.Empty, " data-total-replaced"));
+        }
+
         html.Append("</tbody></table></div>");
-        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now. A row that does not add up is marked red and the site sweep fails.</p>");
+        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now, the two total rows included. A row that does not add up is marked red and the site sweep fails.</p>");
 
         return html.ToString();
     }
@@ -240,7 +253,7 @@ public sealed partial class MarkRenderer
         }
 
         html.Append(FormattableString.Invariant($"<tr class=\"st-sub st-total\" data-total><td colspan=\"5\">Every closed trade, {closed.Length:#,0}</td>{MoneyCell(closed.Sum(one => one.Trade.Cost), "cost")}{MoneyCell(closed.Sum(one => one.Trade.Worth), "proceeds")}{ResultCell(closed.Sum(one => one.Trade.Result), "closed-result")}<td></td></tr>"));
-        html.Append("</tbody></table></div><p class=\"statement-check\">The total is the closed result of every rule together in the summary above.</p>");
+        html.Append("</tbody></table></div><p class=\"statement-check\">The total is the closed results of the running revisions together and of the replaced revisions' accounts together in the summary above, added.</p>");
 
         return html.ToString();
     }

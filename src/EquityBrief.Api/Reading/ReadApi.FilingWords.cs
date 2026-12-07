@@ -9,7 +9,9 @@ public sealed partial class ReadApi
 {
     const string FilingWords = "SELECT filed, form, cik, moved FROM filing_text ORDER BY filed, accession;";
 
-    public async Task<IReadOnlyList<FilingWordsRow>> FilingWordsAsync()
+    public Task<IReadOnlyList<FilingWordsRow>> FilingWordsAsync() => KeptAsync("filing-words", FilingWordsReadAsync);
+
+    async Task<IReadOnlyList<FilingWordsRow>> FilingWordsReadAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

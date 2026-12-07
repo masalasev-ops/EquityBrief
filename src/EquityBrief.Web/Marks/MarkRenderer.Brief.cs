@@ -67,7 +67,7 @@ public sealed partial class MarkRenderer
 
         html.Append("</p>");
         html.Append(view.WatchFor is { } watch ? Formatted($"<p class=\"brief-watch\">{Escaped(watch)}</p>") : string.Empty);
-        html.Append(Formatted($"<p class=\"brief-foot\"><span>{BriefFooter}</span> <a href=\"#/name/{Uri.EscapeDataString(ticker)}\">Its report page</a></p></div>"));
+        html.Append(Formatted($"<p class=\"brief-foot\"><span>{BriefFooter}</span> <a href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}?{App.SinglePageApp.TabKey}={App.SinglePageApp.BusinessTab}\">Its report, under The business</a></p></div>"));
 
         return html.ToString();
     }

@@ -3477,7 +3477,7 @@ public sealed partial class MarkRenderer : IComponent
             // see: A researched name is one holding an accepted section besides the key under each figure
             var researched = row.ResearchedOn is not null;
 
-            list.Append(Invariant, $" <a class=\"open{(researched ? string.Empty : " unwritten")}\" href=\"#/name/{Uri.EscapeDataString(row.Ticker)}\" ");
+            list.Append(Invariant, $" <a class=\"open{(researched ? string.Empty : " unwritten")}\" href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}?{App.SinglePageApp.TabKey}={App.SinglePageApp.BusinessTab}\" ");
             list.Append(Invariant, $"data-report-state=\"{ReportState(row)}\" data-researched=\"{(researched ? "true" : "false")}\"");
 
             if (row.ResearchedOn is { } on)
@@ -7483,10 +7483,11 @@ public sealed partial class MarkRenderer : IComponent
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     public const string PicksCounted = "picks";
 
-    // What a row says where its account held the stock already when it was bought.
+    // What a row says where its account held the stock already when it was bought, drawn as worded so no page's word list
+    // turns held into another word.
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public static string AgainNote(string? said) =>
-        said is null ? string.Empty : Formatted($"<span class=\"row-note\" data-bought-again>{Escaped(said)}</span>");
+        said is null ? string.Empty : Formatted($"<span class=\"row-note\" data-bought-again{ReaderText.AsWordedMark}>{Escaped(said)}</span>");
 
     public string PicksTable(IReadOnlyList<PickCell> rows, bool named, DateOnly? night = null)
     {

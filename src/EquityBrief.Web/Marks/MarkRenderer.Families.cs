@@ -1380,7 +1380,7 @@ public sealed partial class MarkRenderer
         var cells = new StringBuilder();
         var researched = row.ResearchedOn is not null;
 
-        cells.Append(Invariant, $" <a class=\"open{(researched ? string.Empty : " unwritten")}\" href=\"#/name/{Uri.EscapeDataString(row.Ticker)}\" ");
+        cells.Append(Invariant, $" <a class=\"open{(researched ? string.Empty : " unwritten")}\" href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}?{App.SinglePageApp.TabKey}={App.SinglePageApp.BusinessTab}\" ");
         cells.Append(Invariant, $"data-report-state=\"{ReportState(row)}\" data-researched=\"{(researched ? "true" : "false")}\"");
 
         // The report's label stands apart from the plan's control, each saying what it opens.

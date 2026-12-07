@@ -12,7 +12,9 @@ public sealed partial class ReadApi
         FROM session_reading_year
         ORDER BY index_code, year;";
 
-    public async Task<IReadOnlyList<SessionCoverageRow>> SessionCoverageAsync()
+    public Task<IReadOnlyList<SessionCoverageRow>> SessionCoverageAsync() => KeptAsync("session-coverage", SessionCoverageReadAsync);
+
+    async Task<IReadOnlyList<SessionCoverageRow>> SessionCoverageReadAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

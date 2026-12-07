@@ -239,7 +239,8 @@ public partial class ReadSurface
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
-        Assert.Equal(12 - 1 + 4, rows.Count);
+        Assert.Equal(12 - 1 + 4 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
+        Assert.Contains(rows, row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart);
         Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
 
         // Nothing of the page stands outside the board: the night's own page and every card sit beneath a row.
@@ -260,10 +261,47 @@ public partial class ReadSurface
         Assert.Contains($"<a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, rows[0].Key)}\">", home, StringComparison.Ordinal);
         Assert.DoesNotContain(MarkRenderer.StatusBoardId, home, StringComparison.Ordinal);
 
-        // A night named in the address opens its row.
+        // A night named in the address opens no row: the page is the board alone until a row is opened.
+        // see: The Run page shows its board alone and each section opens in place under the row it belongs to
         var night = System.Text.RegularExpressions.Regex.Match(run, "<div class=\"night-status\" data-state=\"[^\"]+\" data-tone=\"[^\"]+\" data-session=\"([0-9-]+)\"").Groups[1].Value;
+        var dated = await Page("/screens/run/" + night);
 
-        Assert.Matches("data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\" open>", await Page("/screens/run/" + night));
+        Assert.Contains("data-status-row=\"night\"", dated, StringComparison.Ordinal);
+        Assert.DoesNotContain("role=\"row\" open>", dated, StringComparison.Ordinal);
+    }
+
+    // A night's page carrying every part the board lifts: the prices and the variants become rows of their own saying what they
+    // found, the comparison stands under the variants, the pages' times under the sweep, a part whose job the scheduler was not
+    // read for under the night, and what is left of the page under the night alone; no row is open, and no marker is left.
+    // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+    [Fact]
+    public void EachPartOfTheRunPageStandsUnderItsOwnRowAndNoRowOpens()
+    {
+        var page = "<section id=\"night-own\">the night</section>"
+            + MarkRenderer.BoardPart(MarkRenderer.PricesPart, "<p id=\"prices\">late</p>", "2 members missing from the day file, 1 step - not a split")
+            + MarkRenderer.BoardPart(MarkRenderer.VariantsPart, "<p id=\"variants\">waiting</p>", "3 variants walked every night")
+            + MarkRenderer.BoardPart(MarkRenderer.ComparePart, "<p id=\"compare\">compared</p>")
+            + MarkRenderer.BoardPart(MarkRenderer.PageTimesPart, "<p id=\"times\">times</p>")
+            + MarkRenderer.BoardPart(MarkRenderer.MonthlyPart, "<p id=\"monthly\">month</p>")
+            + MarkRenderer.BoardPart(MarkRenderer.ReportsPart, string.Empty)
+            + "<section id=\"night-tail\">tail</section>";
+        var rows = StatusScreen.Rows(null, [], [], [], UtcAt("2026-12-04T13:00:00Z"), TimeZoneInfo.FindSystemTimeZoneById(SessionZones.UnitedStates), new StatusScreen.NightDrawn(null, page));
+        StatusRow Row(string key) => rows.Single(row => row.Key == key);
+
+        Assert.DoesNotContain(rows, row => row.Open);
+        Assert.Equal("2 members missing from the day file, 1 step - not a split", Row(MarkRenderer.PricesPart).Found);
+        Assert.Equal(StatusScreen.PricesWhat, Row(MarkRenderer.PricesPart).What);
+        Assert.Equal("<p id=\"prices\">late</p>", Row(MarkRenderer.PricesPart).Detail);
+        Assert.Equal("3 variants walked every night", Row(MarkRenderer.VariantsPart).Found);
+        Assert.Equal("<p id=\"variants\">waiting</p><p id=\"compare\">compared</p>", Row(MarkRenderer.VariantsPart).Detail);
+        Assert.EndsWith("<p id=\"times\">times</p>", Row(StatusScreen.SweepKey).Detail, StringComparison.Ordinal);
+        Assert.Equal("<section id=\"night-own\">the night</section><section id=\"night-tail\">tail</section><p id=\"monthly\">month</p>", Row(StatusScreen.NightKey).Detail);
+        Assert.DoesNotContain(rows, row => row.Detail.Contains("<!--board:", StringComparison.Ordinal) || row.Detail.Contains("<!--/board:", StringComparison.Ordinal));
+
+        var board = MarkRenderer.StatusBoard(rows);
+
+        Assert.DoesNotContain(" open>", board, StringComparison.Ordinal);
+        Assert.Equal(rows.Count, System.Text.RegularExpressions.Regex.Matches(board, "<details class=\"sb-row").Count);
     }
 
     static void CopyRow(TemporaryStore store, string at)
