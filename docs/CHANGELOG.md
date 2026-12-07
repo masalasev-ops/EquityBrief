@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html - four clauses of the entry below set apart by semicolons, a 24.59 correction
+Decision: The Run page shows its board alone and each section opens in place under the row it belongs to
+Decision: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
+Decision: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+Decision: The picker's record says how many of its closed picks its account bought and why it bought none of the rest
+Was:
+> Is everything running: "... no row open, the address naming a night or an index among them, so the page is the board alone until a row is opened; ..."
+> A rule's card on Accounts: "... the total row The running revisions together over the running revisions' rows alone, and beneath it the replaced revisions' accounts together on a line of their own, each adding up as every row does (see: ..."
+> Its plans and trades now: "... its state and the revision that placed it in one line, bought on a day by its revision and still held, sold on a day at its price, or waiting since a day; ..."
+> The picker's scoreboard: "... and how many of its closed picks its account bought and, by the reason its account's walk gave, why it bought none of the rest, each measured on its own (see: ..."
+Now:
+> Is everything running: no row open on any address that names no row, an address naming a night or an index among them; the page the board alone until a row is opened.
+> A rule's card on Accounts: the total row The running revisions together over the running revisions' rows alone; beneath it the replaced revisions' accounts together on a line of their own; each of the two adding up as every row does.
+> Its plans and trades now: its state and the revision that placed it in one line: bought on a day by its revision and still held; sold on a day at its price; or waiting since a day.
+> The picker's scoreboard: how many of its closed picks its account bought; why it bought none of the rest by the reason its account's walk gave; each of those measured on its own.
+Why: section 15's reader takes a run of three comma-separated items in a row as parts each owing a verdict of its own, and these four clauses state one claim each, the claims the decisions above name and the suite holds.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - a stock's cards, its one page, the Run page's board alone, the History reads, Accounts' two totals and the picker's record, a 24.59 correction
 Decision: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
 Decision: A stock's one page holds its plans and trades alone under the first tab and every link to the stock's name opens it
