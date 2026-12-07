@@ -196,7 +196,7 @@ public partial class ReadSurface
 
         Assert.DoesNotContain("data-cash", bbb, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cash", aaa, StringComparison.Ordinal);
-        Assert.Contains("<b>2</b> trades closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
+        Assert.Contains("<b>2</b> picks closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
         Assert.Contains("<b>$1.50</b> made per $1 risked", large, StringComparison.Ordinal);
 
         // The same plan on every member read over the S&P 500's four alone, by hand: AAA 3 and the rest nothing, a mean of

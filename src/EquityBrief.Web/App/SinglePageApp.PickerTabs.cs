@@ -232,7 +232,7 @@ public sealed partial class SinglePageApp
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"rules\"><span class=\"k\">The rules' trades</span><b>{ShareOver(Line(1))}</b><span class=\"s\">same days, same sizing</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"random\"><span class=\"k\">Random picks</span><b>{ShareOver(Line(2))}</b><span class=\"s\">the middle of 1,000 random accounts</span></div>");
         tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"index\"><span class=\"k\">Just holding the index</span><b>{ShareOver(Line(3))}</b><span class=\"s\">over the same days</span></div>");
-        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"versus\" data-verdict=\"{Escaped(verdict)}\"><span class=\"k\">{AgainstThePartnerTile}</span><b>{Escaped(verdict)}</b><span class=\"s\">{picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed trades each</span></div>");
+        tiles.Append(CultureInfo.InvariantCulture, $"<div class=\"t\" data-tile=\"versus\" data-verdict=\"{Escaped(verdict)}\"><span class=\"k\">{AgainstThePartnerTile}</span><b>{Escaped(verdict)}</b><span class=\"s\">{picker?.Score.Closed ?? 0} and {partner?.Score.Closed ?? 0} of {Core.Judge.JudgeScore.Firm} closed picks each, measured on their own</span></div>");
         tiles.Append("</section>");
 
         return tiles.ToString();

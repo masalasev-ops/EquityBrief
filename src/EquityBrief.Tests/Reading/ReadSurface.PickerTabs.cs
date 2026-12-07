@@ -186,7 +186,7 @@ public partial class ReadSurface
         // The scoreboard counts every pick whose walk has ended by the newest close of 20 Nov: the picker's week-long picks of
         // the nine nights from 2 to 12 Nov, 18, and the partner's two-week picks of the four nights from 2 to 5 Nov, 8.
         Assert.Equal(
-            "<div class=\"t\" data-tile=\"versus\" data-verdict=\"Not told apart yet\"><span class=\"k\">AI against the partner</span><b>Not told apart yet</b><span class=\"s\">18 and 8 of 300 closed trades each</span></div>",
+            "<div class=\"t\" data-tile=\"versus\" data-verdict=\"Not told apart yet\"><span class=\"k\">AI against the partner</span><b>Not told apart yet</b><span class=\"s\">18 and 8 of 300 closed picks each, measured on their own</span></div>",
             Regex.Match(page, "<div class=\"t\" data-tile=\"versus\".*?</div>").Value);
         // The chart draws the partner's line fifth, in its own colour, whichever lines before it hold no session.
         (DateOnly, decimal)[] moving = [(TabNights[0], 100m), (TabNights[1], 103m)];
