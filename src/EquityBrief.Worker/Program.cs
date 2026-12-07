@@ -158,6 +158,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
     "picks-proof" => await PicksProofVerb(args),
+    "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
     "night-note" => await NightNoteVerb(args),
@@ -207,6 +208,34 @@ static async Task<int> PicksProofVerb(string[] args)
 
         return 1;
     }
+}
+
+// The account audit by hand: every breach on every account on the three indices, as of the newest night or the one named by
+// '--night', printed a line each; it writes nothing, to the store or the data root. A list holding any breach exits 1.
+// see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+static async Task<int> AccountAuditVerb(string[] args)
+{
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+    var at = Array.IndexOf(args, "--night");
+    DateOnly? named = at > 0 && at + 1 < args.Length ? DateOnly.ParseExact(args[at + 1], "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+
+    if ((named ?? await EquityBrief.Worker.Paper.PicksProofKeeper.NewestNightAsync(store.DatabaseFile)) is not { } night)
+    {
+        Console.WriteLine("account-audit: the store holds no night, so nothing is audited");
+
+        return 0;
+    }
+
+    var breaches = await EquityBrief.Worker.Paper.PicksProofKeeper.AuditAsync(store.DatabaseFile, store.DataRoot, night);
+
+    foreach (var breach in breaches)
+    {
+        Console.WriteLine(breach.Line);
+    }
+
+    Console.WriteLine(FormattableString.Invariant($"account-audit: {breaches.Count} breach(es) over every account on the three indices as of {night:yyyy-MM-dd}"));
+
+    return breaches.Count > 0 ? 1 : 0;
 }
 
 // The read surface run over this worker's store with the verb named, and the instant it was started, so a result kept before it

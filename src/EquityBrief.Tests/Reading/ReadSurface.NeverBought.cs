@@ -10,10 +10,10 @@ using Xunit;
 namespace EquityBrief.Tests.Reading;
 
 // From the operator's order of 2026-12-04: a pick its account never bought is in no count of open or closed trades, no total and
-// no return on any page, and is drawn apart with the account's reason; and a stock an account bought twice before the check that
-// stops a second buy keeps both trades, the second saying so on every page that draws it.
+// no return on any page, and is drawn apart with the account's reason; and a stock an account bought again while it held it keeps
+// both trades, the second saying so on every page that draws it.
 // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
-// see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+// see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
 public partial class ReadSurface
 {
     static readonly DateOnly UntakenNight = new(2026, 11, 30);
@@ -112,9 +112,9 @@ public partial class ReadSurface
     // every page reads, on the stock's plans, on Past picks and on Accounts, whose header says the account holds two stocks twice. A
     // second trade listed from the night the check binds is bought by no walk and says why instead.
     [Fact]
-    public void AStockBoughtTwiceBeforeTheCheckKeepsBothTradesAndTheSecondSaysSo()
+    public void AStockBoughtAgainWhileHeldKeepsBothTradesAndTheSecondSaysSo()
     {
-        const string Says = "Bought again before the check that stops a second buy began, on 1 Dec 2026";
+        const string Says = "Bought again while the account already held this stock";
 
         PaperTrade Trade(string ticker, int listed, int bought, decimal at, int? ended = null) =>
             new(ticker, new DateOnly(2026, 11, bought), at, at * 0.9m, ended is { } day ? new DateOnly(2026, 11, day) : null, ended is null ? null : at * 1.1m, null, 1, Listed: new DateOnly(2026, 11, listed), Target: at * 1.2m);

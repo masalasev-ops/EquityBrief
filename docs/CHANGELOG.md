@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the account audit, the tenth counting what an account holds, and a second buy's true cause, a 24.53 correction
+Decision: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
+Decision: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+Decision: No buy takes a stock past a tenth of its account, counting every open trade and waiting order in it
+Corrects: the 24.57 correction of 2026-12-04 and its decision stated that MSCI's and MO's second trades were bought before the check that stops a second buy began on 1 Dec; the operator's order of 24 Nov was built on 25 Nov and MO's second order was placed on 25 Nov and bought on 27 Nov, after it.
+Was:
+> ARCHITECTURE, Paper trading's "Every trade open now" row: "... and a second trade of a stock its account already held from before 1 December 2026 saying so on its row with the account's header counting the stocks it holds twice (see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second)"
+> ARCHITECTURE, the picks proof keeper's row, ending: "... the read surface draws the banner Home and the Run page open on from the newest row (see: Every night's picks proof is kept in the store for good, and while the newest has not passed Home and the Run page draw a banner)"
+> ARCHITECTURE, the combined paper account's row: "... each rule's own account at most 0.1 of its value in one stock for every trade whatever the settings state (see: Each rule's paper account sizes a position by its risk and caps it at a tenth of the account, whatever a pick's card is capped at)"
+Now:
+> The open trade's row: "... and a second trade of a stock its account already held saying "Bought again while the account already held this stock" on its row with the account's header counting the stocks it holds twice", citing the decision that replaces the one of 2026-12-04.
+> The picks proof keeper's row adds that from this correction it audits every account on the three indices from its first day, each new breach a line of the proof that fails it, and keeps the night's whole list in a file of its own under the data root, changing no stored trade.
+> The combined paper account's row adds that from the night of 2026-12-01 every account's buy is at most what the tenth leaves after what it already holds in the stock.
+> RUNBOOK gains "Auditing every account", the worker's `account-audit` by hand and the night's file.
+Why: the operator's order of 2026-12-07, items 1 to 4 and the correction of the progress log and the decision of 4 Dec.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - the fundamentals card once on the stock's one page, under The business, at 24.59
 Decision: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
 Was:

@@ -35,7 +35,7 @@ public partial class FixtureExpectations
         // Sold on the night itself, the account holds none that night and orders it.
         Assert.Equal([null, null], WalkedAs([held with { Ended = Dec(1) }, again]));
 
-        // The same a night before the check that stops a second buy began is bought as it was.
+        // Picked again on a night before the order changes refused a stock the account held, it is bought as it was.
         Assert.Equal([null, null], WalkedAs([held with { Ended = Dec(1) }, BillTrade(new(2026, 11, 30), Dec(2))]));
 
         // Waited on: an order of 1 Dec bought on 3 Dec and sold that day stops the pick of 2 Dec, which would buy on 4 Dec, and not

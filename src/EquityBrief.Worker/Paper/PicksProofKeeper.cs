@@ -16,6 +16,74 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
 {
     public const string Stage = "picks-proof";
 
+    // The file under the data root the night's proof keeps the account audit's whole list in, a breach a line.
+    public const string AuditFile = "account-audit.txt";
+
+    // How a new breach opens its line among the proof's.
+    public const string AuditLead = "Account audit: ";
+
+    // Every breach the account audit finds over the store as of a night, every account on the three indices replayed from its
+    // first day against the new orders each night's order changes told. It writes nothing.
+    // see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+    public static async Task<IReadOnlyList<AccountAudit.Breach>> AuditAsync(string databaseFile, string dataRoot, DateOnly night, CancellationToken cancellation = default)
+    {
+        var accounts = await AccountAudit.AccountsAsync(new PaperReads(databaseFile), night, PaperFiguresRun.SettingsOf(dataRoot));
+        var told = new List<AccountAudit.ToldOrder>();
+
+        await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+
+            await using var select = connection.CreateCommand();
+
+            select.CommandText = @"
+                SELECT o.index_code, o.who, o.ticker, o.session_date FROM order_change o
+                WHERE o.list = $new AND o.place >= 0 AND o.session_date <= $night
+                  AND o.run_id = (SELECT n.run_id FROM order_change n WHERE n.session_date = o.session_date ORDER BY n.written_at DESC, n.run_id DESC LIMIT 1);";
+            select.Parameters.AddWithValue("$new", OrderChanges.NewOrders);
+            select.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+            while (await rows.ReadAsync(cancellation))
+            {
+                told.Add(new AccountAudit.ToldOrder(rows.GetString(0), rows.GetString(1), rows.GetString(2), DateOnly.ParseExact(rows.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            }
+        }
+
+        return AccountAudit.Check(accounts, told);
+    }
+
+    // The proof with each breach the kept list did not hold as a line of its own that fails it, or with no list kept, each dated
+    // on the night; the proof as it was where there is none.
+    public static PicksProofResult WithAudit(PicksProofResult result, IReadOnlyList<AccountAudit.Breach> breaches, IReadOnlyCollection<string>? known, DateOnly night)
+    {
+        var fresh = AccountAudit.New(breaches, known, night);
+
+        return fresh.Count == 0
+            ? result
+            : result with
+            {
+                Outcome = PicksProofResult.Failed,
+                Mismatches = result.Mismatches + fresh.Count,
+                Lines = [.. result.Lines, .. fresh.Select(breach => new PicksProofLine(breach.Index, breach.Ticker, AuditLead + breach.Line))],
+            };
+    }
+
+    // The newest night the store holds, none where it holds none.
+    public static async Task<DateOnly?> NewestNightAsync(string databaseFile, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT MAX(session_date) FROM listing;";
+
+        return await select.ExecuteScalarAsync(cancellation) is string day
+            ? DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : null;
+    }
+
     public static ComponentAccess Access => new(
         Stores:
         [
@@ -31,7 +99,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
     public async Task<PicksProofResult?> KeepAsync(TextWriter output, DateTimeOffset? provedFrom = null, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
-        var newest = await NewestNightAsync(cancellation);
+        var newest = await NewestNightAsync(databaseFile, cancellation);
 
         if (newest is not { } night)
         {
@@ -61,6 +129,17 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
                     Lines = [.. result.Lines, .. accounts.Select(line => new PicksProofLine(line.Index, line.Ticker, line.Ticker + ": " + line.Words))],
                 };
             }
+
+            // The account audit: every account replayed from its first day, the proof failing on a breach the list kept by the
+            // night before did not hold, and the night's whole list kept for the next.
+            // see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+            var breaches = await AuditAsync(databaseFile, dataRoot, night, cancellation);
+            var audited = Path.Combine(dataRoot, AuditFile);
+            HashSet<string>? known = File.Exists(audited) ? [.. (await File.ReadAllLinesAsync(audited, cancellation)).Where(line => line.Length > 0)] : null;
+
+            result = WithAudit(result, breaches, known, night);
+
+            await File.WriteAllTextAsync(audited, string.Concat(breaches.Select(breach => breach.Line + "\n")), cancellation);
         }
 
         await using (var connection = await OpenAsync(cancellation))
@@ -172,18 +251,6 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         public bool CanSend => false;
 
         public Task<bool> SendAsync(string title, string message, CancellationToken cancellation = default) => Task.FromResult(false);
-    }
-
-    async Task<DateOnly?> NewestNightAsync(CancellationToken cancellation)
-    {
-        await using var connection = await OpenAsync(cancellation);
-        await using var select = connection.CreateCommand();
-
-        select.CommandText = "SELECT MAX(session_date) FROM listing;";
-
-        return await select.ExecuteScalarAsync(cancellation) is string day
-            ? DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : null;
     }
 
     async Task<SqliteConnection> OpenAsync(CancellationToken cancellation)

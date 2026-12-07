@@ -4826,7 +4826,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", PaperSurvivorsLine)] = new Scoped(
             Verdict.Pass, "the survivors line read back beneath every drift row in the variants' table and the scorecard over constructed accounts, the live rule's and a variant's, and no other family's row carrying it", ByReadSurface),
         [CheckReach.Key(LimitsTable, PaperCombined)] = new Scoped(
-            Verdict.Pass, "the averaged account worked by hand over two accounts, and a rule's own account over eleven picks of one session holding ten at a tenth of its value each; the figure read off the document against the constant", ByReadSurface),
+            Verdict.Pass, "the averaged account worked by hand over two accounts, and a rule's own account over eleven picks of one session holding ten at a tenth of its value each; the figure read off the document against the constant; and a buy sized at what the tenth leaves after what the account already holds in the stock, worked by hand", ByReadSurface),
         [CheckReach.Key(FailureTable, PaperTwoFamilies)] = new Scoped(
             Verdict.Pass, "a stock two families picked held in each family's own account and in the averaged account once for each, skipped by neither, worked by hand", ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "The tiles")] = new Scoped(
@@ -5625,7 +5625,7 @@ internal static class Scope
         // The picks proof keeper, its store, its banner and the Run page's list.
         [CheckReach.Key(CatalogueTable, "Picks proof keeper")] = new Scoped(
             Verdict.Pass,
-            "the class declares the listings and the picks proofs it reads, the picks proofs and the run log it writes and phone messages, each reconciled against the row; and over a constructed store a failing proof kept as its row with one message sent, a passing one after it with none, and a night with no result kept as not run",
+            "the class declares the listings and the picks proofs it reads, the picks proofs and the run log it writes and phone messages, each reconciled against the row; over a constructed store a failing proof kept as its row with one message sent, a passing one after it with none, and a night with no result kept as not run; and the account audit over constructed accounts naming each rule planted once with its day, none before a rule began, and the proof failing on a breach its kept list did not hold and not on one it did",
             ByAccess),
         [CheckReach.Key(MatrixTable, "Picks proof keeper")] = new Scoped(
             Verdict.Pass,

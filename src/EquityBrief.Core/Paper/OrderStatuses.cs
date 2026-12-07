@@ -56,8 +56,8 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public string? Untaken { get; init; }
 
-    // Whether it is a second trade of a stock its account held already, bought before the check that stops one began.
-    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    // Whether it is a second trade of a stock its account held already.
+    // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public bool BoughtAgain { get; init; }
 
     public string? AgainNote => BoughtAgain ? OrderStatuses.AgainWords : null;
@@ -97,9 +97,8 @@ public static class OrderStatuses
 
     public const string NotRecordedLabel = "Not recorded yet";
 
-    // What every page says of a second trade of a stock its account held already, bought before the check that stops one.
-    public static string AgainWords { get; } =
-        "Bought again before the check that stops a second buy began, on " + OrderChanges.OneHoldingFrom.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    // What every page says of a second trade of a stock its account held already.
+    public const string AgainWords = "Bought again while the account already held this stock";
 
     // The key a page marks an order's or a trade's element with beside its state, which the picks proof reads back: who
     // placed it, its stock and the night that placed it.
@@ -265,12 +264,10 @@ public static class OrderStatuses
         return recorded ? marked : [.. marked.Select(state => Unrecorded(state, day))];
     }
 
-    // Whether a trade listed before the night that stops a second buy was bought while the same rule or account held the stock
-    // already, on a trade an earlier night listed.
-    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    // Whether a trade was bought while the same rule or account held the stock already, on a trade an earlier night listed.
+    // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     static bool IsBoughtAgain(OrderStatus state, IReadOnlyList<OrderStatus> states) =>
         state is { Kind: OrderStatus.Bought or OrderStatus.Sold, BoughtOn: { } bought }
-        && state.Listed < OrderChanges.OneHoldingFrom
         && states.Any(held => held.Who == state.Who
             && held.Ticker == state.Ticker
             && held.Listed < state.Listed

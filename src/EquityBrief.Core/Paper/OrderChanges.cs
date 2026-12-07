@@ -312,7 +312,12 @@ public static class OrderChanges
         {
             foreach (var (ticker, _, _) in account.Unfilled.Where(one => one.Listed == night && one.Why == PaperAccount.Waiting && !planned.Contains((one.Ticker, one.Listed))))
             {
-                if (night >= OneHoldingFrom && account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && (one.Trade.Ended is null || one.Trade.Ended > night)))
+                // A stock the account holds, or still waits on an earlier order for, is ordered no second time.
+                // see: No account holds one stock twice or places an order for a stock it holds or waits on
+                if (night >= OneHoldingFrom
+                    && (account.Walked.Any(one => one.Skipped is null && one.Trade.Ticker == ticker && (one.Trade.Ended is null || one.Trade.Ended > night))
+                        || account.Walked.Any(one => one.Trade.Ticker == ticker && one.Trade.ListedOn < night && one.Trade.Bought > night && one.Skipped is not PaperAccount.HeldAlready)
+                        || account.Unfilled.Any(other => other.Ticker == ticker && other.Listed < night && other.Why == PaperAccount.Waiting)))
                 {
                     continue;
                 }
