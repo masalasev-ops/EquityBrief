@@ -216,16 +216,27 @@ public static partial class RuleSentences
             sentences.Add("Names its exit under a new setting, at the same level, so its trades sell as before");
         }
 
+        // A plan's settings are worded as the plan they make, never one by one under their names.
+        var planMoved = PlanHook.Parameters.Any(key => before.TryGetValue(key, out var old) != after.TryGetValue(key, out var now) || old != now);
+
+        if (planMoved)
+        {
+            sentences.Add(PlanOf(after) is { } plan
+                ? (PlanOf(before) is null ? "Trades its picks by a plan of its own: " : "Trades its picks by a new plan: ") + plan.Words
+                : PlanHook.Parameters.Any(after.ContainsKey) ? "Changes the settings of the plan it trades its picks by"
+                : "No longer trades its picks by a plan of its own");
+        }
+
         foreach (var key in before.Keys.Union(after.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
-            if (renamedExit && key is "exit" or "sell")
+            if (renamedExit && key is "exit" or "sell" || PlanHook.Parameters.Contains(key))
             {
                 continue;
             }
 
             var had = before.TryGetValue(key, out var old);
             var has = after.TryGetValue(key, out var now);
-            var plain = Unchipped.GetValueOrDefault(key) ?? "its setting " + key;
+            var plain = Unchipped.GetValueOrDefault(key) ?? "its " + Regex.Replace(key.Replace('_', ' '), "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant() + " setting";
 
             if (had && has && old == now)
             {
@@ -239,6 +250,19 @@ public static partial class RuleSentences
         }
 
         return sentences;
+    }
+
+    // The plan a revision's settings state, none where they state none or one the plans' test would refuse.
+    static PlanCombination? PlanOf(IReadOnlyDictionary<string, double> parameters)
+    {
+        try
+        {
+            return PlanHook.Of(parameters);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
     }
 
     // Several sentences as one: the first as it stands and each after it joined in, so a revision's change reads as one

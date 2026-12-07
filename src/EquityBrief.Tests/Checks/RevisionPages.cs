@@ -259,4 +259,22 @@ public class RevisionPages
         Assert.Equal(under.Half, under.First);
         Assert.True(under.FirstIsPart);
     }
+
+    // On the operator's audit of 2026-12-06 a revision that moves its plan says the plan it trades by in words, and no
+    // setting is named by the key a registration stores it under.
+    [Fact]
+    public void ARevisionMovingItsPlanSaysThePlanInWordsAndNamesNoSettingByItsKey()
+    {
+        var plan = PlanPrices.Named("1.13 typical days under the close within 20 sessions, 4 typical days under the buy, the first band above, taking profit at 2 times the risk alone")!;
+        var after = new Dictionary<string, double>(PlanHook.ParametersOf(plan), StringComparer.Ordinal) { ["leaderSectorsCount"] = 3 };
+        var said = RuleSentences.Joined(RuleSentences.Parameters(new Dictionary<string, double>(StringComparer.Ordinal), after));
+
+        Assert.StartsWith("Trades its picks by a plan of its own: " + PlanHook.Of(after)!.Words, said, StringComparison.Ordinal);
+        Assert.Contains("adds its leader sectors count setting at 3", said, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"\bplan_|[a-z][A-Z]", said);
+
+        var moved = new Dictionary<string, double>(after, StringComparer.Ordinal) { [PlanHook.WindowParameter] = 10 };
+
+        Assert.StartsWith("Trades its picks by a new plan: " + PlanHook.Of(moved)!.Words, RuleSentences.Joined(RuleSentences.Parameters(after, moved)), StringComparison.Ordinal);
+    }
 }

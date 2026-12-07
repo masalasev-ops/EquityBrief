@@ -4998,7 +4998,7 @@ public sealed partial class MarkRenderer : IComponent
         {
             region.Append(Invariant, $"<p class=\"refused\" data-category=\"{Escaped(document.Category)}\" ");
             region.Append(Invariant, $"data-url=\"{Sent(document.Url)}\">");
-            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(document.Url)}</p>");
+            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(Unqueried(document.Url))}</p>");
         }
 
         region.Append("</section>");
@@ -5575,7 +5575,7 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(Invariant, $"{record.SameSession} setup(s) entered and stopped on one session, counted as losses against the bar the worst fill in the zone sets; ");
             drawn.Append(Invariant, $"and {record.EarningsStopOuts} stopped out on a session the name reported on.</p>");
 
-            drawn.Append(Invariant, $"<p data-proposed=\"{Escaped(candidate.Proposed)}\">registered with {Escaped(candidate.Proposed)}, which is what it is being judged at: a changed number is a new registration with a window of its own and never a change to this one</p>");
+            drawn.Append(Invariant, $"<p data-proposed=\"{Escaped(candidate.Proposed)}\">registered with {Escaped(ProposedWords(candidate.Proposed))}, which is what it is being judged at: a changed number is a new registration with a window of its own and never a change to this one</p>");
             drawn.Append("</article>");
         }
 
@@ -5586,6 +5586,36 @@ public sealed partial class MarkRenderer : IComponent
     }
 
     static string Figure(double? value) => value is { } figure ? figure.ToString("0.######", Invariant) : "none";
+
+    // An address as the page draws it in words: up to its query, whose tracking tags are a feed's internal names.
+    public static string Unqueried(string url) => url.IndexOf('?', StringComparison.Ordinal) is var at and > 0 ? url[..at] : url;
+
+    // A candidate's registered settings in words, so the Run page draws no setting's internal name: a swing filter's in its
+    // card's own short words, any other's each named in spaced words with its number.
+    public static string ProposedWords(string proposed)
+    {
+        Dictionary<string, double>? settings = null;
+
+        try
+        {
+            settings = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double>>(proposed);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return "the settings stored with it";
+        }
+
+        if (settings is not { Count: > 0 })
+        {
+            return "no settings of its own";
+        }
+
+        var chips = Core.Cards.RuleChips.Of(Core.Cards.RuleKind.Pullback, settings);
+
+        return chips.Count > 0
+            ? string.Join(", ", chips.Select(chip => chip.Words))
+            : string.Join(", ", settings.Select(setting => SpacedName(setting.Key).Replace('_', ' ') + " " + setting.Value.ToString("0.####", Invariant)));
+    }
 
     // The harness, section 15.10's last region: the verdict counts from the last
     // phase report, each separately.
@@ -7365,6 +7395,45 @@ public sealed partial class MarkRenderer : IComponent
     // name's, the buy, the stop and the target each whole on its cell, the trade line, the status in words,
     // the sessions held and the result as a signed multiple of the risk, or open. A table on a name's own
     // page leaves the stock out and links the night to that night's page instead.
+    // The words of a recipe's operations, which the recipe desk stores by their grammar's names.
+    static readonly IReadOnlyDictionary<string, string> RecipeOperationWords = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Core.Loop.Recipes.Change] = "the change in",
+        [Core.Loop.Recipes.Ratio] = "the ratio of",
+        [Core.Loop.Recipes.Average] = "the average of",
+        [Core.Loop.Recipes.Rank] = "the rank of",
+        [Core.Loop.Recipes.History] = "the history of",
+        [Core.Loop.Recipes.IndustryRank] = "the rank within its industry of",
+        [Core.Loop.Recipes.Lead] = "how far it leads on",
+        [Core.Loop.Recipes.Season] = "the same months' pattern of",
+    };
+
+    // A detail's reading names, its recipes' among them, in their plain names, so the Run page draws no column's internal
+    // name: a recipe's text written as its operations' words over its readings' names, and each reading named alone by its
+    // plain name.
+    public static string PlainReadings(string detail)
+    {
+        string Reading(string column) =>
+            column == Core.Loop.Recipes.FilingTextChange ? "how much the report's words moved"
+            : Core.Ledger.ReadingNames.Plain.TryGetValue(column, out var name) ? name.ToLowerInvariant()
+            : column;
+
+        string Recipe(string text)
+        {
+            var said = System.Text.RegularExpressions.Regex.Replace(text, @"\b([a-z]+)\(", match =>
+                RecipeOperationWords.TryGetValue(match.Groups[1].Value, out var words) ? words + " (" : match.Value);
+            said = System.Text.RegularExpressions.Regex.Replace(said, @",\s*index\)", ", among the index)");
+            said = System.Text.RegularExpressions.Regex.Replace(said, @",\s*industry\)", ", within its industry)");
+
+            return System.Text.RegularExpressions.Regex.Replace(said, @"\b[a-z]+(?:_[a-z]+)+\b", match => Reading(match.Value));
+        }
+
+        var plain = System.Text.RegularExpressions.Regex.Replace(detail, @"'([a-z]+\([^']*\))'", match => "\"" + Recipe(match.Groups[1].Value) + "\"");
+
+        return System.Text.RegularExpressions.Regex.Replace(plain, @"\b[a-z]+(?:_[a-z]+)+\b", match =>
+            Core.Ledger.ReadingNames.Plain.ContainsKey(match.Value) || match.Value == Core.Loop.Recipes.FilingTextChange ? Reading(match.Value) : match.Value);
+    }
+
     // A stage's detail as a reader reads it: one a stage stores as a JSON object for a page of its own to read, the news
     // labeller's, drawn as each field's name and value in words, a field holding nothing left out; any other as it stands.
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
@@ -7376,7 +7445,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (!detail.TrimStart().StartsWith('{'))
         {
-            return detail;
+            return PlainReadings(detail);
         }
 
         try

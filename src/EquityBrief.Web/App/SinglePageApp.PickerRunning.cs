@@ -22,7 +22,7 @@ public sealed partial class SinglePageApp
 
     public static string FixedRuleWords { get; } = string.Create(
         CultureInfo.InvariantCulture,
-        $"Its rule is fixed. Each night it reads a short set of facts about every stock of its index, with names, tickers and dates removed. It marks each stock it rates worth buying, ranks those it marked and picks the best quarter of them, at most {JudgePrompt.MostPicks}. For each pick it chooses one hold from a fixed menu ({string.Join(", ", JudgeMenu.Holds.SkipLast(1).Select(hold => hold.Words))} or {JudgeMenu.Holds[^1].Words}) and one of two ways to sell ({JudgeMenu.Shapes[0]}, or {JudgeMenu.Shapes[1]}). Code sets every price.");
+        $"It has no rule of its own. What is fixed is its setup: the facts it reads about every stock of its index, with names, tickers and dates removed; its instructions; the cap of {JudgePrompt.MostPicks} picks a night; a fixed menu of holds ({string.Join(", ", JudgeMenu.Holds.SkipLast(1).Select(hold => hold.Words))} or {JudgeMenu.Holds[^1].Words}) and two ways to sell ({JudgeMenu.Shapes[0]}, or {JudgeMenu.Shapes[1]}); and every price, which code sets. Each night it marks the stocks it rates worth buying, ranks them and picks the best quarter of them. Each pick is the model's own choice, until one of its own rules passes and you switch it to that rule.");
 
     static string FixedRuleLine() => $"<p class=\"judge-fixed-rule\" data-fixed-rule>{Escaped(FixedRuleWords)}</p>";
 
