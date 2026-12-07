@@ -420,4 +420,41 @@ public partial class FixtureExpectations
             Text(store, "SELECT detail FROM run_log WHERE run_id = 'night-before-the-year' AND stage = 'heavyweights';"),
             StringComparison.Ordinal);
     }
+
+    // The year's return less its last month over the same night, the pull holding one session more for IA and IB, the 253rd
+    // to the night, at closes of 160 and 200: the return reads that session at the store's scale, IA's 80 and IB's 100, to the
+    // close of 100 on the 22nd session to the night, so IA reads a quarter up and IB nothing, and its strength places IA
+    // above the one other member reading it and IB under it. ID, the pull holding none of it, reads neither. The breakout
+    // reads no more than it read before: its year's high and its results stand as the night holding one pulled session
+    // gave them, and so does the night's line naming what it read.
+    [Fact]
+    public async Task TheYearsReturnLessItsLastMonthOverANightHolding251SessionsReadsTheTwoSessionsBeforeFromThePulledHistoryAndTheBreakoutReadsNoMore()
+    {
+        var (store, register) = await BeforeTheYearStore();
+
+        using var held = store;
+        var oldest = BeforeSessions(253)[0];
+
+        store.Execute(PulledBar("IA", oldest, 160m, 160m, 160m));
+        store.Execute(PulledBar("IB", oldest, 200m, 200m, 200m));
+
+        await new IndexFamilies(BeforeClock, store.DatabaseFile).RunAsync("night-before-the-year", default, register, BeforeFrozenAt.AddHours(1));
+
+        Assert.Equal(
+            ["IA|1", "IB|0", "ID|0"],
+            FamilyRows(store, $"SELECT ticker, passed FROM index_family_result WHERE index_code = 'MID' AND family = 'breakout' AND session_date = '{Day(BeforeNight)}' ORDER BY ticker;"));
+        Assert.Contains(
+            "the store's year holds 251 of the 252 sessions the year's high and the heavyweights' closes read, the sessions before it read from the pulled history for 2 member(s), which holds too few for 1, each reading none of them: ID",
+            Text(store, "SELECT detail FROM run_log WHERE run_id = 'night-before-the-year' AND stage = 'index-families';"),
+            StringComparison.Ordinal);
+
+        var readings = await new Worker.Ledger.SetupLedger(BeforeClock, store.DatabaseFile).ReadingsTonightAsync("MID");
+        double? Reading(string ticker, string column) => readings(ticker)![Core.Ledger.LedgerReadings.IndexOf(column)];
+
+        Assert.Equal(25.0, Reading("IA", "return_twelve_less_one")!.Value, 9);
+        Assert.Equal(0.0, Reading("IB", "return_twelve_less_one")!.Value, 9);
+        Assert.Null(Reading("ID", "return_twelve_less_one"));
+        Assert.Equal((1.0, 0.0), (Reading("IA", "strength_twelve_less_one")!.Value, Reading("IB", "strength_twelve_less_one")!.Value));
+        Assert.Null(Reading("ID", "strength_twelve_less_one"));
+    }
 }

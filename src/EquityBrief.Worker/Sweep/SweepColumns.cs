@@ -202,6 +202,12 @@ public static class SweepColumns
         }
 
         var highs = SweepAxes.ReferenceHighs.Count;
+
+        // The year's return less its last month over the sessions before the store's year as well, where the night read
+        // them, and over the series alone everywhere else.
+        // see: The year's return less its last month reads the sessions before a short year from the pulled history on every index
+        var earlier = name.YearBefore ?? [];
+        SweepBar[] reach = earlier.Length > 0 ? [.. earlier, .. bars] : bars;
         var label = new string[count];
         var uptrend = new byte[count];
         var return63 = Nan(count);
@@ -253,7 +259,7 @@ public static class SweepColumns
             uptrend[bar] = mask;
             return63[bar] = SweepReadings.ReturnOver(bars, bar, SwingReadings.ReturnShortSessions) ?? double.NaN;
             return126[bar] = SweepReadings.ReturnOver(bars, bar, SwingReadings.ReturnLongSessions) ?? double.NaN;
-            twelve[bar] = SweepReadings.ReturnOver(bars, bar, SweepAxes.TwelveMonthSessions, SweepAxes.LatestMonthSessions) ?? double.NaN;
+            twelve[bar] = SweepReadings.ReturnOver(reach, bar + earlier.Length, SweepAxes.TwelveMonthSessions, SweepAxes.LatestMonthSessions) ?? double.NaN;
             high252[bar] = SweepWindows.HighestHigh(bars, bar, SweepConditions.HighSessions);
             tightness[bar] = SweepWindows.Tightness(bars, bar);
             volumeRatio[bar] = SweepWindows.VolumeRatio(bars, bar, volume50);

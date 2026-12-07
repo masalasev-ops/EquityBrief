@@ -17,8 +17,10 @@ public sealed record SweepSurprise(DateOnly EventDate, bool After, double Percen
 // the wider universe adds from today's S&P 400 and 600 members alone, read as a member on every session since nothing
 // says when it joined, which flatters the wider universe. On a night whose store's year holds fewer sessions than a
 // reading needs, the sessions before its first stored one that the pulled history holds, at the store's scale, read by
-// those readings alone; none on every other night and in the history.
+// those readings alone; none on every other night and in the history. The year's return less its last month reads them
+// apart, as many as it reaches, on every index.
 // see: A night's reading needing more closes than the store's year holds reads the sessions before it from the pulled history at the store's scale
+// see: The year's return less its last month reads the sessions before a short year from the pulled history on every index
 public sealed record SweepName(
     string Ticker,
     SweepBar[] Bars,
@@ -28,7 +30,8 @@ public sealed record SweepName(
     IReadOnlyList<SweepSurprise>? SurprisesFiled = null,
     bool Survivor = false,
     SweepBar[]? Before = null,
-    IReadOnlyList<StoredSplit>? SplitsStored = null)
+    IReadOnlyList<StoredSplit>? SplitsStored = null,
+    SweepBar[]? YearBefore = null)
 {
     public IReadOnlyList<SweepSurprise> Surprises => SurprisesFiled ?? [];
 
