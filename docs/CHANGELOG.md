@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - 24.12's rules half rebuilt after phase 24's sign-off and landing before the run of 2027-02-06 where its replay moves no trade, a 24.12 ruling
+Decision: The rules' half of the operating income fallback is rebuilt after phase 24's sign-off and lands in a pin move of its own where its replay moves no live trade or holding
+Was:
+> section 17's row of a filer that files no operating income: "... their fallback put to the operator with its replay and landing only with the change of the monthly run of 2027-02-06 on their word (see: Where operating income is not filed a reading takes income before taxes plus interest expense, else revenue less costs and expenses)"
+> 24.12: "... and put to the operator, landing with the change of the monthly run of 2027-02-06 on their word and registering nothing before it."
+> the pin moves: "... On this order 24.30's, 24.37's and 24.38's parts each go into whichever pin move they are ready for. The picker's chain waits for no pin move ..."
+Now:
+> section 17's row adding ", or before it in a pin move of its own where its replay after phase 24's sign-off moves no live trade or holding" with the decision cited
+> 24.12 adding "; on their answer of 2026-12-07 the rules' half is rebuilt after phase 24's sign-off and lands in a pin move of its own before that run where its replay moves no live trade or holding" with the decision cited
+> the pin moves adding the rules' half: rebuilt on main after the sign-off, replayed over two copies from the night of 2026-11-16 to the newest, landing in a pin move of its own before the run of 2027-02-06 where every live trade and holding stands unchanged with its readings changed counted on each index, and otherwise waiting for that run with each change put to the operator
+Why: the operator's answer of 2026-12-07, kept word for word in `prompts/2026-12-07-24.12-rules-half-answer.md`. The rules' half stood unmerged on `phase-24-12-rules-fallback` from 2026-11-20 and the entries after 2026-11-22 stopped carrying it.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - four clauses of the entry below set apart by semicolons, a 24.59 correction
 Decision: The Run page shows its board alone and each section opens in place under the row it belongs to
 Decision: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
