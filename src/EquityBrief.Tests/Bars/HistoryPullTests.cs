@@ -599,8 +599,11 @@ public class HistoryPullTests
     // years before the fixture's at a price of one, every session of its year again at a price no name
     // trades at, and a print on every tenth weekday. The two stores are compared table by table, every
     // table a night writes and the run log's rows aside, the three page tables read from the hostile pull
-    // in the one and from none in the other.
+    // in the one and from none in the other. The year's return less its last month and its strength, which read the
+    // sessions before a short year from the pull, are set aside in the readings and the setups' columns and shown to read
+    // it.
     // see: The history pulled before the store's year sits apart from its bars under the pull that wrote it, read for the name and chart pages' figures alone and removed whole by that pull
+    // see: The year's return less its last month reads the sessions before a short year from the pulled history on every index
     [Fact]
     public async Task ANightOverAStoreHoldingPulledHistoryComputesExactlyWhatItComputesWithoutIt()
     {
@@ -693,15 +696,32 @@ public class HistoryPullTests
                 "The fixture night stored no band, so a comparison of bands would pass on nothing.");
 
             string[] pageTables = ["chart_average", "chart_check", "earnings_move", "entry_reading", "long_view"];
+            string[] readingTables = ["ledger_reading", "session_reading"];
+            int[] yearBefore = [Core.Ledger.LedgerReadings.IndexOf("return_twelve_less_one"), Core.Ledger.LedgerReadings.IndexOf("strength_twelve_less_one")];
+
+            string Aside(string row) => string.Join("|", row.Split('|').Select(part => part.StartsWith('[')
+                ? Worker.Ledger.SetupLedger.ReadingsText([.. System.Text.Json.JsonSerializer.Deserialize<double?[]>(part)!.Select((reading, at) => yearBefore.Contains(at) ? null : reading)])
+                : part));
+
+            string[] yearBeforeColumns = ["return_twelve_less_one", "strength_twelve_less_one"];
 
             foreach (var table in tables.Where(table => !pageTables.Contains(table)))
             {
-                var sql = $"SELECT * FROM {table};";
+                var sql = $"SELECT {string.Join(", ", Rows(plain, $"SELECT name FROM pragma_table_info('{table}') ORDER BY cid;").Where(column => !yearBeforeColumns.Contains(column)))} FROM {table};";
+                IEnumerable<string> Written(TemporaryStore store) => readingTables.Contains(table) ? Rows(store, sql).Select(Aside) : Rows(store, sql);
 
                 Assert.True(
-                    Rows(plain, sql).Order(StringComparer.Ordinal).SequenceEqual(Rows(pulled, sql).Order(StringComparer.Ordinal)),
+                    Written(plain).Order(StringComparer.Ordinal).SequenceEqual(Written(pulled).Order(StringComparer.Ordinal)),
                     $"The night over the store holding pulled history wrote {table} differently.");
             }
+
+            // The year's return less its last month, the two readings set aside, reads the hostile pull before the fixture's
+            // short year on the one store and nothing before it on the other.
+            IReadOnlyList<string> TwelveLessOne(TemporaryStore store) =>
+                [.. Rows(store, "SELECT readings FROM ledger_reading ORDER BY index_code, session_date, ticker;")
+                    .Select(text => System.Text.Json.JsonSerializer.Deserialize<double?[]>(text)![yearBefore[0]]?.ToString("R", CultureInfo.InvariantCulture) ?? "null")];
+
+            Assert.NotEqual(TwelveLessOne(plain), TwelveLessOne(pulled));
 
             // The chart's averages, the one table set aside, read the hostile pull on the one store and no pull on the
             // other, three averages a name on each.
@@ -732,6 +752,17 @@ public class HistoryPullTests
             {
                 plain.Execute($"DELETE FROM {table};");
                 pulled.Execute($"DELETE FROM {table};");
+            }
+
+            // And the two readings that read the pull, cleared on both stores in the setups and in the readings.
+            foreach (var store in new[] { plain, pulled })
+            {
+                store.Execute($"UPDATE setup SET {string.Join(", ", yearBeforeColumns.Select(column => column + " = NULL"))};");
+
+                foreach (var table in readingTables)
+                {
+                    store.Execute($"UPDATE {table} SET readings = json_set(readings, {string.Join(", ", yearBefore.Select(at => $"'$[{at}]', NULL"))}) WHERE readings IS NOT NULL;");
+                }
             }
 
             using var plainHost = new Reading.ReadSurface.Host(plain.Root);

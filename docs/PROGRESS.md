@@ -27469,14 +27469,19 @@ Built:      - The night's inputs read each member's sessions before a short year
 Tests:      1 new: over an S&P 400 night holding 251 sessions, the pull's two sessions before give IA 25% and IB 0%, IA's
             strength 1 and IB's 0, ID none, and the breakout's results and its line as before. 1 widened: the valuation
             night's S&P 500 store reads AAA's return at minus a sixth, from 120 on 2025-10-10 to 100 on 2026-09-10, worked
-            by hand off the calendar, and BBB, with no pull, none.
+            by hand off the calendar, and BBB, with no pull, none. 1 widened after the hosted run failed it: a night over a
+            store holding a hostile pull writes every table and draws every page as a night over none, the year's return
+            less its last month and its strength set aside in the setups and in the night's and the sessions' readings, and
+            that return shown to read the pull.
 Pins:       the S&P 400's and 600's pullback, breakout, drift and heavyweights evaluators and the dip's move, each raised to
             its pin; the S&P 500's own rules and the Quality step pin none of the files. Each standing rule they carry is
             registered again by `tools/remedies/2026-12-07-24.59-the-year-before-registered-again.txt` under the replay,
             whose first night is the session after their registration of 6 Dec, so it runs once 7 Dec's night is stored.
 Mutated:    the rule, stated before the runs: each property added broken once in the one line carrying it. 3 of 3 red: the
             series reading the store's year alone, the night's inputs handing no earlier sessions, the pulled read without
-            its spare tenth. Filtered to the tests reading a short year and reverted before anything was committed.
+            its spare tenth. Filtered to the tests reading a short year and reverted before anything was committed. The
+            widened hostile test, the series again reading the store's year alone: red on the return shown to read the
+            pull; reverted.
 Claims:     1867, none new: section 7's setup ledger row widened in place.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all seven steps, 0 warnings, 0 errors, 4537 of 4537 tests ran with none failed, migrations 0 to
