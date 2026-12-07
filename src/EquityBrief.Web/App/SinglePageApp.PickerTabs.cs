@@ -237,7 +237,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append("</tbody></table></div>");
-        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now. A row that does not add up is marked red and the site sweep fails. Each account's open and closed trades are listed beneath when its row is chosen.</p></div></section>");
+        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now. A row that does not add up is marked red and the night's check of every page fails. Each account's open and closed trades are listed beneath when its row is chosen.</p></div></section>");
 
         return html.ToString();
     }
