@@ -68,6 +68,15 @@ public sealed record PaperOnlyView(string Ticker, string? Company, IReadOnlyList
 // days start on, and where its series starts after them the session it does.
 public sealed record PaperFundView(string Fund, double? Return, DateOnly? From, DateOnly? Starts);
 
+// One row of the accounts' statement: the rule, its running account's key, the revision or revisions it covers in words,
+// whether it is its earlier revisions' accounts together, and its statement.
+// see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+public sealed record PaperStatementRow(string Family, string Key, string Covers, bool Earlier, EquityBrief.Core.Paper.PaperStatement Statement)
+{
+    // The row's name on the page and in the sweep's finding: "Pullback, revision 7".
+    public string Named => MarkRenderer.FamilyName(Family) + ", " + Covers;
+}
+
 // Paper trading as its page draws it: every account; the trades the live and provisional rules bought, open and closed, of
 // the families the chips show, and those of earlier versions; the stocks they did not buy; the trades only the chosen
 // family's variants took; the fund's tile; and from 21.11 the combined account.
@@ -117,6 +126,11 @@ public sealed record PaperPageView(
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> Traded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> EarlierTraded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
+
+    // Every running rule's account as a statement, its earlier revisions' accounts together beneath it, in the menu's order of
+    // rules; none before the account settings are set.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public IReadOnlyList<PaperStatementRow> Statement { get; init; } = [];
 
     // Each running rule's picks no account bought, its earlier revisions' named by the revision that listed them, each with the
     // account's reason: in no count, total or return.

@@ -120,21 +120,27 @@ public sealed partial class SinglePageApp
             MarkRenderer.CardSummary("The revision of each rule running now, whose picks you see on Home and Tonight. Each card opens its rule.")
                 + MarkRenderer.RunningLine(page.Combined, page.Fund)
                 + (walked is null ? "<p class=\"degraded\" data-paper-chart=\"unset\">Set your account above to draw the accounts.</p>" : marks.PaperChart(accounts, link.Family, page.Combined, link, page.FundCloses, page.Fund?.Fund))
-                + MarkRenderer.RunningTiles(accounts, page, link)
                 + MarkRenderer.PickerCards(page.Pickers, link.Universe),
             title: "Every rule, the revision running now",
             stamp: Cards.Night(night),
             region: "paper-chart"));
 
+        // Every rule's account as a statement that adds up, its open and closed trades beneath, with every result showing.
+        // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
         region.Append(Cards.Computed(
             "Paper trading",
-            MarkRenderer.CardSummary("Every trade each rule holds tonight, whatever revision bought it, with its shares and what they cost.") + MarkRenderer.OpenNow(page, link)
+            MarkRenderer.CardSummary(walked is { } size
+                    ? Invariant($"Each rule trades its own copy of a ${size.Size:#,0} account, risking {size.Risk:0.##}% a trade and at most a tenth of it in one stock. Each row is what it started with, plus its closed and open results.")
+                    : "Each rule trades its own copy of your account. Each row is what it started with, plus its closed and open results.")
+                + MarkRenderer.StatementSummary(page, link)
+                + MarkRenderer.StatementOpen(page)
+                + MarkRenderer.StatementClosed(page)
+                + MarkRenderer.StatementUntaken(page)
                 + (walked is null ? string.Empty : Invariant($"<details class=\"paper-combined-fold\"><summary>Every running revision's trades together</summary>{marks.PaperCombined(page.Combined)}</details>"))
-                + (walked is null ? string.Empty : Invariant($"<details class=\"paper-bought-fold\"{(link.Show is not null || link.Closed ? " open" : string.Empty)}><summary>Every rule's own trades, as each account bought them, and the stocks it did not buy</summary>{marks.PaperBought(page, link)}</details>"))
                 + Invariant($"<details class=\"guide paper-guide\"><summary>How to read these accounts</summary><p class=\"guide-b\">{Escaped(RevisionsWhat + " " + PaperGuide)}</p></details>"),
-            title: "Every trade open now, all rules",
+            title: "Every rule's account",
             stamp: Cards.Night(night),
-            region: "paper-open-now"));
+            region: "paper-statement"));
 
         return region.ToString();
     }

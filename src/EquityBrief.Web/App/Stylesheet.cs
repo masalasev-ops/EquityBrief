@@ -2096,20 +2096,25 @@ details.rule-list[open]>summary{margin:0 0 10px}
 .setup-tiles a .tile-open{margin-top:8px;font-weight:600;color:var(--ink);text-decoration:underline}
 .setup-tiles a .picker-name{font:600 14px var(--sans);color:var(--ink)}
 .picker-tiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.open-now,.not-placed{min-width:620px}
-/* Accounts' open trades, a group a rule with its heading, the chips above choosing which rules stand shown */
+.not-placed{min-width:620px}
+/* Accounts' open trades, the chips above choosing which rules' rows stand shown */
 .on-chips .rule-link{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .on-chips .rule-link[aria-pressed='true']{border-color:var(--ink);color:var(--ink)}
-.on-group{border:1px solid var(--hair);border-radius:8px;padding:12px 14px;margin:0 0 12px}
-.on-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.on-h h3{display:inline-flex;align-items:center;gap:8px;margin:0;font:600 16px var(--sans);color:var(--ink)}
-.on-h .fam-swatch,.on-chips .fam-swatch{display:inline-block;flex:none}
-.on-h a{margin-left:auto;color:var(--ink);font-weight:600}
-.on-group .tbl-wrap{margin-top:8px}
-.on-all{margin-top:8px;font:600 13.5px var(--sans);padding:6px 14px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);color:var(--ink);cursor:pointer}
+.on-chips .fam-swatch{display:inline-block;flex:none}
 .on-untaken{margin-top:10px}
 .on-untaken>summary{cursor:pointer;font-size:14px;color:var(--ink-2)}
-@media (max-width:700px){.on-h a{margin-left:0;flex-basis:100%}.on-h h3{flex-basis:100%}}
+/* Accounts as a statement: the summary, the open and closed trades with their subtotals, a row that does not add up in red */
+.statement{min-width:760px;font-variant-numeric:tabular-nums}
+.statement .st-rule{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.statement td.st-earlier{padding-left:28px}
+.statement tr[data-total] td,.statement tr.st-sub td{font-weight:600;border-top:1px solid var(--hair-2)}
+.statement tr.st-group th{text-align:left;font:600 14px var(--sans);color:var(--ink);padding-top:14px}
+.statement tr.st-group .fam-swatch{display:inline-block;margin-right:6px}
+.statement tr.adds-no td{background:var(--down-fill);color:var(--down)}
+.statement .adds-miss{display:block;font-size:12.5px;font-weight:600;color:var(--down);margin-top:2px;white-space:normal}
+h3.st-h{margin:18px 0 6px;font:600 16px var(--sans);color:var(--ink)}
+p.statement-check{margin:6px 0 4px;font-size:13px;color:var(--soft)}
+.st-untaken{margin-top:8px}
 p.sub-l{margin:0 0 8px;font-size:13.5px;color:var(--soft)}
 .row-note{display:block;font-size:12.5px;color:var(--soft);margin-top:2px;white-space:normal}
 .left-list{margin:6px 0 0;padding:0;list-style:none}

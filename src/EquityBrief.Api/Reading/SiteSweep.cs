@@ -315,6 +315,13 @@ public static partial class SiteSweep
 
         made += CountMarks(page.Html);
 
+        foreach (var row in NotAddingUp(page.Html))
+        {
+            Say(SiteSweepResult.Money, row);
+        }
+
+        made++;
+
         foreach (var token in Leftovers(page.Html))
         {
             Say(SiteSweepResult.Tokens, token);
@@ -601,6 +608,18 @@ public static partial class SiteSweep
             }
         }
     }
+
+    // Each statement row a page marks as not adding up, by its name and what it says of the miss.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public static IEnumerable<string> NotAddingUp(string html)
+    {
+        foreach (Match row in StatementMiss.Matches(html))
+        {
+            yield return $"its statement row \"{WebUtility.HtmlDecode(row.Groups["named"].Value)}\": {Plain(row.Groups["said"].Value)}";
+        }
+    }
+
+    static readonly Regex StatementMiss = new("<tr data-statement=\"(?<named>[^\"]*)\" data-adds=\"no\"[^>]*>.*?<span class=\"adds-miss\">(?<said>.*?)</span>", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
     static readonly (Regex Pattern, string Said)[] TokenRules =
     [

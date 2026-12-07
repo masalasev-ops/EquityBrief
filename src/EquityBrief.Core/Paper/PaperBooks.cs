@@ -211,25 +211,36 @@ public static class PaperBooks
     // each from its first buy over its own trades alone, sized and capped as every rule's account is, so a trade the running
     // revision leaves out still states the shares it bought, or why its account bought none. Nothing where no settings are held.
     // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
-    public static IReadOnlyDictionary<(string Ticker, DateOnly Listed), PaperTaken> EarlierTaken(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close)
+    public static IReadOnlyDictionary<(string Ticker, DateOnly Listed), PaperTaken> EarlierTaken(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close) =>
+        TakenOf(EarlierWalks(account, settings, sessions, night, close));
+
+    public static IReadOnlyDictionary<(string Ticker, DateOnly Listed), PaperTaken> TakenOf(IReadOnlyList<(string Version, PaperWalk Walk)> walks) =>
+        walks.SelectMany(one => one.Walk.Trades)
+            .GroupBy(taken => (taken.Trade.Ticker, taken.Trade.ListedOn))
+            .ToDictionary(group => group.Key, group => group.First());
+
+    // Each earlier revision's own account walked, by the revision that listed its trades, which its statement is read from.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public static IReadOnlyList<(string Version, PaperWalk Walk)> EarlierWalks(PaperAccountSource account, AccountSettings? settings, IReadOnlyList<DateOnly> sessions, DateOnly night, Func<string, DateOnly, decimal?> close)
     {
         if (settings is not { } held)
         {
-            return new Dictionary<(string, DateOnly), PaperTaken>();
+            return [];
         }
 
-        return (account.Earlier ?? []).Select(one => (one.Trade, one.Version))
-            .Concat(account.Same.Select(one => (one.Trade, Version: VersionAt(account.Revisions, one.Trade.ListedOn))))
-            .GroupBy(one => one.Version, StringComparer.Ordinal)
-            .SelectMany(revision =>
-            {
-                PaperTrade[] trades = [.. revision.Select(one => one.Trade)];
-                var from = trades.Min(trade => trade.Bought);
+        return
+        [
+            .. (account.Earlier ?? []).Select(one => (one.Trade, one.Version))
+                .Concat(account.Same.Select(one => (one.Trade, Version: VersionAt(account.Revisions, one.Trade.ListedOn))))
+                .GroupBy(one => one.Version, StringComparer.Ordinal)
+                .Select(revision =>
+                {
+                    PaperTrade[] trades = [.. revision.Select(one => one.Trade)];
+                    var from = trades.Min(trade => trade.Bought);
 
-                return PaperAccount.Walk(held with { PositionCap = PaperAccount.AccountCap }, trades, [.. sessions.Where(session => session >= from && session <= night)], close, oneHoldingFrom: OrderChanges.OneHoldingFrom).Trades;
-            })
-            .GroupBy(taken => (taken.Trade.Ticker, taken.Trade.ListedOn))
-            .ToDictionary(group => group.Key, group => group.First());
+                    return (revision.Key, PaperAccount.Walk(held with { PositionCap = PaperAccount.AccountCap }, trades, [.. sessions.Where(session => session >= from && session <= night)], close, oneHoldingFrom: OrderChanges.OneHoldingFrom));
+                }),
+        ];
     }
 
     // Each account with the trades no account bought: a live or provisional rule's off the one read of each order's state, its

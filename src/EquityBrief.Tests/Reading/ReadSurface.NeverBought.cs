@@ -170,8 +170,11 @@ public partial class ReadSurface
 
         // Accounts' rows and header, and the rule's own page's.
         var head = new PaperAccountView("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 7, 1, null, new DateOnly(2026, 11, 16));
+        PaperTrade[] held = [.. trades.Where(trade => trade.Ended is null)];
+        var walk = new PaperWalk([(UntakenNight, 0m)], [.. held.Select(trade => new PaperTaken(trade, 10, null))], held.Length, 0, 0, null, null, null, null, null, []) { Cash = 0m };
         var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null)
         {
+            Statement = [new PaperStatementRow("pullback", "list-pullback", "revision 1", false, EquityBrief.Core.Paper.PaperStatement.Of(walk, 10_000m, (_, _) => null))],
             Statuses = book,
             Traded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal)
             {
@@ -181,12 +184,12 @@ public partial class ReadSurface
                 ],
             },
         };
-        var accounts = WebUtility.HtmlDecode(MarkRenderer.OpenNow(page, new PaperLink("500")));
+        var accounts = WebUtility.HtmlDecode(MarkRenderer.StatementSummary(page, new PaperLink("500")) + MarkRenderer.StatementOpen(page));
         var rule = WebUtility.HtmlDecode(new MarkRenderer().RevisionCard(page, head, null, new PaperLink("500")));
 
-        Assert.Contains("<span data-held-twice>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\" data-held-twice>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
         Assert.Contains("data-held-twice>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);
-        Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(accounts, "<tr class=\"held-now\".*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
+        Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(accounts, "<tr class=\"st-trade\".*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
         Assert.Equal(["MO 2026-11-25", "MSCI 2026-11-24"], Blocks(rule, "<tr data-ticker=.*?</tr>").Where(row => row.Contains(Says, StringComparison.Ordinal)).Select(TickerAndNight).Order(StringComparer.Ordinal));
         Assert.Null(MarkRenderer.HeldTwice([]));
 

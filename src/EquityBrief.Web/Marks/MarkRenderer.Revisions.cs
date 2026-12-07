@@ -52,39 +52,6 @@ public sealed partial class MarkRenderer
         return FormattableString.Invariant($"<p class=\"running-line\" data-as-worded data-open=\"{all.Open}\">Following every running revision at once: {(all.Walk.Return is { } made ? FormattableString.Invariant($"{(made >= 0 ? "up" : "down")} {Math.Abs(made) * 100:0.0}%") : "no return yet")} since {all.Since:d MMM}, with {all.Open} {(all.Open == 1 ? "trade" : "trades")} open. {Escaped(fund?.Fund ?? "The index's fund")} over the same days: {(all.Walk.FundReturn is { } fundMade ? PaperPercent(fundMade) : "not read")}.{money}</p>");
     }
 
-    // A card a rule, each opening its page: its running revision's return beside the index's fund over the same days, the
-    // revision and since when, every trade it holds whatever revision bought it, those waiting and closed, and where it has none
-    // why it is quiet.
-    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
-    public static string RunningTiles(IReadOnlyList<PaperAccountView> accounts, PaperPageView page, PaperLink link)
-    {
-        var html = new StringBuilder();
-        var heads = accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).ToArray();
-        var fund = page.Fund;
-
-        html.Append("<div class=\"setup-tiles\" data-as-worded>");
-
-        foreach (var head in heads)
-        {
-            var held = HeldNow(page, head);
-            var closed = (page.Traded.GetValueOrDefault(head.Key) ?? []).Count(trade => trade.Closed is not null);
-            var waiting = (page.Waiting.GetValueOrDefault(head.Key) ?? []).Count;
-            var quiet = QuietWords(head, held.Count, closed, waiting, page.MarketNights.GetValueOrDefault(head.Family));
-            var opens = Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href);
-
-            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" data-waiting=\"{waiting}\" title=\"{Escaped(head.Words)}\" href=\"{opens}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
-            html.Append(FormattableString.Invariant($"<span class=\"fam-tag\" data-family=\"{Escaped(head.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span>{Escaped(FamilyName(head.Family))}</span>"));
-            // The rule's own return the largest figure, its index's fund over the same days beneath it and smaller.
-            html.Append(FormattableString.Invariant($"<b>{(head.Walk?.Return is { } made ? PaperPercent(made) : "no return yet")}</b>{TileFund(head.Walk, fund?.Fund)}"));
-            html.Append(FormattableString.Invariant($"<span class=\"rev-tile\">{Escaped(head.Revision?.Tag ?? "Not yet registered: its starting settings")}</span>"));
-            html.Append(FormattableString.Invariant($"<span class=\"tile-held\">{App.SinglePageApp.CountSame(HeldCounted(head.Family), held.Count, TileHeldWords(held))}{(waiting > 0 ? " · " + App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")) : string.Empty)} · {App.SinglePageApp.CountAt(TabCount(ClosedTab), closed, opens, FormattableString.Invariant($"{closed} closed"))}</span>{(HeldTwice(held) is { } twice ? FormattableString.Invariant($"<span class=\"tile-quiet\" data-held-twice>{Escaped(twice)}</span>") : string.Empty)}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"tile-quiet\" data-quiet>{Escaped(quiet)}</span>"))}<span class=\"tile-open\">Open the rule</span></a>"));
-        }
-
-        html.Append("</div>");
-
-        return html.ToString();
-    }
-
     // How many settings a variant states differently from the running revision, each a chip of its name; a variant is one
     // change, and the checks read this mark to fail one that is more.
     public static int ChangesOf(PaperAccountView variant) =>
