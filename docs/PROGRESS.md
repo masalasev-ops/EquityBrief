@@ -27547,3 +27547,20 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the replay over two copies from 2026-12-07 once that night is stored; the merge and the remedy in the same sitting
             if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported; 24.12's rules
             half, rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.
+
+### 24.59 ruling - a pull request moving a rule's pin merged only once its replay passes   2026-12-07
+
+Not a checkpoint entry.
+Ruled:      the operator's answer of 2026-12-07, word for word in
+            `prompts/2026-12-07-24.59-pin-move-merged-before-replay-answer.md`: a pull request that moves a pin is never
+            merged before its replay passes, recorded as a decision and in CLAUDE.md's Merge paragraph.
+Found:      #900 merged at 20:49 UTC on 2026-12-07 before its replay, whose first night, 2026-12-07, was not yet stored;
+            merged with no remedy, the night would have skipped every standing rule it moves. On the same answer the night's
+            checkout stays on ae6656cd, the commit before it, so the night of 2026-12-07 builds the old code.
+Planned:    the decision, CLAUDE.md's Merge paragraph and the changelog. No claim added and no stage renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 21e58183, the tree #901 merged; over this
+            tree, documents alone, the checks that read the record filtered, 221 of 221 passed.
+Carried:    #900's replay from 2026-12-07 against main once that night is stored; the checkout moved to main and the remedy
+            run before the next night where every live trade and holding is the same, #900 reverted otherwise with each
+            change shown to the operator; then the Quality variant's trades from 1 Dec reported; 24.12's rules half,
+            rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.
