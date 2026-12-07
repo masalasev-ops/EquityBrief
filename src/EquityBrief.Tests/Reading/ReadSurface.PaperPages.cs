@@ -326,6 +326,12 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-adds=\"no\"", summary, StringComparison.Ordinal);
         Assert.Empty(SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500"))));
 
+        // The line beneath says what fails as the reader's word list leaves it, and never a search over settings.
+        var read = WebUtility.HtmlDecode(ReaderText.Page(MarkRenderer.StatementSummary(Page(10_020m), new PaperLink("500"))));
+
+        Assert.Contains("A row that does not add up is marked red and the night's check of every page fails.", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("search over settings", read, StringComparison.Ordinal);
+
         var planted = SiteSweep.NotAddingUp(MarkRenderer.StatementSummary(Page(10_030m), new PaperLink("500")));
 
         Assert.Contains(planted, line => line.StartsWith("its statement row \"The replaced revisions' accounts together\": Does not add up", StringComparison.Ordinal));

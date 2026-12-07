@@ -142,7 +142,7 @@ public sealed partial class MarkRenderer
         }
 
         html.Append("</tbody></table></div>");
-        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now, the two total rows included. A row that does not add up is marked red and the site sweep fails.</p>");
+        html.Append("<p class=\"statement-check\">Checks itself: every row's started with, plus its closed result, plus its open result, is its account now, and its cash plus its open trades is its account now, the two total rows included. A row that does not add up is marked red and the night's check of every page fails.</p>");
 
         return html.ToString();
     }

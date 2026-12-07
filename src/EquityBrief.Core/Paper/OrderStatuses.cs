@@ -338,9 +338,10 @@ public static class OrderStatuses
     }
 
     // How far a trade's stop sat under its buy where the gate refusing a stop under half a typical day would have refused its
-    // order, on a trade listed before that gate began.
+    // order, on a trade listed before that gate began. A plan places its stop from the fill, so the distance the gate reads is
+    // the buy's to the stop and never the order's price to it.
     static decimal? CloseStopOf(PaperTrade trade) =>
-        trade.ListedOn < OrderGates.TooCloseFrom && trade.Stop is { } stop && OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, stop, trade.TypicalDay)
+        trade.ListedOn < OrderGates.TooCloseFrom && trade.Stop is { } stop && OrderGates.StopTooClose(trade.Buy, stop, trade.TypicalDay)
             ? trade.Buy - stop
             : null;
 

@@ -27448,3 +27448,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    every page timed on the operator's surface from main's Release build once merged, with nothing else running;
             then the sweep over the store, and the Quality variant's replay on two copies before its pin move.
+
+### 24.59 - correction: a card's close-stop line read off the buy, as MO's second trade is   2026-12-07
+
+Ordered:    the operator's review of #897 and #898, 2026-12-07, item 1, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`: "Its stop is only $0.15 under its buy; orders placed from 1
+            Dec refuse a stop this close."
+Found:      on the operator's surface after #899 merged, MO's second trade, bought 27 Nov at $74.95 with its stop at $74.80,
+            drew no such line. A plan places its stop from the fill, and the line read the gap from the order's price, which
+            stood above the fill, so the gap read wider than half a typical day. Accounts' line under its totals read "the
+            site search over settings fails", the reader's words turning the sweep's name. The AI stock picker's record on
+            its newest night said 6 picks closed and nothing of the 2 its account did not buy: the page sets the record's
+            tile only on an earlier night, and the line read that tile alone.
+Built:      the line reads the gap from the buy, the distance the gate reads from the price it places at; Accounts' line
+            says a row that does not add up fails the night's check of every page; the picker's record reads the index's own
+            tile where no record tile is set. No migration, no request, no model call, no pin moves.
+Tests:      3 widened: the cards' test's 19 Nov trade carries an order price of 101.50 above its fill of 100, its stop 0.15
+            under the fill, and still says its stop is $0.15 under its buy; Accounts' totals test reads the line as the
+            reader sees it and finds no "search over settings"; the picker's record test draws a newest night, no record
+            tile and the index's own among the tiles, and says 4 bought and 2 its account had no cash to buy.
+Mutated:    the rule, stated before the run: each line this changes put back as it stood. Red on each widened test;
+            reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4536 of 4536 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing.
