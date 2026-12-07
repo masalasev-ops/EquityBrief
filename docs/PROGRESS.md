@@ -27457,13 +27457,16 @@ Ordered:    the operator's review of #897 and #898, 2026-12-07, item 1, word for
 Found:      on the operator's surface after #899 merged, MO's second trade, bought 27 Nov at $74.95 with its stop at $74.80,
             drew no such line. A plan places its stop from the fill, and the line read the gap from the order's price, which
             stood above the fill, so the gap read wider than half a typical day. Accounts' line under its totals read "the
-            site search over settings fails", the reader's words turning the sweep's name.
+            site search over settings fails", the reader's words turning the sweep's name. The AI stock picker's record on
+            its newest night said 6 picks closed and nothing of the 2 its account did not buy: the page sets the record's
+            tile only on an earlier night, and the line read that tile alone.
 Built:      the line reads the gap from the buy, the distance the gate reads from the price it places at; Accounts' line
-            says a row that does not add up fails the night's check of every page. No migration, no request, no model call,
-            no pin moves.
-Tests:      2 widened: the cards' test's 19 Nov trade carries an order price of 101.50 above its fill of 100, its stop 0.15
+            says a row that does not add up fails the night's check of every page; the picker's record reads the index's own
+            tile where no record tile is set. No migration, no request, no model call, no pin moves.
+Tests:      3 widened: the cards' test's 19 Nov trade carries an order price of 101.50 above its fill of 100, its stop 0.15
             under the fill, and still says its stop is $0.15 under its buy; Accounts' totals test reads the line as the
-            reader sees it and finds no "search over settings".
+            reader sees it and finds no "search over settings"; the picker's record test draws a newest night, no record
+            tile and the index's own among the tiles, and says 4 bought and 2 its account had no cash to buy.
 Mutated:    the rule, stated before the run: each line this changes put back as it stood. Red on each widened test;
             reverted before anything was committed.
 Claims:     1867, none new.

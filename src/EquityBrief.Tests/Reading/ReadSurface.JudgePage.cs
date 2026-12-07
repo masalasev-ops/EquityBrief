@@ -279,7 +279,7 @@ public partial class ReadSurface
     // says its account bought 4 of them and why it bought none of the other 2: both picks its account had no cash for, ended,
     // as the operator's own words have it; one for want of cash and one of a stock it held, each said; a skipped pick still
     // open counted in neither; and where the reasons do not account for the 2, only that it did not buy them. Where the two
-    // agree it adds nothing.
+    // agree it adds nothing. On the newest night the page sets no record tile and reads the index's own.
     // see: The picker's record says how many of its closed picks its account bought and why it bought none of the rest
     [Fact]
     public void TheRecordSaysHowManyOfItsClosedPicksItsAccountBought()
@@ -308,6 +308,15 @@ public partial class ReadSurface
             SinglePageApp.BoughtOfClosed(view with { Record = Record(bought, Pick("CCC", Core.Cards.PaperAccount.UnderTheCash, true)) }));
         Assert.Equal("; its account bought 4 of them and did not buy the other 2, measured on their own", SinglePageApp.BoughtOfClosed(view));
         Assert.Equal(string.Empty, SinglePageApp.BoughtOfClosed(view with { RecordTile = new JudgeTile(Universes.Large.Code, 0.022, 10, 6, 5) }));
+        Assert.Equal(
+            "; its account bought 4 of them, and 2 of them its account had no cash to buy, measured on their own",
+            SinglePageApp.BoughtOfClosed(view with
+            {
+                RecordTile = null,
+                Index = Universes.Large.Code,
+                Tiles = [new JudgeTile(Universes.Mid.Code, 0.035, 10, 5, 5), new JudgeTile(Universes.Large.Code, 0.022, 10, 4, 5)],
+                Record = Record(bought, Pick("CCC", Core.Cards.PaperAccount.UnderTheCash, true), Pick("DDD", Core.Cards.PaperAccount.UnderTheCash, true)),
+            }));
     }
 
     // From 24.14, the operator's word of 2026-11-21: each card names the facts the judge named with their values above the rest
