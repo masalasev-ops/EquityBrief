@@ -22,7 +22,9 @@ public sealed partial class ReadApi
         WHERE class IN ('ticker change', 'when-issued start', 'bankruptcy emergence') OR (class = 'jump' AND kind IN ('unexplained', 'spike back'))
         ORDER BY class, kind, session_date, ticker;";
 
-    public async Task<DataCheckView> DataCheckAsync()
+    public Task<DataCheckView> DataCheckAsync() => KeptAsync("data-check", DataCheckReadAsync);
+
+    async Task<DataCheckView> DataCheckReadAsync()
     {
         await using var connection = Open();
 

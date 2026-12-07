@@ -58,6 +58,7 @@ public static class AccountOrderWork
             {
                 Walked = view.Walk?.Trades ?? [],
                 EarlierWalked = source is null ? [] : [.. PaperBooks.EarlierTaken(source, settings, worked.Sessions, night, worked.Close).Values],
+                Revisions = source?.Revisions ?? [],
                 Settings = settings,
                 Worth = view.Walk is { } walk ? walk.Cash + walk.Invested : null,
             })

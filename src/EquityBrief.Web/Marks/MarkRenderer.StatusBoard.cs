@@ -26,6 +26,44 @@ public sealed partial class MarkRenderer
 
     public static string StatusRowAddress(string runRoute, string key) => runRoute + "?" + StatusRowKey + "=" + Uri.EscapeDataString(key);
 
+    // The board's parts: a section of the Run page marked with the row it stands under and what that row says it found, which
+    // the board lifts out of the night's page and draws under its row.
+    // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+    public const string PricesPart = "prices";
+
+    public const string VariantsPart = "variants";
+
+    public const string ComparePart = "compare";
+
+    public const string MonthlyPart = "monthly";
+
+    public const string ReportsPart = "reports";
+
+    public const string LocalModelPart = "local-model";
+
+    public const string PageTimesPart = "page-times";
+
+    public static string BoardPart(string key, string html, string? found = null) =>
+        html.Length == 0
+            ? string.Empty
+            : "<!--board:" + key + "|" + System.Net.WebUtility.HtmlEncode(found ?? string.Empty).Replace("-", "&#45;", StringComparison.Ordinal) + "-->" + html + "<!--/board:" + key + "-->";
+
+    static readonly System.Text.RegularExpressions.Regex Part = new(@"<!--board:(?<key>[a-z-]+)\|(?<found>[^>]*?)-->(?<html>.*?)<!--/board:\k<key>-->", System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // The page less its parts, and each part with what its row says it found.
+    public static (string Remaining, IReadOnlyList<(string Key, string Found, string Html)> Parts) BoardParts(string page)
+    {
+        var parts = new List<(string Key, string Found, string Html)>();
+        var rest = Part.Replace(page, match =>
+        {
+            parts.Add((match.Groups["key"].Value, System.Net.WebUtility.HtmlDecode(match.Groups["found"].Value), match.Groups["html"].Value));
+
+            return string.Empty;
+        });
+
+        return (rest, parts);
+    }
+
     // The rows needing a look first, each kind in the order given.
     public static IReadOnlyList<StatusRow> WorstFirst(IEnumerable<StatusRow> rows) =>
         [.. rows.Select((row, at) => (row, at)).OrderBy(one => one.row.Warns ? 0 : 1).ThenBy(one => one.at).Select(one => one.row)];

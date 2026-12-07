@@ -84,5 +84,5 @@ public sealed partial class MarkRenderer
             : EntryLine(EntryWords.HomeFlags(reading).Count, EntryWords.HomeLine(reading), ticker);
 
     static string EntryLine(int flags, string line, string ticker) =>
-        $"<p class=\"entry-card-line\" data-entry-flags=\"{flags.ToString(Invariant)}\">{Escaped(line)} <a href=\"#/name/{Uri.EscapeDataString(ticker)}\">{Escaped(EntryWords.See)}</a></p>";
+        $"<p class=\"entry-card-line\" data-entry-flags=\"{flags.ToString(Invariant)}\">{Escaped(line)} <a href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}?{App.SinglePageApp.TabKey}={App.SinglePageApp.ValueTab}\">{Escaped(EntryWords.See)}</a></p>";
 }

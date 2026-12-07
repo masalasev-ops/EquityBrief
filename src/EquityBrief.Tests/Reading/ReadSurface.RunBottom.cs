@@ -223,10 +223,16 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-16"));
-        var detail = page.IndexOf("<section class=\"run-detail\">", StringComparison.Ordinal);
         var at = page.IndexOf("data-card=\"compare-picture\"", StringComparison.Ordinal);
 
-        Assert.True(at > 0 && at < detail, "The run page draws no comparison above the detail.");
+        // The comparison stands in the board under the variants' row where the night walked any, and otherwise the night's.
+        // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+        Assert.True(at > 0, "The run page draws no comparison.");
+
+        var row = page.LastIndexOf("<details class=\"sb-row", at, StringComparison.Ordinal);
+        var under = Regex.Match(page[row..], "data-status-row=\"([a-z-]+)\"").Groups[1].Value;
+
+        Assert.Contains(under, new[] { MarkRenderer.VariantsPart, StatusScreen.NightKey });
 
         // From 19.7 the retired loop's clocks, its checkpoints and its words are on no part of the page.
         foreach (var retired in new[] { "learning-picture", "checkpoint-picture", "Checkpoint 1", "Checkpoint 2", "stays hidden until", "unlocks at checkpoint", "at checkpoint 1", "about two years", "about three years", "earliest promotion" })

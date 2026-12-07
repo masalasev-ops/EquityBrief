@@ -40,6 +40,10 @@ public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTra
     // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
     public IReadOnlyList<PaperTaken> EarlierWalked { get; init; } = [];
 
+    // Its rule's revisions up to the running one, the running one last, which every state names the revision that listed it by.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    public IReadOnlyList<RevisionView> Revisions { get; init; } = [];
+
     public AccountSettings? Settings { get; init; }
 
     public decimal? Worth { get; init; }

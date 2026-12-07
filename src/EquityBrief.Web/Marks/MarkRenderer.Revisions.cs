@@ -166,7 +166,7 @@ public sealed partial class MarkRenderer
         }
 
         html.Append(RevisionTiles(running ? head : null, trades, waiting, revision?.Name.ToLowerInvariant(), running ? [.. HeldNow(page, head).Where(trade => trade.Version is not null)] : []));
-        html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
+        html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
 
         using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
 

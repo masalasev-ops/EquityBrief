@@ -253,19 +253,26 @@ public partial class ReadSurface
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run/2026-09-10"));
         var detail = page.IndexOf("<section class=\"run-detail\">", StringComparison.Ordinal);
 
-        foreach (var card in new[] { "fresh-picture", "research-picture", "worry-picture" })
+        foreach (var card in new[] { "fresh-picture", "worry-picture" })
         {
             var at = page.IndexOf($"data-card=\"{card}\"", StringComparison.Ordinal);
 
             Assert.True(at > 0 && at < detail, $"The run page draws no {card} above the detail.");
         }
 
-        // From 19.7 the trades are one line above the detail, and the checklist and the research stand under their
-        // headings, Health first.
+        // The research stands in the board under the off-peak run's row, or the night's where the scheduler was not read.
+        // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+        var research = page.IndexOf("data-card=\"research-picture\"", StringComparison.Ordinal);
+        var row = page.LastIndexOf("<details class=\"sb-row", research, StringComparison.Ordinal);
+
+        Assert.True(research > 0 && row > 0, "The run page draws no research in its board.");
+        Assert.Contains(System.Text.RegularExpressions.Regex.Match(page[row..], "data-status-row=\"([a-z-]+)\"").Groups[1].Value, new[] { "task-equitybrief-offpeak", StatusScreen.NightKey });
+        Assert.DoesNotContain("data-heading=\"research\"", page, StringComparison.Ordinal);
+
+        // From 19.7 the trades are one line above the detail, and the checklist stands under its heading, Health first.
         Assert.True(page.IndexOf("<p class=\"run-trades\" data-listed=\"1\"", StringComparison.Ordinal) is var trades && trades > 0 && trades < detail);
         Assert.DoesNotContain("trades-picture", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf("data-heading=\"health\"", StringComparison.Ordinal) is var health && health > 0 && health < page.IndexOf("data-card=\"worry-picture\"", StringComparison.Ordinal));
-        Assert.True(page.IndexOf("data-heading=\"research\"", StringComparison.Ordinal) is var research && research > health && research < page.IndexOf("data-card=\"research-picture\"", StringComparison.Ordinal));
         Assert.Matches("<li data-item=\"Every step of the night finished\" data-state=\"failed\">.*?after the close, overnight queue failed: database is locked", page);
         Assert.Contains("<li data-item=\"Every company awaiting a new quarter was asked on schedule\" data-state=\"not read\">", page, StringComparison.Ordinal);
     }

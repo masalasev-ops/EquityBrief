@@ -150,7 +150,7 @@ public partial class ReadSurface
 
         var line = MarkRenderer.EntryCheckLine(quiet, "BF.B");
 
-        Assert.Equal("<p class=\"entry-card-line\" data-entry-flags=\"0\">Entry check: nothing flagged <a href=\"#/name/BF.B\">See the entry check</a></p>", line);
+        Assert.Equal("<p class=\"entry-card-line\" data-entry-flags=\"0\">Entry check: nothing flagged <a href=\"#/chart/BF.B?tab=value\">See the entry check</a></p>", line);
         Assert.Equal(string.Empty, MarkRenderer.EntryCheckLine(null, "BF.B"));
     }
 

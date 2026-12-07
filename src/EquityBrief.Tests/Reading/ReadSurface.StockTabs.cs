@@ -43,10 +43,14 @@ public partial class ReadSurface
                 Regex.Matches(page, "<label for=\"sp-tab-[a-z]+\" data-tab=\"[a-z]+\">([^<]+)</label>").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)));
             Assert.Equal(["plans"], Open(page));
 
-            // One masthead, the report's standing under the plans, the candles under the chart, and the latest quarter and the
-            // levels each drawn once, under the business and under value and technicals.
+            // One masthead; the plans and trades alone under the first tab, nothing of the report there; the report's standing
+            // opening the business; the candles and the brief under the chart; and the latest quarter and the levels each drawn
+            // once, under the business and under value and technicals.
+            // see: A stock's one page holds its plans and trades alone under the first tab and every link to the stock's name opens it
             Assert.Single(Regex.Matches(page, "<div class=\"screen-mast\""));
-            Assert.Matches("data-report=\"(written|none)\"", Panel(page, SinglePageApp.PlansTab));
+            Assert.DoesNotMatch("class=\"report-(line|standing)\"", Panel(page, SinglePageApp.PlansTab));
+            Assert.DoesNotContain("id=\"brief\"", Panel(page, SinglePageApp.PlansTab), StringComparison.Ordinal);
+            Assert.Matches("^<div class=\"sp-panel\" data-tab=\"business\"><div class=\"report-(line|standing)\"", Panel(page, SinglePageApp.BusinessTab));
             Assert.Contains("<g class=\"candle\"", Panel(page, SinglePageApp.ChartTab), StringComparison.Ordinal);
             Assert.Single(Regex.Matches(page, " id=\"quarter\""));
             Assert.Contains(" id=\"quarter\"", Panel(page, SinglePageApp.BusinessTab), StringComparison.Ordinal);
@@ -69,6 +73,10 @@ public partial class ReadSurface
             Assert.Contains("? await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''))", shell, StringComparison.Ordinal);
             Assert.Contains(": await fetch('/screens/name/' + ticker + '/' + encodeURIComponent(asked.slice(cut + 1)));", shell, StringComparison.Ordinal);
             Assert.Contains("const panel = place ? place.closest('.sp-panel[data-tab]') : null;", shell, StringComparison.Ordinal);
+
+            // A name alone is replaced in the address bar by the one page's address, a name and a date left as it is.
+            Assert.Contains("} else if (path.startsWith('#/name/') && !path.slice('#/name/'.length).includes('/')) {", shell, StringComparison.Ordinal);
+            Assert.Contains("path = '#/chart/' + path.slice('#/name/'.length);", shell, StringComparison.Ordinal);
         }
     }
 }

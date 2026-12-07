@@ -69,4 +69,58 @@ public partial class ReadSurface
         Assert.Contains("<details data-family=\"drift\" open>", drift, StringComparison.Ordinal);
         Assert.DoesNotContain("data-family=\"pullback\"", drift, StringComparison.Ordinal);
     }
+
+    // With the long ledger's table gone, the data check's page still answers, since a part's page reads only its own tables,
+    // while the families' page and the opening, which read it, do not. And each read is kept: asked twice over a store left
+    // alone it answers the same reading, and once the store is written it reads again.
+    // see: The History page's opening and each part's page read only what they draw, kept until the store is next written
+    [Fact]
+    public async Task EachHistoryPartReadsOnlyItsOwnTablesAndEachReadIsKeptUntilTheStoreIsWritten()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute(
+            "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES "
+            + "('data-check-long-1', 'data-check-long', '2026-11-08T05:29:04Z', '2026-11-08T05:30:04Z', 'ok', 1, 0, 0, '0', '1 stock(s) read');"
+            + "INSERT INTO data_check (ticker, session_date, class, kind, era, says, run_id) VALUES ('J001', '2008-10-10', 'jump', 'unexplained', '2005 to 2009', 'jump 001', 'data-check-long-1');");
+
+        var read = Api(store);
+        var once = await read.DataCheckAsync();
+
+        Assert.Same(once, await read.DataCheckAsync());
+        Assert.Same(await read.NewsMoodAsync(), await read.NewsMoodAsync());
+
+        store.Execute("INSERT INTO data_check (ticker, session_date, class, kind, era, says, run_id) VALUES ('J002', '2008-10-11', 'jump', 'unexplained', '2005 to 2009', 'jump 002', 'data-check-long-1');");
+        File.SetLastWriteTimeUtc(store.DatabaseFile, File.GetLastWriteTimeUtc(store.DatabaseFile).AddSeconds(1));
+
+        var again = await read.DataCheckAsync();
+
+        Assert.NotSame(once, again);
+        Assert.Equal(2, again.ToRead.Count);
+
+        store.Execute("ALTER TABLE long_reading RENAME TO long_reading_kept;");
+        File.SetLastWriteTimeUtc(store.DatabaseFile, File.GetLastWriteTimeUtc(store.DatabaseFile).AddSeconds(1));
+
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        async Task<bool> Answers(string route)
+        {
+            try
+            {
+                return (await client.GetAsync(route)).StatusCode == HttpStatusCode.OK;
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                return false;
+            }
+        }
+
+        Assert.True(await Answers("/screens/history?part=check"), "The data check's page reads the long ledger's table.");
+        Assert.True(await Answers("/screens/history?part=sessions"), "The sessions' page reads the long ledger's table.");
+        Assert.False(await Answers("/screens/history?part=families"), "The families' page does not read the long ledger's table.");
+        Assert.False(await Answers("/screens/history"), "The opening does not read the long ledger's table.");
+
+        store.Execute("ALTER TABLE long_reading_kept RENAME TO long_reading;");
+    }
 }

@@ -275,18 +275,38 @@ public partial class ReadSurface
         Assert.Null(SinglePageApp.EmptyRecord(new JudgeView(null, null, null, [], new JudgeScoreboard(0, 0, null, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0)));
     }
 
-    // The record counts 6 picks closed, each measured on its own, and the index's card
-    // the 4 its account bought, so the record says its account bought 4 of them and not the other 2; where the two agree it
-    // adds nothing.
+    // The record counts 6 picks closed, each measured on its own, and the index's card the 4 its account bought, so the record
+    // says its account bought 4 of them and why it bought none of the other 2: both picks its account had no cash for, ended,
+    // as the operator's own words have it; one for want of cash and one of a stock it held, each said; a skipped pick still
+    // open counted in neither; and where the reasons do not account for the 2, only that it did not buy them. Where the two
+    // agree it adds nothing.
+    // see: The picker's record says how many of its closed picks its account bought and why it bought none of the rest
     [Fact]
     public void TheRecordSaysHowManyOfItsClosedPicksItsAccountBought()
     {
+        static JudgeCardView Pick(string ticker, string? skipped, bool ended) =>
+            new(1, 5, ticker, null, null, null, "its reason", 10m, 9m, 12m, null, "20 sessions", "shape")
+            {
+                Held = new JudgeHeld(new DateOnly(2026, 11, 27), 10m, 9m, 12m, null, ended ? new DateOnly(2026, 12, 3) : null, ended ? 12m : null, ended ? 2.0 : null, skipped),
+            };
+        static JudgeVersionView Record(params JudgeCardView[] picks) => new(7, new DateOnly(2026, 11, 24), new DateOnly(2026, 12, 4), picks, new JudgeScoreboard(6, 1, -1.01, null, 300), []);
+
         var view = new JudgeView(null, null, null, [], new JudgeScoreboard(6, 1, -1.01, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0)
         {
             RecordTile = new JudgeTile(Universes.Large.Code, 0.022, 10, 4, 5),
         };
+        var bought = Pick("BBB", null, true);
 
-        Assert.Equal("; its account bought 4 of them and did not buy the other 2", SinglePageApp.BoughtOfClosed(view));
+        Assert.Equal(
+            "; its account bought 4 of them, and 2 of them its account had no cash to buy, measured on their own",
+            SinglePageApp.BoughtOfClosed(view with { Record = Record(bought, Pick("CCC", Core.Cards.PaperAccount.UnderTheCash, true), Pick("DDD", Core.Cards.PaperAccount.UnderTheCash, true), Pick("EEE", Core.Cards.PaperAccount.UnderTheCash, false)) }));
+        Assert.Equal(
+            "; its account bought 4 of them, and 1 of them its account had no cash to buy and 1 of them its account already held, measured on their own",
+            SinglePageApp.BoughtOfClosed(view with { Record = Record(bought, Pick("CCC", Core.Cards.PaperAccount.UnderTheCash, true), Pick("DDD", Core.Cards.PaperAccount.HeldAlready, true)) }));
+        Assert.Equal(
+            "; its account bought 4 of them and did not buy the other 2, measured on their own",
+            SinglePageApp.BoughtOfClosed(view with { Record = Record(bought, Pick("CCC", Core.Cards.PaperAccount.UnderTheCash, true)) }));
+        Assert.Equal("; its account bought 4 of them and did not buy the other 2, measured on their own", SinglePageApp.BoughtOfClosed(view));
         Assert.Equal(string.Empty, SinglePageApp.BoughtOfClosed(view with { RecordTile = new JudgeTile(Universes.Large.Code, 0.022, 10, 6, 5) }));
     }
 

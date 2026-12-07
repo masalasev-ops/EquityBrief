@@ -21,7 +21,9 @@ public sealed partial class ReadApi
 
     const string LongMembershipLeftOut = "SELECT DISTINCT index_code, name FROM long_holding WHERE ticker IS NULL ORDER BY index_code, name;";
 
-    public async Task<LongMembershipView> LongMembershipAsync()
+    public Task<LongMembershipView> LongMembershipAsync() => KeptAsync("long-membership", LongMembershipReadAsync);
+
+    async Task<LongMembershipView> LongMembershipReadAsync()
     {
         await using var connection = Open();
         string? run;

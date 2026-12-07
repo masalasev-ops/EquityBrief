@@ -62,6 +62,17 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
 
     public string? AgainNote => BoughtAgain ? OrderStatuses.AgainWords : null;
 
+    // The revision of its rule that listed it, "Revision 7", and whether a later revision has replaced that one; none for an
+    // account no revision starts.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    public string? Revision { get; init; }
+
+    public bool Replaced { get; init; }
+
+    // How far its stop sat under the price it bought at, on a trade listed before the night the gate refusing a stop under half
+    // a typical day began whose stop the gate would have refused; none for every other.
+    public decimal? CloseStop { get; init; }
+
     public decimal? Stop { get; init; }
 
     public decimal? TakeProfit { get; init; }
@@ -259,10 +270,18 @@ public static class OrderStatuses
             }
         }
 
-        OrderStatus[] marked = [.. states.Select(state => state with { BoughtAgain = IsBoughtAgain(state, states) })];
+        var accounts = index.Accounts.GroupBy(account => account.Who, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        OrderStatus[] marked = [.. states.Select(state => Revised(state with { BoughtAgain = IsBoughtAgain(state, states) }, accounts.GetValueOrDefault(state.Who)))];
 
         return recorded ? marked : [.. marked.Select(state => Unrecorded(state, day))];
     }
+
+    // A state with the revision of its rule that listed it and whether a later one replaced it.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    static OrderStatus Revised(OrderStatus state, AccountOrders? account) =>
+        account is { Revisions.Count: > 0 } && account.Revisions.LastOrDefault(revision => revision.From <= state.Listed) is { } listed
+            ? state with { Revision = listed.Name, Replaced = !listed.Running }
+            : state;
 
     // Whether a trade was bought while the same rule or account held the stock already, on a trade an earlier night listed.
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
@@ -283,8 +302,8 @@ public static class OrderStatuses
         state.Kind is not OrderStatus.Waiting && state.On != day
             ? state
             : new OrderStatus(state.Index, state.Who, state.Ticker, state.Listed, OrderStatus.NotRecorded) { Family = state.Family, On = day } is var unwritten && state.BoughtOn is { } bought && bought < day
-                ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares, BoughtAgain = state.BoughtAgain }
-                : unwritten with { Untaken = state.Untaken };
+                ? unwritten with { BoughtOn = bought, Paid = state.Paid, Shares = state.Shares, BoughtAgain = state.BoughtAgain, Revision = state.Revision, Replaced = state.Replaced, CloseStop = state.CloseStop }
+                : unwritten with { Untaken = state.Untaken, Revision = state.Revision, Replaced = state.Replaced };
 
     // A waiting order with its stop and what its account would buy at its price: its shares, what they cost and what they lose at
     // its stop, sized as the night's order changes size it; none where its price or its account is not read.
@@ -312,11 +331,18 @@ public static class OrderStatuses
         {
             var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? ended);
 
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade) };
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
         }
 
-        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade) };
+        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
     }
+
+    // How far a trade's stop sat under its buy where the gate refusing a stop under half a typical day would have refused its
+    // order, on a trade listed before that gate began.
+    static decimal? CloseStopOf(PaperTrade trade) =>
+        trade.ListedOn < OrderGates.TooCloseFrom && trade.Stop is { } stop && OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, stop, trade.TypicalDay)
+            ? trade.Buy - stop
+            : null;
 
     // An account's reason in the words its state reads.
     public static string ReasonOf(string why) => why switch

@@ -7,6 +7,7 @@ namespace EquityBrief.Web.App;
 // sections split under The business, Analysts and insiders, Value and technicals, and News and risks. Each section of the
 // report stands under exactly one tab, and an address naming a tab opens on it.
 // see: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
+// see: A stock's one page holds its plans and trades alone under the first tab and every link to the stock's name opens it
 public sealed partial class SinglePageApp
 {
     public const string PlansTab = "plans";
@@ -36,8 +37,8 @@ public sealed partial class SinglePageApp
     // The tab each of the report's places stands under.
     public static string TabOf(string place) => place switch
     {
-        "how-to-read" or "short" or "card" => PlansTab,
-        "quarter" or "management" or "segments" or "margins" or "fundamentals" or "dividend" => BusinessTab,
+        "how-to-read" or "card" => PlansTab,
+        "short" or "quarter" or "management" or "segments" or "margins" or "fundamentals" or "dividend" => BusinessTab,
         "analysts" or "insiders" or "reactions" => AnalystsTab,
         "valuation" or "chart" or "long-view" or "how-it-got-here" or "levels" or "plan" or "rules" or "peers" => ValueTab,
         _ => NewsTab,
@@ -54,9 +55,10 @@ public sealed partial class SinglePageApp
         return held;
     }
 
-    // The stock's one page: the chart page's notices and masthead, then its plans and trades, the report's standing and the
-    // brief read under the first tab, the chart, the graphs and the figures under the second, and the report's sections under
-    // the other four; the rest of the report's region, the lines naming where a setup holds it and the walk, beneath.
+    // The stock's one page: the chart page's notices and masthead, then its plans and trades alone under the first tab, the
+    // chart, the brief read, the graphs and the figures under the second, and the report's sections under the other four, its
+    // standing opening The business; the rest of the report's region, the lines naming where a setup holds it and the walk,
+    // beneath.
     string TabbedStock(
         MarkRenderer marks,
         ChartPageView view,
@@ -103,24 +105,27 @@ public sealed partial class SinglePageApp
             plans.Append(Cards.Computed("Every time it qualified", marks.EveryTimeItQualified(stock), title: "Every time it qualified", stamp: Cards.Night(last), id: "qualified", region: "chart-page-qualified"));
         }
 
-        // The report's standing and the controls that write it again, or that none is written with the request.
-        plans.Append(view.ReportWritten is not null
+        plans.Append(report.GetValueOrDefault(PlansTab));
+
+        // The report opens The business: its standing and the controls that write it again, or that none is written with the
+        // request, then its short version and the business's sections. The brief read stands under the chart, and the entry
+        // check opens Value and technicals.
+        // see: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
+        var standing = view.ReportWritten is not null
             ? marks.ReportStanding(ticker, view.Standing, namesTheDay: true)
-            : Invariant($"<div class=\"report-line\" data-report=\"none\"><p>No report is written yet for {Escaped(ticker)}. Every computed figure stands under the tabs meanwhile.</p>{MarkRenderer.AskForAReport(ticker)}</div>"));
+            : Invariant($"<div class=\"report-line\" data-report=\"none\"><p>No report is written yet for {Escaped(ticker)}. Every computed figure stands under the tabs meanwhile.</p>{MarkRenderer.AskForAReport(ticker)}</div>");
 
         // see: The chart page opens on a brief read written by code from stored figures, and no rule reads it
-        if (brief is { } briefRead)
-        {
-            plans.Append(entryCheck ?? string.Empty);
-            plans.Append(Cards.Computed("In brief", marks.BriefRead(ticker, briefRead), title: Invariant($"{Escaped(ticker)} in brief"), stamp: Cards.Night(last), id: "brief", region: "chart-page-brief"));
-        }
-
-        plans.Append(report.GetValueOrDefault(PlansTab));
+        var briefCard = brief is { } briefRead
+            ? Cards.Computed("In brief", marks.BriefRead(ticker, briefRead), title: Invariant($"{Escaped(ticker)} in brief"), stamp: Cards.Night(last), id: "brief", region: "chart-page-brief")
+            : string.Empty;
 
         var panels = new Dictionary<string, string>(report, StringComparer.Ordinal)
         {
             [PlansTab] = plans.ToString(),
-            [ChartTab] = ChartCard(marks, view, bars, ticker, kept, id: "candles") + GraphsCard(marks, view, ticker, last) + FiguresCard(view, kept, last),
+            [ChartTab] = ChartCard(marks, view, bars, ticker, kept, id: "candles") + briefCard + GraphsCard(marks, view, ticker, last) + FiguresCard(view, kept, last),
+            [BusinessTab] = standing + report.GetValueOrDefault(BusinessTab),
+            [ValueTab] = (brief is null ? string.Empty : entryCheck ?? string.Empty) + report.GetValueOrDefault(ValueTab),
         };
 
         region.Append(TabbedPanels(ticker, panels, tab));

@@ -26,7 +26,9 @@ public sealed partial class ReadApi
 
     const string SessionsAfter = "SELECT COUNT(DISTINCT session_date) FROM bar WHERE session_date > $day;";
 
-    public async Task<IReadOnlyList<NewsMoodRow>> NewsMoodAsync()
+    public Task<IReadOnlyList<NewsMoodRow>> NewsMoodAsync() => KeptAsync("news-mood", NewsMoodReadAsync);
+
+    async Task<IReadOnlyList<NewsMoodRow>> NewsMoodReadAsync()
     {
         var rows = new List<NewsMoodRow>();
 

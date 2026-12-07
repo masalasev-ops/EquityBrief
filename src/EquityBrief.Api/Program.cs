@@ -4485,8 +4485,25 @@ IResult SweepReportPage(StoreLocation store, string? run)
 // see: The long history's prices are asked once a code from 2004-01-02 and kept apart from the bars, the pull's tables and every night
 // see: The long ledger is read over the long spans and the long prices with the store's own closes after them, each setup under the rule as ruled and with a stock whose prices stop ended at its last price
 // see: The History page opens on a list of its parts and each part stands on a page of its own with its long lists paged
+// A part's own page reads only what it draws, and the opening reads every part for where each stands.
+// see: The History page's opening and each part's page read only what they draw, kept until the store is next written
 app.MapGet("/screens/history", async (string? part, string? list, int? page, string? family, ReadApi read, SinglePageApp screens) =>
-    Results.Content(screens.HistoryRegion(await read.DataCheckAsync(), await read.LongMembershipAsync(), await read.LongPricesAsync(), await read.LongYearsAsync(), await read.NewsMoodAsync(), await read.SessionCoverageAsync(), await read.FilingWordsAsync(), part, list, page ?? 1, family), "text/html; charset=utf-8"));
+{
+    var opening = !SinglePageApp.IsHistoryPage(part);
+    bool Draws(string named) => opening || part == named;
+
+    return Results.Content(
+        screens.HistoryRegion(
+            Draws(SinglePageApp.HistoryCheckPart) ? await read.DataCheckAsync() : new DataCheckView(null, null, null, [], []),
+            Draws(SinglePageApp.HistoryMembersPart) ? await read.LongMembershipAsync() : null,
+            Draws(SinglePageApp.HistoryPricesPart) ? await read.LongPricesAsync() : null,
+            Draws(SinglePageApp.HistoryFamiliesPart) ? await read.LongYearsAsync() : null,
+            Draws(SinglePageApp.HistoryMoodPart) ? await read.NewsMoodAsync() : null,
+            Draws(SinglePageApp.HistorySessionsPart) ? await read.SessionCoverageAsync() : null,
+            Draws(SinglePageApp.HistoryWordsPart) ? await read.FilingWordsAsync() : null,
+            part, list, page ?? 1, family),
+        "text/html; charset=utf-8");
+});
 
 // From 24.6 the AI stock picker's page: its four accounts worked when the page is read, the scoreboard of its live record, the
 // newest night's cards, where it looked against the rules' picks, and a replayed record apart; from 24.24 for the index
@@ -5184,7 +5201,7 @@ app.MapGet("/screens/run/{night?}", async (
         var indexUnlisted = await read.UnlistedNamesAsync(reading.Code, dated);
 
         return Results.Content(
-            marks.LateBars(await read.LateBarsOnAsync(dated)) + MarkRenderer.SplitNames(await read.SplitNamesOnAsync(dated)) + MarkRenderer.SplitSteps(await read.SplitStepsOnAsync(dated)) + MarkRenderer.UnlistedNames(indexUnlisted.Unlisted, indexUnlisted.ReadOn) + MarkRenderer.WaitingVariants(await read.WaitingVariantsAsync()) + page.IndexRunRegion(
+            StatusScreen.NightParts(marks, await read.LateBarsOnAsync(dated), await read.SplitNamesOnAsync(dated), await read.SplitStepsOnAsync(dated), indexUnlisted, await read.WaitingVariantsAsync()) + page.IndexRunRegion(
                 marks,
                 dated,
                 reading,
@@ -5288,7 +5305,7 @@ app.MapGet("/screens/run/{night?}", async (
     var unlisted = await read.UnlistedNamesAsync(reading.Code, dated);
 
     return Results.Content(
-        marks.LateBars(await read.LateBarsOnAsync(dated)) + MarkRenderer.SplitNames(await read.SplitNamesOnAsync(dated)) + MarkRenderer.SplitSteps(await read.SplitStepsOnAsync(dated)) + MarkRenderer.UnlistedNames(unlisted.Unlisted, unlisted.ReadOn) + MarkRenderer.WaitingVariants(await read.WaitingVariantsAsync()) + page.RunRegion(
+        StatusScreen.NightParts(marks, await read.LateBarsOnAsync(dated), await read.SplitNamesOnAsync(dated), await read.SplitStepsOnAsync(dated), unlisted, await read.WaitingVariantsAsync()) + page.RunRegion(
             marks,
             dated,
             stages,
@@ -5464,7 +5481,7 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         : null;
     var mergedSince = run && sweeps is [{ Warns: true }, ..] ? StatusScreen.MergedSince(sweptNight?.BuiltFrom, StatusScreen.Running()) : null;
 
-    var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content, http?.GetRouteValue("night") is string { Length: > 0 } || http?.Request.Query.ContainsKey(Universes.Query) == true) : null, mergedSince);
+    var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince);
     var first = MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.FirstNeedingALook(board));
 
     var marked = string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))

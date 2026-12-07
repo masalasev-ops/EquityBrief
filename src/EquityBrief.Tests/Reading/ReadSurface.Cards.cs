@@ -151,7 +151,7 @@ public partial class ReadSurface
 
         // From 24.58 the plan's header opens the stock's one page with this plan shown, and its report link the report.
         Assert.Matches("<a class=\"open-stock\" href=\"#/chart/S1\\?plan=[a-z0-9-]+-[0-9]{4}-[0-9]{2}-[0-9]{2}\">Open S1's page</a>", s1.Header);
-        Assert.Matches("<a class=\"open[^\"]*\" href=\"#/name/S1\"", s1.Header);
+        Assert.Matches("<a class=\"open[^\"]*\" href=\"#/chart/S1\\?tab=business\"", s1.Header);
 
         // With S3 listed second and its card written, a link naming S3 opens its fold and no other, its row selected, and a
         // link naming a stock no row holds opens none.

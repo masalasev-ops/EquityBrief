@@ -465,7 +465,7 @@ public partial class ReadSurface
         Assert.Contains($"<li data-line=\"size\">Your account is not set: <a href=\"{MarkRenderer.AccountRoute}\">set your account's size and risk</a> to see a size.</li>", drawn, StringComparison.Ordinal);
         Assert.Contains("data-family=\"dip\" data-state=\"short\">", drawn, StringComparison.Ordinal);
         Assert.Contains("<p class=\"brief-watch\">Watch for: its report on 2026-11-05 falls inside a typical hold.</p>", drawn, StringComparison.Ordinal);
-        Assert.EndsWith($"<p class=\"brief-foot\"><span>{MarkRenderer.BriefFooter}</span> <a href=\"#/name/XYZ\">Its report page</a></p></div>", drawn, StringComparison.Ordinal);
+        Assert.EndsWith($"<p class=\"brief-foot\"><span>{MarkRenderer.BriefFooter}</span> <a href=\"#/chart/XYZ?tab=business\">Its report, under The business</a></p></div>", drawn, StringComparison.Ordinal);
         Assert.Equal("Written by code from tonight's stored figures. No model judged it, and nothing here picks it.", MarkRenderer.BriefFooter);
 
         // No condition holding: no line of what to watch for at all.

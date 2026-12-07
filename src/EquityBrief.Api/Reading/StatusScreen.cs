@@ -28,8 +28,9 @@ public static class StatusScreen
 
     public const string NightWhat = "The night: prices, readings, plans and orders";
 
-    // The night the Run page drew, the page itself, and whether the address named the night, which opens its row.
-    public sealed record NightDrawn(NightView? Night, string Page, bool Named);
+    // The night the Run page drew and the page itself, whose marked parts stand under their own rows; no row opens unless the
+    // address names it.
+    public sealed record NightDrawn(NightView? Night, string Page);
 
     public static IReadOnlyList<StatusRow> Rows(
         ScheduleRead? schedule,
@@ -69,20 +70,33 @@ public static class StatusScreen
             }
         }
 
+        IReadOnlyList<(string Key, string Found, string Html)> parts = [];
+
         if (drawn is not null)
         {
             var night = drawn.Night;
             var failed = night is not null && MarkRenderer.NightTone(night.State) == "fail";
+            var (rest, lifted) = MarkRenderer.BoardParts(drawn.Page);
+            var last = night is null ? "Not run yet" : "Night of " + night.Session.ToString("d MMM", CultureInfo.InvariantCulture);
+
+            parts = lifted;
 
             rows.Add(new StatusRow(
                 NightKey,
                 NightWhat,
-                night is null ? "Not run yet" : "Night of " + night.Session.ToString("d MMM", CultureInfo.InvariantCulture),
+                last,
                 night is null ? "No night is stored yet" : MarkRenderer.NightHeadline(night) + (night.State == NightStates.Finished ? Minutes(night.Seconds) : string.Empty),
                 nightTask.Next ?? "The next trading day's evening",
                 failed || nightTask.Warns,
-                nightTask.Detail + drawn.Page)
-            { Open = drawn.Named });
+                nightTask.Detail + rest));
+
+            // The night's prices and the variants walked beside it, each a row of its own beside the night's.
+            foreach (var (key, found, html) in parts.Where(part => part.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart))
+            {
+                rows.Add(key == MarkRenderer.PricesPart
+                    ? new StatusRow(key, PricesWhat, last, found.Length > 0 ? found : "Every member priced", nightTask.Next ?? "The next trading day's evening", false, html)
+                    : new StatusRow(key, VariantsWhat, last, found.Length > 0 ? found : "None waiting", nightTask.Next ?? "The next trading day's evening", false, html));
+            }
         }
 
         rows.Add(proofs.Count == 0
@@ -102,8 +116,77 @@ public static class StatusScreen
             false,
             ScheduleScreen.Card(schedule, now, zone)));
 
+        // Each other part beneath the row it belongs to: the monthly run's card under its job, the reports under the off-peak
+        // run that writes them, the local model's runs under its morning job and the pages' times under the sweep.
+        // see: The Run page shows its board alone and each section opens in place under the row it belongs to
+        foreach (var (key, _, html) in parts.Where(part => part.Key is not (MarkRenderer.PricesPart or MarkRenderer.VariantsPart)))
+        {
+            var under = key switch
+            {
+                MarkRenderer.MonthlyPart => "task-" + Slug("EquityBrief monthly"),
+                MarkRenderer.ReportsPart => "task-" + Slug("EquityBrief offpeak"),
+                MarkRenderer.LocalModelPart => "task-" + Slug("EquityBrief localrun early"),
+                MarkRenderer.PageTimesPart => SweepKey,
+                MarkRenderer.ComparePart => MarkRenderer.VariantsPart,
+                _ => NightKey,
+            };
+            var at = rows.FindIndex(row => row.Key == under);
+
+            if (at < 0)
+            {
+                at = rows.FindIndex(row => row.Key == NightKey);
+            }
+
+            if (at >= 0)
+            {
+                rows[at] = rows[at] with { Detail = rows[at].Detail + html };
+            }
+        }
+
         return MarkRenderer.WorstFirst(rows);
     }
+
+    // The night's prices and the variants waiting for a slot as the Run page draws them, each marked as a part of the board
+    // with what its row says it found.
+    public static string NightParts(
+        MarkRenderer marks,
+        IReadOnlyList<LateBarRow> late,
+        IReadOnlyList<SplitNameRow> names,
+        IReadOnlyList<SplitStepRow> steps,
+        (IReadOnlyList<(string Ticker, string? Name)> Unlisted, DateOnly? ReadOn) unlisted,
+        IReadOnlyList<WaitingVariantRow> waiting)
+    {
+        var found = new List<string>();
+
+        if (late.Count > 0)
+        {
+            found.Add(Counted(late.Count, "member missing from the day file", "members missing from the day file"));
+        }
+
+        if (steps.Count > 0)
+        {
+            found.Add(Counted(steps.Count, "step in the prices not read as a split", "steps in the prices not read as splits"));
+        }
+
+        if (names.Count > 0)
+        {
+            found.Add(Counted(names.Count, "name read by the split check", "names read by the split check"));
+        }
+
+        if (unlisted.Unlisted.Count > 0)
+        {
+            found.Add(Counted(unlisted.Unlisted.Count, "member the symbol list names none of", "members the symbol list names none of"));
+        }
+
+        return MarkRenderer.BoardPart(MarkRenderer.PricesPart, marks.LateBars(late) + MarkRenderer.SplitNames(names) + MarkRenderer.SplitSteps(steps) + MarkRenderer.UnlistedNames(unlisted.Unlisted, unlisted.ReadOn), Capitalised(string.Join(", ", found)))
+            + MarkRenderer.BoardPart(MarkRenderer.VariantsPart, MarkRenderer.WaitingVariants(waiting), waiting.Count == 0 ? null : Counted(waiting.Count, "variant walked every night", "variants walked every night"));
+    }
+
+    static string Counted(int count, string one, string many) => string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? one : many)}");
+
+    public const string PricesWhat = "The night's prices: members missing, splits and the symbol list";
+
+    public const string VariantsWhat = "Variants walked in the background, waiting for a slot";
 
     // The row a banner opens: the first needing a look, or the board's top where none does.
     public static string FirstNeedingALook(IReadOnlyList<StatusRow> rows) =>

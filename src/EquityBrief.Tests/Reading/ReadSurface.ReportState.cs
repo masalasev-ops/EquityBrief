@@ -12,9 +12,9 @@ namespace EquityBrief.Tests.Reading;
 // for a name, being written or queued and when, beside or in place of what it holds written.
 public partial class ReadSurface
 {
-    // A row's own state, off the link that opens the name, which every row draws once.
+    // A row's own state, off the link that opens the name's one page, which every row draws once.
     static IReadOnlyDictionary<string, string> RowStates(string page) =>
-        Regex.Matches(page, "href=\"#/name/([A-Z]+)\" data-report-state=\"([^\"]*)\" data-researched=")
+        Regex.Matches(page, "href=\"#/(?:name|chart)/([A-Z]+)(?:\\?tab=business)?\" data-report-state=\"([^\"]*)\" data-researched=")
             .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.Ordinal);
 
     [Fact]

@@ -54,7 +54,61 @@ public static class StockPlans
             live,
             every,
             live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
-            live.Length == 0 ? Closest(nearest) : null);
+            live.Length == 0 ? Closest(nearest) : null)
+        {
+            Sold = [.. every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker)],
+        };
+    }
+
+    // The line a card names the revision or the account that placed it by and where it stands: "Bought 27 Nov by Pullback
+    // revision 7 · still held", "Sold 2 Dec at $87.35 · bought 25 Sep by Pullback revision 3", "Waiting since 3 Dec · placed by
+    // Pullback revision 7".
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    public static string PlacedWords(OrderStatus state, bool picker, DateOnly? metAgain)
+    {
+        var by = picker ? "in its own account" : RevisionOf(state) is { } revision ? "by " + revision : "by its rule";
+        var said = state.Kind switch
+        {
+            OrderStatus.Bought => $"Bought {Day(state.BoughtOn!.Value)} {by} · still held",
+            OrderStatus.Sold => $"Sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)} · bought {Day(state.BoughtOn!.Value)} {by}",
+            OrderStatus.Waiting => $"Waiting since {Day(state.Listed)} · placed {by}",
+            OrderStatus.NotRecorded when state.BoughtOn is { } bought => $"Bought {Day(bought)} {by} · the night of {Day(state.On!.Value)} has not finished writing it",
+            OrderStatus.NotRecorded => $"Placed {Day(state.Listed)} {by} · the night of {Day(state.On!.Value)} has not finished writing it",
+            _ => $"Placed {Day(state.Listed)} {by}",
+        };
+
+        return said + (metAgain is { } met ? $" · met the rules again {Day(met)}, no second order" : string.Empty);
+    }
+
+    // The revision a card names, with its rule as Accounts names it: "Pullback revision 7".
+    static string? RevisionOf(OrderStatus state) =>
+        state.Revision is { } revision
+            ? (state.Family is { Length: > 0 } family ? MarkRenderer.FamilyName(family) + " " : string.Empty) + revision.ToLowerInvariant()
+            : null;
+
+    // The lines a card adds beneath its state.
+    public static IReadOnlyList<string> NotesOf(OrderStatus state)
+    {
+        var notes = new List<string>();
+
+        if (state is { Replaced: true } && RevisionOf(state) is { } named && state.Kind is OrderStatus.Bought or OrderStatus.Sold or OrderStatus.NotRecorded)
+        {
+            notes.Add(state.Kind == OrderStatus.Sold
+                ? $"Bought by {named}, which a later revision has replaced; it ran to its own exit and counts in {named}'s record."
+                : $"Bought by {named}, which a later revision has replaced; it runs to its own exit and counts in {named}'s record.");
+        }
+
+        if (state.AgainNote is { } again)
+        {
+            notes.Add(again + ".");
+        }
+
+        if (state.CloseStop is { } gap)
+        {
+            notes.Add($"Its stop is only ${Dollars(gap)} under its buy; orders placed from {Day(OrderGates.TooCloseFrom)} refuse a stop this close.");
+        }
+
+        return notes;
     }
 
     // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
@@ -96,21 +150,21 @@ public static class StockPlans
             State = state.Kind switch
             {
                 OrderStatus.Waiting => "Waiting to buy",
-                OrderStatus.Bought => "Bought " + Day(state.BoughtOn!.Value),
+                OrderStatus.Bought => "Still held",
                 _ => OrderStatuses.Label(state.Kind),
             },
-            Placed = (picker ? "Picked " + Day(state.Listed) + " in its own account" : "Placed " + Day(state.Listed))
-                + (live && again is { } met ? $" · met the rules again {Day(met)}, no second order" : string.Empty),
+            Placed = PlacedWords(state, picker, live ? again : null),
+            Notes = NotesOf(state),
             BuyLabel = state.Kind switch
             {
-                OrderStatus.Bought => "Bought at",
+                OrderStatus.Bought or OrderStatus.Sold => "Bought at",
                 OrderStatus.Waiting when state.Ranged => "Buys up to",
                 OrderStatus.Waiting when state.Price is not null => "Buy limit",
                 _ => "Buys",
             },
             BuyWords = state.Kind switch
             {
-                OrderStatus.Bought => "$" + Dollars(state.Paid!.Value),
+                OrderStatus.Bought or OrderStatus.Sold => "$" + Dollars(state.Paid!.Value),
                 OrderStatus.Waiting when state.Price is { } price => "$" + Dollars(price) + (state.LastDay is { } last ? " until " + Day(last) : string.Empty),
                 OrderStatus.Waiting => "at the next open",
                 _ => "not recorded yet",
