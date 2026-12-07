@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - CLAUDE.md and docs/ARCHITECTURE.html - the year's return less its last month read over the sessions before a short year on every index, a 24.59 correction
+Decision: The year's return less its last month reads the sessions before a short year from the pulled history on every index
+Was:
+> CLAUDE.md, the bars hard rule: "... and the trained partner's account's return over the year less the last month, on their answers of the same day, which on such a night read the sessions before the year at the store's scale ... (see: The member readings' year's high and a breakout rule's checks on it read the sessions before a short year as the breakout's own high does)."
+> ARCHITECTURE, the setup ledger's row: "... a live pass on the S&P 400 and 600 reads the sessions before a year holding fewer than the night's readings need from them as the night's own inputs read them (see: A night's reading needing more closes than the store's year holds reads the sessions before it from the pulled history at the store's scale); and from 19.2 ..."
+Now:
+> CLAUDE.md: the same list with every index's year's return less its last month and its strength, on the operator's answers of 2026-12-07, among the readings that read the sessions before a short year, and the decision cited.
+> ARCHITECTURE: the same row with every member's year's return less its last month and its strength against its index on the three indices read over the sessions before such a year from the same read, the decision cited.
+Why: the Quality variant's learned score weighs both readings and the night held neither for any member of any index from 2 Nov, so the variant qualified none; the operator's answers of 2026-12-07, word for word in `prompts/2026-12-07-24.59-review-of-897-and-898.md`, and the finding in `prompts/2026-12-07-24.59-finding-learned-score-reads-a-blank-reading.md`.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - four clauses of the entry below set apart by semicolons, a 24.59 correction
 Decision: The Run page shows its board alone and each section opens in place under the row it belongs to
 Decision: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up

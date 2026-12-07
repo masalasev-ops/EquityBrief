@@ -1019,16 +1019,27 @@ public sealed class IndexFamilies : IComponent
         }
 
         // On a night whose store's year holds fewer sessions than the night's longest readings read, the sessions the year
-        // falls short by from the pulled history, before the year's first session and for each S&P 400 and 600 member the
-        // store holds from it; a member starting later, or missing a session inside the year, reads no more than its own.
+        // falls short by from the pulled history, before the year's first session, read once for each member the store holds
+        // from it: the year's return less its last month reading as many as it reaches on every index, and each S&P 400 and
+        // 600 member's other readings the newest of them, as many as their own reach falls short by; a member starting later,
+        // or missing a session inside the year, reads no more than its own.
         // see: A night's reading needing more closes than the store's year holds reads the sessions before it from the pulled history at the store's scale
-        if (index != LargeIndex && YearOf(names, night) is var (held, first) && held < SessionsReadTo)
+        // see: The year's return less its last month reads the sessions before a short year from the pulled history on every index
+        var reach = Math.Max(SessionsReadTo, TwelveReadTo);
+
+        if (YearOf(names, night) is var (held, first) && held < reach)
         {
             for (var at = 0; at < names.Count; at++)
             {
                 if (names[at].Bars is [var oldest, ..] && oldest.Session == first)
                 {
-                    names[at] = names[at] with { Before = await BeforeTheYearAsync(connection, null, names[at].Ticker, oldest, SessionsReadTo - held, cancellation) };
+                    var earlier = await BeforeTheYearAsync(connection, null, names[at].Ticker, oldest, reach - held, cancellation);
+
+                    names[at] = names[at] with
+                    {
+                        Before = index != LargeIndex && held < SessionsReadTo ? earlier[Math.Max(0, earlier.Length - (SessionsReadTo - held))..] : null,
+                        YearBefore = earlier,
+                    };
                 }
             }
         }
@@ -1115,9 +1126,15 @@ public sealed class IndexFamilies : IComponent
     // over the sessions before the night, and the sector heavyweights' look-back and beta over a year of returns.
     public static int SessionsReadTo { get; } = Math.Max(BreakoutRule.ProvisionalHighSessions, HeavyweightRule.BetaReturns) + 1;
 
+    // The closes the year's return less its last month reads to the night, the night's own among them.
+    public static int TwelveReadTo { get; } = SweepAxes.TwelveMonthSessions + 1;
+
     // The days past the count a pulled read asks for, so a bar the provider sent for a day the exchange was closed, which
-    // the read passes over, does not leave it short.
+    // the read passes over, does not leave it short: five, and a tenth of the count more for a read reaching back past the
+    // exchange's holidays of a year, about ten, which adds none to a read of fewer than ten sessions.
     const int StrayDays = 5;
+
+    static int RowsFor(int count) => count + StrayDays + (count / 10);
 
     // The sessions the members' stored bars hold to the night, which is the store's year to it, and its first session.
     static (int Held, DateOnly? First) YearOf(IReadOnlyList<SweepName> names, DateOnly night)
@@ -1178,7 +1195,7 @@ public sealed class IndexFamilies : IComponent
             sessions.Parameters.AddWithValue("$ticker", ticker);
             sessions.Parameters.AddWithValue("$pull", pull);
             sessions.Parameters.AddWithValue("$first", Stamp(first.Session));
-            sessions.Parameters.AddWithValue("$count", count + StrayDays);
+            sessions.Parameters.AddWithValue("$count", RowsFor(count));
 
             await using var reader = await sessions.ExecuteReaderAsync(cancellation);
             var after = first.Session;
