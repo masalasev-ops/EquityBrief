@@ -27476,3 +27476,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    nothing.
+
+### 24.12 ruling - the rules' half carried again, rebuilt after phase 24's sign-off and landing before the run of 2027-02-06 where its replay moves no trade   2026-12-07
+
+Not a checkpoint entry: it records the operator's answer of 2026-12-07 on 24.12's rules half and lands nothing.
+Ruled:      word for word in `prompts/2026-12-07-24.12-rules-half-answer.md`. After phase 24's sign-off and not before, the
+            rules' half is rebuilt on main as a branch of its own, its comments naming what it does and no stage, both gates
+            green, and replayed over two copies of the store across every night from 2026-11-16 to the newest. Every live
+            rule's trades and every book's holdings unchanged, it lands in a pin move of its own before the run of
+            2027-02-06, its report listing how many readings it changes on each index; any live trade or holding changed, it
+            waits for that run and each change goes to the operator. It never runs beside the night, the picker, a fill
+            check, the sweep or the monthly run (see: The rules' half of the operating income fallback is rebuilt after
+            phase 24's sign-off and lands in a pin move of its own where its replay moves no live trade or holding).
+Corrected:  the 183 entries from "24.22 - correction: a case's long-history figures name the long test they come from" of
+            2026-11-22 to "24.59 - correction: a card's close-stop line read off the buy" of 2026-12-07 each left out of
+            Carried the rules' half, branch `phase-24-12-rules-fallback` at 0f388df3, unmerged since 2026-11-20, which every
+            entry from 24.12's of 2026-11-20 to 24.22's of 2026-11-22 carried; each of them should have carried it, and it is
+            carried again from this entry.
+Found:      the January pin move named in the answer merged on 2026-11-27 (#803), before the answer was given, so the rules'
+            half takes a pin move of its own on the same terms. The branch stands 614 commits behind main, 16 of them changing
+            the five files it edits, so it is rebuilt rather than merged.
+Planned:    `BUILD_PLAN.md`'s pin moves and 24.12; `ARCHITECTURE.html`'s section 17 row of a filer that files no operating
+            income; the decision narrowing the 24.12 decision's landing; the changelog. No claim added and no stage
+            renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 21e58183, the tree #901 merged; over this
+            tree, documents alone, the checks that read the record filtered, 221 of 221 passed.
+Carried:    24.12's rules half: rebuilt on main after phase 24's sign-off, its replay over two copies from the night of
+            2026-11-16 to the newest, then a pin move of its own before the run of 2027-02-06 where no live trade or holding
+            moves, otherwise that run with each change put to the operator.
