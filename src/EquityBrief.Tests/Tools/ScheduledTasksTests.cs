@@ -129,9 +129,9 @@ public class ScheduledTasksTests
         Assert.Null(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-04T13:00:00Z"), NewYork), "EquityBrief fill check afternoon").Missed);
     }
 
-    // The 7 Dec audit: the off-peak run's 5:05 am time of 6 Dec fell while the task stood switched off, from 2:46 am to 9:30 am,
-    // and Home called it missed that evening with no day, so it read as the next morning's. A time due while the task stood
-    // off is no missed run, the row says when it stood off, and a run that is missed names its day.
+    // A run's time that fell while its task stood switched off was called missed with no day, so it read as the next
+    // morning's. A time due while the task stood off is no missed run, the row says when it stood off, and a run that is
+    // missed names its day.
     [Fact]
     public void ATimeDueWhileTheTaskStoodSwitchedOffIsNoMissedRunAndAMissedRunNamesItsDay()
     {

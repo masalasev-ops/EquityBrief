@@ -133,8 +133,7 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
     }
 
-    // A page past its 3 seconds is slow, not wrong. The night of 3 December's own two, worded
-    // and counted as slow pages; with a fault beside them the fault is said first and each is counted apart; and a night not swept
+    // A page past its 3 seconds is slow, not wrong. A night's two slow pages are worded and counted as slow pages; with a fault beside them the fault is said first and each is counted apart; and a night not swept
     // says the pages were not checked, never that one drew something wrong.
     [Fact]
     public void ASlowPageIsCalledSlowAndOnlyAFaultIsSaidToHaveDrawnSomethingWrong()
