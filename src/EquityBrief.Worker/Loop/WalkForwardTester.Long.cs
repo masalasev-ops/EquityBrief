@@ -130,16 +130,34 @@ public sealed partial class WalkForwardTester
         return series.Count == 0 ? read : read with { Fund = FundLine.Aligned(read.Calendar, series[0].Closes) };
     }
 
-    const string LongRunsOfTheMonth = "SELECT DISTINCT index_code FROM loop_rule WHERE month = $month AND history = 'long';";
+    // A long run going on from an earlier run of its month: that run, and the families it did not reach, which alone are
+    // walked, every line it judged carried into the new run.
+    // see: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
+    public sealed record LongResume(string RunId, IReadOnlyCollection<string> Families);
+
+    // From the 2026-12-07 correction each index's newest long run of the month, the one the pooled step and the pages read,
+    // and each family it holds a line not reached of, none where it reached every line.
+    const string LongRunsOfTheMonth = @"
+        SELECT r.index_code, r.run_id, f.family
+        FROM (SELECT index_code, run_id, MAX(rowid) FROM loop_rule WHERE month = $month AND history = 'long' GROUP BY index_code) r
+        LEFT JOIN (SELECT DISTINCT run_id, family FROM loop_rule WHERE why = $why) f ON f.run_id = r.run_id;";
 
     // From the 24.19 correction of 2026-11-27 each index's families the newest long test before the month did not reach,
-    // which the month's walks first.
+    // which the month's walks first; from the 2026-12-07 correction read off each index's newest run of that month alone.
     const string NotReachedBefore = @"
         SELECT DISTINCT index_code, family FROM loop_rule
-        WHERE history = 'long' AND why = $why AND month = (SELECT MAX(month) FROM loop_rule WHERE history = 'long' AND month < $month);";
+        WHERE why = $why AND run_id IN (
+            SELECT run_id FROM (
+                SELECT run_id, MAX(rowid) FROM loop_rule
+                WHERE history = 'long' AND month = (SELECT MAX(month) FROM loop_rule WHERE history = 'long' AND month < $month)
+                GROUP BY index_code));";
 
-    // Each line the month's long rows hold as not reached, in the order written.
-    const string NotReachedOfTheMonth = "SELECT index_code, family, rule FROM loop_rule WHERE month = $month AND history = 'long' AND why = $why ORDER BY rowid;";
+    // Each line each index's newest long run of the month holds as not reached, in the order written.
+    const string NotReachedOfTheMonth = @"
+        SELECT index_code, family, rule FROM loop_rule
+        WHERE why = $why AND run_id IN (
+            SELECT run_id FROM (SELECT run_id, MAX(rowid) FROM loop_rule WHERE month = $month AND history = 'long' GROUP BY index_code))
+        ORDER BY rowid;";
 
     // The monthly run's last step: from the 24.19 correction of 2026-11-27 its cap, the stated one or one handed in, read
     // before each family of each index, the indices taken smallest first after any holding a line the month before did not
@@ -150,22 +168,50 @@ public sealed partial class WalkForwardTester
         var limit = cap ?? LongTest.Cap;
         var started = clock.UtcNow;
         var held = new HashSet<string>(StringComparer.Ordinal);
+        var resumed = new Dictionary<string, LongResume>(StringComparer.Ordinal);
         var before = new List<(string Index, string Family)>();
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
             await connection.OpenAsync(cancellation);
 
+            // From the 2026-12-07 correction an index is held only where its newest long run of the month reached every line;
+            // one whose newest run holds a line not reached goes on from that run's families not reached.
+            // see: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
             await using (var command = connection.CreateCommand())
             {
                 command.CommandText = LongRunsOfTheMonth;
                 command.Parameters.AddWithValue("$month", month);
+                command.Parameters.AddWithValue("$why", RuleTests.NotReached);
 
                 await using var reader = await command.ExecuteReaderAsync(cancellation);
+                var newest = new Dictionary<string, (string RunId, List<string> Families)>(StringComparer.Ordinal);
 
                 while (await reader.ReadAsync(cancellation))
                 {
-                    held.Add(reader.GetString(0));
+                    var index = reader.GetString(0);
+
+                    if (!newest.TryGetValue(index, out var run))
+                    {
+                        newest[index] = run = (reader.GetString(1), []);
+                    }
+
+                    if (!reader.IsDBNull(2))
+                    {
+                        run.Families.Add(reader.GetString(2));
+                    }
+                }
+
+                foreach (var (index, run) in newest)
+                {
+                    if (run.Families.Count == 0)
+                    {
+                        held.Add(index);
+                    }
+                    else
+                    {
+                        resumed[index] = new LongResume(run.RunId, run.Families);
+                    }
                 }
             }
 
@@ -199,13 +245,14 @@ public sealed partial class WalkForwardTester
             var draws = LongTest.DrawsAt(elapsed, limit);
             var at = clock.UtcNow;
             string[] first = [.. before.Where(one => one.Index == index).Select(one => one.Family)];
+            var resume = resumed.GetValueOrDefault(index);
 
-            if (await RulesAsync(index, month, cancellation, longRun: true, draws: draws, deadline: started + limit, first: first) != 0)
+            if (await RulesAsync(index, month, cancellation, longRun: true, draws: draws, deadline: started + limit, first: first, resume: resume) != 0)
             {
                 return (false, $"the long test on the {Cards.DecisionCards.NameOf(index)} did not finish its run");
             }
 
-            said.Add(FormattableString.Invariant($"the {Cards.DecisionCards.NameOf(index)}'s in {(clock.UtcNow - at).TotalMinutes:0} min at {draws:N0} sign vectors"));
+            said.Add(FormattableString.Invariant($"the {Cards.DecisionCards.NameOf(index)}'s {(resume is null ? string.Empty : $"{resume.Families.Count} family(ies) not reached, going on from {resume.RunId}, ")}in {(clock.UtcNow - at).TotalMinutes:0} min at {draws:N0} sign vectors"));
         }
 
         var spent = clock.UtcNow - started;
@@ -231,7 +278,7 @@ public sealed partial class WalkForwardTester
         // A month holding a line not reached, on its first try or a later one, sums no verdict across the three.
         if (unreached.Count > 0)
         {
-            return (false, FormattableString.Invariant($"the long test reached its cap of {limit.TotalMinutes:0} min in {spent.TotalMinutes:0} min with {unreached.Count} line(s) not reached, each written by name and walked first at the next monthly run, and sums no verdict across the three: {string.Join(", ", unreached)}; {string.Join("; ", said)}"));
+            return (false, FormattableString.Invariant($"the long test reached its cap of {limit.TotalMinutes:0} min in {spent.TotalMinutes:0} min with {unreached.Count} line(s) not reached, each written by name, gone on from where the month's run is started again and walked first at the next monthly run, and sums no verdict across the three: {string.Join(", ", unreached)}; {string.Join("; ", said)}"));
         }
 
         var (pooled, words) = await new PooledTest(clock, databaseFile, dataRoot, output, pause).RunAsync(month, cancellation: cancellation, history: LongTest.Long);

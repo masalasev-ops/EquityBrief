@@ -27248,3 +27248,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.19 - correction: the long test run again for its month goes on from the families its newest run did not reach   2026-12-07
+
+Corrects:   December's long test reached its cap at 05:24 UTC on 7 Dec, 84 lines not reached: 27 of the S&P 400's and all 57
+            of the S&P 500's. Its words said to run it again for the month to go on. Run again, the step held every index
+            the month held any long row of, and the cut had written rows for all three, so it would have walked nothing and
+            stopped again on the same 84 lines; those lines were read off every run of the month, so no run could clear them.
+Ordered:    the operator, that night: "i need you to fix the fault though. That's not acceptable".
+Built:      - The step holds an index only where its newest long run of the month reached every line. Where that run holds
+              a line not reached it walks only those families, in the stated order under a cap read from its own start.
+            - The new run carries every line the earlier run judged, with its units and years copied unchanged, beside
+              the lines it walks, so the newest run, which the verdict across the three and the pages read, holds each
+              line once. The earlier rows stand; the run log row names the run it went on from and the lines carried.
+            - The lines not reached, the month's words and the next month's families taken first are read off each
+              index's newest run alone.
+            One decision; ARCHITECTURE and RUNBOOK each gain a clause, and the tester's reads in section 7 and its declared
+            access gain the rule test years and units it carries. No migration, no request, no model call, no pin
+            moves: no file changed is in an evaluator's sources.
+Tests:      2 new: a month run again goes on from the S&P 400's family not reached with the drift's verdict, units and
+            years carried, holds the S&P 600 and walks the S&P 500; a month whose newest runs reached every line sums its
+            verdict though an earlier run held a line not reached. 1 widened: a second try under a cap of nothing goes on
+            from the S&P 400 and 500 rather than holding them.
+Mutated:    the rule, stated before the run: each new property broken once over a baseline that passed. m1 an index held
+            where the month holds any long row of it: red. m2 the earlier run's lines not carried: red. m3 the lines not
+            reached read off every run of the month: red. Filtered to the long cap's tests and reverted before anything
+            was committed.
+Claims:     1903, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4511 of 4511 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
+            claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.

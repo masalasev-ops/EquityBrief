@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the long test run again for its month goes on from the families not reached, a 24.19 correction
+Decision: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
+Was:
+> ARCHITECTURE, the paragraph on the loop's monthly run: "... which the next month's long test takes first, its index and its family before any other (see: ...) (see: ...). Each step writes a row of its own on the run log, so a run stopped part way is started again for the month and goes on from the first step no try held, ..."
+> RUNBOOK's `loop-long`: "... and the verdict across the three waits for a month that reaches every line (see: ...). The step's time stands on its row on the run log."
+> ARCHITECTURE section 7, the walk-forward tester's reads: "... reading pins, candidate register, rule tests, recipe readings"
+Now:
+> Each adds that a run started again for the month goes on from the families each index's newest long run did not reach, carrying every verdict that run judged into its new run, an index whose newest run reached every line held, citing the decision.
+> The walk-forward tester's reads: "... reading pins, candidate register, rule tests, rule test years, rule test units, recipe readings", the years and units it carries read from the run it goes on from.
+Why: December's long test reached its cap on 7 Dec with 84 lines not reached, and run again it held all three indices, since the cut had written a row for each, and would have walked nothing.
+
 ### 2026-12-06 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the Improvement loop's pages and the orders to remove, on the operator's review, a 24.35 correction
 Decision: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
 Decision: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
