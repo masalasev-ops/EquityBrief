@@ -27358,3 +27358,47 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    on the operator's word, since each runs on the store or a copy of it: the screenshots at 1440 and a true 390
             in both palettes over the store; the sweep over the store with nothing else running, every page under 3
             seconds; and the Quality variant's walk from 1 Dec with the check of every variant on every index.
+
+### 24.53 - correction: every account audited from its first day, the tenth counting what an account holds, and a second buy's true cause   2026-12-07
+
+Corrects:   the two 24.57 corrections of 2026-12-04 and that day's decision, which said MSCI's and MO's second trades in the
+            S&P 500's pullback were bought before the check that stops a second buy began on 1 Dec. They were not. The
+            operator's order of 24 Nov, item 2, was built on 25 Nov and names MSCI's second listing as its case; MO's second
+            order was placed on 25 Nov and bought on 27 Nov, after it.
+Ordered:    the operator, 2026-12-07, items 1 to 4 and the correction of this log and the decision, word for word in
+            DECISIONS.
+Found:      why the account kept ordering a stock it held after 25 Nov. The build of 25 Nov held a stock the account held out
+            of the pages' picks and out of the S&P 500's next-open list. It left the pullback's order at a price as the
+            pinned list step writes it, and the fill step and the account's walk bought that order. Neither read what the
+            account held until the night of 1 Dec, when every account's walk and order step began refusing a stock it holds
+            or waits on. One path was still open: an order kept for the next open refused a stock held, not one waited on.
+Built:      - The next-open order now also refuses a stock an earlier order still waits on, so no account on any index, the
+              rules', the books', the AI stock picker's or a variant's, orders a stock it holds or waits on.
+            - The tenth counts what the account already holds in the stock, in the one sizing function and every walk, for
+              buys listed from 1 Dec. No walk has bought a stock it held since then, so no stored trade or replay moves.
+            - The worker's `account-audit` replays every account on the three indices from its first day and lists each
+              breach with the account, the stock, the day, the rule with the day it began, and the amount. It writes nothing.
+            - The picks proof runs the audit each night once the order changes are written, keeps the list as
+              `account-audit.txt` under the data root, and fails on any breach the last list did not hold.
+            - A second trade bought while its account held the stock says "Bought again while the account already held
+              this stock" on every page, with no date.
+            Three decisions; the one of 4 Dec moves to Previously decided. ARCHITECTURE gains three clauses, RUNBOOK a
+            section and HOW_IT_WORKS two sentences. No migration, no request, no model call, no pin moves.
+Tests:      5 new: each rule planted once and named with its day, none before it, a refused order listing nothing and a
+            clean account listing nothing; the proof failing on a new breach and not a kept one; a buy sized at what the
+            tenth leaves; a next-open order refused while an earlier one waits; the keeper keeping the list. 1 renamed.
+Mutated:    the rule, stated before the runs: each property the correction adds broken once over a baseline that passed,
+            the one expression that decides it changed so the property is lost. 15 of 15 red: one position never firing;
+            the tenth counting the buy alone; the risk ignoring a graded night's half; the book's share, the stop too close
+            and the buy under its stop each from the first day; the cash never short; no earlier order ever waiting; an
+            order never told counted as placed; a kept list excusing nothing; the keeper keeping no list; a new breach never
+            failing the proof; the sizing and the walk each ignoring what is held; the next-open order ignoring a waiting
+            one. Filtered to the five tests and reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4532 of 4532 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the audit over the operator's store, read-only, from main's Release build once this is merged, its list to the
+            operator, who decides each breach. No stored trade changes.

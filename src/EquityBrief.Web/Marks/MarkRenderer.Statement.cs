@@ -105,7 +105,7 @@ public sealed partial class MarkRenderer
             var waiting = row.Earlier ? 0 : (page.Waiting.GetValueOrDefault(row.Key) ?? []).Count;
             var quiet = row.Earlier || head is null ? null : QuietWords(head, row.Statement.OpenCount, row.Statement.ClosedCount, waiting, page.MarketNights.GetValueOrDefault(row.Family));
 
-            // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+            // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
             var twice = row.Earlier || head is null ? null : HeldTwice(HeldNow(page, head));
             var first = row.Earlier
                 ? FormattableString.Invariant($"<td class=\"st-earlier\"><span class=\"st-rule\">{Escaped(Capitalised(row.Covers))}</span><span class=\"row-note\">{RowCounts(row)}</span>")
