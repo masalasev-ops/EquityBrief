@@ -59,8 +59,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             new StoreTouch(Store.LoopModel, Touch.Read | Touch.Insert),
             new StoreTouch(Store.LoopReference, Touch.Insert),
             new StoreTouch(Store.LoopRule, Touch.Read | Touch.Insert),
-            new StoreTouch(Store.LoopRuleYear, Touch.Insert),
-            new StoreTouch(Store.LoopRuleUnit, Touch.Insert),
+            new StoreTouch(Store.LoopRuleYear, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.LoopRuleUnit, Touch.Read | Touch.Insert),
             new StoreTouch(Store.BookRecord, Touch.Insert),
             new StoreTouch(Store.LoopLink, Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
@@ -695,6 +695,27 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         VALUES ($run_id, $index_code, $family, $rule, $year, $complete, $units, $total, $compared_units, $compared_total);
     ";
 
+    // A long run going on from an earlier run of the month carries each line that run judged, with its units and years, into
+    // its own run, so an index's newest run holds every line once.
+    // see: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
+    const string CarryRules = @"
+        INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge)
+        SELECT $run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge
+        FROM loop_rule WHERE run_id = $carried AND index_code = $index_code AND (why IS NULL OR why <> $not_reached) ORDER BY rowid;
+    ";
+
+    const string CarryRuleUnits = @"
+        INSERT INTO loop_rule_unit (run_id, index_code, family, rule, unit, session_date, place, figure, compared)
+        SELECT $run_id, index_code, family, rule, unit, session_date, place, figure, compared
+        FROM loop_rule_unit WHERE run_id = $carried AND index_code = $index_code ORDER BY rowid;
+    ";
+
+    const string CarryRuleYears = @"
+        INSERT INTO loop_rule_year (run_id, index_code, family, rule, year, complete, units, total, compared_units, compared_total)
+        SELECT $run_id, index_code, family, rule, year, complete, units, total, compared_units, compared_total
+        FROM loop_rule_year WHERE run_id = $carried AND index_code = $index_code ORDER BY rowid;
+    ";
+
     // A row of which readings go with winners, which the readings' step writes with its run.
     const string InsertLink = @"
         INSERT INTO loop_link (run_id, month, index_code, family, reading, setups, years, correlation, same_way, shuffled, words)
@@ -712,7 +733,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     // of those against its benchmark, written whole; with print, printed and nothing written. It adopts and retires
     // nothing.
     // see: Every registered rule is tested each month on the test years, each variant against its live rule and each live rule against its benchmark
-    public async Task<int> RulesAsync(string index, string? month, CancellationToken cancellation = default, bool print = false, bool longRun = false, long draws = 0, bool books = false, DateTimeOffset? deadline = null, IReadOnlyCollection<string>? first = null)
+    public async Task<int> RulesAsync(string index, string? month, CancellationToken cancellation = default, bool print = false, bool longRun = false, long draws = 0, bool books = false, DateTimeOffset? deadline = null, IReadOnlyCollection<string>? first = null, LongResume? resume = null)
     {
         if (!Indices.Contains(index, StringComparer.Ordinal))
         {
@@ -754,12 +775,12 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         if (longRun && deadline is { } passed && started >= passed)
         {
             var register = Core.Candidates.ShadowColumn.StandingAt(await RegisterAsync(databaseFile, cancellation), started);
-            RuleTested[] unreached = [.. LongTest.FamilyOrder(RuleTests.FamilyNames, first ?? [], family => HoldsVariant(register, index, family)).SelectMany(family => RuleTests.NotReachedOf(register, index, family))];
+            RuleTested[] unreached = [.. LongTest.FamilyOrder([.. RuleTests.FamilyNames.Where(family => resume is null || resume.Families.Contains(family))], first ?? [], family => HoldsVariant(register, index, family)).SelectMany(family => RuleTests.NotReachedOf(register, index, family))];
             var unreachedRun = FormattableString.Invariant($"{RulesVerb}-{LongTest.Long}-{index}-{started:yyyyMMddTHHmmssZ}");
 
             if (!print)
             {
-                await WriteRulesAsync(unreachedRun, runMonth, index, through, started, 0, unreached, [], 0, cancellation, LongTest.Long);
+                await WriteRulesAsync(unreachedRun, runMonth, index, through, started, 0, unreached, [], 0, cancellation, LongTest.Long, resume?.RunId);
             }
 
             output.WriteLine(FormattableString.Invariant($"{RulesVerb}: the long test reached its cap before the {DecisionCards.NameOf(index)}, its {unreached.Length} line(s) kept by name, not reached"));
@@ -980,7 +1001,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
 
             (rules, tested) = RuleTests.WalkInOrder(
                 parts,
-                LongTest.FamilyOrder([.. parts.Select(part => part.Family)], first ?? [], family => HoldsVariant(standingRules, index, family)),
+                LongTest.FamilyOrder([.. parts.Select(part => part.Family).Where(family => resume is null || resume.Families.Contains(family))], first ?? [], family => HoldsVariant(standingRules, index, family)),
                 () => deadline is not { } cap || clock.UtcNow < cap,
                 part => [.. RuleTests.WalkPart(ruleInputs, part).Select(StandingAlone)],
                 walked => RuleTests.JudgeLong(read, walked, newest, draws),
@@ -995,7 +1016,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
 
         if (!print)
         {
-            await WriteRulesAsync(runId, runMonth, index, through, started, read.Folds.Count, tested, read.Calendar, read.Opens, cancellation, standingOnly ? LongTest.Long : LongTest.Standing);
+            await WriteRulesAsync(runId, runMonth, index, through, started, read.Folds.Count, tested, read.Calendar, read.Opens, cancellation, standingOnly ? LongTest.Long : LongTest.Standing, standingOnly ? resume?.RunId : null);
         }
 
         foreach (var one in tested)
@@ -1214,7 +1235,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     // to the history's newest, the year its verdict was judged from, and each unit of its evidence by its session and that
     // session's place from the test span's first, which the pooled step sums across the indices.
     // see: One verdict across the three indices stands beside each index's own, and an approval still changes one index's rule
-    public async Task WriteRulesAsync(string runId, string month, string index, DateOnly through, DateTimeOffset started, int folds, IReadOnlyList<RuleTested> tested, IReadOnlyList<DateOnly> calendar, int opens, CancellationToken cancellation = default, string history = LongTest.Standing)
+    public async Task WriteRulesAsync(string runId, string month, string index, DateOnly through, DateTimeOffset started, int folds, IReadOnlyList<RuleTested> tested, IReadOnlyList<DateOnly> calendar, int opens, CancellationToken cancellation = default, string history = LongTest.Standing, string? carried = null)
     {
         using var held = await DrainLock.AcquireAsync(dataRoot, () => (pause ?? Task.Delay)(Poll, cancellation), cancellation);
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
@@ -1224,8 +1245,29 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         await using var transaction = connection.BeginTransaction();
         var years = 0;
         var units = 0;
+        var carriedRules = 0;
 
         static object Or(object? value) => value ?? DBNull.Value;
+
+        if (carried is not null)
+        {
+            async Task<int> CarryAsync(string sql)
+            {
+                await using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = sql;
+                command.Parameters.AddWithValue("$run_id", runId);
+                command.Parameters.AddWithValue("$carried", carried);
+                command.Parameters.AddWithValue("$index_code", index);
+                command.Parameters.AddWithValue("$not_reached", RuleTests.NotReached);
+
+                return await command.ExecuteNonQueryAsync(cancellation);
+            }
+
+            carriedRules = await CarryAsync(CarryRules);
+            units += await CarryAsync(CarryRuleUnits);
+            years += await CarryAsync(CarryRuleYears);
+        }
 
         foreach (var one in tested)
         {
@@ -1306,8 +1348,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             ("$stage", RulesVerb),
             ("$started_at", started.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)),
             ("$ended_at", clock.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)),
-            ("$rows_written", tested.Count + years + units),
-            ("$detail", RulesDetail(tested, index, month, through, folds)),
+            ("$rows_written", tested.Count + carriedRules + years + units),
+            ("$detail", RulesDetail(tested, index, month, through, folds) + (carried is null ? string.Empty : FormattableString.Invariant($"; going on from {carried}, {carriedRules} line(s) it judged carried with their verdicts"))),
         ], cancellation);
 
         await transaction.CommitAsync(cancellation);
