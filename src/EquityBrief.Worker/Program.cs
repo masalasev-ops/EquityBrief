@@ -2269,7 +2269,7 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 117 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 118 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2581,6 +2581,7 @@ static int NoVerb()
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
         "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +

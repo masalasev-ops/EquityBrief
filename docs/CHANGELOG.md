@@ -19,7 +19,7 @@ Was:
 Now:
 > The open trade's row: "... and a second trade of a stock its account already held saying "Bought again while the account already held this stock" on its row with the account's header counting the stocks it holds twice", citing the decision that replaces the one of 2026-12-04.
 > The picks proof keeper's row adds that from this correction it audits every account on the three indices from its first day, each new breach a line of the proof that fails it, and keeps the night's whole list in a file of its own under the data root, changing no stored trade.
-> The combined paper account's row adds that from the night of 2026-12-01 every account's buy is at most what the tenth leaves after what it already holds in the stock.
+> The combined paper account's row adds that from the night no account holds one stock twice every account's buy is at most what the tenth leaves after what it already holds in the stock.
 > RUNBOOK gains "Auditing every account", the worker's `account-audit` by hand and the night's file.
 Why: the operator's order of 2026-12-07, items 1 to 4 and the correction of the progress log and the decision of 4 Dec.
 
