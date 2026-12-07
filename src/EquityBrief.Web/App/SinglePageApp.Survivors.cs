@@ -47,7 +47,7 @@ public sealed partial class SinglePageApp
     public const string SurvivorsLede = "From the night it passes, a survivor is walked every night by itself, as a variant of its setup's running revision where it has a slot, like a paper account no one trades. No survivor sets Tonight's buys.";
 
     // What a survivor is beside the notebook's count of passes, which holds passes that never run by themselves.
-    public const string SurvivorsCounted = "The notebook below counts every pass, among them the tests of the buy and sell points and the monthly run's changes, which you decide on and which do not run here.";
+    public const string SurvivorsCounted = "The notebook on Every idea ever tested counts every pass, among them the tests of the buy and sell points and the monthly run's changes, which you decide on and which do not run here.";
 
     public const string QueueLine = "A setup runs at most nine rules. Where it is full, the variant with the lowest result per $1 risked over the same nights makes room, never the running revision and never one that has run under 63 nights. Where none can go yet, or where its setup cannot yet run a part of its line, the survivor waits here. It is still walked every night from the night it passed, its picks stored and shown among no buys, and it keeps that record when it gets its slot. The one that passed first goes first. A ranked group of stocks that passed runs on an account of its own here, its stocks bought and sold on paper alone, and is judged in points a month against the same money spread equally over the index's stocks.";
 

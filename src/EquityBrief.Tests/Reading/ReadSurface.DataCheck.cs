@@ -45,9 +45,10 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=check"));
 
             Assert.Contains("The data check has not run.", empty, StringComparison.Ordinal);
+            Assert.Contains("<tr data-part=\"check\"><td><a href=\"#/history?part=check\">The data check</a></td><td class=\"says\">Every stock's pulled sessions sorted by fixed rules, and the findings to read against the filings</td><td>Not run yet</td></tr>", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history")), StringComparison.Ordinal);
         }
 
         // Two stocks over the same eight days of 2019 and 2020: FLAT holds no volume on its fifth, liquid; JUMP falls from 100 to 60 on
@@ -64,7 +65,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=check"));
 
             // The two findings fall on 2019-12-30, so in 2015 to 2019, and each class's row and its kind's carry them.
             Assert.Contains("<th class=\"r\">2005 to 2009</th><th class=\"r\">2010 to 2014</th><th class=\"r\">2015 to 2019</th><th class=\"r\">2020 on</th><th class=\"r\">Every era</th>", page, StringComparison.Ordinal);
@@ -81,7 +82,7 @@ public partial class ReadSurface
             // The shell reaches it from the Records menu.
             var shell = await client.GetStringAsync("/");
             Assert.Contains($"<a href=\"{SinglePageApp.HistoryRoute}\" data-view=\"history\">History</a>", shell, StringComparison.Ordinal);
-            Assert.Contains("fetch('/screens/history')", shell, StringComparison.Ordinal);
+            Assert.Contains("fetch('/screens/history' + (query ? '?' + query : ''))", shell, StringComparison.Ordinal);
         }
     }
 
@@ -102,10 +103,10 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=check"));
 
         Assert.DoesNotContain("The data check has not run.", page, StringComparison.Ordinal);
-        Assert.Contains("Data check of 2026-11-08", page, StringComparison.Ordinal);
+        Assert.Contains("Data check of 2026-11-08", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history")), StringComparison.Ordinal);
         Assert.Contains("<span class=\"run\">data-check-long-1</span>", page, StringComparison.Ordinal);
         Assert.Contains("2 stock(s) and 40 session(s) read from 2004-01-02 to 2026-11-06, 2 finding(s)", page, StringComparison.Ordinal);
         Assert.Contains("<tr class=\"cls\" data-class=\"jump\"><td>Jump</td><td class=\"n\">1 <span class=\"on\">on 1</span></td>", page, StringComparison.Ordinal);

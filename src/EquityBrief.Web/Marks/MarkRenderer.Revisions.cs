@@ -52,39 +52,6 @@ public sealed partial class MarkRenderer
         return FormattableString.Invariant($"<p class=\"running-line\" data-as-worded data-open=\"{all.Open}\">Following every running revision at once: {(all.Walk.Return is { } made ? FormattableString.Invariant($"{(made >= 0 ? "up" : "down")} {Math.Abs(made) * 100:0.0}%") : "no return yet")} since {all.Since:d MMM}, with {all.Open} {(all.Open == 1 ? "trade" : "trades")} open. {Escaped(fund?.Fund ?? "The index's fund")} over the same days: {(all.Walk.FundReturn is { } fundMade ? PaperPercent(fundMade) : "not read")}.{money}</p>");
     }
 
-    // A card a rule, each opening its page: its running revision's return beside the index's fund over the same days, the
-    // revision and since when, every trade it holds whatever revision bought it, those waiting and closed, and where it has none
-    // why it is quiet.
-    // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
-    public static string RunningTiles(IReadOnlyList<PaperAccountView> accounts, PaperPageView page, PaperLink link)
-    {
-        var html = new StringBuilder();
-        var heads = accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).ToArray();
-        var fund = page.Fund;
-
-        html.Append("<div class=\"setup-tiles\" data-as-worded>");
-
-        foreach (var head in heads)
-        {
-            var held = HeldNow(page, head);
-            var closed = (page.Traded.GetValueOrDefault(head.Key) ?? []).Count(trade => trade.Closed is not null);
-            var waiting = (page.Waiting.GetValueOrDefault(head.Key) ?? []).Count;
-            var quiet = QuietWords(head, held.Count, closed, waiting, page.MarketNights.GetValueOrDefault(head.Family));
-            var opens = Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href);
-
-            html.Append(FormattableString.Invariant($"<a class=\"revision-tile\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Escaped(head.Key)}\" data-return=\"{(head.Walk?.Return is { } walked ? walked.ToString("R", Invariant) : "none")}\" data-open=\"{held.Count}\" data-closed=\"{head.Closed}\" data-since=\"{(head.Since is { } began ? DayOf(began) : "none")}\" data-waiting=\"{waiting}\" title=\"{Escaped(head.Words)}\" href=\"{opens}\" style=\"border-left-color:var(--fam-{Escaped(head.Family)}, var(--hair-2))\">"));
-            html.Append(FormattableString.Invariant($"<span class=\"fam-tag\" data-family=\"{Escaped(head.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span>{Escaped(FamilyName(head.Family))}</span>"));
-            // The rule's own return the largest figure, its index's fund over the same days beneath it and smaller.
-            html.Append(FormattableString.Invariant($"<b>{(head.Walk?.Return is { } made ? PaperPercent(made) : "no return yet")}</b>{TileFund(head.Walk, fund?.Fund)}"));
-            html.Append(FormattableString.Invariant($"<span class=\"rev-tile\">{Escaped(head.Revision?.Tag ?? "Not yet registered: its starting settings")}</span>"));
-            html.Append(FormattableString.Invariant($"<span class=\"tile-held\">{App.SinglePageApp.CountSame(HeldCounted(head.Family), held.Count, TileHeldWords(held))}{(waiting > 0 ? " · " + App.SinglePageApp.CountAt(TabCount(WaitingTab), waiting, opens, FormattableString.Invariant($"{waiting} waiting")) : string.Empty)} · {App.SinglePageApp.CountAt(TabCount(ClosedTab), closed, opens, FormattableString.Invariant($"{closed} closed"))}</span>{(HeldTwice(held) is { } twice ? FormattableString.Invariant($"<span class=\"tile-quiet\" data-held-twice>{Escaped(twice)}</span>") : string.Empty)}{(quiet is null ? string.Empty : FormattableString.Invariant($"<span class=\"tile-quiet\" data-quiet>{Escaped(quiet)}</span>"))}<span class=\"tile-open\">Open the rule</span></a>"));
-        }
-
-        html.Append("</div>");
-
-        return html.ToString();
-    }
-
     // How many settings a variant states differently from the running revision, each a chip of its name; a variant is one
     // change, and the checks read this mark to fail one that is more.
     public static int ChangesOf(PaperAccountView variant) =>
@@ -134,11 +101,16 @@ public sealed partial class MarkRenderer
     }
 
     // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
-    // monthly run passed, that run's.
-    static string PastCell(PaperAccountView variant) =>
-        variant.Verdict == RuleVerdict.NotTested && variant.Passed is { } pass
-            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} The per-rule test has not read it yet.</span>")
+    // monthly run passed, that run's. A per-rule test that could not walk it, or walked
+    // it as the rule it varies in every year, read nothing of its change, so the monthly run's result is its one result.
+    public static string PastCell(PaperAccountView variant) =>
+        variant.Passed is { } pass && (variant.Verdict == RuleVerdict.NotTested || variant.Verdict.StartsWith(RuleVerdict.NotTestablePrefix, StringComparison.Ordinal) || WalkedAsItsRule(variant))
+            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} {(variant.Verdict == RuleVerdict.NotTested ? "The per-rule test has not read it yet." : "The per-rule test cannot walk what it changes, so it has not read it.")}</span>")
             : FormattableString.Invariant($"<span class=\"pill\"{(variant.Adjusted is { } adjusted ? FormattableString.Invariant($" title=\"adjusted p {adjusted.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}");
+
+    // Whether the per-rule test read a variant as the rule it varies: every year it read the same total as that rule's.
+    public static bool WalkedAsItsRule(PaperAccountView variant) =>
+        variant.Boxes is { Count: > 0 } years && years.All(year => year.Units > 0 && year.Word == PaperAccount.Even);
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
@@ -160,7 +132,7 @@ public sealed partial class MarkRenderer
         if (running)
         {
             html.Append(FormattableString.Invariant($"<div class=\"running\" data-account=\"{Escaped(head.Key)}\" data-standing=\"{head.Standing}\" data-revision=\"{revision?.Number.ToString(Invariant) ?? "none"}\"><span class=\"vstate run\">{RunningWords}</span><span class=\"big\">{Escaped(revision is null ? "Its starting settings" : revision.Name + ", since " + RevisionView.Day(revision.From))}</span>"));
-            html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Tonight.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} No other revision of {Escaped(FamilyName(head.Family))} is trading. <a class=\"paper-log\" href=\"{LogHref(link.Universe, head.Key)}\">Its trade log</a></span></div>"));
+            html.Append(FormattableString.Invariant($"<span class=\"was\">Its picks are the ones on Home and Tonight.{(before is { Until: { } until } ? FormattableString.Invariant($" Before it: {before.Name.ToLowerInvariant()}, from {RevisionView.Ran(before.From, until)}.") : string.Empty)} No other revision of {Escaped(FamilyName(head.Family))} is trading.</span></div>"));
         }
         else
         {
@@ -193,7 +165,7 @@ public sealed partial class MarkRenderer
             }
         }
 
-        html.Append(RevisionTiles(running ? head : null, trades, waiting));
+        html.Append(RevisionTiles(running ? head : null, trades, waiting, revision?.Name.ToLowerInvariant(), running ? [.. HeldNow(page, head).Where(trade => trade.Version is not null)] : []));
         html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
 
         using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
@@ -247,9 +219,12 @@ public sealed partial class MarkRenderer
     }
 
     // A revision's tiles: its account now and the index's fund over the same days where it runs, its open, waiting and closed
-    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs.
-    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting)
+    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs. Its
+    // counts and cash name the revision they cover, and the trades its rule's earlier
+    // revisions still hold are counted beside them, so the page and Accounts read the same figures.
+    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting, string? named = null, IReadOnlyList<PaperBoughtView>? earlier = null)
     {
+        var under = named is null ? string.Empty : " under " + named;
         var html = new StringBuilder("<div class=\"tiles\">");
         var closed = trades.Where(trade => trade.Closed is not null).ToArray();
         var open = trades.Count(trade => trade.Open is not null);
@@ -264,10 +239,14 @@ public sealed partial class MarkRenderer
 
             // The account as its last session left it, as each picker account's header states it.
             // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
-            html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-invested=\"{walk.Invested:0.00}\" data-open=\"{walk.Open}\"><b>${walk.Cash:#,0}</b><span>Cash, beside ${walk.Invested:#,0} invested in its open trades</span></div>"));
+            html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-invested=\"{walk.Invested:0.00}\" data-open=\"{walk.Open}\"><b>${walk.Cash:#,0}</b><span>Cash, beside ${walk.Invested:#,0} invested in {(named is null ? "its" : Escaped(named) + "'s")} open trades</span></div>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span></div>"));
+        var older = earlier is { Count: > 0 }
+            ? FormattableString.Invariant($"<span data-earlier-open=\"{earlier.Count}\">{Escaped(EarlierWords(earlier))}, still open beside them, ${earlier.Sum(trade => (SharesOf(trade) ?? 0) * trade.Buy):#,0} invested</span>")
+            : string.Empty;
+
+        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))}{Escaped(under)} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span>{older}</div>"));
         html.Append(FormattableString.Invariant($"<div data-tile=\"made\"><b>{(risks.Length > 0 ? FormattableString.Invariant($"{(risks.Average() >= 0 ? "+" : "-")}${Math.Abs(risks.Average()):0.00}") : "none yet")}</b><span>made per $1 risked, closed trades</span></div>"));
 
         if (head?.CountLine is { } count)
@@ -781,7 +760,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<tr class=\"vrow\" data-account=\"{Escaped(variant.Key)}\" data-standing=\"{variant.Standing}\" data-trades=\"{trades.Count}\" data-changes=\"{ChangesOf(variant)}\" id=\"variant-{Escaped(variant.Key)}\">"));
             var also = AlsoDiffers(variant);
 
-            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{PassedNotes(variant)}{AccountNote(variant)}<a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">trade log</a></td>"));
+            html.Append(FormattableString.Invariant($"<td><a class=\"vbtn\" title=\"{Escaped(variant.Words)}\" href=\"{Escaped(own.Href)}\"><b>{Escaped(VariantName(variant))}</b></a>{(variant.Since is { } since ? FormattableString.Invariant($"<span class=\"row-note\">since {since:d MMM yyyy}</span>") : string.Empty)}{(also.Count > 0 ? FormattableString.Invariant($"<span class=\"row-note\" data-also=\"{also.Count}\">Also differs from {Escaped(name.ToLowerInvariant())}: {Escaped(string.Join("; ", also.Select(change => Uncapitalised(change.Sentence))))}.</span>") : string.Empty)}{(variant.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? FormattableString.Invariant($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(Capitalised(reached))}.</span>") : string.Empty)}{PassedNotes(variant)}{AccountNote(variant)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Count}</td><td class=\"r num\">{alone}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num vres\" data-return=\"{(variant.Walk?.Return is { } held ? held.ToString("R", Invariant) : "none")}\"><span class=\"vres-line\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</span>{(variant.Walk?.Return is { } made ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(made)} on the account</span>") : string.Empty)}{(variant.TooFew is { } few ? FormattableString.Invariant($"<span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"vpast\">{PastCell(variant)}</td>"));
@@ -830,7 +809,7 @@ public sealed partial class MarkRenderer
 
         html.Append(FormattableString.Invariant($"<div class=\"k\">Everything else</div><div class=\"v\">Same as {lower}{(also.Count > 0 ? "." : ": what it looks for, how it buys, when it sells at a loss, when it takes profit and its time limit.")}</div></div>"));
         html.Append(RevisionTiles(variant, trades, waiting));
-        html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock. <a class=\"paper-log\" href=\"{LogHref(link.Universe, variant.Key)}\">Its trade log</a></p>"));
+        html.Append(FormattableString.Invariant($"<p class=\"plan-foot\">Every row says what {lower} did with the same stock.</p>"));
         html.Append(Lists(trades, waiting, page.Left.GetValueOrDefault(variant.Key) ?? [], link, Against, name, (ticker, listed) => page.ProfitFrom.GetValueOrDefault(PaperPageView.ProfitKey(variant.Key, ticker, listed))));
 
         return html.Append("</div>").ToString();

@@ -333,11 +333,17 @@ public partial class ArchitectureConformance
 
         // And the reports' words and the stocks about to report.
         .. FixtureExpectations.FilingTextRows,
+
+        // And Tonight's market line linking to Accounts and Past picks' old address.
+        .. Reading.ReadSurface.PastPicksMovedRows,
+
+        // And the Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts.
+        .. Reading.ReadSurface.PagesMadePlainRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported
-    // quarters, whose fetch asks inside the swing filter's step.
-    internal static string[] TakenOutAfterPhaseTwentyTwo => [CheckReach.Key(NightlyRunSteps.Heading, RetiredQuartersStep)];
+    // quarters, whose fetch asks inside the swing filter's step; and what phase 23's report names after it.
+    internal static string[] TakenOutAfterPhaseTwentyTwo => [CheckReach.Key(NightlyRunSteps.Heading, RetiredQuartersStep), .. TakenOutAfterPhaseTwentyThree];
 
     // 23.10's second part's rows: the match check over the five sessions after a restart.
     internal static string[] MatchCheckRows => [CheckReach.Key(Scope.CatalogueTable, "Match check"), CheckReach.Key(Scope.MatrixTable, "Match check")];
@@ -442,8 +448,10 @@ public partial class ArchitectureConformance
         var total = actual + AfterPhaseTwentyTwo.Length - TakenOutAfterPhaseTwentyTwo.Length;
 
         Assert.Equal(rows.Length, rows.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(rows, key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
-        Assert.All(taken, key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
+        // A row a later checkpoint took out, as Past picks' going took out the dip's trades on it that 22.1 landed, is counted where it
+        // landed and is in no claim now.
+        Assert.All(rows.Except(TakenOutAfterPhaseTwentyTwo), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
+        Assert.All(taken.Concat(rows.Intersect(TakenOutAfterPhaseTwentyTwo)), key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));
         Assert.Equal(
             (total, 0, 0, total),
             (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));

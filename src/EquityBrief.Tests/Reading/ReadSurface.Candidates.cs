@@ -62,6 +62,19 @@ public partial class ReadSurface
         Assert.Contains("data-proposed=\"{&quot;level&quot;: 30}\"", drawn, StringComparison.Ordinal);
         Assert.Contains("a changed number is a new registration", drawn, StringComparison.Ordinal);
 
+        // The visible words name its settings in words and never its stored keys.
+        Assert.Contains("registered with level 30, which", drawn, StringComparison.Ordinal);
+        Assert.Equal("stronger than 70%, volume under 0.8 times, best 3 a night", MarkRenderer.ProposedWords("{\"strengthFloor\": 0.7, \"dryUpCeiling\": 0.8, \"bestOf\": 3}"));
+        Assert.Equal("leader share of 2", MarkRenderer.ProposedWords("{\"leaderShareOf\": 2}"));
+
+        // A step's detail names a recipe's operations and readings in words, and a refused document's address without its
+        // feed's tracking query.
+        var recipe = MarkRenderer.PlainDetail("recipe 3 refused 'rank(change(return_quarter,21),index)'; return_twelve_less_one unread");
+
+        Assert.Equal("recipe 3 refused \"the rank of (the change in (return over 3 months,21), among the index)\"; return over a year, less the last month unread", recipe);
+        Assert.DoesNotMatch(@"\b[a-z]+_[a-z_]+\b", recipe);
+        Assert.Equal("https://example.com/story", MarkRenderer.Unqueried("https://example.com/story?utm_source=feed&utm_medium=rss"));
+
         // The step the graph stands at and the level it gives, beside the count of distinct trials, which
         // for one candidate standing alone is one, so its level is the whole 0.05.
         Assert.Contains("data-step=\"1\"", drawn, StringComparison.Ordinal);

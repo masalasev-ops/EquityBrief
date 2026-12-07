@@ -25,10 +25,10 @@ public sealed partial class SinglePageApp
         {
             path = PickerTradesRoute;
         }
-        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute)
+        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute && path != PickerNightsRoute)
         {
             query = (query.Length > 0 ? query + "&" : string.Empty) + JudgeTradesLink.NightKey + "=" + Uri.EscapeDataString(path[JudgeNightRoute.Length..]);
-            path = PickerTradesRoute;
+            path = PickerNightsRoute;
         }
         else if (path == OldTonightRoute)
         {
@@ -48,24 +48,23 @@ public sealed partial class SinglePageApp
             ReachedRoute => "/screens/reached" + asked,
             PickerTabRoute => "/screens/judge" + asked,
             PickerTradesRoute => "/screens/judge-trades" + asked,
+            PickerNightsRoute => "/screens/judge-nights" + asked,
             PickerLearnsRoute => "/screens/picker-learns" + asked,
             "#" or HomeRoute => "/screens/home" + asked,
             _ when path.StartsWith(HomeNightRoute, StringComparison.Ordinal) => "/screens/home/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[HomeNightRoute.Length..])) + asked,
-            _ when path.StartsWith(Marks.MarkRenderer.PlanRoute, StringComparison.Ordinal) =>
-                "/screens/tonight?" + (query.Length > 0 ? query + "&" : string.Empty) + "plan=" + Uri.EscapeDataString(Uri.UnescapeDataString(path[Marks.MarkRenderer.PlanRoute.Length..])),
+            _ when path.StartsWith(Marks.MarkRenderer.PlanRoute, StringComparison.Ordinal) => "/screens/tonight" + PlansShared(query),
             TonightRoute => "/screens/tonight" + asked,
             _ when path.StartsWith(NightRoute, StringComparison.Ordinal) => "/screens/tonight/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[NightRoute.Length..])) + asked,
             _ when path.StartsWith(RunRoute, StringComparison.Ordinal) => "/screens/run/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[RunRoute.Length..])) + asked,
             _ when path.StartsWith(UniverseRoute, StringComparison.Ordinal) => "/screens/universe" + asked,
             LedgerRoute => "/screens/ledger" + asked,
-            HistoryRoute => "/screens/history",
+            HistoryRoute => "/screens/history" + asked,
             MarkingRoute => "/screens/marking",
             CaseRoute => "/screens/loop/case",
             ReviewRoute => "/screens/loop/review" + asked,
             LoopRoute => "/screens/loop" + asked,
             _ when path.StartsWith(ChartRoute, StringComparison.Ordinal) => "/screens/chart/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[ChartRoute.Length..])) + asked,
-            _ when path.StartsWith(NameRoute, StringComparison.Ordinal) => NameServerRoute(path[NameRoute.Length..]),
-            PicksRoute => "/screens/picks" + asked,
+            _ when path.StartsWith(NameRoute, StringComparison.Ordinal) => NameServerRoute(path[NameRoute.Length..], asked),
             ResearchedRoute => "/screens/researched" + asked,
             WatchRoute => "/screens/watch",
             QueueRoute => "/screens/queue" + asked,
@@ -73,12 +72,19 @@ public sealed partial class SinglePageApp
         };
     }
 
-    // A name alone is tonight's page for it, and a name and a date is that evening's.
-    static string NameServerRoute(string asked)
-    {
-        var cut = asked.IndexOf('/', StringComparison.Ordinal);
-        var ticker = Uri.EscapeDataString(Uri.UnescapeDataString(cut < 0 ? asked : asked[..cut]));
+    // Every plan's address reads the one drawing of the plans on its index, which the shell marks the plan and its list on.
+    // see: Every plan's address shares one drawing of the plans on its index, the plan named marked in the browser
+    static string PlansShared(string query) =>
+        query.Split('&').FirstOrDefault(pair => pair.StartsWith(Universes.Query + "=", StringComparison.Ordinal)) is { Length: > 0 } index ? "?" + index : string.Empty;
 
-        return "/screens/name/" + ticker + (cut < 0 ? string.Empty : "/" + Uri.EscapeDataString(Uri.UnescapeDataString(asked[(cut + 1)..])));
+    // A name alone is the stock's one page, and a name and a date is that evening's page.
+    static string NameServerRoute(string named, string query)
+    {
+        var cut = named.IndexOf('/', StringComparison.Ordinal);
+        var ticker = Uri.EscapeDataString(Uri.UnescapeDataString(cut < 0 ? named : named[..cut]));
+
+        return cut < 0
+            ? "/screens/chart/" + ticker + query
+            : "/screens/name/" + ticker + "/" + Uri.EscapeDataString(Uri.UnescapeDataString(named[(cut + 1)..]));
     }
 }

@@ -177,7 +177,7 @@ public sealed record UniverseCell(
 public sealed record UniverseSorting(Func<string, bool, string> Href, string? By, bool Descending, double? DryUpCeiling);
 
 // One stock the swing filter passed on a night while a trade the live list recommended for it on an
-// earlier night is still open, with that trade as Past picks draws it as of the night.
+// earlier night is still open, with that trade as it stood as of the night.
 // see: A stock holds one open trade on each rule's list, and it is free the night after its trade ends
 public sealed record StillOpenCell(string Ticker, PickCell Trade);
 
@@ -397,7 +397,7 @@ public sealed record GatesView(
     double? ClearStopMoves = null,
     string? Input = null,
     // The plan the night's live rule read, by its word: the trade gate's stored input, or where the row
-    // stores none the plan its night's filter version reads, the choice Past picks makes.
+    // stores none the plan its night's filter version reads.
     // see: Candidate conditions are registered before they are scored, and a candidate's picks are shown on the Run page while its outcomes wait for a look
     string? LivePlan = null);
 
@@ -4998,7 +4998,7 @@ public sealed partial class MarkRenderer : IComponent
         {
             region.Append(Invariant, $"<p class=\"refused\" data-category=\"{Escaped(document.Category)}\" ");
             region.Append(Invariant, $"data-url=\"{Sent(document.Url)}\">");
-            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(document.Url)}</p>");
+            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(Unqueried(document.Url))}</p>");
         }
 
         region.Append("</section>");
@@ -5575,7 +5575,7 @@ public sealed partial class MarkRenderer : IComponent
             drawn.Append(Invariant, $"{record.SameSession} setup(s) entered and stopped on one session, counted as losses against the bar the worst fill in the zone sets; ");
             drawn.Append(Invariant, $"and {record.EarningsStopOuts} stopped out on a session the name reported on.</p>");
 
-            drawn.Append(Invariant, $"<p data-proposed=\"{Escaped(candidate.Proposed)}\">registered with {Escaped(candidate.Proposed)}, which is what it is being judged at: a changed number is a new registration with a window of its own and never a change to this one</p>");
+            drawn.Append(Invariant, $"<p data-proposed=\"{Escaped(candidate.Proposed)}\">registered with {Escaped(ProposedWords(candidate.Proposed))}, which is what it is being judged at: a changed number is a new registration with a window of its own and never a change to this one</p>");
             drawn.Append("</article>");
         }
 
@@ -5586,6 +5586,36 @@ public sealed partial class MarkRenderer : IComponent
     }
 
     static string Figure(double? value) => value is { } figure ? figure.ToString("0.######", Invariant) : "none";
+
+    // An address as the page draws it in words: up to its query, whose tracking tags are a feed's internal names.
+    public static string Unqueried(string url) => url.IndexOf('?', StringComparison.Ordinal) is var at and > 0 ? url[..at] : url;
+
+    // A candidate's registered settings in words, so the Run page draws no setting's internal name: a swing filter's in its
+    // card's own short words, any other's each named in spaced words with its number.
+    public static string ProposedWords(string proposed)
+    {
+        Dictionary<string, double>? settings = null;
+
+        try
+        {
+            settings = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double>>(proposed);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return "the settings stored with it";
+        }
+
+        if (settings is not { Count: > 0 })
+        {
+            return "no settings of its own";
+        }
+
+        var chips = Core.Cards.RuleChips.Of(Core.Cards.RuleKind.Pullback, settings);
+
+        return chips.Count > 0
+            ? string.Join(", ", chips.Select(chip => chip.Words))
+            : string.Join(", ", settings.Select(setting => SpacedName(setting.Key).Replace('_', ' ') + " " + setting.Value.ToString("0.####", Invariant)));
+    }
 
     // The harness, section 15.10's last region: the verdict counts from the last
     // phase report, each separately.
@@ -6478,7 +6508,7 @@ public sealed partial class MarkRenderer : IComponent
         ("Distance", DistanceSays),
     ];
 
-    // What each of a Past picks table's columns holds, in the order they are drawn: the stock's column only
+    // What each column of a table of a stock's earlier trades holds, in the order they are drawn: the stock's column only
     // where the table holds more than one name's trades, and the night linking to the name's page for that
     // night where it does not.
     public static IReadOnlyList<(string Heading, string Says)> PicksHeadings(bool named) =>
@@ -6498,7 +6528,7 @@ public sealed partial class MarkRenderer : IComponent
         ("Result", "What the trade came to from its buy in multiples of the risk its plan put up, the fall from the evening's close to the stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
     ];
 
-    // The column a trade's take-profit stands under on Paper trading and Past picks, never "Target", and the tag a pick from a
+    // The column a trade's take-profit stands under on Paper trading and a stock's own page, never "Target", and the tag a pick from a
     // rule not yet registered carries in its revision's place.
     public const string TakesProfitAt = "Takes profit at";
 
@@ -7358,13 +7388,52 @@ public sealed partial class MarkRenderer : IComponent
         return block.ToString();
     }
 
-    // What a Past picks row says of a night that stored no readings of the reported quarters.
+    // What a row of a stock's earlier trades says of a night that stored no readings of the reported quarters.
     public const string NotReadThatNight = "not read that night";
 
     // The trades as a table, newest first: the night listed, the stock where the table holds more than one
     // name's, the buy, the stop and the target each whole on its cell, the trade line, the status in words,
     // the sessions held and the result as a signed multiple of the risk, or open. A table on a name's own
     // page leaves the stock out and links the night to that night's page instead.
+    // The words of a recipe's operations, which the recipe desk stores by their grammar's names.
+    static readonly IReadOnlyDictionary<string, string> RecipeOperationWords = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [Core.Loop.Recipes.Change] = "the change in",
+        [Core.Loop.Recipes.Ratio] = "the ratio of",
+        [Core.Loop.Recipes.Average] = "the average of",
+        [Core.Loop.Recipes.Rank] = "the rank of",
+        [Core.Loop.Recipes.History] = "the history of",
+        [Core.Loop.Recipes.IndustryRank] = "the rank within its industry of",
+        [Core.Loop.Recipes.Lead] = "how far it leads on",
+        [Core.Loop.Recipes.Season] = "the same months' pattern of",
+    };
+
+    // A detail's reading names, its recipes' among them, in their plain names, so the Run page draws no column's internal
+    // name: a recipe's text written as its operations' words over its readings' names, and each reading named alone by its
+    // plain name.
+    public static string PlainReadings(string detail)
+    {
+        string Reading(string column) =>
+            column == Core.Loop.Recipes.FilingTextChange ? "how much the report's words moved"
+            : Core.Ledger.ReadingNames.Plain.TryGetValue(column, out var name) ? name.ToLowerInvariant()
+            : column;
+
+        string Recipe(string text)
+        {
+            var said = System.Text.RegularExpressions.Regex.Replace(text, @"\b([a-z]+)\(", match =>
+                RecipeOperationWords.TryGetValue(match.Groups[1].Value, out var words) ? words + " (" : match.Value);
+            said = System.Text.RegularExpressions.Regex.Replace(said, @",\s*index\)", ", among the index)");
+            said = System.Text.RegularExpressions.Regex.Replace(said, @",\s*industry\)", ", within its industry)");
+
+            return System.Text.RegularExpressions.Regex.Replace(said, @"\b[a-z]+(?:_[a-z]+)+\b", match => Reading(match.Value));
+        }
+
+        var plain = System.Text.RegularExpressions.Regex.Replace(detail, @"'([a-z]+\([^']*\))'", match => "\"" + Recipe(match.Groups[1].Value) + "\"");
+
+        return System.Text.RegularExpressions.Regex.Replace(plain, @"\b[a-z]+(?:_[a-z]+)+\b", match =>
+            Core.Ledger.ReadingNames.Plain.ContainsKey(match.Value) || match.Value == Core.Loop.Recipes.FilingTextChange ? Reading(match.Value) : match.Value);
+    }
+
     // A stage's detail as a reader reads it: one a stage stores as a JSON object for a page of its own to read, the news
     // labeller's, drawn as each field's name and value in words, a field holding nothing left out; any other as it stands.
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
@@ -7376,7 +7445,7 @@ public sealed partial class MarkRenderer : IComponent
 
         if (!detail.TrimStart().StartsWith('{'))
         {
-            return detail;
+            return PlainReadings(detail);
         }
 
         try
@@ -7485,150 +7554,6 @@ public sealed partial class MarkRenderer : IComponent
         table.Append("</tbody></table></div>");
 
         return table.ToString();
-    }
-
-    // The Past picks screen's counts: the trades listed over their nights, how many stand open, finished,
-    // reached target, stopped out and ran out of time, and a line for trades whose outcome row is missing.
-    // Below the minimum a dashed outline states the finished trades and their nights against the numbers
-    // needed and no share; at or above it, the finished trades as a bar in three steps of one neutral hue
-    // with a line at their average break-even, and the share that reached its target, the share needed to
-    // break even and the average result, always together.
-    // see: Not yet measured is drawn as a dashed outline, never as a pale value
-    // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
-    public string PicksCounts(PicksSummary summary)
-    {
-        var counts = new StringBuilder();
-
-        counts.Append(Invariant, $"<dl class=\"counts\" data-listed=\"{summary.Listed}\" data-nights=\"{summary.Nights}\" data-open=\"{summary.Open}\" data-to-buy=\"{summary.ToBuy}\" data-finished=\"{summary.Finished}\" ");
-        counts.Append(Invariant, $"data-target=\"{summary.Target}\" data-stopped=\"{summary.Stopped}\" data-time=\"{summary.Time}\" data-missing=\"{summary.Missing}\"{(summary.PlacedTonight + summary.StillWaiting + summary.NotFilled == 0 ? string.Empty : Formatted($" data-new-waiting=\"{summary.PlacedTonight}\" data-still-waiting=\"{summary.StillWaiting}\" data-not-filled=\"{summary.NotFilled}\""))}>");
-        counts.Append(Invariant, $"<div><dt>Trades listed</dt><dd>{summary.Listed}<span class=\"grp\">over {summary.Nights} night{(summary.Nights == 1 ? string.Empty : "s")}</span></dd></div>");
-
-        // From the 23.10 correction of 2026-11-13 the orders a plan placed waiting for their price, tonight's new and earlier
-        // nights' each a group of its own, and those whose window passed unfilled, which are no trade.
-        // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        (string, int)[] waiting =
-        [
-            .. summary.PlacedTonight > 0 ? [(PlanOrderWords.NewTonightHeading, summary.PlacedTonight)] : Array.Empty<(string, int)>(),
-            .. summary.StillWaiting > 0 ? [(PlanOrderWords.StillWaitingHeading, summary.StillWaiting)] : Array.Empty<(string, int)>(),
-            .. summary.NotFilled > 0 ? [(PlanOrderWords.NotFilledHeading, summary.NotFilled)] : Array.Empty<(string, int)>(),
-            .. summary.NotBought > 0 ? [("Not bought by its account", summary.NotBought)] : Array.Empty<(string, int)>(),
-        ];
-
-        foreach (var (words, count) in new[] { (PickStatus.Words(PickStatus.ToBuy, summary.Night), summary.ToBuy) }.Concat(waiting).Concat([("Still open", summary.Open), ("Finished", summary.Finished), ("Reached target", summary.Target), ("Stopped out", summary.Stopped), ("Ran out of time", summary.Time)]))
-        {
-            counts.Append(Invariant, $"<div><dt>{Escaped(words)}</dt><dd>{count}{(words == "Still open" && summary.Selling > 0 ? Formatted($"<span class=\"grp\">{Escaped(TradeGroupsView.Selling(summary.Selling, summary.Night))}</span>") : string.Empty)}</dd></div>");
-        }
-
-        counts.Append("</dl>");
-
-        if (summary.Missing > 0)
-        {
-            counts.Append(Invariant, $"<p class=\"degraded\" data-missing=\"{summary.Missing}\">{summary.Missing} trade{(summary.Missing == 1 ? " has" : "s have")} no outcome row stored, so {(summary.Missing == 1 ? "it counts" : "they count")} as listed and in no status.</p>");
-        }
-
-        // The listings that repeated a trade still open: drawn below with their mark, and in none of the
-        // counts above, since each is one move counted already.
-        // see: A repeat listing made before the rule reached the filter is marked and counted once
-        if (summary.Repeats > 0)
-        {
-            counts.Append(Invariant, $"<p class=\"repeats\" data-repeats=\"{summary.Repeats}\">{summary.Repeats} listing{(summary.Repeats == 1 ? " was" : "s were")} made again while an earlier trade was open, drawn and not counted.</p>");
-        }
-
-        if (summary.TargetShare is not { } share)
-        {
-            counts.Append(Invariant, $"<p class=\"not-yet-rate\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-decided-nights=\"{summary.DecidedNights}\" data-nights-needed=\"{summary.MinimumNights}\">");
-            counts.Append(Invariant, $"<b>{summary.Decided}</b> trade{(summary.Decided == 1 ? string.Empty : "s")} decided at the target or the stop of the <b>{summary.MinimumDecided}</b> needed, over <b>{summary.DecidedNights}</b> of the <b>{summary.MinimumNights}</b> listing nights needed. ");
-            counts.Append("The share that reached its target is drawn once both are met, the same minimums the run page's records wait on, and a trade that ran out of time is never in it. Until then the trades below are the whole story.</p>");
-
-            return counts.ToString();
-        }
-
-        // The bar: the finished trades in three steps of one neutral hue, those that reached the target, then
-        // those stopped out, then those that ran out of time, and the line at the decided trades' average
-        // break-even across the part of the bar they fill, so the first step reaching past it is the share
-        // clearing the bar its trades set.
-        const int Wide = 620;
-
-        var finished = Math.Max(1, summary.Finished);
-        var reached = 1.0 * Wide * summary.Target / finished;
-        var stopped = 1.0 * Wide * summary.Stopped / finished;
-        double? even = summary.BreakEven is { } bar ? Math.Clamp(bar, 0, 100) * (reached + stopped) / 100 : null;
-
-        counts.Append(Invariant, $"<div class=\"rate\" data-share=\"{share.ToString("R", Invariant)}\" data-break-even=\"{Whole(summary.BreakEven)}\" data-average-result=\"{Whole(summary.AverageResult)}\">");
-        counts.Append(Invariant, $"<svg class=\"rate-bar\" viewBox=\"0 0 {Wide} 46\" role=\"img\" aria-label=\"{summary.Finished} finished trades: {summary.Target} reached target, {summary.Stopped} stopped out, {summary.Time} ran out of time\">");
-        counts.Append(Invariant, $"<rect class=\"rb-t\" x=\"0\" y=\"8\" width=\"{Number(reached)}\" height=\"18\"/>");
-        counts.Append(Invariant, $"<rect class=\"rb-s\" x=\"{Number(reached)}\" y=\"8\" width=\"{Number(stopped)}\" height=\"18\"/>");
-        counts.Append(Invariant, $"<rect class=\"rb-o\" x=\"{Number(reached + stopped)}\" y=\"8\" width=\"{Number(Wide - reached - stopped)}\" height=\"18\"/>");
-
-        if (even is { } line)
-        {
-            counts.Append(Invariant, $"<line class=\"rb-even\" x1=\"{Number(line)}\" y1=\"2\" x2=\"{Number(line)}\" y2=\"32\"/>");
-            counts.Append(Invariant, $"<text class=\"rb-lab\" x=\"{Number(Math.Clamp(line, 50, Wide - 50))}\" y=\"44\" text-anchor=\"middle\">break-even {summary.BreakEven!.Value.ToString("0.0", Invariant)}%</text>");
-        }
-
-        counts.Append("</svg>");
-        counts.Append(Invariant, $"<div class=\"rb-legend\"><span><i class=\"rb-key-t\"></i>reached target {summary.Target}</span><span><i class=\"rb-key-s\"></i>stopped out {summary.Stopped}</span><span><i class=\"rb-key-o\"></i>ran out of time {summary.Time}</span><span>of {summary.Finished} finished</span></div>");
-        counts.Append("<dl class=\"three\">");
-        counts.Append(Invariant, $"<div><dt>Reached target first</dt><dd>{share.ToString("0.0", Invariant)}%</dd><small>{summary.DecidedAtTarget ?? summary.Target} of the {summary.Decided} decided at the target or the stop</small></div>");
-        counts.Append(Invariant, $"<div><dt>Needed to break even</dt><dd>{(summary.BreakEven is { } needed ? needed.ToString("0.0", Invariant) + "%" : "none")}</dd><small>the mean of each decided trade's own bar</small></div>");
-        counts.Append(Invariant, $"<div><dt>Average result</dt><dd>{(summary.AverageResult is { } average ? SignedFigure(average, 2, Unsigned(average, 2).ToString("+0.00;-0.00;0.00", Invariant) + " &#215; risk") : "none")}</dd><small>per finished trade</small></div>");
-        counts.Append("</dl></div>");
-
-        return counts.ToString();
-    }
-
-    // Past picks' chips of the setups the page listed a trade under, each with its trades, and all setups, where the page
-    // has drawn more than one; nothing where it has drawn one or none. Each link names the index the page reads where it
-    // is not the S&P 500, which a link naming none reads.
-    // see: Every page reads one index at a time chosen under Universe, and every figure names its index
-    public string SetupChips(string? setup, IReadOnlyList<(string Family, string Label, int Trades)>? setups, string? universe = null)
-    {
-        if (setups is not { Count: > 1 })
-        {
-            return string.Empty;
-        }
-
-        var chosen = setup is { } named && setups.Any(one => one.Family == named) ? named : null;
-        var chips = new StringBuilder();
-        var index = universe is { } word ? Uri.EscapeDataString(word) : null;
-
-        chips.Append("<nav class=\"universe-filters picks-filters picks-setups\" aria-label=\"Filter the trades by setup\"><span class=\"chips-label\">Setup</span>");
-        chips.Append(Invariant, $"<a class=\"chip\" data-filter=\"setup\" data-value=\"all\" aria-pressed=\"{Flag(chosen is null)}\" href=\"#/picks{(index is null ? string.Empty : "?universe=" + index)}\">All setups<span class=\"n\">{setups.Sum(one => one.Trades)}</span></a>");
-
-        foreach (var (family, label, trades) in setups)
-        {
-            chips.Append(Invariant, $"<a class=\"chip\" data-filter=\"setup\" data-value=\"{Escaped(family)}\" aria-pressed=\"{Flag(family == chosen)}\" href=\"#/picks?setup={Uri.EscapeDataString(family)}{(index is null ? string.Empty : "&amp;universe=" + index)}\">{Escaped(label)}<span class=\"n\">{trades}</span></a>");
-        }
-
-        chips.Append("</nav>");
-
-        return chips.ToString();
-    }
-
-    // The Past picks screen's filters: one chip a setup with the trades the page listed under it, where the
-    // page has drawn more than one, then one chip a status with the trades it holds under the setup
-    // chosen, and all. A status chip keeps the setup chosen, and a setup chip starts from every status.
-    public string PicksFilters(PicksSummary summary, string? status, string? setup = null, IReadOnlyList<(string Family, string Label, int Trades)>? setups = null)
-    {
-        var filters = new StringBuilder();
-        var lit = status is { } asked && PickStatus.Filters.Contains(asked, StringComparer.Ordinal) ? asked : null;
-        var chosen = setup is { } named && (setups ?? []).Any(one => one.Family == named) ? named : null;
-
-        filters.Append(SetupChips(setup, setups));
-
-        var kept = chosen is null ? string.Empty : "setup=" + Uri.EscapeDataString(chosen);
-
-        filters.Append("<nav class=\"universe-filters picks-filters\" aria-label=\"Filter the trades\"><span class=\"chips-label\">Status</span>");
-        filters.Append(Invariant, $"<a class=\"chip\" data-filter=\"status\" data-value=\"all\" aria-pressed=\"{Flag(lit is null)}\" href=\"#/picks{(kept.Length > 0 ? "?" + kept : string.Empty)}\">All<span class=\"n\">{summary.Listed}</span></a>");
-
-        foreach (var each in PickStatus.Filters.Where(one => one != PickStatus.NotBought || summary.NotBought > 0 || one == lit))
-        {
-            filters.Append(Invariant, $"<a class=\"chip\" data-filter=\"status\" data-value=\"{each}\" aria-pressed=\"{Flag(each == lit)}\" href=\"#/picks?{(kept.Length > 0 ? kept + "&" : string.Empty)}status={each}\">{PickStatus.Chip(each)}<span class=\"n\">{summary.Of(each)}</span></a>");
-        }
-
-        filters.Append("</nav>");
-
-        return filters.ToString();
     }
 
     // A name's own page, after the plan: how many times the live list picked it before the night drawn and
@@ -8176,11 +8101,10 @@ public sealed partial class MarkRenderer : IComponent
         return picture.ToString();
     }
 
-    // From 19.7 the live list's trades on the Run page in one line linking their trade log, where 19.4 put the ring and
-    // tiles Past picks draws: how many it listed, how many are open and how many decided against the count a share waits on.
+    // From 19.7 the live list's trades on the Run page in one line linking Paper trading's Accounts: how many it listed, how many are open and how many decided against the count a share waits on.
     // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
     public string TradesLine(PicksSummary summary, string picks) =>
-        Formatted($"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{summary.Open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">The pullback's trades under every version, part of {TradeGroupsView.SystemWords}: {summary.Bought} bought, {summary.Open} still open{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {summary.Decided} decided of the {summary.MinimumDecided} a share waits on{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. <a href=\"{Escaped(picks)}\">Open their trade log &#8594;</a> This version's alone are on <a href=\"#/paper\">Paper trading</a>.</p>");
+        Formatted($"<p class=\"run-trades\" data-listed=\"{summary.Listed}\" data-open=\"{summary.Open}\" data-decided=\"{summary.Decided}\" data-needed=\"{summary.MinimumDecided}\" data-to-buy=\"{summary.ToBuy}\">The pullback's trades under every version, part of {TradeGroupsView.SystemWords}: {summary.Bought} bought, {summary.Open} still open{(summary.Selling > 0 ? ", " + TradeGroupsView.Selling(summary.Selling, summary.Night) : string.Empty)}, {summary.Decided} decided of the {summary.MinimumDecided} a share waits on{(summary.ToBuy > 0 ? Formatted($", and {summary.ToBuy} {TradeGroupsView.ToBuyWords(summary.Night)}") : string.Empty)}. Every rule's trades, open and closed, are on <a href=\"{Escaped(picks)}\">Paper trading's Accounts</a>.</p>");
 
     // Is the list finding new stocks, section 15.10's fifth region: a bar for each evening up to the night, the
     // part new that evening and the part also on the list the evening before, and the night's split in words.
@@ -8598,7 +8522,7 @@ public sealed partial class MarkRenderer : IComponent
         region.Append(Invariant, $"<div class=\"tile\" data-figure=\"picked\"><b>{view.Picked}</b><span>stocks this variant picked over the last {view.Evenings} evening(s)</span></div>");
         region.Append(Invariant, $"<div class=\"tile\" data-figure=\"shared\"><b>{(view.SharedShare is { } share ? Formatted($"{share * 100:0}%") : "none")}</b><span>of them also the running revision's picks</span></div>");
         region.Append(Invariant, $"<div class=\"tile\" data-figure=\"ahead\"><b>{view.EveningsAhead}</b><span>evenings it picked a stock the running revision did not</span></div>");
-        region.Append("</div><p class=\"lp-note\">These are picks, not results. A variant's picks never appear on Tonight, a stock's page or Past picks; how a registered rule's trades did is its verdict in the monthly test.</p></div>");
+        region.Append("</div><p class=\"lp-note\">These are picks, not results. A variant's picks never appear on Plans or a stock's page; how a registered rule's trades did is its verdict in the monthly test.</p></div>");
 
         return region.ToString();
 

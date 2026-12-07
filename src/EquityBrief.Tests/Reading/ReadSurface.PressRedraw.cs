@@ -309,7 +309,7 @@ public partial class ReadSurface
         using var surface = new PressedSurface(store, "2026-10-09T23:35:00Z");
         const string Breakout = "/screens/loop?universe=600&strategy=breakout";
         const string Drift = $"/screens/loop?universe=600&part={SinglePageApp.LoopAlarmPart}";
-        const string Loop = "/screens/loop?universe=600";
+        const string Loop = $"/screens/loop?universe=600&part={SinglePageApp.LoopIdeasPart}";
 
         var decided = await surface.PressAsync(Breakout, Decide("SML", SmallOctober, "breakout"), ("proposal", "the autopsy's exit, ranked 1"), ("decision", "approve"));
 

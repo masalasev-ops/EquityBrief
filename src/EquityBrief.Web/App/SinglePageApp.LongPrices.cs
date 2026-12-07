@@ -27,8 +27,24 @@ public sealed partial class SinglePageApp
     public const string LongPricesLede =
         "Every stock ever a member, priced from 2004 so 2005 reads a year behind it. A company that left ends on its last regular session as its filings give it; where no filing settles it, it ends on its last session with volume and goes to the operator.";
 
-    string LongPricesCard(LongPricesView view)
+    string LongPricesCard(LongPricesView view, Func<string, int>? pageOf = null)
     {
+        // A list of names paged, opened where its page was asked for.
+        string Named(string key, string summary, IReadOnlyList<string> names)
+        {
+            var page = pageOf?.Invoke(key) ?? 1;
+            var html = new StringBuilder(Invariant($"<details data-list=\"{key}\"{(pageOf is not null && page > 1 ? " open" : string.Empty)}><summary>{summary}: {names.Count:N0}</summary>"));
+
+            if (names.Count > 0)
+            {
+                var (shown, line) = Paged(names, "prices-" + key, page, at => HistoryAddress(HistoryPricesPart, Invariant($"&amp;list={key}&amp;page={at}")));
+
+                html.Append(line + "<ol class=\"history-list\">" + string.Concat(shown.Select(name => $"<li data-row-of=\"prices-{key}\">{Escaped(name)}</li>")) + "</ol>");
+            }
+
+            return html.Append("</details>").ToString();
+        }
+
         if (view.RunId is null)
         {
             return Cards.Computed("Prices", "<p class=\"empty\">The prices back to 2004 have not been written. <code>long-prices --write</code> writes them from a capture.</p>", title: "Prices back to 2004", lede: LongPricesLede, region: "long-prices");
@@ -45,17 +61,10 @@ public sealed partial class SinglePageApp
 
         if (view.Nothing.Count > 0)
         {
-            body.Append(Invariant($"<details data-list=\"nothing\"><summary>Priced by nothing, left out: {view.Nothing.Count:N0}</summary><p class=\"named\">{string.Join("; ", view.Nothing.Select(Escaped))}</p></details>"));
+            body.Append(Named("nothing", "Priced by nothing, left out", view.Nothing));
         }
 
-        body.Append(Invariant($"<details data-list=\"unsettled\"><summary>Ends no filing settles, to the operator: {view.Unsettled.Count:N0}</summary>"));
-
-        if (view.Unsettled.Count > 0)
-        {
-            body.Append("<p class=\"named\">" + string.Join("; ", view.Unsettled.Select(Escaped)) + "</p>");
-        }
-
-        body.Append("</details>");
+        body.Append(Named("unsettled", "Ends no filing settles, to the operator", view.Unsettled));
 
         return Cards.Computed(
             "Prices",

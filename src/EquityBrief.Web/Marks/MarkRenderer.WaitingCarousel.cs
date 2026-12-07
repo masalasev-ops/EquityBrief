@@ -6,7 +6,7 @@ namespace EquityBrief.Web.Marks;
 // On the operator's answers of 2026-11-16, item 1: the orders earlier nights placed still waiting for their price, drawn on
 // Home and Tonight as one row of cards nearest its buy price first, each card carrying every fact the list carried and the
 // rows of its plan; a strip of chips above them, one an order, and the arrows and the counter beside the heading; three
-// orders or fewer drawn as the ordinary grid with no arrows and no chips. Past picks and a stock's own page keep their lines.
+// orders or fewer drawn as the ordinary grid with no arrows and no chips. A stock's own page keeps its lines.
 // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
 public sealed partial class MarkRenderer
 {

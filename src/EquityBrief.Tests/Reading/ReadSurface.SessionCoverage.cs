@@ -21,7 +21,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=sessions"));
 
             Assert.Contains("data-card=\"session-coverage\"", empty, StringComparison.Ordinal);
             Assert.Contains("Not built yet. <code>ledger-build --every-session --index <GSPC, MID or SML> --word</code> builds it on each index.", empty, StringComparison.Ordinal);
@@ -37,7 +37,7 @@ public partial class ReadSurface
 
         using var written = new Host(store.Root);
         using var reader = written.CreateClient();
-        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history?part=sessions"));
         var card = Regex.Match(page, "data-card=\"session-coverage\"(.*?)</table>", RegexOptions.Singleline).Groups[1].Value;
         string[] Cells(string row) => [.. Regex.Matches(Regex.Match(card, row + "(.*?)</tr>", RegexOptions.Singleline).Groups[1].Value, "<td class=\"n\"[^>]*>(.*?)</td>", RegexOptions.Singleline).Select(match => Regex.Replace(match.Groups[1].Value, "<[^>]+>", string.Empty))];
 

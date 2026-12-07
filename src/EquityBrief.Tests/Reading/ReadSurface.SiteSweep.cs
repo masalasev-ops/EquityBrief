@@ -101,7 +101,8 @@ public partial class ReadSurface
         // The night's order changes are drawn, so their counts are held to rows and not to an empty panel.
         Assert.Contains("data-row-of=\"oc-rules oc-rules-new\"", paper, StringComparison.Ordinal);
         Assert.Contains("data-row-of=\"oc-rules oc-rules-filled\"", paper, StringComparison.Ordinal);
-        Assert.True(sweep.Pages.Count > 250, $"{sweep.Pages.Count} pages");
+        // Past picks' pages, each filter of each index's, gone.
+        Assert.True(sweep.Pages.Count > 200, $"{sweep.Pages.Count} pages");
         Assert.True(sweep.Assertions > 1200, $"{sweep.Assertions} assertions");
 
         // How long a page took is the machine's while the suite runs beside it, so a slow page is no finding of what was drawn.
@@ -146,7 +147,7 @@ public partial class ReadSurface
                     + "<span data-count-of=\"planted\" data-count=\"3\">3 planted</span><p data-none-of=\"planted\">None.</p>";
             }
 
-            if (route == "/screens/picks?universe=400")
+            if (route == "/screens/paper/accounts?universe=400")
             {
                 await Task.Delay(SiteSweep.Limit + TimeSpan.FromMilliseconds(300));
             }
@@ -156,7 +157,7 @@ public partial class ReadSurface
 
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.States, Index: "S&P 400" } && finding.Words.StartsWith("M1, ", StringComparison.Ordinal) && finding.Words.Contains("draws it not bought", StringComparison.Ordinal));
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Links } && finding.Page.StartsWith("A stock's chart (#/chart/M2", StringComparison.Ordinal) && finding.Words == "it answered 404, not 200");
-        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Slow } && finding.Page == "Past picks (#/picks?universe=400)");
+        Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Slow } && finding.Page == "Paper trading's accounts (#/paper/accounts?universe=400)");
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"Stray · 4\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts");
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"3 planted\" counts 3 over a line saying there are none");
     }
@@ -188,7 +189,7 @@ public partial class ReadSurface
     [Fact]
     public void TheSweepFindsEachLeftoverTokenAndPassesOrdinaryWords()
     {
-        string[] planted = ["10 shares, not sized", "-+2.0%", "NaN per $1", "undefined", "null", "Cost $ ", "$1400.94"];
+        string[] planted = ["10 shares, not sized", "-+2.0%", "NaN per $1", "undefined", "null", "Cost $ ", "$1400.94", "Adds its setting plan_entry at 2", "rank of return_half_year"];
 
         foreach (var text in planted)
         {
@@ -198,6 +199,9 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.Leftovers("<td>$1,400.94 and $999.50, -2.0% and +1.1%, sized at 10 shares</td>"));
         Assert.Empty(SiteSweep.Leftovers("<p>Pricing and cost relief still undefined.</p><p>above the within-night null's 95th percentile</p>"));
         Assert.Single(SiteSweep.Leftovers("<td>\"why\":null,\"cost\":\"0\"</td>"));
+
+        // A name joined by underscores inside an address is part of the address and no name the page draws.
+        Assert.Empty(SiteSweep.Leftovers("<td>https://example.com/news/ai_stocks_today and https://example.com/a?utm_source=feed_news_all, a well-known name</td>"));
 
         // A publisher's title, the words of a link out of the app, is read for no token; the same words in the app's own are.
         Assert.Empty(SiteSweep.Leftovers("<a class=\"news-title\" href=\"https://example.com/a\">If You Invested $1000 in MasterCard a Decade Ago</a>"));

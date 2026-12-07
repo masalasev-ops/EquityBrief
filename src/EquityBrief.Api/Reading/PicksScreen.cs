@@ -8,7 +8,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
-// The projection from stored rows to what the Past picks screen and a name's own region draw.
+// The projection from stored rows to what a name's own region and the paper accounts draw.
 //
 // It sits beside `UniverseScreen` and derives for the reason that one does: four figures the screen
 // draws are stored nowhere. What became of a trade as of the night drawn, which on a page for an earlier
@@ -41,52 +41,9 @@ public static class PicksScreen
             ? [.. cells.Where(cell => cell.Family == asked)]
             : cells;
 
-    // An index's trades as their accounts took them: one its account's walk bought none of is not bought, with the reason and no
-    // end and no result, and one bought while the account held the stock already says so.
-    // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
-    public static IReadOnlyList<IndexTradeCell> AsTaken(IReadOnlyList<IndexTradeCell> cells, OrderStatusBook book) =>
-    [
-        .. cells.Select(cell => book.OfFamily(cell.Family, cell.Ticker, cell.Listed) is not { } status
-            ? cell
-            : status.Untaken is { } why && cell.NotBought is null
-                ? cell with { NotBought = OrderStatuses.ReasonOf(why), Untaken = true, EndedOn = null, Result = null, Cost = null, AfterCost = null, FiredWhy = null, Sale = null }
-                : cell with { Again = status.AgainNote }),
-    ];
-
-    // The sector heavyweights' holdings alike, by the rebalance that chose each.
-    public static IReadOnlyList<HeavyweightPickCell> AsTaken(IReadOnlyList<HeavyweightPickCell> holdings, OrderStatusBook book) =>
-    [
-        .. holdings.Select(holding => book.OfFamily(HeavyweightRule.Name, holding.Ticker, holding.Bought)?.Untaken is { } why
-            ? holding with { NotBought = OrderStatuses.ReasonOf(why), Sold = null, SaleClose = null, Reason = null, Result = null, CutReturn = null, Edge = null }
-            : holding),
-    ];
-
     // The index trades their accounts bought, which alone a stock can be held on.
     public static IReadOnlyList<IndexTradeRow> TakenOnly(IReadOnlyList<IndexTradeRow> trades, OrderStatusBook book) =>
         [.. trades.Where(trade => book.OfFamily(trade.Family, trade.Ticker, trade.Listed)?.Untaken is null)];
-
-    // The setups the page has listed a trade under, in the page's order, each with its trades, a listing
-    // that repeated a trade still open counted in none, and the short-term dip's after them where its list has kept one.
-    public static IReadOnlyList<(string Family, string Label, int Trades)> Setups(IReadOnlyList<PickCell> cells, int dips = 0) =>
-    [
-        .. SetupFamilies.InPageOrder
-            .Select(family => (family.Name, family.Label, cells.Count(cell => cell.Family == family.Name && cell.RepeatOf is null)))
-            .Where(setup => setup.Item3 > 0),
-        .. dips > 0 ? [(SetupFamilies.Dips.Name, SetupFamilies.Dips.Label, dips)] : Array.Empty<(string, string, int)>(),
-    ];
-
-    // The setups an index's trades were kept under, in the page's order, each with its trades.
-    public static IReadOnlyList<(string Family, string Label, int Trades)> IndexSetups(IReadOnlyList<IndexTradeCell> trades) =>
-    [
-        .. trades
-            .GroupBy(trade => trade.Family, StringComparer.Ordinal)
-            .OrderBy(group => SetupFamilies.OrderOf(group.Key))
-            .Select(group => (group.Key, group.First().Setup, group.Count())),
-    ];
-
-    // An index's trades the setup the hash names keeps, and every trade where it names none or one no trade was kept under.
-    public static IReadOnlyList<IndexTradeCell> OfIndexSetup(IReadOnlyList<IndexTradeCell> trades, string? setup) =>
-        setup is { } asked && trades.Any(trade => trade.Family == asked) ? [.. trades.Where(trade => trade.Family == asked)] : trades;
 
     // From the 22.1 correction of 2026-11-11 the short-term dip's trade a stock is held on as of a night: the newest it bought
     // by the night that has not ended by it, none where it holds none.
@@ -127,7 +84,7 @@ public static class PicksScreen
         };
 
     // The trade an S&P 400's or 600's own pullback, breakout or drift holds a stock on as of a night: the newest listed before
-    // the night that is open on it as Past picks reads it, bought and not ended or with its exit fired and not yet sold; none
+    // the night that is open on it as the paper accounts read it, bought and not ended or with its exit fired and not yet sold; none
     // where it holds none.
     // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
     public static IndexTradeRow? HeldIndexTrade(IReadOnlyList<IndexTradeRow> trades, string ticker, DateOnly night) =>
@@ -171,52 +128,12 @@ public static class PicksScreen
             UnderPlan = trade.UnderPlan,
         };
 
-    // From the 22.25 correction of 2026-11-11 how many open trades of an index's table, of the given setups and listed once
-    // their setup went live, are in none of the system's trades: each the index's page list bought in the place of a stock
-    // another setup's trade held, which its live rule's own list bought instead, matched by its stock, its setup and the
-    // night that listed it.
-    // see: Every count of trades names its group and one function works the four groups
-    public static int ListOwn(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<IndexTradeCell> table, IReadOnlyList<string> families, IReadOnlyDictionary<string, DateOnly?> firstLive)
-    {
-        var held = sources
-            .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
-            .SelectMany(account => account.Trades.Select(one => one.Trade)
-                .Concat((account.Earlier ?? []).Select(one => one.Trade))
-                .Concat(account.Same.Select(one => one.Trade))
-                .Select(trade => (trade.Ticker, account.Family, trade.ListedOn)))
-            .ToHashSet();
-
-        return table.Count(row =>
-            row.Open
-            && families.Contains(row.Family, StringComparer.Ordinal)
-            && !(firstLive.GetValueOrDefault(row.Family) is { } live && row.Listed < live)
-            && !held.Contains((row.Ticker, row.Family, row.Listed)));
-    }
-
-    // The setups Past picks' first table holds the trades of: the S&P 500's three swing setups, its short-term dip kept in a
-    // table of its own, and an S&P 400's or 600's swing setups with the dip among them.
+    // The setups whose trades the Run page's counts are held to: the S&P 500's three swing setups, and an S&P 400's or
+    // 600's swing setups with the short-term dip among them.
     public static IReadOnlyList<string> Tabled(UniverseChoice universe) =>
         universe == Universes.Large
             ? [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name]
             : [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
-
-    // From the 22.25 correction of 2026-11-11 how many of the system's trades of the given setups are open on the night and
-    // drawn by no row of an index's table: each a live rule's own list bought while the index's page list held the stock,
-    // matched by its stock, its setup and the night that listed it.
-    // see: Every count of trades names its group and one function works the four groups
-    public static int Unrowed(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<IndexTradeCell> table, IReadOnlyList<string> families, DateOnly night)
-    {
-        var rows = table.Select(row => (row.Ticker, row.Family, row.Listed)).ToHashSet();
-
-        return sources
-            .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional && families.Contains(account.Family, StringComparer.Ordinal))
-            .SelectMany(account => account.Trades.Select(one => one.Trade)
-                .Concat((account.Earlier ?? []).Select(one => one.Trade))
-                .Concat(account.Same.Select(one => one.Trade))
-                .Where(account.Takes)
-                .Select(trade => (account.Family, Trade: trade)))
-            .Count(one => one.Trade.Bought <= night && (one.Trade.Ended is null || one.Trade.Ended > night) && !rows.Contains((one.Trade.Ticker, one.Family, one.Trade.ListedOn)));
-    }
 
     // The sector heavyweights' holdings as of a night, newest buy first and its sectors in order, each ended one with
     // its result, its size cut's return and the edge between them as the rule reads it, an open one with none.
@@ -249,60 +166,6 @@ public static class PicksScreen
                     ? EquityBrief.Core.Cards.PaperAccount.WhyFired(trade.FiredClose, trade.Target, trade.Stop, trade.Trail, ExchangeClosures.SessionsUntil(trade.Listed, fired), trade.Cap)
                     : null,
                 trade.Sale)),
-    ];
-
-    public static IReadOnlyList<HeavyweightPickCell> IndexHeavyweights(IReadOnlyList<IndexHoldingRow> holdings) =>
-        Heavyweights([.. holdings.Select(holding => new HeavyweightHoldingRow(
-            holding.Ticker,
-            holding.EnteredOn,
-            holding.Sector,
-            string.Empty,
-            holding.EntryClose,
-            holding.EndedOn,
-            holding.ExitClose,
-            holding.Reason,
-            holding.Result,
-            holding.CutReturn,
-            Fill: holding.Fill))]);
-
-    // The operator's trades taken from one index's cards as "Your trades" draws them: ended where the night's follower or
-    // the operator's own exit ended them, its rule named by its family's words, and a holding's result in per cent.
-    // see: The operator's own record states its average result once twenty of its trades in a family and index have ended
-    public static IReadOnlyList<EquityBrief.Web.App.YourTradeView> YourTrades(IReadOnlyList<TakenTradeRow> taken, string index) =>
-    [
-        .. taken.Where(trade => trade.Index == index).Select(trade => new EquityBrief.Web.App.YourTradeView(
-            trade.Ticker,
-            trade.TakenAt,
-            trade.Family == HeavyweightRule.Name ? SetupFamilies.SectorHeavyweights.Heading : SetupFamilies.Named(trade.Family)?.Label ?? trade.Family,
-            trade.Night,
-            trade.Fill,
-            trade.FillDate,
-            trade.Provisional,
-            trade.IsOpen,
-            trade.EndedOn ?? trade.ExitDate,
-            trade.EndReason ?? (trade.ExitDate is null ? null : EquityBrief.Core.Cards.TakenWalk.Exited),
-            trade.EndPrice ?? trade.ExitPrice,
-            trade.Result,
-            trade.Family == HeavyweightRule.Name ? "percent" : "risks")),
-    ];
-
-    public static IReadOnlyList<HeavyweightPickCell> Heavyweights(IReadOnlyList<HeavyweightHoldingRow> holdings) =>
-    [
-        .. holdings
-            .OrderByDescending(holding => holding.EnteredOn)
-            .ThenBy(holding => holding.Sector, StringComparer.Ordinal)
-            .ThenBy(holding => holding.Ticker, StringComparer.Ordinal)
-            .Select(holding => new HeavyweightPickCell(
-                holding.Ticker,
-                holding.Sector,
-                holding.EnteredOn,
-                holding.Fill ?? holding.EntryClose,
-                holding.EndedOn,
-                holding.ExitClose,
-                holding.Reason,
-                holding.Result,
-                holding.CutReturn,
-                HeavyweightRule.Edge(holding.Result, holding.CutReturn))),
     ];
 
     // A name's trades listed before the night its page draws, which is what "On the list before" states:

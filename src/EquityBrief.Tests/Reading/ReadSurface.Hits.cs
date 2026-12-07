@@ -217,36 +217,4 @@ public partial class ReadSurface
             Assert.Contains(expected, await CardRowOf(client, "MID", "breakout", "M1"), StringComparison.Ordinal);
         }
     }
-
-    [Fact]
-    public async Task PastPicksDrawsTheOperatorsTradesOnTheChosenIndexOpenOnesFirst()
-    {
-        using var store = TakenStore();
-
-        // On the S&P 400: M1 ended by its stop on 10-06, M3 open, and M2 exited by the operator at 52.00 with no night yet
-        // following it; on the S&P 500, AAA open.
-        store.Execute(
-            "INSERT INTO taken_trade (ticker, taken_at, index_code, family, night, sector, fill, fill_date, provisional, entered, stop, target, trail, cap, exit_price, exit_date, followed_through, ended_on, end_price, end_reason, result) VALUES " +
-            "('M1', '2026-10-02T01:00:00Z', 'MID', 'breakout', '2026-10-01', 'Energy', '50', '2026-10-02', 0, 1, '47.30', NULL, '2.70', 63, NULL, NULL, '2026-10-06', '2026-10-06', '47.10', 'stop', -1.0741), " +
-            "('M3', '2026-10-03T01:00:00Z', 'MID', 'pullback', '2026-10-02', 'Energy', '30', '2026-10-05', 1, 0, '28', '34', NULL, 20, NULL, NULL, NULL, NULL, NULL, NULL, NULL), " +
-            "('M2', '2026-10-01T01:00:00Z', 'MID', 'heavyweight', '2026-09-30', 'Energy', '48', '2026-10-01', 0, 1, NULL, NULL, NULL, NULL, '52', '2026-10-05', NULL, NULL, NULL, NULL, NULL), " +
-            "('AAA', '2026-10-03T02:00:00Z', 'GSPC', 'pullback', '2026-10-02', 'Energy', '50', '2026-10-05', 0, 1, '47', '56', NULL, 63, NULL, NULL, NULL, NULL, NULL, NULL, NULL);");
-
-        using var host = new Host(store.Root);
-        using var client = host.CreateClient();
-
-        var page = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
-        var rows = System.Text.RegularExpressions.Regex.Matches(page, "<tr data-ticker=\"([^\"]+)\" data-open=\"(yes|no)\">").Select(match => $"{match.Groups[1].Value} {match.Groups[2].Value}").ToArray();
-
-        // The open trade first, then the ended newest first: M1 on 10-06, then M2 exited on 10-05; AAA is the S&P 500's.
-        Assert.Equal(["M3 yes", "M1 no", "M2 no"], rows);
-        Assert.Contains("<h2>Your trades on the S&P 400</h2>", page, StringComparison.Ordinal);
-        Assert.Contains($"action=\"{EquityBrief.Web.App.SinglePageApp.ExitPostRoute}M3/2026-10-03T01:00:00Z\"", page, StringComparison.Ordinal);
-        Assert.Contains("ended by its stop on 2026-10-06 at 47.10</td><td>-1.07 risks</td>", page, StringComparison.Ordinal);
-        Assert.Contains("ended by its exit on 2026-10-05 at 52.00</td><td>not read</td>", page, StringComparison.Ordinal);
-        Assert.Contains("30.00 for 2026-10-05, not yet tested", page, StringComparison.Ordinal);
-
-        // An index the operator took nothing from says so.
-        Assert.Contains("You have taken no trade from a card on the S&P 600.", System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=600")), StringComparison.Ordinal);
-    }
 }

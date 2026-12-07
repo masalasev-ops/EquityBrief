@@ -116,7 +116,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"g-s\">1 new pick to buy at Monday's open, all from the breakout.</span>", glance, StringComparison.Ordinal);
         Assert.Contains("Pullback and the earnings drift found nothing tonight.", setups, StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", glance, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought under the current rules since 28 Sep. <a href=\"#/picks?status=open&universe=400\">See them on Past picks</a>, and those bought under the current rules on <a href=\"#/paper?universe=400\">Paper trading</a></p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">2 trades are open on the S&P 400, 2 of them bought under the current rules since 28 Sep. See them on <a href=\"#/paper/accounts?universe=400\">Paper trading's Accounts</a></p>", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>Which stocks are one step from qualifying is not read tonight.</b></p><p class=\"minute-said\">This index's night stores only the first step each stock missed.</p></div>", setups, StringComparison.Ordinal);
         Assert.DoesNotContain("S&P 500 members", page, StringComparison.Ordinal);
 
@@ -289,30 +289,19 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task PastPicksRunUniverseAndResearchedOpenWithTheSelectorAndReadTheIndexItChose()
+    public async Task AccountsRunUniverseAndResearchedOpenWithTheSelectorAndReadTheIndexItChose()
     {
         using var store = UniversesStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // Past picks: the S&P 400's two trades newest first, each named with its index, the ended one's result before
-        // and after its cost.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
+        // Accounts, in Past picks' place: the S&P 400's statement and none of the S&P 500's rows, its open and
+        // closed tables adding up.
+        var accounts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
 
-        Assert.Contains("data-title=\"Past picks: S&P 400 mid cap\"", picks, StringComparison.Ordinal);
-        Assert.Contains("<label class=\"universe-pick\" data-universe=\"400\">", picks, StringComparison.Ordinal);
-        Assert.Equal(
-            [("M1", "breakout", "open", "none", "none"), ("M3", "pullback", "2026-10-01", "2", "1.98")],
-            Regex.Matches(picks, "<tr data-ticker=\"([^\"]+)\" data-index=\"S&P 400\" data-family=\"([^\"]+)\" data-listed=\"[^\"]+\" data-ended=\"([^\"]+)\" data-result=\"([^\"]+)\" data-cost=\"[^\"]+\" data-after-cost=\"([^\"]+)\" data-row-of=\"picks\">")
-                .Select(match => (match.Groups[1].Value, match.Groups[2].Value, match.Groups[3].Value, match.Groups[4].Value, match.Groups[5].Value)));
-        Assert.Contains("<td class=\"setup\" data-setup=\"pullback\"><span class=\"tag-stack\">Pullback · S&P 400</span></td>", picks, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"r num\"><span class=\"gain\">+2.00</span></td><td class=\"r num\">0.02</td><td class=\"r num\"><span class=\"gain\">+1.98</span></td>", picks, StringComparison.Ordinal);
-        Assert.Contains("Showing 2 of 2 S&P 400 trades, 1 open", picks, StringComparison.Ordinal);
-        Assert.Contains(
-            "A holding is chosen at the close of a month's rebalance, its first session or the first after it whose stored year holds the closes the readings need, bought at the next session's open, and sold at the close of a later month's rebalance where it no longer leads its sector among the S&P 400's members, or at its last close as a member.",
-            picks,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("month's first close", picks, StringComparison.Ordinal);
+        Assert.Contains("<label class=\"universe-pick\" data-universe=\"400\">", accounts, StringComparison.Ordinal);
+        Assert.Contains("<section class=\"paper\" data-universe=\"400\"", accounts, StringComparison.Ordinal);
+        Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(accounts));
 
         // Run: the S&P 400's own night read off its rows.
         var run = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{IndexNight}?universe=400"));

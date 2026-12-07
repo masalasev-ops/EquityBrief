@@ -12,7 +12,6 @@ public static class StockTrails
     static readonly (string Route, string Words)[] Pages =
     [
         (SinglePageApp.ReachedRoute, SinglePageApp.ReachedEntry),
-        (SinglePageApp.PicksRoute, "Past picks"),
         (SinglePageApp.WatchRoute, "Watch list"),
         (SinglePageApp.QueueRoute, "Queue"),
         (SinglePageApp.ResearchedRoute, "Researched"),
@@ -82,7 +81,7 @@ public static class StockTrails
 
         if (path == SinglePageApp.PickerTabRoute || path.StartsWith(SinglePageApp.PickerTabRoute + "/", StringComparison.Ordinal))
         {
-            return path == SinglePageApp.PickerTabRoute ? [("AI stock picker", from)] : [("AI stock picker", SinglePageApp.PickerTabRoute + kept), (path == SinglePageApp.PickerTradesRoute ? "Trades" : "What it learns", from)];
+            return path == SinglePageApp.PickerTabRoute ? [("AI stock picker", from)] : [("AI stock picker", SinglePageApp.PickerTabRoute + kept), (path == SinglePageApp.PickerTradesRoute ? "Trades" : path == SinglePageApp.PickerNightsRoute ? SinglePageApp.PickerNightsEntry : "What it learns", from)];
         }
 
         if (path.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal))

@@ -14,7 +14,7 @@ namespace EquityBrief.Tests.Reading;
 // folder, which the rehearsal migrates and writes to and the operator's store never is. The case is worked through the case
 // code from a real variant's records as of the copy's newest night, only its three conditions set to stand; inside the
 // freeze the press is refused; after it Promote waits, the next night swaps, and an Undo swaps back the night after. Where
-// `EquityBrief__Rehearsal__Shots` names a folder, Paper trading's and Past picks' pages after Promote and after Undo are
+// `EquityBrief__Rehearsal__Shots` names a folder, Paper trading's Accounts and the rule's page after Promote and after Undo are
 // written there as pages carrying the site's stylesheet, in both palettes, for screenshots.
 // see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record
 public partial class ReadSurface
@@ -134,8 +134,8 @@ public partial class ReadSurface
         Execute(database, "INSERT OR IGNORE INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons, band_strength) SELECT ticker, $night, reasons, fired_count, plan_at_listing, shadow_reasons, band_strength FROM listing WHERE session_date = $newest LIMIT 1;",
             ("$night", Stamp(night)), ("$newest", Stamp(newest)));
 
-    // Paper trading's and Past picks' pages as of the night the clock reads, written with the site's stylesheet in both
-    // palettes where the shots folder is named.
+    // Paper trading's Accounts and the rule's own page as of the night the clock reads, written with the site's stylesheet in
+    // both palettes where the shots folder is named.
     static async Task ShotsAsync(string root, string family, string stage, IClock clock)
     {
         if (Environment.GetEnvironmentVariable(RehearsalShots) is not { Length: > 0 } folder)
@@ -148,7 +148,7 @@ public partial class ReadSurface
         using var host = new Host(root, clock);
         using var client = host.CreateClient();
 
-        foreach (var (name, path) in new[] { ("paper", $"/screens/paper?rule={family}"), ("picks", "/screens/picks") })
+        foreach (var (name, path) in new[] { ("accounts", "/screens/paper/accounts"), ("rule", $"/screens/paper/rule/{family}") })
         {
             var fragment = await client.GetStringAsync(path);
 

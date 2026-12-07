@@ -342,7 +342,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task DrawingTheSecondListWritesNothingAndPastPicksAndTheEdgeClockReadNoneOfIt()
+    public async Task DrawingTheSecondListWritesNothingAndTheAccountsAndTheEdgeClockReadNoneOfIt()
     {
         using var store = CloseStore();
 
@@ -369,14 +369,8 @@ public partial class ReadSurface
         // Nothing is stored for the second list, so nothing another page reads can hold it.
         Assert.Equal(before, Dump());
 
-        // Past picks holds the list's own name and none of the second list's.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-
-        Assert.Contains("<tr data-ticker=\"P1\"", picks, StringComparison.Ordinal);
-        Assert.All(CloseOrder, ticker => Assert.DoesNotContain($"<tr data-ticker=\"{ticker}\"", picks, StringComparison.Ordinal));
-
         // And the near-miss rule is named only by the readers that draw the list, Universe's one gate short chip and from
-        // 22.4 the brief read's chips: the edge clock, Past picks and every writer read nothing of it.
+        // 22.4 the brief read's chips: the edge clock, the paper accounts and every writer read nothing of it.
         var readers = Directory.EnumerateFiles(Path.Combine(Repository.Root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}EquityBrief.Tests{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)

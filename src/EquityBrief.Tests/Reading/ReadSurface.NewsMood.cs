@@ -40,7 +40,7 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=mood"));
 
         Assert.Contains("data-card=\"news-mood\"", page, StringComparison.Ordinal);
 

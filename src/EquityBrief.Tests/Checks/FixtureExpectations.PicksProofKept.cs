@@ -78,7 +78,7 @@ public partial class FixtureExpectations
 
                 Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-proof-banner data-night=\"2026-11-27\" data-outcome=\"failed\" data-stocks=\"1\">", page, StringComparison.Ordinal);
                 Assert.Contains("<p><b>Some pages may not match last night's run.</b> After last night's run, 1 stock did not show the same on every page:</p><ul><li>EBAY: Plans shows it waiting to buy; Paper trading shows it bought at $111.33.</li><li>Home counts 2 bought in the last 5 trading days; Paper trading lists 1.</li></ul>", page, StringComparison.Ordinal);
-                Assert.Contains($"<p>Until this is fixed, trust Paper trading's trade list. <a href=\"{SinglePageApp.RunRoute}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
+                Assert.Contains($"<p>Until this is fixed, trust Paper trading's trade list. <a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
             }
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));

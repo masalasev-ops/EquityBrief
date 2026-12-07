@@ -18,13 +18,6 @@ public static class PlanOrderWords
     // The group the counts name the orders from earlier nights still waiting in.
     public const string StillWaiting = "waiting to buy";
 
-    // Past picks' count headings for the three groups.
-    public const string NewTonightHeading = "New, waiting to buy";
-
-    public const string StillWaitingHeading = "From earlier nights, waiting to buy";
-
-    public const string NotFilledHeading = "Not filled, no trade";
-
     static string Day(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
     public static string Waiting(decimal? price, DateOnly lastDay) =>

@@ -41,7 +41,6 @@ public static partial class SiteCopy
         (SinglePageApp.UniverseRoute, "Universe", "universe", null),
         (SinglePageApp.PaperAccountsRoute, "Paper trading", "paper-accounts", null),
         (SinglePageApp.ResearchedRoute, "Reports", "researched", null),
-        (SinglePageApp.PicksRoute, "Past picks", "picks", null),
     ];
 
     // The day a night is named by on the copy, as "27 Oct 2026".
@@ -200,7 +199,7 @@ public static partial class SiteCopy
             }
         }
 
-        return path is SinglePageApp.UniverseRoute or SinglePageApp.PicksRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperAccountsRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)
+        return path is SinglePageApp.UniverseRoute or SinglePageApp.ResearchedRoute or SinglePageApp.PaperAccountsRoute || path.StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)
             ? "/screens/" + path[2..] + query
             : null;
     }

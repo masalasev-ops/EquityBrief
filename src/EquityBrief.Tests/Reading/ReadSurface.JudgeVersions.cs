@@ -76,7 +76,7 @@ public partial class ReadSurface
         {
             var page = WebUtility.HtmlDecode(await beforeClient.GetStringAsync("/screens/judge"));
 
-            Assert.Contains("<b>1</b> trades closed<span>1 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
+            Assert.Contains("<b>1</b> picks closed<span>1 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
             Assert.DoesNotContain("data-apart=", page, StringComparison.Ordinal);
             Assert.DoesNotContain("data-card=\"judge-version-1\"", page, StringComparison.Ordinal);
             Assert.DoesNotContain("data-version=\"counted\"", page, StringComparison.Ordinal);
@@ -97,7 +97,7 @@ public partial class ReadSurface
         Assert.Contains($"<a href=\"{SinglePageApp.PickerTradesRoute}?universe=500&account=version-1\">{SinglePageApp.SeeItsTrades}</a>", region, StringComparison.Ordinal);
         Assert.DoesNotContain("<article", region, StringComparison.Ordinal);
 
-        var trades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=version-1"));
+        var trades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights?account=version-1"));
         var cards = Blocks(trades, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");
         var aaa = Assert.Single(cards, card => card.Contains("data-ticker=\"AAA\"", StringComparison.Ordinal));
         var ddd = Assert.Single(cards, card => card.Contains("data-ticker=\"DDD\"", StringComparison.Ordinal));
@@ -120,7 +120,7 @@ public partial class ReadSurface
         Assert.Contains("each from version 2's first night.", drawn, StringComparison.Ordinal);
 
         // The record is version 2's alone from 23 Nov: BBB bought and open, none closed, and the page says so.
-        Assert.Contains("<b>0</b> trades closed<span>0 of 300 needed for a firm verdict</span>", drawn, StringComparison.Ordinal);
+        Assert.Contains("<b>0</b> picks closed<span>0 of 300 needed for a firm verdict</span>", drawn, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 23), 2), drawn, StringComparison.Ordinal);
         Assert.Equal("Its record counts version 2's picks alone, from the night of 23 Nov 2026. Each earlier version's picks are bought and walked to their exits in an account of their own, drawn apart under its number and never added to the record.", SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 23), 2));
         Assert.Contains("The AI stock picker's large-cap picks tonight (1)", drawn, StringComparison.Ordinal);

@@ -83,6 +83,10 @@ public static partial class OffPeakScreen
         return Clock(instant, zone) + " ET" + (there.Date == TimeZoneInfo.ConvertTime(now, zone).Date ? string.Empty : " on " + there.ToString("d MMM", CultureInfo.InvariantCulture));
     }
 
+    // An instant with its day always said, for a run missed: read the morning after, a bare time names the wrong day.
+    public static string StatedWithDay(DateTimeOffset instant, TimeZoneInfo zone) =>
+        Clock(instant, zone) + " ET on " + TimeZoneInfo.ConvertTime(instant, zone).ToString("ddd d MMM", CultureInfo.InvariantCulture);
+
     // An instant a step printed in UTC, said in New York's time as the rest of the page is.
     static string Told(string printed, DateTimeOffset now, TimeZoneInfo zone) =>
         DateTimeOffset.TryParseExact(printed, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var instant) ? Stated(instant, now, zone) : printed;

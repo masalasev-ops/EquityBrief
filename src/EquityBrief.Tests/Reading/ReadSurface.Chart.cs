@@ -360,7 +360,7 @@ public partial class ReadSurface
         // Paper trading's stands at the foot of Accounts from 24.57, closed, and names the accounts it reads.
         Assert.Contains("<details class=\"guide paper-guide\"><summary>How to read these accounts</summary>", await client.GetStringAsync("/screens/paper/accounts"), StringComparison.Ordinal);
 
-        foreach (var route in new[] { "/screens/paper", "/screens/researched", "/screens/watch", "/screens/universe", "/screens/ledger", "/screens/loop", "/screens/tonight", "/screens/home", "/screens/picks", "/screens/queue" })
+        foreach (var route in new[] { "/screens/paper", "/screens/researched", "/screens/watch", "/screens/universe", "/screens/ledger", "/screens/loop", "/screens/tonight", "/screens/home", "/screens/queue" })
         {
             Assert.DoesNotContain(">?</summary>", await client.GetStringAsync(route), StringComparison.Ordinal);
         }
@@ -591,7 +591,8 @@ public partial class ReadSurface
             var dailyAgain = await client.GetStringAsync("/screens/chart/AAPL?interval=daily");
             var monthly = await client.GetStringAsync("/screens/chart/AAPL?interval=monthly");
 
-            Assert.Equal(bars.Count, Regex.Matches(dailyAgain, "<g class=\"candle\"").Count);
+            // The chart's own card, apart from the report's chart of its levels under Value and technicals.
+            Assert.Equal(bars.Count, Regex.Matches(Regex.Match(dailyAgain, "<section class=\"card\"[^>]*data-card=\"chart-page-chart\".*?</section>", RegexOptions.Singleline).Value, "<g class=\"candle\"").Count);
             Assert.Contains(FormattableString.Invariant($"<g class=\"candle\" data-at=\"0\" data-first=\"{first.Session:yyyy-MM-dd}\""), dailyAgain, StringComparison.Ordinal);
             Assert.True(
                 Day(Regex.Match(monthly, "<g class=\"candle\" data-at=\"0\" data-first=\"([0-9-]+)\"").Groups[1].Value) < first.Session,
@@ -621,7 +622,7 @@ public partial class ReadSurface
     }
 
     // Every link that opens a stock opens its chart page: no stock link on Tonight, Universe, Researched, the Queue, the
-    // Watch list, Past picks or paper trading opens the name page, the shell's search opens the chart page, and the
+    // Watch list or paper trading opens the name page, the shell's search opens the chart page, and the
     // report links the selected name and a row carry still open the report.
     [Fact]
     public async Task EveryLinkThatOpensAStockOpensItsChartPageAndAReportLinkItsReport()
@@ -637,7 +638,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var screens = new[] { "/screens/tonight", "/screens/universe", "/screens/researched", "/screens/queue", "/screens/watch", "/screens/picks", "/screens/paper" };
+        var screens = new[] { "/screens/tonight", "/screens/universe", "/screens/researched", "/screens/queue", "/screens/watch", "/screens/paper" };
         var counts = new List<string>();
 
         foreach (var route in screens)
@@ -653,9 +654,9 @@ public partial class ReadSurface
         }
 
         // Tonight's four names and Universe's four, the one each of Researched, the Queue and the Watch list hold here;
-        // Past picks and paper trading hold no trade in this store, and their tests read each trade's link.
+        // paper trading holds no trade in this store, and its tests read each trade's link.
         Assert.Equal(
-            ["/screens/tonight 4", "/screens/universe 4", "/screens/researched 1", "/screens/queue 1", "/screens/watch 1", "/screens/picks 0", "/screens/paper 0"],
+            ["/screens/tonight 4", "/screens/universe 4", "/screens/researched 1", "/screens/queue 1", "/screens/watch 1", "/screens/paper 0"],
             counts);
 
         var shell = await client.GetStringAsync("/");

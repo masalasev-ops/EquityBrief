@@ -47,9 +47,9 @@ public static partial class SiteSweep
     // The screens of each index the sweep starts from, as first drawn.
     public static readonly IReadOnlyList<string> IndexScreens =
     [
-        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute,
+        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
         SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
-        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerLearnsRoute,
+        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
     // The screens drawn once for all three indices.
@@ -314,6 +314,13 @@ public static partial class SiteSweep
         }
 
         made += CountMarks(page.Html);
+
+        foreach (var row in NotAddingUp(page.Html))
+        {
+            Say(SiteSweepResult.Money, row);
+        }
+
+        made++;
 
         foreach (var token in Leftovers(page.Html))
         {
@@ -602,6 +609,18 @@ public static partial class SiteSweep
         }
     }
 
+    // Each statement row a page marks as not adding up, by its name and what it says of the miss.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public static IEnumerable<string> NotAddingUp(string html)
+    {
+        foreach (Match row in StatementMiss.Matches(html))
+        {
+            yield return $"its statement row \"{WebUtility.HtmlDecode(row.Groups["named"].Value)}\": {Plain(row.Groups["said"].Value)}";
+        }
+    }
+
+    static readonly Regex StatementMiss = new("<tr data-statement=\"(?<named>[^\"]*)\" data-adds=\"no\"[^>]*>.*?<span class=\"adds-miss\">(?<said>.*?)</span>", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
     static readonly (Regex Pattern, string Said)[] TokenRules =
     [
         (new Regex(@"\bnot sized\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "an order left not sized"),
@@ -613,6 +632,9 @@ public static partial class SiteSweep
         (new Regex(@"(?<![A-Za-z][A-Za-z'’-]*\s)\bnull\b(?!['’]s)", RegexOptions.CultureInvariant), "a value never filled in"),
         (new Regex(@"\$(?![\d(]|\s*\d)", RegexOptions.CultureInvariant), "a dollar sign with no figure"),
         (new Regex(@"\$\d{4,}(?![\d,])", RegexOptions.CultureInvariant), "a dollar figure without its thousands comma"),
+        // A name the code keeps a setting or a reading under, its words joined by underscores, and not a piece of an address.
+        // see: A page names every setting and reading in plain words, and the sweep fails a page drawing a name joined by underscores
+        (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w/@\-=]|\.[a-z])", RegexOptions.CultureInvariant), "a name the code keeps, not a word"),
     ];
 
     // The text a reader sees: no style, no script, no tag, entities read.
@@ -684,7 +706,6 @@ public static partial class SiteSweep
             SinglePageApp.HomeRoute => "Home",
             SinglePageApp.TonightRoute => "Plans",
             SinglePageApp.ReachedRoute => "Reached today",
-            SinglePageApp.PicksRoute => "Past picks",
             SinglePageApp.PaperOrdersRoute => "Paper trading's orders",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
@@ -693,6 +714,7 @@ public static partial class SiteSweep
             SinglePageApp.UniverseRoute => "Universe",
             SinglePageApp.PickerTabRoute => "The AI stock picker",
             SinglePageApp.PickerTradesRoute => "The AI stock picker's trades",
+            SinglePageApp.PickerNightsRoute => "The AI stock picker's nights",
             SinglePageApp.PickerLearnsRoute => "What the AI stock picker learns",
             SinglePageApp.QueueRoute => "Queue",
             SinglePageApp.WatchRoute => "Watch list",

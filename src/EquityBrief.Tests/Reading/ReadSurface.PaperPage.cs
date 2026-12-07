@@ -410,12 +410,12 @@ public partial class ReadSurface
         // 26.40 first, 6,881.2, then O2 off a worth of 9,881.2, its risk buying 24 and the tenth 19, at 50 for 950, 5,931.2
         // left; Thursday C1 sold at 24, 7,131.2; Friday O1 at 117, S1 at its cost with no close stored and O2 at 46.8: 7,131.2
         // and 1,170 and 1,000 and 889.2, 10,190.4, a return of 0.01904.
-        Assert.Matches("<a class=\"revision-tile\" data-family=\"pullback\" data-standing=\"provisional\" data-account=\"[^\"]+\" data-return=\"0.01904\" data-open=\"3\" data-closed=\"2\" data-since=\"2026-09-28\"", page);
+        Assert.Matches(StatementHead + " data-family=\"pullback\" data-standing=\"provisional\" data-account=\"[^\"]+\" data-return=\"0.01904\" data-open=\"3\" data-closed=\"2\" data-since=\"2026-09-28\"", page);
 
         // The breakout's: O3 25 shares at 40 over its risk of 4, at 46 on Friday, 10,150, a return of 0.015.
-        Assert.Matches("<a class=\"revision-tile\" data-family=\"breakout\" data-standing=\"provisional\" data-account=\"[^\"]+\" data-return=\"0.015\" data-open=\"1\" data-closed=\"0\" data-since=\"2026-09-29\"", page);
+        Assert.Matches(StatementHead + " data-family=\"breakout\" data-standing=\"provisional\" data-account=\"[^\"]+\" data-return=\"0.015\" data-open=\"1\" data-closed=\"0\" data-since=\"2026-09-29\"", page);
 
-        // The families holding no trade say so, and every family has its tile in the one order, from 22.11 Quality at a fair
+        // The families holding no trade say so, and every family has its statement row in the one order, from 22.11 Quality at a fair
         // price's after the setups' and from 22.3 the short-term dip's before the sector heavyweights', and from 22.13 the
         // fundamentals-first family's none.
         Assert.Equal(
@@ -423,18 +423,18 @@ public partial class ReadSurface
             RevisionTilesOf(page).Select(tile => tile.Family));
         Assert.Matches("data-family=\"drift\" data-standing=\"provisional\" data-account=\"[^\"]+\" data-return=\"none\" data-open=\"0\" data-closed=\"0\" data-since=\"none\"", page);
 
-        // From the 19.4 correction of 2026-11-07 the S&P 400's fund, IJH, on each tile over that account's own days: the
+        // From the 19.4 correction of 2026-11-07 the S&P 400's fund, IJH, on each row over that account's own days: the
         // pullback's from 2026-09-28, 50 to 51, two per cent; the breakout's from 2026-09-29, a session IJH holds no close
         // for, so the day its closes start.
-        Assert.Contains("<div class=\"pt-fund\" data-fund=\"IJH\" data-fund-return=\"0.02\">IJH over the same days <span class=\"gain\">+2.0%</span></div>", page, StringComparison.Ordinal);
-        Assert.Contains("<div class=\"pt-fund\" data-fund=\"IJH\" data-fund-return=\"none\">IJH's closes start on <span class=\"day\">2026-10-02</span>, after this account's first day</div>", page, StringComparison.Ordinal);
+        Assert.Contains("<th class=\"r\">IJH, same days</th>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\"><span class=\"gain\">+2.0%</span></td>", Assert.Single(Blocks(page, StatementHead + " data-family=\"pullback\".*?</tr>")), StringComparison.Ordinal);
+        Assert.Contains("<span class=\"degraded\" data-fund-from=\"2026-10-02\">its closes start on <span class=\"day\">2026-10-02</span>, after this account's first day</span>", Assert.Single(Blocks(page, StatementHead + " data-family=\"breakout\".*?</tr>")), StringComparison.Ordinal);
         Assert.DoesNotContain("paper-tile fund", page, StringComparison.Ordinal);
 
-        // The tiles stand one beneath another on a phone, and stand beneath the chart from 24.57; every date the page draws
-        // stands whole, and a record's too-few words stay on one line beside its return.
-        Assert.Contains("@media (max-width:560px){\n .paper-tiles{grid-template-columns:1fr}\n}", Stylesheet.Css, StringComparison.Ordinal);
+        // The statement stands beneath the chart; every date the page draws stands whole, and a record's too-few words stay on
+        // one line beside its return.
         Assert.Contains(".paper .day,.paper-variants .too-few{white-space:nowrap}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.True(page.IndexOf("class=\"paper-chart\"", StringComparison.Ordinal) is var chart && chart > 0 && chart < page.IndexOf("class=\"setup-tiles\"", StringComparison.Ordinal), "the tiles are not drawn beneath the chart");
+        Assert.True(page.IndexOf("class=\"paper-chart\"", StringComparison.Ordinal) is var chart && chart > 0 && chart < page.IndexOf("data-statement-summary", StringComparison.Ordinal), "the statement is not drawn beneath the chart");
     }
 
     [Fact]
@@ -770,7 +770,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-family=\"breakout\" data-walked=\"true\" data-example=\"false\" data-bought=\"closed\" data-show=\"pullback\"", page, StringComparison.Ordinal);
         Assert.Contains("data-filter=\"show\" href=\"#/paper/accounts?universe=500&family=breakout&bought=closed\" aria-pressed=\"false\">Every setup</a>", page, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/paper/rule/drift?universe=500\"", Regex.Match(page, "<a class=\"revision-tile\" data-family=\"drift\"[^>]*>").Value, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/paper/rule/drift?universe=500\"", Assert.Single(Blocks(page, StatementHead + " data-family=\"drift\".*?</tr>")), StringComparison.Ordinal);
 
         // A link is a rule's page where it names one, or a list of one, and Accounts otherwise.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
@@ -811,15 +811,15 @@ public partial class ReadSurface
 
         Assert.StartsWith("<div class=\"paper-yours\" data-trades=\"1\" data-return=\"0.0039355\">", yours, StringComparison.Ordinal);
         Assert.Contains("<span class=\"paper-count\">1 trade · 0 decided</span>", yours, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"paper-log\" href=\"#/picks?universe=500&account=you\">trade log</a>", yours, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"paper-log\" href=\"#/paper/mine?universe=500\">your trades</a>", yours, StringComparison.Ordinal);
         Assert.Contains($"{RuleVerdict.Yours}.", yours, StringComparison.Ordinal);
 
-        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries and 4 per cent so far at 52,
-        // and none closed.
+        // Its row on its own page: your 20 shares at 50, the stop and the take-profit its plan carries, 4 per cent so far at 52
+        // and the press that records its exit, and none closed.
         var mine = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/mine"));
 
         Assert.Contains("<h3>Open</h3><em class=\"count\" data-count-of=\"paper-yours-open\" data-count=\"1\">1</em>", mine, StringComparison.Ordinal);
-        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Pullback</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span></td></tr>", mine);
+        Assert.Matches("<tr data-ticker=\"YT\" data-listed=\"2026-09-29\" data-row-of=\"paper-yours-open\">.*?<td>Pullback</td><td class=\"r num\">\\$50\\.00<span class=\"row-note\">30 Sep</span></td><td class=\"r num\" data-shares=\"20\">20</td><td class=\"r num\">\\$45\\.00</td><td class=\"r num\">\\$60\\.00</td><td class=\"r num\"><span class=\"gain\">\\+4\\.0%</span><form class=\"card-press\" method=\"post\" action=\"/taken/exit/YT/[^\"/]+\">.*?<button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p></td></tr>", mine);
         Assert.Contains("<p class=\"degraded\" data-none-of=\"paper-yours-closed\">None.</p>", mine, StringComparison.Ordinal);
     }
 

@@ -29,7 +29,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var empty = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500")), "<section class=\"card\" data-card=\"loop-pullbacks\">.*?</section>").Single();
+        var empty = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-pullbacks\">.*?</section>").Single();
 
         Assert.Contains("<p class=\"empty\" data-search=\"none\" data-summary>The pullbacks' search has not run on this index yet.", empty, StringComparison.Ordinal);
 
@@ -44,7 +44,7 @@ public partial class ReadSurface
                 SearchRow("search-2", "SML", Search, "another index", "0.90", "0.90", "passed"),
                 SearchRow("search-2", "GSPC", "the researcher", "another source", "0.95", "0.95", "passed")) + ";");
 
-        var search = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500")), "<section class=\"card\" data-card=\"loop-pullbacks\">.*?</section>").Single();
+        var search = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-pullbacks\">.*?</section>").Single();
 
         Assert.Contains("<p data-summary>On 5 Dec 2026 it tested 3 settings: 1 passed and 1 came near the bar. The best on 2005 to 2018 first.</p>", search, StringComparison.Ordinal);
         Assert.Equal(["failed", "near miss", "passed"], [.. Regex.Matches(search, "<tr data-verdict=\"([^\"]+)\"").Select(match => match.Groups[1].Value)]);

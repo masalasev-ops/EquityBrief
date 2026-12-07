@@ -48,7 +48,7 @@ public static class FundamentalsScreen
     public static BriefLine Line(FundamentalScoreRow? score) =>
         new("fundamentals", score switch
         {
-            { Word: { } word, Quarter: { } quarter } => Invariant($"Fundamentals: {word}, {score.Passed} of {score.Applied} checks on its filings to {quarter:yyyy-MM-dd}, in the card below."),
+            { Word: { } word, Quarter: { } quarter } => Invariant($"Fundamentals: {word}, {score.Passed} of {score.Applied} checks on its filings to {quarter:yyyy-MM-dd}, under The business."),
             _ => "Fundamentals: " + Lowered(Summary(score)),
         }, score?.Word);
 

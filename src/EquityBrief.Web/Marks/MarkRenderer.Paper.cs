@@ -10,11 +10,6 @@ namespace EquityBrief.Web.Marks;
 // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
 public sealed record PaperSameView(string Family, DateOnly Since, IReadOnlyList<PaperBoughtView> Trades, bool Carried = false);
 
-// One trade of an account's trade log: its stock, its buy session and price, its stop where it holds one, the session it
-// ended on, its result in the account's unit, so far at tonight's close where it is open, why the account skipped it, and
-// for a trade listed before the version the account counts, the version that listed it.
-public sealed record PaperTradeView(string Ticker, DateOnly Bought, decimal Buy, decimal? Stop, DateOnly? Ended, double? Result, bool Open, string? Skipped, string? Version = null, bool Halved = false);
-
 // One trade a live or provisional rule bought, as what the system bought draws it: the account and family that bought it,
 // its stock and company, the night that listed it, the session it was bought on and its price, its plan's stop and target,
 // whether its stop trails and the sessions it is given, the session it ended on, its figures tonight where it is open and
@@ -57,6 +52,9 @@ public sealed record PaperBoughtView(
 
     // Why the account of the revision that listed it bought none of it, in the account's own words; none where it bought it.
     public string? NotBought { get; init; }
+
+    // The instant a trade you took was recorded, which its exit press names; none for a trade a rule's account bought.
+    public string? TakenAt { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -67,6 +65,15 @@ public sealed record PaperOnlyView(string Ticker, string? Company, IReadOnlyList
 // The index's fund over the days the live and provisional accounts' tiles count: its name, its return and the session the
 // days start on, and where its series starts after them the session it does.
 public sealed record PaperFundView(string Fund, double? Return, DateOnly? From, DateOnly? Starts);
+
+// One row of the accounts' statement: the rule, its running account's key, the revision or revisions it covers in words,
+// whether it is its earlier revisions' accounts together, and its statement.
+// see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+public sealed record PaperStatementRow(string Family, string Key, string Covers, bool Earlier, EquityBrief.Core.Paper.PaperStatement Statement)
+{
+    // The row's name on the page and in the sweep's finding: "Pullback, revision 7".
+    public string Named => MarkRenderer.FamilyName(Family) + ", " + Covers;
+}
 
 // Paper trading as its page draws it: every account; the trades the live and provisional rules bought, open and closed, of
 // the families the chips show, and those of earlier versions; the stocks they did not buy; the trades only the chosen
@@ -117,6 +124,11 @@ public sealed record PaperPageView(
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> Traded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
 
     public IReadOnlyDictionary<string, IReadOnlyList<PaperBoughtView>> EarlierTraded { get; init; } = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal);
+
+    // Every running rule's account as a statement, its earlier revisions' accounts together beneath it, in the menu's order of
+    // rules; none before the account settings are set.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public IReadOnlyList<PaperStatementRow> Statement { get; init; } = [];
 
     // Each running rule's picks no account bought, its earlier revisions' named by the revision that listed them, each with the
     // account's reason: in no count, total or return.
@@ -513,8 +525,19 @@ public sealed partial class MarkRenderer
             : FamilyName(account.Family) + ", its starting settings";
 
     // A fraction drawn as a signed per cent to a tenth, in the class its sign gives.
-    static string PaperPercent(double fraction) =>
+    internal static string PaperPercent(double fraction) =>
         SignedFigure(fraction * 100, 1, Formatted($"{Unsigned(fraction * 100, 1):+0.0;-0.0;0.0}%"));
+
+    // The system's line with its mean return drawn in the class its sign gives.
+    static string SystemMarked(TradeGroupsView groups)
+    {
+        var line = Escaped(groups.SystemLine);
+        var tail = Escaped(groups.Overall) + " overall.";
+
+        return groups.System.MeanReturn is { } mean && line.EndsWith(tail, StringComparison.Ordinal)
+            ? line[..^tail.Length] + PaperPercent(mean) + " overall."
+            : line;
+    }
 
     // The words heading an account's trades listed before its version that replay the same under it, from the session the
     // replay counted from.
@@ -659,7 +682,7 @@ public sealed partial class MarkRenderer
 
         if (page.Groups is { } groups)
         {
-            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-record-count data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-earlier-trades=\"{groups.EarlierVersions.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{Escaped(groups.SystemLine)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PicksRoute}\">See every trade on Past picks</a></p>");
+            html.Append(Invariant, $"<p class=\"card-note paper-system\" data-record-count data-system=\"{groups.System.Bought}\" data-system-open=\"{groups.System.Open}\" data-version=\"{groups.ThisVersion.Bought}\" data-earlier-trades=\"{groups.EarlierVersions.Bought}\" data-same-trades=\"{groups.SameTrades.Bought}\">{SystemMarked(groups)} {(groups.SameLine.Length == 0 ? string.Empty : Escaped(groups.SameLine) + " ")}<a href=\"{App.SinglePageApp.PaperAccountsRoute}\">See every rule's trades on Accounts</a></p>");
         }
 
         // Each live account's same trades before its version under one press of its own, named by its setup and the day the
@@ -917,9 +940,12 @@ public sealed partial class MarkRenderer
         + string.Concat(options.Select((option, at) => Formatted($"<option value=\"{(at == 0 ? string.Empty : Escaped(option.Family))}\"{(option.Family == chosen ? " selected" : string.Empty)}>{Escaped(option.Words)}</option>")))
         + "</select></label>";
 
-    // An account's trade log on Past picks, on the same index.
-    static string LogHref(string universe, string key) =>
-        Formatted($"#/picks?universe={Uri.EscapeDataString(universe)}&amp;account={Uri.EscapeDataString(key)}");
+    // An account's trades on the page that draws them, on the same index: a rule's on its rule's page, a variant's on
+    // its own page under its rule, and yours on Your trades.
+    public static string LogHref(string universe, PaperAccountView account) =>
+        Escaped(account.Standing == PaperAccountView.You
+            ? App.SinglePageApp.PaperMineRoute + "?universe=" + Uri.EscapeDataString(universe)
+            : (new PaperLink(universe, Rule: account.Family) { Pick = account.Standing == PaperAccountView.Variant ? account.Key : null }).Href);
 
     // What a family's variants did differently: the family chosen in the link, one at a time; a row its live or provisional
     // rule and a row a variant, each with what it changes in words, its trades, those shared and those its alone, and its
@@ -974,7 +1000,7 @@ public sealed partial class MarkRenderer
         foreach (var account in rows)
         {
             html.Append(Invariant, $"<tr data-account=\"{Escaped(account.Key)}\" data-standing=\"{account.Standing}\" data-trades=\"{account.Overlap?.Trades ?? account.Trades}\" data-shared=\"{account.Overlap?.Shared ?? 0}\" data-only=\"{account.Overlap?.Only ?? 0}\">");
-            html.Append(Invariant, $"<td class=\"pv-rule\"><a class=\"paper-log\" href=\"{LogHref(link.Universe, account.Key)}\" title=\"{Escaped(Capitalised(account.Words) + (account.Version is { } version ? "; counts " + version : string.Empty) + (account.Since is { } since ? "; from " + DayOf(since) : string.Empty))}\">{Escaped(account.Short ?? account.Name)}</a><span class=\"pv-verdict\" data-verdict=\"{Escaped(account.Verdict)}\">{Escaped(account.Verdict)}</span>{SinceWords(account)}</td>");
+            html.Append(Invariant, $"<td class=\"pv-rule\"><a class=\"paper-log\" href=\"{LogHref(link.Universe, account)}\" title=\"{Escaped(Capitalised(account.Words) + (account.Version is { } version ? "; counts " + version : string.Empty) + (account.Since is { } since ? "; from " + DayOf(since) : string.Empty))}\">{Escaped(account.Short ?? account.Name)}</a><span class=\"pv-verdict\" data-verdict=\"{Escaped(account.Verdict)}\">{Escaped(account.Verdict)}</span>{SinceWords(account)}</td>");
             html.Append(Invariant, $"<td>{Escaped(account.Changes ?? string.Empty)}{(account.Reach is { } reach && EquityBrief.Core.Cards.VersionReach.Words(reach) is { } reached ? Formatted($"<span class=\"pv-reach\" data-reach=\"{reach.ToString().ToLowerInvariant()}\">{Escaped(reached)}</span>") : string.Empty)}{AccountNote(account)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{account.Overlap?.Trades ?? account.Trades}</td><td class=\"r num\">{account.Overlap?.Shared ?? 0}</td><td class=\"r num\">{account.Overlap?.Only ?? 0}</td>");
             html.Append(Invariant, $"<td class=\"r num\" data-return=\"{(account.Walk?.Return is { } held ? held.ToString("R", Invariant) : "none")}\">{(account.Walk?.Return is { } made ? PaperPercent(made) : "<span class=\"degraded\">none yet</span>")}{(account.TooFew is { } few ? Formatted($"<span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}</td></tr>");
@@ -1045,7 +1071,7 @@ public sealed partial class MarkRenderer
         var variants = page.Accounts.Where(account => account.Family == family && account.Standing == PaperAccountView.Variant).ToArray();
 
         html.Append(Invariant, $"<div class=\"score\" data-family=\"{Escaped(head.Family)}\" data-standing=\"{head.Standing}\" data-verdict=\"{Escaped(head.Verdict)}\">");
-        html.Append(Invariant, $"<div class=\"score-h\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span><h3>{Escaped(FamilyName(head.Family))}</h3> <span class=\"status-pill {head.Standing}\">{Escaped(head.Name)}</span> <span class=\"score-rule\" title=\"{Escaped(Capitalised(head.Words) + (head.Version is { } version ? "; counts " + version : string.Empty))}\">{Escaped(head.Changes ?? head.Words)}</span> <a class=\"paper-log\" href=\"{LogHref(link.Universe, head.Key)}\">trade log</a></div>");
+        html.Append(Invariant, $"<div class=\"score-h\"><span class=\"fam-swatch\" data-family=\"{Escaped(head.Family)}\"></span><h3>{Escaped(FamilyName(head.Family))}</h3> <span class=\"status-pill {head.Standing}\">{Escaped(head.Name)}</span> <span class=\"score-rule\" title=\"{Escaped(Capitalised(head.Words) + (head.Version is { } version ? "; counts " + version : string.Empty))}\">{Escaped(head.Changes ?? head.Words)}</span> <a class=\"paper-log\" href=\"{LogHref(link.Universe, head)}\">its trades</a></div>");
         html.Append("<div class=\"score-halves\">");
         html.Append(History(head));
         html.Append(SinceLive(head));
@@ -1327,7 +1353,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $" · return {(shown.Return is { } r ? PaperPercent(r) : "<span class=\"degraded\">not read</span>")} · worst drop {(shown.WorstDrop is { } w ? Formatted($"{w * 100:0.0}%") : "<span class=\"degraded\">not read</span>")} · against the fund {(shown.Difference is { } d ? PaperPercent(d) : shown.FundFrom is { } from ? Formatted($"<span class=\"degraded\">not stored before {DayOf(from)}</span>") : "<span class=\"degraded\">not read</span>")}");
         }
 
-        html.Append(Invariant, $"{(you.Since is { } since ? Formatted($" · from <span class=\"day\">{DayOf(since)}</span>") : string.Empty)} · <a class=\"paper-log\" href=\"{LogHref(universe, you.Key)}\">trade log</a></p>");
+        html.Append(Invariant, $"{(you.Since is { } since ? Formatted($" · from <span class=\"day\">{DayOf(since)}</span>") : string.Empty)} · <a class=\"paper-log\" href=\"{LogHref(universe, you)}\">your trades</a></p>");
         html.Append(Invariant, $"<p class=\"degraded\">{Escaped(RuleVerdict.Yours)}.</p></div>");
 
         return html.ToString();
@@ -1338,71 +1364,6 @@ public sealed partial class MarkRenderer
         account.Since is { } since
             ? Formatted($", from {DayOf(since)}{(account.Version is { } version ? ", counting " + Escaped(Uncapitalised(version)) : string.Empty)}")
             : account.Version is { } words ? ", counting " + Escaped(Uncapitalised(words)) : string.Empty;
-
-    // The revision an account counts and how many trades of earlier revisions it leaves out, in its trade log.
-    static string VersionLine(PaperAccountView account) =>
-        account.Version is not { } version
-            ? string.Empty
-            : Formatted($"<span class=\"paper-version\" data-earlier=\"{account.Earlier}\">counts the trades of {Escaped(Uncapitalised(version))}{(account.Earlier > 0 ? Formatted($"; {account.Earlier} {(account.Earlier == 1 ? "trade" : "trades")} of earlier revisions left out") : string.Empty)}</span>");
-
-    // An account's trade log: its verdict and its record's label beside each other and apart, each trade a row newest
-    // first, an open one's result so far at tonight's close marked open, and the running total of its ended trades as a
-    // line, labelled not evidence yet under the minimums; beneath it, folded, the trades of earlier versions the account
-    // leaves out, each naming the version that listed it, and the same trades before its version among them.
-    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
-    public string PaperLog(PaperAccountView account, IReadOnlyList<PaperTradeView> trades, IReadOnlyList<PaperTradeView>? earlier = null)
-    {
-        var html = new StringBuilder();
-        var percent = account.Unit == LoopPoints;
-
-        string Result(double? result) => result is not { } held
-            ? "<span class=\"degraded\">not read</span>"
-            : percent ? SignedFigure(held * 100, 1, Formatted($"{Unsigned(held * 100, 1):+0.0;-0.0;0.0}%")) : SignedTwo(held) + " risks";
-
-        html.Append(Invariant, $"<div class=\"paper-log-head\" data-account=\"{Escaped(account.Key)}\" data-family=\"{Escaped(account.Family)}\" data-trades=\"{trades.Count}\">");
-        html.Append(Invariant, $"<p class=\"paper-log-verdict\"><b>Test years.</b> <span data-verdict=\"{Escaped(account.Verdict)}\">{Escaped(account.Verdict)}</span>{(account.Head && account.Years.Count > 0 ? "; " + Escaped(RuleVerdict.Chosen) : string.Empty)}.</p>");
-        html.Append(Invariant, $"<p class=\"paper-log-since\"><b>Since registered.</b> {account.Trades} trade(s), {account.Ended} ended{(account.TooFew is { } few ? Formatted($"; <span class=\"too-few\" data-too-few=\"{Escaped(few)}\">{Escaped(few)}</span>") : string.Empty)}.</p>");
-        html.Append(Invariant, $"<p class=\"paper-log-start\" data-since=\"{(account.Since is { } since ? DayOf(since) : "none")}\"><b>Counts from.</b> {(account.Since is { } from ? DayOf(from) : "its first trade, none yet")}{VersionLine(account)}.</p>");
-        html.Append(Invariant, $"<p class=\"paper-entry\">{Escaped(EntryPriceLine)}</p></div>");
-
-        if (trades.Count == 0)
-        {
-            html.Append("<p class=\"degraded\" data-log=\"none\">This account holds no trade yet.</p>");
-
-            return html.ToString() + EarlierVersions(earlier ?? [], Result);
-        }
-
-        var ended = trades.Where(trade => !trade.Open && trade.Result is not null && trade.Skipped is null).OrderBy(trade => trade.Ended).ThenBy(trade => trade.Bought).ToArray();
-
-        if (ended.Length > 1)
-        {
-            html.Append(RunningTotal(ended, percent, account.TooFew is not null));
-        }
-
-        // The trades it bought alone, and beneath them the one line naming what it did not buy by reason.
-        // see: A skipped pick never sits in a trade table, and each account's trades end on one line naming what it did not buy by reason
-        var bought = trades.Where(trade => trade.Skipped is null).ToArray();
-
-        html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"paper-log-table\" data-rows=\"{bought.Length}\"><thead><tr><th>Stock</th><th>Bought</th><th class=\"r\">Buy</th><th class=\"r\">Stop</th><th>Ended</th><th class=\"r\">Result</th></tr></thead><tbody>");
-
-        foreach (var trade in bought.OrderByDescending(trade => trade.Bought).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
-        {
-            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-bought=\"{DayOf(trade.Bought)}\" data-open=\"{Flag(trade.Open)}\"{(trade.Halved ? " data-halved=\"true\"" : string.Empty)}>");
-            html.Append(Invariant, $"<td><a href=\"#/chart/{Uri.EscapeDataString(trade.Ticker)}\">{Escaped(trade.Ticker)}</a>{(trade.Halved ? " <span class=\"pill\" title=\"The market check held one of its two signals that night, so the trade risked half the usual amount\">half size</span>" : string.Empty)}</td><td>{DayOf(trade.Bought)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}</td><td class=\"r num\">{(trade.Stop is { } stop ? Figures.Price(stop) : "<span class=\"degraded\">none</span>")}</td>");
-            html.Append(trade.Open ? "<td><span class=\"pill\">open</span></td>" : Formatted($"<td>{(trade.Ended is { } on ? DayOf(on) : "not read")}</td>"));
-            html.Append(Invariant, $"<td class=\"r num\">{Result(trade.Result)}{(trade.Open ? " <span class=\"degraded\">so far</span>" : string.Empty)}</td></tr>");
-        }
-
-        html.Append("</tbody></table></div>");
-
-        if (trades.Any(trade => trade.Skipped is not null))
-        {
-            html.Append(Skipped(trades.Where(trade => trade.Skipped is not null).Select(trade => (trade.Ticker, trade.Bought, trade.Skipped!))));
-        }
-
-        return html.ToString() + EarlierVersions(earlier ?? [], Result);
-    }
 
     // From 21.11 the combined account's card, from the 21.11 correction of 2026-11-07 the live setups' accounts averaged: one
     // line saying what it is, then each trade its accounts hold over its days, newest first and each session's in Tonight's
@@ -1464,60 +1425,6 @@ public sealed partial class MarkRenderer
         html.Append("</div>");
 
         return html.ToString();
-    }
-
-    // The trades of earlier versions an account leaves out, folded, each row naming the version that listed it; none where
-    // it leaves none out.
-    static string EarlierVersions(IReadOnlyList<PaperTradeView> earlier, Func<double?, string> result)
-    {
-        if (earlier.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        var html = new StringBuilder();
-
-        html.Append(Invariant, $"<details class=\"paper-earlier\" data-earlier=\"{earlier.Count}\"><summary>Earlier versions: {earlier.Count} trade(s) listed before the version this account counts, left out of its line, return, worst drop and counts</summary>");
-        html.Append("<div class=\"tbl-wrap\"><table class=\"paper-log-table\"><thead><tr><th>Stock</th><th>Bought</th><th>Listed by</th><th class=\"r\">Buy</th><th class=\"r\">Stop</th><th>Ended</th><th class=\"r\">Result</th></tr></thead><tbody>");
-
-        foreach (var trade in earlier.OrderByDescending(trade => trade.Bought).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
-        {
-            html.Append(Invariant, $"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-bought=\"{DayOf(trade.Bought)}\" data-open=\"{Flag(trade.Open)}\" data-version=\"{Escaped(trade.Version ?? string.Empty)}\">");
-            html.Append(Invariant, $"<td><a href=\"#/chart/{Uri.EscapeDataString(trade.Ticker)}\">{Escaped(trade.Ticker)}</a></td><td>{DayOf(trade.Bought)}</td><td>{Escaped(trade.Version ?? string.Empty)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{Figures.Price(trade.Buy)}</td><td class=\"r num\">{(trade.Stop is { } stop ? Figures.Price(stop) : "<span class=\"degraded\">none</span>")}</td>");
-            html.Append(trade.Open ? "<td><span class=\"pill\">open</span></td>" : Formatted($"<td>{(trade.Ended is { } on ? DayOf(on) : "not read")}</td>"));
-            html.Append(Invariant, $"<td class=\"r num\">{result(trade.Result)}{(trade.Open ? " <span class=\"degraded\">so far</span>" : string.Empty)}</td></tr>");
-        }
-
-        html.Append("</tbody></table></div></details>");
-
-        return html.ToString();
-    }
-
-    // The running total of an account's ended trades in its unit, one point a trade in the order they ended.
-    static string RunningTotal(IReadOnlyList<PaperTradeView> ended, bool percent, bool tooFew)
-    {
-        var totals = new double[ended.Count];
-        var sum = 0.0;
-
-        for (var at = 0; at < ended.Count; at++)
-        {
-            sum += ended[at].Result!.Value * (percent ? 100 : 1);
-            totals[at] = sum;
-        }
-
-        var low = Math.Min(0, totals.Min());
-        var high = Math.Max(0, totals.Max());
-        var span = high - low <= 0 ? 1 : high - low;
-        const double width = 360, height = 80;
-
-        double X(int at) => 4 + ((width - 8) * at / (ended.Count - 1));
-
-        double Y(double value) => 4 + ((height - 8) * (high - value) / span);
-
-        var path = string.Join(" ", totals.Select((total, at) => Formatted($"{(at == 0 ? "M" : "L")}{X(at):0.#},{Y(total):0.#}")));
-
-        return Formatted($"<figure class=\"paper-running\" data-total=\"{sum.ToString("R", Invariant)}\" data-ended=\"{ended.Count}\"><svg viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"The running total of the ended trades\"><line class=\"paper-zero\" x1=\"4\" x2=\"{width - 4}\" y1=\"{Y(0):0.#}\" y2=\"{Y(0):0.#}\"/><path class=\"paper-line\" d=\"{path}\"/></svg><figcaption>Running total of {ended.Count} ended trades: {(percent ? SignedFigure(sum, 1, Formatted($"{Unsigned(sum, 1):+0.0;-0.0;0.0}%")) : SignedTwo(sum) + " risks")}{(tooFew ? ", not evidence yet" : string.Empty)}</figcaption></figure>");
     }
 
     // The line a stock's chart and name pages draw where an earlier version of a live rule still holds it, from the 22.25

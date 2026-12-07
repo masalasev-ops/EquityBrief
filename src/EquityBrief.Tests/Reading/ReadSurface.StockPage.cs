@@ -247,6 +247,16 @@ public partial class ReadSurface
         Assert.Equal(steps.Length == 0, MarkRenderer.StockTrail("COP", from).Length == 0);
     }
 
+    // Every plan's address reads the one drawing of its index's plans, keeping the index alone.
+    // see: Every plan's address shares one drawing of the plans on its index, the plan named marked in the browser
+    [Theory]
+    [InlineData("#/plans/M2?universe=400&list=held", "/screens/tonight?universe=400")]
+    [InlineData("#/plans/COP?list=waiting", "/screens/tonight")]
+    [InlineData("#/plans/COP", "/screens/tonight")]
+    [InlineData("#/plans/S1?list=all&universe=600", "/screens/tonight?universe=600")]
+    public void EveryPlansAddressReadsTheOneDrawingOfItsIndexsPlans(string address, string route) =>
+        Assert.Equal(route, SinglePageApp.ServerRouteOf(address));
+
     // The S&P 400's night of 2 Oct with the nine sessions before it stored for every member, each between 49 and 51, over every order's
     // price: M2's breakout order of 30 Sep waiting and met again that night, its sector heavyweights' holding of the night beside it;
     // M1 picked once, that night; and the S&P 600's S1 never.
@@ -303,10 +313,11 @@ public partial class ReadSurface
         Assert.DoesNotContain("id=\"own-plan\"", m2, StringComparison.Ordinal);
         Assert.DoesNotContain("data-panel=\"way-in\"", m2, StringComparison.Ordinal);
 
-        // The panel first, then the chart, then every time it qualified, then the page as it stood.
+        // The plans and trades first, every time it qualified and the brief under the same tab, then the chart under its own, and
+        // the report's chart of its levels under Value and technicals with an id of its own.
         Assert.Equal(
-            ["stock-plans", "chart", "qualified", "brief"],
-            Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
+            ["stock-plans", "qualified", "brief", "candles", "chart"],
+            Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|candles|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
 
         var m1 = await Page("#/chart/M1");
 

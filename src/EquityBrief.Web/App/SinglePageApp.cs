@@ -72,8 +72,6 @@ public sealed record QuoteRunsView(
 // day its newest researched section was written, null where it holds none.
 public sealed record Findable(string Ticker, string? Name, DateOnly? Researched);
 
-// One trade the operator took, as Past picks' "Your trades" draws it.
-public sealed record YourTradeView(string Ticker, string TakenAt, string Rule, DateOnly Night, decimal Fill, DateOnly FillDate, bool Provisional, bool Open, DateOnly? EndedOn, string? EndReason, decimal? EndPrice, double? Result, string Unit);
 
 // A name holding researched sections, as the researched list draws it.
 public sealed record ResearchedCell(string Ticker, string? Name, string? Sector, DateOnly Written, int Sections, bool? Stale = null, IReadOnlyList<string>? StaleLines = null, double? Move = null, int Of = 0, string? Why = null);
@@ -461,10 +459,10 @@ public sealed partial class SinglePageApp : IComponent
         + MenuGroup("latest", LatestMenu, $"<a href=\"{TonightRoute}\" data-view=\"tonight\">{PlansEntry}</a><a href=\"{ReachedRoute}\" data-view=\"reached\">{ReachedEntry}</a>")
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
         + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
-        + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
+        + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
-        + MenuGroup("records", "Records", $"<a href=\"{PicksRoute}\" data-view=\"picks\">Past picks</a><a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
+        + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
 
     public string Shell(string title, string lane = PaidLane) =>
@@ -505,6 +503,7 @@ public sealed partial class SinglePageApp : IComponent
         function paperMoved(path, query) {
           const held = new URLSearchParams(query);
           const take = (key) => { const value = held.get(key); held.delete(key); return value || null; };
+          if (path === '{{{PicksRoute}}}') { const index = held.get('{{{Universes.Query}}}'); return ['{{{PaperAccountsRoute}}}', index ? '{{{Universes.Query}}}=' + encodeURIComponent(index) : '']; }
           if (path === '{{{AccountRoute}}}') { return ['{{{PaperAccountsRoute}}}', held.toString()]; }
           if ({{{System.Text.Json.JsonSerializer.Serialize(OldRuleKeys)}}}.some(key => held.has(key))) {
             const named = take('{{{PaperLink.RuleKey}}}');
@@ -537,9 +536,9 @@ public sealed partial class SinglePageApp : IComponent
           } else if (path === '{{{OldPickerTradesRoute}}}') {
             path = '{{{PickerTradesRoute}}}';
             history.replaceState(null, '', path + (query ? '?' + query : ''));
-          } else if (path.startsWith('{{{JudgeNightRoute}}}') && path !== '{{{PickerTradesRoute}}}' && path !== '{{{PickerLearnsRoute}}}') {
+          } else if (path.startsWith('{{{JudgeNightRoute}}}') && path !== '{{{PickerTradesRoute}}}' && path !== '{{{PickerLearnsRoute}}}' && path !== '{{{PickerNightsRoute}}}') {
             query = (query ? query + '&' : '') + '{{{JudgeTradesLink.NightKey}}}=' + encodeURIComponent(path.slice('{{{JudgeNightRoute}}}'.length));
-            path = '{{{PickerTradesRoute}}}';
+            path = '{{{PickerNightsRoute}}}';
             history.replaceState(null, '', path + '?' + query);
           } else if (path === '{{{OldTonightRoute}}}') {
             // Tonight's old addresses open Plans, its own page and a plan of its own.
@@ -548,8 +547,9 @@ public sealed partial class SinglePageApp : IComponent
           } else if (path.startsWith('{{{MarkRenderer.OldPlanRoute}}}')) {
             path = '{{{MarkRenderer.PlanRoute}}}' + path.slice('{{{MarkRenderer.OldPlanRoute}}}'.length);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
-          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}') {
-            // Paper trading's one page as it was, each address opening the page of the four that holds what it named.
+          } else if (path === '{{{PaperRoute}}}' || path === '{{{AccountRoute}}}' || path === '{{{PicksRoute}}}') {
+            // Paper trading's one page as it was, each address opening the page of the four that holds what it named, and Past
+            // picks' address Accounts.
             [path, query] = paperMoved(path, query);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
@@ -566,6 +566,10 @@ public sealed partial class SinglePageApp : IComponent
             view = 'picker-trades';
             const trades = await fetch('/screens/judge-trades' + (query ? '?' + query : ''));
             screen.innerHTML = await trades.text();
+          } else if (path === '{{{PickerNightsRoute}}}') {
+            view = 'picker-nights';
+            const nights = await fetch('/screens/judge-nights' + (query ? '?' + query : ''));
+            screen.innerHTML = await nights.text();
           } else if (path === '{{{PickerLearnsRoute}}}') {
             view = 'picker-learns';
             const learns = await fetch('/screens/picker-learns' + (query ? '?' + query : ''));
@@ -576,10 +580,17 @@ public sealed partial class SinglePageApp : IComponent
             const home = await fetch('/screens/home' + (date === '' ? '' : '/' + encodeURIComponent(date)) + (query ? '?' + query : ''));
             screen.innerHTML = await home.text();
           } else if (path.startsWith('{{{MarkRenderer.PlanRoute}}}')) {
-            // One plan of tonight's at its own address: tonight's page with the plan named shown beside the list.
-            const planned = decodeURIComponent(path.slice('{{{MarkRenderer.PlanRoute}}}'.length));
-            const tonight = await fetch('/screens/tonight?' + (query ? query + '&' : '') + 'plan=' + encodeURIComponent(planned));
+            // One plan of tonight's at its own address: the one drawing of the plans every plan's address shares, the plan named
+            // and its list marked beside it in the browser.
+            const index = new URLSearchParams(query).get('{{{Universes.Query}}}');
+            const tonight = await fetch('/screens/tonight' + (index ? '?{{{Universes.Query}}}=' + encodeURIComponent(index) : ''));
             screen.innerHTML = await tonight.text();
+            // A book's holding no listed plan holds is drawn at its own address alone.
+            if (!ldTo(location.hash)) {
+              const planned = decodeURIComponent(path.slice('{{{MarkRenderer.PlanRoute}}}'.length));
+              const own = await fetch('/screens/tonight?' + (query ? query + '&' : '') + 'plan=' + encodeURIComponent(planned));
+              screen.innerHTML = await own.text();
+            }
           } else if (path === '{{{TonightRoute}}}' || path.startsWith('{{{NightRoute}}}')) {
             const date = path.startsWith('{{{NightRoute}}}') ? path.slice('{{{NightRoute}}}'.length) : '';
             const night = date === '' ? '' : '/' + encodeURIComponent(date);
@@ -600,7 +611,7 @@ public sealed partial class SinglePageApp : IComponent
             screen.innerHTML = await ledger.text();
           } else if (path === '{{{HistoryRoute}}}') {
             view = 'history';
-            const history = await fetch('/screens/history');
+            const history = await fetch('/screens/history' + (query ? '?' + query : ''));
             screen.innerHTML = await history.text();
           } else if (path === '{{{MarkingRoute}}}') {
             view = 'marking';
@@ -615,7 +626,7 @@ public sealed partial class SinglePageApp : IComponent
             const review = await fetch('/screens/loop/review' + (query ? '?' + query : ''));
             screen.innerHTML = await review.text();
           } else if (path === '{{{LoopRoute}}}') {
-            view = 'loop';
+            view = [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'"))}}}].includes(query.get('part')) ? 'loop-' + query.get('part') : 'loop';
             const loop = await fetch('/screens/loop' + (query ? '?' + query : ''));
             screen.innerHTML = await loop.text();
           } else if (path.startsWith('{{{ChartRoute}}}')) {
@@ -625,18 +636,15 @@ public sealed partial class SinglePageApp : IComponent
             const response = await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''));
             screen.innerHTML = await response.text();
           } else if (path.startsWith('{{{NameRoute}}}')) {
-            view = 'name';
-            // A name alone is tonight's page for it, and a name and a date is that evening's.
+            // A name alone is the stock's one page, and a name and a date is that evening's page.
             const asked = path.slice('{{{NameRoute}}}'.length);
             const cut = asked.indexOf('/');
             const ticker = encodeURIComponent(cut < 0 ? asked : asked.slice(0, cut));
-            const night = cut < 0 ? '' : '/' + encodeURIComponent(asked.slice(cut + 1));
-            const response = await fetch('/screens/name/' + ticker + night);
+            view = cut < 0 ? 'chart' : 'name';
+            const response = cut < 0
+              ? await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''))
+              : await fetch('/screens/name/' + ticker + '/' + encodeURIComponent(asked.slice(cut + 1)));
             screen.innerHTML = await response.text();
-          } else if (path === '{{{PicksRoute}}}') {
-            view = 'picks';
-            const picks = await fetch('/screens/picks' + (query ? '?' + query : ''));
-            screen.innerHTML = await picks.text();
           } else if (path === '{{{ResearchedRoute}}}') {
             view = 'researched';
             const researched = await fetch('/screens/researched' + (query ? '?' + query : ''));
@@ -751,11 +759,18 @@ public sealed partial class SinglePageApp : IComponent
           const asked = query.get('reason');
           const reasonRow = asked ? screen.querySelector('.records-table tr[data-reason="' + CSS.escape(asked) + '"]') : null;
           if (reasonRow) { reasonRow.classList.add('hl'); }
+          for (const held of [reasonRow, keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null]) {
+            const holder = held ? held.closest('details.sb-row') : null;
+            if (holder) { holder.open = true; }
+          }
+          const statusRow = view === 'run' && query.get('{{{MarkRenderer.StatusRowKey}}}') ? document.getElementById('status-' + query.get('{{{MarkRenderer.StatusRowKey}}}')) : null;
+          if (statusRow) { statusRow.open = true; }
           const setupCard = query.get('{{{HomeSetupKey}}}') ? document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}')) : null;
           const setupRow = setupCard && query.get('name') ? setupCard.querySelector('tr[data-ticker="' + CSS.escape(query.get('name')) + '"]') : null;
           const placed = keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null;
           const placedCard = placed ? (keptPlace.self ? placed : placed.closest('section.card')) : null;
-          if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
+          if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
+          else if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
           else if (!fresh && scrolls[hash] != null) { scrollTo(0, scrolls[hash]); }
           else if (hash.startsWith('{{{MarkRenderer.PlanRoute}}}') && document.getElementById('plans')) { document.getElementById('plans').scrollIntoView({ block: 'start' }); }
           else if (query.get('name') && document.getElementById('selected')) { document.getElementById('selected').scrollIntoView({ block: 'start' }); }
@@ -1162,6 +1177,9 @@ public sealed partial class SinglePageApp : IComponent
           if (jump) {
             event.preventDefault();
             const place = document.getElementById(decodeURIComponent(jump.getAttribute('href').slice(1)));
+            const panel = place ? place.closest('.sp-panel[data-tab]') : null;
+            const opener = panel ? document.getElementById('sp-tab-' + panel.getAttribute('data-tab')) : null;
+            if (opener) { opener.checked = true; }
             const mast = document.querySelector('.mast');
             if (place) { scrollTo({ top: place.getBoundingClientRect().top + scrollY - (mast ? mast.offsetHeight : 0) - 12 }); }
             return;
@@ -1776,7 +1794,10 @@ public sealed partial class SinglePageApp : IComponent
         // The day the SEC's filings state for the newest filing's quarter, which the cards dated by the filing draw.
         DateOnly? filedShown = null,
         // The entry check's reading of a stock a family lists on the night.
-        EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null)
+        EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null,
+        // Where the stock's one page draws the report under its tabs: each card is added to its tab's panel in place of the
+        // page's body, and the masthead, the notices the chart page draws and the contents are left to that page.
+        IDictionary<string, StringBuilder>? tabs = null)
     {
         var region = new StringBuilder();
         var sections = written ?? [];
@@ -1874,13 +1895,12 @@ public sealed partial class SinglePageApp : IComponent
             }
         }
 
-        region.Append(Invariant($"<section class=\"name\" data-ticker=\"{Escaped(ticker)}\">"));
+        region.Append(Invariant($"<section class=\"name\" data-ticker=\"{Escaped(ticker)}\"{(tabs is null ? string.Empty : " data-tabbed")}>"));
 
         // Where the name's stored series is suspect, first, since every figure after it is
         // computed over those prices, the masthead's close among them. Inside the region, so
         // the exported report carries it.
-        region.Append(marks.PricesSuspect(ticker, suspect));
-        region.Append(marks.DividendWaits(ticker, dividendWaits));
+        region.Append(tabs is null ? marks.PricesSuspect(ticker, suspect) + marks.DividendWaits(ticker, dividendWaits) : string.Empty);
         region.Append(marks.LateBar(lateBar));
         region.Append(marks.NoYearServed(ticker, noYear));
 
@@ -1894,18 +1914,21 @@ public sealed partial class SinglePageApp : IComponent
 
         // The masthead the chart page draws as well, with a link back to the stock's chart from 19.11.
         // see: Every link that opens a stock opens its chart page first, and the chart page links to its report with the controls that write it again
-        region.Append(Masthead(ticker, bars, mast, quote, quoteSession, asksForQuotes, night, suspect, watched, Invariant($" · <a class=\"m-chart\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}\">Its chart</a>")));
+        if (tabs is null)
+        {
+            region.Append(Masthead(ticker, bars, mast, quote, quoteSession, asksForQuotes, night, suspect, watched, Invariant($" · <a class=\"m-chart\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}\">Its chart</a>")));
 
-        // The report's standing and the controls that write it again, under the masthead where a reader opening the
-        // report meets them, as well as in the research region at the page's foot.
-        region.Append(marks.ReportStanding(ticker, standing, namesTheDay: true));
+            // The report's standing and the controls that write it again, under the masthead where a reader opening the
+            // report meets them, as well as in the research region at the page's foot.
+            region.Append(marks.ReportStanding(ticker, standing, namesTheDay: true));
+        }
 
         // The headline and the four tiles under the masthead, before the contents: one sentence carrying no figure, and the
         // quarter's earnings, the year's growth, the yield and the distance from the year's high, each worked from stored
-        // figures at the price the masthead draws.
+        // figures at the price the masthead draws. On the stock's one page they open the business's tab.
         // see: The headline carries no figure and is written last from the accepted claims, and code writes it where none is accepted
         // see: Four tiles under the headline are worked by code from stored figures at the price the page draws
-        region.Append(marks.Lead(ticker, headline, tiles));
+        (tabs is null ? region : Tab(tabs, BusinessTab)).Append(marks.Lead(ticker, headline, tiles));
 
         // What the page is for and what it refuses to do, and the words it uses, first and folded shut under one line, so a
         // reader meets the refusals where the page opens and the figures stand at its head.
@@ -2315,7 +2338,7 @@ public sealed partial class SinglePageApp : IComponent
         }
 
         // Every earlier night the live list picked the name, folded beneath the plan: how many times and how each group
-        // ended, then a row per listing, each trade as the Past picks screen draws it and as it stood on the night this
+        // ended, then a row per listing, each trade as it stood on the night this
         // page draws. Absent for a name never picked before.
         // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
         if (earlier is { Count: > 0 } picked)
@@ -2326,7 +2349,7 @@ public sealed partial class SinglePageApp : IComponent
                 marks.OnTheListBefore(ticker, picked) + Cards.Key(
                     "How to read it.",
                     Invariant($"Each row is a night a rule picked {Escaped(ticker)} before this one, on the plan that night's rule traded: planned at that night's close, bought at the next session's open and followed to its target, its stop, or the end of its own setup's limit, {string.Join(", ", picked.GroupBy(pick => (pick.Setup, Cap: pick.Cap ?? EquityBrief.Core.Returns.ForwardReturnSeries.SetupSessionCap)).Select(limit => Invariant($"{limit.Key.Cap} sessions for the {limit.Key.Setup.ToLowerInvariant()}")))}. The line runs from the stop in red to the target in orange with the buy between them, and the dot is where the price stood on the night this page draws, hollow while the trade was open and filled where it finished. A result is what the trade made in multiples of what it risked."),
-                    "What these trades did is a record of the rules' picks, not a forecast for this one, and nothing on the page is decided by it. How every pick has done is on the Past picks screen.")));
+                    "What these trades did is a record of the rules' picks, not a forecast for this one, and nothing on the page is decided by it. How every rule's trades have done is on Paper trading's Accounts.")));
         }
 
         Card("plan", "plan", "The plan", Cards.Computed("The plan", planned.ToString(), title: MarkRenderer.StartingTonight, stamp: Cards.Night(session), id: "plan", region: "plan", role: Cards.Buy));
@@ -2765,12 +2788,12 @@ public sealed partial class SinglePageApp : IComponent
         foreach (var card in composed.OrderBy(card => card.Place))
         {
             onThePage.Add(new ContentsEntry(onThePage.Count + 1, card.Title, card.Id, card.Dated));
-            body.Append(card.Markup);
+            (tabs is null ? body : Tab(tabs, TabOf(RegionOrder[card.Place]))).Append(card.Markup);
         }
 
         // The contents, written from the cards that were drawn and standing above them, which
-        // is why the cards were held apart until now.
-        region.Append(marks.Contents(ticker, onThePage));
+        // is why the cards were held apart until now. The stock's one page reads its tabs in their place.
+        region.Append(tabs is null ? marks.Contents(ticker, onThePage) : string.Empty);
 
         // Under which setup the page listed the name on the night, or why a setup that passed it does not
         // list it, on a night the setup families drew the page's list.
@@ -2805,7 +2828,7 @@ public sealed partial class SinglePageApp : IComponent
         // Every concept the page drew with two different values, said above the cards where any is, read back off the
         // drawn page itself so no part can draw a second value unseen.
         // see: Each concept a page draws holds one value worked at the stored close beside the provider's own marked stale where struck far from it, and a check flags any concept drawn twice
-        region.Append(MarkRenderer.ConceptClashes(EquityBrief.Core.Report.ConceptCheck.Clashes(region.ToString() + body)));
+        region.Append(MarkRenderer.ConceptClashes(EquityBrief.Core.Report.ConceptCheck.Clashes(region.ToString() + body + (tabs is null ? string.Empty : string.Concat(tabs.Values)))));
 
         region.Append(body);
 
@@ -3532,7 +3555,7 @@ public sealed partial class SinglePageApp : IComponent
     // What "Close to a buy point" is and is not, under its rows.
     // see: A member that missed exactly one gate and no exclusion is drawn close to a buy point nearest first, and recommends nothing
     public const string CloseKeyText =
-        "These stocks are not picks. None of them passed the filter, the edge clock and Past picks never count them, and the near-miss measurement on the run page already scores stocks like these by the gate they missed. They are here so a stock one condition away is seen before it arrives rather than after.";
+        "These stocks are not picks. None of them passed the filter, the edge clock and the paper accounts never count them, and the near-miss measurement on the run page already scores stocks like these by the gate they missed. They are here so a stock one condition away is seen before it arrives rather than after.";
 
     // Section 18's row for listings written before the 5.4 correction: the rows
     // stay as written, since a listing records what that night listed, and a
@@ -3679,8 +3702,7 @@ public sealed partial class SinglePageApp : IComponent
 
         region.Append("</div>");
 
-        // From 19.7 the live list's trades in one line linking their trade log, where a ring and tiles repeated Past picks.
-        region.Append(trades is { } picked ? marks.TradesLine(picked, PicksRoute) : string.Empty);
+        region.Append(trades is { } picked ? marks.TradesLine(picked, PaperAccountsRoute) : string.Empty);
 
         if (fresh is { } evenings)
         {
@@ -4071,7 +4093,7 @@ public sealed partial class SinglePageApp : IComponent
     // each kept in a file of their own under the data root and in no store, log or export, written whole by the press.
     // A pick's card sizes its plan from them; where they are not set the card draws its plan in prices and risks.
     // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
-    // Past picks' "Your trades" for the index the page reads: every trade the operator took from that index's cards,
+    // Paper trading's "Your trades" for the index the page reads: every trade the operator took from that index's cards,
     // open ones first in the order taken and then the ended newest first, each with its card's family and night, its
     // fill, where and why it ended with its result, and the exit press on an open one.
     // see: The operator's own record states its average result once twenty of its trades in a family and index have ended
@@ -4241,7 +4263,8 @@ public sealed partial class SinglePageApp : IComponent
         string? strategy = null,
         string? part = null,
         IReadOnlyList<EquityBrief.Core.Loop.MonthlyRunState>? monthlyRuns = null,
-        IReadOnlyDictionary<string, PaperSince>? paper = null)
+        IReadOnlyDictionary<string, PaperSince>? paper = null,
+        IReadOnlyList<StillJudged>? still = null)
     {
         static string Named(string word) => word switch
         {
@@ -4441,6 +4464,14 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-headline"));
 
+            // The changes of earlier months still running on paper first, then this month's that passed, then every change
+            // tried this month as one table nearest the bar first; each strategy's own page is linked beneath.
+            // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+            if (still is not null)
+            {
+                region.Append(StillJudgedCard(marks, reading, still, night));
+            }
+
             if (changes.Length > 0)
             {
                 region.Append(Cards.Computed(
@@ -4450,6 +4481,16 @@ public sealed partial class SinglePageApp : IComponent
                     stamp: Cards.Night(night),
                     region: "loop-passed"));
             }
+
+            // The fundamentals-first family's changes are put to no one, so the table draws the loop's own families alone.
+            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
+
+            region.Append(Cards.Computed(
+                MarkRenderer.CheckUpName,
+                marks.CheckUpMonthTable(run.Month, tried, family => Here("&amp;strategy=" + Uri.EscapeDataString(family))),
+                title: Invariant($"{MarkRenderer.FittedMonth(run.Month)}'s run: {tried.Length} {(tried.Length == 1 ? "change" : "changes")}, nearest the bar first"),
+                stamp: Cards.Night(night),
+                region: "loop-month"));
 
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
@@ -4468,9 +4509,9 @@ public sealed partial class SinglePageApp : IComponent
                 region.Append(MoreLink("The safety alarm", MarkRenderer.LoopAlarmSaid(decided), Here($"&amp;part={LoopAlarmPart}")));
             }
 
-            if (longRead is { } shownLong)
+            foreach (var (own, name, holds) in LoopPages)
             {
-                region.Append(MoreLink("The long view, back to 2005", LongSearchSaid(shownLong.Searches, shownLong.Points), Here($"&amp;part={LoopLongPart}")));
+                region.Append(MoreLink(name, own == LoopLongPart && longRead is { } shownLong ? LongSearchSaid(shownLong.Searches, shownLong.Points) : holds, Here($"&amp;part={own}")));
             }
 
             region.Append("</nav>");
@@ -4556,43 +4597,6 @@ public sealed partial class SinglePageApp : IComponent
                     $"<p data-family=\"{Escaped(flag.Family)}\" data-period=\"{flag.Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\" data-streak=\"{flag.Streak}\"><b>The safety alarm flags the {Escaped(flag.Family)} rule on the {Escaped(reading.Name)}.</b> Its edge after costs stood under its reference's low {flag.Streak} counted periods running, the newest from {flag.Period.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}. It changes nothing by itself; <a href=\"{LoopRoute}?universe={reading.Word}\">the Improvement loop</a> holds the periods and any restore waiting for your approval.</p>")))
                 + "</div>";
 
-    public string YourTradesRegion(string indexName, IReadOnlyList<YourTradeView> trades)
-    {
-        var body = new StringBuilder();
-
-        if (trades.Count == 0)
-        {
-            body.Append(Invariant($"<p class=\"degraded\" data-trades=\"none\">You have taken no trade from a card on the {Escaped(indexName)}.</p>"));
-        }
-        else
-        {
-            body.Append("<div class=\"tbl-wrap\"><table class=\"your-trades\"><tr><th>Stock</th><th>Rule and night</th><th>Fill</th><th>State</th><th>Result</th></tr>");
-
-            foreach (var trade in trades.Where(one => one.Open).Concat(trades.Where(one => !one.Open).OrderByDescending(one => one.EndedOn)))
-            {
-                var fill = Invariant($"{trade.Fill.ToString("0.00", CultureInfo.InvariantCulture)} for {trade.FillDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}") +
-                    (trade.Provisional ? ", provisional" : string.Empty);
-                var state = trade.Open
-                    ? Invariant($"open<form class=\"card-press\" method=\"post\" action=\"{ExitPostRoute}{Escaped(trade.Ticker)}/{Escaped(trade.TakenAt)}\"><label>Exit price <input name=\"price\" inputmode=\"decimal\" required></label> <label>on <input name=\"date\" type=\"date\" required></label> <button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p>")
-                    : Invariant($"ended by its {Escaped(trade.EndReason ?? "exit")} on {trade.EndedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} at {trade.EndPrice?.ToString("0.00", CultureInfo.InvariantCulture)}");
-                var result = trade.Result is { } read
-                    ? read.ToString(trade.Unit == "percent" ? "0.00'%'" : "0.00' risks'", CultureInfo.InvariantCulture)
-                    : "not read";
-
-                body.Append(Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-open=\"{(trade.Open ? "yes" : "no")}\"><td>{Escaped(trade.Ticker)}</td><td>{Escaped(trade.Rule)}, {trade.Night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}</td><td>{fill}</td><td>{state}</td><td>{result}</td></tr>"));
-            }
-
-            body.Append("</table></div>");
-        }
-
-        return Cards.Computed(
-            "Your trades",
-            body.ToString(),
-            title: Invariant($"Your trades on the {Escaped(indexName)}"),
-            lede: "The trades you took from a pick's card, followed each night under the rule's own management. Nothing that picks a stock reads them.",
-            region: "your-trades");
-    }
-
     // The account's three settings as a form, with the line saying where they are kept, which the account's page and
     // paper trading both open with.
     // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
@@ -4627,170 +4631,6 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section>");
 
         return region.ToString();
-    }
-
-    // The Past picks screen, section 15.17: every trade the live list recommended from the swing filter's
-    // first night, counted and then drawn one to a row, newest first, under the status filter the hash
-    // carries. Only the live list's trades appear, each on the plan its night's rule traded, and the
-    // share that reached its target waits for the minimum the run page's records wait for.
-    // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
-    // The counts and the rows are those of the setup the hash names, where it names one, and of every setup
-    // where it names none; the setups are the ones the page has listed a trade under, each with its trades.
-    public string PicksRegion(MarkRenderer marks, DateOnly? night, PicksSummary summary, IReadOnlyList<PickCell> shown, string? status, string? setup = null, IReadOnlyList<(string Family, string Label, int Trades)>? setups = null, IReadOnlyList<HeavyweightPickCell>? heavyweights = null, string selector = "", IReadOnlyList<IndexTradeCell>? businessFirst = null, IReadOnlyList<IndexTradeCell>? dips = null, TradeGroupsView? groups = null)
-    {
-        using var tags = RevisionTags.Use(Universes.Large.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
-        var region = new StringBuilder();
-        var drawn = night is { } day ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "none";
-        var lit = status is { } asked && PickStatus.Filters.Contains(asked, StringComparer.Ordinal) ? asked : "all";
-        var heading = "Past picks: " + Universes.Large.Titled;
-
-        region.Append(Invariant($"<section class=\"picks\" data-night=\"{drawn}\" data-universe=\"{Universes.Large.Word}\" data-trades=\"{summary.Listed}\" data-shown=\"{shown.Count}\" data-status=\"{lit}\">"));
-        region.Append(Cards.Masthead(
-            heading,
-            $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            night is null ? "No night is stored yet" : Invariant($"Every trade the {Universes.Large.Possessive} lists recommended, as of the close of {drawn}")));
-        region.Append(selector);
-
-        // The short-term dip chosen under the setups: its own trades alone beneath the chips, since its step keeps them
-        // apart from the swing families' and a filter leaves out every other setup's.
-        // see: The dip lists last among the swing families on every index and gives way to every other family's list and open trades
-        if (setup == EquityBrief.Core.Families.DipRule.Name && dips is { Count: > 0 })
-        {
-            region.Append(Cards.Computed(
-                "Past picks",
-                marks.SetupChips(setup, setups),
-                title: "Every trade, newest first",
-                lede: "Filters live in the address, so a filtered view is a link you can keep.",
-                stamp: Cards.Night(night),
-                region: "picks"));
-            region.Append(DipPicksCard(marks, night, Universes.Large, dips));
-            region.Append("</section>");
-
-            return region.ToString();
-        }
-
-        if (summary.Listed == 0)
-        {
-            region.Append(Cards.Computed(
-                "Past picks",
-                "<p class=\"degraded\" data-picks=\"none\">No trade has been listed yet. The live list recommends a trade on each night the swing filter passes a name, and every one it recommends is followed here from that night on.</p>",
-                title: "How the running revisions' picks have done",
-                stamp: Cards.Night(night),
-                region: "picks-summary"));
-            region.Append(BusinessFirstPicksCard(marks, night, businessFirst));
-            region.Append(DipPicksCard(marks, night, Universes.Large, dips));
-            region.Append(HeavyweightPicksCard(marks, night, heavyweights));
-            region.Append("</section>");
-
-            return region.ToString();
-        }
-
-        region.Append(Cards.Computed(
-            "Past picks",
-            Invariant($"<p class=\"card-note picks-group\">These are {TradeGroupsView.SystemWords} of the pullback, the breakout and the earnings drift under every version, and each row says which. {(groups is { } counted && setup is null ? Escaped(counted.OpenHere(summary.Open, "this table")) + " " : string.Empty)}{(dips is { Count: > 0 } kept && setup is null ? Invariant($"The short-term dip's {kept.Count} sit in their own table below, which All setups counts and the status counts do not. ") : string.Empty)}Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}\">Paper trading</a>.</p>") + marks.PicksCounts(summary) + (setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, Universes.Large.Name) : string.Empty) + Cards.Key(
-                "How to read it.",
-                Invariant($"A trade is listed on the night the live list drew it and stays open until a close reaches its take-profit, a close falls through its stop, or {EquityBrief.Core.Returns.ForwardReturnSeries.SetupSessionCap} trading days pass. A result is what the trade made in multiples of what it risked, so <span class=\"loss\">-1</span> is a full stop-out and <span class=\"gain\">+2</span> a target twice as far away as the stop."),
-                "Each trade is a fact and is always shown. A share over a handful of trades looks like evidence and is not, so it waits for the minimums, and it never appears without the share the trades needed to break even beside it."),
-            title: "How the running revisions' picks have done",
-            lede: Invariant($"Every name the live list recommended from the swing filter's first night, each bought at the open of the session after the night that listed it and followed to its take-profit, its stop, or the end of its {EquityBrief.Core.Returns.ForwardReturnSeries.SetupSessionCap} trading days."),
-            stamp: Cards.Night(night),
-            region: "picks-summary"));
-
-        var body = new StringBuilder();
-
-        body.Append(marks.PicksFilters(summary, status, setup, setups));
-        // The rows shown of the rows there are: the trades, and the listings that repeated a trade still open,
-        // drawn with their mark and counted as no trade.
-        // see: A repeat listing made before the rule reached the filter is marked and counted once
-        body.Append(summary.Repeats == 0
-            ? Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{summary.Listed}\" data-count-shown=\"{shown.Count}\">Showing {shown.Count} of {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")}</p>")
-            : Invariant($"<p class=\"list-count\" data-shown=\"{shown.Count}\" data-trades=\"{summary.Listed}\" data-repeats=\"{summary.Repeats}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{summary.Listed + summary.Repeats}\" data-count-shown=\"{shown.Count}\">Showing {shown.Count} of {summary.Listed + summary.Repeats} rows: {summary.Listed} trade{(summary.Listed == 1 ? string.Empty : "s")} and {summary.Repeats} listed again while an earlier trade was open</p>"));
-        // The trades a setup on provisional settings listed are followed like any other and are in no share.
-        // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
-        if (summary.Provisional > 0)
-        {
-            body.Append(Invariant($"<p class=\"provisional-count\" data-provisional=\"{summary.Provisional}\">{summary.Provisional} of them {(summary.Provisional == 1 ? "was" : "were")} listed by a setup not yet frozen: followed like any other, and in no share and no average until its freeze.</p>"));
-        }
-
-        body.Append(shown.Count == 0
-            ? Invariant($"<p class=\"degraded\" data-shown=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade stands in this status yet.</p>")
-            : marks.PicksTable(shown, named: true, night));
-        body.Append(Cards.Key(
-            "How to read the trade line.",
-            "The line runs from the stop on the left, in red, to the target on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished, and a price past either end sits at that end. A setup that trails its stop names no target, so its row draws no line and its result is what it made in multiples of what it risked.",
-            "The lists' trades appear here, each under the setup that listed it. A registered variant's own trades are its account's trade log, chosen above, beside its test years verdict and apart from it; none ever appears on Tonight."));
-
-        region.Append(Cards.Computed(
-            "Past picks",
-            body.ToString(),
-            title: "Every trade, newest first",
-            lede: "Filters live in the address, so a filtered view is a link you can keep.",
-            stamp: Cards.Night(night),
-            region: "picks"));
-        region.Append(BusinessFirstPicksCard(marks, night, businessFirst));
-        region.Append(DipPicksCard(marks, night, Universes.Large, dips));
-        region.Append(HeavyweightPicksCard(marks, night, heavyweights));
-        region.Append("</section>");
-
-        return region.ToString();
-    }
-
-    // Past picks' card of the short-term dip's trades on an index, which its own step keeps apart from every other
-    // family's, each under its label and named with its index, and nothing where its list has kept none.
-    // see: The dip buys at the next session's open and sells at the next open after its exit's close or its stop's, and at its last session's close
-    static string DipPicksCard(MarkRenderer marks, DateOnly? night, UniverseChoice universe, IReadOnlyList<IndexTradeCell>? trades)
-    {
-        if (trades is not { Count: > 0 } kept)
-        {
-            return string.Empty;
-        }
-
-        var open = kept.Count(trade => trade.Open);
-        var toBuy = kept.Count(trade => trade.ToBuy);
-
-        return Cards.Computed(
-            "Past picks",
-            Invariant($"<p class=\"list-count\" data-dip=\"{kept.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\">{kept.Count} {Escaped(universe.Name)} short-term dip trade{(kept.Count == 1 ? string.Empty : "s")}, {open} open{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}</p>")
-                + marks.IndexTrades(kept, universe.Name, night)
-                + Cards.Key(
-                    "How to read it.",
-                    DipTradesKey,
-                    "Until its freeze the setup is provisional: followed, and in no record; from its freeze each trade is its live rule's and counts in its record."),
-            title: Invariant($"The {universe.Possessive} short-term dip trades, newest first"),
-            lede: "Each listed by the short-term dip on its provisional settings or, from its freeze, its live rule, named with its index.",
-            stamp: Cards.Night(night),
-            region: "dip-picks");
-    }
-
-    // How a short-term dip trade is bought and sold, which its Past picks card and an index's key say.
-    static string DipTradesKey => Invariant($"A short-term dip trade is bought at the open of the session after the night that listed it and sold at the open after its exit's close or one under its stop, or at the close of its last session where neither came; its exit is the first close above its {EquityBrief.Core.Families.DipRule.Provisional.ExitAverage}-session average of closes on the provisional settings, and the one its live rule states after its freeze. Its result is what it made in multiples of what it risked at the listing close; its cost is its round trip at the published spread for its size and price, in the same units.");
-
-    // Past picks' card of the fundamentals-first family's S&P 500 trades, which the index families' step lists and keeps
-    // under the S&P 500 apart from its own families, each named with its index as the S&P 400's and 600's are, and
-    // nothing where it has listed none.
-    // see: The fundamentals-first family buys an improving business in an uptrend at the pullback's buy point
-    static string BusinessFirstPicksCard(MarkRenderer marks, DateOnly? night, IReadOnlyList<IndexTradeCell>? trades)
-    {
-        if (trades is not { Count: > 0 } kept)
-        {
-            return string.Empty;
-        }
-
-        var open = kept.Count(trade => trade.Open);
-        var toBuy = kept.Count(trade => trade.ToBuy);
-
-        return Cards.Computed(
-            "Past picks",
-            Invariant($"<p class=\"list-count\" data-business-first=\"{kept.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\">{kept.Count} {Escaped(Universes.Large.Name)} fundamentals-first trade{(kept.Count == 1 ? string.Empty : "s")}, {open} open{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}</p>")
-                + marks.IndexTrades(kept, Universes.Large.Name, night)
-                + Cards.Key(
-                    "How to read it.",
-                    "A trade is listed on the night the setup passes a stock and stays open until a close reaches its target, a close falls through its stop, or its sessions run out. Its result is what it made in multiples of what it risked; its cost is its round trip at the published spread for its size and price, in the same units.",
-                    "The setup is read on the S&P 500 by the S&P 400's and 600's step, apart from the S&P 500's own families, and is provisional: followed, and in no record until its freeze."),
-            title: Invariant($"The {Universes.Large.Possessive} fundamentals-first trades, newest first"),
-            lede: "Each listed by the fundamentals-first setup on its provisional settings, named with its index.",
-            stamp: Cards.Night(night),
-            region: "business-first-picks");
     }
 
     // The Run page for the S&P 400 or the S&P 600: how the index's own night went, read off the rows its families
@@ -4900,145 +4740,6 @@ public sealed partial class SinglePageApp : IComponent
         region.Append("</section>");
 
         return region.ToString();
-    }
-
-    // Past picks for the S&P 400 or the S&P 600: every trade its lists kept, newest first, each with its result before
-    // and after its cost, and its sector heavyweights' holdings, each named as the index's. No share or average is drawn:
-    // a provisional rule's trades count toward nothing until its freeze, and a frozen family's live rule's record is read
-    // on the Run page; the page says which families the night read by their live rules and calls only the others
-    // provisional.
-    // see: Every page reads one index at a time chosen under Universe, and every figure names its index
-    // see: The S&P 400's and 600's families freeze at the settings their own sweeps would run, the S&P 400 drift at the setting the operator ruled and business first on the pullback's base
-    // From the 22.25 correction of 2026-11-11 the words naming the open trades of an index's table in none of the system's
-    // trades: each its page list bought in the place of a stock another setup's trade held, which the setup's live rule's own
-    // list bought instead.
-    // see: Every count of trades names its group and one function works the four groups
-    public static string ListOwnWords(int count) =>
-        Invariant($" The table's other {count} open {(count == 1 ? "was" : "were")} bought by the index's list in place of a stock another setup's trade held, which the setup's live rule bought instead, and {(count == 1 ? "is" : "are")} in none of {TradeGroupsView.SystemWords}.");
-
-    public string IndexPicksRegion(MarkRenderer marks, DateOnly? night, UniverseChoice universe, string selector, IReadOnlyList<IndexTradeCell> trades, IReadOnlyList<HeavyweightPickCell> holdings, IReadOnlyList<(string Family, string Heading, DateOnly Since)>? frozen = null, string? setup = null, IReadOnlyList<(string Family, string Label, int Trades)>? setups = null, TradeGroupsView? groups = null, IReadOnlyDictionary<string, DateOnly?>? firstLive = null, int unrowed = 0, int listOwn = 0)
-    {
-        using var tags = RevisionTags.Use(universe.Word, marks.Copying ? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal) : groups?.Revisions ?? new Dictionary<string, IReadOnlyList<RevisionView>>(StringComparer.Ordinal));
-        frozen ??= [];
-
-        // The setups the page kept a trade under, and whether the short-term dip is among them, whose trades are bought and
-        // sold as no other setup's are.
-        var all = setups is { Count: > 0 } ? setups.Sum(one => one.Trades) : trades.Count;
-        var dipKept = (setups ?? []).Any(one => one.Family == EquityBrief.Core.Families.DipRule.Name) || trades.Any(trade => trade.Family == EquityBrief.Core.Families.DipRule.Name);
-
-        var frozenSwing = frozen.Where(one => one.Family != EquityBrief.Core.Families.HeavyweightRule.Name).ToArray();
-        var heavyweightsFrozen = frozen.Any(one => one.Family == EquityBrief.Core.Families.HeavyweightRule.Name);
-        // see: Business first leaves Tonight, paper trading and Past picks while its rule keeps running out of sight
-        string[] provisionalSwing =
-        [
-            .. EquityBrief.Core.Families.SetupFamilies.OnEveryIndex.Where(family => family.Name != EquityBrief.Core.Families.FundamentalsRule.Name && frozenSwing.All(one => one.Family != family.Name)).Select(family => family.Heading),
-            .. dipKept ? [EquityBrief.Core.Families.SetupFamilies.Dips.Heading] : Array.Empty<string>(),
-        ];
-
-        static string Listed(IReadOnlyList<string> names) =>
-            names.Count <= 1 ? string.Concat(names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
-
-        var region = new StringBuilder();
-        var drawn = night is { } day ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "none";
-        var heading = "Past picks: " + universe.Titled;
-        var open = trades.Count(trade => trade.Open);
-        var toBuy = trades.Count(trade => trade.ToBuy);
-        var beforeLive = trades.Count(trade => trade.Open && firstLive?.GetValueOrDefault(trade.Family) is { } live && trade.Listed < live);
-
-        // From the 23.10 correction of 2026-11-13 the orders a plan placed waiting for their price, tonight's new apart from
-        // earlier nights' still waiting, each count naming its group.
-        // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        var newWaiting = trades.Count(trade => PlanOrderWords.IsWaiting(trade.NotBought) && night is { } placed && trade.Listed >= placed);
-        var stillWaiting = trades.Count(trade => PlanOrderWords.IsWaiting(trade.NotBought) && night is { } before && trade.Listed < before);
-
-        region.Append(Invariant($"<section class=\"picks\" data-night=\"{drawn}\" data-universe=\"{universe.Word}\" data-trades=\"{all}\" data-shown=\"{trades.Count}\" data-status=\"all\">"));
-        region.Append(Cards.Masthead(
-            heading,
-            $"<span class=\"m-screen\">{Escaped(heading)}</span>",
-            night is null ? "No night is stored yet" : Invariant($"Every trade the {universe.Possessive} lists kept, as of the close of {drawn}")));
-        region.Append(selector);
-
-        var body = new StringBuilder();
-
-        body.Append(marks.SetupChips(setup, setups, universe.Word));
-        body.Append(Invariant($"<p class=\"list-count\" data-shown=\"{trades.Count}\" data-trades=\"{all}\" data-count-of=\"{MarkRenderer.PicksCounted}\" data-count=\"{all}\" data-count-shown=\"{trades.Count}\" data-open=\"{open}\" data-to-buy=\"{toBuy}\"{(newWaiting + stillWaiting == 0 ? string.Empty : Invariant($" data-new-waiting=\"{newWaiting}\" data-still-waiting=\"{stillWaiting}\""))}>Showing {trades.Count} of {all} {Escaped(universe.Name)} trade{(all == 1 ? string.Empty : "s")}, {open} open{(trades.Count(trade => trade.Selling) is > 0 and var selling ? ", " + TradeGroupsView.Selling(selling, night) : string.Empty)}{(toBuy == 0 ? string.Empty : Invariant($", {toBuy} {TradeGroupsView.ToBuyWords(night)}"))}{Escaped(PlanOrderWords.Counts(newWaiting, stillWaiting))}{(trades.Count(trade => trade.Untaken) is > 0 and var untaken ? Invariant($", {untaken} not bought by {(untaken == 1 ? "its account" : "their accounts")}") : string.Empty)}. {(groups is { } counted && setup is null ?Escaped(counted.OpenHere(open - beforeLive - listOwn, "this table", unrowed)) + (beforeLive == 0 ? string.Empty : Invariant($" The table's other {beforeLive} open came before their setups went live.")) + (listOwn == 0 ? string.Empty : Escaped(ListOwnWords(listOwn))) + Invariant($" Paper trading's accounts count {TradeGroupsView.VersionWords} alone, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={universe.Word}\">Paper trading</a>.") : string.Empty)}</p>"));
-        body.Append(setup is null && groups is { } waitingOn ? MarkRenderer.StillWaitingOrders(waitingOn.StillWaitingOrders, universe.Name) : string.Empty);
-        body.Append(trades.Count == 0
-            ? Invariant($"<p class=\"degraded\" data-picks=\"none\" data-none-of=\"{MarkRenderer.PicksCounted}\">No trade has been listed on the {Escaped(universe.Possessive)} lists yet. Each night its families pass a stock, the first five a setup are listed and followed here from that close on.</p>")
-            : marks.IndexTrades(trades, universe.Name, night, MarkRenderer.PicksCounted));
-        body.Append(Cards.Key(
-            "How to read it.",
-            "A trade is listed on the night its list drew it and stays open until a close reaches its target, a close falls through its stop or trailing stop, or its sessions run out. Its result is what it made in multiples of what it risked; its cost is its round trip at the published spread for its size and price, in the same units, and the result after cost is what the index's tests read."
-                + (dipKept ? " " + DipTradesKey : string.Empty),
-            frozenSwing.Length == 0
-                ? "Every rule of this index is provisional, so no share and no average is drawn: each trade is a fact and is followed, and none counts toward a rule's record until its freeze."
-                : Invariant($"{Listed([.. frozenSwing.Select(one => one.Heading)])} {(frozenSwing.Length == 1 ? "is" : "are")} frozen, listing by {(frozenSwing.Length == 1 ? "its" : "each one's")} live rule from the night of {(frozenSwing.Length == 1 ? "its" : "each")} freeze, {string.Join(", ", frozenSwing.Select(one => Invariant($"{one.Since:yyyy-MM-dd}")))}, {(frozenSwing.Length == 1 ? "its" : "each")} live rule's record read on the Run page")
-                    + (provisionalSwing.Length == 0 ? string.Empty : Invariant($"; {Listed(provisionalSwing)} {(provisionalSwing.Length == 1 ? "is" : "are")} provisional, followed and in no record until a freeze"))
-                    + ". No share and no average is drawn here: each trade is a fact and is followed."));
-
-        region.Append(Cards.Computed(
-            "Past picks",
-            body.ToString(),
-            title: Invariant($"Every {universe.Name} trade, newest first"),
-            lede: frozenSwing.Length == 0
-                ? Invariant($"Each listed by a setup on the {universe.Possessive} provisional settings, named with its index.")
-                : Invariant($"Each listed by a setup on the {universe.Name}, by its live rule from its freeze and on the provisional settings before it, named with its index."),
-            stamp: Cards.Night(night),
-            region: "picks"));
-
-        if (holdings.Count > 0)
-        {
-            var ended = holdings.Count(holding => holding.Sold is not null);
-
-            region.Append(Cards.Computed(
-                "Past picks",
-                Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} {Escaped(universe.Name)} holding{(holdings.Count == 1 ? string.Empty : "s")}, {HeavyweightPickCell.Counts(holdings)}</p>")
-                    + marks.HeavyweightPicks(holdings)
-                    + Cards.Key(
-                        "How to read it.",
-                        $"A holding is chosen at the close of a month's rebalance, its first session or the first after it whose stored year holds the closes the readings need, bought at the next session's open, and sold at the close of a later month's rebalance where it no longer leads its sector among the {Escaped(universe.Possessive)} members, or at its last close as a member. Its result is what it made in percent beside what its sector's largest members made over the same sessions.",
-                        heavyweightsFrozen
-                            ? "The index's own book at the provisional setting, kept beside the frozen live rule's: followed, and in no record; the live rule's own book is drawn on Tonight and its record read on the Run page."
-                            : frozenSwing.Length == 0
-                                ? "Provisional like every rule of this index: followed, and in no record until its freeze."
-                                : "Provisional until its freeze: followed, and in no record until then."),
-                title: Invariant($"The {universe.Possessive} sector heavyweights, newest first"),
-                lede: "Held while leading: a result in percent rather than in multiples of a risk, since a holding has no stop.",
-                stamp: Cards.Night(night),
-                region: "heavyweight-picks"));
-        }
-
-        region.Append("</section>");
-
-        return region.ToString();
-    }
-
-    // Past picks' card of the sector heavyweights' holdings, each in percent beside its sector's largest companies
-    // over the same sessions, and nothing where the book has bought nothing.
-    // see: A sector heavyweight's trade is scored by its percent return less the equal-weighted return of the size cut it was chosen from
-    // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
-    static string HeavyweightPicksCard(MarkRenderer marks, DateOnly? night, IReadOnlyList<HeavyweightPickCell>? holdings)
-    {
-        if (holdings is not { Count: > 0 })
-        {
-            return string.Empty;
-        }
-
-        var ended = holdings.Count(holding => holding.Sold is not null);
-
-        return Cards.Computed(
-            "Past picks",
-            Invariant($"<p class=\"list-count\" data-holdings=\"{holdings.Count}\" data-ended=\"{ended}\">{holdings.Count} holding{(holdings.Count == 1 ? string.Empty : "s")}, {HeavyweightPickCell.Counts(holdings)}</p>")
-                + "<p class=\"provisional-count heavyweight-book\">The page's own book, at the setting the family froze at: each registered rule's record is read off a book of its own, on the run page.</p>"
-                + marks.HeavyweightPicks(holdings)
-                + Cards.Key(
-                    "How to read it.",
-                    "A holding is chosen at the close of a month's rebalance, its first session or the first after it whose stored year holds the closes the readings need, bought at the next session's open, and sold at the close of a later month's rebalance where it no longer leads its sector, or at its last close as a member of the index. Its result is what it made from its buy to its sale in percent, dividends counted, beside what the sector's largest companies it was chosen from made over the same sessions, each in equal part.",
-                    "The difference is what leading its sector was worth over being merely large, which is what each rule's record asks; a holding still held has neither yet."),
-            title: "Sector heavyweights, newest first",
-            lede: "Held while leading: a result in percent rather than in multiples of a risk, since a holding has no stop.",
-            stamp: Cards.Night(night),
-            region: "heavyweight-picks");
     }
 
     // An evening before the swing filter's first night, which neither dated screen draws: the record

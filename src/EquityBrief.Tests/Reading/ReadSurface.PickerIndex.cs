@@ -103,11 +103,15 @@ public partial class ReadSurface
             System.Text.RegularExpressions.Regex.Matches(tiles, "data-index=\"([A-Z]+)\"[^>]*>(?:(?!</a>).)*?data-running-version data-since=\"2026-11-19\">([^<]+)<").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
         Assert.Contains($"<p class=\"judge-fixed-rule\" data-fixed-rule>{SinglePageApp.FixedRuleWords}</p>", tiles, StringComparison.Ordinal);
 
-        // The rule's words are the picker's own constants, so a menu that moves moves them.
-        Assert.Contains($"at most {JudgePrompt.MostPicks}", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        // The setup's words are the picker's own constants, so a menu that moves moves them. It says it has no rule of its own, what of its setup is fixed and that each pick is the model's own choice.
+        Assert.Contains($"the cap of {JudgePrompt.MostPicks} picks a night", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
         Assert.All(JudgeMenu.Holds, hold => Assert.Contains(hold.Words, SinglePageApp.FixedRuleWords, StringComparison.Ordinal));
         Assert.All(JudgeMenu.Shapes, shape => Assert.Contains(shape, SinglePageApp.FixedRuleWords, StringComparison.Ordinal));
-        Assert.EndsWith("Code sets every price.", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        Assert.StartsWith("It has no rule of its own. What is fixed is its setup: the facts it reads", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        Assert.Contains("its instructions", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        Assert.Contains("every price, which code sets", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        Assert.EndsWith("Each pick is the model's own choice, until one of its own rules passes and you switch it to that rule.", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
+        Assert.DoesNotContain("Its rule is fixed", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
 
         var others = Blocks(page, "<section class=\"card\" data-card=\"judge-versions\">.*?</section>").Single();
 
@@ -191,7 +195,7 @@ public partial class ReadSurface
 
         Assert.DoesNotContain("data-cash", bbb, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cash", aaa, StringComparison.Ordinal);
-        Assert.Contains("<b>2</b> trades closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
+        Assert.Contains("<b>2</b> picks closed<span>2 of 300 needed for a firm verdict</span>", large, StringComparison.Ordinal);
         Assert.Contains("<b>$1.50</b> made per $1 risked", large, StringComparison.Ordinal);
 
         // The same plan on every member read over the S&P 500's four alone, by hand: AAA 3 and the rest nothing, a mean of
@@ -212,7 +216,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"judge-chip differ\" data-ticker=\"CCC\">CCC</span>", five, StringComparison.Ordinal);
         Assert.Empty(Blocks(five, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">"));
 
-        var fiveTrades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?universe=500&account=fixed-five"));
+        var fiveTrades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights?universe=500&account=fixed-five"));
 
         Assert.Contains("data-account=\"fixed-five\"", fiveTrades, StringComparison.Ordinal);
         string[] fiveCards = [.. Blocks(fiveTrades, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">").Select(card => card[^5..^2])];

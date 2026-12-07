@@ -84,7 +84,7 @@ public partial class ReadSurface
         // The scoreboard, by hand: AAA closed at 3 risks, BBB open; one trade closed of the 300, every closed one a winner,
         // $3.00 per $1 risked; and the same week bought on the four members made 3 on AAA and nothing on the three standing
         // still, a mean of 0.75, so AAA made $2.25 more.
-        Assert.Contains("<b>1</b> trades closed<span>1 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>1</b> picks closed<span>1 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
         Assert.Contains("<b>100%</b> were winners", page, StringComparison.Ordinal);
         Assert.Contains("<b>$3.00</b> made per $1 risked", page, StringComparison.Ordinal);
         Assert.Contains("<b>$2.25</b> more per $1 than the same plans bought on every stock those nights", page, StringComparison.Ordinal);
@@ -251,11 +251,11 @@ public partial class ReadSurface
         // From the operator's order of 2026-11-24, item 14, said once, under the four accounts, the scoreboard its line alone.
         Assert.Single(Blocks(page, "<p class=\"empty\" data-empty=\"record\" data-summary>" + System.Text.RegularExpressions.Regex.Escape(Words) + "</p>"));
         Assert.Contains(Words, Blocks(page, "<section class=\"card\" data-card=\"judge-chart\">.*?</section>").Single(), StringComparison.Ordinal);
-        Assert.Contains("None of the picker's trades has closed yet; a firm verdict waits for 300.", Blocks(page, "<section class=\"card\" data-card=\"judge-score\">.*?</section>").Single(), StringComparison.Ordinal);
+        Assert.Contains("None of the picker's picks has closed yet; a firm verdict waits for 300.", Blocks(page, "<section class=\"card\" data-card=\"judge-score\">.*?</section>").Single(), StringComparison.Ordinal);
         // Read in the scoreboard and the four accounts; the version's "fixed 5" keeps an account of its own below them.
         var record = string.Concat(Blocks(page, "<section class=\"card\" data-card=\"judge-(score|chart)\">.*?</section>"));
 
-        Assert.DoesNotContain("trades closed<span>", record, StringComparison.Ordinal);
+        Assert.DoesNotContain("picks closed<span>", record, StringComparison.Ordinal);
         Assert.DoesNotContain("<svg class=\"judge-chart\"", record, StringComparison.Ordinal);
         Assert.DoesNotContain("No account has a session to draw yet.", record, StringComparison.Ordinal);
 
@@ -267,12 +267,27 @@ public partial class ReadSurface
         var drawn = WebUtility.HtmlDecode(await boughtClient.GetStringAsync("/screens/judge"));
 
         Assert.DoesNotContain("data-empty=\"record\"", drawn, StringComparison.Ordinal);
-        Assert.Contains("trades closed<span>", drawn, StringComparison.Ordinal);
+        Assert.Contains("picks closed<span>", drawn, StringComparison.Ordinal);
         Assert.Contains("<svg class=\"judge-chart\"", drawn, StringComparison.Ordinal);
         Assert.Contains("<p data-replayed=\"record\" data-summary>Replayed, 1 night:", drawn, StringComparison.Ordinal);
 
         // Before the judge has picked at all, no words of a first night.
         Assert.Null(SinglePageApp.EmptyRecord(new JudgeView(null, null, null, [], new JudgeScoreboard(0, 0, null, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0)));
+    }
+
+    // The record counts 6 picks closed, each measured on its own, and the index's card
+    // the 4 its account bought, so the record says its account bought 4 of them and not the other 2; where the two agree it
+    // adds nothing.
+    [Fact]
+    public void TheRecordSaysHowManyOfItsClosedPicksItsAccountBought()
+    {
+        var view = new JudgeView(null, null, null, [], new JudgeScoreboard(6, 1, -1.01, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0)
+        {
+            RecordTile = new JudgeTile(Universes.Large.Code, 0.022, 10, 4, 5),
+        };
+
+        Assert.Equal("; its account bought 4 of them and did not buy the other 2", SinglePageApp.BoughtOfClosed(view));
+        Assert.Equal(string.Empty, SinglePageApp.BoughtOfClosed(view with { RecordTile = new JudgeTile(Universes.Large.Code, 0.022, 10, 6, 5) }));
     }
 
     // From 24.14, the operator's word of 2026-11-21: each card names the facts the judge named with their values above the rest
@@ -362,7 +377,7 @@ public partial class ReadSurface
 
         // The record counts the version of 20 Nov alone: AAA's closed trade is not in it, and the page says from when; from
         // the 24.14 correction AAA's trade stands in version 1's own account apart.
-        Assert.Contains("<b>0</b> trades closed<span>0 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>0</b> picks closed<span>0 of 300 needed for a firm verdict</span>", page, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.CountedFromWords(new DateOnly(2026, 11, 20), 2), page, StringComparison.Ordinal);
 
         // A store with one version only says nothing of a count from a later night.

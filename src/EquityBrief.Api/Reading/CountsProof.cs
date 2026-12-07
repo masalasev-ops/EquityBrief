@@ -75,31 +75,6 @@ public static partial class CountsProof
             ? int.Parse(found.Groups[1].Value, CultureInfo.InvariantCulture) - (found.Groups[2].Success ? int.Parse(found.Groups[2].Value, CultureInfo.InvariantCulture) : 0)
             : Regex.IsMatch(text, NoPlans) ? 0 : null;
 
-    // Past picks' first table held to the system's trades of the setups it lists, with from the 22.25 correction of
-    // 2026-11-11 those of its setups the line names as drawing no row; an index's table draws no count of targets and stops,
-    // its rows stating each trade's result.
-    public static IReadOnlyList<ProofVerdict> CheckPicks(TradeCountView listed, int toBuy, string picks, int stillWaiting = 0)
-    {
-        var text = Text(picks);
-        var open = Read(text, @"(\d+) in this table") is { } here ? here + (Read(text, @"(\d+) more of its setups' bought by their rules' own lists") ?? 0) : Read(text, @"Still open (\d+)");
-        var buying = Read(text, @"To buy at " + NextOpen + @" open (\d+)") ?? Read(text, @"trades?, \d+ open(?:, \d+ of them sells? at " + NextOpen + @" open)?, (\d+) to buy at " + NextOpen + " open", @"trades?, \d+ open(?:, \d+ of them sells? at " + NextOpen + @" open)?(?:\.|, \d+ new tonight|, \d+ from earlier nights)");
-
-        // From the 23.10 correction of 2026-11-13 an order a plan placed tonight is among the picks to buy, named as its own
-        // group, and the orders from earlier nights still waiting are a group of their own, none drawn where none waits.
-        // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-        var newWaiting = Read(text, Regex.Escape(PlanOrderWords.NewTonightHeading) + @" (\d+)") ?? Read(text, @"(\d+) new tonight " + PlanOrderWords.StillWaiting) ?? 0;
-        var stillDrawn = Read(text, Regex.Escape(PlanOrderWords.StillWaitingHeading) + @" (\d+)") ?? Read(text, @"(\d+) from earlier nights " + PlanOrderWords.StillWaiting) ?? (buying is null ? null : 0);
-
-        return
-        [
-            Same("Past picks' open are the system's of its setups", open, listed.Open),
-            Same("Past picks' stocks to buy are those waiting on the open", buying is { } drawn ? drawn + newWaiting : null, toBuy),
-            Same("Past picks' orders still waiting are those earlier nights placed", stillDrawn, stillWaiting),
-            .. Read(text, @"Reached target (\d+)") is { } target ? [Same("Past picks' reached target are the system's of its setups", target, listed.AtTarget)] : Array.Empty<ProofVerdict>(),
-            .. Read(text, @"Stopped out (\d+)") is { } stopped ? [Same("Past picks' stopped out are the system's of its setups", stopped, listed.AtStop)] : Array.Empty<ProofVerdict>(),
-        ];
-    }
-
     // The Run page's line on the pullback held to the system's trades of the pullback.
     public static IReadOnlyList<ProofVerdict> CheckRun(TradeGroupsView pullback, string run)
     {

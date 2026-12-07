@@ -39,7 +39,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var small = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
+        var small = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=long")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
 
         Assert.Contains("<h2>New readings on test</h2>", small, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-recipes=\"count\">3 recipes, newest first; 1 worked on the S&P 600.</p>", small, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public partial class ReadSurface
         Assert.Contains("<li><b>Each member's industry as it stood on each session</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">rank(rsi,industry)</code></li><li><b>The field days_to_cover</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">change(days_to_cover, 21)</code></li>", small, StringComparison.Ordinal);
 
         // The S&P 500's page draws the same recipes, none worked there.
-        var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
+        var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
 
         Assert.Contains("3 recipes, newest first; 0 worked on the S&P 500.", large, StringComparison.Ordinal);
         Assert.Contains("<code class=\"idea-line\">change(rsi,5)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", large, StringComparison.Ordinal);
@@ -76,13 +76,13 @@ public partial class ReadSurface
             using var again = new Host(store.Root);
             using var asked = again.CreateClient();
 
-            return Blocks(WebUtility.HtmlDecode(await asked.GetStringAsync("/screens/loop?universe=600")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
+            return Blocks(WebUtility.HtmlDecode(await asked.GetStringAsync("/screens/loop?universe=600&part=long")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
         }
 
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("No recipe has been entered yet.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("No recipe has been entered yet.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=long")), StringComparison.Ordinal);
     }
 }

@@ -7,6 +7,74 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html - the fundamentals card once on the stock's one page, under The business, at 24.59
+Decision: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
+Was:
+> 15.22, Fundamentals: from 22.8 beneath the brief read on every chart page on every index; one sentence opening it ...
+Now:
+> Fundamentals: from 22.8 beneath the brief read on every chart page on every index, and from 24.59 once on the stock's one page, under The business after the margins, the brief read's line saying it stands there (see: ...); one sentence opening it ...
+Why: the operator's order of 2026-12-07, stage 24.59, item A6: the two pages become one, and the chart page's card and the report's drew one scorecard twice.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the notebook's passes counted with those that run by themselves, at 24.59
+Decision: The notebook's count of passes says how many of them run by themselves, as the survivors above count them
+Was:
+> 15, the notebook: ... the count of each verdict and how many of them are shown, newest first; each idea's day; ...
+Now:
+> ... the count of each verdict and how many of them are shown, newest first, from 24.59 the passes counted with how many of them are the kind that runs by itself (see: ...); each idea's day; ...
+Why: the operator's order of 2026-12-07, stage 24.59, item B5: the notebook said 25 passed while the survivors said none had; make them agree or say what each count means.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the sweep's findings grouped by kind and its banner naming only the groups, at 24.59
+Decision: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
+Was:
+> 15.10, Every page swept: ... and beneath them where the newest was not clean everything it found in plain words (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules)
+> 15.24, The site sweep's banner: ... up to three findings each in plain words naming where it was found and what disagreed; and the way to the Run page's full list ...
+Now:
+> Every page swept: ... everything it found in plain words, from 24.59 a group a kind each closed until opened with its plain heading; its count on each index; one sentence on what it means; and its findings; beneath one line saying whether a change has merged since by the build its night recorded
+> The site sweep's banner: ... up to three findings each in plain words ..., from 24.59 each group of findings by its heading and its count on each index in their place; ...
+Why: the operator's addendum of 2026-12-07 to stage 24.59, item 10: the sweep's findings grouped by kind, each group with a plain heading, its count per index, one sentence on what it means and whether a fix has merged since, closed by default, and Home's banner listing only the group headings and counts.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the Run page as one board and each banner opening its row, at 24.59
+Decision: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+Was:
+> 15.10, Every page swept: from 24.56 at the top of the page on every index beneath the list of picks proofs: the last 20 nights' site sweeps ...
+> 15.10, Pages against the night's records: from the 24.53 correction of 2026-11-30 at the top of the page on every index beneath the picks proof's banner while the newest night's proof has not passed: the last 20 nights' picks proofs ...
+> 15.24, The site sweep's banner: ... and the way to the Run page's full list; a sweep that did not run ...
+> 15.24, What a run overnight did not do: ... on the Run page beneath them a table of all twelve tasks each with whether it is on and its last run and what that came to and its next run as the scheduler was last read; none of them on the read-only copy ...
+> 15.24, The picks proof's banner: ... with the way to the Run page's full list; a check that did not run ...
+Now:
+> 15.10 gaining Is everything running at its top: one board of everything that runs or checks, the rows needing a look first, each opening in place to its detail, every other region beneath its own row
+> Every page swept: from 24.56 on every index and from 24.59 beneath the site sweep's row of the board: the last 20 nights' site sweeps ...
+> Pages against the night's records: from the 24.53 correction of 2026-11-30 on every index and from 24.59 beneath the picks proof's row of the board: the last 20 nights' picks proofs ...
+> the two banners' way to the full list from 24.59 opening their own rows of the board, and the tasks' table beneath the scheduler's row with each task's banner on Home opening the board's first row needing a look
+Why: the operator's order of 2026-12-07, stage 24.59, item A4: the Run page as a status board, one table of everything that runs or checks, worst first, each row opening in place to its detail, and Home's warning banner linking to the first row that needs attention.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the AI stock picker's trades as a statement and its nights a page of their own, at 24.59
+Decision: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+Was:
+> 15, the AI stock picker's route: <code>#/picker/trades</code>, its trades; and <code>#/picker/learns</code>, what it learns; ... and <code>#/picker/{yyyy-MM-dd}</code>, ... a redirect to that night among its trades' past nights
+> 15, Its trades: ... its walk before the correction folded beneath under "Before the cap correction (to 30 Nov)" (see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own)
+Now:
+> the route adding from 24.59 <code>#/picker/nights</code>, its night by night, the old address of one night a redirect to that night on it
+> Its trades gaining from 24.59 the accounts drawn as one statement, the trades beneath totalled to its row with each pick's named facts in full, in place of the six tiles, the header and each trade's change since bought and result, and its past nights a page of their own ten nights a page
+Why: the operator's order of 2026-12-07, stage 24.59, item A3: the picker's trades page as the same statement for each of its accounts, each pick's named facts shown in full in its row, night by night a page of its own ten nights at a time.
+
+### 2026-12-07 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - Accounts as a statement that adds up and Past picks gone, at 24.59
+Decision: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+Was:
+> 15.17 Past picks: <p><b>Answers:</b> how each trade the live list recommended turned out, one trade at a time, and how they have done together once there are enough of them to say.</p> <p><b>Route:</b> <code>#/picks</code>, between the universe and the researched names in the masthead, with its status filter in the hash so a filtered view is a link. ...</p> <p><b>Reads:</b> for the newest night, the gate results with the rule that listed each evening ... the forward returns ...</p> <p>From 15.1 the page reads the index chosen under Universe ...</p> <p>From the 23.10 correction of 2026-11-13 a trade a live rule kept under a plan that buys at a price ...</p> and its table: How the running revisions' picks have done | Filters | Every trade | The setup filter | The setup a trade was listed under | A trailing trade | A provisional setup's trades | The short-term dip's trades | The sector heavyweights' holdings | The trade log's account | An account's trade log, each row's words as they stood; then <p>A trade is a name the swing filter passed on a night it listed, from its first night on ...</p> <p>A trade is a fact about one recommendation and is drawn whatever became of it. The share that reached the target waits for the minimum ...</p>
+> 15.21 A rule's card on Accounts: ... and after the rules a card an AI account opening its trades on the AI stock picker's own page
+> section 18, No trade listed yet and A trade whose outcome row is missing: ... the trade is still drawn, with the plan its night's trade gate read, and counted as listed and in no status; nothing is scored for it on the screen | its status reads no outcome stored, its trade line draws the plan and no dot and says no outcome stored, and the counts say how many trades carry no outcome row
+> elsewhere: tonight's page, the night's own request and Past picks, by one rule ...; and the past picks at 15.17.; where a live rule's own list bought a stock its index's page list already held, Past picks says how many such trades its table draws no row of, and how many of its table's open trades the page list bought in that stock's place, which are in none of the system's trades.; Home, Tonight, paper trading, Past picks and the Run page each say which group a count is ...; <code>#/picks</code>,; Records with Past picks, Run and the Ledger;; It holds the newest night's Home, Tonight, Past picks, Paper trading ...; Past picks, Name; with a link to Past picks and Paper trading;; the trades still open linking to Past picks;; the edge clock and Past picks, which read ...; a row per earlier listing, as the Past picks screen draws it and as it stood ...; one line in place of the region repeating Past picks: ... a link opening their trade log; ... the Watch list, Past picks, paper trading's trade log, ...; Tonight, Past picks, Run, Universe and Researched each draw a selector ...; Past picks lists them for the chosen index under Your trades, the open ones first, each with its exit press; the S&P 500's page list as Past picks reads it,; Past picks takes the same Rule and Show controls in its Account list's place, every rule's running revisions its first choice; every pick on Home, Tonight and Past picks ...; Past picks draws Show beside Rule;; Paper trading, Past picks, Home, Tonight and ...; Past picks' summary is "How the running revisions' picks have done", each pick followed to its take-profit, its stop or the end of its trading days, and every order it lists as waiting ...; the link to Past picks;; which the card and Past picks draw;; forever; Past picks draws the state a trade carried on its night and a night's list ...; the dip's Past picks and its record read them; ... before the Past picks screen draws the share ...; the Past picks screen must draw its count against both
+> SCHEMA.md: tonight's card and Past picks draw each in percent beside its size cut's return; Past picks (twice more, of the paper accounts); Kept forever: Past picks draws the state a trade carried on its listing night, and the order ...
+> RUNBOOK.md: It holds the newest night's Home, Tonight, Past picks, Paper trading, ...; The read surface draws Home, Tonight, paper trading and Past picks for each index ...; Past picks lists your trades for the chosen index under Your trades.; and two more naming Past picks' trade log
+Now:
+> 15.17 Past picks: <p>From 24.59 no page of its own. Every trade it drew stands on Paper trading's Accounts (15.21) ... Its address <code>#/picks</code>, with any of its filters or an account named, opens Accounts on the index it named ... The number stays so the record's citations of 15.17 still resolve.</p>
+> 15.21: a row Past picks' old address, and A rule's card on Accounts gaining from 24.59 the cards drawn as one statement ...
+> section 18: the trade is still drawn on its stock's page, ... counted as picked and in no status; nothing is scored for it on the page | ... its result none, and the line above the rows counts it as no outcome stored; and No trade listed yet the statement's empty state
+> elsewhere each mention naming Paper trading's Accounts, its statements, Your trades or a stock's own page in Past picks' place, and the share's minimum held by a page drawing the live list's share
+> SCHEMA.md and RUNBOOK.md the same, a heavyweights holding on Accounts drawn in percent with its edge after costs over its size cut
+Why: the operator's order of 2026-12-07, stage 24.59, items A1 and A2: Accounts as a statement that adds up, and Past picks going with its verdict, its closed trades and its address moved to Accounts.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the long test run again for its month goes on from the families not reached, a 24.19 correction
 Decision: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
 Was:

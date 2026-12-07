@@ -52,7 +52,7 @@ public partial class ReadSurface
 
         string Card(string page) => Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-stuck\">.*?</section>").Single();
 
-        var card = Card(await client.GetStringAsync("/screens/loop?universe=600"));
+        var card = Card(await client.GetStringAsync("/screens/loop?universe=600&part=research"));
 
         Assert.Contains("<h2>Is the loop finding anything</h2>", card, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-stuck=\"stuck\">No idea has passed since the monthly run of 7 Nov 2026.</p>", card, StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public partial class ReadSurface
         // An idea passed since: the summary says so and names no miss.
         store.Execute("INSERT INTO survivor (notebook_id, index_code, family, line, cuts, passed_on, entered_at, run_id) VALUES (1, 'SML', 'pullback', 'line 1', '{}', '2026-11-27', '2026-12-06T15:00:00Z', 'r');");
 
-        var passed = Card(await client.GetStringAsync("/screens/loop?universe=600"));
+        var passed = Card(await client.GetStringAsync("/screens/loop?universe=600&part=research"));
 
         Assert.Contains("<p data-summary data-stuck=\"passed\">1 idea(s) passed since the monthly run of 7 Nov 2026, each running as its setup's variant or queued for a slot.</p>", passed, StringComparison.Ordinal);
         Assert.DoesNotContain("data-miss=", passed, StringComparison.Ordinal);
@@ -84,6 +84,6 @@ public partial class ReadSurface
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("No monthly run has been stored yet, so there is no month to read.", Card(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("No monthly run has been stored yet, so there is no month to read.", Card(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=research")), StringComparison.Ordinal);
     }
 }

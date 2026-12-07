@@ -96,6 +96,10 @@ public sealed record JudgeVersionView(int Number, DateOnly First, DateOnly Last,
     public Core.Cards.PaperWalk? Walk { get; init; }
 
     public Core.Cards.PaperWalk? Before { get; init; }
+
+    // The account as a statement off its walk, as a rule's account is drawn on Accounts.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public Core.Paper.PaperStatement? Statement { get; init; }
 }
 
 // One fact of a pick's sheet as its card draws it: its words, its value as the judge was shown it, and a plain comparison
@@ -660,12 +664,19 @@ public sealed partial class SinglePageApp
         + ", are bought at the open on " + open.ToString("ddd d MMM", CultureInfo.InvariantCulture)
         + (number is null ? ". The accounts start from then." : ". Its record and the four accounts start from then.");
 
+    // The record counts every pick measured on its own and the index's card the trades
+    // its account bought, so the record says how many of its closed picks the account bought.
+    public static string BoughtOfClosed(JudgeView view) =>
+        view.RecordTile is { } tile && tile.Closed != view.Score.Closed
+            ? string.Create(CultureInfo.InvariantCulture, $"; its account bought {tile.Closed} of them and did not buy the other {view.Score.Closed - tile.Closed}")
+            : string.Empty;
+
     // The scoreboard: its line, and its tiles and verdict once a pick is bought; before then the line alone, the four accounts
     // saying when the first picks buy.
     static string Scoreboard(JudgeView view, bool tiles = true)
     {
         var score = view.Score;
-        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary>{(score.Closed == 0 ? "None of the picker's trades has closed yet" : $"{score.Closed} of the picker's trades have closed, {score.Winners} of them winners")}; a firm verdict waits for {score.Needed}.</p>"));
+        var html = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"<p data-summary>{(score.Closed == 0 ? "None of the picker's picks has closed yet" : $"{score.Closed} of the picker's picks have closed, each measured on its own, {score.Winners} of them winners{BoughtOfClosed(view)}")}; a firm verdict waits for {score.Needed}.</p>"));
 
         if (!tiles)
         {
@@ -674,7 +685,7 @@ public sealed partial class SinglePageApp
 
         html.Append("<div class=\"judge-tiles\">");
 
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"tile\" data-tile=\"closed\"><b>{score.Closed}</b> trades closed<span>{score.Closed} of {score.Needed} needed for a firm verdict</span></div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"tile\" data-tile=\"closed\"><b>{score.Closed}</b> picks closed<span>{score.Closed} of {score.Needed} needed for a firm verdict</span></div>");
         html.Append(score.Closed == 0
             ? "<div class=\"tile\" data-tile=\"winners\"><b>None</b> closed yet</div>"
             : string.Create(CultureInfo.InvariantCulture, $"<div class=\"tile\" data-tile=\"winners\"><b>{100.0 * score.Winners / score.Closed:0}%</b> were winners</div>"));
@@ -891,7 +902,7 @@ public sealed partial class SinglePageApp
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
         html.Append(pick.Odds is { } odds && held is null ? Marks.PlanOddsMark.Block(odds) : string.Empty);
         html.Append($"<p class=\"home-cond\">{(held is null ? "The prices are worked from the last close until it is bought, then again from the price it actually paid." : "The prices are worked from the price it paid.")} {Escaped(JudgeMenuLine)}</p>");
-        html.Append(CultureInfo.InvariantCulture, $"<div class=\"setup-record\"><span class=\"rec-h\">{(version is null ? "The AI stock picker's record" : Escaped(VersionWords(version)) + ": its own account")}</span><span>{(score.Closed == 0 ? $"Too early to tell: <b>0</b> of {score.Needed} trades closed." : $"<b>{score.Closed}</b> of {score.Needed} trades closed{(score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked" : string.Empty)}.")} {(version is null ? "It is measured against the rules, 1,000 random picks and holding the index, with the same money, sizing and costs." : "Kept apart from the record, with the same money, sizing and costs.")}</span><span class=\"rec-sub\">{(version is null ? "The picker's record over every pick it made, not this stock's chance." : "This version's record over every pick it made, not this stock's chance.")}</span></div>");
+        html.Append(CultureInfo.InvariantCulture, $"<div class=\"setup-record\"><span class=\"rec-h\">{(version is null ? "The AI stock picker's record" : Escaped(VersionWords(version)) + ": its own account")}</span><span>{(score.Closed == 0 ? $"Too early to tell: <b>0</b> of {score.Needed} picks closed." : $"<b>{score.Closed}</b> of {score.Needed} picks closed, each measured on its own{(score.PerDollar is { } made ? $", {Dollars(made)} made per $1 risked" : string.Empty)}.")} {(version is null ? "It is measured against the rules, 1,000 random picks and holding the index, with the same money, sizing and costs." : "Kept apart from the record, with the same money, sizing and costs.")}</span><span class=\"rec-sub\">{(version is null ? "The picker's record over every pick it made, not this stock's chance." : "This version's record over every pick it made, not this stock's chance.")}</span></div>");
 
         return html.ToString();
     }
@@ -1034,7 +1045,7 @@ public sealed partial class SinglePageApp
             var showing = of == chosen;
 
             var body = tile.Started
-                ? $"<b>{(tile.Return is { } made ? Figures.Share(made) : "No trade yet")}</b><span>{CountAt(OpenCounted, tile.Open, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Open} open")} · {CountAt(ClosedCounted, tile.Closed, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Closed} closed")} · picked {tile.Tonight} {(past ? "that night" : "tonight")}</span>"
+                ? $"<b>{(tile.Return is { } made ? Figures.Share(made) : "No trade yet")}</b><span>{CountAt(OpenCounted, tile.Open, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Open} open")} · {CountAt(ClosedCounted, tile.Closed, new JudgeTradesLink(of.Word, RecordKey).Href(), $"{tile.Closed} closed in its account")} · picked {tile.Tonight} {(past ? "that night" : "tonight")}</span>"
                 : $"<b>Not started</b><span data-started=\"no\">{Escaped(NotStartedWords(tile.StartsOn)["Not started. ".Length..])}</span>";
 
             html.Append(CultureInfo.InvariantCulture, $"<a href=\"{route}?{Universes.Query}={of.Word}\" data-index=\"{Escaped(of.Code)}\"{(showing ? " class=\"on\" aria-current=\"page\"" : string.Empty)}><span>{Escaped(of.Name)}, {Escaped(of.Cap)}s{(showing ? " (showing)" : string.Empty)}</span>{(tile.Running is { } running ? $"<span class=\"idx-version\" data-running-version data-since=\"{Cards.Day(running.Since)}\">{Escaped(RunningWords(running))}</span>" : string.Empty)}{body}</a>");

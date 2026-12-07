@@ -41,7 +41,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
 
         Assert.Contains("<h2>What the researcher proposed</h2>", research, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-research=\"week\">The week of 29 Nov 2026 on the S&P 600: 3 idea(s), 1 tested, 1 waiting, 1 already in the notebook.</p>", research, StringComparison.Ordinal);
@@ -65,12 +65,12 @@ public partial class ReadSurface
 
         // A week counted failed says so, and a store holding no week says the researcher has not run.
         store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('local-run-research-3', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed: no answer');");
-        Assert.Contains("The week of 6 Dec 2026 failed: the model answered nothing on either asking, so the week is counted as failed.", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600")), StringComparison.Ordinal);
+        Assert.Contains("The week of 6 Dec 2026 failed: the model answered nothing on either asking, so the week is counted as failed.", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("The researcher has not run yet. It runs each Sunday at 13:00 UTC.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("The researcher has not run yet. It runs each Sunday at 13:00 UTC.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=research")), StringComparison.Ordinal);
     }
 }

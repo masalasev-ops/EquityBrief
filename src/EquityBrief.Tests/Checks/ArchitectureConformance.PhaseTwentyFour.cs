@@ -24,7 +24,8 @@ public partial class ArchitectureConformance
     // picker's rows renamed where they stood and the word check landing as a clause of banned-prose's roster row; and
     // 24.19's two stores and the History page's row; and 24.27's survivors; and 24.28's researcher; and 24.29's buy range; and 24.39's idea box; and 24.40's never stuck; and
     // 24.46's five rows of Tonight redesigned; and 24.30's reading recipes; and 24.31's trained partner; and 24.36's reviewer;
-    // and 24.47's order changes and fill odds.
+    // and 24.47's order changes and fill odds; and 24.59's market line linking to Accounts and Past picks' old address, Past picks'
+    // rows taken out, and the Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentyFourLanded =>
     [
         ("24.0", [], []),
@@ -83,6 +84,7 @@ public partial class ArchitectureConformance
         ("24.37", [.. FixtureExpectations.BookResearchRows], []),
         ("24.38", [.. FixtureExpectations.FilingTextRows], []),
         ("24.44", [], []),
+        ("24.59", [.. Reading.ReadSurface.PastPicksMovedRows, .. Reading.ReadSurface.PagesMadePlainRows], [.. Reading.ReadSurface.RetiredPastPicksRows]),
     ];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
@@ -262,6 +264,12 @@ public partial class ArchitectureConformance
 
         // The phase report, none of one: what it holds landing as words of the roster's row.
         ("24.44", -1),
+
+        // The pages made user friendly, eight added and forty-four taken out where the plan counted eight added: Past picks'
+        // forty-three rows and Tonight's market line's part naming it taken out, the market line's part linking to Accounts,
+        // Paper trading's row of Past picks' old address, the Run page's board, the Loop page's three parts, a stock's tabs and
+        // the History page's parts added, and the accounts' statement landing as words in the rows of Accounts that stood.
+        ("24.59", -44),
     ];
 
     [Fact]
@@ -314,7 +322,8 @@ public partial class ArchitectureConformance
         Assert.All(rows, key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
-        // Stated, so a claim added or lost without being named here moves this rather than the sum.
-        Assert.Equal((1632, 1720, 1960, 1903), (before, low, high, actual));
+        // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
+        // claims taken out and the pages' new parts added.
+        Assert.Equal((1632, 1720, 1960, 1867), (before, low, high, actual));
     }
 }

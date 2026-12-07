@@ -28,7 +28,7 @@ public sealed record PaperAccounts(
     public IReadOnlyDictionary<string, PaperBookLine> Books { get; init; } = new Dictionary<string, PaperBookLine>(StringComparer.Ordinal);
 
     // The live rules' trades under a plan through the night, and the orders from earlier nights still waiting for their
-    // price, which Home, Tonight and Past picks draw as a group of their own.
+    // price, which Home and Tonight draw as a group of their own.
     public IReadOnlyList<PlannedTradeRow> Planned { get; init; } = [];
 
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
@@ -232,13 +232,16 @@ public static class PaperScreen
             [
                 .. source[you.Key].Trades.Select(one => Drawn(you, one.Trade, one.Result, null, you.Walk?.Trades.Where(taken => taken.Trade == one.Trade && taken.Skipped is null).Select(taken => (long?)taken.Shares).FirstOrDefault())),
             ];
+        // Each running rule's earlier revisions' accounts, each walked once, which their trades and the statement are read from.
+        var earlierWalks = views.Where(view => view.Head).ToDictionary(view => view.Key, view => PaperBooks.EarlierWalks(source[view.Key], settings, sessions, night, close), StringComparer.Ordinal);
+
         // Each earlier revision's trades as its own account took them, those it never bought apart.
         // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
         var earlierListed = heads.ToDictionary(
             head => head.Key,
             head =>
             {
-                var own = PaperBooks.EarlierTaken(source[head.Key], settings, sessions, night, close);
+                var own = PaperBooks.TakenOf(earlierWalks[head.Key]);
 
                 PaperBoughtView Taken(PaperTrade trade, double? result, string version) =>
                     own.GetValueOrDefault((trade.Ticker, trade.ListedOn)) is { } taken
@@ -276,6 +279,7 @@ public static class PaperScreen
             Yours = yours,
             Traded = traded,
             EarlierTraded = earlierTraded,
+            Statement = Statement(views, earlierWalks, settings, close),
             NotTaken = notTaken,
             Skipped =
             [
@@ -298,6 +302,63 @@ public static class PaperScreen
                         .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)[.. group.Select(one => one.Family).Distinct(StringComparer.Ordinal)], StringComparer.Ordinal))),
             ],
         };
+    }
+
+    // Every running rule's account as a statement in the menu's order of rules, and beneath it its earlier revisions' accounts
+    // together where any bought a trade; none before the account settings are set.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public static IReadOnlyList<PaperStatementRow> Statement(
+        IReadOnlyList<PaperAccountView> views,
+        IReadOnlyDictionary<string, IReadOnlyList<(string Version, PaperWalk Walk)>> earlier,
+        AccountSettings? settings,
+        Func<string, DateOnly, decimal?> close)
+    {
+        if (settings is not { } held)
+        {
+            return [];
+        }
+
+        var rows = new List<PaperStatementRow>();
+
+        // A running rule whose account has walked no session yet still stands, at what it started with.
+        foreach (var head in views.Where(view => view.Head).OrderBy(view => SetupFamilies.OrderOf(view.Family)))
+        {
+            rows.Add(new PaperStatementRow(head.Family, head.Key, head.Revision?.Name.ToLowerInvariant() ?? "its starting settings", false, head.Walk is { } walk ? PaperStatement.Of(walk, held.Size, close) : new PaperStatement(held.Size, held.Size, held.Size, [])));
+
+            PaperStatement[] before =
+            [
+                .. (earlier.GetValueOrDefault(head.Key) ?? [])
+                    .OrderBy(one => one.Version == PaperBooks.BeforeRegistration ? 0 : 1)
+                    .ThenBy(one => one.Version.Length)
+                    .ThenBy(one => one.Version, StringComparer.Ordinal)
+                    .Select(one => PaperStatement.Of(one.Walk, held.Size, close, one.Version))
+                    .Where(one => one.Trades.Count > 0),
+            ];
+
+            if (before.Length > 0)
+            {
+                rows.Add(new PaperStatementRow(head.Family, head.Key, EarlierCovers([.. before.Select(one => one.Trades[0].Version!)]), true, PaperStatement.Together(before)));
+            }
+        }
+
+        return rows;
+    }
+
+    // The earlier revisions a statement row covers: "revision 6, its own account", "revisions 5 and 6, each its own account".
+    public static string EarlierCovers(IReadOnlyList<string> versions)
+    {
+        string[] named = [.. versions.Select(version => version == PaperBooks.BeforeRegistration ? version : version.ToLowerInvariant())];
+        string[] numbers = [.. named.Where(one => one.StartsWith("revision ", StringComparison.Ordinal)).Select(one => one["revision ".Length..])];
+        var before = named.Any(one => one == PaperBooks.BeforeRegistration);
+        var listed = numbers.Length switch
+        {
+            0 => string.Empty,
+            1 => "revision " + numbers[0],
+            _ => "revisions " + string.Join(", ", numbers[..^1]) + " and " + numbers[^1],
+        };
+        var all = before ? (listed.Length == 0 ? "bought " + PaperBooks.BeforeRegistration : "bought " + PaperBooks.BeforeRegistration + " and under " + listed) : listed;
+
+        return all + (named.Length == 1 ? ", its own account" : ", each its own account");
     }
 
     // The live setups' accounts, averaged, on an index: each family's live or provisional account walked, given an equal
@@ -354,41 +415,4 @@ public static class PaperScreen
         };
     }
 
-    // An account's trade log: each trade with its result in the account's unit, an open one's so far at tonight's close
-    // by the ratio of its closes, and why the walk skipped it where it did.
-    public static IReadOnlyList<PaperTradeView> Log(PaperAccountSource account, PaperWalk? walk, DateOnly night, Func<string, DateOnly, decimal?> close)
-    {
-        var skipped = walk?.Trades.Where(one => one.Skipped is not null).ToDictionary(one => (one.Trade.Ticker, one.Trade.Bought), one => one.Skipped) ?? [];
-
-        return [.. account.Trades.Select(one => Logged(account.Book, one.Trade, one.Result, night, close, skipped.GetValueOrDefault((one.Trade.Ticker, one.Trade.Bought)), null))];
-    }
-
-    // The trades an account leaves out as listed before the version it counts, each with the version that listed it and an
-    // open one's result so far as the log reads it; walked by nothing.
-    public static IReadOnlyList<PaperTradeView> EarlierLog(PaperAccountSource account, DateOnly night, Func<string, DateOnly, decimal?> close) =>
-    [
-        .. (account.Earlier ?? []).Select(one => Logged(account.Book, one.Trade, one.Result, night, close, null, one.Version)),
-        .. account.SameSince is { } since ? account.Same.Select(one => Logged(account.Book, one.Trade, one.Result, night, close, null, MarkRenderer.SameWords(since, account.CarriedBySwap))) : [],
-    ];
-
-    static PaperTradeView Logged(bool book, PaperTrade trade, double? stored, DateOnly night, Func<string, DateOnly, decimal?> close, string? skipped, string? version)
-    {
-        var open = trade.Ended is null;
-        var result = stored;
-
-        if (open && close(trade.Ticker, night) is { } now && close(trade.Ticker, trade.Bought) is { } then && then > 0m)
-        {
-            var ratio = now / then;
-
-            result = book || trade.Stop is null
-                ? Statistic.FromRatio(ratio - 1m)
-                : trade.Buy > trade.Stop ? Statistic.FromRatio((ratio - 1m) * trade.Buy / (trade.Buy - trade.Stop.Value)) : null;
-        }
-        else if (open)
-        {
-            result = null;
-        }
-
-        return new PaperTradeView(trade.Ticker, trade.Bought, trade.Buy, trade.Stop, trade.Ended, result, open, skipped, version, trade.Halved);
-    }
 }

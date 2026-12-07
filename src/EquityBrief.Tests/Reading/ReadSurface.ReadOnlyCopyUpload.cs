@@ -338,8 +338,9 @@ public partial class ReadSurface
         {
             var home = await asked.GetStringAsync("/screens/home");
 
+            // The banner names the group of slow pages and its count, and the Ledger's address stands on the Run page.
             Assert.Contains("data-sweep-banner", home, StringComparison.Ordinal);
-            Assert.Contains("#/ledger?family=improving", home, StringComparison.Ordinal);
+            Assert.Contains("data-kind=\"time\">A page slower than 3 seconds: ", home, StringComparison.Ordinal);
         }
 
         var before = StoreBytesHash(store.DatabaseFile);

@@ -50,7 +50,7 @@ public sealed partial class SinglePageApp
         html.Append("</tbody></table></div>");
         html.Append(marks.PaperChart([since.Today, since.Variant], one.Family, fund: since.Fund, fundName: since.FundName));
         html.Append(Invariant($"<p class=\"lm-p\" data-paper-stands>{Escaped(Stands(since))}</p>"));
-        html.Append(Invariant($"<p class=\"lm-small\"><a class=\"paper-log\" href=\"#/picks?universe={reading.Word}&amp;account={Uri.EscapeDataString(since.Variant.Key)}\">Its trade log</a> · <a href=\"{CaseRoute}\">The case for promotion</a></p></div>"));
+        html.Append(Invariant($"<p class=\"lm-small\"><a class=\"paper-log\" href=\"{MarkRenderer.LogHref(reading.Word, since.Variant)}\">Its trades</a> · <a href=\"{CaseRoute}\">The case for promotion</a></p></div>"));
 
         return html.ToString();
     }

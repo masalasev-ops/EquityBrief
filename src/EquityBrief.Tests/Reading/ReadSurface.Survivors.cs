@@ -134,7 +134,7 @@ public partial class ReadSurface
 
         var page = await client.GetStringAsync("/screens/loop?universe=600");
         var survivors = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
-        var research = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
 
         Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired.", survivors, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"idea-line\" data-as-worded>{QueuedBook}</code></details></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);

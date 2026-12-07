@@ -157,10 +157,10 @@ public partial class ReadSurface
         return list[at..list.IndexOf("</tr>", at, StringComparison.Ordinal)];
     }
 
-    // Past picks and a name's page: a listing that repeated a trade still open is drawn with its mark, the
-    // counts leave it out and say so, and the name page's line counts it apart.
+    // A name's page: a listing that repeated a trade still open is drawn with its mark, and the name page's line counts it
+    // apart; Past picks, which drew it too, is gone.
     [Fact]
-    public async Task PastPicksMarksARepeatListingAndCountsTheMoveOnce()
+    public async Task ANamesPageMarksARepeatListingAndCountsTheMoveOnce()
     {
         using var store = StillOpenStore();
 
@@ -170,36 +170,6 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-
-        // Nine listings over the two nights: five on the earlier night, all trades, and four on the switch
-        // night, of which AG, BS and DM repeat a trade still open and CE is a trade of its own. So six
-        // trades over two nights: AG open, BS stopped out, CE reached its target and CE again open, DM with no
-        // outcome row, EX open; three listed again, drawn and not counted.
-        Assert.Contains("data-trades=\"6\" data-shown=\"9\" data-status=\"all\">", page, StringComparison.Ordinal);
-        Assert.Contains("<dl class=\"counts\" data-listed=\"6\" data-nights=\"2\" data-open=\"3\" data-to-buy=\"0\" data-finished=\"2\" data-target=\"1\" data-stopped=\"1\" data-time=\"0\" data-missing=\"1\">", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"repeats\" data-repeats=\"3\">3 listings were made again while an earlier trade was open, drawn and not counted.</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"list-count\" data-shown=\"9\" data-trades=\"6\" data-repeats=\"3\" data-count-of=\"picks\" data-count=\"9\" data-count-shown=\"9\">Showing 9 of 9 rows: 6 trades and 3 listed again while an earlier trade was open</p>", page, StringComparison.Ordinal);
-
-        foreach (var ticker in new[] { "AG", "BS", "DM" })
-        {
-            var repeat = PickRowOf(page, ticker, TheSwitch);
-
-            Assert.Contains($"data-repeat-of=\"{EarlierNight}\">", repeat, StringComparison.Ordinal);
-            Assert.Contains($"<span class=\"listed-again\" data-repeat-of=\"{EarlierNight}\">listed again while the trade from {EarlierNight} was open</span></td>", repeat, StringComparison.Ordinal);
-            Assert.DoesNotContain("data-repeat-of", PickRowOf(page, ticker, EarlierNight), StringComparison.Ordinal);
-        }
-
-        Assert.DoesNotContain("data-repeat-of", PickRowOf(page, "CE", TheSwitch), StringComparison.Ordinal);
-
-        // The status filter counts the trades alone and draws the rows of its status: three open, AG's first,
-        // CE's second and EX's, the three repeats carrying no outcome row and standing in no status.
-        var open = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?status=open"));
-
-        Assert.Contains("data-trades=\"6\" data-shown=\"3\" data-status=\"open\">", open, StringComparison.Ordinal);
-        Assert.Contains($"<tr data-ticker=\"AG\" data-night=\"{EarlierNight}\"", open, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-repeat-of", open, StringComparison.Ordinal);
 
         // AG's own page, on 2026-10-05: picked once, still open, and listed again once, drawn and not counted.
         var name = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/AG"));
@@ -243,10 +213,10 @@ public partial class ReadSurface
 
         Assert.Contains("data-still-open=\"0\"", StillOpenRegion(past), StringComparison.Ordinal);
 
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
+        // RM's own page on the switch night, in Past picks' place: the listing inside the cap marked as listed again.
+        var name = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/RM"));
 
-        Assert.Contains("data-repeat-of=\"2026-06-01\">", PickRowOf(picks, "RM", "2026-06-15"), StringComparison.Ordinal);
-        Assert.DoesNotContain("data-repeat-of", PickRowOf(picks, "RM", TheSwitch), StringComparison.Ordinal);
-        Assert.Contains("<dl class=\"counts\" data-listed=\"2\"", picks, StringComparison.Ordinal);
+        Assert.Contains("data-repeat-of=\"2026-06-01\">", PickRowOf(name, "RM", "2026-06-15"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-repeat-of", PickRowOf(name, "RM", "2026-06-01"), StringComparison.Ordinal);
     }
 }

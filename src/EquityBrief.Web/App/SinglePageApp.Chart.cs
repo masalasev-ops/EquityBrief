@@ -186,8 +186,18 @@ public sealed partial class SinglePageApp
         string? universe,
         IReadOnlyList<DividendWait>? dividendWaits = null,
         // What the page's region under "If you want in" draws of a stock a family lists on the night.
-        string? entryCheck = null)
+        string? entryCheck = null,
+        // The report's sections by tab and the rest of its region, where the page is the stock's one page, and the tab the
+        // address names.
+        IReadOnlyDictionary<string, string>? report = null,
+        string? reportRest = null,
+        string? tab = null)
     {
+        if (report is not null)
+        {
+            return TabbedStock(marks, view, bars, mast, quote, quoteSession, suspect, watched, universe, dividendWaits, entryCheck, report, reportRest, tab);
+        }
+
         var ticker = view.Ticker;
         var kept = (universe is { Length: > 0 } index ? "&universe=" + Uri.EscapeDataString(index) : string.Empty)
             + (view.From is { Length: > 0 } opened ? "&" + MarkRenderer.FromKey + "=" + Uri.EscapeDataString(opened) : string.Empty);
@@ -252,9 +262,20 @@ public sealed partial class SinglePageApp
 
         var last = bars.Count > 0 ? bars[^1].SessionDate : (DateOnly?)null;
 
-        // From 20.12 the graphs beneath the chart, each from a figure the report reads, and from 20.13 the analysts as Yahoo
-        // answered when the page opened and TipRanks on its press.
-        // see: The chart page graphs the report's earnings and revenue beneath its chart with the analysts' figures Yahoo answers when it opens, and no rule reads them from it
+        region.Append(GraphsCard(marks, view, ticker, last));
+        region.Append(FiguresCard(view, kept, last));
+        region.Append("</section>");
+
+        return region.ToString();
+    }
+
+    // From 20.12 the graphs beneath the chart, each from a figure the report reads, and from 20.13 the analysts as Yahoo
+    // answered when the page opened and TipRanks on its press; none where the page reads no graph.
+    // see: The chart page graphs the report's earnings and revenue beneath its chart with the analysts' figures Yahoo answers when it opens, and no rule reads them from it
+    static string GraphsCard(MarkRenderer marks, ChartPageView view, string ticker, DateOnly? last)
+    {
+        var region = new StringBuilder();
+
         if (view.Graphs is { } graphs)
         {
             var drawn = new StringBuilder("<div class=\"chart-graphs\">");
@@ -272,6 +293,12 @@ public sealed partial class SinglePageApp
             region.Append(Cards.Computed("The earnings and the analysts", drawn.ToString(), title: "Earnings, revenue and the analysts", stamp: Cards.Night(last), id: "graphs", region: "chart-page-graphs"));
         }
 
+        return region.ToString();
+    }
+
+    // The grid of stored figures in groups, the index the page was opened under kept in each link.
+    static string FiguresCard(ChartPageView view, string kept, DateOnly? last)
+    {
         var grid = new StringBuilder();
 
         grid.Append("<div class=\"chart-grid\">");
@@ -301,15 +328,13 @@ public sealed partial class SinglePageApp
             "Every figure is read from what the store holds for the stock, worked by the same function the stock's report page uses for it. A figure EquityBrief fetches and holds none of for this stock says not stored. Where no dividend is kept in the year and the company's fetch files a dividend rate of nought, or no rate beside dividends kept from before the year, each dividend figure says pays none, but its last whole year's still draws what it paid where it paid in that year. The returns are the newest close over the close the span reaches back to, over the stored year and, for the longer spans, the month-end closes of the history pulled before it.",
             "A figure here is context for the chart and no rule reads it from this page."));
 
-        region.Append(Cards.Computed("The figures", grid.ToString(), title: "The stock in figures", stamp: Cards.Night(last), id: "figures", region: "chart-page-figures"));
-        region.Append("</section>");
-
-        return region.ToString();
+        return Cards.Computed("The figures", grid.ToString(), title: "The stock in figures", stamp: Cards.Night(last), id: "figures", region: "chart-page-figures");
     }
 
     // The chart's card: its interval links, its levels' toggle, the line the pointer reads, the chart with the plan shown and a flag
     // on each night the stock was picked, the real events and the holes beneath it, and how to read it.
-    static string ChartCard(MarkRenderer marks, ChartPageView view, IReadOnlyList<ChartBar> bars, string ticker, string kept)
+    // The stock's one page names it apart from the report's own chart of its levels and momentum, which the page also draws.
+    static string ChartCard(MarkRenderer marks, ChartPageView view, IReadOnlyList<ChartBar> bars, string ticker, string kept, string id = "chart")
     {
         var chart = new StringBuilder();
 
@@ -355,7 +380,7 @@ public sealed partial class SinglePageApp
             "A candle is a session on the daily chart, a week from Monday to Friday on the weekly one and a calendar month on the monthly one: its body runs from the first session's open to the last session's close, hollow where it closed up and filled where it closed down, and its line from the highest high to the lowest low. The three lines are the 20, 50 and 200 session averages, named above the chart with their values at the candle under the pointer. Beneath, each bar is the volume traded, green where the candle closed above the one before and red where it closed below. R marks a report, D an ex-dividend date and ! a session marked a bad print. " + planned + " The toggle shows the levels the night computed, green for support below the price and orange for resistance above it. The weekly and monthly charts read the history pulled before the stored year at the stored prices.",
             "The chart draws what the store holds and decides nothing. Open the report for what the rules made of the stock."));
 
-        return Cards.Computed("The chart", chart.ToString(), title: FormattableString.Invariant($"{Escaped(ticker)}, {view.Interval}"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: "chart", region: "chart-page-chart");
+        return Cards.Computed("The chart", chart.ToString(), title: FormattableString.Invariant($"{Escaped(ticker)}, {view.Interval}"), stamp: Cards.Night(bars.Count > 0 ? bars[^1].SessionDate : null), id: id, region: "chart-page-chart");
     }
 
     // From 20.13 the routes a chart page asks for its analysts on, Yahoo's when it opens and TipRanks' on its press, each

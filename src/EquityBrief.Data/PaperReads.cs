@@ -197,7 +197,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static DateOnly? DayAt(SqliteDataReader reader, int at) => reader.IsDBNull(at) ? null : Day(reader.GetString(at));
 
     // Every trade the registered rules' lists and books on an index kept, and the page's own lists on every index but
-    // the S&P 500's swing families, whose page list Past picks reads: an S&P 400's or 600's families and the
+    // the S&P 500's swing families, whose page list is read from the picks: an S&P 400's or 600's families and the
     // fundamentals-first family on every index, and each index's own book of sector heavyweights.
     public async Task<IReadOnlyList<PaperRow>> PaperRowsAsync(string index)
     {

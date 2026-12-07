@@ -230,17 +230,15 @@ public partial class ReadSurface
         Assert.Equal(WorryItem.Held, Read([], Call("KO", "1.50"), Call("KO", "0.50"))[6].State);
     }
 
-    // From 19.7 the live list's trades in one line linking their trade log over Past picks' own summary: how many it
-    // listed, how many are open and how many decided against the count a share waits on, and no share, which Past picks
-    // draws.
+    // From 19.7 the live list's trades in one line: how many it listed, how many are open and how many decided against the
+    // count a share waits on, and no share; linking Paper trading's Accounts, Past picks gone.
     [Fact]
     public void TheTradesLineCountsTheListsTradesAndLinksTheirTradeLog()
     {
-        var line = WebUtility.HtmlDecode(new MarkRenderer().TradesLine(new PicksSummary(300, 70, 10, 140, 120, 30, 0, 260, 64, 250, 60, 53.8, 41.2, 0.21), "#/picks"));
+        var line = WebUtility.HtmlDecode(new MarkRenderer().TradesLine(new PicksSummary(300, 70, 10, 140, 120, 30, 0, 260, 64, 250, 60, 53.8, 41.2, 0.21), "#/paper/accounts"));
 
         Assert.Equal(
-            "<p class=\"run-trades\" data-listed=\"300\" data-open=\"10\" data-decided=\"260\" data-needed=\"250\" data-to-buy=\"0\">The pullback's trades under every version, part of the system's trades: 300 bought, 10 still open, 260 decided of the 250 a share waits on. <a href=\"#/picks\">Open their trade log &#8594;</a> This version's alone are on <a href=\"#/paper\">Paper trading</a>.</p>"
-                .Replace("&#8594;", "→", StringComparison.Ordinal),
+            "<p class=\"run-trades\" data-listed=\"300\" data-open=\"10\" data-decided=\"260\" data-needed=\"250\" data-to-buy=\"0\">The pullback's trades under every version, part of the system's trades: 300 bought, 10 still open, 260 decided of the 250 a share waits on. Every rule's trades, open and closed, are on <a href=\"#/paper/accounts\">Paper trading's Accounts</a>.</p>",
             line);
         Assert.DoesNotContain("53.8", line, StringComparison.Ordinal);
     }

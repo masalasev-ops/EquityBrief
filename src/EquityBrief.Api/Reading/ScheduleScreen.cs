@@ -33,7 +33,8 @@ public static class ScheduleScreen
             {
                 ScheduledTasks.Off => "Switched off" + found,
                 ScheduledTasks.Gone => "Not in the scheduler" + found,
-                _ when row.Missed is { } missed => "On, but did not start at " + OffPeakScreen.Stated(missed, now, zone),
+                _ when row.Missed is { } missed => "On, but did not start at " + OffPeakScreen.StatedWithDay(missed, zone),
+                _ when row.OffSpell is { } spell => "On again since " + OffPeakScreen.StatedWithDay(spell.On, zone) + ", switched off from " + OffPeakScreen.StatedWithDay(spell.Off, zone) + ", so no run due between was missed",
                 _ => "On",
             },
             row.LastRun is { } last ? OffPeakScreen.Stated(last, now, zone) : "Not run yet",

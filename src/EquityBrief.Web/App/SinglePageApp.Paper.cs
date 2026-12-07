@@ -6,15 +6,14 @@ namespace EquityBrief.Web.App;
 
 // Paper trading, section 15.21: what the page is and the account's line with the form behind its press, a tile a family's
 // live or provisional account beside the index's fund with the chart beneath, what the system bought, what the variants
-// did differently, a rule's scorecard and your own trades, each part's choice kept in the link. An account's trades are its
-// trade log on Past picks.
+// did differently, a rule's scorecard and your own trades, each part's choice kept in the link.
 // see: A rule's scorecard draws its test years and its record since it went live as two halves, and never adds them together
 // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
 public sealed partial class SinglePageApp
 {
     // How paper trading is read, opened from its fold.
     public const string PaperGuide =
-        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Tonight, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought at the open of the session after the night that picked it, sized off the account's value at its buy by the card's own sizing, risking the risk setting and holding at most a tenth of the account; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The tiles draw each running revision's return since it started running beside the index's fund over the same days, and the chart draws each account's return session by session; a key's press hides or shows its line. A revision's account counts only its own trades, and the trades of earlier revisions stay under their own revision, left out of every figure of the running one. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
+        "Each rule buys its picks on paper in its own copy of an account of your size. A rule's revision is a run of its settings and code that left them unchanged: the revision running now buys the picks you see on Home and Tonight, each variant is the running revision with one setting changed and buys its own picks, and Your own trades holds the trades you took from the cards. Each trade is bought at the open of the session after the night that picked it, sized off the account's value at its buy by the card's own sizing, risking the risk setting and holding at most a tenth of the account; a pick the free cash cannot buy is skipped and counted, and each trade pays its round trip, half at its buy and half at its sale. The statement draws each running revision's account from what it started with to what it holds now, its return since it started running beside the index's fund over the same days, and every row adds up; the chart draws each account's return session by session, and a key's press hides or shows its line. A revision's account counts only its own trades, and the trades of earlier revisions stay under their own revision, left out of every figure of the running one. How it has done puts two records beside each other and never adds them together: its trades since it started running, which are not evidence until they reach the count a verdict needs, and the test on earlier years that chose it.";
 
     // From 22.17 how the read-only copy's paper trading is read, and what it is, which name no variant and no version.
     public const string PlainPaperGuide =
@@ -169,63 +168,6 @@ public sealed partial class SinglePageApp
 
         // see: Paper trading, the Loop page and the Ledger draw every stored word through one table of phrases into the reader's words
         return ReaderText.Page(region.ToString());
-    }
-
-    // The trade log's selector on Past picks: the page's own lists first, the live and provisional rules' trades, then
-    // each family's live or provisional account and its variants in the one family order, then You, the choice kept in
-    // the link; the lists are the key's absence.
-    public static string AccountSelector(IReadOnlyList<PaperAccountView> accounts, string? chosen)
-    {
-        var html = new StringBuilder();
-
-        html.Append(Invariant($"<label class=\"account-pick\" data-account=\"{Escaped(chosen ?? "lists")}\"><span class=\"universe-lbl\">Account</span> <select data-merge-key=\"account\" aria-label=\"The account whose trades are drawn\">"));
-        html.Append(Invariant($"<option value=\"\"{(chosen is null ? " selected" : string.Empty)}>Live and provisional lists</option>"));
-
-        foreach (var account in accounts.Where(one => one.Standing != PaperAccountView.You).OrderBy(one => EquityBrief.Core.Families.SetupFamilies.OrderOf(one.Family)).ThenBy(one => one.Head ? 0 : 1).Concat(accounts.Where(one => one.Standing == PaperAccountView.You)))
-        {
-            html.Append(Invariant($"<option value=\"{Escaped(account.Key)}\" title=\"{Escaped(account.Words)}\"{(account.Key == chosen ? " selected" : string.Empty)}>{Escaped(account.Standing == PaperAccountView.You ? "You" : FamilyLabel(account.Family) + " · " + account.Name)}</option>"));
-        }
-
-        html.Append("</select></label>");
-
-        return html.ToString();
-    }
-
-    // Beside the lists' trades: each family's live or provisional rule's test years verdict and its record's label,
-    // apart, and the line about entries.
-    // Each rule's running revision by its tag, the monthly test that judges it, and its trades since it started running.
-    public static string ListsVerdicts(IReadOnlyList<PaperAccountView> accounts) =>
-        "<div class=\"paper-heads\" data-as-worded><p><b>Each rule's running revision: the monthly test that judges it, and its trades since it started running.</b></p><ul>"
-        + string.Concat(accounts.Where(one => one.Head).OrderBy(one => EquityBrief.Core.Families.SetupFamilies.OrderOf(one.Family)).Select(account =>
-            Invariant($"<li data-family=\"{Escaped(account.Family)}\" data-verdict=\"{Escaped(account.Verdict)}\"><span class=\"fam-tag\" data-family=\"{Escaped(account.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(account.Family)}\"></span>{Escaped(FamilyLabel(account.Family))}</span> {Escaped(account.Revision?.Tag ?? "Its starting settings, not yet registered")}. Its monthly test: {Escaped(account.Verdict)}{(account.Years.Count > 0 ? "; " + Escaped(EquityBrief.Core.Loop.RuleVerdict.Chosen) : string.Empty)}. Since it started running: {account.Trades} {(account.Trades == 1 ? "trade" : "trades")}{(account.TooFew is { } few ? Invariant($", <span class=\"too-few\">{Escaped(few)}</span>") : string.Empty)}.</li>")))
-        + Invariant($"</ul><p class=\"paper-entry\">{Escaped(MarkRenderer.EntryPriceLine)}</p></div>");
-
-    public string AccountLogRegion(MarkRenderer marks, UniverseChoice reading, DateOnly? night, IReadOnlyList<PaperAccountView> accounts, PaperAccountView account, IReadOnlyList<PaperTradeView> trades, IReadOnlyList<PaperTradeView>? earlier = null, string? chosen = null)
-    {
-        var region = new StringBuilder();
-        var heading = "Past picks: " + reading.Titled;
-
-        // The log names the revision or the variant whose trades it draws.
-        var earlierRevision = chosen is { } asked && asked.Contains('#', StringComparison.Ordinal)
-            ? account.Revisions.FirstOrDefault(revision => MarkRenderer.EarlierKey(account.Key, revision.Number) == asked)
-            : null;
-        var whose = account.Standing == PaperAccountView.You ? "Your trades"
-            : account.Standing == PaperAccountView.Variant ? FamilyLabel(account.Family) + ", variant: " + MarkRenderer.VariantName(account)
-            : FamilyLabel(account.Family) + ", " + (earlierRevision?.Tag ?? account.Revision?.Tag ?? "its starting settings, not yet registered");
-
-        region.Append(Invariant($"<section class=\"picks\" data-universe=\"{reading.Word}\" data-account=\"{Escaped(account.Key)}\" data-trades=\"{trades.Count}\">"));
-        region.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", Escaped(account.Standing == PaperAccountView.You ? "Your trades on the " + reading.Name : "The trades of " + whose)));
-        region.Append(PicksControls(accounts, chosen ?? account.Key));
-        region.Append(Cards.Computed(
-            "Trade log",
-            marks.PaperLog(account, trades, earlier ?? []),
-            title: Escaped(whose),
-            lede: Escaped(account.Words),
-            stamp: Cards.Night(night),
-            region: "paper-log"));
-        region.Append("</section>");
-
-        return region.ToString();
     }
 
     // The fold on a screen opening how it is read, in words wherever it stands.

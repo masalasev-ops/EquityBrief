@@ -181,9 +181,9 @@ public sealed record FamilyRunRow(string Family, string Heading, DateOnly? LiveS
 // see: A family rule registered again keeps its record from its first registration where a replay of its stored nights reproduces every trade, and restarts at the change otherwise
 public sealed record FamilyRecordRow(string Family, string Heading, string Rule, bool Live, int Trades, int Decided, double? Edge, int Blocks, int NextLook, double Level, string Record, DateOnly? From = null, string? Restarted = null, string? Short = null, string? Verdict = null);
 
-// One trade an S&P 400's or 600's list kept, as Past picks draws it: the stock and its company, the setup that listed
-// it and the night, its plan, where it ended by the page's night, its result before its cost, its cost and its result
-// after, each in multiples of its risk and none while open.
+// One trade an S&P 400's or 600's list kept, as a stock's page reads it to find the trade it is held on: the stock and its
+// company, the setup that listed it and the night, its plan, where it ended by the page's night, its result before its cost,
+// its cost and its result after, each in multiples of its risk and none while open.
 // see: Every page reads one index at a time chosen under Universe, and every figure names its index
 public sealed record IndexTradeCell(
     string Ticker,
@@ -227,66 +227,6 @@ public sealed record IndexRunView(int Members, double? Breadth, double Floor, bo
 
 public sealed partial class MarkRenderer
 {
-    // What each column of an index's trades on Past picks holds.
-    public static IReadOnlyList<(string Heading, string Says)> IndexTradeHeadings { get; } =
-    [
-        ("Stock", "The ticker opens the stock's page, with the company beneath."),
-        ("Setup", "The setup that listed it, by its family's live rule from its freeze and on the index's provisional settings before it."),
-        ("Listed", "The night its list drew it, bought at the open of the session after."),
-        ("Buy", "The open it was bought at, the session after its night, or its plan's close while it buys at the next open; under a plan buying at a price, the price it filled at, or the price it waits for."),
-        ("Stop", "The price a close beneath ends it at a loss, sold at the next session's open, or the first level of a stop that trails."),
-        (TakesProfitAt, "The one price its plan takes profit at, a close at or above it sold at the next session's open; a setup that trails its stop names none."),
-        ("Status", "Open once bought, to buy at the next session's open until then, selling at the next session's open once its exit fired on a close, or the session it ended on; under a plan buying at a price, buying if it falls to its price, with the last day it waits, until it fills, or not filled, no trade, once its window passed."),
-        ("Result", "What it made in multiples of what it risked, before its cost."),
-        ("Cost", "Its round trip at the published spread for its size and price, in multiples of its risk."),
-        ("After cost", "Its result less its cost, which is what the index's tests read."),
-    ];
-
-    // An index's trades on Past picks, newest first, each with its result before and after its cost.
-    // Its rows marked as counted under the name given, where a line above counts them.
-    public string IndexTrades(IReadOnlyList<IndexTradeCell> rows, string index, DateOnly? night = null, string? counted = null)
-    {
-        var body = new StringBuilder();
-
-        body.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"list-table index-trades\" data-index=\"{Escaped(index)}\" data-rows=\"{rows.Count}\"><thead><tr>");
-
-        foreach (var (heading, says) in IndexTradeHeadings)
-        {
-            body.Append(TippedHeading(heading, says, heading is "Buy" or "Stop" or TakesProfitAt or "Result" or "Cost" or "After cost" ? "r" : null));
-        }
-
-        body.Append("</tr></thead><tbody>");
-
-        foreach (var row in rows)
-        {
-            body.Append(Invariant, $"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-index=\"{Escaped(index)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{DayOf(row.Listed)}\" data-ended=\"{(row.Untaken ? PickStatus.NotBought : row.EndedOn is { } end ? DayOf(end) : "open")}\" ");
-            body.Append(Invariant, $"data-result=\"{Stated(row.Result)}\" data-cost=\"{Stated(row.Cost)}\" data-after-cost=\"{Stated(row.AfterCost)}\"{(counted is null ? string.Empty : Formatted($" data-row-of=\"{Escaped(counted)}\""))}>");
-            body.Append(Invariant, $"<td class=\"c-nm\"><a class=\"name-link\" href=\"#/chart/{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a>{(row.Company is { Length: > 0 } company ? Formatted($"<span class=\"co\">{Escaped(company)}</span>") : string.Empty)}</td>");
-            body.Append(Invariant, $"<td class=\"setup\" data-setup=\"{Escaped(row.Family)}\"><span class=\"tag-stack\">{Escaped(row.Setup)} · {Escaped(index)}{RevisionTags.For(row.Family, row.Listed)}</span></td>");
-            body.Append(Invariant, $"<td>{DayOf(row.Listed)}</td>");
-            body.Append(PriceCell("buy", row.Entry, null));
-            body.Append(PriceCell("stop", row.Stop, null));
-            body.Append(PriceCell("target", row.Target, row.Trailing ? "trailing" : null));
-            body.Append(row.FiredWhy is { } why
-                ? Formatted($"<td><b>{Escaped(TradeGroupsView.SellsWords(night))}</b>: {Escaped(why)}{AgainNote(row.Again)}</td>")
-                : row.EndedOn is { } ended
-                ? Formatted($"<td>ended {DayOf(ended)}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{AgainNote(row.Again)}</td>")
-                : row.ToBuy ? Formatted($"<td>{Escaped(TradeGroupsView.ToBuyWords(row.Listed))}</td>")
-                : PlanOrderWords.IsWaiting(row.NotBought) ? Formatted($"<td data-plan=\"waiting\">{Escaped(row.NotBought!)}</td>")
-                : PlanOrderWords.IsNotFilled(row.NotBought) ? Formatted($"<td data-plan=\"not-filled\">{Escaped(row.NotBought!)}</td>")
-                : row.NotBought is { } refused ? Formatted($"<td>not bought: {Escaped(refused)}</td>")
-                : Formatted($"<td><b>open</b>{AgainNote(row.Again)}</td>"));
-            body.Append(Invariant, $"<td class=\"r num\">{Multiple(row.Result)}</td><td class=\"r num\">{(row.Cost is { } cost ? Unsigned(cost, 2).ToString("0.00", Invariant) : "<span class=\"degraded\">none yet</span>")}</td><td class=\"r num\">{Multiple(row.AfterCost)}</td></tr>");
-        }
-
-        body.Append("</tbody></table></div>");
-
-        return body.ToString();
-    }
-
-    static string Multiple(double? value) =>
-        value is { } stated ? SignedTwo(stated) : "<span class=\"degraded\">none yet</span>";
-
     // The run page's setups, one row a family in the page's order.
     public string FamilyRun(IReadOnlyList<FamilyRunRow> rows)
     {

@@ -175,7 +175,7 @@ public static class ReaderText
     static readonly (Regex Pattern, string Words)[] Rules =
         [.. Phrases.Select(phrase => (new Regex(@"(?<![\w'’-])" + phrase.Phrase + @"(?![\w'’-])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), phrase.Words))];
 
-    // The revision words alone, for a page whose other words stand as they are: Past picks and the Run page's filter name a
+    // The revision words alone, for a page whose other words stand as they are: the Run page's filter names a
     // rule's revisions and variants, and no version, live setup or provisional rule. The longer phrase first.
     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
     public static IReadOnlyList<(string Phrase, string Words)> RevisionPhrases { get; } =

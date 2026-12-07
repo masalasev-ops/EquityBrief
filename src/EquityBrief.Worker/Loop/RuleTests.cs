@@ -658,7 +658,15 @@ public static class RuleTests
     {
         foreach (var row in LiveFirst(standing.Where(row => CandidateEvaluators.Find(row.Evaluator) is ImprovingCandidate rule && rule.Index == index)))
         {
-            var setting = ImprovingCandidate.SettingsOf(CandidateEvaluator.Read(row.Parameters));
+            var parameters = CandidateEvaluator.Read(row.Parameters);
+            var setting = ImprovingCandidate.SettingsOf(parameters);
+
+            // A rule choosing its stocks by hooks is not testable, as Quality's is.
+            if (ChoosesByHooks(parameters))
+            {
+                yield return new RuleUnderTest(ImprovingRule.Name, row.Candidate, StandingOf(row), setting.Words, LoopProcedures.Points, BookMonths.LongestMonth, Why: BookHooksUnwalked);
+                continue;
+            }
 
             // From 21.14 a rule requiring a flag first carries the same settings without it beside, walked unregistered
             // and written nowhere, for the split on each side of the local model's cutoff the operator asked for.
@@ -785,6 +793,14 @@ public static class RuleTests
         return [.. dip.TradesUnder(setting, levels).Select(trade => (trade.Listing.Session, new OwnProcedures.Walked(trade.Listing.Session, null, trade).Edge))];
     }
 
+    // Why a book rule choosing its stocks by hooks is not walked by the history's book.
+    public const string BookHooksUnwalked = "the books' history walks its setting and none of the hooks it chooses its stocks by, a learned score's order among them";
+
+    // Whether a book rule's hooks choose or order its stocks: a condition on its readings, a score, a ranking or the
+    // expected-value order, none of which the history's book walks.
+    public static bool ChoosesByHooks(IReadOnlyDictionary<string, double> parameters) =>
+        RuleHooks.Of(parameters) is { } hooks && (hooks.ReadsReadings || hooks.ReadsExpected);
+
     // From 22.11 Quality at a fair price on any index once a freeze stands on it: each registered rule's book walked by the
     // history test's own lay at its setting, its months the unit, the live rule first; none before a freeze, so the
     // monthly run reads the family from its next run after one.
@@ -793,7 +809,17 @@ public static class RuleTests
     {
         foreach (var row in LiveFirst(standing.Where(row => CandidateEvaluators.Find(row.Evaluator) is QualityCandidate rule && rule.Index == index)))
         {
-            var setting = QualityCandidate.SettingsOf(CandidateEvaluator.Read(row.Parameters));
+            var parameters = CandidateEvaluator.Read(row.Parameters);
+            var setting = QualityCandidate.SettingsOf(parameters);
+
+            // A rule choosing its stocks by hooks, a learned score's order among them, is
+            // not walked as its setting alone, which read the learned score's variant as the live rule itself in every year:
+            // the history's book walks none of them, so the rule is not testable and its record judges it.
+            if (ChoosesByHooks(parameters))
+            {
+                yield return new RuleUnderTest(QualityRule.Name, row.Candidate, StandingOf(row), setting.Words, LoopProcedures.Points, BookMonths.LongestMonth, Why: BookHooksUnwalked);
+                continue;
+            }
 
             yield return new RuleUnderTest(QualityRule.Name, row.Candidate, StandingOf(row), setting.Words, LoopProcedures.Points, BookMonths.LongestMonth, Months: months(setting))
             {
@@ -2199,6 +2225,13 @@ public static class RuleTests
             var p = CandidateEvaluator.Read(row.Parameters);
             var designA = p.GetValueOrDefault(IndexHeavyweightCandidate.DesignParameter) == IndexHeavyweightCandidate.DesignA;
             var six = p.GetValueOrDefault(IndexRuleCandidate.FloorsParameter, 1) == 1 ? SixOf(p, designA) : null;
+
+            // A rule choosing its stocks by hooks is not testable, as Quality's is.
+            if (ChoosesByHooks(p))
+            {
+                yield return new RuleUnderTest(HeavyweightRule.Name, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Points, BookMonths.LongestMonth, Why: BookHooksUnwalked);
+                continue;
+            }
 
             yield return six is null
                 ? BookOffTheSix(inputs.Lay, row, p, designA)

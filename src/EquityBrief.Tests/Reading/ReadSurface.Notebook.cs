@@ -32,7 +32,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var small = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600"));
+        var small = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=notebook"));
         var notebook = Blocks(small, "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
         Assert.Contains("<h2>Every idea ever tested</h2>", notebook, StringComparison.Ordinal);
@@ -54,15 +54,16 @@ public partial class ReadSurface
         Assert.DoesNotContain("An S&P 500 idea", notebook, StringComparison.Ordinal);
 
         // The S&P 500's page draws its own idea and the operator's, and an index holding none draws only the operator's.
-        var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500")), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
+        var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=notebook")), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
-        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed, 1 waiting.</span>", large, StringComparison.Ordinal);
+        // Its pass is a search's over the long history, the kind that runs by itself, and the count says so.
+        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed (1 of them the kind that runs by itself), 1 waiting.</span>", large, StringComparison.Ordinal);
         Assert.Contains("<span data-count-of=\"notebook\" data-count=\"2\" data-count-shown=\"2\">Showing 1 to 2 of 2</span>", large, StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("No idea on the S&P 400 is in the notebook yet.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("No idea on the S&P 400 is in the notebook yet.", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=notebook")), StringComparison.Ordinal);
     }
 }

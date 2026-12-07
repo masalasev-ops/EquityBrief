@@ -57,7 +57,12 @@ public sealed partial class SinglePageApp
             return Cards.Computed("The notebook", $"<p class=\"empty\" data-notebook=\"empty\" data-summary>No idea on the {Escaped(chosen.Name)} is in the notebook yet.</p>", title: "Every idea ever tested", lede: Escaped(NotebookLede), region: "loop-notebook");
         }
 
-        var counts = string.Join(", ", NotebookVerdicts.Where(one => view.Counts.GetValueOrDefault(one.Verdict) > 0).Select(one => string.Create(CultureInfo.InvariantCulture, $"{view.Counts[one.Verdict]:N0} {one.Words}")));
+        // The passes counted with how many of them are the kind that runs by itself, so the count agrees with the survivors' at
+        // a glance.
+        // see: The notebook's count of passes says how many of them run by themselves, as the survivors above count them
+        var survivors = SurvivorSources.Sum(source => view.PassedBySource.GetValueOrDefault(source));
+        var counts = string.Join(", ", NotebookVerdicts.Where(one => view.Counts.GetValueOrDefault(one.Verdict) > 0).Select(one => string.Create(CultureInfo.InvariantCulture, $"{view.Counts[one.Verdict]:N0} {one.Words}")
+            + (one.Verdict == "passed" ? string.Create(CultureInfo.InvariantCulture, $" ({(survivors == 0 ? "none" : survivors.ToString("N0", CultureInfo.InvariantCulture))} of them the kind that runs by itself)") : string.Empty)));
         var indexed = view.Total - view.Unindexed;
         var own = view.Unindexed == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" and {view.Unindexed:N0} of your own that name no index yet");
         var pages = Math.Max(1, (view.Total + NotebookPage - 1) / NotebookPage);
@@ -116,7 +121,7 @@ public sealed partial class SinglePageApp
 
         var runs = survivors == 0
             ? $"None is an idea from the researcher, the searches over the long history or your own, the only passes that run by themselves as survivors, so none runs by itself on the {chosen.Name}."
-            : string.Create(CultureInfo.InvariantCulture, $"{survivors:N0} {(survivors == 1 ? "is an idea" : "are ideas")} from the researcher, the searches over the long history or your own, which run by themselves as survivors below.");
+            : string.Create(CultureInfo.InvariantCulture, $"{survivors:N0} {(survivors == 1 ? "is an idea" : "are ideas")} from the researcher, the searches over the long history or your own, which run by themselves as survivors on the Improvement loop's own page.");
 
         return passed.Values.Sum() == 0
             ? $"No idea has passed on the {chosen.Name}."
@@ -133,7 +138,7 @@ public sealed partial class SinglePageApp
 
         string Link(int to, string words, string rel) => to < 1 || to > pages
             ? $"<span class=\"page degraded\" data-page=\"none\" rel=\"{rel}\">{words}</span>"
-            : string.Create(CultureInfo.InvariantCulture, $"<a class=\"page\" rel=\"{rel}\" data-page=\"{to}\" href=\"{LoopRoute}?universe={chosen.Word}&amp;notebook={to}\">{words}</a>");
+            : string.Create(CultureInfo.InvariantCulture, $"<a class=\"page\" rel=\"{rel}\" data-page=\"{to}\" href=\"{LoopRoute}?universe={chosen.Word}&amp;part={LoopNotebookPart}&amp;notebook={to}\">{words}</a>");
 
         return string.Create(CultureInfo.InvariantCulture, $"<nav class=\"notebook-paging\" data-page=\"{page}\" data-pages=\"{pages}\">")
             + Link(page - 1, "previous", "prev")

@@ -150,6 +150,42 @@ public sealed partial class ReadApi
         return readings;
     }
 
+    // The entry check's readings of the stocks named on a night, each read by the table's key, since the table holds no index on
+    // the night alone and a read of every member scans every night stored.
+    public async Task<IReadOnlyDictionary<string, EquityBrief.Core.EntryCheck.EntryReading>> EntryReadingsOfAsync(DateOnly session, IReadOnlyCollection<string> tickers)
+    {
+        var readings = new Dictionary<string, EquityBrief.Core.EntryCheck.EntryReading>(StringComparer.Ordinal);
+
+        if (tickers.Count == 0)
+        {
+            return readings;
+        }
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        var named = tickers.Distinct(StringComparer.Ordinal).Select((ticker, at) => (Name: "$t" + at.ToString(CultureInfo.InvariantCulture), Ticker: ticker)).ToArray();
+
+        command.CommandText = "SELECT " + EntryColumns + " FROM entry_reading WHERE ticker IN (" + string.Join(", ", named.Select(one => one.Name)) + ") AND session_date = $session;";
+        command.Parameters.AddWithValue("$session", session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        foreach (var (name, ticker) in named)
+        {
+            command.Parameters.AddWithValue(name, ticker);
+        }
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            var reading = EntryRow(reader);
+
+            readings[reading.Ticker] = reading;
+        }
+
+        return readings;
+    }
+
     const string LateOfStock = @"
         SELECT ticker, session_date, stage, asked_at, outcome, detail, qualified FROM late_bar_ask
         WHERE ticker = $ticker AND session_date = $session AND outcome = 'arrived'

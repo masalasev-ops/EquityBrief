@@ -179,7 +179,7 @@ public static class SweepIdeasReport
 
         if (start.Exit != IdeaExit.Base)
         {
-            changes.Add("the swing plan's exit as the idea states it, a change to how the list's trades are sold and scored, on the pages and in Past picks, which the freeze carries as a ruling and its code");
+            changes.Add("the swing plan's exit as the idea states it, a change to how the list's trades are sold and scored, on the pages and on Paper trading's Accounts, which the freeze carries as a ruling and its code");
         }
 
         if (start.HasSwitch)

@@ -94,7 +94,7 @@ public static class MorningNotices
             }
             else if (row.Missed is { } due)
             {
-                notices.Add(new MorningNotice(TaskMissed, $"{Named(row.Task)} missed its run.", $"It was due at {OffPeakScreen.Stated(due, now, zone)} and did not start.{(row.Next is { } next ? $" It runs next at {OffPeakScreen.Stated(next, now, zone)}." : string.Empty)}"));
+                notices.Add(new MorningNotice(TaskMissed, $"{Named(row.Task)} missed its run.", $"It was due at {OffPeakScreen.StatedWithDay(due, zone)} and did not start.{(row.Next is { } next ? $" It runs next at {OffPeakScreen.Stated(next, now, zone)}." : string.Empty)}"));
             }
         }
 

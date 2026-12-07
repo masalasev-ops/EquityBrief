@@ -127,11 +127,8 @@ public partial class ReadSurface
         Assert.Contains($"data-passed=\"{ownPasses}\"", Assert.Single(Blocks(page, "<p class=\"market-line\".*?</p>")), StringComparison.Ordinal);
         Assert.DoesNotMatch("data-g=\"new\"[^>]*data-family=\"fundamentals\"", page);
 
-        // Past picks draws no card of its trades.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-
-        Assert.DoesNotContain("data-card=\"business-first-picks\"", picks, StringComparison.Ordinal);
-        Assert.DoesNotContain("data-ticker=\"FF1\"", picks, StringComparison.Ordinal);
+        // Paper trading's accounts draw none of its trades.
+        Assert.DoesNotContain("data-ticker=\"FF1\"", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper")), StringComparison.Ordinal);
 
         // Its record stays where its rule is read: the Run page's row after the S&P 500's own families, listed tonight,
         // open and provisional.

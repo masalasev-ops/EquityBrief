@@ -27298,3 +27298,63 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             steps, 0 warnings, 0 errors, 4511 of 4511 tests ran with none failed, migrations 0 to 199 with none pending,
             schema version 199, against `data-ci` and never `data`.
 Carried:    none.
+
+### 24.59 - the pages made user friendly, and every page reading one figure   2026-12-07
+
+Ordered:    the operator's order of 2026-12-07 and its addendum, word for word in
+            `prompts/2026-12-07-24.0-stage-24.59-pages-made-user-friendly.md` and
+            `prompts/2026-12-07-24.35-sign-off-addendum-order.md`, to the mockup
+            `prompts/2026-12-07-pages-made-user-friendly-mockup.html` and the audit `prompts/2026-12-06-site-audit.md`.
+Built:      - Accounts is a statement: a row a rule's running revision, a row its earlier revisions together naming them,
+              and a row of every rule, each held to started with plus closed plus open equals now, and cash plus in open
+              trades equals now, to the cent. A row that does not add up is drawn red and the sweep names it. Open
+              trades subtotalled a rule, closed trades totalled, and picks with no cash in a table of their own.
+            - Past picks goes: its monthly test is the summary's last column, its closed trades the closed table, a
+              stock's earlier listings stay on its own page, and `#/picks` with any filter opens Accounts in the shell
+              and the server's map alike. The picker's trades are the same statement a row an account, its nights a
+              page of their own ten at a time.
+            - The Run page is one board, worst first, a row the night, each scheduled task, each morning notice, the
+              proof, the sweep and the scheduler. Each region it drew stands under one row: the night's page, steps,
+              market, funnel, cost and calendar under the night's; the tasks' table under the scheduler's; the proofs'
+              list under the proof's; the sweeps' list under the sweep's. The sweep's findings are grouped by kind,
+              each with its count an index, one sentence and whether a change merged since, closed; Home's banner
+              lists only the headings and counts and links to the row.
+            - The Improvement loop opens on Still being judged, then the month's changes as one table nearest the bar
+              first. The researcher's week with never stuck, your ideas, every idea ever tested and the long tests
+              (recipes, buy ranges, pullbacks' search) each stand on a page of their own listed in the menu; the
+              survivors stay on the month's page; each strategy's page stays linked.
+            - A stock has one page at `#/name/X` and `#/chart/X`: Plans and trades, Chart, then The business, Analysts
+              and insiders, Value and technicals, and News and risks, each report section under exactly one tab by a
+              fixed table; the chart page's fundamentals give way to the report's under The business. The page of an
+              earlier night and the export stay as they were.
+            - History opens on a table of its seven parts, each a page of its own, its long lists 50 rows a page.
+            - One figure: the picker's index card reads the closed count its record reads; a rule's counts and cash
+              name the revisions they cover, with earlier revisions' trades beside them; a book rule choosing its
+              stocks by hooks, a learned score's order among them, is not testable by the history's book and says
+              why, and a variant's row reads the monthly run's pass; the notebook's passes say how many run by
+              themselves; the picker's page says what is fixed; a scheduled time due while its task stood off is no
+              missed run, and a missed run names its day.
+            - Plain words: settings, plans and recipes in words on the Run page and every Short-term dip page, and the
+              sweep fails a page drawing a name joined by underscores.
+            - Every plan's address reads the one drawing of its index's plans, kept once after each night and fill
+              check, the shell marking the plan and its list.
+            Nine decisions. No migration, no request, no model call and no pin move.
+Tests:      16 more than main, among them the statement sums, the board's order, the sweep groups, the loop's month
+            table, the notebook count, History's paging, the stock's tabs, the plan address's route and the token rule;
+            the tests reading the old drawings widened to the new ones.
+Mutated:    the rule, stated before the run: the expression deciding each added decision's outcome at its see: site, broken
+            once over a baseline that passed. m1 the statement's sum tolerance `<=` to `>`: red. m2 the board's
+            warning rows ordered last: red. m3 the sweep groups' kind match `==` to `!=`: red. m4 the month's table
+            passed last: red. m5 the notebook's runs-by-itself count made 0: red. m6 History's page 50 rows to 51: red.
+            m7 the latest quarter moved off The business: red. m8 a plan's address keeping its whole query: red, 3 of 4
+            cases. m9 the underscore rule taken out: red. Filtered to the tests they touch and reverted before anything
+            was committed.
+Claims:     1867: 8 added and 44 taken out, Past picks' 43 rows and the market line's part naming it.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4527 of 4527 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    on the operator's word, since each runs on the store or a copy of it: the screenshots at 1440 and a true 390
+            in both palettes over the store; the sweep over the store with nothing else running, every page under 3
+            seconds; and the Quality variant's walk from 1 Dec with the check of every variant on every index.

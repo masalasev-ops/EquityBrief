@@ -43,12 +43,13 @@ public partial class ReadSurface
 
             Assert.Contains($"data-universe=\"{word}\" data-night=\"{OnTheNight.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\"", page, StringComparison.Ordinal);
 
-            // Each live or provisional rule's tile: its walk's return, its open and closed trades and the day it counts from.
+            // Each live or provisional rule's statement row, in its tile's place: its walk's return, its open and
+            // closed trades and the day it counts from.
             foreach (var head in figures.Where(one => one.Standing is "live" or "provisional"))
             {
-                var tile = Regex.Match(page, $"<a class=\"revision-tile\" data-family=\"{Regex.Escape(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Regex.Escape(head.Key)}\" data-return=\"([^\"]+)\" data-open=\"(\\d+)\" data-closed=\"(\\d+)\" data-since=\"([^\"]+)\"");
+                var tile = Regex.Match(page, StatementHead + $" data-family=\"{Regex.Escape(head.Family)}\" data-standing=\"{head.Standing}\" data-account=\"{Regex.Escape(head.Key)}\" data-return=\"([^\"]+)\" data-open=\"(\\d+)\" data-closed=\"(\\d+)\" data-since=\"([^\"]+)\"");
 
-                Assert.True(tile.Success, $"{code} {head.Key}: no tile");
+                Assert.True(tile.Success, $"{code} {head.Key}: no statement row");
                 Assert.Equal(
                     (Return(head.Return), head.Open.ToString(CultureInfo.InvariantCulture), head.Closed.ToString(CultureInfo.InvariantCulture), head.Since is { } since ? since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "none"),
                     (tile.Groups[1].Value, tile.Groups[2].Value, tile.Groups[3].Value, tile.Groups[4].Value));
