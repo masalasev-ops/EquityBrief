@@ -27448,3 +27448,40 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    every page timed on the operator's surface from main's Release build once merged, with nothing else running;
             then the sweep over the store, and the Quality variant's replay on two copies before its pin move.
+
+### 24.59 - correction: the year's return less its last month read over the sessions before a short year on every index   2026-12-07
+
+Ordered:    the operator's answers of 2026-12-07 to the review of #897 and #898, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`: the Quality variant's walk and its pin move, only if its
+            replay shows every live rule's trades unchanged.
+Found:      `prompts/2026-12-07-24.59-finding-learned-score-reads-a-blank-reading.md`: the Quality variant's learned score
+            weighs the year's return less its last month and its strength, and the night held neither for any member of
+            any index from 2 Nov, the return reading the close 252 sessions back over the store's year alone; every member
+            dropped and the variant qualified none.
+Built:      - The night's inputs read each member's sessions before a short year once, from the pull holding its first
+              stored session at the store's scale, on all three indices: the year's return reads as many as it reaches,
+              and the S&P 400's and 600's readings that read them before read the same newest sessions as before. The
+              return's strength among the index's members follows it.
+            - The pulled read asks a tenth of its count in spare rows, so a pull holding the exchange's holidays as rows
+              no longer stops a long read short; a read of fewer than ten sessions asks what it asked.
+            - One decision; CLAUDE.md's bars rule and ARCHITECTURE's setup ledger row name the reading. No migration, no
+              request, no model call.
+Tests:      1 new: over an S&P 400 night holding 251 sessions, the pull's two sessions before give IA 25% and IB 0%, IA's
+            strength 1 and IB's 0, ID none, and the breakout's results and its line as before. 1 widened: the valuation
+            night's S&P 500 store reads AAA's return at minus a sixth, from 120 on 2025-10-10 to 100 on 2026-09-10, worked
+            by hand off the calendar, and BBB, with no pull, none.
+Pins:       the S&P 400's and 600's pullback, breakout, drift and heavyweights evaluators and the dip's move, each raised to
+            its pin; the S&P 500's own rules and the Quality step pin none of the files. Each standing rule they carry is
+            registered again by `tools/remedies/2026-12-07-24.59-the-year-before-registered-again.txt` under the replay,
+            whose first night is the session after their registration of 6 Dec, so it runs once 7 Dec's night is stored.
+Mutated:    the rule, stated before the runs: each property added broken once in the one line carrying it. 3 of 3 red: the
+            series reading the store's year alone, the night's inputs handing no earlier sessions, the pulled read without
+            its spare tenth. Filtered to the tests reading a short year and reverted before anything was committed.
+Claims:     1867, none new: section 7's setup ledger row widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4537 of 4537 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the replay over two copies from 2026-12-07 once that night is stored; the merge and the remedy in the same sitting
+            if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported.
