@@ -193,7 +193,7 @@ public sealed partial class MarkRenderer
             }
         }
 
-        html.Append(RevisionTiles(running ? head : null, trades, waiting));
+        html.Append(RevisionTiles(running ? head : null, trades, waiting, revision?.Name.ToLowerInvariant(), running ? [.. HeldNow(page, head).Where(trade => trade.Version is not null)] : []));
         html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
 
         using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
@@ -247,9 +247,12 @@ public sealed partial class MarkRenderer
     }
 
     // A revision's tiles: its account now and the index's fund over the same days where it runs, its open, waiting and closed
-    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs.
-    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting)
+    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs. On the
+    // operator's audit of 2026-12-06 its counts and cash name the revision they cover, and the trades its rule's earlier
+    // revisions still hold are counted beside them, so the page and Accounts read the same figures.
+    static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting, string? named = null, IReadOnlyList<PaperBoughtView>? earlier = null)
     {
+        var under = named is null ? string.Empty : " under " + named;
         var html = new StringBuilder("<div class=\"tiles\">");
         var closed = trades.Where(trade => trade.Closed is not null).ToArray();
         var open = trades.Count(trade => trade.Open is not null);
@@ -264,10 +267,14 @@ public sealed partial class MarkRenderer
 
             // The account as its last session left it, as each picker account's header states it.
             // see: Each rule's account states its cash in its header, and Reached today states an open trade's shares before the night writes the day
-            html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-invested=\"{walk.Invested:0.00}\" data-open=\"{walk.Open}\"><b>${walk.Cash:#,0}</b><span>Cash, beside ${walk.Invested:#,0} invested in its open trades</span></div>"));
+            html.Append(FormattableString.Invariant($"<div data-tile=\"cash\" data-account-head data-cash=\"{walk.Cash:0.00}\" data-invested=\"{walk.Invested:0.00}\" data-open=\"{walk.Open}\"><b>${walk.Cash:#,0}</b><span>Cash, beside ${walk.Invested:#,0} invested in {(named is null ? "its" : Escaped(named) + "'s")} open trades</span></div>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span></div>"));
+        var older = earlier is { Count: > 0 }
+            ? FormattableString.Invariant($"<span data-earlier-open=\"{earlier.Count}\">{Escaped(EarlierWords(earlier))}, still open beside them, ${earlier.Sum(trade => (SharesOf(trade) ?? 0) * trade.Buy):#,0} invested</span>")
+            : string.Empty;
+
+        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))}{Escaped(under)} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span>{older}</div>"));
         html.Append(FormattableString.Invariant($"<div data-tile=\"made\"><b>{(risks.Length > 0 ? FormattableString.Invariant($"{(risks.Average() >= 0 ? "+" : "-")}${Math.Abs(risks.Average()):0.00}") : "none yet")}</b><span>made per $1 risked, closed trades</span></div>"));
 
         if (head?.CountLine is { } count)

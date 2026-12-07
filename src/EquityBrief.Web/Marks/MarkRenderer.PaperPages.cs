@@ -26,15 +26,18 @@ public sealed partial class MarkRenderer
 
     // What a card says of the trades its rule holds: every one whatever revision bought it, those an earlier revision bought
     // named by it, "9 open (2 bought under revision 2)", and those bought before its rule was registered last.
-    public static string TileHeldWords(IReadOnlyList<PaperBoughtView> held)
+    public static string TileHeldWords(IReadOnlyList<PaperBoughtView> held) =>
+        FormattableString.Invariant($"{held.Count} open") + (EarlierWords(held) is { Length: > 0 } earlier ? " (" + earlier + ")" : string.Empty);
+
+    // The trades an earlier revision bought, by the revision: "2 bought under revision 2, 1 bought before its first
+    // registration"; empty where every trade is the running revision's.
+    public static string EarlierWords(IReadOnlyList<PaperBoughtView> held)
     {
         static bool Before(string version) => version == Core.Paper.PaperBooks.BeforeRegistration;
 
-        var earlier = held.Where(trade => trade.Version is not null).GroupBy(trade => trade.Version!, StringComparer.Ordinal).OrderBy(group => Before(group.Key)).ThenByDescending(group => group.Key, StringComparer.Ordinal).ToArray();
+        var earlier = held.Where(trade => trade.Version is not null).GroupBy(trade => trade.Version!, StringComparer.Ordinal).OrderBy(group => Before(group.Key)).ThenByDescending(group => group.Key, StringComparer.Ordinal);
 
-        return FormattableString.Invariant($"{held.Count} open") + (earlier.Length == 0
-            ? string.Empty
-            : " (" + string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought {(Before(group.Key) ? string.Empty : "under ")}{group.Key.ToLowerInvariant()}"))) + ")");
+        return string.Join(", ", earlier.Select(group => FormattableString.Invariant($"{group.Count()} bought {(Before(group.Key) ? string.Empty : "under ")}{group.Key.ToLowerInvariant()}")));
     }
 
     // Why a rule with no trade and no order since its revision started is quiet: how many of the nights it was read on its market
@@ -127,7 +130,7 @@ public sealed partial class MarkRenderer
             }
             else
             {
-                html.Append(FormattableString.Invariant($"<span data-count-of=\"{HeldCounted(family)}\" data-count=\"{held.Length}\">{OpenTradesWords(held.Length)}</span><span data-invested=\"{invested.ToString(Invariant)}\">${invested:#,0} invested</span>"));
+                html.Append(FormattableString.Invariant($"<span data-count-of=\"{HeldCounted(family)}\" data-count=\"{held.Length}\">{OpenTradesWords(held.Length)}</span>{(EarlierWords(held) is { Length: > 0 } earlier ? FormattableString.Invariant($"<span data-earlier>{Escaped(earlier)}</span>") : string.Empty)}<span data-invested=\"{invested.ToString(Invariant)}\">${invested:#,0} invested</span>"));
                 html.Append(HeldTwice(held) is { } twice ? FormattableString.Invariant($"<span data-held-twice>{Escaped(twice)}</span>") : string.Empty);
                 html.Append(cost > 0 ? FormattableString.Invariant($"<span data-result=\"{made.ToString("R", Invariant)}\">{SignedFigure(made, 0, FormattableString.Invariant($"{(made < 0 ? "-" : "+")}${Math.Abs(made):#,0}"))} ({PaperPercent(made / cost)}) so far</span>") : string.Empty);
             }

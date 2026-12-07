@@ -325,6 +325,12 @@ public partial class ReadSurface
         Assert.Contains("Showing 1 to 10 of 12", List(MarkRenderer.OpenTab), StringComparison.Ordinal);
         Assert.DoesNotContain("O99", rule, StringComparison.Ordinal);
 
+        // On the operator's audit of 2026-12-06 each count names what it covers: Accounts its 13 with the one revision 1 bought,
+        // at 10 shares of $10 each, and the rule's page its 12 under revision 2 with that one still open beside them.
+        Assert.Contains("13 open trades</span><span data-earlier>1 bought under revision 1</span><span data-invested=\"1300\">$1,300 invested</span>", CountMarks.Off(accounts), StringComparison.Ordinal);
+        Assert.Contains("12 open under revision 2 · ", CountMarks.Off(rule), StringComparison.Ordinal);
+        Assert.Contains("<span data-earlier-open=\"1\">1 bought under revision 1, still open beside them, $100 invested</span>", rule, StringComparison.Ordinal);
+
         // The earlier revision on its own page: its one trade and none of the running revision's.
         var earlier = Drawn(SinglePageApp.RulePartName, new PaperLink("500", Rule: "improving") { Pick = "revision-1" });
 
