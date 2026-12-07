@@ -73,7 +73,25 @@ public partial class ReadSurface
         Assert.Contains("<summary>What the score reads</summary>", reads, StringComparison.Ordinal);
         Assert.DoesNotContain("volume_ratio", reads, StringComparison.Ordinal);
         Assert.DoesNotContain(" open", reads.Split('>')[0], StringComparison.Ordinal);
+
+        // On the operator's audit of 2026-12-06 the variant's row reads one result: a per-rule test that walked it as the
+        // rule it varies, even in every year, or could not walk it, read nothing of its change, so the monthly run's pass
+        // stands; a per-rule test that told them apart stands in its place.
+        var variant = new PaperAccountView("v", "quality", PaperAccountView.Variant, "v", "w", Core.Loop.RuleVerdict.WithinLuck, null, "points", [], null, 0, 0, null, null, Better: 0, Counted: 4)
+        {
+            Passed = passes[1],
+        };
+        IReadOnlyList<Core.Cards.PaperYear> even = [.. Enumerable.Range(2022, 4).Select(year => Core.Cards.PaperAccount.Year(year, true, 12, -0.03, -0.03))];
+        IReadOnlyList<Core.Cards.PaperYear> worse = [.. even.Take(3), Core.Cards.PaperAccount.Year(2025, true, 12, -0.05, -0.03)];
+
+        Assert.Contains("passed the monthly run</span>", MarkRenderer.PastCell(variant with { Boxes = even }), StringComparison.Ordinal);
+        Assert.Contains("The per-rule test cannot walk what it changes, so it has not read it.", MarkRenderer.PastCell(variant with { Boxes = even }), StringComparison.Ordinal);
+        Assert.Contains("passed the monthly run</span>", MarkRenderer.PastCell(variant with { Verdict = Core.Loop.RuleVerdict.NotTestable(RuleTestsWhy) }), StringComparison.Ordinal);
+        Assert.Contains("better in 0 of 4 years", MarkRenderer.PastCell(variant with { Boxes = worse }), StringComparison.Ordinal);
+        Assert.DoesNotContain("better in 0 of 4 years", MarkRenderer.PastCell(variant with { Boxes = even }), StringComparison.Ordinal);
     }
+
+    const string RuleTestsWhy = "the books' history walks its setting and none of the hooks it chooses its stocks by";
 
     [Fact]
     public void TheCasePagesOwnExitIsOneFigureAgainstTheBooksAndAChangeOnPaperSaysWhenItCanFirstBePut()

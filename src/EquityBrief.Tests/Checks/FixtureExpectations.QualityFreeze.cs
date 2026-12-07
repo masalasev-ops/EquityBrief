@@ -439,4 +439,32 @@ public partial class FixtureExpectations
             $"Q01|open||open,Q02|open||open,Q03|{QualityReshuffle}|100|{QualityFamily.NoLongerQualifies}",
             Ended(live));
     }
+
+    // On the operator's audit of 2026-12-06: the variant ordered by the learned score was walked as the live rule itself in
+    // every test year, since the history's book walks a setting and no hook. A rule whose hooks choose or order its stocks is
+    // now not testable, saying why, and its book is never walked; the live rule and a variant at a setting alone still are.
+    [Fact]
+    public void ABookRuleChoosingItsStocksByHooksIsNotTestableAndIsNeverWalkedAsItsSetting()
+    {
+        var evaluator = new QualityCandidate(QualityRule.LargeIndex);
+        var at = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
+        RegisterRow Row(long id, string candidate, IReadOnlyDictionary<string, double> parameters) =>
+            new(id, candidate, "rule", "test", evaluator.Name, CandidateEvaluator.Write(parameters), evaluator.Version, CandidateFamily.Registered, null, at, null);
+
+        var plain = QualityCandidate.ParametersOf(QualityRule.Starting);
+        var scored = new Dictionary<string, double>(plain, StringComparer.Ordinal) { [Core.Loop.RuleHooks.ScorePrefix + "rsi"] = 0.5 };
+        RegisterRow[] standing = [Row(1, FamilyRecords.LivePrefix + "the quality rule", plain), Row(2, "ordered by a learned score", scored), Row(3, "holds 20", QualityCandidate.ParametersOf(QualityRule.Starting with { Holdings = 20 }))];
+        var books = new List<int>();
+
+        var walked = RuleTests.Quality(standing, QualityRule.LargeIndex, setting => { books.Add(setting.Holdings); return [(0, 0.01)]; }).ToArray();
+
+        Assert.Equal(3, walked.Length);
+        Assert.Null(walked[0].Why);
+        Assert.Equal(RuleTests.BookHooksUnwalked, walked[1].Why);
+        Assert.Null(walked[1].Months);
+        Assert.Null(walked[2].Why);
+        Assert.Equal([QualityRule.Starting.Holdings, 20], books);
+        Assert.True(RuleTests.ChoosesByHooks(scored));
+        Assert.False(RuleTests.ChoosesByHooks(plain));
+    }
 }

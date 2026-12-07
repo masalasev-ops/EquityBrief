@@ -134,11 +134,16 @@ public sealed partial class MarkRenderer
     }
 
     // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
-    // monthly run passed, that run's.
-    static string PastCell(PaperAccountView variant) =>
-        variant.Verdict == RuleVerdict.NotTested && variant.Passed is { } pass
-            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} The per-rule test has not read it yet.</span>")
+    // monthly run passed, that run's. On the operator's audit of 2026-12-06 a per-rule test that could not walk it, or walked
+    // it as the rule it varies in every year, read nothing of its change, so the monthly run's result is its one result.
+    public static string PastCell(PaperAccountView variant) =>
+        variant.Passed is { } pass && (variant.Verdict == RuleVerdict.NotTested || variant.Verdict.StartsWith(RuleVerdict.NotTestablePrefix, StringComparison.Ordinal) || WalkedAsItsRule(variant))
+            ? FormattableString.Invariant($"<span class=\"pill\" data-past=\"monthly run\" title=\"adjusted p {(pass.Adjusted is { } p ? p.ToString("0.0000", Invariant) : "none")} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\">passed the monthly run</span><span class=\"row-note\">{Escaped(pass.Said())} {(variant.Verdict == RuleVerdict.NotTested ? "The per-rule test has not read it yet." : "The per-rule test cannot walk what it changes, so it has not read it.")}</span>")
             : FormattableString.Invariant($"<span class=\"pill\"{(variant.Adjusted is { } adjusted ? FormattableString.Invariant($" title=\"adjusted p {adjusted.ToString("0.0000", Invariant)} against the bar {LoopGate.Bar.ToString("0.0000", Invariant)}\"") : string.Empty)}>{Escaped(variant.Verdict)}</span>{(variant.Better is { } better && variant.Counted is { } counted ? FormattableString.Invariant($"<span class=\"row-note\">better in {better} of {counted} years</span>") : string.Empty)}");
+
+    // Whether the per-rule test read a variant as the rule it varies: every year it read the same total as that rule's.
+    public static bool WalkedAsItsRule(PaperAccountView variant) =>
+        variant.Boxes is { Count: > 0 } years && years.All(year => year.Units > 0 && year.Word == PaperAccount.Even);
 
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) => PaperNames.AlsoDiffers(variant);
 
