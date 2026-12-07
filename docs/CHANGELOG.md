@@ -18,6 +18,20 @@ Now:
 > The walk-forward tester's reads: "... reading pins, candidate register, rule tests, rule test years, rule test units, recipe readings", the years and units it carries read from the run it goes on from.
 Why: December's long test reached its cap on 7 Dec with 84 lines not reached, and run again it held all three indices, since the cut had written a row for each, and would have walked nothing.
 
+### 2026-12-07 - docs/BUILD_PLAN.md - 24.59, the pages made user friendly and every page reading one figure, a stage before 24.44's sign-off, at the 24.0 planning amendment
+Was:
+> phase 24's stages ending at 24.58
+> the visible output: "... At 24.58 Plans opening on the filter that holds a plan, and one page for each stock."
+> the claims phase 24 predicts: "- about 4 at 24.58, Plans' row of where a plan sits in its list and the stock's page's rows of its plans and trades now, its flags and every time it qualified."
+> the restated pair: "... The operator's order of 2026-12-02 adds 24.54 to 24.58, counting about 11, so about 1,905 after 24.45, inside the same range."
+> the finishing order: "... then 24.37b, 24.38a and 24.38b; then 24.44 with a fresh session's sign-off, 24.56's sweep clean over the operator's store on the night before it; and 24.45 after the sign-off."
+Now:
+> the visible output adding "At 24.59 the accounts and the picker's trades as statements that add up, the Run page as a status board, the loop as what is being judged and then what was tried, one page for each stock with the report under tabs, and History a page for each part."
+> the claims adding about 8 at 24.59, and the pair's sentence "Their order of 2026-12-07 adds 24.59, counting about 8, so about 1,913 after 24.45, inside the same range."
+> "... then 24.37b, 24.38a and 24.38b; then 24.44's report; then, on the operator's order of 2026-12-07 kept word for word in `prompts/2026-12-07-24.0-stage-24.59-pages-made-user-friendly.md`, 24.59; then 24.44's sign-off by a fresh session, 24.56's sweep clean over the operator's store on the night before it; and 24.45 after the sign-off."
+> 24.59, the pages made user friendly and every page reading one figure, with its done condition
+Why: the operator's order of 2026-12-07, kept word for word in `prompts/2026-12-07-24.0-stage-24.59-pages-made-user-friendly.md`, with its mockup `prompts/2026-12-07-pages-made-user-friendly-mockup.html` and the audit `prompts/2026-12-06-site-audit.md`.
+
 ### 2026-12-06 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - the Improvement loop's pages and the orders to remove, on the operator's review, a 24.35 correction
 Decision: Every variant runs on its running revision's plan with its one change, unless its one change is the plan
 Decision: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it

@@ -27280,3 +27280,21 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1903
             claims, 1903 passing, none out of scope and none unexamined, 1918 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
+
+### 24.0 planning - amendment: 24.59, the pages made user friendly and every page reading one figure, before 24.44's sign-off   2026-12-07
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.43, 24.46 to 24.58 and 24.44's report with their corrections, the 24.19 correction of the
+            long test run again for its month among them; in progress, this amendment; next, 24.59, then 24.44's sign-off
+            by a fresh session, then 24.45.
+Ruled:      the operator's order of 2026-12-07, kept word for word in
+            `prompts/2026-12-07-24.0-stage-24.59-pages-made-user-friendly.md`, with its mockup
+            `prompts/2026-12-07-pages-made-user-friendly-mockup.html` and the audit `prompts/2026-12-06-site-audit.md`; the
+            plans-layout mockup of the same day is superseded and not built. Their addendum of the same day, kept word for
+            word in `prompts/2026-12-07-24.35-sign-off-addendum-order.md`, is built as part of 24.59.
+Planned:    `BUILD_PLAN.md`'s 24.59 with its done condition, its line among the phase's visible output, about 8 claims in
+            the phase's count and its place in the finishing order, after 24.44's report and before its sign-off.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures below stated before that run: all seven
+            steps, 0 warnings, 0 errors, 4511 of 4511 tests ran with none failed, migrations 0 to 199 with none pending,
+            schema version 199, against `data-ci` and never `data`.
+Carried:    none.
