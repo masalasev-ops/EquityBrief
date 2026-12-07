@@ -71,7 +71,7 @@ public sealed record PickCell(
     public string? OfPlan { get; init; }
 
     // What its row says where its account held the stock already when it was bought.
-    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public string? Again { get; init; }
 
     public string? FiredWords => FiredAs switch

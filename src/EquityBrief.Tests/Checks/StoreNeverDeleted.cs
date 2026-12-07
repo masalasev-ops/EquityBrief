@@ -108,7 +108,8 @@ public class StoreNeverDeleted
         // own backup alone. From the 24.57 correction of 2026-12-04 OffPeakLog removes the off-peak runs' own logs, files it
         // listed from the data root's folder for them, once each has ended without an error or is 30 days old. From 24.35's
         // fourth part IdeaTestRun writes the picks file the operator names on its command, never the store, to which that run
-        // writes nothing.
+        // writes nothing. PicksProofKeeper writes the account audit's list of every breach to a file of its own under the data
+        // root, never the store, which the next night's proof reads to tell a new breach from one already listed.
         Assert.Equal(
             [
                 "AccountPlan.cs: File.Move(next)",
@@ -173,6 +174,7 @@ public class StoreNeverDeleted
                 "NightLock.cs: FileOptions.DeleteOnClose(path)",
                 "OffPeakLog.cs: File.Delete(earlier)",
                 "PageBrowser.cs: Directory.Delete(profile)",
+                "PicksProofKeeper.cs: File.WriteAllTextAsync(audited)",
                 "Program.cs: File.WriteAllText(keptProof)",
                 "Program.cs: File.WriteAllText(keptResult)",
                 "Program.cs: File.WriteAllText(keptSweep)",

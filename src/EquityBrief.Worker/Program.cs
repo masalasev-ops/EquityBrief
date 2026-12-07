@@ -158,6 +158,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "fill-check" => await FillCheckVerb(args),
     "fill-odds" => await FillOddsVerb(args),
     "picks-proof" => await PicksProofVerb(args),
+    "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
     "writers" => await WritersVerb(),
     "night-note" => await NightNoteVerb(args),
@@ -207,6 +208,34 @@ static async Task<int> PicksProofVerb(string[] args)
 
         return 1;
     }
+}
+
+// The account audit by hand: every breach on every account on the three indices, as of the newest night or the one named by
+// '--night', printed a line each; it writes nothing, to the store or the data root. A list holding any breach exits 1.
+// see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+static async Task<int> AccountAuditVerb(string[] args)
+{
+    var store = new StoreLocation(Configuration()[StoreLocation.DataRootKey] ?? string.Empty);
+    var at = Array.IndexOf(args, "--night");
+    DateOnly? named = at > 0 && at + 1 < args.Length ? DateOnly.ParseExact(args[at + 1], "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+
+    if ((named ?? await EquityBrief.Worker.Paper.PicksProofKeeper.NewestNightAsync(store.DatabaseFile)) is not { } night)
+    {
+        Console.WriteLine("account-audit: the store holds no night, so nothing is audited");
+
+        return 0;
+    }
+
+    var breaches = await EquityBrief.Worker.Paper.PicksProofKeeper.AuditAsync(store.DatabaseFile, store.DataRoot, night);
+
+    foreach (var breach in breaches)
+    {
+        Console.WriteLine(breach.Line);
+    }
+
+    Console.WriteLine(FormattableString.Invariant($"account-audit: {breaches.Count} breach(es) over every account on the three indices as of {night:yyyy-MM-dd}"));
+
+    return breaches.Count > 0 ? 1 : 0;
 }
 
 // The read surface run over this worker's store with the verb named, and the instant it was started, so a result kept before it
@@ -2240,7 +2269,7 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 117 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 118 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2552,6 +2581,7 @@ static int NoVerb()
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
         "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +

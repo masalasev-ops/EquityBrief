@@ -1,0 +1,274 @@
+using System.Globalization;
+using EquityBrief.Core.Cards;
+
+namespace EquityBrief.Core.Paper;
+
+// Every account replayed from its first day, its cash, worth and holdings worked again from the shares each buy took and the
+// price each sale made, and every order and buy held to each sizing and gate rule from the day that rule began. A breach comes
+// back with the account, the stock, the day, the rule with the day it began, and the amount.
+// see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof
+public static partial class AccountAudit
+{
+    // The kinds of account the rules began on at different days.
+    public const string RuleAccount = "rule";
+
+    public const string BookAccount = "book";
+
+    public const string VariantAccount = "variant";
+
+    public const string EarlierAccount = "earlier revision";
+
+    public const string PickerAccount = "picker";
+
+    // One account as its walk took its trades: its index, who it is, its kind, the settings it is sized on with its cap, each
+    // trade with the shares it bought or why it bought none, and the orders it waited on that bought nothing.
+    public sealed record Account(string Index, string Who, string Kind, AccountSettings Settings, IReadOnlyList<PaperTaken> Walked, IReadOnlyList<PaperOrder> Unbought);
+
+    // One new order the night's order changes told the operator to place.
+    public sealed record ToldOrder(string Index, string Who, string Ticker, DateOnly Night);
+
+    public sealed record Breach(string Index, string Account, string Ticker, DateOnly On, string Rule, string Amount)
+    {
+        // The breach as the list says it: the account, which names its index, the stock, the day, the rule and the amount.
+        public string Line => FormattableString.Invariant($"{Account} | {Ticker} | {On:yyyy-MM-dd} | {Rule} | {Amount}");
+    }
+
+    // Each rule by its words with the day it began.
+    public static DateOnly RulesOneHoldingFrom { get; } = new(2026, 11, 25);
+
+    public static DateOnly CapFrom { get; } = new(2026, 11, 7);
+
+    public static DateOnly BookShareFrom { get; } = new(2026, 10, 5);
+
+    public const string OnePosition = "One position a stock";
+
+    public const string OrderedAgain = "No order for a stock it holds or waits on";
+
+    public const string TenthCap = "At most 10% of the account in one stock, counting what it holds";
+
+    public const string OnePercent = "At most its risk setting a trade, half on a graded night";
+
+    public const string BookShare = "A holding with no stop at an equal share of its book";
+
+    public const string Cash = "No buy without the cash";
+
+    public const string StopTooClose = "No order whose stop is under half a typical day below its buy";
+
+    public const string OpenedUnder = "Nothing bought at or under its stop";
+
+    // A rule's words with the day it began, as the list names it.
+    public static string Named(string rule, DateOnly? from) =>
+        from is { } day && day > DateOnly.MinValue ? rule + " (from " + day.ToString("d MMM yyyy", CultureInfo.InvariantCulture) + ")" : rule + " (from its first day)";
+
+    // The day one position began for an account of a kind: the AI stock picker's from its first night, and every other's from
+    // the night it began placing no order for a stock it holds.
+    public static DateOnly OneHoldingFor(string kind) =>
+        kind == PickerAccount ? DateOnly.MinValue : OrdersFor(kind);
+
+    // The night an account of a kind began placing no order for a stock it holds or waits on: a live rule's or book's, and an
+    // earlier revision's while it was the live one, from the night after the operator ordered it, and every other's from the
+    // night every account was held to it.
+    public static DateOnly OrdersFor(string kind) =>
+        kind is RuleAccount or BookAccount or EarlierAccount ? RulesOneHoldingFrom : OrderChanges.OneHoldingFrom;
+
+    // The day the tenth cap began for an account of a kind.
+    public static DateOnly CapFor(string kind) => kind == PickerAccount ? DateOnly.MinValue : CapFrom;
+
+    // A cent's give, which the sizing's whole shares never need and a price's rounding may.
+    const decimal Give = 0.01m;
+
+    public static IReadOnlyList<Breach> Check(IReadOnlyList<Account> accounts, IReadOnlyList<ToldOrder> told)
+    {
+        var breaches = new List<Breach>();
+
+        foreach (var account in accounts)
+        {
+            breaches.AddRange(Replayed(account));
+            breaches.AddRange(Orders(account, told.Where(order => order.Index == account.Index && order.Who == account.Who)));
+        }
+
+        return [.. breaches.Distinct().OrderBy(breach => breach.Index, StringComparer.Ordinal).ThenBy(breach => breach.Account, StringComparer.Ordinal).ThenBy(breach => breach.On).ThenBy(breach => breach.Ticker, StringComparer.Ordinal).ThenBy(breach => breach.Rule, StringComparer.Ordinal)];
+    }
+
+    // The account replayed buy by buy in its walk's order, each sale before a session's buys, each buy held to the rules in force.
+    static IEnumerable<Breach> Replayed(Account account)
+    {
+        var cash = account.Settings.Size;
+        var open = new List<(PaperTrade Trade, long Shares)>();
+        var oneFrom = OneHoldingFor(account.Kind);
+        var capFrom = CapFor(account.Kind);
+
+        static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
+
+        Breach At(PaperTrade trade, DateOnly on, string rule, DateOnly? from, string amount) =>
+            new(account.Index, account.Who, trade.Ticker, on, Named(rule, from), amount);
+
+        void SellTo(DateOnly session)
+        {
+            foreach (var position in open.Where(position => position.Trade.Ended is { } ended && ended <= session && position.Trade.Sale is not null).ToArray())
+            {
+                cash += (position.Shares * position.Trade.Sale!.Value) - Half(position.Trade, position.Shares);
+                open.Remove(position);
+            }
+        }
+
+        var bought = account.Walked
+            .Where(one => one.Skipped is null && one.Shares > 0)
+            .OrderBy(one => one.Trade.Bought).ThenBy(one => one.Trade.Place).ThenBy(one => one.Trade.Ticker, StringComparer.Ordinal);
+
+        foreach (var (trade, shares, _) in bought)
+        {
+            // A sale on the session the buy is made on comes first, as the walk sells before it buys.
+            SellTo(trade.Bought);
+
+            var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);
+            var price = trade.SizedAt;
+            var held = open.Where(position => position.Trade.Ticker == trade.Ticker).ToArray();
+
+            if (held.Length > 0 && trade.Bought >= oneFrom)
+            {
+                var first = held[0];
+
+                yield return At(trade, trade.Bought, OnePosition, oneFrom, FormattableString.Invariant($"bought {Shares(shares)} while it held {Shares(held.Sum(position => position.Shares))} bought on {first.Trade.Bought:yyyy-MM-dd}"));
+            }
+
+            var inStock = (held.Sum(position => position.Shares) + shares) * price;
+
+            if (trade.Bought >= capFrom && inStock > (worth * PaperAccount.AccountCap) + Give)
+            {
+                yield return At(trade, trade.Bought, TenthCap, capFrom, FormattableString.Invariant($"{Dollars(inStock)} in the stock, {Percent(inStock, worth)} of {Dollars(worth)}"));
+            }
+
+            if (trade.Stop is { } stop && price > stop)
+            {
+                var atRisk = shares * (price - stop);
+                var allowed = worth * account.Settings.RiskPercent / 100m * trade.RiskShare;
+
+                if (atRisk > allowed + Give)
+                {
+                    yield return At(trade, trade.Bought, OnePercent, null, FormattableString.Invariant($"{Dollars(atRisk)} at risk, {Percent(atRisk, worth)} of {Dollars(worth)} where {Dollars(allowed)} was allowed"));
+                }
+            }
+            else if (trade.Stop is null && trade.BookHoldings is > 0 && trade.Bought >= BookShareFrom)
+            {
+                var share = worth / trade.BookHoldings.Value;
+
+                if ((shares * price) > share + Give)
+                {
+                    yield return At(trade, trade.Bought, BookShare, BookShareFrom, FormattableString.Invariant($"{Dollars(shares * price)} where a {trade.BookHoldings}th of the account is {Dollars(share)}"));
+                }
+            }
+
+            var cost = (shares * trade.Buy) + Half(trade, shares);
+
+            if (cost > cash + Give)
+            {
+                yield return At(trade, trade.Bought, Cash, null, FormattableString.Invariant($"cost {Dollars(cost)} with {Dollars(cash)} in cash"));
+            }
+
+            if (trade.ListedOn >= OrderGates.TooCloseFrom && OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay))
+            {
+                yield return At(trade, trade.ListedOn, StopTooClose, OrderGates.TooCloseFrom, FormattableString.Invariant($"stop {Dollars2(trade.Stop!.Value)} under a buy of {Dollars2(trade.OrderPrice ?? trade.Buy)}, a typical day {trade.TypicalDay:0.00}"));
+            }
+
+            if (trade.Bought >= OrderGates.OpenedUnderFrom && OrderGates.OpenedUnderItsStop(trade.Buy, trade.Stop))
+            {
+                yield return At(trade, trade.Bought, OpenedUnder, OrderGates.OpenedUnderFrom, FormattableString.Invariant($"bought at {Dollars2(trade.Buy)} with its stop at {Dollars2(trade.Stop!.Value)}"));
+            }
+
+            cash -= cost;
+
+            if (trade.Ended == trade.Bought && trade.Sale is { } sale)
+            {
+                cash += (shares * sale) - Half(trade, shares);
+            }
+            else
+            {
+                open.Add((trade, shares));
+            }
+        }
+    }
+
+    // Each order the account placed on a night it held the stock or waited on an earlier order for it. An order was placed where
+    // it bought, where the order changes told it, or where it was listed before the order changes were owed; an account the
+    // order changes never told places what its walk reads as ordered.
+    static IEnumerable<Breach> Orders(Account account, IEnumerable<ToldOrder> told)
+    {
+        var from = OrdersFor(account.Kind);
+        var toldNights = told.Select(order => (order.Ticker, order.Night)).ToHashSet();
+        var decided = new Dictionary<(string Ticker, DateOnly Night), DateOnly>();
+
+        foreach (var one in account.Walked)
+        {
+            decided.TryAdd((one.Trade.Ticker, one.Trade.ListedOn), one.Trade.Bought);
+        }
+
+        foreach (var order in account.Unbought)
+        {
+            decided.TryAdd((order.Ticker, order.Listed), order.Decided);
+        }
+
+        var placed = new HashSet<(string Ticker, DateOnly Night)>(toldNights);
+
+        foreach (var one in account.Walked.Where(one => (one.Skipped is null && one.Shares > 0) || one.Trade.ListedOn < OrderChanges.FirstOwed))
+        {
+            placed.Add((one.Trade.Ticker, one.Trade.ListedOn));
+        }
+
+        foreach (var order in account.Unbought.Where(order => order.Listed < OrderChanges.FirstOwed))
+        {
+            placed.Add((order.Ticker, order.Listed));
+        }
+
+        string? Holding(string ticker, DateOnly night)
+        {
+            if (account.Walked.FirstOrDefault(one => one.Skipped is null && one.Shares > 0 && one.Trade.Ticker == ticker && one.Trade.Bought <= night && (one.Trade.Ended is not { } ended || ended > night)) is { } held)
+            {
+                return FormattableString.Invariant($"ordered while it held {Shares(held.Shares)} bought on {held.Trade.Bought:yyyy-MM-dd}");
+            }
+
+            return placed.Where(order => order.Ticker == ticker && order.Night < night && decided.GetValueOrDefault(order, order.Night) > night).OrderBy(order => order.Night).Select(order => (DateOnly?)order.Night).FirstOrDefault() is { } waited
+                ? FormattableString.Invariant($"ordered while its order of {waited:yyyy-MM-dd} still waited")
+                : null;
+        }
+
+        if (toldNights.Count == 0)
+        {
+            // Never told, the account placed each order its walk read as ordered: every trade but one skipped as held or with its
+            // stop too close, and each order that bought nothing unless it was listed while the account held the stock or waited.
+            foreach (var one in account.Walked.Where(one => one.Skipped is not (PaperAccount.HeldAlready or OrderGates.TooClose)))
+            {
+                placed.Add((one.Trade.Ticker, one.Trade.ListedOn));
+            }
+
+            foreach (var order in account.Unbought.OrderBy(order => order.Listed))
+            {
+                if (order.Listed < OrderChanges.OneHoldingFrom || Holding(order.Ticker, order.Listed) is null)
+                {
+                    placed.Add((order.Ticker, order.Listed));
+                }
+            }
+        }
+
+        foreach (var (ticker, night) in placed.Where(order => order.Night >= from).OrderBy(order => order.Night).ThenBy(order => order.Ticker, StringComparer.Ordinal).ToArray())
+        {
+            if (Holding(ticker, night) is { } why)
+            {
+                yield return new Breach(account.Index, account.Who, ticker, night, Named(OrderedAgain, from), why);
+            }
+        }
+    }
+
+    // The breaches a night's proof fails on: those its newest earlier list did not hold, or, with no earlier list, those dated
+    // on the night.
+    public static IReadOnlyList<Breach> New(IReadOnlyList<Breach> breaches, IReadOnlyCollection<string>? known, DateOnly night) =>
+        [.. breaches.Where(breach => known is null ? breach.On >= night : !known.Contains(breach.Line))];
+
+    static string Shares(long shares) => shares.ToString("#,0", CultureInfo.InvariantCulture) + (shares == 1 ? " share" : " shares");
+
+    static string Dollars(decimal amount) => "$" + Math.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("#,0", CultureInfo.InvariantCulture);
+
+    static string Dollars2(decimal amount) => "$" + amount.ToString("#,0.00", CultureInfo.InvariantCulture);
+
+    static string Percent(decimal part, decimal whole) => whole > 0m ? (part / whole * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "none";
+}

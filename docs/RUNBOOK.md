@@ -699,6 +699,17 @@ The read surface draws Home, Tonight and paper trading for each index, and the R
 curl -s http://localhost:5152/proof/counts > artifacts/counts-proof.html
 ```
 
+### Auditing every account
+
+The worker's `account-audit` replays every account on the three indices from its first day, each rule's and book's account, each variant, each earlier revision and each of the AI stock picker's accounts, and holds every order and buy to each sizing and gate rule from the day it began. It prints one line a breach, the account, the stock, the day, the rule with the day it began and the amount, then the count, and exits 1 where it found any. It reads the store, writes nothing to it or to the data root, and asks no provider and no model. Run it from main's Release build while no writer runs, as of the newest night or of a night named (see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof):
+
+```
+dotnet run --project src/EquityBrief.Worker -c Release -- account-audit
+dotnet run --project src/EquityBrief.Worker -c Release -- account-audit --night 2026-12-04
+```
+
+Each night the picks proof runs the same audit once the order changes are written, keeps the night's list as `account-audit.txt` under the data root, and fails on each breach the list it kept the night before did not hold. The file is read by the next night's proof alone, and removing it makes that night fail on every breach dated on it, never on an older one.
+
 ### Reading the chart check
 
 The night reads every member's chart in its chart averages step and writes what it finds. The Run page's chart-check row is partial where a flag is new since the night before and names up to 20 of them; the read surface lists every finding of the newest night at `/proof/charts`, those new since the night before first, each stock linking to its chart. It writes nothing and asks no provider and no model. A flag is a question rather than a stop: no rule reads it, and a stock whose year the provider answers differently is refetched by a remedy on the operator's word (see: The chart check reads every member's chart after the bars land and asks nothing of the network, and lists what it finds the morning it appears).

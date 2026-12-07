@@ -108,8 +108,8 @@ public sealed partial class MarkRenderer
 
     static readonly string[] SmallCounts = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
-    // What an account's header says where it holds a stock on two trades, the second bought before the check that stops one.
-    // see: A stock an account bought twice before the check began keeps both trades, and every page says so on the second
+    // What an account's header says where it holds a stock on two trades, the second bought while it held the first.
+    // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public static string? HeldTwice(IReadOnlyList<PaperBoughtView> held)
     {
         string[] twice =

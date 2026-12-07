@@ -222,7 +222,11 @@ public static partial class PaperAccount
 
                 var worth = cash + open.Sum(position => position.Shares * position.Trade.Buy);
                 var sized = account with { Size = worth };
-                var plan = PositionSize.Of(sized with { RiskPercent = sized.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings, null);
+
+                // What the account already holds in the stock counts against its cap, from the night no account holds one stock twice.
+                // see: No buy takes a stock past a tenth of its account, counting every open trade and waiting order in it
+                var holding = trade.ListedOn >= Paper.OrderChanges.OneHoldingFrom ? open.Where(position => position.Trade.Ticker == trade.Ticker).Sum(position => position.Shares) * trade.SizedAt : 0m;
+                var plan = PositionSize.Of(sized with { RiskPercent = sized.RiskPercent * trade.RiskShare }, trade.SizedAt, trade.Stop, trade.BookHoldings, null, holding);
 
                 if (plan is not { Shares: > 0 })
                 {

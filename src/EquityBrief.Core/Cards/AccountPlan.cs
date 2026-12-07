@@ -92,16 +92,18 @@ public static class PositionSize
 {
     // A pick with a stop: the shares the risk a trade buys over the stop's distance, rounded down, and no more than the
     // cap allows. A holding with no stop: an equal share of the account across the most holdings its book can hold, no
-    // more than the cap allows, the whole position at risk. None where the plan states no buy, or a stop at or over it.
+    // more than the cap allows, the whole position at risk. None where the plan states no buy, or a stop at or over it. The
+    // cap counts what the account already holds in the stock, `held` in dollars at the price the buy is sized at.
     // see: A holding with no stop is sized at an equal share of the account across the most holdings its book can hold
-    public static PositionPlan? Of(AccountSettings account, decimal? buy, decimal? stop, int? bookHoldings, decimal? roundTripAShare)
+    // see: No buy takes a stock past a tenth of its account, counting every open trade and waiting order in it
+    public static PositionPlan? Of(AccountSettings account, decimal? buy, decimal? stop, int? bookHoldings, decimal? roundTripAShare, decimal held = 0m)
     {
         if (buy is not { } entry || entry <= 0m)
         {
             return null;
         }
 
-        var byCap = Whole(account.Size * account.PositionCap / entry);
+        var byCap = Whole(((account.Size * account.PositionCap) - held) / entry);
         long shares;
         bool capped;
         decimal atRisk;
