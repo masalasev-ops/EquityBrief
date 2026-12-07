@@ -27449,6 +27449,62 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    every page timed on the operator's surface from main's Release build once merged, with nothing else running;
             then the sweep over the store, and the Quality variant's replay on two copies before its pin move.
 
+### 24.59 - correction: a card's close-stop line read off the buy, as MO's second trade is   2026-12-07
+
+Ordered:    the operator's review of #897 and #898, 2026-12-07, item 1, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`: "Its stop is only $0.15 under its buy; orders placed from 1
+            Dec refuse a stop this close."
+Found:      on the operator's surface after #899 merged, MO's second trade, bought 27 Nov at $74.95 with its stop at $74.80,
+            drew no such line. A plan places its stop from the fill, and the line read the gap from the order's price, which
+            stood above the fill, so the gap read wider than half a typical day. Accounts' line under its totals read "the
+            site search over settings fails", the reader's words turning the sweep's name. The AI stock picker's record on
+            its newest night said 6 picks closed and nothing of the 2 its account did not buy: the page sets the record's
+            tile only on an earlier night, and the line read that tile alone.
+Built:      the line reads the gap from the buy, the distance the gate reads from the price it places at; Accounts' line
+            says a row that does not add up fails the night's check of every page; the picker's record reads the index's own
+            tile where no record tile is set. No migration, no request, no model call, no pin moves.
+Tests:      3 widened: the cards' test's 19 Nov trade carries an order price of 101.50 above its fill of 100, its stop 0.15
+            under the fill, and still says its stop is $0.15 under its buy; Accounts' totals test reads the line as the
+            reader sees it and finds no "search over settings"; the picker's record test draws a newest night, no record
+            tile and the index's own among the tiles, and says 4 bought and 2 its account had no cash to buy.
+Mutated:    the rule, stated before the run: each line this changes put back as it stood. Red on each widened test;
+            reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4536 of 4536 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing.
+
+### 24.12 ruling - the rules' half carried again, rebuilt after phase 24's sign-off and landing before the run of 2027-02-06 where its replay moves no trade   2026-12-07
+
+Not a checkpoint entry: it records the operator's answer of 2026-12-07 on 24.12's rules half and lands nothing.
+Ruled:      word for word in `prompts/2026-12-07-24.12-rules-half-answer.md`. After phase 24's sign-off and not before, the
+            rules' half is rebuilt on main as a branch of its own, its comments naming what it does and no stage, both gates
+            green, and replayed over two copies of the store across every night from 2026-11-16 to the newest. Every live
+            rule's trades and every book's holdings unchanged, it lands in a pin move of its own before the run of
+            2027-02-06, its report listing how many readings it changes on each index; any live trade or holding changed, it
+            waits for that run and each change goes to the operator. It never runs beside the night, the picker, a fill
+            check, the sweep or the monthly run (see: The rules' half of the operating income fallback is rebuilt after
+            phase 24's sign-off and lands in a pin move of its own where its replay moves no live trade or holding).
+Corrected:  the 183 entries from "24.22 - correction: a case's long-history figures name the long test they come from" of
+            2026-11-22 to "24.59 - correction: a card's close-stop line read off the buy" of 2026-12-07 each left out of
+            Carried the rules' half, branch `phase-24-12-rules-fallback` at 0f388df3, unmerged since 2026-11-20, which every
+            entry from 24.12's of 2026-11-20 to 24.22's of 2026-11-22 carried; each of them should have carried it, and it is
+            carried again from this entry.
+Found:      the January pin move named in the answer merged on 2026-11-27 (#803), before the answer was given, so the rules'
+            half takes a pin move of its own on the same terms. The branch stands 614 commits behind main, 16 of them changing
+            the five files it edits, so it is rebuilt rather than merged.
+Planned:    `BUILD_PLAN.md`'s pin moves and 24.12; `ARCHITECTURE.html`'s section 17 row of a filer that files no operating
+            income; the decision narrowing the 24.12 decision's landing; the changelog. No claim added and no stage
+            renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 21e58183, the tree #901 merged; over this
+            tree, documents alone, the checks that read the record filtered, 221 of 221 passed.
+Carried:    24.12's rules half: rebuilt on main after phase 24's sign-off, its replay over two copies from the night of
+            2026-11-16 to the newest, then a pin move of its own before the run of 2027-02-06 where no live trade or holding
+            moves, otherwise that run with each change put to the operator.
+
 ### 24.59 - correction: the year's return less its last month read over the sessions before a short year on every index   2026-12-07
 
 Ordered:    the operator's answers of 2026-12-07 to the review of #897 and #898, word for word in
@@ -27489,4 +27545,5 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the replay over two copies from 2026-12-07 once that night is stored; the merge and the remedy in the same sitting
-            if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported.
+            if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported; 24.12's rules
+            half, rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.

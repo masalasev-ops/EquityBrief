@@ -109,10 +109,11 @@ public partial class ReadSurface
     }
 
     // COP on the S&P 500's pullback, whose revision 6 ran 1 to 20 Nov and revision 7 runs from 21 Nov: revision 6 bought it on 19
-    // Nov at 100 with its stop 0.15 under, half a typical day of 2.00 being 1.00, and earlier bought on 6 Nov at 90 and sold on 12
-    // Nov at 95; revision 7 bought it again on 27 Nov at 101 while the first was held. Each card names the revision that bought it
-    // and its state; the replaced revision's trades say they run, or ran, to their own exits in its record; the second trade says
-    // it was bought again; and only the first, listed before 1 Dec, says how close its stop sits.
+    // Nov at 100 on an order at 101.50 with its stop placed from the fill 0.15 under, half a typical day of 2.00 being 1.00, as
+    // MO's second trade was bought, and earlier bought on 6 Nov at 90 and sold on 12 Nov at 95; revision 7 bought it again on 27
+    // Nov at 101 while the first was held. Each card names the revision that bought it and its state; the replaced revision's
+    // trades say they run, or ran, to their own exits in its record; the second trade says it was bought again; and only the
+    // first, listed before 1 Dec, says how close its stop sits under its buy, the order's price above it read for none of it.
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
     [Fact]
     public void EachCardNamesTheRevisionThatBoughtItAndAReplacedRevisionsTradeRunsToItsOwnExit()
@@ -121,7 +122,7 @@ public partial class ReadSurface
         PaperTrade[] trades =
         [
             new PaperTrade("COP", new DateOnly(2026, 11, 6), 90m, 85m, new DateOnly(2026, 11, 12), 95m, null, 1, Listed: new DateOnly(2026, 11, 5), Target: 95m) { TypicalDay = 2.0 },
-            new PaperTrade("COP", new DateOnly(2026, 11, 19), 100m, 99.85m, null, null, null, 1, Listed: new DateOnly(2026, 11, 18), Target: 110m) { TypicalDay = 2.0 },
+            new PaperTrade("COP", new DateOnly(2026, 11, 19), 100m, 99.85m, null, null, null, 1, Listed: new DateOnly(2026, 11, 18), Target: 110m) { TypicalDay = 2.0, OrderPrice = 101.50m },
             new PaperTrade("COP", new DateOnly(2026, 11, 27), 101m, 95m, null, null, null, 1, Listed: new DateOnly(2026, 11, 25), Target: 112m) { TypicalDay = 2.0 },
         ];
         var rules = new AccountOrders(SetupNames.WhoOf("pullback", "S&P 500"), false, trades, [], "pullback")

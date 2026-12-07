@@ -669,7 +669,7 @@ public sealed partial class SinglePageApp
     // see: The picker's record says how many of its closed picks its account bought and why it bought none of the rest
     public static string BoughtOfClosed(JudgeView view)
     {
-        if (view.RecordTile is not { } tile || tile.Closed == view.Score.Closed)
+        if ((view.RecordTile ?? view.Own) is not { } tile || tile.Closed == view.Score.Closed)
         {
             return string.Empty;
         }
