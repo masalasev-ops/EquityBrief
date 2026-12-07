@@ -27352,7 +27352,7 @@ Mutated:    the rule, stated before the run: the expression deciding each added 
 Claims:     1867: 8 added and 44 taken out, Past picks' 43 rows and the market line's part naming it.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all seven steps, 0 warnings, 0 errors, 4527 of 4527 tests ran with none failed, migrations 0 to
-            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 70 tables, 1867
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    on the operator's word, since each runs on the store or a copy of it: the screenshots at 1440 and a true 390
