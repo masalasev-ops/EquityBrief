@@ -7,6 +7,47 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html - the fundamentals card once on the stock's one page, under The business, at 24.59
+Decision: A stock has one page at both of its addresses with its plans and trades first and the report's sections under four tabs
+Was:
+> 15.22, Fundamentals: from 22.8 beneath the brief read on every chart page on every index; one sentence opening it ...
+Now:
+> Fundamentals: from 22.8 beneath the brief read on every chart page on every index, and from 24.59 once on the stock's one page, under The business after the margins, the brief read's line saying it stands there (see: ...); one sentence opening it ...
+Why: the operator's order of 2026-12-07, stage 24.59, item A6: the two pages become one, and the chart page's card and the report's drew one scorecard twice.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the notebook's passes counted with those that run by themselves, at 24.59
+Decision: The notebook's count of passes says how many of them run by themselves, as the survivors above count them
+Was:
+> 15, the notebook: ... the count of each verdict and how many of them are shown, newest first; each idea's day; ...
+Now:
+> ... the count of each verdict and how many of them are shown, newest first, from 24.59 the passes counted with how many of them are the kind that runs by itself (see: ...); each idea's day; ...
+Why: the operator's order of 2026-12-07, stage 24.59, item B5: the notebook said 25 passed while the survivors said none had; make them agree or say what each count means.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the sweep's findings grouped by kind and its banner naming only the groups, at 24.59
+Decision: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
+Was:
+> 15.10, Every page swept: ... and beneath them where the newest was not clean everything it found in plain words (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules)
+> 15.24, The site sweep's banner: ... up to three findings each in plain words naming where it was found and what disagreed; and the way to the Run page's full list ...
+Now:
+> Every page swept: ... everything it found in plain words, from 24.59 a group a kind each closed until opened with its plain heading; its count on each index; one sentence on what it means; and its findings; beneath one line saying whether a change has merged since by the build its night recorded
+> The site sweep's banner: ... up to three findings each in plain words ..., from 24.59 each group of findings by its heading and its count on each index in their place; ...
+Why: the operator's addendum of 2026-12-07 to stage 24.59, item 10: the sweep's findings grouped by kind, each group with a plain heading, its count per index, one sentence on what it means and whether a fix has merged since, closed by default, and Home's banner listing only the group headings and counts.
+
+### 2026-12-07 - docs/ARCHITECTURE.html - the Run page as one board and each banner opening its row, at 24.59
+Decision: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+Was:
+> 15.10, Every page swept: from 24.56 at the top of the page on every index beneath the list of picks proofs: the last 20 nights' site sweeps ...
+> 15.10, Pages against the night's records: from the 24.53 correction of 2026-11-30 at the top of the page on every index beneath the picks proof's banner while the newest night's proof has not passed: the last 20 nights' picks proofs ...
+> 15.24, The site sweep's banner: ... and the way to the Run page's full list; a sweep that did not run ...
+> 15.24, What a run overnight did not do: ... on the Run page beneath them a table of all twelve tasks each with whether it is on and its last run and what that came to and its next run as the scheduler was last read; none of them on the read-only copy ...
+> 15.24, The picks proof's banner: ... with the way to the Run page's full list; a check that did not run ...
+Now:
+> 15.10 gaining Is everything running at its top: one board of everything that runs or checks, the rows needing a look first, each opening in place to its detail, every other region beneath its own row
+> Every page swept: from 24.56 on every index and from 24.59 beneath the site sweep's row of the board: the last 20 nights' site sweeps ...
+> Pages against the night's records: from the 24.53 correction of 2026-11-30 on every index and from 24.59 beneath the picks proof's row of the board: the last 20 nights' picks proofs ...
+> the two banners' way to the full list from 24.59 opening their own rows of the board, and the tasks' table beneath the scheduler's row with each task's banner on Home opening the board's first row needing a look
+Why: the operator's order of 2026-12-07, stage 24.59, item A4: the Run page as a status board, one table of everything that runs or checks, worst first, each row opening in place to its detail, and Home's warning banner linking to the first row that needs attention.
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - the AI stock picker's trades as a statement and its nights a page of their own, at 24.59
 Decision: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
 Was:

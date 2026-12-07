@@ -23,7 +23,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=families"));
 
             Assert.Contains("The long ledger has not been written.", empty, StringComparison.Ordinal);
         }
@@ -41,7 +41,7 @@ public partial class ReadSurface
 
         using var written = new Host(store.Root);
         using var reader = written.CreateClient();
-        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history?part=families"));
 
         Assert.Contains("data-card=\"long-years\"", page, StringComparison.Ordinal);
         Assert.Contains("read through 2026-11-06", page, StringComparison.Ordinal);

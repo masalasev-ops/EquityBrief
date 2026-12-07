@@ -1737,7 +1737,9 @@ public static partial class NameScreen
         EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null,
         // From the operator's order of 2026-11-14 an order from an earlier night still waiting to buy the stock, which the
         // page's opening line names.
-        WaitingOrderView? waitingOrder = null)
+        WaitingOrderView? waitingOrder = null,
+        // The stock's one page's tabs, which the report's sections are drawn under where they are handed.
+        IDictionary<string, System.Text.StringBuilder>? tabs = null)
     {
         var accepted = written ?? [];
         var leftOut = LeftOut(sections ?? []);
@@ -2040,7 +2042,8 @@ public static partial class NameScreen
             dividendWaits: dividendWaits,
             lateBar: lateBar,
             filedShown: FiledShown(filings, secFiled),
-            entryCheck: entryCheck);
+            entryCheck: entryCheck,
+            tabs: tabs);
     }
 
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was

@@ -62,7 +62,7 @@ public partial class ReadSurface
         Assert.Contains("data-proposed=\"{&quot;level&quot;: 30}\"", drawn, StringComparison.Ordinal);
         Assert.Contains("a changed number is a new registration", drawn, StringComparison.Ordinal);
 
-        // On the operator's audit of 2026-12-06 the visible words name its settings in words and never its stored keys.
+        // The visible words name its settings in words and never its stored keys.
         Assert.Contains("registered with level 30, which", drawn, StringComparison.Ordinal);
         Assert.Equal("stronger than 70%, volume under 0.8 times, best 3 a night", MarkRenderer.ProposedWords("{\"strengthFloor\": 0.7, \"dryUpCeiling\": 0.8, \"bestOf\": 3}"));
         Assert.Equal("leader share of 2", MarkRenderer.ProposedWords("{\"leaderShareOf\": 2}"));

@@ -64,7 +64,7 @@ public sealed partial class SinglePageApp
     public static string FirstRule => SetupFamilies.Order[0];
 
     // An address of the one page as the page that holds it now, its path and its query, and any other as it stands.
-    // From 24.59 Past picks' address and each of its filters and trade logs opens Accounts on the index it named, whose closed
+    // Past picks' address and each of its filters and trade logs opens Accounts on the index it named, whose closed
     // trades and monthly-test column hold what it drew.
     // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
     public static (string Path, string Query) PaperMoved(string path, string query)

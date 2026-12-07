@@ -4018,7 +4018,7 @@ public sealed partial class ReadApi : IComponent
 
         foreach (var night in nights)
         {
-            entry[night] = await EntryReadingsOnAsync(night);
+            entry[night] = await EntryReadingsOfAsync(night, [.. rows.Where(row => row.Night == night).Select(row => row.Ticker)]);
         }
 
         var held = new List<DecisionCardRow>();

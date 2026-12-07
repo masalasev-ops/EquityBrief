@@ -664,7 +664,7 @@ public sealed partial class SinglePageApp
         + ", are bought at the open on " + open.ToString("ddd d MMM", CultureInfo.InvariantCulture)
         + (number is null ? ". The accounts start from then." : ". Its record and the four accounts start from then.");
 
-    // On the operator's audit of 2026-12-06 the record counts every pick measured on its own and the index's card the trades
+    // The record counts every pick measured on its own and the index's card the trades
     // its account bought, so the record says how many of its closed picks the account bought.
     public static string BoughtOfClosed(JudgeView view) =>
         view.RecordTile is { } tile && tile.Closed != view.Score.Closed

@@ -78,16 +78,15 @@ public partial class ReadSurface
         using var host = new PassHost(store.Root) { Clock = FixedClock.At(AWeekLater, SessionZones.UnitedStates) };
         using var client = host.CreateClient();
 
-        // Right after the line opening the report, the standing with the control a standing report is offered after the
-        // cost, the day named by the line it follows.
+        // The report stands under the page's own tabs, so no line opens it: the standing names the day it was written, once,
+        // with the control a standing report is offered after the cost.
         var chart = await client.GetStringAsync("/screens/chart/KEYS");
-        var line = Regex.Match(chart, "<p class=\"report-line\" data-report=\"written\" data-written=\"2026-09-08\">.*?</p>", RegexOptions.Singleline).Value;
         var standing = StandingOn(chart);
 
-        Assert.Contains("<a class=\"btn open-report\" href=\"#/name/KEYS\">Open the report</a>", line, StringComparison.Ordinal);
-        Assert.Contains(line + standing, chart, StringComparison.Ordinal);
+        Assert.DoesNotContain("open-report", chart, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(chart, "<div class=\"report-standing\""));
         Assert.StartsWith(
-            "<div class=\"report-standing\" data-ticker=\"KEYS\" data-state=\"stands\" data-written=\"2026-09-08\" data-controls=\"1\"><p class=\"rs-line\"><span class=\"status-pill live\">stands</span></p><p class=\"research-cost\"",
+            "<div class=\"report-standing\" data-ticker=\"KEYS\" data-state=\"stands\" data-written=\"2026-09-08\" data-controls=\"1\"><p class=\"rs-line\"><span class=\"rs-written\">The report was written 2026-09-08</span> <span class=\"status-pill live\">stands</span></p><p class=\"research-cost\"",
             standing,
             StringComparison.Ordinal);
         Assert.Contains(RegenerateControl, standing, StringComparison.Ordinal);

@@ -6,7 +6,7 @@ using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 24.59: Past picks gone, its address and each of its filters opening Paper trading's Accounts on the index it
+// read-surface: Past picks gone, its address and each of its filters opening Paper trading's Accounts on the index it
 // named in the server's map and the shell's script alike, no menu naming it, and the statement drawing a store whose accounts
 // hold no trade.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
@@ -14,7 +14,7 @@ public partial class ReadSurface
 {
     internal const string PastPicksHeading = "15.17 Past picks";
 
-    // The rows 24.59 takes out: every row of Past picks' table the earlier checks reached, each counted where it landed and in
+    // The rows taken out with Past picks: every row of Past picks' table the earlier checks reached, each counted where it landed and in
     // no claim now, and Tonight's market line's part naming it.
     internal static string[] RetiredPastPicksRows =>
     [
@@ -26,12 +26,24 @@ public partial class ReadSurface
         CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Past picks"),
     ];
 
-    // The rows 24.59 adds in their place: Tonight's market line linking to Accounts, and Paper trading's row of Past picks' old
+    // The rows added in their place: Tonight's market line linking to Accounts, and Paper trading's row of Past picks' old
     // address.
     internal static string[] PastPicksMovedRows =>
     [
         CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Paper trading's Accounts"),
         CheckReach.Key("15.21 Paper trading", "Past picks' old address"),
+    ];
+
+    // The rows the pages made plain added: the Run page's board, the Loop page's parts, a stock's tabs and the History page's
+    // parts.
+    internal static string[] PagesMadePlainRows =>
+    [
+        CheckReach.Key("15.10 Run", "Is everything running"),
+        CheckReach.Key(Harness.Scope.LoopPage, "Still being judged"),
+        CheckReach.Key(Harness.Scope.LoopPage, "The month's changes"),
+        CheckReach.Key(Harness.Scope.LoopPage, "The loop's own pages"),
+        CheckReach.Key("15.22 Chart", "The tabs"),
+        CheckReach.Key("15.25 History", "The parts of the history"),
     ];
 
     [Theory]

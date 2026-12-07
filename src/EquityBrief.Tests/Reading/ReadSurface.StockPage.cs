@@ -303,10 +303,11 @@ public partial class ReadSurface
         Assert.DoesNotContain("id=\"own-plan\"", m2, StringComparison.Ordinal);
         Assert.DoesNotContain("data-panel=\"way-in\"", m2, StringComparison.Ordinal);
 
-        // The panel first, then the chart, then every time it qualified, then the page as it stood.
+        // The plans and trades first, every time it qualified and the brief under the same tab, then the chart under its own, and
+        // the report's chart of its levels under Value and technicals with an id of its own.
         Assert.Equal(
-            ["stock-plans", "chart", "qualified", "brief"],
-            Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
+            ["stock-plans", "qualified", "brief", "candles", "chart"],
+            Regex.Matches(m2, "<section class=\"card[^\"]*\"[^>]* id=\"(stock-plans|own-plan|candles|chart|qualified|brief)\"").Select(match => match.Groups[1].Value));
 
         var m1 = await Page("#/chart/M1");
 

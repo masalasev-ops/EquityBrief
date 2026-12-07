@@ -34,48 +34,40 @@ public sealed partial class SinglePageApp
     public const string HistoryLede =
         "Every stock's pulled sessions sorted by fixed rules, so the counts are read before anything is tested on the longer history. Nothing here changes a price: a bad print or a start is marked only on the operator's word.";
 
-    public string HistoryRegion(DataCheckView view, LongMembershipView? membership = null, LongPricesView? prices = null, LongYearsView? years = null, IReadOnlyList<NewsMoodRow>? mood = null, IReadOnlyList<SessionCoverageRow>? coverage = null, IReadOnlyList<FilingWordsRow>? words = null)
+    // The opening where no part is named, and otherwise the part's own page: a list named by `list` shown at `page`, and on
+    // the families' page the family named by `family` alone.
+    public string HistoryRegion(DataCheckView view, LongMembershipView? membership = null, LongPricesView? prices = null, LongYearsView? years = null, IReadOnlyList<NewsMoodRow>? mood = null, IReadOnlyList<SessionCoverageRow>? coverage = null, IReadOnlyList<FilingWordsRow>? words = null, string? part = null, string? list = null, int page = 1, string? family = null)
+    {
+        if (!IsHistoryPage(part))
+        {
+            return "<section class=\"history\">"
+                + Cards.Masthead("History", "<span class=\"m-screen\">History</span>", view.RanAt is { } ran ? $"Data check of {Escaped(ran)}" : "Not run yet")
+                + HistoryParts(view, membership, prices, years, mood, coverage, words)
+                + "</section>";
+        }
+
+        int PageOf(string named) => list == named ? page : 1;
+
+        return HistoryPartPage(part!, part switch
+        {
+            HistoryCheckPart => DataCheckCards(view, list, PageOf),
+            HistoryMembersPart => membership is null ? string.Empty : LongMembershipCard(membership),
+            HistoryPricesPart => prices is null ? string.Empty : LongPricesCard(prices, PageOf),
+            HistoryFamiliesPart => years is null ? string.Empty : LongYearsCard(years, family),
+            HistorySessionsPart => coverage is null ? string.Empty : SessionCoverageCard(coverage),
+            HistoryWordsPart => words is null ? string.Empty : FilingWordsCard(words),
+            _ => mood is null ? string.Empty : NewsMoodCard(mood),
+        });
+    }
+
+    // The data check's counts by class and era and the findings a person reads, each kind's list paged.
+    string DataCheckCards(DataCheckView view, string? list, Func<string, int> pageOf)
     {
         var region = new StringBuilder();
 
-        region.Append("<section class=\"history\">");
-        region.Append(Cards.Masthead("History", "<span class=\"m-screen\">History</span>", view.RanAt is { } ran ? $"Data check of {Escaped(ran)}" : "Not run yet"));
-
         if (view.RunId is null)
         {
-            region.Append(Cards.Computed("Data check", "<p class=\"empty\">The data check has not run. <code>data-check</code> writes its rows over the years the pull holds.</p>", title: "The data check", lede: HistoryLede, region: "data-check"));
-
-            if (membership is not null)
-            {
-                region.Append(LongMembershipCard(membership));
-            }
-
-            if (prices is not null)
-            {
-                region.Append(LongPricesCard(prices));
-            }
-
-            if (years is not null)
-            {
-                region.Append(LongYearsCard(years));
-            }
-
-            if (coverage is not null)
-            {
-                region.Append(SessionCoverageCard(coverage));
-            }
-
-            if (words is not null)
-            {
-                region.Append(FilingWordsCard(words));
-            }
-
-            if (mood is not null)
-            {
-                region.Append(NewsMoodCard(mood));
-            }
-
-            return region.Append("</section>").ToString();
+            return Cards.Computed("Data check", "<p class=\"empty\">The data check has not run. <code>data-check</code> writes its rows over the years the pull holds.</p>", title: "The data check", lede: HistoryLede, region: "data-check");
         }
 
         var eras = DataCheck.Eras.Concat(view.Counts.Select(count => count.Era).OfType<string>().Where(era => !DataCheck.Eras.Contains(era)).Distinct()).ToArray();
@@ -118,16 +110,19 @@ public sealed partial class SinglePageApp
         {
             var rows = view.ToRead.Where(row => row.Class == kindOf && (kind is null || row.Kind == kind)).ToArray();
             var named = kind is null ? Capital(kindOf) : $"{Capital(kindOf)}, {kind}";
+            var key = "read-" + (kind ?? kindOf).Replace(' ', '-');
 
-            read.Append(Invariant($"<details data-read=\"{Escaped(kind ?? kindOf)}\"><summary>{Escaped(named)}: {rows.Length:N0}</summary>"));
+            read.Append(Invariant($"<details data-read=\"{Escaped(kind ?? kindOf)}\"{(list == key ? " open" : string.Empty)}><summary>{Escaped(named)}: {rows.Length:N0}</summary>"));
 
             if (rows.Length > 0)
             {
-                read.Append("<div class=\"tbl-wrap\"><table class=\"history-table\"><tbody>");
+                var (shown, line) = Paged(rows, key, pageOf(key), at => HistoryAddress(HistoryCheckPart, Invariant($"&amp;list={key}&amp;page={at}")));
 
-                foreach (var row in rows)
+                read.Append(line + "<div class=\"tbl-wrap\"><table class=\"history-table\"><tbody>");
+
+                foreach (var row in shown)
                 {
-                    read.Append($"<tr><td><a href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a></td><td class=\"says\">{Escaped(row.Says)}</td></tr>");
+                    read.Append($"<tr data-row-of=\"{key}\"><td><a href=\"{ChartRoute}{Uri.EscapeDataString(row.Ticker)}\">{Escaped(row.Ticker)}</a></td><td class=\"says\">{Escaped(row.Says)}</td></tr>");
                 }
 
                 read.Append("</tbody></table></div>");
@@ -147,37 +142,7 @@ public sealed partial class SinglePageApp
             lede: "The jumps nothing stored explains and the starts and changes a rule flags, each read against the company's filings and its chart before the operator's word marks it.",
             region: "data-check-read"));
 
-        if (membership is not null)
-        {
-            region.Append(LongMembershipCard(membership));
-        }
-
-        if (prices is not null)
-        {
-            region.Append(LongPricesCard(prices));
-        }
-
-        if (years is not null)
-        {
-            region.Append(LongYearsCard(years));
-        }
-
-        if (coverage is not null)
-        {
-            region.Append(SessionCoverageCard(coverage));
-        }
-
-        if (words is not null)
-        {
-            region.Append(FilingWordsCard(words));
-        }
-
-        if (mood is not null)
-        {
-            region.Append(NewsMoodCard(mood));
-        }
-
-        return region.Append("</section>").ToString();
+        return region.ToString();
     }
 
     static string Capital(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];

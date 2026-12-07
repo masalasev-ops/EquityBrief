@@ -591,7 +591,8 @@ public partial class ReadSurface
             var dailyAgain = await client.GetStringAsync("/screens/chart/AAPL?interval=daily");
             var monthly = await client.GetStringAsync("/screens/chart/AAPL?interval=monthly");
 
-            Assert.Equal(bars.Count, Regex.Matches(dailyAgain, "<g class=\"candle\"").Count);
+            // The chart's own card, apart from the report's chart of its levels under Value and technicals.
+            Assert.Equal(bars.Count, Regex.Matches(Regex.Match(dailyAgain, "<section class=\"card\"[^>]*data-card=\"chart-page-chart\".*?</section>", RegexOptions.Singleline).Value, "<g class=\"candle\"").Count);
             Assert.Contains(FormattableString.Invariant($"<g class=\"candle\" data-at=\"0\" data-first=\"{first.Session:yyyy-MM-dd}\""), dailyAgain, StringComparison.Ordinal);
             Assert.True(
                 Day(Regex.Match(monthly, "<g class=\"candle\" data-at=\"0\" data-first=\"([0-9-]+)\"").Groups[1].Value) < first.Session,

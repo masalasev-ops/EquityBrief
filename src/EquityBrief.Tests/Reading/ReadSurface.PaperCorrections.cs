@@ -48,7 +48,7 @@ public partial class ReadSurface
     [Fact]
     public void NoHeadingReadsTheReadersWordsIntoADoubledWord()
     {
-        // What the system bought stands on the read-only copy alone from 24.59, Accounts a statement.
+        // What the system bought stands on the read-only copy alone, Accounts a statement.
         var paper = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([]), [], null), new MarkRenderer { Copying = true });
         var loop =WebUtility.HtmlDecode(ReaderText.Page(new MarkRenderer().LoopSummary([], family => family)));
 
@@ -158,7 +158,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("skipped:", card, StringComparison.Ordinal);
         Assert.Matches("<p class=\"paper-unbought\" data-unbought=\"2\">Not bought: <span[^>]*>1 pick, the free cash was under its cost: <a[^>]*>EVRG</a></span>; <span[^>]*>1 pick, the plan sizes no shares: <a[^>]*>ODFL</a></span>\\.</p>", card);
 
-        // An account's statement the same, from 24.59 in Past picks' trade log's place: its bought trades as rows and its skips
+        // An account's statement the same, in Past picks' trade log's place: its bought trades as rows and its skips
         // in none.
         PaperTaken[] taken = [new(new PaperTrade("GWW", day, 1_441.79m, 1_400m, null, null, null, 1), 6, null), new(new PaperTrade("EVRG", day, 86.32m, 84m, null, null, null, 2), 0, PaperAccount.UnderTheCash)];
         var account = new PaperAccountView("list-drift", "drift", PaperAccountView.Live, "Live", "the live drift rule", "within luck", null, "risks", [], walk, 2, 0, null, day);
@@ -170,7 +170,7 @@ public partial class ReadSurface
 
         Assert.Equal(["GWW"], Regex.Matches(open, "<tr class=\"st-trade\"[^>]*data-ticker=\"([A-Z]+)\"").Select(match => match.Groups[1].Value));
 
-        // What the system bought's line, on the read-only copy from 24.59, reads each reason as the count of picks and the reason.
+        // What the system bought's line, on the read-only copy, reads each reason as the count of picks and the reason.
         var page = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([new PaperUnbought(PaperAccount.UnderTheCash, [("APP", day), ("EVRG", day)])]), [], null), new MarkRenderer { Copying = true });
 
         Assert.Matches("Not bought: <span class=\"pu-reason\" data-count=\"2\">2 picks, the free cash was under its cost: ", page);
@@ -321,7 +321,7 @@ public partial class ReadSurface
             _ => null);
         var page = PaperPageOf(built, new MarkRenderer { Copying = true });
 
-        // On the read-only copy's What the system bought, from 24.59 Accounts a statement: the drift's account buys ABNB and CPAY at the next open, ABNB named as the heavyweights' account holds it; the
+        // On the read-only copy's What the system bought, Accounts a statement: the drift's account buys ABNB and CPAY at the next open, ABNB named as the heavyweights' account holds it; the
         // heavyweights' account, which holds ABNB, draws no waiting for it; and no line of stocks not bought draws a wait.
         Assert.Contains("<p class=\"paper-tobuy\" data-tobuy=\"2\" data-family=\"drift\"><b>Earnings drift's own account.</b> To buy at the next trading day's open: <a href=\"#/chart/ABNB\" title=\"listed 2026-11-06\">ABNB</a> (Sector heavyweights' own account already holds it), <a href=\"#/chart/CPAY\" title=\"listed 2026-11-06\">CPAY</a>.</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-tobuy=\"1\" data-family=\"heavyweight\"", page, StringComparison.Ordinal);

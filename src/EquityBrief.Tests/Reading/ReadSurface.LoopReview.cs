@@ -74,7 +74,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("volume_ratio", reads, StringComparison.Ordinal);
         Assert.DoesNotContain(" open", reads.Split('>')[0], StringComparison.Ordinal);
 
-        // On the operator's audit of 2026-12-06 the variant's row reads one result: a per-rule test that walked it as the
+        // The variant's row reads one result: a per-rule test that walked it as the
         // rule it varies, even in every year, or could not walk it, read nothing of its change, so the monthly run's pass
         // stands; a per-rule test that told them apart stands in its place.
         var variant = new PaperAccountView("v", "quality", PaperAccountView.Variant, "v", "w", Core.Loop.RuleVerdict.WithinLuck, null, "points", [], null, 0, 0, null, null, Better: 0, Counted: 4)
@@ -123,8 +123,8 @@ public partial class ReadSurface
         Assert.Contains("Showing 21 to 40 of 45</span>, newest first, 20 a page.", second, StringComparison.Ordinal);
         Assert.Equal(20, Regex.Matches(second, "data-row-of=\"notebook\"").Count);
         Assert.Contains("<nav class=\"notebook-paging\" data-page=\"2\" data-pages=\"3\">", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&notebook=1\">previous</a>", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&notebook=3\">next</a>", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&notebook=1\">previous</a>", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&notebook=3\">next</a>", second, StringComparison.Ordinal);
 
         var first = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(1, 20).Select(Row)], counts)));
 

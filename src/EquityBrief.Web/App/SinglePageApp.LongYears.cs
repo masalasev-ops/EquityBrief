@@ -29,7 +29,8 @@ public sealed partial class SinglePageApp
 
     static readonly (string Index, string Name)[] LongYearIndices = [("GSPC", "S&P 500"), ("MID", "S&P 400"), ("SML", "S&P 600"), (Pooled, "All three")];
 
-    string LongYearsCard(LongYearsView view)
+    // Every family folded under a line linking each to a page of its own, or the family named alone and open.
+    string LongYearsCard(LongYearsView view, string? named = null)
     {
         if (view.Rows.Count == 0)
         {
@@ -37,8 +38,14 @@ public sealed partial class SinglePageApp
         }
 
         var body = new StringBuilder();
+        var families = view.Rows.Select(row => row.Family).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        var alone = named is not null && families.Contains(named, StringComparer.Ordinal);
 
-        foreach (var family in view.Rows.Select(row => row.Family).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        body.Append(alone
+            ? $"<p class=\"cu-back\"><a href=\"{HistoryAddress(HistoryFamiliesPart)}\" data-back>Every family</a></p>"
+            : "<p class=\"read\" data-families>Each on its own: " + string.Join(" · ", families.Select(family => $"<a href=\"{HistoryAddress(HistoryFamiliesPart, "&amp;family=" + Uri.EscapeDataString(family))}\" data-family-page=\"{Escaped(family)}\">{Escaped(Capital(family))}</a>")) + "</p>");
+
+        foreach (var family in alone ? [named!] : families)
         {
             var rows = view.Rows.Where(row => row.Family == family).ToArray();
             var years = rows.Select(row => row.Year).Distinct().Order().ToArray();
@@ -46,7 +53,7 @@ public sealed partial class SinglePageApp
 
             var outlying = rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Outlying);
 
-            body.Append(Invariant($"<details data-family=\"{Escaped(family)}\"><summary>{Escaped(Capital(family))}: {rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Settled):N0} trades, {years[0]} to {years[^1]}{(outlying > 0 ? Invariant($", {outlying:N0} past {LongLedger.OutlyingRisks} risks counted as no result") : string.Empty)}</summary>"));
+            body.Append(Invariant($"<details data-family=\"{Escaped(family)}\"{(alone ? " open" : string.Empty)}><summary>{Escaped(Capital(family))}: {rows.Where(row => row.Reading == LongLedger.AsRuled).Sum(row => row.Settled):N0} trades, {years[0]} to {years[^1]}{(outlying > 0 ? Invariant($", {outlying:N0} past {LongLedger.OutlyingRisks} risks counted as no result") : string.Empty)}</summary>"));
 
             if (family == DriftRule.Name)
             {

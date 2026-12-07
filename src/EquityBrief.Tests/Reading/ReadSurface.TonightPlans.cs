@@ -119,10 +119,13 @@ public partial class ReadSurface
             Assert.Contains("Bought on 2 Oct at $98.50.", held, StringComparison.Ordinal);
             Assert.Contains("<span class=\"lad-m buy\" data-buy=\"98.5\"", held, StringComparison.Ordinal);
 
-            // The page's own route opens a plan's address by asking for tonight with the plan named.
+            // The page's own route opens a plan's address on the one drawing of the plans on its index, marking the plan in the
+            // browser, and asks for tonight with the plan named only where that drawing holds no row of it.
             var shell = await client.GetStringAsync("/");
 
             Assert.Contains($"path.startsWith('{MarkRenderer.PlanRoute}')", shell, StringComparison.Ordinal);
+            Assert.Contains("await fetch('/screens/tonight' + (index ? '?universe=' + encodeURIComponent(index) : ''));", shell, StringComparison.Ordinal);
+            Assert.Contains("if (!ldTo(location.hash)) {", shell, StringComparison.Ordinal);
             Assert.Contains("'plan=' + encodeURIComponent(planned)", shell, StringComparison.Ordinal);
         }
     }

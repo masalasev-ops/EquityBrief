@@ -6,12 +6,13 @@ using EquityBrief.Core.Research;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Checks;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, the operator's order of 2026-12-04: Home and the Run page say the morning after that an off-peak run wrote no
+// read-surface: Home and the Run page say the morning after that an off-peak run wrote no
 // report it was due to, or could not write one, and that the store was not copied.
 // see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
 public partial class ReadSurface
@@ -203,6 +204,66 @@ public partial class ReadSurface
         Assert.Contains("<b class=\"schedule-warns\">Not in the scheduler, found so at 4:30 pm ET on 3 Dec</b>", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"muted\">ended in an error, 1</span>", card, StringComparison.Ordinal);
         Assert.Contains("<td>The Sunday research</td><td>On</td><td>Not run yet</td><td>8:00 am ET on 6 Dec</td>", card, StringComparison.Ordinal);
+    }
+
+    // The Run page opens on one board over the same machine: the three tasks needing a look first, the night's row holding the
+    // night's own page and its task, each card beneath its own row, and each banner on Home opening its row.
+    // see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+    [Fact]
+    public async Task TheRunPageOpensOnOneBoardWithTheRowsNeedingALookFirstAndEachBannerOpensItsRow()
+    {
+        using var store = SweptNight();
+        var starts = 0;
+
+        async Task<string> Page(string route)
+        {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-04T13:00:00Z").AddMinutes(starts++), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync(route));
+        }
+
+        Tools.ScheduledTasksTests.Written(store.Root, Tools.ScheduledTasksTests.Tasks, Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
+
+        var (home, run) = (await Page("/screens/home"), await Page("/screens/run"));
+        var rows = System.Text.RegularExpressions.Regex.Matches(run, "<details class=\"sb-row( sb-warns)?\" id=\"status-([^\"]+)\" data-status-row=\"\\2\" data-warns=\"(true|false)\" role=\"row\"( open)?>")
+            .Select(match => (Key: match.Groups[2].Value, Warns: match.Groups[3].Value == "true", Open: match.Groups[4].Success, Marked: match.Groups[1].Success))
+            .ToList();
+
+        // A row needing a look is shaded by its class, never by a selector on its flag, which an exported file's stylesheet
+        // would state as a value.
+        Assert.All(rows, row => Assert.Equal(row.Warns, row.Marked));
+
+        Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-morning=\"task-off\">", run, StringComparison.Ordinal);
+        Assert.Contains($"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\" data-card=\"{MarkRenderer.StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{rows.Count(row => row.Warns)}\">", run, StringComparison.Ordinal);
+        Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
+        Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
+        Assert.DoesNotContain(rows, row => row.Open);
+        Assert.Equal(12 - 1 + 4, rows.Count);
+        Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
+
+        // Nothing of the page stands outside the board: the night's own page and every card sit beneath a row.
+        var board = Blocks(run, $"<section class=\"card status-board\" id=\"{MarkRenderer.StatusBoardId}\".*").Single();
+
+        Assert.EndsWith("</div></div></section>", run, StringComparison.Ordinal);
+        Assert.Equal(run.IndexOf(board, StringComparison.Ordinal) + board.Length, run.Length);
+        Assert.Contains("<div class=\"night-status\"", board, StringComparison.Ordinal);
+        Assert.Matches($"<details class=\"sb-row( sb-warns)?\" id=\"status-night\" data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\"><summary><span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot (warn|ok)\" aria-label=\"[A-Za-z ]+\"></i>{StatusScreen.NightWhat}</span><span role=\"cell\">Night of [0-9]+ [A-Z][a-z]{{2}}</span>", board);
+        Assert.Contains("<div class=\"sb-detail\"><p>Its task in the computer's scheduler is EquityBrief nightly.", board, StringComparison.Ordinal);
+
+        foreach (var (key, card) in new[] { (StatusScreen.SchedulerKey, "scheduled-tasks"), (StatusScreen.ProofKey, MarkRenderer.ProofCardId), (StatusScreen.SweepKey, MarkRenderer.SweepCardId) })
+        {
+            Assert.Contains($"id=\"{card}\"", Blocks(run, $"<details class=\"sb-row(?: sb-warns)?\" id=\"status-{key}\".*?</details>").Single(), StringComparison.Ordinal);
+        }
+
+        // Home's scheduled banners open the first row needing a look; the proof's and the sweep's open their own.
+        Assert.Contains($"<a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, rows[0].Key)}\">", home, StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.StatusBoardId, home, StringComparison.Ordinal);
+
+        // A night named in the address opens its row.
+        var night = System.Text.RegularExpressions.Regex.Match(run, "<div class=\"night-status\" data-state=\"[^\"]+\" data-tone=\"[^\"]+\" data-session=\"([0-9-]+)\"").Groups[1].Value;
+
+        Assert.Matches("data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\" open>", await Page("/screens/run/" + night));
     }
 
     static void CopyRow(TemporaryStore store, string at)

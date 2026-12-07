@@ -208,7 +208,7 @@ public partial class FixtureExpectations
                 said.Count == 0 ? string.Empty : "Watch for: " + string.Join("; ", said) + ".",
                 Regex.Match(brief, "<p class=\"brief-watch\">(.*?)</p>").Groups[1].Value);
 
-            // From 22.8 the fundamentals card beneath the brief and on the full page, read back against the scorecard the
+            // From 22.8 the fundamentals card under The business and on the evening's page, read back against the scorecard the
             // night stored and the states the scorecard's file derives by hand: no filed fact for three of the names, and
             // Keysight's capture reading its share check alone of the nine to its quarter of 2026-07-31.
             var scorecard = Expected("scorecard");
@@ -225,7 +225,7 @@ public partial class FixtureExpectations
             Assert.Equal(ticker != "KEYS", scorecard.GetProperty("unfiled").EnumerateArray().Any(name => name.GetString() == ticker));
             Assert.Equal("Fundamentals: " + char.ToLowerInvariant(summary[0]) + summary[1..], lines["fundamentals"]);
 
-            foreach (var (path, region) in new[] { ($"/screens/chart/{ticker}", "chart-page-fundamentals"), ($"/screens/name/{ticker}", "fundamentals") })
+            foreach (var (path, region) in new[] { ($"/screens/chart/{ticker}", "fundamentals"), ($"/screens/name/{ticker}", "fundamentals") })
             {
                 var card = Regex.Match(path.Contains("/chart/", StringComparison.Ordinal) ? page : WebUtility.HtmlDecode(await client.GetStringAsync(path)), $"<section class=\"card\"[^>]*data-card=\"{region}\".*?</section>", RegexOptions.Singleline).Value;
                 var answered = Regex.Matches(card, "<li data-check=\"(\\d)\" data-answer=\"([^\"]+)\">").Select(match => $"{match.Groups[1].Value}|{match.Groups[2].Value}").ToArray();

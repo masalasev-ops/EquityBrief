@@ -275,7 +275,7 @@ public partial class ReadSurface
         Assert.Null(SinglePageApp.EmptyRecord(new JudgeView(null, null, null, [], new JudgeScoreboard(0, 0, null, null, 300), JudgeScore.NotToldApart, null, [], [], [], null, 0)));
     }
 
-    // On the operator's audit of 2026-12-06: the record counts 6 picks closed, each measured on its own, and the index's card
+    // The record counts 6 picks closed, each measured on its own, and the index's card
     // the 4 its account bought, so the record says its account bought 4 of them and not the other 2; where the two agree it
     // adds nothing.
     [Fact]

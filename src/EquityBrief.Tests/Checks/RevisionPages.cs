@@ -260,7 +260,7 @@ public class RevisionPages
         Assert.True(under.FirstIsPart);
     }
 
-    // On the operator's audit of 2026-12-06 a revision that moves its plan says the plan it trades by in words, and no
+    // A revision that moves its plan says the plan it trades by in words, and no
     // setting is named by the key a registration stores it under.
     [Fact]
     public void ARevisionMovingItsPlanSaysThePlanInWordsAndNamesNoSettingByItsKey()

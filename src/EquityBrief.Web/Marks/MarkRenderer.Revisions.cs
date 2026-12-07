@@ -101,7 +101,7 @@ public sealed partial class MarkRenderer
     }
 
     // The verdict a variant's past years read as: the per-rule test's, or where none has read it and it came from a change the
-    // monthly run passed, that run's. On the operator's audit of 2026-12-06 a per-rule test that could not walk it, or walked
+    // monthly run passed, that run's. A per-rule test that could not walk it, or walked
     // it as the rule it varies in every year, read nothing of its change, so the monthly run's result is its one result.
     public static string PastCell(PaperAccountView variant) =>
         variant.Passed is { } pass && (variant.Verdict == RuleVerdict.NotTested || variant.Verdict.StartsWith(RuleVerdict.NotTestablePrefix, StringComparison.Ordinal) || WalkedAsItsRule(variant))
@@ -219,8 +219,8 @@ public sealed partial class MarkRenderer
     }
 
     // A revision's tiles: its account now and the index's fund over the same days where it runs, its open, waiting and closed
-    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs. On the
-    // operator's audit of 2026-12-06 its counts and cash name the revision they cover, and the trades its rule's earlier
+    // trades with how the closed ended, what its closed trades made per dollar risked, and the count a verdict needs. Its
+    // counts and cash name the revision they cover, and the trades its rule's earlier
     // revisions still hold are counted beside them, so the page and Accounts read the same figures.
     static string RevisionTiles(PaperAccountView? head, IReadOnlyList<PaperBoughtView> trades, IReadOnlyList<WaitingRowView> waiting, string? named = null, IReadOnlyList<PaperBoughtView>? earlier = null)
     {

@@ -67,7 +67,7 @@ public partial class ReadSurface
 
             Proposed(loop, OctoberRun, "MID", "dip", "the autopsy's exit, ranked 1", true, Exit(7));
 
-            string[] parts = [EquityBrief.Web.App.SinglePageApp.LoopDecisionsPart, EquityBrief.Web.App.SinglePageApp.LoopAlarmPart, EquityBrief.Web.App.SinglePageApp.LoopLongPart];
+            string[] parts = [EquityBrief.Web.App.SinglePageApp.LoopDecisionsPart, EquityBrief.Web.App.SinglePageApp.LoopAlarmPart, .. EquityBrief.Web.App.SinglePageApp.LoopPages.Select(page => page.Part)];
 
             await Read(
                 PlainWords.LoopPage,

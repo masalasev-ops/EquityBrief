@@ -21,7 +21,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=members"));
 
             Assert.Contains("The membership back to 2005 has not been written.", empty, StringComparison.Ordinal);
         }
@@ -48,7 +48,7 @@ public partial class ReadSurface
 
         using var written = new Host(store.Root);
         using var reader = written.CreateClient();
-        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history?part=members"));
 
         Assert.Contains("data-card=\"long-membership\"", page, StringComparison.Ordinal);
         Assert.Contains("long-members-1", page, StringComparison.Ordinal);

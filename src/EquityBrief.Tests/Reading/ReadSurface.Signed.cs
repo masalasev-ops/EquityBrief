@@ -89,7 +89,7 @@ public partial class ReadSurface
     {
         var pages = new List<(string Page, string Html)>();
 
-        // The replayed fixture: Tonight, the Run page, from 24.59 Accounts in Past picks' place, Universe, the Watch list, every name's page and from
+        // The replayed fixture: Tonight, the Run page, Accounts in Past picks' place, Universe, the Watch list, every name's page and from
         // 19.11 its chart page at each interval.
         using (var replayed = await FixtureReplay.ReplayedAsync())
         {

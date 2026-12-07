@@ -77,8 +77,8 @@ public partial class FixtureExpectations
                 var page = WebUtility.HtmlDecode(await client.GetStringAsync(route));
 
                 Assert.StartsWith("<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-night=\"2026-11-27\" data-outcome=\"found\" data-found=\"2\">", page, StringComparison.Ordinal);
-                Assert.Contains("<p><b>Some pages drew something wrong after last night's run.</b> The sweep found 2 things wrong on 2 pages of the 1,204 it drew:</p><ul><li>Paper trading (#/paper?universe=400), S&P 400: \"Filled 2\" counts 2 on the S&P 400, and 0 rows of it are drawn under it</li><li>Paper trading (#/paper), S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized</li></ul>", page, StringComparison.Ordinal);
-                Assert.Contains($"<p><a href=\"{SinglePageApp.RunRoute}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
+                Assert.Contains("<p><b>Some pages drew something wrong after last night's run.</b> The sweep found 2 things wrong on 2 pages of the 1,204 it drew:</p><ul><li data-kind=\"count\">A count that does not match its rows: 1 on S&P 400</li><li data-kind=\"token\">A name from the code shown in place of words: 1 on S&P 500</li></ul>", page, StringComparison.Ordinal);
+                Assert.Contains($"<p><a href=\"{MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKey)}\">See the Run page for the full list.</a></p></section>", page, StringComparison.Ordinal);
             }
 
             var run = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run"));
@@ -86,6 +86,11 @@ public partial class FixtureExpectations
             Assert.Contains($"id=\"{MarkRenderer.SweepCardId}\" data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"1\"", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-sweep-night=\"2026-11-27\" data-outcome=\"found\"><td class=\"num\">27 Nov 2026</td><td>Pages drew something wrong</td><td class=\"r num\">1,204</td><td class=\"r num\">31,877</td><td class=\"r num\">2</td></tr>", run, StringComparison.Ordinal);
             Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\">Paper trading (#/paper), S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized</li>", run, StringComparison.Ordinal);
+
+            // The findings a group a kind, each closed with its heading, its count on each index and what it means, beneath one
+            // line saying whether a change has merged since.
+            Assert.Contains("<p class=\"sweep-since\" data-merged-since>Whether a change has merged since this sweep is not known: its night did not record the build it ran.</p><div class=\"sweep-groups\" data-findings=\"2\"><details class=\"sweep-group\" data-kind=\"count\" data-found=\"1\"><summary><b>A count that does not match its rows</b> <span class=\"muted\">1 on S&P 400</span></summary><p>A page says a number, and the rows drawn beneath it come to a different number.</p><ol class=\"proof-list\"><li data-kind=\"count\" data-index=\"S&P 400\">", run, StringComparison.Ordinal);
+            Assert.Contains("</ol></details><details class=\"sweep-group\" data-kind=\"token\" data-found=\"1\"><summary><b>A name from the code shown in place of words</b> <span class=\"muted\">1 on S&P 500</span></summary>", run, StringComparison.Ordinal);
         }
 
         // 30 Nov's sweep is clean: the banner leaves, nothing is sent and the Run page lists both nights.
@@ -128,7 +133,7 @@ public partial class FixtureExpectations
         Assert.DoesNotContain("<ul>", banner, StringComparison.Ordinal);
     }
 
-    // From the operator's order of 2026-12-04: a page past its 3 seconds is slow, not wrong. The night of 3 December's own two, worded
+    // A page past its 3 seconds is slow, not wrong. The night of 3 December's own two, worded
     // and counted as slow pages; with a fault beside them the fault is said first and each is counted apart; and a night not swept
     // says the pages were not checked, never that one drew something wrong.
     [Fact]
@@ -141,17 +146,31 @@ public partial class FixtureExpectations
 
         var both = Of(SiteSweepResult.Found, 3675, slow, ledger);
 
-        Assert.Contains("<p><b>Some pages were slow after last night's run.</b> The sweep found 2 slow pages of the 3,675 it drew:</p><ul><li>A stock's page (#/name/KO), S&P 500: it took 3.7 seconds to answer, past the 3 allowed</li><li>Ledger (#/ledger?family=improving), S&P 500, family=improving: it took 3.0 seconds", Banner(both), StringComparison.Ordinal);
+        Assert.Contains("<p><b>Some pages were slow after last night's run.</b> The sweep found 2 slow pages of the 3,675 it drew:</p><ul><li data-kind=\"time\">A page slower than 3 seconds: 2 on S&P 500</li></ul>", Banner(both), StringComparison.Ordinal);
         Assert.DoesNotContain("wrong", Banner(both), StringComparison.Ordinal);
         Assert.StartsWith("Some pages were slow after last night's run.\nThe sweep found 2 slow pages of the 3,675 it drew:\n- A stock's page", both.Message(), StringComparison.Ordinal);
         Assert.Contains("<td>Slow pages</td>", MarkRenderer.SweepCard([both]), StringComparison.Ordinal);
 
         var mixed = Of(SiteSweepResult.Found, 1204, slow, Unheld);
 
-        Assert.Contains("<p><b>Some pages drew something wrong after last night's run.</b> The sweep found 1 thing wrong on 1 page and 1 slow page of the 1,204 it drew:</p><ul><li>Paper trading", Banner(mixed), StringComparison.Ordinal);
+        Assert.Contains("<p><b>Some pages drew something wrong after last night's run.</b> The sweep found 1 thing wrong on 1 page and 1 slow page of the 1,204 it drew:</p><ul><li data-kind=\"count\">A count that does not match its rows: 1 on S&P 400</li><li data-kind=\"time\">", Banner(mixed), StringComparison.Ordinal);
         Assert.Contains("<td>Pages drew something wrong</td>", MarkRenderer.SweepCard([mixed]), StringComparison.Ordinal);
 
         Assert.Contains("<p><b>The pages were not checked after last night's run.</b> Last night's sweep of the pages did not run", Banner(Of(SiteSweepResult.NotRun, 0)), StringComparison.Ordinal);
+    }
+
+    // Whether a change has merged since a sweep, by the commit its night recorded against the one the surface runs: the same
+    // saying none has, a different one naming both, and either unrecorded saying it is not known.
+    // see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
+    [Fact]
+    public void WhetherAChangeHasMergedSinceASweepIsReadFromTheTwoBuilds()
+    {
+        const string swept = "built from 0148754e, the checkout's commit";
+
+        Assert.Equal("No change has merged since this sweep: the app runs the build the sweep drew.", StatusScreen.MergedSince(swept, "0148754e2df1143200000000000000000000abcd"));
+        Assert.Equal("A change has merged since this sweep: it drew the build of commit 0148754, and the app now runs 427f622. The next night's sweep says whether each group still stands.", StatusScreen.MergedSince(swept, "427f622f00000000000000000000000000000000"));
+        Assert.Equal("Whether a change has merged since this sweep is not known: its night did not record the build it ran.", StatusScreen.MergedSince(null, "427f622f"));
+        Assert.Equal("Whether a change has merged since this sweep is not known: this app does not record the build it runs.", StatusScreen.MergedSince(swept, null));
     }
 
     // The table takes inserts alone: a kept sweep is never written over or removed.
@@ -192,7 +211,7 @@ public partial class FixtureExpectations
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
         Assert.Contains($"{SiteSweep.Verb}: 17 presses made, the slowest ", said, StringComparison.Ordinal);
 
-        // Past picks' pages gone from 24.59.
+        // Past picks' pages gone.
         var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 200) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
 
         Assert.Equal("clean|0|1|1", row);
@@ -287,8 +306,8 @@ public partial class FixtureExpectations
 
     // The sweep and the proof by hand as RUNBOOK gives them. The worker runs the surface built beside it, its own run builds the
     // worker alone, and a Debug surface refuses the operator's store, so each command running either verb on the worker runs in
-    // Release with the surface's Release build just before it. The sweep by hand of 2026-12-06 swept a surface built before the
-    // merge it was run to check.
+    // Release with the surface's Release build just before it. A sweep by hand once swept a surface built before the merge it was
+    // run to check.
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     [Fact]
     public void TheSweepAndTheProofByHandBuildTheSurfaceFirstAndRunInRelease()

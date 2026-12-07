@@ -231,7 +231,7 @@ public partial class ReadSurface
     }
 
     // From 19.7 the live list's trades in one line: how many it listed, how many are open and how many decided against the
-    // count a share waits on, and no share; from 24.59 linking Paper trading's Accounts, Past picks gone.
+    // count a share waits on, and no share; linking Paper trading's Accounts, Past picks gone.
     [Fact]
     public void TheTradesLineCountsTheListsTradesAndLinksTheirTradeLog()
     {

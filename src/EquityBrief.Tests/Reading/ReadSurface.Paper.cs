@@ -19,8 +19,7 @@ namespace EquityBrief.Tests.Reading;
 // see: A rule's scorecard draws its test years and its record since it went live as two halves, and never adds them together
 public partial class ReadSurface
 {
-    // The rows 19.4 adds that this check reaches: paper trading's seven and the trade log's two, which 24.59 takes out with Past
-    // picks.
+    // The rows 19.4 adds that this check reaches: paper trading's seven and the trade log's two, which went with Past picks.
     internal static readonly string[] PaperRows =
     [
         .. new[] { "Your account", "The chart", "The chart's key", "Every account", "An account's test years verdict", "An account's record since registration", "An account's start and the version it counts", "The lines beneath" }
@@ -162,7 +161,7 @@ public partial class ReadSurface
         Assert.Contains("<summary>Change the account</summary>", page, StringComparison.Ordinal);
         Assert.Contains("value=\"98765.43\"", page, StringComparison.Ordinal);
 
-        // A statement row, from 24.59 in a tile's place, a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
+        // A statement row, in a tile's place, a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
         // provisional where no freeze stands, and from 22.3 the short-term dip's in the page's order before the sector
         // heavyweights', and from 22.13 none of the fundamentals-first family's; and every rule linked in that order.
         Assert.Equal(
@@ -296,7 +295,7 @@ public partial class ReadSurface
         // no registration.
         Assert.Contains("data-since=\"2026-01-02\"", Regex.Match(page, StatementHead + " data-family=\"breakout\"[^>]*>").Value, StringComparison.Ordinal);
 
-        // From 24.59 each rule's own return stands in the statement's return column, its index's fund over the same days in
+        // Each rule's own return stands in the statement's return column, its index's fund over the same days in
         // the column beside it.
         Assert.Matches("<th class=\"r\">Return</th><th class=\"r\">[^<]+, same days</th>", page);
         Assert.DoesNotContain("<details class=\"paper-earlier\" data-earlier=\"1", page, StringComparison.Ordinal);

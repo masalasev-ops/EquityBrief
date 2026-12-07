@@ -103,8 +103,7 @@ public partial class ReadSurface
             System.Text.RegularExpressions.Regex.Matches(tiles, "data-index=\"([A-Z]+)\"[^>]*>(?:(?!</a>).)*?data-running-version data-since=\"2026-11-19\">([^<]+)<").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
         Assert.Contains($"<p class=\"judge-fixed-rule\" data-fixed-rule>{SinglePageApp.FixedRuleWords}</p>", tiles, StringComparison.Ordinal);
 
-        // The setup's words are the picker's own constants, so a menu that moves moves them. On the operator's audit of
-        // 2026-12-06 it says it has no rule of its own, what of its setup is fixed and that each pick is the model's own choice.
+        // The setup's words are the picker's own constants, so a menu that moves moves them. It says it has no rule of its own, what of its setup is fixed and that each pick is the model's own choice.
         Assert.Contains($"the cap of {JudgePrompt.MostPicks} picks a night", SinglePageApp.FixedRuleWords, StringComparison.Ordinal);
         Assert.All(JudgeMenu.Holds, hold => Assert.Contains(hold.Words, SinglePageApp.FixedRuleWords, StringComparison.Ordinal));
         Assert.All(JudgeMenu.Shapes, shape => Assert.Contains(shape, SinglePageApp.FixedRuleWords, StringComparison.Ordinal));

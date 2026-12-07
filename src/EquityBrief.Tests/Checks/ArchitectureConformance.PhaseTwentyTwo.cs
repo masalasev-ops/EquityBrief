@@ -336,6 +336,9 @@ public partial class ArchitectureConformance
 
         // And Tonight's market line linking to Accounts and Past picks' old address.
         .. Reading.ReadSurface.PastPicksMovedRows,
+
+        // And the Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts.
+        .. Reading.ReadSurface.PagesMadePlainRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported
@@ -445,7 +448,7 @@ public partial class ArchitectureConformance
         var total = actual + AfterPhaseTwentyTwo.Length - TakenOutAfterPhaseTwentyTwo.Length;
 
         Assert.Equal(rows.Length, rows.Distinct(StringComparer.Ordinal).Count());
-        // A row a later checkpoint took out, as 24.59 took out the dip's trades on Past picks 22.1 landed, is counted where it
+        // A row a later checkpoint took out, as Past picks' going took out the dip's trades on it that 22.1 landed, is counted where it
         // landed and is in no claim now.
         Assert.All(rows.Except(TakenOutAfterPhaseTwentyTwo), key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
         Assert.All(taken.Concat(rows.Intersect(TakenOutAfterPhaseTwentyTwo)), key => Assert.DoesNotContain(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key));

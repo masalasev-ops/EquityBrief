@@ -13,7 +13,7 @@ namespace EquityBrief.Tests.Reading;
 // pages over constructed stores: tonight's list drawn state first from the first night whose readings are
 // stored and in the filter's own order before it, the word beside the trend with what the numbers say inside
 // it, the name page's numbers opening with what the numbers say, section 4's patterns held to the renderer's,
-// the quarters step's line on the run page, and from 24.59 a stock's page drawing each earlier trade's state.
+// the quarters step's line on the run page, and a stock's page drawing each earlier trade's state.
 // see: Four readings of a member's reported quarters are worked out every night by rules the measured split settled, and its state is read from sales and operating margin alone
 // see: Tonight's list is the swing filter's with improving businesses drawn first, and an evening is listed and ordered by the rule that listed it
 public partial class ReadSurface
@@ -291,7 +291,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // From 24.59 a trade's state on its listing night is drawn on its stock's own page, Past picks gone: a night before
+        // A trade's state on its listing night is drawn on its stock's own page, Past picks gone: a night before
         // the readings were stored not read.
         string page = string.Empty;
 

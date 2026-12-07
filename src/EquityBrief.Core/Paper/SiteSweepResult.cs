@@ -8,6 +8,18 @@ namespace EquityBrief.Core.Paper;
 // tab it was drawn under, the kind of assertion that failed and what disagreed.
 public sealed record SiteSweepFinding(string Page, string Index, string Filter, string Kind, string Words);
 
+// The findings of one kind: its heading and what it means in plain words, and its count on each index, a page reading no
+// index counted under none.
+public sealed record SiteSweepGroup(string Kind, string Heading, string Means, IReadOnlyList<SiteSweepFinding> Findings)
+{
+    public const string NoIndex = "no index";
+
+    public IReadOnlyList<(string Index, int Count)> PerIndex() =>
+        [.. Findings.GroupBy(finding => finding.Index.Length == 0 ? NoIndex : finding.Index, StringComparer.Ordinal).Select(index => (index.Key, index.Count()))];
+
+    public string Counted() => string.Join(", ", PerIndex().Select(index => string.Create(CultureInfo.InvariantCulture, $"{index.Count:N0} on {index.Index}")));
+}
+
 // A night's site sweep as the read surface worked it and the worker keeps it: the night it read, when it was worked, whether it
 // was clean, found something or did not run, the screens it drew and the assertions it made, and each finding. The banner Home
 // and the Run page draw while the newest night's sweep is not clean, and the phone message, are worded here alone.
@@ -113,6 +125,29 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // The lines the banner draws, each finding as one line naming the page, the index, the filter and what disagreed, the faults
     // before the slow pages.
     public IReadOnlyList<string> Shown => [.. Findings.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+
+    // The kind a finding of the sweep stopping short is grouped under.
+    public const string Stopped = "stopped";
+
+    // Each kind's heading and the sentence saying what it means, as the Run page and the banner draw its group.
+    public static IReadOnlyList<(string Kind, string Heading, string Means)> GroupWords { get; } =
+    [
+        (Counts, "A count that does not match its rows", "A page says a number, and the rows drawn beneath it come to a different number."),
+        (States, "An order or trade shown in another state", "A page shows an order or a trade waiting, bought or sold where the accounts hold it otherwise."),
+        (Money, "A sum that does not add up", "A statement's rows or totals do not add up to the cent."),
+        (Tokens, "A name from the code shown in place of words", "A page shows a name the code or the store uses where a reader should see plain words."),
+        (Links, "A link that leads nowhere", "A link on a page opens no answer."),
+        (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
+        (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
+    ];
+
+    // The findings grouped by kind in the order of the words above.
+    public IReadOnlyList<SiteSweepGroup> Grouped() =>
+    [
+        .. GroupWords
+            .Select(words => new SiteSweepGroup(words.Kind, words.Heading, words.Means, [.. Findings.Where(finding => (finding.Page == Itself ? Stopped : finding.Kind) == words.Kind)]))
+            .Where(group => group.Findings.Count > 0),
+    ];
 
     public static string Line(SiteSweepFinding finding) =>
         finding.Page

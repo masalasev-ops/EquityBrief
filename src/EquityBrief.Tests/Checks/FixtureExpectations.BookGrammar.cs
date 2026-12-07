@@ -197,7 +197,7 @@ public partial class FixtureExpectations
 
         using var host = new Reading.ReadSurface.Host(store.Root);
         using var client = host.CreateClient();
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/loop?universe=600&part={Web.App.SinglePageApp.LoopNotebookPart}"));
 
         Assert.Matches("<td data-h=\"2005 to 2018\" class=\"r num\">-0\\.[0-9]{2} points a month</td>", page);
         Assert.Contains("% of the account in stocks on average.</td>", page, StringComparison.Ordinal);

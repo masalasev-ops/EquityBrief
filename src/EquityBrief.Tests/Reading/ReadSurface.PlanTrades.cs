@@ -72,7 +72,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // Accounts' statement from 24.59, in Past picks' place: no waiting order and no order never filled is a trade there,
+        // Accounts' statement, in Past picks' place: no waiting order and no order never filled is a trade there,
         // and the order never filled is not bought as no trade. The filled trades as their plan made them are read on the
         // stock and chart pages below.
         var accounts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));

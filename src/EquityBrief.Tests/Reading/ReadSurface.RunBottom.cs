@@ -134,7 +134,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("DDQ", elsewhere, StringComparison.Ordinal);
         Assert.DoesNotContain("shadow_reasons", page, StringComparison.Ordinal);
 
-        // No other page names a version's picks: from 24.59 Accounts in Past picks' place.
+        // No other page names a version's picks: Accounts in Past picks' place.
         // see: A variant's picks are shown on its card when chosen and its results on paper trading beside its verdict, never on Tonight
         foreach (var route in new[] { "/screens/tonight/2026-09-16", "/screens/universe", "/screens/paper/accounts", "/screens/name/BBQ", "/screens/name/DDQ" })
         {

@@ -440,7 +440,7 @@ public partial class FixtureExpectations
             Ended(live));
     }
 
-    // On the operator's audit of 2026-12-06: the variant ordered by the learned score was walked as the live rule itself in
+    // The variant ordered by the learned score was once walked as the live rule itself in
     // every test year, since the history's book walks a setting and no hook. A rule whose hooks choose or order its stocks is
     // now not testable, saying why, and its book is never walked; the live rule and a variant at a setting alone still are.
     [Fact]

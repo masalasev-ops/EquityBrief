@@ -940,7 +940,7 @@ public sealed partial class MarkRenderer
         + string.Concat(options.Select((option, at) => Formatted($"<option value=\"{(at == 0 ? string.Empty : Escaped(option.Family))}\"{(option.Family == chosen ? " selected" : string.Empty)}>{Escaped(option.Words)}</option>")))
         + "</select></label>";
 
-    // From 24.59 an account's trades on the page that draws them, on the same index: a rule's on its rule's page, a variant's on
+    // An account's trades on the page that draws them, on the same index: a rule's on its rule's page, a variant's on
     // its own page under its rule, and yours on Your trades.
     public static string LogHref(string universe, PaperAccountView account) =>
         Escaped(account.Standing == PaperAccountView.You

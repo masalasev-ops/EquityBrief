@@ -100,7 +100,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=words"));
 
             Assert.Contains("<code>filing-text --capture --into <folder></code> asks the SEC for each report once", empty, StringComparison.Ordinal);
         }
@@ -117,7 +117,7 @@ public partial class ReadSurface
 
         using var written = new Host(store.Root);
         using var reader = written.CreateClient();
-        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history?part=words"));
         var table = Regex.Match(page, "data-table=\"filing-words\">.*?</table>", RegexOptions.Singleline).Value;
 
         Assert.Contains("How much the reports' words changed", page, StringComparison.Ordinal);

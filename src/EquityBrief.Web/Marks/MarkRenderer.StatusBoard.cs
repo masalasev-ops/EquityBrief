@@ -1,0 +1,54 @@
+using System.Text;
+
+namespace EquityBrief.Web.Marks;
+
+// One thing that runs or checks, as the Run page's board draws it: what it is, when it last ran, what it found, what is next,
+// whether it needs looking at, and the detail its row opens to in place.
+public sealed record StatusRow(string Key, string What, string Last, string Found, string Next, bool Warns, string Detail)
+{
+    // Drawn open, as the night's row is where the address named the night.
+    public bool Open { get; init; }
+}
+
+// The top of the Run page: one table of everything that runs or checks, the rows needing a look first, each opening in place to
+// its detail; and the address a banner on Home or the Run page links to, which opens its row.
+// see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
+public sealed partial class MarkRenderer
+{
+    public const string StatusBoardId = "status-board";
+
+    public const string StatusBoardHeading = "Is everything running";
+
+    // The key of the address naming the row to open.
+    public const string StatusRowKey = "row";
+
+    public static string StatusRowId(string key) => "status-" + key;
+
+    public static string StatusRowAddress(string runRoute, string key) => runRoute + "?" + StatusRowKey + "=" + Uri.EscapeDataString(key);
+
+    // The rows needing a look first, each kind in the order given.
+    public static IReadOnlyList<StatusRow> WorstFirst(IEnumerable<StatusRow> rows) =>
+        [.. rows.Select((row, at) => (row, at)).OrderBy(one => one.row.Warns ? 0 : 1).ThenBy(one => one.at).Select(one => one.row)];
+
+    public static string StatusBoard(IReadOnlyList<StatusRow> rows)
+    {
+        var warns = rows.Count(row => row.Warns);
+        var html = new StringBuilder(Formatted($"<section class=\"card status-board\" id=\"{StatusBoardId}\" data-card=\"{StatusBoardId}\" data-rows=\"{rows.Count}\" data-warns=\"{warns}\"><div class=\"card-h\"><div><h2>{StatusBoardHeading}</h2></div></div><div class=\"card-b\">"));
+
+        html.Append(warns == 0
+            ? "<p class=\"card-summary\" data-all-well>Everything ran and every check passed. Open a row to see its detail.</p>"
+            : Formatted($"<p class=\"card-summary\"><b>{Counted(warns, "thing needs", "things need")} a look</b>, listed first. Open a row to see its detail.</p>"));
+
+        html.Append("<div class=\"sb-table\" role=\"table\" aria-label=\"Everything that runs or checks\"><div class=\"sb-head\" role=\"row\"><span role=\"columnheader\">What</span><span role=\"columnheader\">Last</span><span role=\"columnheader\">What it found</span><span role=\"columnheader\">Next</span></div>");
+
+        foreach (var row in rows)
+        {
+            html.Append(Formatted($"<details class=\"sb-row{(row.Warns ? " sb-warns" : string.Empty)}\" id=\"{Escaped(StatusRowId(row.Key))}\" data-status-row=\"{Escaped(row.Key)}\" data-warns=\"{(row.Warns ? "true" : "false")}\" role=\"row\"{(row.Open ? " open" : string.Empty)}><summary>"));
+            html.Append(Formatted($"<span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot {(row.Warns ? "warn" : "ok")}\" aria-label=\"{(row.Warns ? "Needs a look" : "Well")}\"></i>{Escaped(row.What)}</span>"));
+            html.Append(Formatted($"<span role=\"cell\">{Escaped(row.Last)}</span><span role=\"cell\">{(row.Warns ? "<b>" + Escaped(row.Found) + "</b>" : Escaped(row.Found))}</span><span role=\"cell\">{Escaped(row.Next)}</span>"));
+            html.Append(Formatted($"</summary><div class=\"sb-detail\">{row.Detail}</div></details>"));
+        }
+
+        return html.Append("</div></div></section>").ToString();
+    }
+}

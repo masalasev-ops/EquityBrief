@@ -4,9 +4,10 @@ using EquityBrief.Core.Paper;
 namespace EquityBrief.Web.Marks;
 
 // A night's site sweep that was not clean is said at the top of Home and the Run page until a later night's sweep is clean,
-// its first three findings in plain words naming the page, the index, the filter and what disagreed, and the way to the Run
-// page's full list; and the Run page lists the last 20 nights' sweeps.
+// each group of its findings by heading and count, and the way to the Run page's full list; and the Run page lists the last
+// 20 nights' sweeps and the newest's findings a group a kind.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
 public sealed partial class MarkRenderer
 {
     public const string SweepCardId = "site-sweep";
@@ -25,13 +26,13 @@ public sealed partial class MarkRenderer
 
         html.Append(Formatted($"<p><b>{Escaped(newest.Opening)}</b> {Escaped(newest.Lead)}</p>"));
 
-        if (newest.Shown.Count > 0)
+        if (newest.Grouped() is { Count: > 0 } groups)
         {
             html.Append("<ul>");
 
-            foreach (var line in newest.Shown)
+            foreach (var group in groups)
             {
-                html.Append(Formatted($"<li>{Escaped(line)}</li>"));
+                html.Append(Formatted($"<li data-kind=\"{Escaped(group.Kind)}\">{Escaped(group.Heading)}: {Escaped(group.Counted())}</li>"));
             }
 
             html.Append("</ul>");
@@ -40,8 +41,9 @@ public sealed partial class MarkRenderer
         return html.Append(Formatted($"<p><a href=\"{Escaped(runRoute)}\">See the Run page for the full list.</a></p></section>")).ToString();
     }
 
-    // The Run page's card: the last 20 nights' sweeps, newest first, and the newest's every finding where it was not clean.
-    public static string SweepCard(IReadOnlyList<SiteSweepResult> sweeps)
+    // The Run page's card: the last 20 nights' sweeps, newest first, and the newest's every finding where it was not clean,
+    // grouped by kind, each group closed until opened, with whether a change has merged since the build the sweep drew.
+    public static string SweepCard(IReadOnlyList<SiteSweepResult> sweeps, string? mergedSince = null)
     {
         var html = new StringBuilder(Formatted($"<section class=\"card proof-card\" id=\"{SweepCardId}\" data-card=\"{SweepCardId}\" data-nights=\"{sweeps.Count}\"><div class=\"card-h\"><div><h2>{SweepHeading}</h2></div></div><div class=\"card-b\">"));
 
@@ -63,14 +65,29 @@ public sealed partial class MarkRenderer
 
         if (sweeps[0] is { Warns: true, Findings.Count: > 0 } newest)
         {
-            html.Append(Formatted($"<h3 class=\"proof-list-h\">Everything the sweep of {newest.Night.ToString("d MMM", Invariant)} found</h3><ol class=\"proof-list\" data-findings=\"{newest.Findings.Count}\">"));
+            html.Append(Formatted($"<h3 class=\"proof-list-h\">Everything the sweep of {newest.Night.ToString("d MMM", Invariant)} found</h3>"));
 
-            foreach (var finding in newest.Findings)
+            if (mergedSince is { Length: > 0 })
             {
-                html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\">{Escaped(SiteSweepResult.Line(finding))}</li>"));
+                html.Append(Formatted($"<p class=\"sweep-since\" data-merged-since>{Escaped(mergedSince)}</p>"));
             }
 
-            html.Append("</ol>");
+            html.Append(Formatted($"<div class=\"sweep-groups\" data-findings=\"{newest.Findings.Count}\">"));
+
+            foreach (var group in newest.Grouped())
+            {
+                html.Append(Formatted($"<details class=\"sweep-group\" data-kind=\"{Escaped(group.Kind)}\" data-found=\"{group.Findings.Count}\"><summary><b>{Escaped(group.Heading)}</b> <span class=\"muted\">{Escaped(group.Counted())}</span></summary>"));
+                html.Append(Formatted($"<p>{Escaped(group.Means)}</p><ol class=\"proof-list\">"));
+
+                foreach (var finding in group.Findings)
+                {
+                    html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\">{Escaped(SiteSweepResult.Line(finding))}</li>"));
+                }
+
+                html.Append("</ol></details>");
+            }
+
+            html.Append("</div>");
         }
 
         return html.Append("</div></section>").ToString();

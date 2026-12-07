@@ -43,7 +43,7 @@ public partial class ReadSurface
 
             Assert.Contains($"data-universe=\"{word}\" data-night=\"{OnTheNight.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\"", page, StringComparison.Ordinal);
 
-            // Each live or provisional rule's statement row, from 24.59 in its tile's place: its walk's return, its open and
+            // Each live or provisional rule's statement row, in its tile's place: its walk's return, its open and
             // closed trades and the day it counts from.
             foreach (var head in figures.Where(one => one.Standing is "live" or "provisional"))
             {

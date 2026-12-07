@@ -460,7 +460,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
         + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
         + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
@@ -580,10 +580,17 @@ public sealed partial class SinglePageApp : IComponent
             const home = await fetch('/screens/home' + (date === '' ? '' : '/' + encodeURIComponent(date)) + (query ? '?' + query : ''));
             screen.innerHTML = await home.text();
           } else if (path.startsWith('{{{MarkRenderer.PlanRoute}}}')) {
-            // One plan of tonight's at its own address: tonight's page with the plan named shown beside the list.
-            const planned = decodeURIComponent(path.slice('{{{MarkRenderer.PlanRoute}}}'.length));
-            const tonight = await fetch('/screens/tonight?' + (query ? query + '&' : '') + 'plan=' + encodeURIComponent(planned));
+            // One plan of tonight's at its own address: the one drawing of the plans every plan's address shares, the plan named
+            // and its list marked beside it in the browser.
+            const index = new URLSearchParams(query).get('{{{Universes.Query}}}');
+            const tonight = await fetch('/screens/tonight' + (index ? '?{{{Universes.Query}}}=' + encodeURIComponent(index) : ''));
             screen.innerHTML = await tonight.text();
+            // A book's holding no listed plan holds is drawn at its own address alone.
+            if (!ldTo(location.hash)) {
+              const planned = decodeURIComponent(path.slice('{{{MarkRenderer.PlanRoute}}}'.length));
+              const own = await fetch('/screens/tonight?' + (query ? query + '&' : '') + 'plan=' + encodeURIComponent(planned));
+              screen.innerHTML = await own.text();
+            }
           } else if (path === '{{{TonightRoute}}}' || path.startsWith('{{{NightRoute}}}')) {
             const date = path.startsWith('{{{NightRoute}}}') ? path.slice('{{{NightRoute}}}'.length) : '';
             const night = date === '' ? '' : '/' + encodeURIComponent(date);
@@ -604,7 +611,7 @@ public sealed partial class SinglePageApp : IComponent
             screen.innerHTML = await ledger.text();
           } else if (path === '{{{HistoryRoute}}}') {
             view = 'history';
-            const history = await fetch('/screens/history');
+            const history = await fetch('/screens/history' + (query ? '?' + query : ''));
             screen.innerHTML = await history.text();
           } else if (path === '{{{MarkingRoute}}}') {
             view = 'marking';
@@ -619,7 +626,7 @@ public sealed partial class SinglePageApp : IComponent
             const review = await fetch('/screens/loop/review' + (query ? '?' + query : ''));
             screen.innerHTML = await review.text();
           } else if (path === '{{{LoopRoute}}}') {
-            view = 'loop';
+            view = [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'"))}}}].includes(query.get('part')) ? 'loop-' + query.get('part') : 'loop';
             const loop = await fetch('/screens/loop' + (query ? '?' + query : ''));
             screen.innerHTML = await loop.text();
           } else if (path.startsWith('{{{ChartRoute}}}')) {
@@ -629,13 +636,14 @@ public sealed partial class SinglePageApp : IComponent
             const response = await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''));
             screen.innerHTML = await response.text();
           } else if (path.startsWith('{{{NameRoute}}}')) {
-            view = 'name';
-            // A name alone is tonight's page for it, and a name and a date is that evening's.
+            // A name alone is the stock's one page, and a name and a date is that evening's page.
             const asked = path.slice('{{{NameRoute}}}'.length);
             const cut = asked.indexOf('/');
             const ticker = encodeURIComponent(cut < 0 ? asked : asked.slice(0, cut));
-            const night = cut < 0 ? '' : '/' + encodeURIComponent(asked.slice(cut + 1));
-            const response = await fetch('/screens/name/' + ticker + night);
+            view = cut < 0 ? 'chart' : 'name';
+            const response = cut < 0
+              ? await fetch('/screens/chart/' + ticker + (query ? '?' + query : ''))
+              : await fetch('/screens/name/' + ticker + '/' + encodeURIComponent(asked.slice(cut + 1)));
             screen.innerHTML = await response.text();
           } else if (path === '{{{ResearchedRoute}}}') {
             view = 'researched';
@@ -751,11 +759,18 @@ public sealed partial class SinglePageApp : IComponent
           const asked = query.get('reason');
           const reasonRow = asked ? screen.querySelector('.records-table tr[data-reason="' + CSS.escape(asked) + '"]') : null;
           if (reasonRow) { reasonRow.classList.add('hl'); }
+          for (const held of [reasonRow, keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null]) {
+            const holder = held ? held.closest('details.sb-row') : null;
+            if (holder) { holder.open = true; }
+          }
+          const statusRow = view === 'run' && query.get('{{{MarkRenderer.StatusRowKey}}}') ? document.getElementById('status-' + query.get('{{{MarkRenderer.StatusRowKey}}}')) : null;
+          if (statusRow) { statusRow.open = true; }
           const setupCard = query.get('{{{HomeSetupKey}}}') ? document.getElementById('setup-' + query.get('{{{HomeSetupKey}}}')) : null;
           const setupRow = setupCard && query.get('name') ? setupCard.querySelector('tr[data-ticker="' + CSS.escape(query.get('name')) + '"]') : null;
           const placed = keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null;
           const placedCard = placed ? (keptPlace.self ? placed : placed.closest('section.card')) : null;
-          if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
+          if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
+          else if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
           else if (!fresh && scrolls[hash] != null) { scrollTo(0, scrolls[hash]); }
           else if (hash.startsWith('{{{MarkRenderer.PlanRoute}}}') && document.getElementById('plans')) { document.getElementById('plans').scrollIntoView({ block: 'start' }); }
           else if (query.get('name') && document.getElementById('selected')) { document.getElementById('selected').scrollIntoView({ block: 'start' }); }
@@ -1162,6 +1177,9 @@ public sealed partial class SinglePageApp : IComponent
           if (jump) {
             event.preventDefault();
             const place = document.getElementById(decodeURIComponent(jump.getAttribute('href').slice(1)));
+            const panel = place ? place.closest('.sp-panel[data-tab]') : null;
+            const opener = panel ? document.getElementById('sp-tab-' + panel.getAttribute('data-tab')) : null;
+            if (opener) { opener.checked = true; }
             const mast = document.querySelector('.mast');
             if (place) { scrollTo({ top: place.getBoundingClientRect().top + scrollY - (mast ? mast.offsetHeight : 0) - 12 }); }
             return;
@@ -1776,7 +1794,10 @@ public sealed partial class SinglePageApp : IComponent
         // The day the SEC's filings state for the newest filing's quarter, which the cards dated by the filing draw.
         DateOnly? filedShown = null,
         // The entry check's reading of a stock a family lists on the night.
-        EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null)
+        EquityBrief.Core.EntryCheck.EntryReading? entryCheck = null,
+        // Where the stock's one page draws the report under its tabs: each card is added to its tab's panel in place of the
+        // page's body, and the masthead, the notices the chart page draws and the contents are left to that page.
+        IDictionary<string, StringBuilder>? tabs = null)
     {
         var region = new StringBuilder();
         var sections = written ?? [];
@@ -1874,13 +1895,12 @@ public sealed partial class SinglePageApp : IComponent
             }
         }
 
-        region.Append(Invariant($"<section class=\"name\" data-ticker=\"{Escaped(ticker)}\">"));
+        region.Append(Invariant($"<section class=\"name\" data-ticker=\"{Escaped(ticker)}\"{(tabs is null ? string.Empty : " data-tabbed")}>"));
 
         // Where the name's stored series is suspect, first, since every figure after it is
         // computed over those prices, the masthead's close among them. Inside the region, so
         // the exported report carries it.
-        region.Append(marks.PricesSuspect(ticker, suspect));
-        region.Append(marks.DividendWaits(ticker, dividendWaits));
+        region.Append(tabs is null ? marks.PricesSuspect(ticker, suspect) + marks.DividendWaits(ticker, dividendWaits) : string.Empty);
         region.Append(marks.LateBar(lateBar));
         region.Append(marks.NoYearServed(ticker, noYear));
 
@@ -1894,18 +1914,21 @@ public sealed partial class SinglePageApp : IComponent
 
         // The masthead the chart page draws as well, with a link back to the stock's chart from 19.11.
         // see: Every link that opens a stock opens its chart page first, and the chart page links to its report with the controls that write it again
-        region.Append(Masthead(ticker, bars, mast, quote, quoteSession, asksForQuotes, night, suspect, watched, Invariant($" · <a class=\"m-chart\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}\">Its chart</a>")));
+        if (tabs is null)
+        {
+            region.Append(Masthead(ticker, bars, mast, quote, quoteSession, asksForQuotes, night, suspect, watched, Invariant($" · <a class=\"m-chart\" href=\"{ChartRoute}{Uri.EscapeDataString(ticker)}\">Its chart</a>")));
 
-        // The report's standing and the controls that write it again, under the masthead where a reader opening the
-        // report meets them, as well as in the research region at the page's foot.
-        region.Append(marks.ReportStanding(ticker, standing, namesTheDay: true));
+            // The report's standing and the controls that write it again, under the masthead where a reader opening the
+            // report meets them, as well as in the research region at the page's foot.
+            region.Append(marks.ReportStanding(ticker, standing, namesTheDay: true));
+        }
 
         // The headline and the four tiles under the masthead, before the contents: one sentence carrying no figure, and the
         // quarter's earnings, the year's growth, the yield and the distance from the year's high, each worked from stored
-        // figures at the price the masthead draws.
+        // figures at the price the masthead draws. On the stock's one page they open the business's tab.
         // see: The headline carries no figure and is written last from the accepted claims, and code writes it where none is accepted
         // see: Four tiles under the headline are worked by code from stored figures at the price the page draws
-        region.Append(marks.Lead(ticker, headline, tiles));
+        (tabs is null ? region : Tab(tabs, BusinessTab)).Append(marks.Lead(ticker, headline, tiles));
 
         // What the page is for and what it refuses to do, and the words it uses, first and folded shut under one line, so a
         // reader meets the refusals where the page opens and the figures stand at its head.
@@ -2765,12 +2788,12 @@ public sealed partial class SinglePageApp : IComponent
         foreach (var card in composed.OrderBy(card => card.Place))
         {
             onThePage.Add(new ContentsEntry(onThePage.Count + 1, card.Title, card.Id, card.Dated));
-            body.Append(card.Markup);
+            (tabs is null ? body : Tab(tabs, TabOf(RegionOrder[card.Place]))).Append(card.Markup);
         }
 
         // The contents, written from the cards that were drawn and standing above them, which
-        // is why the cards were held apart until now.
-        region.Append(marks.Contents(ticker, onThePage));
+        // is why the cards were held apart until now. The stock's one page reads its tabs in their place.
+        region.Append(tabs is null ? marks.Contents(ticker, onThePage) : string.Empty);
 
         // Under which setup the page listed the name on the night, or why a setup that passed it does not
         // list it, on a night the setup families drew the page's list.
@@ -2805,7 +2828,7 @@ public sealed partial class SinglePageApp : IComponent
         // Every concept the page drew with two different values, said above the cards where any is, read back off the
         // drawn page itself so no part can draw a second value unseen.
         // see: Each concept a page draws holds one value worked at the stored close beside the provider's own marked stale where struck far from it, and a check flags any concept drawn twice
-        region.Append(MarkRenderer.ConceptClashes(EquityBrief.Core.Report.ConceptCheck.Clashes(region.ToString() + body)));
+        region.Append(MarkRenderer.ConceptClashes(EquityBrief.Core.Report.ConceptCheck.Clashes(region.ToString() + body + (tabs is null ? string.Empty : string.Concat(tabs.Values)))));
 
         region.Append(body);
 
@@ -4240,7 +4263,8 @@ public sealed partial class SinglePageApp : IComponent
         string? strategy = null,
         string? part = null,
         IReadOnlyList<EquityBrief.Core.Loop.MonthlyRunState>? monthlyRuns = null,
-        IReadOnlyDictionary<string, PaperSince>? paper = null)
+        IReadOnlyDictionary<string, PaperSince>? paper = null,
+        IReadOnlyList<StillJudged>? still = null)
     {
         static string Named(string word) => word switch
         {
@@ -4440,6 +4464,14 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-headline"));
 
+            // The changes of earlier months still running on paper first, then this month's that passed, then every change
+            // tried this month as one table nearest the bar first; each strategy's own page is linked beneath.
+            // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+            if (still is not null)
+            {
+                region.Append(StillJudgedCard(marks, reading, still, night));
+            }
+
             if (changes.Length > 0)
             {
                 region.Append(Cards.Computed(
@@ -4449,6 +4481,16 @@ public sealed partial class SinglePageApp : IComponent
                     stamp: Cards.Night(night),
                     region: "loop-passed"));
             }
+
+            // The fundamentals-first family's changes are put to no one, so the table draws the loop's own families alone.
+            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
+
+            region.Append(Cards.Computed(
+                MarkRenderer.CheckUpName,
+                marks.CheckUpMonthTable(run.Month, tried, family => Here("&amp;strategy=" + Uri.EscapeDataString(family))),
+                title: Invariant($"{MarkRenderer.FittedMonth(run.Month)}'s run: {tried.Length} {(tried.Length == 1 ? "change" : "changes")}, nearest the bar first"),
+                stamp: Cards.Night(night),
+                region: "loop-month"));
 
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
@@ -4467,9 +4509,9 @@ public sealed partial class SinglePageApp : IComponent
                 region.Append(MoreLink("The safety alarm", MarkRenderer.LoopAlarmSaid(decided), Here($"&amp;part={LoopAlarmPart}")));
             }
 
-            if (longRead is { } shownLong)
+            foreach (var (own, name, holds) in LoopPages)
             {
-                region.Append(MoreLink("The long view, back to 2005", LongSearchSaid(shownLong.Searches, shownLong.Points), Here($"&amp;part={LoopLongPart}")));
+                region.Append(MoreLink(name, own == LoopLongPart && longRead is { } shownLong ? LongSearchSaid(shownLong.Searches, shownLong.Points) : holds, Here($"&amp;part={own}")));
             }
 
             region.Append("</nav>");

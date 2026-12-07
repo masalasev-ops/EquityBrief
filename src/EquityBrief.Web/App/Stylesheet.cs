@@ -404,6 +404,24 @@ p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;back
 .proof-card .proof-list{margin:10px 0 0;padding-left:22px;font-size:14px}
 .proof-card .proof-list li{margin:3px 0;overflow-wrap:anywhere}
 .proof-card .proof-list-h{margin:16px 0 0;font-size:14px}
+.proof-card .sweep-since{margin:6px 0 0;font-size:13.5px;color:var(--ink-2)}
+.proof-card .sweep-group{border-top:1px solid var(--hair);padding:6px 0}
+.proof-card .sweep-group>summary{cursor:pointer;font-size:14px;line-height:1.45}
+.proof-card .sweep-group>p{margin:6px 0 0;font-size:13.5px;color:var(--ink-2)}
+.status-board .sb-table{font-size:14px;border-top:1px solid var(--hair)}
+.status-board .sb-head,.status-board .sb-row>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) minmax(0,1.6fr) minmax(0,1fr)}
+.status-board .sb-head span{padding:8px 10px;font-size:12px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--hair)}
+.status-board .sb-row>summary{cursor:pointer;list-style:none}
+.status-board .sb-row>summary::-webkit-details-marker{display:none}
+.status-board .sb-row>summary>span{padding:9px 10px;border-bottom:1px solid var(--hair);line-height:1.4;overflow-wrap:anywhere}
+.status-board .sb-row.sb-warns>summary>span{background:var(--warn-fill)}
+.status-board .sb-row>summary:hover>span{background:var(--plot)}
+.status-board .sb-row>summary:focus-visible>span{outline:2px solid var(--ink-2);outline-offset:-2px}
+.status-board .sb-detail{padding:4px 10px 14px;border-bottom:1px solid var(--hair)}
+.status-board .sb-detail>.card{margin:6px 0 0;box-shadow:none}
+.status-board .sb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--up)}
+.status-board .sb-dot.warn{background:var(--warn)}
+@media (max-width:640px){.status-board .sb-head{display:none}.status-board .sb-row>summary{grid-template-columns:1fr 1fr}.status-board .sb-row>summary>span{border-bottom:0;padding:4px 10px}.status-board .sb-row>summary>span:nth-child(1),.status-board .sb-row>summary>span:nth-child(3){grid-column:1/-1}.status-board .sb-row>summary{border-bottom:1px solid var(--hair);padding:5px 0}}
 .schedule-tasks .schedule-warns{color:var(--warn)}
 .schedule-tasks td{vertical-align:top}
 p.degraded,nav.walk .degraded{font-size:14px}
@@ -1112,6 +1130,9 @@ table.risks-table th:first-child{width:50%}
    word written, and everything else in slate, a written region in plum-grey. A figure that rose or fell is drawn in
    its own hue here and nowhere else, its sign always beside it. */
 main .name,.exported .name{max-width:1000px;margin-inline:auto}
+/* The stock's one page runs the report's region and the pick's card the page column's width, as every tab does. */
+main .stock-page .name{max-width:none}
+.stock-page .decision-card{max-width:calc(100vw - 2*var(--gutter) - 24px)}
 .exported>h1,.exported>p.exported{max-width:1000px;margin-inline:auto}
 .m-ix{font:500 13px var(--sans);color:var(--ink-2)}
 .m-price{display:inline-flex;align-items:baseline;gap:8px}
@@ -1322,7 +1343,14 @@ nav.walk .mid{font-size:12.5px;color:var(--soft);text-align:center}
 .rule-tab[value=choose]:checked~.rule-panel[data-tab=choose],.rule-tab[value=why]:checked~.rule-panel[data-tab=why],.rule-tab[value=did]:checked~.rule-panel[data-tab=did],.rule-tab[value=examples]:checked~.rule-panel[data-tab=examples],.rule-tab[value=changed]:checked~.rule-panel[data-tab=changed]{display:block}
 .rule-tab[value=choose]:checked~.rule-tabs label[data-tab=choose],.rule-tab[value=why]:checked~.rule-tabs label[data-tab=why],.rule-tab[value=did]:checked~.rule-tabs label[data-tab=did],.rule-tab[value=examples]:checked~.rule-tabs label[data-tab=examples],.rule-tab[value=changed]:checked~.rule-tabs label[data-tab=changed]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .rule-line code{font-size:12.5px;overflow-wrap:anywhere;white-space:normal}
-.rule-did{width:100%;border-collapse:collapse;font-size:13.5px} .rule-did th,.rule-did td{padding:6px;border-top:1px solid var(--hair);text-align:left;vertical-align:top} .rule-did td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stock-tabs{margin-top:12px}
+.stock-tabs>.sp-tab{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.sp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;border-bottom:1px solid var(--hair-2);padding-bottom:8px}
+.sp-tabs label{cursor:pointer;font:600 13.5px var(--sans);padding:6px 12px;border:1px solid var(--hair-2);border-radius:999px;color:var(--ink-2);background:var(--surface)}
+.sp-panel{display:none}
+.sp-tab[value=plans]:focus-visible~.sp-tabs label[data-tab=plans],.sp-tab[value=chart]:focus-visible~.sp-tabs label[data-tab=chart],.sp-tab[value=business]:focus-visible~.sp-tabs label[data-tab=business],.sp-tab[value=analysts]:focus-visible~.sp-tabs label[data-tab=analysts],.sp-tab[value=value]:focus-visible~.sp-tabs label[data-tab=value],.sp-tab[value=news]:focus-visible~.sp-tabs label[data-tab=news]{outline:2px solid var(--research);outline-offset:2px}
+.sp-tab[value=plans]:checked~.sp-panel[data-tab=plans],.sp-tab[value=chart]:checked~.sp-panel[data-tab=chart],.sp-tab[value=business]:checked~.sp-panel[data-tab=business],.sp-tab[value=analysts]:checked~.sp-panel[data-tab=analysts],.sp-tab[value=value]:checked~.sp-panel[data-tab=value],.sp-tab[value=news]:checked~.sp-panel[data-tab=news]{display:block}
+.sp-tab[value=plans]:checked~.sp-tabs label[data-tab=plans],.sp-tab[value=chart]:checked~.sp-tabs label[data-tab=chart],.sp-tab[value=business]:checked~.sp-tabs label[data-tab=business],.sp-tab[value=analysts]:checked~.sp-tabs label[data-tab=analysts],.sp-tab[value=value]:checked~.sp-tabs label[data-tab=value],.sp-tab[value=news]:checked~.sp-tabs label[data-tab=news]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.rule-did{width:100%;border-collapse:collapse;font-size:13.5px} .rule-did th,.rule-did td{padding:6px;border-top:1px solid var(--hair);text-align:left;vertical-align:top} .rule-did td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .judge-rule{margin:4px 0 0;font-size:13.5px;color:var(--ink-2)}
 details.all-facts{margin:10px 0 4px} details.all-facts summary{cursor:pointer;font-weight:600;font-size:14px}
 .judge-ladder{border:1px solid var(--hair-2);border-radius:8px;padding:6px 12px;background:var(--page)}

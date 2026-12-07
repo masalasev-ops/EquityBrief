@@ -48,7 +48,7 @@ public partial class ReadSurface
 
         string Box(string page) => Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-idea-box\">.*?</section>").Single();
 
-        var box = Box(await client.GetStringAsync("/screens/loop?universe=600"));
+        var box = Box(await client.GetStringAsync("/screens/loop?universe=600&part=ideas"));
 
         Assert.Contains("<h2>Your ideas</h2>", box, StringComparison.Ordinal);
         Assert.Contains($"<form class=\"idea-press\" method=\"post\" action=\"{SinglePageApp.IdeaBoxRoute}\" data-idea-key=\"idea-box\"><label for=\"idea-words\">Your idea</label><textarea id=\"idea-words\" name=\"words\" rows=\"3\" maxlength=\"1000\" required></textarea><button type=\"submit\">Ask the model</button></form>", box, StringComparison.Ordinal);
@@ -95,6 +95,6 @@ public partial class ReadSurface
         using var emptyHost = new Host(empty.Root);
         using var emptyClient = emptyHost.CreateClient();
 
-        Assert.Contains("No idea has been typed yet.", Box(await emptyClient.GetStringAsync("/screens/loop?universe=400")), StringComparison.Ordinal);
+        Assert.Contains("No idea has been typed yet.", Box(await emptyClient.GetStringAsync("/screens/loop?universe=400&part=ideas")), StringComparison.Ordinal);
     }
 }

@@ -295,7 +295,7 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // Accounts from 24.59, in Past picks' place: the S&P 400's statement and none of the S&P 500's rows, its open and
+        // Accounts, in Past picks' place: the S&P 400's statement and none of the S&P 500's rows, its open and
         // closed tables adding up.
         var accounts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
 

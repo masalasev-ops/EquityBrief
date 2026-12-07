@@ -5662,7 +5662,7 @@ internal static class Scope
             ByMigration),
         [CheckReach.Key("15.24 Home", "The site sweep's banner")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store the banner read back at the top of Home beneath the proof's with each finding's line after a sweep that found something, gone after a clean one, and saying the sweep did not run after a night with no result",
+            "over a constructed store the banner read back at the top of Home beneath the proof's with each group's heading and its count on each index after a sweep that found something, opening the sweep's row of the Run page's board, gone after a clean one, and saying the sweep did not run after a night with no result",
             ByReadSurface),
         [CheckReach.Key("15.15 Queue", "The off-peak run")] = new Scoped(
             Verdict.Pass,
@@ -5674,7 +5674,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.10 Run", "Every page swept")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding, and the banner gone after a clean night",
+            "over a constructed store the banner and the list read back at the top of the Run page, the newest night first with its pages, checks and findings and the newest's every finding a group a kind with its heading, its count on each index and what it means beneath the line saying whether a change has merged since, worked over the two builds by hand, and the banner gone after a clean night",
             ByReadSurface),
         // From 24.57 Paper trading as four pages.
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = new Scoped(
@@ -5684,6 +5684,11 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = new Scoped(
             Verdict.Pass,
             "a card counting a trade an earlier revision bought and naming it, a rule with no trades since its revision started saying the nights it was read and how many its market check let it buy, counted over constructed rows by hand, and each AI account's card opening its own trades; the statement's rows read back adding up over constructed walks worked by hand, its earlier revisions' row naming the revisions it covers, and a planted row that does not add up drawn red and named by the sweep",
+            ByReadSurface),
+        // The Run page's board.
+        [CheckReach.Key("15.10 Run", "Is everything running")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, the night's row open where the address names the night, and Home's scheduled banners opening the first row needing a look and the proof's and sweep's banners their own rows",
             ByReadSurface),
         // Past picks gone, its address opening Accounts.
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = new Scoped(
@@ -5880,9 +5885,30 @@ internal static class Scope
             Verdict.Pass,
             "each family's newest long search and plan points read back over a constructed store, a family's newest by the order written, and the line drawn where neither is stored",
             ByReadSurface),
+        // The loop's opening: the changes still being judged, the month's changes as one table and the pages of their own.
+        [CheckReach.Key(LoopPage, "Still being judged")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store a change an earlier month's run passed whose variant runs on paper read back above the month's changes with the month it passed, its years, its four checks and since it started on paper, and a store with none saying none runs",
+            ByReadSurface),
+        [CheckReach.Key(LoopPage, "The month's changes")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed run the table read back with the change that passed first, then a near miss naming its one missed check, then a failure counting the checks it met, each with its luck, the luck it needed and its years, its count of rows matching the rows drawn",
+            ByReadSurface),
+        [CheckReach.Key(LoopPage, "The loop's own pages")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store each of the four pages read back at its own address holding its cards and none of the others, the month's page holding none of them and linking each, and the menu listing the four",
+            ByReadSurface),
+        [CheckReach.Key("15.25 History", "The parts of the history")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the opening read back listing the seven parts in order with where each stands and none of their tables, a list of 120 findings read back fifty rows a page with its count and the last page holding the twenty left, a page past the last held to it, and one family's years on a page of their own",
+            ByReadSurface),
+        [CheckReach.Key("15.22 Chart", "The tabs")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the stock's page read back with its six tabs in order and the plans and trades open, the latest quarter under the business and the levels under value and technicals each once, a tab named in the address open in its place, one masthead on the page, and the shell sending a name alone to the chart page's read and a name and a date to the earlier night's",
+            ByReadSurface),
         [CheckReach.Key(LoopPage, "The notebook")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store of four ideas on two indices and the operator's, the S&P 600's page read back with its three newest first under the count of each verdict, an idea's words above its grammar line, its figures and its verdict and why, the S&P 500's idea absent; the S&P 500's page drawing its own; and an empty store saying none is in it",
+            "over a constructed store of four ideas on two indices and the operator's, the S&P 600's page read back with its three newest first under the count of each verdict, an idea's words above its grammar line, its figures and its verdict and why, the S&P 500's idea absent; the S&P 500's page drawing its own with its pass counted as the kind that runs by itself; and an empty store saying none is in it",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "Reading recipes")] = new Scoped(
             Verdict.Pass,
@@ -8705,6 +8731,12 @@ internal static class Scope
         [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = "24.56",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = "24.59",
+        [CheckReach.Key("15.10 Run", "Is everything running")] = "24.59",
+        [CheckReach.Key(LoopPage, "Still being judged")] = "24.59",
+        [CheckReach.Key(LoopPage, "The month's changes")] = "24.59",
+        [CheckReach.Key(LoopPage, "The loop's own pages")] = "24.59",
+        [CheckReach.Key("15.25 History", "The parts of the history")] = "24.59",
+        [CheckReach.Key("15.22 Chart", "The tabs")] = "24.59",
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = "24.57",

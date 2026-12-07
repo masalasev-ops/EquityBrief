@@ -21,7 +21,7 @@ namespace EquityBrief.Tests.Reading;
 public partial class ReadSurface
 {
     // The claims the screen, the region, the mark and section 18's two rows made, which the phase 12 pair names as landed beyond
-    // its prediction; from 24.59 the screen's rows are taken out and this check reaches the rest.
+    // its prediction; the screen's rows are taken out with it and this check reaches the rest.
     internal static readonly string[] PastPicksClaims =
     [
         CheckReach.Key("15.5 The mark vocabulary", "Trade line"),

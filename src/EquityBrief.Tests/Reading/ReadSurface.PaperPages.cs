@@ -173,7 +173,7 @@ public partial class ReadSurface
         Assert.Contains("<summary><b>Picks not placed, and why</b> (", List("not-placed"), StringComparison.Ordinal);
     }
 
-    // From the operator's order of 2026-12-07: Accounts' open trades, a group a statement row in the menu's order. The pullback
+    // Accounts' open trades, a group a statement row in the menu's order. The pullback
     // holds seven, each 10 shares bought at 10, six now at 11 and the newest at 8: $700 cost, $740 worth, $40 made; every row shown.
     // The drift's account bought none of three picks, two for want of cash and one of a stock it held: in no count, total or
     // return, each reason a line of its own beneath the statement opening to its rows, and the one whose plan has ended in none.
@@ -400,7 +400,7 @@ public partial class ReadSurface
         Assert.Contains("Showing 1 to 10 of 12", List(MarkRenderer.OpenTab), StringComparison.Ordinal);
         Assert.DoesNotContain("O99", rule, StringComparison.Ordinal);
 
-        // On the operator's audit of 2026-12-06 each count names what it covers: Accounts its 13 with the one revision 1 bought,
+        // Each count names what it covers: Accounts its 13 with the one revision 1 bought,
         // at 10 shares of $10 each, and the rule's page its 12 under revision 2 with that one still open beside them.
         Assert.Contains("data-count=\"13\" data-count-shown=\"13\">Showing 13 of 13 open trades</p>", accounts, StringComparison.Ordinal);
         Assert.Contains("12 open under revision 2 · ", CountMarks.Off(rule), StringComparison.Ordinal);

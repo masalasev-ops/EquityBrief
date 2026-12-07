@@ -21,7 +21,7 @@ public partial class ReadSurface
         using (var host = new Host(store.Root))
         {
             using var client = host.CreateClient();
-            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history"));
+            var empty = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/history?part=prices"));
 
             Assert.Contains("The prices back to 2004 have not been written.", empty, StringComparison.Ordinal);
         }
@@ -38,7 +38,7 @@ public partial class ReadSurface
 
         using var written = new Host(store.Root);
         using var reader = written.CreateClient();
-        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history"));
+        var page = WebUtility.HtmlDecode(await reader.GetStringAsync("/screens/history?part=prices"));
 
         Assert.Contains("data-card=\"long-prices\"", page, StringComparison.Ordinal);
         Assert.Contains("long-prices-2", page, StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public partial class ReadSurface
 
         Assert.Equal("3 of 4 codes priced, 12,345 sessions. 2 ends read from filings, 1 marked where the provider's prices run on past them. The S&P 500 reads the provider's dates from 2018-10-01, its count at most 7 from IVV's.", read);
         Assert.Contains("Lowest coverage over the spans: MID 2004-12-31 92.0% of holdings, 93.0% of value.", page, StringComparison.Ordinal);
-        Assert.Matches("<details data-list=\"nothing\"><summary>Priced by nothing, left out: 1</summary><p class=\"named\">ZZZ \\(Zed Co.\\)</p></details>", page);
-        Assert.Matches("<details data-list=\"unsettled\"><summary>Ends no filing settles, to the operator: 2</summary><p class=\"named\">GONE 2009-01-14; LOST 2007-05-01</p></details>", page);
+        Assert.Contains("<details data-list=\"nothing\"><summary>Priced by nothing, left out: 1</summary><p class=\"card-note\"><span data-count-of=\"prices-nothing\" data-count=\"1\" data-count-shown=\"1\">Showing 1 to 1 of 1</span></p><ol class=\"history-list\"><li data-row-of=\"prices-nothing\">ZZZ (Zed Co.)</li></ol></details>", page, StringComparison.Ordinal);
+        Assert.Contains("<details data-list=\"unsettled\"><summary>Ends no filing settles, to the operator: 2</summary><p class=\"card-note\"><span data-count-of=\"prices-unsettled\" data-count=\"2\" data-count-shown=\"2\">Showing 1 to 2 of 2</span></p><ol class=\"history-list\"><li data-row-of=\"prices-unsettled\">GONE 2009-01-14</li><li data-row-of=\"prices-unsettled\">LOST 2007-05-01</li></ol></details>", page, StringComparison.Ordinal);
     }
 }

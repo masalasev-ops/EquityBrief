@@ -132,7 +132,7 @@ public partial class ReadSurface
         // From 22.8 the business panel opens on the fundamentals card's line, eight of nine on its filings to 2026-06-30.
         Assert.Equal(
             [
-                "Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, in the card below.",
+                "Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, under The business.",
                 "Sales up 12.0% on a year in the quarter to 2026-06-30, faster than the +9.0% of the quarter before.",
                 "Operating margin 21.0%, wider than the 18.0% of a year earlier.",
                 "It trades at 20.0 times its last four quarters' earnings, as filed with the SEC; its industry's median on the S&P 500 is 25.0.",

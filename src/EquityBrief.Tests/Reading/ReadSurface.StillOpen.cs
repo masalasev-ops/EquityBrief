@@ -158,7 +158,7 @@ public partial class ReadSurface
     }
 
     // A name's page: a listing that repeated a trade still open is drawn with its mark, and the name page's line counts it
-    // apart; from 24.59 Past picks, which drew it too, is gone.
+    // apart; Past picks, which drew it too, is gone.
     [Fact]
     public async Task ANamesPageMarksARepeatListingAndCountsTheMoveOnce()
     {
@@ -213,7 +213,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-still-open=\"0\"", StillOpenRegion(past), StringComparison.Ordinal);
 
-        // RM's own page on the switch night, from 24.59 in Past picks' place: the listing inside the cap marked as listed again.
+        // RM's own page on the switch night, in Past picks' place: the listing inside the cap marked as listed again.
         var name = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/RM"));
 
         Assert.Contains("data-repeat-of=\"2026-06-01\">", PickRowOf(name, "RM", "2026-06-15"), StringComparison.Ordinal);

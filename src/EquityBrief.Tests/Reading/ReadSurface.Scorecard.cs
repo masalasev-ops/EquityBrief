@@ -129,7 +129,7 @@ public partial class ReadSurface
             StringComparison.Ordinal);
 
         // The brief read's line in its business panel.
-        Assert.Equal("Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, in the card below.", FundamentalsScreen.Line(ScoreRowOf(EightOfNine())).Words);
+        Assert.Equal("Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, under The business.", FundamentalsScreen.Line(ScoreRowOf(EightOfNine())).Words);
     }
 
     [Fact]
@@ -257,8 +257,8 @@ public partial class ReadSurface
     }
 
     // Over the night the family pages are read on: F1's scorecard stored on the night, eight of nine with its quarter to
-    // 2026-09-30 reported and not yet filed, and N1 with none stored. The chart page draws the card beneath the brief read,
-    // whose business panel opens on its line, and the full page draws the same card after the margins.
+    // 2026-09-30 reported and not yet filed, and N1 with none stored. The stock's page draws the card once, under The business
+    // after the margins, the brief read's business panel naming where it stands, and the evening's page draws the same card.
     [Fact]
     public async Task TheChartPageDrawsTheCardBeneathTheBriefAndTheFullPageDrawsItInItsBusinessSection()
     {
@@ -273,10 +273,12 @@ public partial class ReadSurface
         using var client = host.CreateClient();
 
         var chart = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/chart/F1"));
-        var f1 = FundamentalsOfPage(chart, "chart-page-fundamentals");
+        var f1 = FundamentalsOfPage(chart, "fundamentals");
         var expected = FundamentalsScreen.Of(ScoreRowOf(checks, "F1"), "S&P 500", null, null, null);
 
-        Assert.True(chart.IndexOf("data-card=\"chart-page-brief\"", StringComparison.Ordinal) < chart.IndexOf("data-card=\"chart-page-fundamentals\"", StringComparison.Ordinal));
+        Assert.True(chart.IndexOf("data-card=\"chart-page-brief\"", StringComparison.Ordinal) < chart.IndexOf("data-card=\"fundamentals\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("data-card=\"chart-page-fundamentals\"", chart, StringComparison.Ordinal);
+        Assert.Contains("data-card=\"fundamentals\"", Regex.Match(chart, "<div class=\"sp-panel\" data-tab=\"business\">.*?<div class=\"sp-panel\"", RegexOptions.Singleline).Value, StringComparison.Ordinal);
         Assert.Equal("Strong: 8 of 9 checks, on its filings to 2026-06-30.", f1.Summary);
         Assert.Equal(expected.Checks.Select(check => $"{check.Number}|{check.Answer}|{check.Words}"), f1.Checks);
         Assert.Equal("Its quarter to 2026-09-30 has been reported, but its filing is not stored yet; these checks read the quarter to 2026-06-30.", f1.Awaited);
@@ -284,9 +286,9 @@ public partial class ReadSurface
         Assert.Equal("Gross profit was 29.0% of its assets, 2nd of the 5 S&P 500 stocks with the figure.", f1.Context["gross"]);
         Assert.StartsWith("It trades at 20.0 times its last four quarters' earnings, as filed with the SEC", f1.Context["price"], StringComparison.Ordinal);
         Assert.EndsWith("; its industry's median on the S&P 500 is 25.0.", f1.Context["price"], StringComparison.Ordinal);
-        Assert.Equal("Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, in the card below.", BriefOfPage(chart).Lines["fundamentals"]);
+        Assert.Equal("Fundamentals: strong, 8 of 9 checks on its filings to 2026-06-30, under The business.", BriefOfPage(chart).Lines["fundamentals"]);
 
-        // The full page draws the same card, its region in the business section after the margins.
+        // The evening's page draws the same card, its region in the business section after the margins.
         var name = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/name/F1"));
         var onName = FundamentalsOfPage(name, "fundamentals");
 
@@ -313,7 +315,7 @@ public partial class ReadSurface
         }
 
         // N1, no scorecard stored: both pages say so.
-        var n1 = FundamentalsOfPage(System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/chart/N1")), "chart-page-fundamentals");
+        var n1 = FundamentalsOfPage(System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/screens/chart/N1")), "fundamentals");
 
         Assert.Equal("Not scored, as no scorecard is stored for it on the night.", n1.Summary);
         Assert.Empty(n1.Checks);

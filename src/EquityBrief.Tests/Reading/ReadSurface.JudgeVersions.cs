@@ -97,7 +97,7 @@ public partial class ReadSurface
         Assert.Contains($"<a href=\"{SinglePageApp.PickerTradesRoute}?universe=500&account=version-1\">{SinglePageApp.SeeItsTrades}</a>", region, StringComparison.Ordinal);
         Assert.DoesNotContain("<article", region, StringComparison.Ordinal);
 
-        var trades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?account=version-1"));
+        var trades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights?account=version-1"));
         var cards = Blocks(trades, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">.*?</article>");
         var aaa = Assert.Single(cards, card => card.Contains("data-ticker=\"AAA\"", StringComparison.Ordinal));
         var ddd = Assert.Single(cards, card => card.Contains("data-ticker=\"DDD\"", StringComparison.Ordinal));

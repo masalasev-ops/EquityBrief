@@ -257,7 +257,7 @@ public partial class ReadSurface
             var page = await client.GetStringAsync($"/screens/chart/{ticker}");
 
             // The graphs' card beneath the chart's and above the figures'.
-            var chart = page.IndexOf("id=\"chart\" data-card=\"chart-page-chart\"", StringComparison.Ordinal);
+            var chart = page.IndexOf("id=\"candles\" data-card=\"chart-page-chart\"", StringComparison.Ordinal);
             var graphs = page.IndexOf("<section class=\"card\" id=\"graphs\" data-card=\"chart-page-graphs\">", StringComparison.Ordinal);
             var figures = page.IndexOf("id=\"figures\" data-card=\"chart-page-figures\"", StringComparison.Ordinal);
 

@@ -661,7 +661,7 @@ public static class RuleTests
             var parameters = CandidateEvaluator.Read(row.Parameters);
             var setting = ImprovingCandidate.SettingsOf(parameters);
 
-            // On the operator's audit of 2026-12-06 a rule choosing its stocks by hooks is not testable, as Quality's is.
+            // A rule choosing its stocks by hooks is not testable, as Quality's is.
             if (ChoosesByHooks(parameters))
             {
                 yield return new RuleUnderTest(ImprovingRule.Name, row.Candidate, StandingOf(row), setting.Words, LoopProcedures.Points, BookMonths.LongestMonth, Why: BookHooksUnwalked);
@@ -812,7 +812,7 @@ public static class RuleTests
             var parameters = CandidateEvaluator.Read(row.Parameters);
             var setting = QualityCandidate.SettingsOf(parameters);
 
-            // On the operator's audit of 2026-12-06 a rule choosing its stocks by hooks, a learned score's order among them, is
+            // A rule choosing its stocks by hooks, a learned score's order among them, is
             // not walked as its setting alone, which read the learned score's variant as the live rule itself in every year:
             // the history's book walks none of them, so the rule is not testable and its record judges it.
             if (ChoosesByHooks(parameters))
@@ -2226,7 +2226,7 @@ public static class RuleTests
             var designA = p.GetValueOrDefault(IndexHeavyweightCandidate.DesignParameter) == IndexHeavyweightCandidate.DesignA;
             var six = p.GetValueOrDefault(IndexRuleCandidate.FloorsParameter, 1) == 1 ? SixOf(p, designA) : null;
 
-            // On the operator's audit of 2026-12-06 a rule choosing its stocks by hooks is not testable, as Quality's is.
+            // A rule choosing its stocks by hooks is not testable, as Quality's is.
             if (ChoosesByHooks(p))
             {
                 yield return new RuleUnderTest(HeavyweightRule.Name, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Points, BookMonths.LongestMonth, Why: BookHooksUnwalked);
