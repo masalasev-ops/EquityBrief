@@ -199,7 +199,7 @@ public partial class ReadSurface
         Assert.Equal(12, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
         Assert.Contains("<tr data-task=\"EquityBrief nightly\" data-state=\"on\" data-warns=\"false\"><td>The night</td><td>On</td><td>7:00 pm ET on 3 Dec<br><span class=\"muted\">ended well</span></td><td>7:00 pm ET</td></tr>", card, StringComparison.Ordinal);
         Assert.Contains("<tr data-task=\"EquityBrief backup\" data-state=\"off\" data-warns=\"true\"><td>The store's copy</td><td><b class=\"schedule-warns\">Switched off, found so at 3:11 pm ET on 2 Dec</b></td>", card, StringComparison.Ordinal);
-        Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 2:00 pm ET on 3 Dec</b>", card, StringComparison.Ordinal);
+        Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 2:00 pm ET on Thu 3 Dec</b>", card, StringComparison.Ordinal);
         Assert.Contains("<b class=\"schedule-warns\">Not in the scheduler, found so at 4:30 pm ET on 3 Dec</b>", card, StringComparison.Ordinal);
         Assert.Contains("<span class=\"muted\">ended in an error, 1</span>", card, StringComparison.Ordinal);
         Assert.Contains("<td>The Sunday research</td><td>On</td><td>Not run yet</td><td>8:00 am ET on 6 Dec</td>", card, StringComparison.Ordinal);

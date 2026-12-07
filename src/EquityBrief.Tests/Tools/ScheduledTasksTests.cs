@@ -129,6 +129,36 @@ public class ScheduledTasksTests
         Assert.Null(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-04T13:00:00Z"), NewYork), "EquityBrief fill check afternoon").Missed);
     }
 
+    // The 7 Dec audit: the off-peak run's 5:05 am time of 6 Dec fell while the task stood switched off, from 2:46 am to 9:30 am,
+    // and Home called it missed that evening with no day, so it read as the next morning's. A time due while the task stood
+    // off is no missed run, the row says when it stood off, and a run that is missed names its day.
+    [Fact]
+    public void ATimeDueWhileTheTaskStoodSwitchedOffIsNoMissedRunAndAMissedRunNamesItsDay()
+    {
+        using var root = new TemporaryDirectory();
+        string[] spell = [.. Changes, "2026-12-03T18:30:00Z\tEquityBrief fill check afternoon\toff", "2026-12-03T19:30:00Z\tEquityBrief fill check afternoon\ton"];
+
+        Written(root.Path, Tasks, spell, [.. Starts.Where(start => string.CompareOrdinal(start, "2026-12-03T21:00:00Z") < 0)]);
+
+        var row = Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-03T21:00:00Z"), NewYork), "EquityBrief fill check afternoon");
+
+        Assert.Null(row.Missed);
+        Assert.Equal((At("2026-12-03T18:30:00Z"), At("2026-12-03T19:30:00Z")), row.OffSpell);
+        Assert.Equal(
+            "On again since 2:30 pm ET on Thu 3 Dec, switched off from 1:30 pm ET on Thu 3 Dec, so no run due between was missed",
+            ScheduleScreen.View(row, At("2026-12-03T21:00:00Z"), NewYork).Says);
+
+        // Switched off after the time it was due, the run is still missed, and said with its day on the same day.
+        Written(root.Path, Tasks, [.. Changes, "2026-12-03T19:30:00Z\tEquityBrief fill check afternoon\toff", "2026-12-03T20:00:00Z\tEquityBrief fill check afternoon\ton"], [.. Starts.Where(start => string.CompareOrdinal(start, "2026-12-03T21:00:00Z") < 0)]);
+
+        var read = ScheduledTasks.Read(root.Path)!;
+
+        Assert.Equal(At("2026-12-03T19:00:00Z"), Row(ScheduledTasks.Rows(read, At("2026-12-03T21:00:00Z"), NewYork), "EquityBrief fill check afternoon").Missed);
+        Assert.Contains(
+            MorningNotices.Scheduled(read, At("2026-12-03T21:00:00Z"), NewYork),
+            notice => notice.Says.StartsWith("It was due at 2:00 pm ET on Thu 3 Dec and did not start.", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void HomeIsToldOfEachTaskOffGoneOrMissedAndOfNothingHavingStartedForADay()
     {
@@ -142,7 +172,7 @@ public class ScheduledTasksTests
         Assert.Equal(
             [
                 new MorningNotice(MorningNotices.TaskOff, "The store's copy is switched off.", "Its scheduled task, \"EquityBrief backup\", does not run until it is switched on in Windows' Task Scheduler. It was first found so at 3:11 pm ET on 2 Dec."),
-                new MorningNotice(MorningNotices.TaskMissed, "The afternoon's fill check missed its run.", "It was due at 2:00 pm ET on 3 Dec and did not start. It runs next at 2:00 pm ET."),
+                new MorningNotice(MorningNotices.TaskMissed, "The afternoon's fill check missed its run.", "It was due at 2:00 pm ET on Thu 3 Dec and did not start. It runs next at 2:00 pm ET."),
                 new MorningNotice(MorningNotices.TaskOff, "The local model's morning run has no scheduled task.", "No task named \"EquityBrief localrun early\" is in the machine's scheduler, so it does not run. It was first found so at 4:30 pm ET on 3 Dec."),
             ],
             MorningNotices.Scheduled(read, now, NewYork));

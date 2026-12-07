@@ -22,7 +22,12 @@ public sealed record ScheduleRead(
 
 // One task's row: whether it is on, since when a reading found it otherwise, its last run and what that came to, its next, and the
 // newest time of the last day it was due at and did not start.
-public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? FoundAt, DateTimeOffset? LastRun, long? LastResult, DateTimeOffset? Next, DateTimeOffset? Missed);
+public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? FoundAt, DateTimeOffset? LastRun, long? LastResult, DateTimeOffset? Next, DateTimeOffset? Missed)
+{
+    // For a task on, the newest switch back on and the switch off before it, where the back on falls inside the day a missed
+    // run is said for: the time it stood off, so no run due inside it reads as missed.
+    public (DateTimeOffset Off, DateTimeOffset On)? OffSpell { get; init; }
+}
 
 // The scheduled tasks the system needs, read off the file tools/schedule writes under the data root as each job starts, so the read
 // surface asks the machine's scheduler nothing itself.
@@ -136,7 +141,11 @@ public static class ScheduledTasks
                     .Any(one => one >= at - Early && one < until - Early);
             }
 
-            var missed = due.Where(at => at >= known && at + Late <= now && !Ran(at)).Select(at => (DateTimeOffset?)at).LastOrDefault();
+            // A time due while the task stood switched off is no missed run: the newest change written at or before it says so.
+            bool StoodOff(DateTimeOffset at) =>
+                read.Changes.Where(one => one.Name == needed.Name && one.At <= at).Select(one => one.State).LastOrDefault() is { } then && then != On;
+
+            var missed = due.Where(at => at >= known && at + Late <= now && !Ran(at) && !StoodOff(at)).Select(at => (DateTimeOffset?)at).LastOrDefault();
 
             // A start written since the reading is this task's where its own newest time due is the one before it.
             var newest = due.Count == 0 ? null : read.Starts
@@ -148,12 +157,19 @@ public static class ScheduledTasks
                 newest = null;
             }
 
+            var changes = read.Changes.Where(one => one.Name == needed.Name).ToArray();
+            var backOn = changes.Length > 0 && changes[^1].State == On && changes[^1].At >= now - SaidFor - Late ? changes[^1].At : (DateTimeOffset?)null;
+            var wentOff = backOn is null ? null : changes.Where(one => one.At < backOn && one.State != On).Select(one => (DateTimeOffset?)one.At).LastOrDefault();
+
             rows.Add(new TaskRow(
                 needed, state, null,
                 newest ?? task.LastRun,
                 newest is null ? task.LastResult : null,
                 Due(needed, task, now, now.AddDays(62), zone).Where(at => at > now).Select(at => (DateTimeOffset?)at).FirstOrDefault(),
-                missed));
+                missed)
+            {
+                OffSpell = wentOff is { } off && backOn is { } on ? (off, on) : null,
+            });
         }
 
         return rows;
