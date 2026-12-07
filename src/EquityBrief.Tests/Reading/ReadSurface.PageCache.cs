@@ -465,8 +465,9 @@ public partial class ReadSurface
         var nights = Enumerable.Range(1, 25).Select(day => new DateOnly(2026, 10, day)).ToArray();
         var addresses = MainScreens.Addresses(nights);
 
-        // Three indices of thirteen screens, four of them Paper trading's from 24.57, the nine shared, and for the newest night and
-        // each of the 20 before it its Home, its Plans on each index and its Run page.
+        // Three indices of thirteen screens, four of them Paper trading's, none of them Past picks and one the picker's nights,
+        // the nine shared, and for the newest night and each of the 20 before it its Home, its Plans on each index and its Run
+        // page.
         Assert.Equal((3 * 13) + 9 + (21 * 5), addresses.Count);
         Assert.Equal(addresses.Count, addresses.Distinct().Count());
         Assert.Equal(new DateOnly(2026, 10, 5), MainScreens.EarliestNight(nights));

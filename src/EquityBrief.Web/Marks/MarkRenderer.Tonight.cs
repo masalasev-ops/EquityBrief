@@ -228,7 +228,7 @@ public sealed partial class MarkRenderer
         body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"picks\"><p class=\"minute-head\"><b>{Escaped(picks)}</b></p><p class=\"minute-said\">{Escaped(said)}</p></div>");
 
         var (open, why) = OpenWords(view);
-        var paper =Formatted($"<a href=\"#/picks?status={PickStatus.Open}{(line.Universe is { } chosen ? "&amp;universe=" + Uri.EscapeDataString(chosen) : string.Empty)}\">See them on Past picks</a>{((view.Groups ?? line.Groups) is null ? string.Empty : Formatted($", and those {TradeGroupsView.CurrentWords} on <a href=\"#/paper{(line.Universe is { } paperOn ? "?universe=" + Uri.EscapeDataString(paperOn) : string.Empty)}\">Paper trading</a>"))}");
+        var paper = OpenLinks(view);
 
         body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"open\"><p class=\"minute-head\"><b>{Escaped(open + " " + why)}</b></p><p class=\"minute-said\">{paper}</p></div>");
 
@@ -247,12 +247,12 @@ public sealed partial class MarkRenderer
         return body.ToString();
     }
 
-    // The way to the open trades on Past picks, and to those the current rules bought on Paper trading.
+    // The way to the open trades, on Paper trading's Accounts.
     public static string OpenLinks(OneMinuteView view)
     {
         var line = view.Line;
 
-        return Formatted($"<a href=\"#/picks?status={PickStatus.Open}{(line.Universe is { } chosen ? "&amp;universe=" + Uri.EscapeDataString(chosen) : string.Empty)}\">See them on Past picks</a>{((view.Groups ?? line.Groups) is null ? string.Empty : Formatted($", and those {TradeGroupsView.CurrentWords} on <a href=\"#/paper{(line.Universe is { } paperOn ? "?universe=" + Uri.EscapeDataString(paperOn) : string.Empty)}\">Paper trading</a>"))}");
+        return Formatted($"See them on <a href=\"{App.SinglePageApp.PaperAccountsRoute}{(line.Universe is { } chosen ? "?universe=" + Uri.EscapeDataString(chosen) : string.Empty)}\">Paper trading's Accounts</a>");
     }
 
     // The open trades in a sentence beneath the tiles, with the way to them; those that ended tonight stand on the tile.

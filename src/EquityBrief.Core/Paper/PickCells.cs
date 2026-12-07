@@ -51,8 +51,8 @@ public sealed record PickRow(
     decimal? Sale = null);
 
 // The live list's trades as of a night, each what became of it, the sessions it was held, its result in multiples of the
-// risk it took and where its price stood against its buy as a ratio, which Past picks, a name's own region and the S&P
-// 500's paper accounts read alike.
+// risk it took and where its price stood against its buy as a ratio, which a name's own region and the S&P 500's paper
+// accounts read alike.
 // see: A screen reads and renders, and each figure it works out at a price or from stored figures has one function in the core
 // see: Every trade the live list recommended is shown, and their share waits for the minimum the reason records wait for
 public static class PickCells

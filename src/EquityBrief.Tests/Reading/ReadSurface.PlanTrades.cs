@@ -65,47 +65,22 @@ public partial class ReadSurface
     // The words a page draws a trade bought at the next open in, any of which beside a planned order is the defect.
     static readonly string[] NextOpenWords = ["to buy at ",PaperAccount.Waiting, TradeFills.Waiting, "bought at the next open", "the open of"];
 
-    // Past picks' row for a stock its family listed on a night, one only.
-    static string IndexRowOf(string page, string ticker, string listed) =>
-        Assert.Single(Blocks(page, $"<tr data-ticker=\"{ticker}\" data-index=\"S&P 400\" data-family=\"breakout\" data-listed=\"{listed}\".*?</tr>"));
-
     [Fact]
-    public async Task ALiveRulesTradeUnderAPlanIsDrawnAsItsPlanMadeItOnPastPicksPaperTradingAndTheStockAndChartPages()
+    public async Task ALiveRulesTradeUnderAPlanIsDrawnAsItsPlanMadeItOnAccountsPaperTradingAndTheStockAndChartPages()
     {
         using var store = PlanTradesStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        // Past picks: the order still waiting at its price with its last session, tonight's new order the same, the filled
-        // trade at its fill with the plan's stop from it, the order never filled as no trade, and the trade of 10 Sep bought
-        // at the next open as it was. The list's own next-open trade in M1 of the night is drawn no more.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
+        // Accounts' statement from 24.59, in Past picks' place: no waiting order and no order never filled is a trade there,
+        // and the order never filled is not bought as no trade. The filled trades as their plan made them are read on the
+        // stock and chart pages below.
+        var accounts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
 
-        var waiting = IndexRowOf(picks, "M2", "2026-09-30");
-        Assert.Contains("47.50", waiting, StringComparison.Ordinal);
-        Assert.Contains("44.50", waiting, StringComparison.Ordinal);
-        Assert.Contains("<td data-plan=\"waiting\">buys if it falls to $47.50; cancelled if not filled by 14 Oct 2026</td>", waiting, StringComparison.Ordinal);
-
-        var tonight = IndexRowOf(picks, "M1", IndexNight);
-        Assert.Contains("<td data-plan=\"waiting\">buys if it falls to $48.00; cancelled if not filled by 9 Oct 2026</td>", tonight, StringComparison.Ordinal);
-        Assert.Contains("45.00", tonight, StringComparison.Ordinal);
-
-        var filled = IndexRowOf(picks, "M3", "2026-09-28");
-        Assert.Contains("48.20", filled, StringComparison.Ordinal);
-        Assert.Contains("45.20", filled, StringComparison.Ordinal);
-        Assert.Contains("<td><b>open</b></td>", filled, StringComparison.Ordinal);
-
-        Assert.Contains("<td data-plan=\"not-filled\">not filled, no trade</td>", IndexRowOf(picks, "M4", "2026-09-15"), StringComparison.Ordinal);
-
-        var before = IndexRowOf(picks, "M2", "2026-09-10");
-        Assert.Contains("50.00", before, StringComparison.Ordinal);
-        Assert.Contains("47.00", before, StringComparison.Ordinal);
-        Assert.Contains("<td><b>open</b></td>", before, StringComparison.Ordinal);
-
-        foreach (var (ticker, listed) in new[] { ("M1", IndexNight), ("M2", "2026-09-30"), ("M3", "2026-09-28"), ("M4", "2026-09-15") })
-        {
-            Assert.All(NextOpenWords, words => Assert.DoesNotContain(words, IndexRowOf(picks, ticker, listed), StringComparison.Ordinal));
-        }
+        Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M1\"", accounts);
+        Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M4\"", accounts);
+        Assert.DoesNotMatch("<tr class=\"st-trade\"[^>]*data-ticker=\"M2\"[^>]*data-listed=\"2026-09-30\"", accounts);
+        Assert.Matches("Not bought: <span class=\"pu-reason\" data-count=\"1\">1 pick, not filled, no trade: <a href=\"#/chart/M4\"", accounts);
 
         // Paper trading: the orders waiting on a line of their own with their prices and last sessions, the order never
         // filled not bought as no trade, and none of them to buy at the next open.
@@ -125,6 +100,7 @@ public partial class ReadSurface
 
         Assert.Contains("<dt>Fill</dt><dd>48.20, its plan's price traded on 29 Sep 2026</dd>", heldOnThePlan, StringComparison.Ordinal);
         Assert.Contains("<dt>Stop</dt><dd>a close below 45.20</dd>", heldOnThePlan, StringComparison.Ordinal);
+        Assert.All(NextOpenWords, words => Assert.DoesNotContain(words, heldOnThePlan, StringComparison.Ordinal));
 
         var heldBefore = Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M2/{IndexNight}")), "<section class=\"held-card\".*?</section>"));
 
@@ -141,25 +117,11 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task TheOrdersStillWaitingForTheirPriceAreAGroupOfTheirOwnOnHomeTonightAndPastPicksAndEveryCountNamesItsGroup()
+    public async Task TheOrdersStillWaitingForTheirPriceAreAGroupOfTheirOwnOnHomeAndTonightAndEveryCountNamesItsGroup()
     {
         using var store = PlanTradesStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-
-        // The one order earlier nights placed still waiting, M2's, as each page names the group, with its price and last
-        // session; tonight's new order, M1's, in none of them.
-        static void StillWaitingOnce(string page)
-        {
-            var group = Assert.Single(Blocks(page, "<div class=\"waiting-orders\".*?</div>"));
-
-            Assert.Contains("data-still-waiting=\"1\"", group, StringComparison.Ordinal);
-            Assert.Contains("Waiting to buy: 1 order that buys only if the price falls to a set level. If it does not get there by the last day, nothing is bought.", group, StringComparison.Ordinal);
-            Assert.Matches("<li data-ticker=\"M2\" data-family=\"breakout\" data-listed=\"2026-09-30\" data-price=\"47.50\" data-close=\"[^\"]+\" data-last-day=\"2026-10-14\">", group);
-            Assert.Contains("buys if it falls to $47.50.", group, StringComparison.Ordinal);
-            Assert.Matches("Placed 30 Sep by [a-z ]+; cancelled if not filled by 14 Oct\\.", group);
-            Assert.DoesNotContain("data-ticker=\"M1\"", group, StringComparison.Ordinal);
-        }
 
         // On Home and Tonight, from the operator's answers of 2026-11-16, the one order still waiting is a card, in the grid
         // since one is three or fewer, with every fact the list carried.
@@ -202,12 +164,6 @@ public partial class ReadSurface
         Assert.Contains("data-state=\"waiting\">Waiting since 30 Sep", waiting, StringComparison.Ordinal);
         Assert.DoesNotContain("<div class=\"waiting-orders wo\"", tonight, StringComparison.Ordinal);
 
-        // Past picks: tonight's new order and the one still waiting each counted as its own group, none to buy at the open.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
-
-        Assert.Matches("data-to-buy=\"0\" data-new-waiting=\"1\" data-still-waiting=\"1\">Showing 6 of 6 S&P 400 trades, 2 open, 1 new tonight waiting to buy, 1 from earlier nights waiting to buy\\.", picks);
-        StillWaitingOnce(picks);
-
         // The proof holds every page's count to the one function's: tonight's new order is among the new picks, the one
         // still waiting is its own group on each page, and no count fails.
         var proof = await client.GetStringAsync("/proof/counts");
@@ -217,8 +173,6 @@ public partial class ReadSurface
         {
             "Home's orders still waiting are those earlier nights placed",
             "Tonight's orders still waiting are those earlier nights placed",
-            "Past picks' orders still waiting are those earlier nights placed",
-            "Past picks' stocks to buy are those waiting on the open",
             "Home's ideas to buy and picks watched are the new picks",
             "Tonight's new picks are those to buy less the reshuffle",
         })
@@ -272,13 +226,6 @@ public partial class ReadSurface
         var summary = PicksScreen.Summary([.. drawn.Values], night);
 
         Assert.Equal((0, 1, 1, 1, 3), (summary.ToBuy, summary.PlacedTonight, summary.StillWaiting, summary.NotFilled, summary.Open));
-
-        var counts = WebUtility.HtmlDecode(new MarkRenderer().PicksCounts(summary));
-
-        Assert.Contains("<dt>New, waiting to buy</dt><dd>1</dd>", counts, StringComparison.Ordinal);
-        Assert.Contains("<dt>From earlier nights, waiting to buy</dt><dd>1</dd>", counts, StringComparison.Ordinal);
-        Assert.Contains("<dt>Not filled, no trade</dt><dd>1</dd>", counts, StringComparison.Ordinal);
-        Assert.Contains("<dt>To buy at tomorrow's open</dt><dd>0</dd>", counts, StringComparison.Ordinal);
     }
 
     // The words and the last session worked by hand: an order of 30 Sep waiting 10 sessions waits through 14 Oct, Columbus

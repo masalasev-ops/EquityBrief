@@ -1517,8 +1517,8 @@ public partial class ArchitectureConformance
         // made from its lessons. 379 with the site sweep's banner on Home and the Run page's list of the sweeps.
         // 383 with Paper trading's four pages. 387 with a plan's place in its list and a stock's one page.
         // 389 with the stocks about to report and the reports' words. 390 with the queue page's off-peak run. 391 with what a run
-        // overnight did not do.
-        Assert.Equal(391,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // overnight did not do. 381 at 24.59 with Past picks' rows taken out and Paper trading's row of its old address added.
+        Assert.Equal(381,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1721,8 +1721,8 @@ public partial class ArchitectureConformance
         // cases. 779 with a version made from its lessons. 781 with the site sweep's banner and the Run page's list of the sweeps.
         // 785 with Paper trading's four pages. 789 with a plan's place in its list and a stock's one page.
         // 791 with the stocks about to report and the reports' words. 792 with the queue page's off-peak run. 793 with what a run
-        // overnight did not do.
-        Assert.Equal(793,inDocument.Length);
+        // overnight did not do. 751 at 24.59 with Past picks' rows taken out.
+        Assert.Equal(751,inDocument.Length);
 
         var written = Scope.ScreensKeys();
 
@@ -1840,7 +1840,8 @@ public partial class ArchitectureConformance
         // taken out, the setup families' three parts added, research and spend's two moved from how last night went and
         // its one on every length of time added.
         // 506 at 21.6: what else is waiting on a count's part on the ratings refresh's runs.
-        Assert.Equal(506, checkedElements);
+        // 466 at 24.59: Past picks' rows' parts taken out with its table.
+        Assert.Equal(466, checkedElements);
     }
 
     // Every part a row enumerates, read off the row rather than chosen by the

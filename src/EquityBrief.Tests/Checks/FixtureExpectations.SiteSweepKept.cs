@@ -192,7 +192,8 @@ public partial class FixtureExpectations
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
         Assert.Contains($"{SiteSweep.Verb}: 17 presses made, the slowest ", said, StringComparison.Ordinal);
 
-        var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 250) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
+        // Past picks' pages gone from 24.59.
+        var row = Joined(store, "SELECT outcome || '|' || found || '|' || (screens > 200) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
 
         Assert.Equal("clean|0|1|1", row);
         Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM run_log WHERE stage = '{SiteSweepKeeper.Stage}';"));

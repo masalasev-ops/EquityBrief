@@ -5135,7 +5135,7 @@ public sealed partial class ReadApi : IComponent
         ORDER BY h.entered_on, h.sector, h.ticker;
     ";
 
-    // The sector heavyweights' holdings as of a night, which tonight's card, a name's page and Past picks read.
+    // The sector heavyweights' holdings as of a night, which tonight's card and a name's page read.
     // see: The sector heavyweights hold the largest companies leading their sectors, rotated on the first session of each month whose stored year and the pulled history before it hold the closes their readings need
     // A registered heavyweights rule's own book as of a night, read as the page's book is, which its card draws when the
     // card's selector chooses it.

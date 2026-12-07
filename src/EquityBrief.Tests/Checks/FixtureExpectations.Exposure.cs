@@ -118,7 +118,7 @@ public partial class FixtureExpectations
             new DateOnly[] { new(2026, 11, 2), new(2026, 11, 3), new(2026, 11, 4), new(2026, 11, 5), new(2026, 11, 6) }.Select(night => PaperBooks.HalvedOn(exposure, nights, night)));
 
         // The account of a rule standing at the exposure has its trades marked, by the rule its words name; another rule's
-        // account is left whole; and the trade log carries the mark.
+        // account is left whole.
         const string Graded = "the S&P 400 drift rule at its provisional setting, graded";
         CandidateRow[] register =
         [
@@ -130,7 +130,6 @@ public partial class FixtureExpectations
 
         Assert.Equal([new DateOnly(2026, 11, 2)], PaperBooks.ExposedNights([Source(Graded), Source(register[1].Candidate)], register));
         Assert.Equal([true, false], marked.Select(account => account.Trades.Single().Trade.Halved));
-        Assert.True(PaperScreen.Log(marked[0], null, new DateOnly(2026, 11, 6), (_, _) => null).Single().Halved);
     }
 
     [Fact]

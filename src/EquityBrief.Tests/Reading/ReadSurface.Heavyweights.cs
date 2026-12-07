@@ -312,7 +312,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task PastPicksDrawsEachHoldingInPercentBesideItsSizeCutAndANamesPageSaysItIsHeld()
+    public async Task ANamesPageSaysTheSectorHeavyweightsHoldIt()
     {
         using var store = await FamilyNightStore();
 
@@ -321,45 +321,12 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-        var table = Assert.Single(Blocks(picks, "<table class=\"list-table heavyweight-picks\".*?</table>"));
-
-        // Every holding bought by the newest night, newest first and its sectors in order, Z9 bought after it not among
-        // them; the two sold with their results in percent beside their size cuts', and the difference in points.
-        Assert.Equal(
-            ["F1", "X3", "Y1", "Y3", "Y2"],
-            Regex.Matches(table, "<tr data-ticker=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Equal(
-            Strings(store, $"SELECT ticker FROM heavyweight_holding WHERE entered_on <= '{TheSwitch}' ORDER BY entered_on DESC, sector, ticker;"),
-            Regex.Matches(table, "<tr data-ticker=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("<p class=\"list-count\" data-holdings=\"5\" data-ended=\"2\">5 holdings, 2 sold and 3 held</p>", picks, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"provisional-count heavyweight-book\">The page's own book, at the setting the family froze at: each registered rule's record is read off a book of its own, on the run page.</p>", picks, StringComparison.Ordinal);
-        Assert.Contains(
-            "A holding is chosen at the close of a month's rebalance, its first session or the first after it whose stored year holds the closes the readings need, bought at the next session's open, and sold at the close of a later month's rebalance where it no longer leads its sector, or at its last close as a member of the index.",
-            picks,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain("month's first close", picks, StringComparison.Ordinal);
-
-        Assert.Contains("<td>2026-09-01 at 40.00</td><td>2026-10-01 at 42.00</td><td>no longer the leader</td><td class=\"r num\"><span class=\"gain\">+5.0</span>%</td><td class=\"r num\"><span class=\"gain\">+2.0</span>%</td><td class=\"r num\"><span class=\"gain\">+3.0</span> points</td>", table, StringComparison.Ordinal);
-        Assert.Contains("<td>2026-09-01 at 50.00</td><td>2026-10-02 at 48.00</td><td>a close under its 200-day average</td><td class=\"r num\"><span class=\"loss\">-4.0</span>%</td><td class=\"r num\"><span class=\"gain\">+1.0</span>%</td><td class=\"r num\"><span class=\"loss\">-5.0</span> points</td>", table, StringComparison.Ordinal);
-
-        // Y3, sold after the night, is held on it, with neither figure yet.
-        Assert.Contains("data-ticker=\"Y3\" data-bought=\"2026-09-01\" data-sold=\"open\" data-result=\"none\" data-cut=\"none\" data-edge=\"none\">", table, StringComparison.Ordinal);
-        Assert.Contains("<td>2026-09-01 at 60.00</td><td><b>held</b></td><td>still held</td><td class=\"r num\"><span class=\"degraded\">open</span></td>", table, StringComparison.Ordinal);
-
         // A name's page says the heavyweights hold it; a name they do not hold says nothing of them.
         Assert.Contains(
             "<p class=\"listed-under heavyweight-held\">Held by the sector heavyweights since 2026-10-01 as the leader of Energy, while it leads.</p>",
             WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/F1/{TheSwitch}")),
             StringComparison.Ordinal);
         Assert.DoesNotContain("heavyweight-held", WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/F2/{TheSwitch}")), StringComparison.Ordinal);
-
-        // A store whose book has bought nothing draws no table of it.
-        using var empty = await FamilyNightStore();
-        using var emptyHost = new Host(empty.Root);
-        using var emptyClient = emptyHost.CreateClient();
-
-        Assert.DoesNotContain("heavyweight-picks", WebUtility.HtmlDecode(await emptyClient.GetStringAsync("/screens/picks")), StringComparison.Ordinal);
     }
 
     [Fact]

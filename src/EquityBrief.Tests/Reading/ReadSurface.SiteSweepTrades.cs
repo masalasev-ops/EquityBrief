@@ -78,9 +78,9 @@ public partial class ReadSurface
         var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
         {
             "/screens/paper/accounts?universe=400" => Broken(
-                Broken(body, "(<tr class=\"held-now\"[^>]*data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r\">-</td>", "shares out"),
-                "<span data-count-of=\"held-breakout\" data-count=\"2\" data-count-same>2 open",
-                "<span data-count-of=\"held-breakout\" data-count=\"3\" data-count-same>3 open",
+                Broken(body, "(<tr class=\"st-trade\"[^>]*data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r\">-</td>", "shares out"),
+                "(<tr class=\"st-group\" data-on-group=\"breakout\">.*?)<span data-count-of=\"statement-open-list-breakout\" data-count=\"2\" data-count-same>2 open",
+                "$1<span data-count-of=\"statement-open-list-breakout\" data-count=\"3\" data-count-same>3 open",
                 "count raised") + "<p>19 open trades</p>",
             "/screens/paper/rule/breakout?universe=400" => Broken(body, "(data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r num\" data-shares=\"999\">999</td>", "shares raised"),
             "/screens/home?universe=400" => Broken(body, "<p class=\"bt-money\" data-row=\"money\">[^<]*</p>", "<p class=\"bt-money\" data-row=\"money\"></p>", "money out"),

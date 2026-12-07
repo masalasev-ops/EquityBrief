@@ -220,13 +220,6 @@ public partial class ReadSurface
         Assert.Equal((true, false, true), (selling.Open, selling.ToBuy, selling.Selling));
         Assert.Equal((false, false, false), (ended.Open, ended.ToBuy, ended.Selling));
         Assert.Equal((false, false, false), (refused.Open, refused.ToBuy, refused.Selling));
-
-        var drawn = new MarkRenderer().IndexTrades([waiting, selling, refused, ended], "S&P 400", day);
-
-        Assert.Contains("to buy at tomorrow's open", drawn, StringComparison.Ordinal);
-        Assert.Contains("<b>sells at tomorrow's open</b>: target reached", drawn, StringComparison.Ordinal);
-        Assert.Contains("not bought: no open was stored", drawn, StringComparison.Ordinal);
-        Assert.Contains(", sold at 121.00", drawn, StringComparison.Ordinal);
     }
 
     // The operator's ruling of 2026-11-03: the S&P 500's list as the others. A stored outcome and a fill with no sale is open, says
@@ -250,7 +243,6 @@ public partial class ReadSurface
         var summary = PicksScreen.Summary([firing]);
 
         Assert.Equal((1, 0, 1), (summary.Open, summary.Finished, summary.Selling));
-        Assert.Contains("1 of them sells at tomorrow's open", new MarkRenderer().PicksCounts(summary).Replace("&#39;", "'", StringComparison.Ordinal), StringComparison.Ordinal);
 
         var sale = new DateOnly(2026, 11, 3);
         var sold = Assert.Single(PicksScreen.Cells([FiredRow(outcome, sale, 109.5m, 1.5)], sale));
@@ -387,7 +379,7 @@ public partial class ReadSurface
         var page = new PaperPageView([], [], [], [], new PaperNotBought([]), [], null, Groups: groups);
         var drawn = new MarkRenderer().PaperBought(page, new PaperLink("500", null, false, null, null, null)).Replace("&#39;", "'", StringComparison.Ordinal);
 
-        Assert.Contains("data-same-trades=\"2\">The system has bought 6 trades since 2 Oct: 3 open, 1 reached their target, 2 hit their stop, +6.7% overall. 2 of them are the same trades before this version, kept apart under each account below and in none of its figures. <a href=", drawn, StringComparison.Ordinal);
+        Assert.Contains("data-same-trades=\"2\">The system has bought 6 trades since 2 Oct: 3 open, 1 reached their target, 2 hit their stop, <span class=\"gain\">+6.7%</span> overall. 2 of them are the same trades before this version, kept apart under each account below and in none of its figures. <a href=", drawn, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -468,86 +460,6 @@ public partial class ReadSurface
 
         // An idea and the watched pick on a night of one new pick is one too many.
         Assert.Equal("fail", CountsProof.Check(RestartGroups(), home.Replace("ideas: 0 stocks", "ideas: 1 stock", StringComparison.Ordinal), TonightAfterTheRestart, PaperAfterTheRestart).Single(verdict => verdict.Rule == rule).Verdict);
-    }
-
-    [Fact]
-    public void PastPicksSaysHowManyOfTheSystemsOpenTradesItsTableHolds()
-    {
-        Assert.Equal("Of the system's trades, 2 are open: 1 in this table and 1 under the other setups.", RestartGroups().OpenHere(1, "this table"));
-    }
-
-    // The 22.25 correction of 2026-11-11, on the operator's answer: on the S&P 600 Past picks said 26 in this table where the
-    // function counted 28, each live rule's account holding the trades its own list bought where the table draws the index's
-    // page list, which skips a stock another trade holds: SMP, bought by the drift's list on 3 Nov while the breakout's SMP from
-    // 30 Oct held it on the page's list. The line names those trades and the proof holds the table and them to the function.
-    [Fact]
-    public void PastPicksNamesTheTradesARulesOwnListBoughtWhileTheTablesListHeldTheStock()
-    {
-        var night = new DateOnly(2026, 11, 6);
-        IndexTradeCell Row(string ticker, string family, DateOnly listed) => new(ticker, null, family, family, listed, 100m, 95m, 110m, false, null, null, null, null);
-        PaperTrade Held(string ticker, DateOnly listed, DateOnly? ended = null) => new(ticker, listed.AddDays(1), 100m, 95m, ended, ended is null ? null : 104m, null, 1, Listed: listed);
-
-        PaperAccountSource Account(string family, params PaperTrade[] trades) =>
-            new($"list-{family}", family, PaperAccountView.Live, "Live", $"the live {family} rule", null, false, [.. trades.Select(trade => (trade, (double?)null))], new DateOnly(2026, 10, 1));
-
-        var table = new[] { Row("SMP", BreakoutRule.Name, new DateOnly(2026, 10, 29)), Row("ROW", DriftRule.Name, new DateOnly(2026, 11, 2)) };
-        var sources = new[]
-        {
-            Account(BreakoutRule.Name, Held("SMP", new DateOnly(2026, 10, 29))),
-            Account(DriftRule.Name, Held("SMP", new DateOnly(2026, 11, 2)), Held("ROW", new DateOnly(2026, 11, 2)), Held("SHUT", new DateOnly(2026, 10, 20), new DateOnly(2026, 11, 4)), Held("LATER", night)),
-            Account(QualityRule.Name, Held("BOOK", new DateOnly(2026, 11, 2))),
-        };
-
-        // Worked by hand: the drift's SMP alone, open and drawn by no row. ROW and the breakout's SMP have rows, SHUT ended,
-        // LATER is bought after the night and the quality book's holding is not of the table's setups.
-        Assert.Equal(1, PicksScreen.Unrowed(sources, table, PicksScreen.Tabled(Universes.Small), night));
-        Assert.Equal(0, PicksScreen.Unrowed(sources, [.. table, Row("SMP", DriftRule.Name, new DateOnly(2026, 11, 2))], PicksScreen.Tabled(Universes.Small), night));
-
-        var groups = RestartGroups() with { System = RestartGroups().System with { Open = 49 } };
-
-        Assert.Equal(
-            "Of the system's trades, 49 are open: 26 in this table, 2 more of its setups' bought by their rules' own lists while this table's list held the stock, and 21 under the other setups.",
-            groups.OpenHere(26, "this table", 2));
-        Assert.Equal("Of the system's trades, 49 are open: 26 in this table and 23 under the other setups.", groups.OpenHere(26, "this table"));
-
-        // The proof holds the table's 26 and the 2 together to the function's 28, and the table alone fails.
-        var count = new TradeCountView(40, 28, 12, 0, 0, 0, null);
-
-        Assert.Equal("pass", CountsProof.CheckPicks(count, 0, $"<p>{groups.OpenHere(26, "this table", 2)}</p>").Single(verdict => verdict.Rule == "Past picks' open are the system's of its setups").Verdict);
-        Assert.Contains(CountsProof.CheckPicks(count, 0, $"<p>{groups.OpenHere(26, "this table")}</p>"), verdict => verdict.Rule == "Past picks' open are the system's of its setups" && verdict.Verdict == "fail");
-    }
-
-    // The 22.25 correction of 2026-11-11, the mirror of the trades no row draws: on the S&P 400 on 5 Nov the page list skipped
-    // FCN, held by the breakout since 2 Nov, and took TOST as its fifth, while the live drift rule's own list bought FCN and
-    // stopped before TOST, so the table held a trade in none of the system's trades and the proof read 47 against 46.
-    [Fact]
-    public void PastPicksNamesTheTradesItsIndexsListBoughtInPlaceOfAStockAnotherSetupHeld()
-    {
-        var night = new DateOnly(2026, 11, 6);
-        var listed = new DateOnly(2026, 11, 5);
-        IndexTradeCell Row(string ticker, string family, DateOnly on) => new(ticker, null, family, family, on, 100m, 95m, 110m, false, null, null, null, null);
-        PaperTrade Held(string ticker, DateOnly on) => new(ticker, on.AddDays(1), 100m, 95m, null, null, null, 1, Listed: on);
-
-        var table = new[] { Row("HL", DriftRule.Name, listed), Row("TOST", DriftRule.Name, listed), Row("FCN", BreakoutRule.Name, new DateOnly(2026, 11, 2)), Row("OLD", DriftRule.Name, new DateOnly(2026, 9, 1)) };
-        var sources = new[]
-        {
-            new PaperAccountSource("list-drift", DriftRule.Name, PaperAccountView.Live, "Live", "the live drift rule", null, false, [(Held("HL", listed), null), (Held("FCN", listed), null)], new DateOnly(2026, 10, 1)),
-            new PaperAccountSource("list-breakout", BreakoutRule.Name, PaperAccountView.Live, "Live", "the live breakout rule", null, false, [(Held("FCN", new DateOnly(2026, 11, 2)), null)], new DateOnly(2026, 10, 1)),
-        };
-        var firstLive = new Dictionary<string, DateOnly?>(StringComparer.Ordinal) { [DriftRule.Name] = new DateOnly(2026, 10, 1), [BreakoutRule.Name] = new DateOnly(2026, 10, 1) };
-
-        // Worked by hand: TOST alone is the list's own. HL and the breakout's FCN are the accounts', OLD came before the drift
-        // went live, and the drift's FCN is the one trade drawn by no row.
-        Assert.Equal(1, PicksScreen.ListOwn(sources, table, PicksScreen.Tabled(Universes.Mid), firstLive));
-        Assert.Equal(1, PicksScreen.Unrowed(sources, table, PicksScreen.Tabled(Universes.Mid), night));
-
-        // The page's line: of its four open rows OLD before the drift went live and TOST the list's own, so 2 in this table and
-        // the drift's FCN more, the function's 3, which the proof holds.
-        var groups = RestartGroups() with { System = new TradeCountView(5, 5, 0, 0, 0, 0, null) };
-        var page = System.Net.WebUtility.HtmlDecode(new SinglePageApp().IndexPicksRegion(new MarkRenderer(), night, Universes.Mid, string.Empty, table, [], null, null, null, groups, firstLive, 1, 1));
-
-        Assert.Contains("Of the system's trades, 5 are open: 2 in this table, 1 more of its setups' bought by their rules' own lists while this table's list held the stock, and 2 under the other setups. The table's other 1 open came before their setups went live. The table's other 1 open was bought by the index's list in place of a stock another setup's trade held, which the setup's live rule bought instead, and is in none of the system's trades.", page, StringComparison.Ordinal);
-        Assert.Equal("pass", CountsProof.CheckPicks(new TradeCountView(3, 3, 0, 0, 0, 0, null), 0, page).Single(verdict => verdict.Rule == "Past picks' open are the system's of its setups").Verdict);
     }
 
     // The 22.25 correction of 2026-11-11, from phase 22's second sign-off review (G1): the approved change to the S&P 500's
@@ -631,15 +543,8 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void TheProofHoldsPastPicksAndTheRunPageToTheFunctionsCount()
+    public void TheProofHoldsTheRunPageToTheFunctionsCount()
     {
-        var count = new TradeCountView(3, 2, 1, 1, 1, 0, null);
-        var page = "<p>Of the system's trades, 2 are open: 2 in this table and 0 under the other setups.</p><dl><div><dt>To buy at tomorrow's open</dt><dd>1</dd></div><div><dt>Reached target</dt><dd>1</dd></div><div><dt>Stopped out</dt><dd>0</dd></div></dl>";
-
-        Assert.All(CountsProof.CheckPicks(count, 1, page), verdict => Assert.Equal("pass", verdict.Verdict));
-        Assert.Contains(CountsProof.CheckPicks(count with { Open = 9 }, 1, page), verdict => verdict.Verdict == "fail");
-        Assert.Contains(CountsProof.CheckPicks(count, 2, page), verdict => verdict.Verdict == "fail");
-
         var run = "<p>The pullback's trades under every version, part of the system's trades: 4 bought, 2 still open, 2 decided</p>";
 
         Assert.All(CountsProof.CheckRun(RestartGroups(), run), verdict => Assert.Equal("pass", verdict.Verdict));

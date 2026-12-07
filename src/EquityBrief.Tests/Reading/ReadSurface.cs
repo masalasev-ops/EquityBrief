@@ -117,8 +117,9 @@ public partial class ReadSurface
             .. FamilyCardClaims.Except(RetiredCardRows),
             .. TwoFamilyClaims,
 
-            // 13.5, the pages around the setup families, less the list across the setups 19.3 retired.
-            .. FamilyPagesClaims.Except(RetiredCardRows),
+            // 13.5, the pages around the setup families, less the list across the setups 19.3 retired and Past picks' rows 24.59
+            // took out.
+            .. FamilyPagesClaims.Except(RetiredCardRows).Except(RetiredPastPicksRows),
 
             // 13.9, the run page's records of the registered family rules.
             .. FamilyRecordPageClaims,
@@ -156,9 +157,9 @@ public partial class ReadSurface
             // 19.3, every setup card built one way and the heavyweights card's tiles, sectors and standing.
             .. SetupCardRows,
 
-            // 19.4, paper trading and each account's trade log, less the table of every account its correction retired, and
-            // that correction's parts.
-            .. PaperRows.Except(RetiredPaperRows),
+            // 19.4, paper trading, less the table of every account its correction retired and the trade log 24.59 took out with
+            // Past picks, and that correction's parts.
+            .. PaperRows.Except(RetiredPaperRows).Except(RetiredPastPicksRows),
             .. PaperPageRows,
 
             // 19.5, Universe's tiles, search, sorting, rows a page, chips, bars, phone cards and corrections, and the two
@@ -192,8 +193,8 @@ public partial class ReadSurface
             .. ChartGraphRows,
             .. AnalystPageRows,
 
-            // 22.1, the short-term dip's card on Tonight and its trades on Past picks.
-            .. DipPageRows,
+            // 22.1, the short-term dip's card on Tonight, its trades on Past picks taken out at 24.59.
+            .. DipPageRows.Except(RetiredPastPicksRows),
 
             // 22.4, the chart page's brief read.
             .. BriefRows,
@@ -375,8 +376,8 @@ public partial class ReadSurface
             .. HeavyweightSelectorClaims,
 
             // 14.3, the sector heavyweights on the pages: tonight's card, a name's line and Past picks' holdings, less the
-            // card's sector cell and held while leading, which 19.3 retired.
-            .. HeavyweightPageClaims.Except(RetiredCardRows),
+            // card's sector cell and held while leading, which 19.3 retired, and the holdings 24.59 took out with Past picks.
+            .. HeavyweightPageClaims.Except(RetiredCardRows).Except(RetiredPastPicksRows),
 
             // 14.6, the sector heavyweights' registered rules' records on the run page.
             .. HeavyweightRecordPageClaims,
@@ -582,9 +583,10 @@ public partial class ReadSurface
             CheckReach.Key("15.16 Watch list", "What the swing filter said of it, that no answer is stored for the night"),
             CheckReach.Key("15.16 Watch list", "Take it out"),
 
-            // The 12.2 correction's Past picks screen, the name page's region, the eighth mark and section
-            // 18's two rows for the screen.
-            .. PastPicksClaims,
+            // The 12.2 correction's name page region, the eighth mark and section 18's two rows, less Past picks' screen, which
+            // 24.59 took out; and the rows 24.59 adds in its place.
+            .. PastPicksClaims.Except(RetiredPastPicksRows),
+            .. PastPicksMovedRows,
 
             // 17.3's setup ledger page under Universe, and from 22.2 its card of the short-term dip's counts.
             .. LedgerPageClaims,
@@ -611,13 +613,13 @@ public partial class ReadSurface
             .. ApprovalPageClaims,
 
             // The 12.2 correction's one open trade per stock on the pages: Still open on tonight's page, the
-            // two marks on Past picks and section 18's row for a still open trade with no outcome row.
-            .. OpenTradeClaims,
+            // two marks on Past picks 24.59 took out, and section 18's row for a still open trade with no outcome row.
+            .. OpenTradeClaims.Except(RetiredPastPicksRows),
 
-            // The fundamentals item's screens: the list's state, its word and its order, what the numbers say,
-            // Past picks' state and order, and the three failure rows a reader sees on a page, the quarters
-            // step's line on the run page among them.
-            .. FundamentalsScreenClaims,
+            // The fundamentals item's screens: the list's state, its word and its order, what the numbers say, and the
+            // three failure rows a reader sees on a page, the quarters step's line on the run page among them, Past picks'
+            // state and order taken out at 24.59.
+            .. FundamentalsScreenClaims.Except(RetiredPastPicksRows),
             "What the numbers say, pattern by pattern",
             CheckReach.Key(Scope.FailureTable, "A member the provider returns no quarter for"),
             CheckReach.Key(Scope.FailureTable, "A member's new quarter is not yet posted when it is asked"),
@@ -636,7 +638,6 @@ public partial class ReadSurface
             CheckReach.Key("15.8 Universe", "The table, each column heading saying what its column holds while the pointer is over it"),
             CheckReach.Key("15.7 Tonight", "The list, each column heading saying what its column holds while the pointer is over it"),
             CheckReach.Key("15.9 Name", "Peers, each column heading saying what its column holds while the pointer is over it"),
-            CheckReach.Key("15.17 Past picks", "Every trade, each column heading saying what its column holds while the pointer is over it"),
             CheckReach.Key("15.9 Name", "Peers, how far it sits below the stored year's high"),
             CheckReach.Key("15.9 Name", "Peers, its return over sixty sessions"),
             CheckReach.Key("15.9 Name", "Peers, its trend state"),
@@ -5341,9 +5342,12 @@ public partial class ReadSurface
 
     internal const string RowProvisional = "<span class=\"status-pill provisional\">Not yet tested</span>";
 
-    // Paper trading's tiles, one a rule's running revision, each with its family and standing.
+    // The opening of a running revision's row on Accounts' statement, from 24.59 in the tiles' place, before its family.
+    internal const string StatementHead = "<tr data-statement=\"[^\"]*\" data-adds=\"[a-z]+\"";
+
+    // Accounts' statement rows, one a rule's running revision, each with its family and standing.
     internal static (string Family, string Standing)[] RevisionTilesOf(string page) =>
-        [.. Regex.Matches(page, "<a class=\"revision-tile\" data-family=\"([^\"]+)\" data-standing=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value))];
+        [.. Regex.Matches(page, StatementHead + " data-family=\"([^\"]+)\" data-standing=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value))];
 
     // The rules a rule's page links, each to its own page, in their order; and the one drawn.
     // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page

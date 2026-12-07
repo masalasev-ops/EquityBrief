@@ -213,8 +213,7 @@ public static partial class TonightScreen
         ReadByLiveRule(night, family) ? StandingRows(IndexRuleCandidate.FamilyOn(family, index), register, ReadAsOf(night, night.Session)).Live?.Candidate : null;
 
     // The families an index's night read by their live rules, each with its setup's heading and the day its rule went
-    // live, in the one family order; none on a night no freeze was read by. Past picks names them as frozen and every
-    // other family as provisional.
+    // live, in the one family order; none on a night no freeze was read by.
     public static IReadOnlyList<(string Family, string Heading, DateOnly Since)> FrozenOn(UniverseChoice universe, IReadOnlyList<CandidateRow> register, IndexNightRow? night) =>
         night is null
             ? []

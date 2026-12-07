@@ -9,9 +9,8 @@ namespace EquityBrief.Tests.Reading;
 
 // read-surface, 13.5: the pages around the setup families, each read back off the rendered page over a
 // constructed night the lister drew. Tonight's market line and its one list of stocks close to a buy point
-// across every setup; Past picks' setup filter and label, a trailing trade drawn with no target and its
-// result in multiples of its risk, and a provisional setup's trades kept out of the share; a name's page
-// saying which setup lists it; and the run page's row a setup.
+// across every setup; a provisional setup's trades kept out of the share; a name's page saying which setup
+// lists it; and the run page's row a setup.
 // see: Tonight's page is drawn from setup families, each a rule of its own listing at most five a night
 public partial class ReadSurface
 {
@@ -143,7 +142,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"g-s\">7 new picks to buy at Monday's open, from the pullback and the breakout.</span>", minute, StringComparison.Ordinal);
         Assert.Contains("Earnings drift found nothing tonight.", Assert.Single(Blocks(page, "<section class=\"card tn-setups\".*?</thead>")), StringComparison.Ordinal);
         Assert.Contains("<span class=\"g-s\">None ended tonight.</span>", minute, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, 8 of them bought under the current rules since 25 Sep. <a href=\"#/picks?status=open\">See them on Past picks</a>, and those bought under the current rules on <a href=\"#/paper\">Paper trading</a></p>", page, StringComparison.Ordinal);
+        Assert.Matches("<p class=\"tn-open\" data-line=\"open\">8 trades are open on the S&P 500, 8 of them bought under the current rules since 25 Sep\\. See them on <a href=\"#/paper/accounts(\\?universe=500)?\">Paper trading's Accounts</a></p>", page);
         Assert.Contains(FormattableString.Invariant($"<div class=\"minute-line\" data-line=\"one-step\"><p class=\"minute-head\"><b>2 stocks are one step from qualifying.</b></p><p class=\"minute-said\">They could become picks in the next few nights. <a class=\"close-open\" href=\"#/night/{TheSwitch}?universe=500&close=open\">See which, and the step each is missing</a></p></div>"), page, StringComparison.Ordinal);
 
         // Read back against the store: the buy points are the listed rows, and the open trade is the one
@@ -429,59 +428,8 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task PastPicksFiltersBySetupLabelsEachTradeAndKeepsAProvisionalSetupsTradesOutOfTheShare()
+    public void TheShareKeepsAProvisionalSetupsTradesOut()
     {
-        using var store = await FamilyPagesStore();
-        using var host = new Host(store.Root);
-        using var client = host.CreateClient();
-
-        // Every trade the page listed: the pullback's F1 to F5 tonight and HELD the night before, six; and
-        // the breakout's K1 and K2 tonight and B0 on 2026-09-25, three. Nine in all.
-        var all = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-
-        Assert.Contains("data-trades=\"9\" data-shown=\"9\"", all, StringComparison.Ordinal);
-        Assert.Equal(
-            [("all", "9"), ("pullback", "6"), ("breakout", "3")],
-            Regex.Matches(all, "<a class=\"chip\" data-filter=\"setup\" data-value=\"([^\"]+)\"[^>]*>[^<]+<span class=\"n\">(\\d+)</span>").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
-
-        // The breakout's trades are a provisional setup's: three, marked, and in no share.
-        Assert.Contains("<p class=\"provisional-count\" data-provisional=\"3\">3 of them were listed by a setup not yet frozen: followed like any other, and in no share and no average until its freeze.</p>", all, StringComparison.Ordinal);
-
-        // The filter keeps exactly the breakout's trades, newest first, and the counts follow: three listed,
-        // two open and one finished.
-        var breakouts = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?setup=breakout"));
-
-        Assert.Contains("data-trades=\"3\" data-shown=\"3\"", breakouts, StringComparison.Ordinal);
-        Assert.Equal(
-            ["K1", "K2", "B0"],
-            Regex.Matches(breakouts, "<tr data-ticker=\"([^\"]+)\" data-night=").Select(match => match.Groups[1].Value));
-        Assert.Equal(
-            Strings(store, "SELECT ticker FROM family_pick WHERE family = 'breakout' AND state = 'listed' ORDER BY session_date DESC, place;"),
-            Regex.Matches(breakouts, "<tr data-ticker=\"([^\"]+)\" data-night=").Select(match => match.Groups[1].Value));
-        Assert.Contains("<a class=\"chip\" data-filter=\"setup\" data-value=\"breakout\" aria-pressed=\"true\" href=\"#/picks?setup=breakout\">Breakout<span class=\"n\">3</span></a>", breakouts, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/picks?setup=breakout&status=open\"", breakouts, StringComparison.Ordinal);
-
-        // Each row carries its setup's label, marked provisional; a pullback's row carries the pullback's.
-        var sold = breakouts[breakouts.IndexOf("<tr data-ticker=\"B0\"", StringComparison.Ordinal)..];
-
-        sold = sold[..sold.IndexOf("</tr>", StringComparison.Ordinal)];
-
-        Assert.Contains("<td class=\"setup\" data-setup=\"breakout\" data-provisional=\"true\"><span class=\"tag-stack\">Breakout <span class=\"vtag\">starting settings, not yet registered</span></span></td>", sold, StringComparison.Ordinal);
-        Assert.Matches("<td class=\"setup\" data-setup=\"pullback\" data-provisional=\"false\"><span class=\"tag-stack\">Pullback<a class=\"vtag\" data-revision=\"[0-9]+\" data-family=\"pullback\" href=\"[^\"]+\">Revision [0-9]+, running since [^<]+</a></span></td>", all);
-
-        // B0, the trailing trade: bought at 50 with the stop at 47 and no target, sold at its trailing stop
-        // 6 per cent up on the 6 per cent it risked, a result of +1.00 times its risk.
-        Assert.Contains("data-buy=\"50\">50.00</td><td class=\"r num\" data-stop=\"47\">47.00</td><td class=\"r num\" data-target=\"none\">trailing</td>", sold, StringComparison.Ordinal);
-        Assert.Contains("trailing stop, no target", sold, StringComparison.Ordinal);
-        Assert.Contains("data-result=\"1\">+1.00 ×</td>", sold, StringComparison.Ordinal);
-        Assert.Equal(TrailingExit.Trailed, Strings(store, "SELECT outcome FROM forward_return WHERE ticker = 'B0';").Single());
-
-        // The pullback's filter keeps its six.
-        var pullbacks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?setup=pullback"));
-
-        Assert.Contains("data-trades=\"6\" data-shown=\"6\"", pullbacks, StringComparison.Ordinal);
-        Assert.DoesNotContain("provisional-count", pullbacks, StringComparison.Ordinal);
-
         // The share's own count, by hand over two constructed trades that each reached a target with a
         // break-even of 40 per cent: the pullback's is decided, and the drift's, listed by a setup handed in
         // as provisional, is counted as listed and finished and is no decided trade.

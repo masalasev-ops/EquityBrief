@@ -109,7 +109,7 @@ public partial class ReadSurface
     {
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("} else if (path === '#/paper' || path === '#/account') {", shell, StringComparison.Ordinal);
+        Assert.Contains("} else if (path === '#/paper' || path === '#/account' || path === '#/picks') {", shell, StringComparison.Ordinal);
         Assert.Contains("[path, query] = paperMoved(path, query);", shell, StringComparison.Ordinal);
         Assert.Contains("if (path === '#/account') { return ['#/paper/accounts', held.toString()]; }", shell, StringComparison.Ordinal);
         Assert.Contains("[\"rule\",\"show-rule\",\"tab\",\"page\",\"unfold\",\"vtab\",\"vpage\",\"variants\"].some(key => held.has(key))", shell, StringComparison.Ordinal);
@@ -130,7 +130,7 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper/accounts?universe=400"));
         var rows = Regex.Matches(page, "<tr class=\"st-trade\" data-on-group=\"[a-z]+\" data-ticker=\"([A-Z0-9]+)\" data-family=\"([a-z]+)\".*?</tr>", RegexOptions.Singleline)
-            .Where(match => match.Value.Contains("data-row-of=\"statement-open\"", StringComparison.Ordinal))
+            .Where(match => match.Value.Contains("data-row-of=\"statement-open ", StringComparison.Ordinal))
             .ToDictionary(match => match.Groups[1].Value, match => match.Value, StringComparer.Ordinal);
 
         Assert.Equal(["O1", "O2", "O3", "S1"], rows.Keys.Order(StringComparer.Ordinal));
@@ -138,7 +138,7 @@ public partial class ReadSurface
 
         // A group a statement row in the menu's order, the pullback's three costing 1,000, 950 and 1,000 and the breakout's one
         // 1,000, each subtotal its row's figures in the summary, and every row adding up.
-        Assert.Matches("data-subtotal-of=\"Pullback, [^\"]+\"><td colspan=\"3\">Pullback, 3 open</td><td class=\"r num\" data-cost=\"2950.00\">\\$2,950</td>.*?data-subtotal-of=\"Breakout, [^\"]+\"><td colspan=\"3\">Breakout, 1 open</td><td class=\"r num\" data-cost=\"1000.00\">\\$1,000</td>", page.ReplaceLineEndings(" "));
+        Assert.Matches("data-subtotal-of=\"Pullback, [^\"]+\"><td colspan=\"3\">Pullback, <span[^>]*data-count=\"3\" data-count-same>3 open</span></td><td class=\"r num\" data-cost=\"2950.00\">\\$2,950</td>.*?data-subtotal-of=\"Breakout, [^\"]+\"><td colspan=\"3\">Breakout, <span[^>]*data-count=\"1\" data-count-same>1 open</span></td><td class=\"r num\" data-cost=\"1000.00\">\\$1,000</td>", page.ReplaceLineEndings(" "));
         Assert.DoesNotContain("data-adds=\"no\"", page, StringComparison.Ordinal);
         Assert.Empty(EquityBrief.Api.Reading.SiteSweep.NotAddingUp(page));
 
@@ -221,11 +221,11 @@ public partial class ReadSurface
         Assert.Contains("data-count=\"7\" data-count-shown=\"7\">Showing 7 of 7 open trades</p>", html, StringComparison.Ordinal);
         Assert.Equal(["P7", "P6", "P5", "P4", "P3", "P2", "P1"], Regex.Matches(html, "<tr class=\"st-trade\" data-on-group=\"pullback\" data-ticker=\"([A-Z0-9]+)\"").Select(match => match.Groups[1].Value));
         Assert.DoesNotContain(" hidden", html, StringComparison.Ordinal);
-        Assert.Contains("<tr class=\"st-sub\" data-on-group=\"pullback\" data-subtotal-of=\"Pullback, revision 1\"><td colspan=\"3\">Pullback, 7 open</td><td class=\"r num\" data-cost=\"700.00\">$700</td><td></td><td class=\"r num\" data-in-open=\"740.00\">$740</td><td class=\"r num\" data-open-result=\"40.00\">", html, StringComparison.Ordinal);
+        Assert.Contains("<tr class=\"st-sub\" data-on-group=\"pullback\" data-subtotal-of=\"Pullback, revision 1\"><td colspan=\"3\">Pullback, <span data-count-of=\"statement-open-list-pullback\" data-count=\"7\" data-count-same>7 open</span></td><td class=\"r num\" data-cost=\"700.00\">$700</td><td></td><td class=\"r num\" data-in-open=\"740.00\">$740</td><td class=\"r num\" data-open-result=\"40.00\">", html, StringComparison.Ordinal);
 
         // The summary: the pullback's 10,000 less 700 in cash and 740 in its trades, 10,040 in all; the breakout and the drift
         // untouched, saying no trade yet and why the drift is quiet where its nights are read; and every rule together 30,040.
-        Assert.Contains("<tr data-statement=\"Pullback, revision 1\" data-adds=\"yes\" data-family=\"pullback\">", summary, StringComparison.Ordinal);
+        Assert.Contains("<tr data-statement=\"Pullback, revision 1\" data-adds=\"yes\" data-family=\"pullback\" data-standing=", summary, StringComparison.Ordinal);
         Assert.Matches("data-statement=\"Pullback, revision 1\".*?data-started=\"10000.00\".*?data-closed-result=\"0.00\".*?data-open-result=\"40.00\".*?data-now=\"10040.00\".*?data-cash=\"9300.00\".*?data-in-open=\"740.00\"", summary);
         Assert.Contains("revision 1 · no trades yet", summary, StringComparison.Ordinal);
         Assert.Matches("<tr data-statement=\"Every rule together\" data-adds=\"yes\" data-total>.*?data-started=\"30000.00\".*?data-now=\"30040.00\".*?data-cash=\"29300.00\".*?data-in-open=\"740.00\"", summary);
@@ -383,13 +383,13 @@ public partial class ReadSurface
 
         var accounts = Drawn(SinglePageApp.AccountsPartName, new PaperLink("500"));
 
-        Assert.Contains("<span class=\"row-note\">revision 2 · 12 open, 12 closed</span>", accounts, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"st-earlier\"><span class=\"st-rule\">Revision 1, its own account</span><span class=\"row-note\">1 open, 0 closed</span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"row-note\">revision 2 · <span data-count-of=\"statement-open-list-improving\" data-count=\"12\">12 open</span>, <span data-count-of=\"statement-closed-list-improving\" data-count=\"12\">12 closed</span></span>", accounts, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"st-earlier\"><span class=\"st-rule\">Revision 1, its own account</span><span class=\"row-note\"><span data-count-of=\"statement-open-list-improving-earlier\" data-count=\"1\">1 open</span>, <span data-count-of=\"statement-closed-list-improving-earlier\" data-count=\"0\">0 closed</span></span>", accounts, StringComparison.Ordinal);
         Assert.Matches($"data-statement=\"{Regex.Escape(EquityBrief.Core.Families.ImprovingRule.Label)}, revision 2\".*?data-closed-result=\"240.00\".*?data-open-result=\"120.00\".*?data-now=\"100360.00\".*?data-cash=\"99040.00\".*?data-in-open=\"1320.00\"", accounts);
         Assert.Contains("<span class=\"row-note\" data-quiet>No pick since 1 Dec: its market check let it buy on 1 of 2 nights, and no stock met the rest of its rule.</span>", accounts, StringComparison.Ordinal);
         Assert.DoesNotContain("data-adds=\"no\"", accounts, StringComparison.Ordinal);
-        Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-open\"").Count);
-        Assert.Equal(12, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-closed\"").Count);
+        Assert.Equal(13, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-open ").Count);
+        Assert.Equal(12, Regex.Matches(accounts, "<tr class=\"st-trade\" [^>]*data-row-of=\"statement-closed ").Count);
         Assert.Matches("<tr class=\"st-trade\" data-on-group=\"improving\" data-ticker=\"O99\".*?<span class=\"row-note\">revision 1</span>", accounts);
 
         // The closed list at its second page and the open list at its first.

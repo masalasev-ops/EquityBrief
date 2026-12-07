@@ -245,6 +245,7 @@ public static class JudgeScreen
                 Prompt = one.Key.Contains(KeyMark, StringComparison.Ordinal) ? one.Key[..one.Key.LastIndexOf(KeyMark, StringComparison.Ordinal)] : null,
                 Walk = walk,
                 Before = PickerAccounts.Before(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close),
+                Statement = Core.Paper.PaperStatement.Of(walk, settings.Size, Close),
             };
         }
 
@@ -272,7 +273,10 @@ public static class JudgeScreen
             double? noneOver = null;
             (double? Result, double? OverSamePlan)[] acrossResults = [.. acrossTrades.Select(trade => (trade is { } held ? JudgeAccounts.ResultOf(held) : null, noneOver))];
 
-            acrossView = new JudgeVersionView(SinglePageApp.AcrossNumber, acrossFirst, acrossPicks[^1].Session, cards, JudgeScore.Of(acrossResults), acrossWalk.Values);
+            acrossView = new JudgeVersionView(SinglePageApp.AcrossNumber, acrossFirst, acrossPicks[^1].Session, cards, JudgeScore.Of(acrossResults), acrossWalk.Values)
+            {
+                Statement = Core.Paper.PaperStatement.Of(acrossWalk, settings.Size, Close),
+            };
             acrossOpen = cards.Any(card => card.Held is null or { Skipped: null, Ended: null });
         }
 
@@ -512,6 +516,7 @@ public static class JudgeScreen
             {
                 Walk = judgeWalk,
                 Before = PickerAccounts.Before(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close),
+                Statement = Core.Paper.PaperStatement.Of(judgeWalk, settings.Size, Close),
             };
 
         // The trained partner's account on the index: each night's top 5 by its score, bought within the picker's range and walked
@@ -555,6 +560,7 @@ public static class JudgeScreen
                 Variant = PartnerPicks.AccountName,
                 Walk = partnerWalk,
                 Before = PickerAccounts.Before(settings, [.. placed.Select(one => one.Trade).OfType<PaperTrade>()], [.. allSessions.Where(session => session >= partnerFirst)], Close),
+                Statement = Core.Paper.PaperStatement.Of(partnerWalk, settings.Size, Close),
             };
         }
 

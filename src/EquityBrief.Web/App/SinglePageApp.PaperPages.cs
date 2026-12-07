@@ -64,14 +64,22 @@ public sealed partial class SinglePageApp
     public static string FirstRule => SetupFamilies.Order[0];
 
     // An address of the one page as the page that holds it now, its path and its query, and any other as it stands.
+    // From 24.59 Past picks' address and each of its filters and trade logs opens Accounts on the index it named, whose closed
+    // trades and monthly-test column hold what it drew.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
     public static (string Path, string Query) PaperMoved(string path, string query)
     {
-        if (path is not (PaperRoute or AccountRoute))
+        if (path is not (PaperRoute or AccountRoute or PicksRoute))
         {
             return (path, query);
         }
 
         var pairs = query.Split('&', StringSplitOptions.RemoveEmptyEntries).Select(pair => pair.Split('=', 2)).Select(pair => (Key: pair[0], Value: pair.Length > 1 ? pair[1] : string.Empty)).ToList();
+
+        if (path == PicksRoute)
+        {
+            return (PaperAccountsRoute, string.Join("&", pairs.Where(pair => pair.Key == Universes.Query).Select(pair => pair.Key + "=" + pair.Value)));
+        }
 
         string? Take(string key)
         {

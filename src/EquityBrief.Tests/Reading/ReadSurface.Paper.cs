@@ -11,15 +11,16 @@ using EquityBrief.Worker.Candidates;
 
 namespace EquityBrief.Tests.Reading;
 
-// read-surface, 19.4: paper trading and each account's trade log. An account is walked by hand a session at a time, a
-// skip, an uncosted trade and an open position through a split among it; each round trip is read in its order; and the
-// page and the trade log are read back off the rendered markup over a constructed store, the test years verdict and the
-// record since registration apart, with the account's settings in no byte of the store or the run log.
+// read-surface, 19.4: paper trading's accounts. An account is walked by hand a session at a time, a skip, an uncosted trade
+// and an open position through a split among it; each round trip is read in its order; and the page and an account's own
+// page are read back off the rendered markup over a constructed store, the test years verdict and the record since
+// registration apart, with the account's settings in no byte of the store or the run log.
 // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
 // see: A rule's scorecard draws its test years and its record since it went live as two halves, and never adds them together
 public partial class ReadSurface
 {
-    // The rows 19.4 adds that this check reaches: paper trading's seven and the trade log's two.
+    // The rows 19.4 adds that this check reaches: paper trading's seven and the trade log's two, which 24.59 takes out with Past
+    // picks.
     internal static readonly string[] PaperRows =
     [
         .. new[] { "Your account", "The chart", "The chart's key", "Every account", "An account's test years verdict", "An account's record since registration", "An account's start and the version it counts", "The lines beneath" }
@@ -161,7 +162,7 @@ public partial class ReadSurface
         Assert.Contains("<summary>Change the account</summary>", page, StringComparison.Ordinal);
         Assert.Contains("value=\"98765.43\"", page, StringComparison.Ordinal);
 
-        // A tile a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
+        // A statement row, from 24.59 in a tile's place, a family's live or provisional rule in the one family order, from 22.11 Quality at a fair price's after them,
         // provisional where no freeze stands, and from 22.3 the short-term dip's in the page's order before the sector
         // heavyweights', and from 22.13 none of the fundamentals-first family's; and every rule linked in that order.
         Assert.Equal(
@@ -171,9 +172,8 @@ public partial class ReadSurface
 
         // Within the breakout the running revision that passed and the variant within luck; the variant's record since
         // registration too few, 2 of 300, beside its result and never in its verdict.
-        var live = AccountRowOf(page, "list-breakout");
         var variant = AccountRowOf(page, variantKey);
-        var score = Regex.Match(page, "<div class=\"score\" .*?<div class=\"score-pooled\"", RegexOptions.Singleline).Value;
+        var score =Regex.Match(page, "<div class=\"score\" .*?<div class=\"score-pooled\"", RegexOptions.Singleline).Value;
 
         Assert.Contains($"<div class=\"score\" data-family=\"breakout\" data-standing=\"live\" data-verdict=\"{RuleVerdict.Passed}\">", score, StringComparison.Ordinal);
         Assert.Contains($"<span class=\"pill verdict\" data-verdict=\"{RuleVerdict.Passed}\">{RuleVerdict.Passed}</span>", score, StringComparison.Ordinal);
@@ -188,9 +188,9 @@ public partial class ReadSurface
         Assert.Contains($"<div class=\"sy better\" data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +12.50 risks against 0.00 risks\">", score, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.TunedLine, score, StringComparison.Ordinal);
 
-        // Each opens its own trade log on the index.
-        Assert.Contains($"href=\"#/picks?universe=500&account={Uri.EscapeDataString(variantKey)}\"", variant, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"paper-log\" href=\"#/picks?universe=500&account=list-breakout\">Its trade log</a>", live, StringComparison.Ordinal);
+        // The variant opens its own trades on the index, on its rule's page with it chosen.
+        Assert.Contains($"href=\"{new PaperLink("500", Rule: "breakout") { Pick = variantKey }.Href}\"", variant, StringComparison.Ordinal);
+        Assert.DoesNotContain("#/picks", page, StringComparison.Ordinal);
 
         // The chart draws the heads and yours by default and no variant; the breakout chosen in the hash adds the
         // variant's line dashed, each line with a key whose press the shell's script toggles.
@@ -205,61 +205,6 @@ public partial class ReadSurface
         // The lines beneath what the system bought and the variants' table.
         Assert.Contains("A variant that does better can become the next revision only at a monthly run, on your word.", page, StringComparison.Ordinal);
         Assert.Contains(ReaderText.Words(MarkRenderer.EntryPriceLine), page, StringComparison.Ordinal);
-
-        // The variant's trade log: its verdict and its label apart, its trades newest first, the open one's result so far
-        // at tonight's close, and the running total of the two ended, half a risk, not evidence yet.
-        var log = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/picks?account={Uri.EscapeDataString(variantKey)}"));
-
-        Assert.Contains($"<div class=\"paper-log-head\" data-account=\"{variantKey}\" data-family=\"breakout\" data-trades=\"3\">", log, StringComparison.Ordinal);
-        Assert.Contains($"<span data-verdict=\"{RuleVerdict.WithinLuck}\">{RuleVerdict.WithinLuck}</span>", log, StringComparison.Ordinal);
-        Assert.Contains("too few trades (2 of 300)", log, StringComparison.Ordinal);
-        Assert.Equal(["T6", "T1", "T7"], Regex.Matches(log, "<tr data-ticker=\"([^\"]+)\" data-bought=").Select(match => match.Groups[1].Value));
-
-        // From 19.11 each trade's stock opens its chart page.
-        Assert.Equal(["T6", "T1", "T7"], Regex.Matches(log, "<td><a href=\"#/chart/([^\"]+)\">").Select(match => match.Groups[1].Value));
-        Assert.Matches("<tr data-ticker=\"T6\" data-bought=\"2026-10-01\" data-open=\"true\">.*?<span class=\"gain\">\\+1\\.00</span> risks <span class=\"degraded\">so far</span>", log);
-        Assert.Contains("<figure class=\"paper-running\" data-total=\"0.5\" data-ended=\"2\">", log, StringComparison.Ordinal);
-        Assert.Contains(", not evidence yet", log, StringComparison.Ordinal);
-        Assert.Contains(MarkRenderer.EntryPriceLine, log, StringComparison.Ordinal);
-
-        // The lists' view: the selector with the lists first, then from the 19.4 correction of 2026-10-13 each family's
-        // live or provisional account and its variants in the one family order, the pullback's before the breakout's,
-        // and You last, from 22.13 the fundamentals-first family's account among them no more; and each family's verdict
-        // beside the lists' trades.
-        var lists = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-        var options = Regex.Matches(lists, "<select data-merge-key=\"account\".*?</select>", RegexOptions.Singleline).First().Value;
-
-        // Rule lists every rule's running revisions first and each rule in the one order; with a rule chosen, Show lists its
-        // running revision and then its variants.
-        Assert.Equal(
-            ["", "list-pullback", "list-breakout", "list-drift", "list-dip", "list-heavyweight", "list-quality", "list-improving"],
-            Regex.Matches(options, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value));
-        Assert.Equal(
-            ["list-breakout", variantKey],
-            Regex.Matches(Regex.Matches(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?account=list-breakout")), "<select data-merge-key=\"account\".*?</select>", RegexOptions.Singleline)[1].Value, "<option value=\"([^\"]*)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains($"<li data-family=\"breakout\" data-verdict=\"{RuleVerdict.Passed}\">", lists, StringComparison.Ordinal);
-
-        // From the 19.4 correction of 2026-10-21 each family's line keeps its too-few words inside its sentence, between
-        // its count and where its record starts: the rule setting them on a line of their own beneath a return in paper
-        // trading's variants table is taken back to the sentence's flow in every sentence holding them, this one and a
-        // trade log's.
-        var heads = Assert.Single(Blocks(lists, "<div class=\"paper-heads\" data-as-worded>.*?</div>"));
-
-        Assert.Matches("Since it started running: \\d+ trades?, <span class=\"too-few\">too few (trades|months) \\(\\d+ of \\d+\\)</span>\\.", heads);
-        Assert.Contains(".too-few{display:block;font-size:12px;color:var(--soft)}", Stylesheet.Css, StringComparison.Ordinal);
-        Assert.Contains(".paper-log-since .too-few,.paper-heads .too-few{display:inline}", Stylesheet.Css, StringComparison.Ordinal);
-
-        // From the 22.11 correction of 2026-10-25 each family is named by its label in the selector and beside its
-        // verdict, the quality family's among them, and never by the word the store keeps it under; from 22.13 the
-        // fundamentals-first family's among them no more, and from 22.15 the Fundamentals family's among them.
-        var chips = Regex.Matches(heads, "<span class=\"fam-swatch\" data-family=\"([^\"]+)\"></span>([^<]+)</span>").Select(match => (Family: match.Groups[1].Value, Label: match.Groups[2].Value)).ToArray();
-
-        Assert.Equal(7, chips.Length);
-        Assert.Contains(chips, chip => chip.Family == "improving" && chip.Label == "Fundamentals");
-        Assert.DoesNotContain(chips, chip => chip.Family == "fundamentals");
-        Assert.All(chips, chip => Assert.NotEqual(chip.Family, chip.Label));
-        Assert.Contains(("quality", "Quality at a fair price"), chips);
-        Assert.Contains("<option value=\"list-quality\">Quality at a fair price</option>", options, StringComparison.Ordinal);
 
         // The settings are in no byte of the store, no run log row and no exported report.
         Assert.DoesNotContain("98765", await client.GetStringAsync("/exports/name/T6"), StringComparison.Ordinal);
@@ -338,30 +283,22 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"row-note\">since 21 Sep 2026</span>", row, StringComparison.Ordinal);
         Assert.Contains("$10,090", own, StringComparison.Ordinal);
 
-        // Its trade log counts all four under its one revision and folds none, E2's result so far 1 risk at 103 over 100 on
-        // a risk of 3, and its running total E1's 1, N1's 2 and N2's -1 over its three ended trades.
-        var log = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/picks?account={Uri.EscapeDataString(key)}"));
+        // Its own page holds all four under its one revision, E2 open and the three ended newest first, and folds none of them
+        // away as an earlier one's.
+        string[] Rows(string table) => [.. Regex.Matches(own, $"<tr data-ticker=\"([^\"]+)\"[^>]*data-row-of=\"{table}\"").Select(match => match.Groups[1].Value)];
 
-        Assert.Contains("<p class=\"paper-log-start\" data-since=\"2026-09-21\"><b>Counts from.</b> 2026-09-21", log, StringComparison.Ordinal);
-        Assert.Contains("<span class=\"paper-version\" data-earlier=\"0\">counts the trades of revision 1</span>", log, StringComparison.Ordinal);
-        Assert.DoesNotContain("<details class=\"paper-earlier\"", log, StringComparison.Ordinal);
-        Assert.Equal(["N2", "N1", "E2", "E1"], Regex.Matches(log, "<tr data-ticker=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Matches("<tr data-ticker=\"E2\".*?<span class=\"gain\">\\+1\\.00</span> risks <span class=\"degraded\">so far</span>", log);
-        Assert.Contains("<figure class=\"paper-running\" data-total=\"2\" data-ended=\"3\">", log, StringComparison.Ordinal);
+        Assert.Equal(["E2"], Rows("paper-open"));
+        Assert.Equal(["N2", "N1", "E1"], Rows("paper-closed"));
+        Assert.DoesNotContain("<details class=\"paper-earlier\"", own, StringComparison.Ordinal);
 
-        // The breakout's live account, registered once on 2026-01-02, counts that version on its tile and leaves nothing
-        // out, so nothing is folded beneath what the system bought; and reading the pages deleted no stored trade and no
-        // registration.
-        Assert.Contains("data-since=\"2026-01-02\"", Regex.Match(page, "<a class=\"revision-tile\" data-family=\"breakout\"[^>]*>").Value, StringComparison.Ordinal);
+        // The breakout's live account, registered once on 2026-01-02, counts that version on its statement row and leaves
+        // nothing out, so nothing is folded beneath what the system bought; and reading the pages deleted no stored trade and
+        // no registration.
+        Assert.Contains("data-since=\"2026-01-02\"", Regex.Match(page, StatementHead + " data-family=\"breakout\"[^>]*>").Value, StringComparison.Ordinal);
 
-        // On each tile the rule's own return is the one large figure, and its index's fund over the same days stands directly
-        // beneath it in the tile's small type, before the revision's tag and its counts.
-        Assert.All(Regex.Matches(page, "<a class=\"revision-tile\".*?</a>", RegexOptions.Singleline).Select(match => match.Value), tile =>
-            Assert.Matches(
-                tile.Contains("pt-fund", StringComparison.Ordinal)
-                    ? "</span><b>[^<]*(<span[^>]*>[^<]*</span>)?[^<]*</b><div class=\"pt-fund\"[^>]*>.*?</div><span class=\"rev-tile\">"
-                    : "</span><b>[^<]*(<span[^>]*>[^<]*</span>)?[^<]*</b><span class=\"rev-tile\">",
-                tile));
+        // From 24.59 each rule's own return stands in the statement's return column, its index's fund over the same days in
+        // the column beside it.
+        Assert.Matches("<th class=\"r\">Return</th><th class=\"r\">[^<]+, same days</th>", page);
         Assert.DoesNotContain("<details class=\"paper-earlier\" data-earlier=\"1", page, StringComparison.Ordinal);
         Assert.DoesNotContain("<details class=\"paper-earlier\" data-earlier=\"2", page, StringComparison.Ordinal);
         Assert.Equal(trades, Strings(store, "SELECT ticker || session_date FROM family_trade ORDER BY rowid;"));

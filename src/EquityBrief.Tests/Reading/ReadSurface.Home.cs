@@ -176,7 +176,7 @@ public partial class ReadSurface
         Assert.Contains("Still early: each rule needs about 300 finished trades for a fair verdict.", text, StringComparison.Ordinal);
         Assert.Contains("+3.1%</b><div class=\"track\"><div class=\"fill ours\" style=\"width:100%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
         Assert.Contains("+1.2%</b><div class=\"track\"><div class=\"fill index\" style=\"width:38.7%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
-        Assert.Contains("<a href=\"#/picks\">See every past idea</a>", page, StringComparison.Ordinal);
+        Assert.Contains("Every rule's account, its open and closed trades, on <a href=\"#/paper/accounts\">Paper trading's Accounts</a>", page, StringComparison.Ordinal);
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.
         Assert.Equal(

@@ -25,10 +25,10 @@ public sealed partial class SinglePageApp
         {
             path = PickerTradesRoute;
         }
-        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute)
+        else if (path.StartsWith(JudgeNightRoute, StringComparison.Ordinal) && path != PickerTradesRoute && path != PickerLearnsRoute && path != PickerNightsRoute)
         {
             query = (query.Length > 0 ? query + "&" : string.Empty) + JudgeTradesLink.NightKey + "=" + Uri.EscapeDataString(path[JudgeNightRoute.Length..]);
-            path = PickerTradesRoute;
+            path = PickerNightsRoute;
         }
         else if (path == OldTonightRoute)
         {
@@ -48,6 +48,7 @@ public sealed partial class SinglePageApp
             ReachedRoute => "/screens/reached" + asked,
             PickerTabRoute => "/screens/judge" + asked,
             PickerTradesRoute => "/screens/judge-trades" + asked,
+            PickerNightsRoute => "/screens/judge-nights" + asked,
             PickerLearnsRoute => "/screens/picker-learns" + asked,
             "#" or HomeRoute => "/screens/home" + asked,
             _ when path.StartsWith(HomeNightRoute, StringComparison.Ordinal) => "/screens/home/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[HomeNightRoute.Length..])) + asked,
@@ -65,7 +66,6 @@ public sealed partial class SinglePageApp
             LoopRoute => "/screens/loop" + asked,
             _ when path.StartsWith(ChartRoute, StringComparison.Ordinal) => "/screens/chart/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[ChartRoute.Length..])) + asked,
             _ when path.StartsWith(NameRoute, StringComparison.Ordinal) => NameServerRoute(path[NameRoute.Length..]),
-            PicksRoute => "/screens/picks" + asked,
             ResearchedRoute => "/screens/researched" + asked,
             WatchRoute => "/screens/watch",
             QueueRoute => "/screens/queue" + asked,

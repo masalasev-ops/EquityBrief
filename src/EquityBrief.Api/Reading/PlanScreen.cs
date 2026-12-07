@@ -76,7 +76,7 @@ public static class PlanScreen
         LiveBuying(planned).Where(row => row.Listed == night).GroupBy(row => (row.Family, row.Ticker)).ToDictionary(group => group.Key, group => group.First());
 
     // The orders from nights before the one drawn still waiting for their price, each with its price and its last session,
-    // in the order they were listed, which Home, Tonight and Past picks draw as a group of their own. Whether an order still
+    // in the order they were listed, which Home and Tonight draw as a group of their own. Whether an order still
     // waits is the account's answer read from the one read of each order's state: waiting, or not recorded yet while the night
     // writes; a stock bought leaves the list and stands in the group of the day's buys.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself

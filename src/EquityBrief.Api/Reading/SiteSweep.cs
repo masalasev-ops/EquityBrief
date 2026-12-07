@@ -47,9 +47,9 @@ public static partial class SiteSweep
     // The screens of each index the sweep starts from, as first drawn.
     public static readonly IReadOnlyList<string> IndexScreens =
     [
-        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute,
+        SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute,
         SinglePageApp.PaperOrdersRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.PaperRuleRoute + SinglePageApp.FirstRule, SinglePageApp.PaperMineRoute,
-        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerLearnsRoute,
+        SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute, SinglePageApp.PickerTabRoute, SinglePageApp.PickerTradesRoute, SinglePageApp.PickerNightsRoute, SinglePageApp.PickerLearnsRoute,
     ];
 
     // The screens drawn once for all three indices.
@@ -703,7 +703,6 @@ public static partial class SiteSweep
             SinglePageApp.HomeRoute => "Home",
             SinglePageApp.TonightRoute => "Plans",
             SinglePageApp.ReachedRoute => "Reached today",
-            SinglePageApp.PicksRoute => "Past picks",
             SinglePageApp.PaperOrdersRoute => "Paper trading's orders",
             SinglePageApp.PaperAccountsRoute => "Paper trading's accounts",
             SinglePageApp.PaperMineRoute => "Paper trading's your trades",
@@ -712,6 +711,7 @@ public static partial class SiteSweep
             SinglePageApp.UniverseRoute => "Universe",
             SinglePageApp.PickerTabRoute => "The AI stock picker",
             SinglePageApp.PickerTradesRoute => "The AI stock picker's trades",
+            SinglePageApp.PickerNightsRoute => "The AI stock picker's nights",
             SinglePageApp.PickerLearnsRoute => "What the AI stock picker learns",
             SinglePageApp.QueueRoute => "Queue",
             SinglePageApp.WatchRoute => "Watch list",

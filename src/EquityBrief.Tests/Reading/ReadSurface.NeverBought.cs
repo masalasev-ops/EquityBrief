@@ -80,29 +80,7 @@ public partial class ReadSurface
         Assert.Contains("data-result=\"2\"", Assert.Single(Blocks(table, "<tr data-ticker=\"WON\".*?</tr>")), StringComparison.Ordinal);
     }
 
-    // An S&P 600's table alike: the trade its account never bought is neither open nor ended and has no result, and no stock is held
-    // on it; and a sector heavyweight's holding the account never bought is neither held nor sold.
-    [Fact]
-    public void AnIndexsTradeItsAccountNeverBoughtIsNeitherOpenNorEndedAndHoldsNoStock()
-    {
-        var listed = new DateOnly(2026, 11, 20);
-        IndexTradeCell Cell(string ticker, DateOnly? ended, double? result) => new(ticker, null, "drift", "Earnings drift", listed, 100m, 95m, 110m, false, ended, result, 0.1, result - 0.1);
-        var book = new OrderStatusBook(UntakenNight, true, [Untaken("drift", "CASH", listed, PaperAccount.UnderTheCash), Untaken("drift", "SOLD", listed, PaperAccount.HeldAlready), Untaken(HeavyweightRule.Name, "BIG", listed, PaperAccount.UnderTheCash)]);
-        var taken = PicksScreen.AsTaken([Cell("HELD", null, null), Cell("CASH", null, null), Cell("SOLD", UntakenNight, 1.5)], book);
-
-        Assert.Equal(["HELD"], taken.Where(cell => cell.Open).Select(cell => cell.Ticker));
-        Assert.Equal((null, null, null, null, "the account holds this stock already"), (taken[2].EndedOn, taken[2].Result, taken[2].Cost, taken[2].AfterCost, taken[2].NotBought));
-        Assert.Contains("<td>not bought: no cash at the open</td>", WebUtility.HtmlDecode(new MarkRenderer().IndexTrades(taken, "S&P 600", UntakenNight)), StringComparison.Ordinal);
-
-        HeavyweightPickCell[] holdings = [new("BIG", "Energy", listed, 50m, UntakenNight, 60m, "lost its lead", 0.2, 0.1, 0.1), new("LEAD", "Energy", listed, 50m, null, null, null, null, null, null)];
-        var held = PicksScreen.AsTaken(holdings, book);
-
-        Assert.Equal("1 sold and 1 held", HeavyweightPickCell.Counts(holdings));
-        Assert.Equal("0 sold and 1 held, 1 not bought by its account", HeavyweightPickCell.Counts(held));
-        Assert.Contains("<td>not bought</td><td>no cash at the open</td>", new MarkRenderer().HeavyweightPicks(held), StringComparison.Ordinal);
-    }
-
-    // Every group's count, the trades a table draws no row of and the line of an earlier version's holding, over a drift account
+    // Every group's count and the line of an earlier version's holding, over a drift account
     // whose running revision bought one of its two trades and whose earlier revision bought one of its two: two of the system's four
     // stand, one of each revision, at the mean return of the two it bought.
     [Fact]
@@ -125,7 +103,6 @@ public partial class ReadSurface
         Assert.Equal((4, 2, 2), (all.System.Open, all.ThisVersion.Open, all.EarlierVersions.Open));
         Assert.Equal((2, 1, 1), (groups.System.Open, groups.ThisVersion.Open, groups.EarlierVersions.Open));
         Assert.Equal(0.15, groups.System.MeanReturn!.Value, 10);
-        Assert.Equal(2, PicksScreen.Unrowed(sources, [], [DriftRule.Name], UntakenNight));
         Assert.Single(TradeGroups.EarlierHoldings(sources, "OLD", UntakenNight));
         Assert.Empty(TradeGroups.EarlierHoldings(sources, "OLDCASH", UntakenNight));
     }

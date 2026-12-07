@@ -3,7 +3,7 @@ using EquityBrief.Core.Families;
 
 namespace EquityBrief.Core.Paper;
 
-// One trade the live list recommended, as Past picks, a name's own page and the S&P 500's paper accounts read it: the
+// One trade the live list recommended, as a name's own page and the S&P 500's paper accounts read it: the
 // night it was listed, the name, the plan's buy, stop and target, what became of it as of the night read, the sessions it
 // was held, its result in multiples of the risk it took once it finished, where the price stood against the buy as a ratio
 // of it, the session it finished on or the close it stood at, and the bar its plan set.

@@ -269,7 +269,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task TheDipsTradesStandOnPastPicksUnderItsLabelAndFilterItsRunRowAndItsNamePageLineReadBackOffThePages()
+    public async Task TheDipsRunRowAndItsNamePageLineReadBackOffThePages()
     {
         using var store = UniversesStore();
 
@@ -286,44 +286,6 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-
-        // The S&P 400's Past picks: the dip's two trades among the index's, each under its label with the index, the setup
-        // chips counting each setup's trades in the page's order, and the key saying how a dip trade is bought and sold.
-        var picks = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
-
-        Assert.Equal(
-            [("pullback", "1"), ("breakout", "1"), ("dip", "2")],
-            Regex.Matches(Assert.Single(Blocks(picks, "<nav class=\"universe-filters picks-filters picks-setups\".*?</nav>")), "data-value=\"([a-z]+)\"[^>]*>[^<]+<span class=\"n\">([0-9]+)</span>")
-                .Where(match => match.Groups[1].Value != "all")
-                .Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
-        Assert.Contains("Showing 4 of 4 S&P 400 trades, 1 open, 1 to buy at Monday's open", picks, StringComparison.Ordinal);
-
-        // Each chip keeps the S&P 400 in its link, so a press filters this index's trades and not the S&P 500's.
-        Assert.Equal(
-            ["#/picks?universe=400", "#/picks?setup=pullback&universe=400", "#/picks?setup=breakout&universe=400", "#/picks?setup=dip&universe=400"],
-            Regex.Matches(Assert.Single(Blocks(picks, "<nav class=\"universe-filters picks-filters picks-setups\".*?</nav>")), "data-filter=\"setup\"[^>]*href=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("<td class=\"setup\" data-setup=\"dip\"><span class=\"tag-stack\">Short-term dip · S&P 400</span></td>", Assert.Single(Blocks(picks, "<tr data-ticker=\"M2\" data-index=\"S&P 400\" data-family=\"dip\".*?</tr>")), StringComparison.Ordinal);
-        Assert.Contains("data-ended=\"2026-09-30\"", Assert.Single(Blocks(picks, "<tr data-ticker=\"M1\" data-index=\"S&P 400\" data-family=\"dip\".*?</tr>")), StringComparison.Ordinal);
-        Assert.Contains("A short-term dip trade is bought at the open of the session after the night that listed it and sold at the open after its exit's close or one under its stop, or at the close of its last session where neither came; its exit is the first close above its 5-session average of closes on the starting settings", picks, StringComparison.Ordinal);
-
-        // The dip chosen keeps its trades alone, the count saying how many of the index's are shown.
-        var dipsOnly = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400&setup=dip"));
-
-        Assert.Equal(["M2", "M1"], Regex.Matches(Assert.Single(Blocks(dipsOnly, "<table class=\"list-table index-trades\".*?</table>")), "<tr data-ticker=\"([^\"]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("Showing 2 of 4 S&P 400 trades, 0 open, 1 to buy at Monday's open", dipsOnly, StringComparison.Ordinal);
-
-        // The S&P 500's: the dip's card beneath the lists' trades with AAA held, and the dip chosen drawing that card alone.
-        var large = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-        var card = Assert.Single(Blocks(large, "<section class=\"card\"[^>]*data-card=\"dip-picks\".*?</section>"));
-
-        Assert.Contains("<p class=\"list-count\" data-dip=\"1\" data-open=\"1\" data-to-buy=\"0\">1 S&P 500 short-term dip trade, 1 open</p>", card, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"setup\" data-setup=\"dip\"><span class=\"tag-stack\">Short-term dip · S&P 500", card, StringComparison.Ordinal);
-
-        var largeDips = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?setup=dip"));
-
-        Assert.Single(Blocks(largeDips, "<section class=\"card\"[^>]*data-card=\"dip-picks\".*?</section>"));
-        Assert.DoesNotContain("data-card=\"picks-summary\"", largeDips, StringComparison.Ordinal);
-        Assert.Contains("data-card=\"picks-summary\"", large, StringComparison.Ordinal);
 
         // The S&P 400's Run page: the dip's row after every swing family's and before the sector heavyweights', listing one
         // tonight with its two trades, one open and one finished, provisional.

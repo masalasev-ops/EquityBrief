@@ -11,10 +11,11 @@ namespace EquityBrief.Tests.Reading;
 // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
 public partial class ReadSurface
 {
-    // Past picks buys each trade at its fill, says a trade waiting on its next session buys at the next open and one whose
-    // stock holds no next session why it holds no fill, and Tonight says each pick buys at the next open with its plan.
+    // A stock's nights picked before buy each trade at its fill, say a trade waiting on its next session buys at the next open
+    // and one whose stock holds no next session why it holds no fill, and Tonight says each pick buys at the next open with its
+    // plan.
     [Fact]
-    public async Task PastPicksBuysEachTradeAtItsFillAndSaysWhereOneWaitsOrHoldsNoneAndTonightSaysEachPickBuysAtTheNextOpen()
+    public async Task APicksEarlierTradesBuyAtTheirFillAndSayWhereOneWaitsOrHoldsNoneAndTonightSaysEachPickBuysAtTheNextOpen()
     {
         using var store = PicksStore();
 
@@ -27,14 +28,15 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
+        async Task<string> Before(string ticker) =>
+            Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/{ticker}")), "<details class=\"rule-part\" id=\"on-the-list-before\".*?</details>"));
 
         // PC bought at its fill and its plan's stop and target where its close set them; PD saying it buys at the next
         // open beside its plan's buy; PA saying why it holds no fill, and with no fill no result.
-        Assert.Contains("<td class=\"r num\" data-buy=\"51\">51.00</td><td class=\"r num\" data-stop=\"47\">47.00</td><td class=\"r num\" data-target=\"58\">58.00</td>", PickRowOf(page, "PC", PicksVersionThreeNight), StringComparison.Ordinal);
-        Assert.Contains($"<td class=\"r num\" data-buy=\"50\"><span class=\"degraded\">{TradeFills.Waiting}</span></td>", PickRowOf(page, "PD", PicksVersionThreeNight), StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\" data-buy=\"51\">51.00</td><td class=\"r num\" data-stop=\"47\">47.00</td><td class=\"r num\" data-target=\"58\">58.00</td>", PickRowOf(await Before("PC"), "PC", PicksVersionThreeNight), StringComparison.Ordinal);
+        Assert.Contains($"<td class=\"r num\" data-buy=\"50\"><span class=\"degraded\">{TradeFills.Waiting}</span></td>", PickRowOf(await Before("PD"), "PD", PicksVersionThreeNight), StringComparison.Ordinal);
 
-        var unfilled = PickRowOf(page, "PA", PicksVersionTwoNight);
+        var unfilled = PickRowOf(await Before("PA"), "PA", PicksVersionTwoNight);
 
         Assert.Contains($"<td class=\"r num\" data-buy=\"100\"><span class=\"degraded\">{TradeFills.NoNextSession}</span></td>", unfilled, StringComparison.Ordinal);
         Assert.Contains("<td class=\"r res\" data-result=\"none\"><span class=\"degraded\">none</span></td>", unfilled, StringComparison.Ordinal);

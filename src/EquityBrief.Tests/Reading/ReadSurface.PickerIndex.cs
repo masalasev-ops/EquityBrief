@@ -217,7 +217,7 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"judge-chip differ\" data-ticker=\"CCC\">CCC</span>", five, StringComparison.Ordinal);
         Assert.Empty(Blocks(five, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">"));
 
-        var fiveTrades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-trades?universe=500&account=fixed-five"));
+        var fiveTrades = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/judge-nights?universe=500&account=fixed-five"));
 
         Assert.Contains("data-account=\"fixed-five\"", fiveTrades, StringComparison.Ordinal);
         string[] fiveCards = [.. Blocks(fiveTrades, "<article class=\"home-idea judge-card\" data-ticker=\"[A-Z]+\">").Select(card => card[^5..^2])];

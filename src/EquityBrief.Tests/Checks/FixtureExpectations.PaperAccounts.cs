@@ -48,7 +48,7 @@ public partial class FixtureExpectations
         Assert.All(triggers, Assert.False);
         Assert.Equal(["0|0|0|0|0"], Query(store, "SELECT (SELECT COUNT(*) FROM index_family_trade) || '|' || (SELECT COUNT(*) FROM heavyweight_holding) || '|' || (SELECT COUNT(*) FROM candidate_register) || '|' || (SELECT COUNT(*) FROM loop_rule) || '|' || (SELECT COUNT(*) FROM taken_trade);"));
 
-        // The page with an account's settings kept: a tile a family in the one family order with its standing, none
+        // The page with an account's settings kept: a statement row a family in the one family order with its standing, none
         // holding a return, an open or a closed trade or a day to count from; no session to draw; and no trade of yours.
         AccountFile.Write(store.Root, new AccountSettings(10_000m, 1m, 0.2m));
 
@@ -56,7 +56,7 @@ public partial class FixtureExpectations
         using var client = host.CreateClient();
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper"));
-        var tiles = Regex.Matches(page, "<a class=\"revision-tile\" data-family=\"([^\"]+)\" data-standing=\"([^\"]+)\" data-account=\"[^\"]+\" data-return=\"([^\"]+)\" data-open=\"(\\d+)\" data-closed=\"(\\d+)\" data-since=\"([^\"]+)\"")
+        var tiles = Regex.Matches(page, Reading.ReadSurface.StatementHead + " data-family=\"([^\"]+)\" data-standing=\"([^\"]+)\" data-account=\"[^\"]+\" data-return=\"([^\"]+)\" data-open=\"(\\d+)\" data-closed=\"(\\d+)\" data-since=\"([^\"]+)\"")
             .Select(match => (Family: match.Groups[1].Value, Standing: match.Groups[2].Value, Figures: string.Join("|", match.Groups[3].Value, match.Groups[4].Value, match.Groups[5].Value, match.Groups[6].Value)))
             .ToArray();
 

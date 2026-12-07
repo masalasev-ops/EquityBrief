@@ -557,33 +557,4 @@ public partial class ReadSurface
         Assert.Equal("Dipped into a support band and turned back up tonight, every part of the S&P 600's live pullback rule passing.", TonightScreen.FrozenWhy(SetupFamilies.Pullback, live, "S&P 600"));
         Assert.Equal("Its report beat its estimate and the reaction held, every part of the S&P 400's live drift rule passing.", TonightScreen.FrozenWhy(DriftRule.Name, live, "S&P 400"));
     }
-
-    [Fact]
-    public async Task PastPicksCallsProvisionalOnlyTheFamiliesNoFreezeWasReadBy()
-    {
-        using var store = UniversesStore();
-        using var host = new Host(store.Root);
-        using var client = host.CreateClient();
-
-        // No freeze: every rule of the index provisional.
-        var before = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
-
-        Assert.Contains("Every rule of this index is not yet tested, so no share and no average is drawn", before, StringComparison.Ordinal);
-        Assert.Contains("Each listed by a setup on the S&P 400's starting settings, named with its index.", before, StringComparison.Ordinal);
-
-        // The breakout frozen on the night and read by it: it alone is named frozen, from the day of its freeze, and the
-        // two other swing families provisional, the fundamentals-first family named no more from 22.13.
-        ReadByTheLiveBreakout(store, FreezeTheBreakout(store, "2026-10-02T12:00:00Z"));
-
-        var frozen = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks?universe=400"));
-
-        Assert.DoesNotContain("Every rule of this index is not yet tested", frozen, StringComparison.Ordinal);
-        Assert.Contains(
-            "Breakouts to a new high is frozen, listing by its running revision from the night of its freeze, 2026-10-02, its running revision's record read on the Run page; " +
-            "Pullbacks to support and Earnings drift are not yet tested, followed and in no record until a freeze. No share and no average is drawn here: each trade is a fact and is followed.",
-            frozen,
-            StringComparison.Ordinal);
-        Assert.Contains("Each listed by a setup on the S&P 400, by its running revision from its freeze and on the starting settings before it, named with its index.", frozen, StringComparison.Ordinal);
-        Assert.Contains("Not yet tested until its freeze: followed, and in no record until then.", frozen, StringComparison.Ordinal);
-    }
 }

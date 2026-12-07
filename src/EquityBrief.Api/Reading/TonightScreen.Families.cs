@@ -600,7 +600,7 @@ public static partial class TonightScreen
 
     // The setups whose trades are in no share as of a night: every one but the pullback that no standing
     // registration makes live. The pullback's trades are the live list's, counted from the swing filter's
-    // first night whatever the register holds, as Past picks has always counted them.
+    // first night whatever the register holds.
     // see: A family lists on provisional settings until its freeze, and nothing before the freeze counts toward a checkpoint
     public static IReadOnlySet<string> ProvisionalSetups(IReadOnlyList<CandidateRow> register, DateOnly night) =>
         SetupFamilies.InPageOrder
@@ -793,7 +793,7 @@ public static partial class TonightScreen
             passed,
             members);
 
-    // The trades from earlier nights that ended on the night, as Past picks reads each: at its target, at its stop or out
+    // The trades from earlier nights that ended on the night, as a stock's own page reads each: at its target, at its stop or out
     // of time where the trade's own status says so, and every other one, the short-term dip's and the S&P 400's and 600's
     // among them, counted as ended by its setup's own exit, since their rows store no status.
     public static EndedTonightView EndedTonight(DateOnly night, IReadOnlyList<PickCell> trades, IEnumerable<IndexTradeRow> others)

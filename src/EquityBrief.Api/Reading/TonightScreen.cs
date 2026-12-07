@@ -205,7 +205,7 @@ public static partial class TonightScreen
 
     // "Still open" on a night the swing filter listed: each stock that passed every gate on the night with
     // nothing excluding it but an open trade, while the trade the live list recommended for it on an earlier
-    // night is still open on this one, with that trade as Past picks draws it as of the night, in the list's
+    // night is still open on this one, with that trade as a stock's own page draws it as of the night, in the list's
     // own order. Before the rule reaches the filter the stock stands on the list as well, marked; once it
     // does, the filter excludes it and this is the one place it is drawn.
     // see: A stock holds one open trade on each rule's list, and it is free the night after its trade ends
@@ -230,7 +230,7 @@ public static partial class TonightScreen
     }
 
     // The list's rows with each one that repeats a trade still open marked with the night that trade was
-    // listed on, read off the same walk Past picks marks its rows by.
+    // listed on, read off the same walk a stock's own page marks its rows by.
     // see: A repeat listing made before the rule reached the filter is marked and counted once
     public static IReadOnlyList<ListingCell> MarkedAsRepeats(DateOnly night, IReadOnlyList<ListingCell> rows, IReadOnlyList<PickRow> picks)
     {

@@ -20,7 +20,7 @@ public sealed record SiteCopyWritten(
 
 // The read-only copy on Cloudflare Pages, written by the read surface's own verb, every screen drawn plain from 22.17.
 // Each screen the copy holds is asked of the surface as the live shell asks for it, inside this process and over no
-// network: Home, Tonight, Past picks, Paper trading, the reports index and the universe list on each index, the views each
+// network: Home, Tonight, Paper trading, the reports index and the universe list on each index, the views each
 // of those links on its own screen and every page of the universe list; a chart page for every stock Home, Tonight or Paper
 // trading links on any index; a stock page for each of those and for every stock with a written report, with each earlier
 // dated version of a report on the page of the night that first drew it. Each is cleaned of its controls, its links resolved
@@ -39,10 +39,10 @@ public static class SiteCopyCommand
 
     // The screens each index draws, as first drawn, Home first from 22.16, and from 22.17 no Loop and no Ledger.
     public static readonly IReadOnlyList<string> IndexScreens =
-        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PicksRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
+        [SinglePageApp.HomeRoute, SinglePageApp.TonightRoute, SinglePageApp.ReachedRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute, SinglePageApp.UniverseRoute];
 
     // The screens whose own links to other views of themselves the copy follows.
-    static readonly string[] Followed = [SinglePageApp.PicksRoute, SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute];
+    static readonly string[] Followed = [SinglePageApp.PaperAccountsRoute, SinglePageApp.ResearchedRoute];
 
     // The headers the host serves every file with: no request to any address but the copy's own, no form sent anywhere,
     // no page framed elsewhere and no address of the copy handed to a source's site, and the copy kept out of search.
@@ -121,9 +121,9 @@ public static class SiteCopyCommand
             say($"{index.Name}: its screens drawn, {drawn.Count} held so far");
         }
 
-        // The views each followed screen links on its own first view, one step deep; each paper account's trade log on Past
-        // picks that Paper trading links; and every page of the universe list and of each sector's, its sorts and other
-        // filters left out since they multiply past any bound; each bounded.
+        // The views each followed screen links on its own first view, one step deep; each rule's page that Accounts links; and
+        // every page of the universe list and of each sector's, its sorts and other filters left out since they multiply past
+        // any bound; each bounded.
         foreach (var index in Universes.Offered)
         {
             foreach (var screen in Followed)
@@ -139,7 +139,7 @@ public static class SiteCopyCommand
 
             if (drawn.TryGetValue(OnIndex(SinglePageApp.PaperAccountsRoute, index), out var paper))
             {
-                foreach (var log in SiteCopy.LinksIn(paper).Where(link => SiteCopy.PathOf(link) == SinglePageApp.PicksRoute).Take(ViewsAScreen))
+                foreach (var log in SiteCopy.LinksIn(paper).Where(link => SiteCopy.PathOf(link).StartsWith(SinglePageApp.PaperRuleRoute, StringComparison.Ordinal)).Take(ViewsAScreen))
                 {
                     await Ask(log);
                 }

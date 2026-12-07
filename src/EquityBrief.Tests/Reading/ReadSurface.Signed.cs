@@ -13,7 +13,7 @@ public partial class ReadSurface
 {
     // What a signed figure may stand in outside the pair: a chart's axis labels, which name a place on a scale, and a
     // peer's likeness, the correlation of two stocks' returns, which neither rose nor fell.
-    static readonly string[] AxisLabels = ["m-tick", "m-axis", "likeness"];
+    static readonly string[] AxisLabels = ["m-tick", "m-axis", "paper-axis", "likeness"];
 
     // Every figure a page writes with its sign, beside the classes of the nearest element holding it.
     static IReadOnlyList<(string Figure, string Classes)> SignedFigures(string page)
@@ -89,14 +89,14 @@ public partial class ReadSurface
     {
         var pages = new List<(string Page, string Html)>();
 
-        // The replayed fixture: Tonight, the Run page, Past picks, Universe, the Watch list, every name's page and from
+        // The replayed fixture: Tonight, the Run page, from 24.59 Accounts in Past picks' place, Universe, the Watch list, every name's page and from
         // 19.11 its chart page at each interval.
         using (var replayed = await FixtureReplay.ReplayedAsync())
         {
             using var host = new Host(replayed.Root);
             using var client = host.CreateClient();
 
-            foreach (var route in new[] { "/screens/tonight", "/screens/run", "/screens/picks", "/screens/universe", "/screens/watch" })
+            foreach (var route in new[] { "/screens/tonight", "/screens/run", "/screens/paper/accounts", "/screens/universe", "/screens/watch" })
             {
                 pages.Add((route, await client.GetStringAsync(route)));
             }
@@ -114,7 +114,7 @@ public partial class ReadSurface
         }
 
         // The S&P 400's and 600's nights with the night's cards written, the S&P 400's breakout carrying a record whose
-        // worst close fell below its buy: their Tonight, their Past picks and their Run pages.
+        // worst close fell below its buy: their Tonight, their Accounts and their Run pages.
         using (var universes = UniversesStore())
         {
             universes.Execute(
@@ -127,14 +127,14 @@ public partial class ReadSurface
 
             foreach (var word in new[] { "400", "600" })
             {
-                foreach (var route in new[] { $"/screens/tonight/{IndexNight}?universe={word}", $"/screens/picks?universe={word}", $"/screens/run/{IndexNight}?universe={word}" })
+                foreach (var route in new[] { $"/screens/tonight/{IndexNight}?universe={word}", $"/screens/paper/accounts?universe={word}", $"/screens/run/{IndexNight}?universe={word}" })
                 {
                     pages.Add((route, await client.GetStringAsync(route)));
                 }
             }
         }
 
-        // The families' night with the night's cards written: Tonight's cards and Past picks' results, a trailing breakout's
+        // The families' night with the night's cards written: Tonight's cards and Accounts' results, a trailing breakout's
         // among them.
         using (var families = await FamilyPagesStore())
         {
@@ -143,7 +143,7 @@ public partial class ReadSurface
             using var host = new Host(families.Root);
             using var client = host.CreateClient();
 
-            foreach (var route in new[] { $"/screens/tonight/{TheSwitch}", "/screens/picks", $"/screens/run/{TheSwitch}" })
+            foreach (var route in new[] { $"/screens/tonight/{TheSwitch}", "/screens/paper/accounts", $"/screens/run/{TheSwitch}" })
             {
                 pages.Add((route, await client.GetStringAsync(route)));
             }

@@ -287,10 +287,6 @@ internal static class Scope
             Verdict.Pass,
             "one heading for each column a row draws, each saying what its column holds word for word against sentences written with the windows as numbers, and every heading on a fixture name's page carrying one",
             ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, each column heading saying what its column holds while the pointer is over it")] = new Scoped(
-            Verdict.Pass,
-            "each heading of the screen's table and of a name page's says what its column holds word for word, the stock's column on the screen's alone and the night's sentence naming the link on the name page's",
-            ByReadSurface),
         [CheckReach.Key("15.8 Universe", "The table, sorted by distance to the nearest level ascending")] = new Scoped(
             Verdict.Pass,
             "the rows are ordered by distance to the nearest level, read off the markup",
@@ -936,14 +932,14 @@ internal static class Scope
             Verdict.Pass,
             "a constructed night no name passed draws the line with how many reached each gate, worked by hand, read off tonight's page; the night asking for no report and saying why on its row is `nightly-run`'s, over the fixture's night, on which no member passes",
             ByReadSurface),
-        // The 12.2 correction's two rows for the Past picks screen.
+        // The 12.2 correction's two rows for the Past picks screen, now Accounts' statement and a stock's own page.
         [CheckReach.Key(FailureTable, "No trade listed yet")] = new Scoped(
             Verdict.Pass,
-            "a store whose filter nights passed no name draws the one line saying no trade has been listed yet, and no count, share or table",
+            "a statement whose accounts hold no trade draws each at what it started with and adding up, and the open and closed trades each one line with no table",
             ByReadSurface),
         [CheckReach.Key(FailureTable, "A trade whose outcome row is missing")] = new Scoped(
             Verdict.Pass,
-            "a trade with no forward return row is drawn with its plan, counted as listed and in no status, its status and its trade line saying no outcome stored with no dot",
+            "a trade with no forward return row is drawn on its stock's page with its plan, counted as picked and in no status, its status and its trade line saying no outcome stored with no dot, and no result",
             ByReadSurface),
         [CheckReach.Key(FailureTable, "A still open trade whose outcome row is missing")] = new Scoped(
             Verdict.Pass,
@@ -2088,8 +2084,8 @@ internal static class Scope
             Verdict.Pass, "the count of buy points read off the line against the listed rows the store holds, with how many of the page's setups list one", ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "The market line, the stocks close to a buy point")] = new Scoped(
             Verdict.Pass, "the count on the line equal to the rows the cards draw one gate short behind their expanders, worked by hand over the constructed night", ByReadSurface),
-        [CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Past picks")] = new Scoped(
-            Verdict.Pass, "the one earlier trade still open counted, the trades listed on the night itself and a trade finished before it left out, and the link to Past picks' open trades read off the line", ByReadSurface),
+        [CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Paper trading's Accounts")] = new Scoped(
+            Verdict.Pass, "the one earlier trade still open counted, the trades listed on the night itself and a trade finished before it left out, and the link to Paper trading's Accounts read off the line", ByReadSurface),
         [CheckReach.Key("15.9 Name", "The setup the page lists the name under, the setup that lists it with its place and the other setups it qualified under")] = new Scoped(
             Verdict.Pass, "the sentence read whole off a name the pullback lists that also qualified as a breakout and off a name the breakout lists, each with its place, and a name no setup passed drawing none", ByReadSurface),
         [CheckReach.Key("15.9 Name", "The setup the page lists the name under, a sentence for a setup that passed it and holds it back")] = new Scoped(
@@ -2124,14 +2120,6 @@ internal static class Scope
             Verdict.Pass, "the session read off each rule's row, its first registration's where a replay under the version it stands at reproduced every trade and its registration's where that replay found one differing or none was run, worked by hand over constructed registrations and replays and read back off the page", ByReadSurface),
         [CheckReach.Key("15.10 Run", "The setup families, where a replay at its registration found a trade differing, that it restarted there and why")] = new Scoped(
             Verdict.Pass, "a rule whose replay row found a trade differing read back off the page saying it restarted at its registration with what the replay found, and a rule whose replay reproduced its trades saying nothing of a restart", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The setup filter, one chip a setup with its trades and the counts following the setup chosen")] = new Scoped(
-            Verdict.Pass, "the chips and their counts read off the page, the filter keeping exactly the setup's trades against the store's listed rows, and the status chips keeping the setup chosen", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The setup a trade was listed under, a label on its row")] = new Scoped(
-            Verdict.Pass, "the label read off a pullback's row and off a breakout's", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "A trailing trade, drawn with no target and its result in multiples of its risk")] = new Scoped(
-            Verdict.Pass, "a trailing trade sold at its stop read off its row with no target, the word saying so on its line, and its result worked by hand from what it made over what it risked", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "A provisional setup's trades, marked and counted in no share")] = new Scoped(
-            Verdict.Pass, "the provisional mark on each of the unregistered setup's rows, the line counting them, and none on the registered setup's filtered page", ByReadSurface),
 
         // 12.6's correction drawing the news: the name page's region, read off the rendered page over a constructed store.
         [CheckReach.Key("15.7 Tonight", "The list, the positive and negative stories of the thirty days before the night as the name page's bar counts them")] = new Scoped(
@@ -2169,94 +2157,6 @@ internal static class Scope
         [CheckReach.Key("15.9 Name", "On the list before")] = new Scoped(
             Verdict.Pass,
             "a name the live list picked before the page's night draws the region after the plan and its earnings reactions, its line counting the picks and each group as the test's own arithmetic over the store gives them and a row per earlier listing as it stood on the page's night, and a name never picked before draws none",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, the trades listed with the nights they were listed on")] = new Scoped(
-            Verdict.Pass,
-            "the count of trades and of their nights is the test's own count of the names the filter passed on the nights it listed, a candidate's plan, a member one gate short and an evening the reasons listed left out",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, how many are still open and how many finished")] = new Scoped(
-            Verdict.Pass,
-            "the open and finished counts are the test's own over the constructed trades",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, how many reached the target and how many were stopped out or ran out of time")] = new Scoped(
-            Verdict.Pass,
-            "each finished status's count is the test's own over the constructed trades",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a line saying how many carry no outcome row")] = new Scoped(
-            Verdict.Pass,
-            "a trade with no forward return row is counted as listed and in no status, and the line states how many",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, below the minimum a dashed outline stating the trades decided at the target or the stop and their listing nights against the numbers needed with no share")] = new Scoped(
-            Verdict.Pass,
-            "below either minimum the dashed outline states the decided trades and their nights against the constants the run page's records read and no share is drawn, at one decided trade short of the count and at one night short of the nights",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, at or above it a bar of the finished trades in three steps of one neutral hue with a line at the decided trades' average break-even")] = new Scoped(
-            Verdict.Pass,
-            "at both minimums the bar draws the finished trades in three steps sized by their counts and the line at the decided trades' mean break-even across the decided part, worked by hand",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, the share that reached the target first beside the share needed to break even and the average result in multiples of the risk taken, the three always together")] = new Scoped(
-            Verdict.Pass,
-            "at both minimums the three figures are drawn together and each is the test's own arithmetic over the constructed trades, a trade that ran out of time in no share",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a key saying how to read it")] = new Scoped(
-            Verdict.Pass,
-            "the region's key says how to read it and closes on what to take from it",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a line saying how many were listed again while an earlier trade was open, drawn and not counted")] = new Scoped(
-            Verdict.Pass,
-            "over a constructed store with three listings made while an earlier trade was open, the counts read the trades alone and the line states the three, drawn and not counted",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Filters, a chip for all and one for each status a trade can stand in with its count")] = new Scoped(
-            Verdict.Pass,
-            "each chip carries its status's count, the hash's status lights its chip and draws only its trades, and all draws every one",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Filters, none by setup")] = new Scoped(
-            Verdict.Pass,
-            "the chips are all and the four statuses and no other",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, newest first")] = new Scoped(
-            Verdict.Pass,
-            "the rows are drawn by the night listed, newest first, and in the list's own order within a night",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, a line above the rows stating how many are shown of how many were listed")] = new Scoped(
-            Verdict.Pass,
-            "the line above the rows states the rows drawn and the trades listed, filtered and not",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the night listed")] = new Scoped(
-            Verdict.Pass,
-            "each row carries the night the store listed it on",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the stock with a link to its page for that night")] = new Scoped(
-            Verdict.Pass,
-            "each row's stock links to its own page for the night it was listed",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the buy and the stop and the target")] = new Scoped(
-            Verdict.Pass,
-            "each row's buy, stop and target are the plan the night's trade gate read, section 10's on a version 3 night and the nearest bands' on a version 2 night, whole on their cells",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the trade line")] = new Scoped(
-            Verdict.Pass,
-            "each row draws the trade line for its own plan and status",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the status in words")] = new Scoped(
-            Verdict.Pass,
-            "each row's status is the words for its stored outcome as of the newest night",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, a repeat listing made while the trade from an earlier night was open marked as listed again and counted once")] = new Scoped(
-            Verdict.Pass,
-            "a listing made while the stock's kept trade was open carries the night of that trade on its row and its mark in its status cell, the kept trade's row carries none, and the name page's line counts the repeat apart",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the sessions held to its resolution or to the newest night")] = new Scoped(
-            Verdict.Pass,
-            "each row's sessions are counted on the exchange calendar from the night listed to the session it finished or to the newest night, worked by hand",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the result as a signed multiple of the risk or open")] = new Scoped(
-            Verdict.Pass,
-            "a finished row's result is the stored return over the risk as a share of the buy, worked by hand, and an open row says open",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, a key saying how to read the trade line and that the lists' trades appear here, a registered variant's own being its account's trade log")] = new Scoped(
-            Verdict.Pass,
-            "the table's key says how to read the trade line and closes on the lists' trades appearing and a variant's own being its account's trade log",
             ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "Research, per row")] = new Scoped(
             Verdict.Pass,
@@ -3293,11 +3193,11 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "Its own menu")] = new Scoped(
             Verdict.Pass,
-            "the shell read for the menu between Paper trading and the Improvement loop with its three pages and Records holding no entry of it, and its script for the four old addresses sent on before the routes are read; Tonight and Paper trading read off the rendered page drawing no tab and each its one line, the read-only copy drawing neither; and the bar laid out in the machine's browser on one row in the wide window and in the menu panel in the phone's in both palettes",
+            "the shell read for the menu between Paper trading and the Improvement loop with its four pages and Records holding no entry of it, and its script for the four old addresses sent on before the routes are read; Tonight and Paper trading read off the rendered page drawing no tab and each its one line, the read-only copy drawing neither; and the bar laid out in the machine's browser on one row in the wide window and in the menu panel in the phone's in both palettes",
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "Its trades")] = new Scoped(
             Verdict.Pass,
-            "the trades page read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights' newest open alone and a night the address names open on its own page with its cards, and the fixed 5's and an earlier version's cards found on their own accounts; the trained partner's account read as a choice with its tile, the picker against it not told apart short of the firm count of closed trades on each side, each night's picks beside the partner's with the stocks both chose outlined, its own trades stopped under the price paid by its own distance, and the chart's line in its own colour; and the reader of a list past a page shown to find a planted one",
+            "the trades page read off the rendered page over constructed nights holding more picks and nights than a page: every pick in one list alone, no list past a page and its pages read by the address, the past nights on their own page with its newest open alone and a night the address names open on its own page of them with its cards, and the fixed 5's and an earlier version's cards found on their own accounts; the record's statement row adding up with its open and closed trades' totals equal to it and each pick's named facts in its row; the trained partner's account read as a row of the statement, the picker against it not told apart short of the firm count of closed trades on each side, each night's picks beside the partner's with the stocks both chose outlined, its own trades stopped under the price paid by its own distance, and the chart's line in its own colour; and the reader of a list past a page shown to find a planted one",
             ByReadSurface),
         [CheckReach.Key("15.26 The AI stock picker", "What it learns")] = new Scoped(
             Verdict.Pass,
@@ -4628,10 +4528,6 @@ internal static class Scope
             Verdict.Pass,
             "read back off the rendered page over a constructed S&P 400 night the market check closed: the dip's card last of the swing families and numbered among them, listing on its own setting with its provisional marker and its notes on a stock held by a trade and one it gave way on, its tile, the market line saying it reads its own setting and counting the members it passed, a pick's card wording its plan by the dip's own exits, and the dip's label on the row of the stock it gave way on; a stock one gate short of it only where it dropped and missed one other gate that is not its report, and its tile saying its part was not computed on a night it failed",
             ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The short-term dip's trades")] = new Scoped(
-            Verdict.Pass,
-            "read back off the rendered pages over a constructed store: on the S&P 400 the dip's trades among the index's under its label with the setup chips counting each setup's trades, each chip's link keeping the index, and the dip chosen keeping its own, and on the S&P 500 its card of its own with its chosen view drawing that card alone",
-            ByReadSurface),
         // 22.2, the dip's setups and its sweep: section 17's grid, section 18's row and the Ledger page's counts.
         [CheckReach.Key(LimitsTable, "The short-term dip's sweep grid")] = new Scoped(
             Verdict.Pass,
@@ -4959,10 +4855,6 @@ internal static class Scope
             Verdict.Pass, "the operator's own trades read back off the rendered page with their count, their return and their trade log's link, and the line where none is taken", ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "The lines beneath")] = new Scoped(
             Verdict.Pass, "the entry's line beneath what the system bought and the adoption's beneath the variants' table read off the rendered page", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The trade log's account")] = new Scoped(
-            Verdict.Pass, "the selector read off the rendered page with the lists first, each family's live or provisional account before its variants in the one family order and You last, each family's verdict and label beside the lists' trades and the entry line beneath them", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "An account's trade log")] = new Scoped(
-            Verdict.Pass, "a variant's log read off the rendered page with its verdict and its label apart, each trade newest first, an open one's result so far at tonight's close worked by hand through a split, a skipped one saying why, and the running total labelled not evidence yet, and a variant registered again folding its earlier version's trades beneath with the version that listed each", ByReadSurface),
         // 19.5, Universe: its tiles, search, sorting, rows a page, chips, readings' bars, phone cards and the corrections'
         // fold, with section 17's two rows they read.
         [CheckReach.Key("15.8 Universe", "Sector tiles")] = new Scoped(
@@ -5791,7 +5683,12 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = new Scoped(
             Verdict.Pass,
-            "a card counting a trade an earlier revision bought and naming it, a rule with no trades since its revision started saying the nights it was read and how many its market check let it buy, counted over constructed rows by hand, and each AI account's card opening its own trades",
+            "a card counting a trade an earlier revision bought and naming it, a rule with no trades since its revision started saying the nights it was read and how many its market check let it buy, counted over constructed rows by hand, and each AI account's card opening its own trades; the statement's rows read back adding up over constructed walks worked by hand, its earlier revisions' row naming the revisions it covers, and a planted row that does not add up drawn red and named by the sweep",
+            ByReadSurface),
+        // Past picks gone, its address opening Accounts.
+        [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = new Scoped(
+            Verdict.Pass,
+            "each of Past picks' addresses, with its filters, moved to Accounts on the index it named by the server's map and read in the shell's script, and the shell's menu naming no Past picks",
             ByReadSurface),
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = new Scoped(
             Verdict.Pass,
@@ -6774,28 +6671,6 @@ internal static class Scope
             Verdict.Pass, "the first session of the next month whose stored year holds the live setting's need read off the card, November's 3rd after a Monday the 2nd whose year holds one close short, the month's own first session where its year holds them, and the calendar's own answer worked by hand over a holiday and the table's ends", ByReadSurface),
         [CheckReach.Key("15.7 Tonight", "The sector heavyweights' card, a line saying why where it holds none")] = new Scoped(
             Verdict.Pass, "a book that has read no rebalance draws the line saying so and no table", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, beneath the trades")] = new Scoped(
-            Verdict.Pass, "the card drawn after the trades' card on the screen", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, every holding the sector heavyweights bought")] = new Scoped(
-            Verdict.Pass, "the rows read off the table against every holding bought by the newest night in both directions, one bought after it not among them, and the count line", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, newest first")] = new Scoped(
-            Verdict.Pass, "the rows read off the table newest buy first, a session's sectors in order, against the store's order", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its sector")] = new Scoped(
-            Verdict.Pass, "each row's sector read off the table", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the session it was bought on with its close")] = new Scoped(
-            Verdict.Pass, "each row's buy read off the table against its stored session and close", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the session it was sold on with its close, or held")] = new Scoped(
-            Verdict.Pass, "a sold row's sale read off the table and one sold after the night drawn as held", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, why it ended")] = new Scoped(
-            Verdict.Pass, "each sold row's reason read off the table and a held one's saying it is still held", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its result in percent of the buy")] = new Scoped(
-            Verdict.Pass, "a gain and a loss read off the table in percent against the stored results", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its size cut's return over the same sessions and the difference between them")] = new Scoped(
-            Verdict.Pass, "each sold row's size cut in percent and its difference in points read off the table, worked by hand from the stored figures, and none on a held row", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the words saying these are the page's own book and each registered rule's record is its own")] = new Scoped(
-            Verdict.Pass, "the line read off the card", ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, nothing where the book has bought none")] = new Scoped(
-            Verdict.Pass, "a store whose book bought nothing draws no table of it", ByReadSurface),
 
         // 14.4, the context checks over the history: section 17's three rows and section 18's two.
         [CheckReach.Key(LimitsTable, "A print's revenue quarter")] = new Scoped(
@@ -7574,14 +7449,6 @@ internal static class Scope
             Verdict.Pass,
             "the numbers table stands inside the folded part beneath the sentences, and a night that stored no readings draws the numbers with no summary",
             ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, within a night the order that night's list was drawn in, improving businesses first where it stored readings and the filter's own order where it stored none")] = new Scoped(
-            Verdict.Pass,
-            "over a night whose readings put the filter's first name deteriorating and its second improving, Past picks draws the second first within that night, and a night that stored none draws the filter's own order",
-            ByReadSurface),
-        [CheckReach.Key("15.17 Past picks", "Every trade, the state its reported quarters gave it on the night it was listed, or not read that night")] = new Scoped(
-            Verdict.Pass,
-            "each trade draws the state its listing night stored, and one listed on a night that stored none reads not read that night",
-            ByReadSurface),
         [CheckReach.Key(LimitsTable, "Quarters step")] = new Scoped(
             Verdict.Pass,
             "a member is asked on the first night after its report and on each of the five after while its quarter is not posted, then not until seven days after its last ask, a step at its limit starts no ask and an ask that would pass the allowance is not made, over constructed nights, and the constants the row states are the ones the step uses",
@@ -8181,7 +8048,6 @@ internal static class Scope
         [CheckReach.Key("15.8 Universe", "The table, each column heading saying what its column holds while the pointer is over it")] = "5.8",
         [CheckReach.Key("15.7 Tonight", "The list, each column heading saying what its column holds while the pointer is over it")] = "5.8",
         [CheckReach.Key("15.9 Name", "Peers, each column heading saying what its column holds while the pointer is over it")] = "5.8",
-        [CheckReach.Key("15.17 Past picks", "Every trade, each column heading saying what its column holds while the pointer is over it")] = "5.8",
         [CheckReach.Key("15.8 Universe", "The table, sorted by distance to the nearest level ascending")] = "5.1",
         [CheckReach.Key("15.8 Universe", "The table, paged")] = "5.8",
         [CheckReach.Key("15.8 Universe", "The table, name")] = "5.1",
@@ -8327,8 +8193,6 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "An account's record since registration")] = "19.4",
         [CheckReach.Key("15.21 Paper trading", "An account's start and the version it counts")] = "19.4",
         [CheckReach.Key("15.21 Paper trading", "The lines beneath")] = "19.4",
-        [CheckReach.Key("15.17 Past picks", "The trade log's account")] = "19.4",
-        [CheckReach.Key("15.17 Past picks", "An account's trade log")] = "19.4",
 
         // 19.5's: Universe's tiles, search, sorting, rows a page, chips, readings' bars, phone cards and corrections, and
         // the Run page's fold.
@@ -8537,7 +8401,7 @@ internal static class Scope
         [CheckReach.Key("15.7 Tonight", "The market line, whether the market check left the lists open with the breadth and its floor")] = "13.5",
         [CheckReach.Key("15.7 Tonight", "The market line, the buy points the page lists and how many setups list one")] = "13.5",
         [CheckReach.Key("15.7 Tonight", "The market line, the stocks close to a buy point")] = "13.5",
-        [CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Past picks")] = "13.5",
+        [CheckReach.Key("15.7 Tonight", "The market line, the trades still open linking to Paper trading's Accounts")] = "24.59",
         [CheckReach.Key("15.9 Name", "The setup the page lists the name under, the setup that lists it with its place and the other setups it qualified under")] = "13.5",
         [CheckReach.Key("15.9 Name", "The setup the page lists the name under, a sentence for a setup that passed it and holds it back")] = "13.5",
         [CheckReach.Key("15.10 Run", "The setup families, one row a setup in the page's order")] = "13.5",
@@ -8554,10 +8418,6 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "The setup families, the sector heavyweights' registered rules among them, each holding's edge its percent return less its size cut's and counted in the block of the session it ended on")] = "14.6",
         [CheckReach.Key("15.10 Run", "The setup families, beside each rule the session its record counts from")] = "14.1",
         [CheckReach.Key("15.10 Run", "The setup families, where a replay at its registration found a trade differing, that it restarted there and why")] = "14.1",
-        [CheckReach.Key("15.17 Past picks", "The setup filter, one chip a setup with its trades and the counts following the setup chosen")] = "13.5",
-        [CheckReach.Key("15.17 Past picks", "The setup a trade was listed under, a label on its row")] = "13.5",
-        [CheckReach.Key("15.17 Past picks", "A trailing trade, drawn with no target and its result in multiples of its risk")] = "13.5",
-        [CheckReach.Key("15.17 Past picks", "A provisional setup's trades, marked and counted in no share")] = "13.5",
         // 14.3, the sector heavyweights on the pages.
         [CheckReach.Key("15.7 Tonight", "The sector heavyweights' card, after the setup families' cards on a night they drew the page's list, whatever the market check read")] = "14.3",
         [CheckReach.Key("15.7 Tonight", "The sector heavyweights' card, the family's rule in a sentence and the day its live rule registered with the variants kept beside it or the words saying it is provisional where no freeze registered it")] = "14.3",
@@ -8571,17 +8431,6 @@ internal static class Scope
         [CheckReach.Key("15.7 Tonight", "The sector heavyweights' card, the next rebalance's date")] = "14.3",
         [CheckReach.Key("15.7 Tonight", "The sector heavyweights' card, a line saying why where it holds none")] = "14.3",
         [CheckReach.Key("15.9 Name", "Held by the sector heavyweights")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, beneath the trades")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, every holding the sector heavyweights bought")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, newest first")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its sector")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the session it was bought on with its close")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the session it was sold on with its close, or held")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, why it ended")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its result in percent of the buy")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, its size cut's return over the same sessions and the difference between them")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, the words saying these are the page's own book and each registered rule's record is its own")] = "14.3",
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings, nothing where the book has bought none")] = "14.3",
         [CheckReach.Key("15.7 Tonight", "Still open, one row per stock that passed every gate on the night with nothing excluding it but an open trade while a trade the live list recommended for it on an earlier night is still open on this one")] = "12.2",
         [CheckReach.Key("15.7 Tonight", "Still open, the night that trade was listed on")] = "12.2",
         [CheckReach.Key("15.7 Tonight", "Still open, the trade line")] = "12.2",
@@ -8601,28 +8450,6 @@ internal static class Scope
         [CheckReach.Key("15.7 Tonight", "The list, the positive and negative stories of the thirty days before the night as the name page's bar counts them")] = "12.6",
         [CheckReach.Key("15.10 Run", "Research and spend, the news labeller's line naming the local model it labelled on and saying it spent nothing with the articles labelled and the unreadable answers by cause and the stories the runtime did not answer and what stopped it and why and a paid run's line read on the rows it wrote with what its labelling cost and the month's against its limit")] = "12.6",
         [CheckReach.Key("15.10 Run", "What else is waiting on a count, the nights the news labeller ran against twenty with its measured duration and its month's spend and the share of answers refused for a digit")] = "12.6",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, the trades listed with the nights they were listed on")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, how many are still open and how many finished")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, how many reached the target and how many were stopped out or ran out of time")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a line saying how many carry no outcome row")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, below the minimum a dashed outline stating the trades decided at the target or the stop and their listing nights against the numbers needed with no share")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, at or above it a bar of the finished trades in three steps of one neutral hue with a line at the decided trades' average break-even")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, the share that reached the target first beside the share needed to break even and the average result in multiples of the risk taken, the three always together")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a key saying how to read it")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done, a line saying how many were listed again while an earlier trade was open, drawn and not counted")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Filters, a chip for all and one for each status a trade can stand in with its count")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Filters, none by setup")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, newest first")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, a line above the rows stating how many are shown of how many were listed")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the night listed")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the stock with a link to its page for that night")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the buy and the stop and the target")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the trade line")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the status in words")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, a repeat listing made while the trade from an earlier night was open marked as listed again and counted once")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the sessions held to its resolution or to the newest night")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the result as a signed multiple of the risk or open")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, a key saying how to read the trade line and that the lists' trades appear here, a registered variant's own being its account's trade log")] = "12.2",
         // The fundamentals item's screens, a 12.2 correction, each part owed where it is drawn.
         [CheckReach.Key("15.7 Tonight", "The list, the state-first order from the first night whose readings are stored and a night before it in the filter's own order")] = "12.2",
         [CheckReach.Key("15.7 Tonight", "The list, the state its reported quarters give it beside the trend")] = "12.2",
@@ -8632,8 +8459,6 @@ internal static class Scope
         [CheckReach.Key("15.9 Name", "What the numbers say, a sentence saying so where a reading is absent or read over too few quarters")] = "12.2",
         [CheckReach.Key("15.9 Name", "What the numbers say, the quarters the readings read with the dates each was filed and reported on")] = "12.2",
         [CheckReach.Key("15.9 Name", "What the numbers say, the full numbers table folded beneath them")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, within a night the order that night's list was drawn in, improving businesses first where it stored readings and the filter's own order where it stored none")] = "12.2",
-        [CheckReach.Key("15.17 Past picks", "Every trade, the state its reported quarters gave it on the night it was listed, or not read that night")] = "12.2",
         [CheckReach.Key("15.15 Queue", "Which lane would write one")] = "9.4",
         [CheckReach.Key("15.15 Queue", "When each will be written")] = "11.2",
         [CheckReach.Key("15.15 Queue", "A drain that stopped, the newest drain that stopped on an error outside a pass")] = "9.2",
@@ -8797,9 +8622,8 @@ internal static class Scope
         [CheckReach.Key("15.10 Run", "Candidates' records, the setups entered and stopped on one session and those stopped out on a session the name reported on")] = "10.2",
         [CheckReach.Key("15.10 Run", "Candidates' records, the step the graph stands at with its level and the count of distinct trials")] = "12.5",
         [CheckReach.Key("15.10 Run", "Candidates' records, no name anywhere in it")] = "10.2",
-        // 22.1's two, which the plan names as the dip's card and its label on Past picks.
+        // 22.1's one, which the plan names as the dip's card.
         [CheckReach.Key("15.7 Tonight", "The short-term dip's card")] = "22.1",
-        [CheckReach.Key("15.17 Past picks", "The short-term dip's trades")] = "22.1",
         // 22.2's one, which the plan names as the Ledger page's dip counts.
         [CheckReach.Key(LedgerPage, "The short-term dip's setups")] = "22.2",
         // 22.4's one, which the plan names as section 15's chart page rows.
@@ -8880,6 +8704,7 @@ internal static class Scope
         [CheckReach.Key("15.15 Queue", "The off-peak run")] = "24.56",
         [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = "24.56",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
+        [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = "24.59",
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = "24.57",
@@ -9085,27 +8910,13 @@ internal static class Scope
             "the next rebalance's date",
             "a line saying why where it holds none",
         ],
-        [CheckReach.Key("15.17 Past picks", "The sector heavyweights' holdings")] =
-        [
-            "beneath the trades",
-            "every holding the sector heavyweights bought",
-            "newest first",
-            "its sector",
-            "the session it was bought on with its close",
-            "the session it was sold on with its close, or held",
-            "why it ended",
-            "its result in percent of the buy",
-            "its size cut's return over the same sessions and the difference between them",
-            "the words saying these are the page's own book and each registered rule's record is its own",
-            "nothing where the book has bought none",
-        ],
         // 13.5. The pages around the setup families, each row as the parts it enumerates and states.
         [CheckReach.Key("15.7 Tonight", "The market line")] =
         [
             "whether the market check left the lists open with the breadth and its floor",
             "the buy points the page lists and how many setups list one",
             "the stocks close to a buy point",
-            "the trades still open linking to Past picks",
+            "the trades still open linking to Paper trading's Accounts",
         ],
         [CheckReach.Key("15.9 Name", "The setup the page lists the name under")] =
         [
@@ -9132,53 +8943,6 @@ internal static class Scope
             "from 19.7 the registered rules grouped under a heading row a setup in its tint with the level every rule of it shares",
             "each rule named by its short words with its full name and where its record counts from and why it restarted under the pointer",
             "its verdict in the newest per-rule test",
-        ],
-        [CheckReach.Key("15.17 Past picks", "The setup filter")] =
-        [
-            "one chip a setup with its trades and the counts following the setup chosen",
-        ],
-        [CheckReach.Key("15.17 Past picks", "The setup a trade was listed under")] =
-        [
-            "a label on its row",
-        ],
-        [CheckReach.Key("15.17 Past picks", "A trailing trade")] =
-        [
-            "drawn with no target and its result in multiples of its risk",
-        ],
-        [CheckReach.Key("15.17 Past picks", "A provisional setup's trades")] =
-        [
-            "marked and counted in no share",
-        ],
-        [CheckReach.Key("15.17 Past picks", "How the running revisions' picks have done")] =
-        [
-            "the trades listed with the nights they were listed on",
-            "how many are still open and how many finished",
-            "how many reached the target and how many were stopped out or ran out of time",
-            "a line saying how many carry no outcome row",
-            "below the minimum a dashed outline stating the trades decided at the target or the stop and their listing nights against the numbers needed with no share",
-            "at or above it a bar of the finished trades in three steps of one neutral hue with a line at the decided trades' average break-even",
-            "the share that reached the target first beside the share needed to break even and the average result in multiples of the risk taken, the three always together",
-            "a line saying how many were listed again while an earlier trade was open, drawn and not counted",
-            "a key saying how to read it",
-        ],
-        [CheckReach.Key("15.17 Past picks", "Filters")] =
-            ["a chip for all and one for each status a trade can stand in with its count", "none by setup"],
-        [CheckReach.Key("15.17 Past picks", "Every trade")] =
-        [
-            "newest first",
-            "within a night the order that night's list was drawn in, improving businesses first where it stored readings and the filter's own order where it stored none",
-            "a line above the rows stating how many are shown of how many were listed",
-            "the night listed",
-            "the stock with a link to its page for that night",
-            "the state its reported quarters gave it on the night it was listed, or not read that night",
-            "the buy and the stop and the target",
-            "the trade line",
-            "the status in words",
-            "the sessions held to its resolution or to the newest night",
-            "the result as a signed multiple of the risk or open",
-            "a repeat listing made while the trade from an earlier night was open marked as listed again and counted once",
-            "each column heading saying what its column holds while the pointer is over it",
-            "a key saying how to read the trade line and that the lists' trades appear here, a registered variant's own being its account's trade log",
         ],
         // The fundamentals item's two regions, each read as the parts its row states.
         [CheckReach.Key("15.9 Name", "What the numbers say")] =
@@ -9582,7 +9346,6 @@ internal static class Scope
         "15.10 Run",
         "15.15 Queue",
         "15.16 Watch list",
-        "15.17 Past picks",
         "15.18 The decision card",
         "15.19 The setup ledger",
         "15.20 The Loop page",

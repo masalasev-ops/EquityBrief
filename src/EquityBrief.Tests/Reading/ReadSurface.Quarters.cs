@@ -13,7 +13,7 @@ namespace EquityBrief.Tests.Reading;
 // pages over constructed stores: tonight's list drawn state first from the first night whose readings are
 // stored and in the filter's own order before it, the word beside the trend with what the numbers say inside
 // it, the name page's numbers opening with what the numbers say, section 4's patterns held to the renderer's,
-// the quarters step's line on the run page, and Past picks' state and order.
+// the quarters step's line on the run page, and from 24.59 a stock's page drawing each earlier trade's state.
 // see: Four readings of a member's reported quarters are worked out every night by rules the measured split settled, and its state is read from sales and operating margin alone
 // see: Tonight's list is the swing filter's with improving businesses drawn first, and an evening is listed and ordered by the rule that listed it
 public partial class ReadSurface
@@ -285,32 +285,27 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task PastPicksDrawsEachTradesStateOnItsListingNightAndEachNightInTheOrderItWasDrawnIn()
+    public async Task AStocksOwnPageDrawsEachEarlierTradesStateOnItsListingNight()
     {
         using var store = ReadingsStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/picks"));
-
-        // Newest night first; within the night the readings were stored the state-first order, and within the
-        // night before them the filter's own.
-        Assert.Equal(
-            [
-                ("Q4", WithTheReadings), ("Q2", WithTheReadings), ("Q3", WithTheReadings), ("Q5", WithTheReadings), ("Q1", WithTheReadings),
-                ("Q1", BeforeTheReadings), ("Q2", BeforeTheReadings), ("Q3", BeforeTheReadings), ("Q4", BeforeTheReadings), ("Q5", BeforeTheReadings),
-            ],
-            Regex.Matches(page, "<tr data-ticker=\"([^\"]+)\" data-night=\"([^\"]+)\"").Select(match => (match.Groups[1].Value, match.Groups[2].Value)));
-
-        // Each trade's state on its listing night, and the night before the readings not read.
-        Assert.Contains("<td class=\"state-then\" data-state=\"improving\">improving</td>", PickRowOf(page, "Q4", WithTheReadings), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"state-then\" data-state=\"deteriorating\">deteriorating</td>", PickRowOf(page, "Q1", WithTheReadings), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"state-then\" data-state=\"no fundamentals yet\">no fundamentals yet</td>", PickRowOf(page, "Q3", WithTheReadings), StringComparison.Ordinal);
+        // From 24.59 a trade's state on its listing night is drawn on its stock's own page, Past picks gone: a night before
+        // the readings were stored not read.
+        string page = string.Empty;
 
         foreach (var ticker in new[] { "Q1", "Q2", "Q3", "Q4", "Q5" })
         {
+            page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/{ticker}"));
+
             Assert.Contains($"<td class=\"state-then\" data-state=\"none\"><span class=\"degraded\">{MarkRenderer.NotReadThatNight}</span></td>", PickRowOf(page, ticker, BeforeTheReadings), StringComparison.Ordinal);
         }
+
+        // And a night that stored them draws the state the trade carried on it.
+        var cell = new EquityBrief.Core.Paper.PickCell("Q4", null, DateOnly.Parse(WithTheReadings, CultureInfo.InvariantCulture), "plan", 10m, 9m, 12m, EquityBrief.Core.Paper.PickStates.Open, 1, null, null, null, null, null, null, null, State: "improving");
+
+        Assert.Contains("<td class=\"state-then\" data-state=\"improving\">improving</td>", new MarkRenderer().PicksTable([cell], named: false), StringComparison.Ordinal);
 
         Assert.Contains("data-heading=\"Business that night\"", page, StringComparison.Ordinal);
     }

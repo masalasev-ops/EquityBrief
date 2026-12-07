@@ -125,6 +125,12 @@ public sealed partial class MarkRenderer
             : FormattableString.Invariant($"Holds {(twice.Length < SmallCounts.Length ? SmallCounts[twice.Length] : twice.Length.ToString(Invariant))} {(twice.Length == 1 ? "stock" : "stocks")} twice: {string.Join(", ", twice.Take(twice.Length - 1))}{(twice.Length > 1 ? " and " : string.Empty)}{twice[^1]}");
     }
 
+    // An open trade you took closes by the same press its card draws.
+    static string ExitPress(PaperBoughtView trade) =>
+        trade.TakenAt is not { } taken
+            ? string.Empty
+            : FormattableString.Invariant($"<form class=\"card-press\" method=\"post\" action=\"{App.SinglePageApp.ExitPostRoute}{Escaped(trade.Ticker)}/{Escaped(taken)}\"><label>Exit price <input name=\"price\" inputmode=\"decimal\" required></label> <label>on <input name=\"date\" type=\"date\" required></label> <button type=\"submit\">Record exit</button></form><p class=\"card-said\" aria-live=\"polite\"></p>");
+
     // Your trades' rows, open first and then closed, each with what you paid, your shares and how it stands.
     public static string YourRows(IReadOnlyList<PaperBoughtView> yours)
     {
@@ -150,7 +156,7 @@ public sealed partial class MarkRenderer
                 html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-row-of=\"{counted}\">{StockTd(trade.Ticker, trade.Company)}<td>{Escaped(FamilyName(trade.Family))}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}{SharesTd(SharesOf(trade))}"));
                 html.Append(trade.Closed is { } ended
                     ? MoneyTd(ended.Sale, trade.Ended?.ToString("d MMM", Invariant)) + FormattableString.Invariant($"<td class=\"r\">{Escaped(Capitalised(ended.Ending))}</td><td class=\"r num\">{(ended.Fraction is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}</td></tr>")
-                    : MoneyTd(trade.Stop) + TakesProfitTd(trade) + FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } so ? PaperPercent(so) : "<span class=\"degraded\">not read</span>")}</td></tr>"));
+                    : MoneyTd(trade.Stop) + TakesProfitTd(trade) + FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } so ? PaperPercent(so) : "<span class=\"degraded\">not read</span>")}{ExitPress(trade)}</td></tr>"));
             }
 
             return html.Append("</tbody></table></div></section>").ToString();

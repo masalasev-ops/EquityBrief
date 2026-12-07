@@ -96,6 +96,10 @@ public sealed record JudgeVersionView(int Number, DateOnly First, DateOnly Last,
     public Core.Cards.PaperWalk? Walk { get; init; }
 
     public Core.Cards.PaperWalk? Before { get; init; }
+
+    // The account as a statement off its walk, as a rule's account is drawn on Accounts.
+    // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+    public Core.Paper.PaperStatement? Statement { get; init; }
 }
 
 // One fact of a pick's sheet as its card draws it: its words, its value as the judge was shown it, and a plain comparison

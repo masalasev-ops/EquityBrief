@@ -28,7 +28,7 @@ public sealed record PaperAccounts(
     public IReadOnlyDictionary<string, PaperBookLine> Books { get; init; } = new Dictionary<string, PaperBookLine>(StringComparer.Ordinal);
 
     // The live rules' trades under a plan through the night, and the orders from earlier nights still waiting for their
-    // price, which Home, Tonight and Past picks draw as a group of their own.
+    // price, which Home and Tonight draw as a group of their own.
     public IReadOnlyList<PlannedTradeRow> Planned { get; init; } = [];
 
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
@@ -320,9 +320,10 @@ public static class PaperScreen
 
         var rows = new List<PaperStatementRow>();
 
-        foreach (var head in views.Where(view => view.Head && view.Walk is not null).OrderBy(view => SetupFamilies.OrderOf(view.Family)))
+        // A running rule whose account has walked no session yet still stands, at what it started with.
+        foreach (var head in views.Where(view => view.Head).OrderBy(view => SetupFamilies.OrderOf(view.Family)))
         {
-            rows.Add(new PaperStatementRow(head.Family, head.Key, head.Revision?.Name.ToLowerInvariant() ?? "its starting settings", false, PaperStatement.Of(head.Walk!, held.Size, close)));
+            rows.Add(new PaperStatementRow(head.Family, head.Key, head.Revision?.Name.ToLowerInvariant() ?? "its starting settings", false, head.Walk is { } walk ? PaperStatement.Of(walk, held.Size, close) : new PaperStatement(held.Size, held.Size, held.Size, [])));
 
             PaperStatement[] before =
             [
@@ -414,41 +415,4 @@ public static class PaperScreen
         };
     }
 
-    // An account's trade log: each trade with its result in the account's unit, an open one's so far at tonight's close
-    // by the ratio of its closes, and why the walk skipped it where it did.
-    public static IReadOnlyList<PaperTradeView> Log(PaperAccountSource account, PaperWalk? walk, DateOnly night, Func<string, DateOnly, decimal?> close)
-    {
-        var skipped = walk?.Trades.Where(one => one.Skipped is not null).ToDictionary(one => (one.Trade.Ticker, one.Trade.Bought), one => one.Skipped) ?? [];
-
-        return [.. account.Trades.Select(one => Logged(account.Book, one.Trade, one.Result, night, close, skipped.GetValueOrDefault((one.Trade.Ticker, one.Trade.Bought)), null))];
-    }
-
-    // The trades an account leaves out as listed before the version it counts, each with the version that listed it and an
-    // open one's result so far as the log reads it; walked by nothing.
-    public static IReadOnlyList<PaperTradeView> EarlierLog(PaperAccountSource account, DateOnly night, Func<string, DateOnly, decimal?> close) =>
-    [
-        .. (account.Earlier ?? []).Select(one => Logged(account.Book, one.Trade, one.Result, night, close, null, one.Version)),
-        .. account.SameSince is { } since ? account.Same.Select(one => Logged(account.Book, one.Trade, one.Result, night, close, null, MarkRenderer.SameWords(since, account.CarriedBySwap))) : [],
-    ];
-
-    static PaperTradeView Logged(bool book, PaperTrade trade, double? stored, DateOnly night, Func<string, DateOnly, decimal?> close, string? skipped, string? version)
-    {
-        var open = trade.Ended is null;
-        var result = stored;
-
-        if (open && close(trade.Ticker, night) is { } now && close(trade.Ticker, trade.Bought) is { } then && then > 0m)
-        {
-            var ratio = now / then;
-
-            result = book || trade.Stop is null
-                ? Statistic.FromRatio(ratio - 1m)
-                : trade.Buy > trade.Stop ? Statistic.FromRatio((ratio - 1m) * trade.Buy / (trade.Buy - trade.Stop.Value)) : null;
-        }
-        else if (open)
-        {
-            result = null;
-        }
-
-        return new PaperTradeView(trade.Ticker, trade.Bought, trade.Buy, trade.Stop, trade.Ended, result, open, skipped, version, trade.Halved);
-    }
 }
