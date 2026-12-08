@@ -99,14 +99,14 @@ public partial class ReadSurface
         var heldOnThePlan = Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M3/{IndexNight}")), "<section class=\"held-card\".*?</section>"));
 
         Assert.Contains("<dt>Fill</dt><dd>48.20, its plan's price traded on 29 Sep 2026</dd>", heldOnThePlan, StringComparison.Ordinal);
-        Assert.Contains("<dt>Stop</dt><dd>a close below 45.20</dd>", heldOnThePlan, StringComparison.Ordinal);
+        Assert.Contains("<dt>Stop</dt><dd>sells at the next open after a close below 45.20</dd>", heldOnThePlan, StringComparison.Ordinal);
         Assert.All(NextOpenWords, words => Assert.DoesNotContain(words, heldOnThePlan, StringComparison.Ordinal));
 
         var heldBefore = Assert.Single(Blocks(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/name/M2/{IndexNight}")), "<section class=\"held-card\".*?</section>"));
 
         Assert.Contains("data-night=\"2026-09-10\"", heldBefore, StringComparison.Ordinal);
         Assert.Contains("<dt>Fill</dt><dd>50.00</dd>", heldBefore, StringComparison.Ordinal);
-        Assert.Contains("<dt>Stop</dt><dd>a close below 47.00</dd>", heldBefore, StringComparison.Ordinal);
+        Assert.Contains("<dt>Stop</dt><dd>sells at the next open after a close below 47.00</dd>", heldBefore, StringComparison.Ordinal);
 
         // The chart page's brief: bought when its plan's price traded, its stop the plan's.
         var (_, lines, _) = BriefOfPage(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/chart/M3")));

@@ -48,7 +48,7 @@ public partial class FixtureExpectations
 
         var fill = summary.Of(OrderChanges.Filled).Single();
 
-        Assert.Equal("EBAY, Bounce in an uptrend on the S&P 500: bought at $111.33; 66 shares, $7,348, risking $996; set the stop at $96.24 and the take-profit at $141.50", fill.Shown);
+        Assert.Equal("EBAY, Bounce in an uptrend on the S&P 500: bought at $111.33; 66 shares, $7,348, risking $996; sells at the next open after a close below $96.24 or at or above $141.50", fill.Shown);
         Assert.Equal("Bought at $111.33: 66 shares, $7,348, risking $996", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 111.33m, 111.00m, new TimeOnly(10, 0), book.Of(fill.Who, "EBAY", listed)).Words);
 
         // The phone message carries the plain words alone, never an account's size.

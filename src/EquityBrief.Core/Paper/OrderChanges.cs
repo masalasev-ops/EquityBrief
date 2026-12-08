@@ -141,12 +141,20 @@ public static class OrderChanges
 
     public const string Differs = "differs";
 
+    // A trade a check of the session read rising past its take-profit, said by its close; never a difference.
+    public const string RoseOver = "rose-over";
+
+    // How every account sells, which the Orders page states in place of telling the reader to place its exits as orders.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public const string CloseExits = "This account sells at the next open after a close past the stop or the take-profit. To trade as it does, watch the close and sell at the next open; a sell order placed at these prices would fill during the day and trade differently from the account.";
+
     // The lists in the order the section and the message draw them, each with its heading.
     public static IReadOnlyList<(string List, string Heading)> Lists { get; } =
     [
         (NewOrders, "New orders: place these"),
-        (Filled, "Filled today: set these exits"),
+        (Filled, "Filled today: their exits"),
         (Sold, "Sold today"),
+        (RoseOver, "Rose past its take-profit during the day: sells only after a close at or above it, at the next open"),
         (Ended, "Expired or cancelled: remove these"),
         (CouldFill, "Could fill tomorrow"),
     ];
@@ -688,22 +696,43 @@ public static class OrderChanges
         }
     }
 
-    // Each take-profit a check of the session read as reached whose trade tonight's bars did not sell, by name; the night's
-    // run stays the record, and the page's reading of it is named where the two differ.
-    // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+    // Each take-profit a check of the session read as reached that tonight's bars did not sell, by name, said by its close: a
+    // trade sells only at the next open after a close at or above its take-profit, so one that closed under it is still held
+    // and one that closed at or over it sells at tomorrow's open, and neither is a difference; only one that closed at or over
+    // it and that its account neither sold nor set to sell is named where the night and the check differ.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
     {
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
         {
-            var sold = indices
-                .Where(index => index.Index == row.Index)
-                .SelectMany(index => index.Accounts.SelectMany(account => account.Taken))
-                .Any(trade => trade.Ticker == row.Ticker && trade.Ended == night && trade.Sale is not null);
+            IndexOrders[] on = [.. indices.Where(index => index.Index == row.Index)];
+            PaperTrade[] trades = [.. on.SelectMany(index => index.Accounts.SelectMany(account => account.Taken)).Where(trade => trade.Ticker == row.Ticker)];
 
-            if (!sold)
+            if (trades.Any(trade => trade.Ended == night && trade.Sale is not null))
             {
-                yield return new OrderChange(Differs, row.Index, row.Who, row.Ticker,
-                    $"{row.Ticker}, {row.Who}: the {Quotes.ReachChecks.Words(row.Slot)} check read its day's high at ${Price(row.Seen)}, at or over its take-profit at ${Price(row.Price)}, and tonight's bars did not sell it");
+                continue;
+            }
+
+            var rose = $"{row.Ticker}, {row.Who}: rose past its take-profit of ${Price(row.Price)} during the day, the {Quotes.ReachChecks.Words(row.Slot)} check reading its high at ${Price(row.Seen)}";
+
+            if (on.FirstOrDefault(index => index.Closes.ContainsKey(row.Ticker)) is not { } closedOn)
+            {
+                continue;
+            }
+
+            var closed = closedOn.Closes[row.Ticker];
+
+            if (closed < row.Price)
+            {
+                yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, under its take-profit: still held");
+            }
+            else if (trades.Any(trade => trade.Listed == row.Listed && trade.FiredOn == night) || trades.Any(trade => trade.Listed == row.Listed && trade.Ended is { } ended && ended > night))
+            {
+                yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
+            }
+            else
+            {
+                yield return new OrderChange(Differs, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it, and its account did not set it to sell at tomorrow's open");
             }
         }
     }
@@ -713,11 +742,11 @@ public static class OrderChanges
     public static string Exits(PaperTrade trade) =>
         (trade.Stop ?? trade.ExitStop, trade.Target) switch
         {
-            ({ } stop, { } target) => $"set the stop at ${Price(stop)} and the take-profit at ${Price(target)}",
-            ({ } stop, null) when trade.Trail is not null => $"set the stop at ${Price(stop)}, raised as the price climbs and never lowered, with no take-profit",
-            ({ } stop, null) when trade.Exit is not null => $"set the stop at ${Price(stop)}; it sells on its own exit signal, with no take-profit",
-            ({ } stop, null) => $"set the stop at ${Price(stop)}; it sells by its time limit, with no take-profit",
-            (null, { } target) => $"set the take-profit at ${Price(target)}; it places no stop",
+            ({ } stop, { } target) => $"sells at the next open after a close below ${Price(stop)} or at or above ${Price(target)}",
+            ({ } stop, null) when trade.Trail is not null => $"sells at the next open after a close below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
+            ({ } stop, null) when trade.Exit is not null => $"sells at the next open after a close below ${Price(stop)} or on its own exit signal, with no take-profit",
+            ({ } stop, null) => $"sells at the next open after a close below ${Price(stop)} or by its time limit, with no take-profit",
+            (null, { } target) => $"sells at the next open after a close at or above ${Price(target)}; it has no stop",
             _ => "it places no stop and no take-profit; its book sells it at a reshuffle",
         };
 

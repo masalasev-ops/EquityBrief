@@ -76,7 +76,7 @@ public partial class ReadSurface
         Assert.Contains($"data-plan-set=\"{Order}\" role=\"button\" tabindex=\"0\" aria-pressed=\"true\" data-state=\"waiting\" data-key=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\"", order, StringComparison.Ordinal);
         Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Pullback revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-note", order, StringComparison.Ordinal);
-        Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\" data-exit-stop=\"109.10\" data-exit-take-profit=\"131.40\"><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
         Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
         Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP\">The full plan</a>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("So far", order, StringComparison.Ordinal);
@@ -358,7 +358,8 @@ public partial class ReadSurface
         Assert.Contains($"<article class=\"sk-plan on fam-edge\" data-family=\"breakout\" data-plan-set=\"{key}\"", m2, StringComparison.Ordinal);
         // Sized on the example account of $100,000 risking 1% with a tenth of it at most in one stock: $10,000 at $47.50 is 210 shares,
         // $9,975, and 210 x (47.50 - 44.50) is $630, its plan's stop 1.5 typical days of 2.00 under the buy.
-        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On your account</dt><dd>210 shares, $9,975, risking $630</dd><dt>Stop · take profit</dt><dd><span class=\"loss\">$44.50</span>", m2, StringComparison.Ordinal);
+        Assert.Contains("<dt>Buy limit</dt><dd>$47.50 until 14 Oct</dd><dt>On your account</dt><dd>210 shares, $9,975, risking $630</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=", m2, StringComparison.Ordinal);
+        Assert.Contains("data-exit-stop=\"44.50\"", m2, StringComparison.Ordinal);
         Assert.Matches("<p class=\"sk-placed\" data-placed>Waiting since 30 Sep · placed by [A-Za-z ]+ revision [0-9]+ · met the rules again 2 Oct, no second order</p>", m2);
         Assert.Matches($"<g class=\"plan-set on\" data-plan-lines=\"{key}\"><line class=\"plan-line plan-buy\" data-rule=\"New high\" data-kind=\"buy\" data-price=\"47.5\"", m2);
         Assert.Matches("<g class=\"pick-flag\" data-flag=\"" + key + "\" data-kind=\"waiting\" data-session=\"2026-09-30\"", m2);

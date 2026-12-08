@@ -46,7 +46,7 @@ public sealed partial class SinglePageApp
             foreach (var row in view.Recipes)
             {
                 html.Append(CultureInfo.InvariantCulture, $"<tr data-recipe=\"{row.Id}\"><td data-h=\"Entered\" class=\"num\">{Escaped(DayWords(row.Entered))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
-                html.Append($"<td data-h=\"The recipe\">{Escaped(row.Words)}<code class=\"idea-line\">{Escaped(row.Line)}</code></td>");
+                html.Append($"<td data-h=\"The recipe\">{Escaped(row.Words)}<code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(row.Line))}</code></td>");
                 html.Append($"<td data-h=\"On this index\">{Escaped(RunWords(row, view.HoldsIndustries, view.HoldsWords))}</td></tr>");
             }
 
@@ -59,7 +59,7 @@ public sealed partial class SinglePageApp
 
             foreach (var request in view.Requests)
             {
-                html.Append($"<li><b>{Escaped(char.ToUpperInvariant(request.Need[0]) + request.Need[1..])}</b>, asked by {Escaped(request.Source == "the operator" ? "you" : request.Source)} on {Escaped(DayWords(request.Day))} for <code class=\"idea-line\">{Escaped(request.Line)}</code></li>");
+                html.Append($"<li><b>{Escaped(char.ToUpperInvariant(request.Need[0]) + request.Need[1..])}</b>, asked by {Escaped(request.Source == "the operator" ? "you" : request.Source)} on {Escaped(DayWords(request.Day))} for <code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(request.Line))}</code></li>");
             }
 
             html.Append("</ol>");

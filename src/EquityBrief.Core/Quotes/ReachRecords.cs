@@ -92,13 +92,10 @@ public static class ReachRecords
             return new ReachRecord(AboveItsStop + Held(status), null, false, null);
         }
 
-        return new ReachRecord(
-            StillOpen + Held(status),
-            null,
-            false,
-            kind == ReachChecks.TakeProfit && state == ReachChecks.Reached && seen is { } high
-                ? $"The {ReachChecks.Words(slot)} check read its day's high at ${OrderChanges.Price(high)}, at or over its take-profit of ${OrderChanges.Price(price)}, and the account did not sell it."
-                : null);
+        // A take-profit reached during the day sells only after a close at or above it, so a trade still open after it is no
+        // difference from the checks.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+        return new ReachRecord(StillOpen + Held(status), null, false, null);
     }
 
     // The account's shares and money after a buy's or a sale's price: ": 66 shares, $7,348, risking $996" or ": 60 shares,

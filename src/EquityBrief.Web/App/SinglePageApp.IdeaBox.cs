@@ -46,7 +46,7 @@ public sealed partial class SinglePageApp
                 "waiting" => "<p class=\"lm-small\">Waiting for the local model, which reads it once the night, a local run, the labeller or the picker lets it go.</p>",
                 "none" => "<p class=\"lm-small\">The model read no idea the grammar can say in these words.</p>",
                 "refused" => $"<p class=\"lm-small\">Not read: {Escaped(idea.Cause ?? "the answer could not be read")}.</p>",
-                _ => $"<p>Understood as: {Escaped(idea.Reason ?? string.Empty)}</p><code class=\"idea-line\">{Escaped(idea.Line ?? string.Empty)}</code>",
+                _ => $"<p>Understood as: {Escaped(idea.Reason ?? string.Empty)}</p><code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(idea.Line ?? string.Empty))}</code>",
             });
 
             if (StateOf(idea) == "understood")

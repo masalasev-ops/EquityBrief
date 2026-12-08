@@ -58,7 +58,13 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
     // while the account held the stock, and a stop closer than the gate allows on an order placed before it.
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    // Every other account holding the same buy, the same day, price and shares, drawn on this card rather than one of its own.
+    public IReadOnlyList<SameTrade> Also { get; init; } = [];
 }
+
+// Another account holding a card's buy alike: its name, its state, the key its state is read by and its own shares and money.
+public sealed record SameTrade(string Account, string Kind, string StatusKey, string? Money);
 
 // What a stock's page opens on: each live plan or trade of the stock in every account, the one the address names chosen or the
 // first; each trade sold, newest first; every time a rule or an account picked it, newest first; and where no plan is live the
@@ -73,6 +79,10 @@ public sealed record StockPlansView(string Ticker, IReadOnlyList<StockPlanView> 
 public sealed partial class MarkRenderer
 {
     public const string NoLivePlan = "No plan or trade on any account.";
+
+    // How a card states its exits: each sells at the next open after a close past it.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public const string StockCardExits = "Sells at the next open after a close below its stop · at or above its take-profit";
 
     public const string OwnPlanHeading = "If you want in: a plan of its own, not a rule's";
 
@@ -129,10 +139,11 @@ public sealed partial class MarkRenderer
         html.Append(Formatted($"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\" data-placed>{Escaped(plan.Placed)}</p><dl>"));
         html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
         html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
-        html.Append(Formatted($"<dt>Stop · take profit</dt><dd><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
+        html.Append(Formatted($"<dt>{StockCardExits}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
         html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
         html.Append(plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.Length > 0 ? Formatted($"<dt>It came to</dt><dd class=\"{plan.Hue ?? string.Empty}\">{Escaped(plan.Result)}</dd>") : string.Empty);
         html.Append("</dl>");
+        html.Append(string.Concat(plan.Also.Select(other => Formatted($"<p class=\"sk-note sk-also\" data-state=\"{Escaped(other.Kind)}\" data-key=\"{Escaped(other.StatusKey)}\">{Escaped(other.Account)}: {Escaped(other.Money ?? "its own account")}</p>"))));
         html.Append(string.Concat(plan.Notes.Select(note => Formatted($"<p class=\"sk-note\" data-note{ReaderText.AsWordedMark}>{Escaped(note)}</p>"))));
         html.Append(plan.Odds is { } odds ? Formatted($"<p class=\"sk-odds\">{Escaped(odds)}</p>") : string.Empty);
         html.Append(pressable

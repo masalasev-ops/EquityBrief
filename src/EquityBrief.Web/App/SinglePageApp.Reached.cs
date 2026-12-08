@@ -37,6 +37,37 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     // Whether its open, its day's low or high and what it paid were read from the day's bar and the night's fill, once the night
     // has written the day, or from the delayed quote before it.
     public bool FromBar { get; init; }
+
+    // The day's close a trade's exit is decided on, none while the session still trades.
+    public decimal? Close { get; init; }
+
+    // What the close decided for an open trade watched at its take-profit or its stop, none for a buy and before the close.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public string? ClosedWords => Close is not { } closed || HeldSince is null
+        ? null
+        : Kind switch
+        {
+            ReachChecks.TakeProfit => closed >= Price
+                ? $"Closed at ${Figures.Price(closed)}, at or over it: sells at tomorrow's open"
+                : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
+            ReachChecks.Stop => closed < Price
+                ? $"Closed at ${Figures.Price(closed)}, under it: sells at tomorrow's open"
+                : $"Closed at ${Figures.Price(closed)}, at or over its stop: still held",
+            _ => null,
+        };
+
+    // What the row says before the close decides it.
+    public const string BeforeTheClose = "Not closed yet: the close decides";
+
+    // The one line a stock's page and Accounts state for an open trade a check saw past its take-profit or under its stop, until
+    // the night records what the close decided.
+    // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
+    public string? TradeWords => Kind switch
+    {
+        ReachChecks.TakeProfit => $"Rose past its take-profit at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? "sells only after a close at or above it, at the next open"),
+        ReachChecks.Stop => $"Fell under its stop at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? "sells only after a close below it, at the next open"),
+        _ => null,
+    };
 }
 
 // Reached today on one index: the New York day, whether the exchange trades it, the newest night the store holds, the newest
@@ -98,7 +129,7 @@ public sealed partial class SinglePageApp
     // see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
     public const string CheckSees = "A check sees the day's low and high so far, not the time they happened.";
 
-    public const string TwoPrices = "Order filled at is what an order placed before the open paid, and what the paper accounts record. Price at the check is what buying or selling on seeing the signal would pay.";
+    public const string TwoPrices = "Order filled at is what an order placed before the open paid, and what the paper accounts record. Price at the check is what the stock traded at when the check read it. The accounts sell only at the next open after a close past the stop or the take-profit.";
 
     public const string FilledHeading = "Order filled at";
 
@@ -247,8 +278,8 @@ public sealed partial class SinglePageApp
 
             if (takeProfits.Length > 0)
             {
-                html.Append(Group("take-profit", "lamp", string.Empty, "Reached its take-profit", "An open trade's day high reached its take-profit. A sell order at that price would have filled.", takeProfits.Length, takeProfits.Length == 1 ? "trade" : "trades",
-                    ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], takeProfits, chosen, row => Held(row, chosen), row => PriceWords("Take-profit", row, "day high"), "See the trade", written));
+                html.Append(Group("take-profit", "lamp", string.Empty, "Reached its take-profit", TakeProfitMeaning, takeProfits.Length, takeProfits.Length == 1 ? "trade" : "trades",
+                    ["Stock", "Held since", "Take-profit", AtCheckHeading, SeenByHeading, AtTheCloseHeading], takeProfits, chosen, row => Held(row, chosen), row => PriceWords("Day high", row, null, row.Seen), "See the trade", written, exit: true));
             }
 
             if (soldOnStop.Length > 0)
@@ -259,8 +290,8 @@ public sealed partial class SinglePageApp
 
             if (below.Length > 0)
             {
-                html.Append(Group("stop", "lamp amber", " warnline", "Below its stop now", "Trading under the stop during the day. It sells only if it closes below, so nothing is sold yet.", below.Length, below.Length == 1 ? "trade" : "trades",
-                    ["Stock", "Held since", FilledHeading, AtCheckHeading, SeenByHeading], below, chosen, row => Held(row, chosen), row => PriceWords("Stop", row, null), "See the trade", written));
+                html.Append(Group("stop", "lamp amber", " warnline", "Below its stop now", StopMeaning, below.Length, below.Length == 1 ? "trade" : "trades",
+                    ["Stock", "Held since", "Stop", AtCheckHeading, SeenByHeading, AtTheCloseHeading], below, chosen, row => Held(row, chosen), _ => "Sells only after a close below it", "See the trade", written, exit: true));
             }
         }
 
@@ -326,12 +357,22 @@ public sealed partial class SinglePageApp
         (row.Floor is { } floor ? $"Buys ${Figures.Price(floor)} to ${Figures.Price(row.Price)}" : $"Buy price ${Figures.Price(row.Price)}")
         + (row.Seen is { } at ? $" · {seen} ${Figures.Price(at)}" : string.Empty);
 
-    static string PriceWords(string named, ReachedRowView row, string? seen) =>
-        $"{named} ${Figures.Price(row.Price)}" + (seen is not null && row.Seen is { } at ? $" · {seen} ${Figures.Price(at)}" : string.Empty);
+    static string PriceWords(string named, ReachedRowView row, string? seen, decimal? shown = null) =>
+        shown is { } figure
+            ? $"{named} ${Figures.Price(figure)}"
+            : $"{named} ${Figures.Price(row.Price)}" + (seen is not null && row.Seen is { } at ? $" · {seen} ${Figures.Price(at)}" : string.Empty);
+
+    // What the take-profit and stop groups say: an exit sells only on a close past it, at the next open.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public const string TakeProfitMeaning = "Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open.";
+
+    public const string StopMeaning = "Fell under its stop during the day. The account sells only after a close below it, at the next open.";
+
+    public const string AtTheCloseHeading = "At the close";
 
     static string Dollars(decimal? price) => price is { } held ? "$" + Figures.Price(held) : NoFigure;
 
-    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false, Func<ReachedRowView, string>? fill = null)
+    string Group(string key, string lamp, string tone, string title, string meaning, int count, string unit, IReadOnlyList<string> headings, IReadOnlyList<ReachedRowView> rows, UniverseChoice chosen, Func<ReachedRowView, string> when, Func<ReachedRowView, string> small, string go, bool written, bool opened = false, Func<ReachedRowView, string>? fill = null, bool exit = false)
     {
         var html = new StringBuilder();
 
@@ -348,7 +389,9 @@ public sealed partial class SinglePageApp
         foreach (var row in rows)
         {
             html.Append(Invariant($"<tr data-ticker=\"{Escaped(row.Ticker)}\" data-key=\"{Escaped(row.Key)}\"><td></td><td>{Stock(row, lamp)}</td><td>{Escaped(when(row))}{HoldingWords(row)}</td>"));
-            html.Append(Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
+            html.Append(exit
+                ? Invariant($"<td class=\"num\" data-exit=\"{Figures.Price(row.Price)}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\">{Dollars(row.Price)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td><td data-at-close=\"{(row.Close is { } closed ? Figures.Price(closed) : "none")}\">{Escaped(row.ClosedWords ?? ReachedRowView.BeforeTheClose)}</td>")
+                : Invariant($"<td class=\"num\" data-filled=\"{(row.FilledAt is { } paid ? Figures.Price(paid) : "none")}\" data-from=\"{(row.FromBar ? "bar" : "quote")}\"{(fill is not null && row.FilledAt is not null ? Invariant($" data-fill-words>{Escaped(fill(row))} ") : ">")}{Dollars(opened ? row.Open : row.FilledAt)}<small>{Escaped(small(row) + (row.FromBar ? FromBarWords : FromQuoteWords))}</small><small class=\"rt-at-phone\">{Escaped(AtCheckHeading)} {Dollars(row.AtCheck)}</small></td><td class=\"num\" data-at-check>{Dollars(row.AtCheck)}</td><td>{Escaped(ReachChecks.SeenBy(row.Slot))}</td>"));
             html.Append(written ? RecordedCell(row, chosen) : string.Empty);
             html.Append(Invariant($"<td><a href=\"{Escaped(LinkOf(row, chosen))}\">{go}</a></td></tr>"));
         }

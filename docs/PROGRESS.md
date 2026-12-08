@@ -27547,3 +27547,45 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the replay over two copies from 2026-12-07 once that night is stored; the merge and the remedy in the same sitting
             if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported; 24.12's rules
             half, rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.
+
+### 24.59 - correction: exits said as a close that sells at the next open, MO's box, one card for a shared buy and the sweep's word, speed and exit checks   2026-12-08
+
+Ordered:    the operator's orders of 2026-12-07, word for word in `prompts/2026-12-07-24.59-sweep-words-and-speed-order.md`,
+            `prompts/2026-12-07-24.59-mo-box-and-merge-first-answer.md` and `prompts/2026-12-07-24.59-close-exits-addendum.md`.
+Found:      MO's page drew its second trade with the listing card's stop of $67.56 and no take-profit, where its account sells
+            it by $74.80 and $79.81. Pages said exits as sell orders resting through the day, and a take-profit a check saw
+            as reached, where every account sells at the next open after a close past it. One buy two picker accounts held
+            drew two cards, each named "The AI stock picker". The sweep's last run listed 33 word findings.
+Built:      - Every exit is said as a close that sells at the next open: Reached today, Order changes, the cards, Accounts,
+              the rule pages and the stock page; a check's sighting says the close decides, and its 4:30 pm line says
+              still held or sells at tomorrow's open.
+            - The held trade's box draws the exits its account sells by and every other trade that account holds in the
+              stock; a sale a check saw shows on the stock page and Accounts until the night records it.
+            - One buy held alike by several accounts is one card naming each, and every picker account is named by its
+              version: the running one, its fixed-5 variant, an earlier version and the trained partner, the last three
+              on paper.
+            - The sweep holds every screen to 3 seconds, leaves quoted release text out of its word checks, finds any page
+              saying an exit fills during the day and holds every stop and take-profit a page states of a trade to its
+              account's walk. The 33 word findings repaired.
+            - Seven decisions; ARCHITECTURE's rows widened in place; the changelog. No migration, no request, no model call,
+              no pin moves.
+Tests:      8 new: one card for a shared buy and one per differing buy; each picker account by its version; the sweep's
+            exits and day-order checks over MO's box as drawn before; a check's sighting said by the close; a grammar line
+            named plainly; the held box drawing ROP's account exits of 410 and 540 over its card's 406.46 and 529.64 with
+            a second buy beside it; two sweep checks. 18 test files widened to the new words.
+Mutated:    the rule, stated before the runs: each property added broken once in the one line carrying it. The sweep
+            passing a stated exit that differs from the walk: red. The shared buy never folded: red. A close at the
+            take-profit read as under it: red. The held box keeping the card's exits: survived, no test drew the box over
+            an account's trade; the held box test added and red under it. Filtered to their tests and reverted before
+            anything was committed.
+Claims:     1867, none new: the rows widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4545 of 4545 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the Run page, Home, the S&P 400's and 600's Homes and the OHI, OGS and CACI pages brought under 3 seconds, the
+            next pull request after the sweep over the merged tree; nights since 23 Nov the fixed-5 variant bought otherwise
+            than the running picker, by index, reported once the operator allows the read; the intraday take-profit stage
+            after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main after phase 24's sign-off and
+            replayed before a pin move of its own.

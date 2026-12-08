@@ -112,6 +112,7 @@ public static class ReadingNames
         ["gain_twenty"] = "Gain over 20 days",
         ["largest_gain"] = "Largest one-day gain",
         ["night_volume_ratio"] = "That night's volume against its usual",
+        ["filing_text_change"] = "How much its latest report's words changed from a year before",
         ["gap_days"] = "Gap up into the night",
         ["highest_since_years"] = "Years since it was this high",
         ["older_days"] = "Days since its older high",

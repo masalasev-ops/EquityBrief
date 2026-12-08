@@ -177,8 +177,11 @@ public partial class ReadSurface
 
         var open = Of(OrderStatus.Bought) with { BoughtOn = listed, Paid = 380m, Shares = 26, Money = "26 shares, $9,880, risking $520" };
 
+        // A take-profit a check read reached and still open is no difference: the account sells only after a close at or above
+        // it, at the next open.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
         Assert.Equal(
-            ("Still open: 26 shares, $9,880, risking $520", "The 10 am check read its day's high at $401.00, at or over its take-profit of $400.00, and the account did not sell it.", "open"),
+            ("Still open: 26 shares, $9,880, risking $520", (string?)null, "open"),
             (Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Words, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Otherwise, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Recorded));
         Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open).Words);
 

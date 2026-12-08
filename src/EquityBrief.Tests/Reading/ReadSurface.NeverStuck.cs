@@ -62,7 +62,7 @@ public partial class ReadSurface
         // see: A month with no idea passed names its nearest misses and what the researcher tried next, and a failed week is counted and never stops the next
         Assert.Equal(["1", "4"], [.. Regex.Matches(card, "<li data-miss=\"([0-9]+)\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains("<b>Pullbacks to support, S&P 600</b>: Small cap pullbacks with momentum</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">line 1</code></details><p class=\"lm-small\" data-luck>Its result is unlikely to be luck (about 1 in 500); it needed odds under 1 in 1,040.</p>", card, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Narrow the band where momentum holds.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if rsi above tenth 5", card, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Narrow the band where momentum holds.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 5", card, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(card, "data-next=\"waiting\">The researcher reads it among the setup's tested ideas on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}.</p>"));
         Assert.DoesNotContain("An older near miss", card, StringComparison.Ordinal);
         Assert.DoesNotContain("Mid cap breakouts on heavy volume", card, StringComparison.Ordinal);

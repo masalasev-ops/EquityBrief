@@ -1719,6 +1719,11 @@ public static partial class NameScreen
         // The open trade of the S&P 400's or 600's own pullback, breakout or drift the name is held on, the held trade where it
         // is the newest open.
         PickCell? heldIndex = null,
+        // Every account's trades of the name as the page's night stands, which the held trade's box draws its exits and the
+        // other trades its account holds from.
+        IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? heldStates = null,
+        // The take-profits and stops the newest checked day's checks saw for the name's open trades, until the night records it.
+        IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? heldReached = null,
         // The newest results release's whole text, which a quarter it reports before its filing is stored reads its
         // segments from.
         string? newestReleaseText = null,
@@ -1857,7 +1862,7 @@ public static partial class NameScreen
         // The trade a family holds the name on where the night lists it under none: the newest still open of the nights the
         // live list picked it before, with the card that night stored for its family, drawn as the pick's card is.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
-        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords);
+        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached);
 
         // The next report estimated from the company's own report of the same quarter a year before, which the page draws
         // beside a next report not on file.
@@ -2049,7 +2054,48 @@ public static partial class NameScreen
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was
     // picked, its fill and its estimated report as a pick's card reads them; none where the night lists the name itself,
     // where no earlier pick is open, or where its night stored no card for its family.
-    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null)
+    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null)
+    {
+        if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records) is not { } held)
+        {
+            return null;
+        }
+
+        // The exits its account sells it by are the account's own, read from that account's trade wherever it holds one, and
+        // every other trade the same account holds in the stock is drawn beside it.
+        // see: The held trade's box draws the exits its account sells by and every trade that account holds in the stock
+        var open = held.Pick;
+
+        if ((states ?? []).FirstOrDefault(state => string.Equals(state.Family, open.Family, StringComparison.Ordinal) && string.Equals(state.Ticker, open.Ticker, StringComparison.Ordinal) && state.Listed == open.Night && Holds(state)) is not { } own)
+        {
+            return held;
+        }
+
+        EquityBrief.Core.Paper.OrderStatus[] also =
+        [
+            .. (states ?? [])
+                .Where(state => string.Equals(state.Who, own.Who, StringComparison.Ordinal) && string.Equals(state.Ticker, own.Ticker, StringComparison.Ordinal) && state.Listed != own.Listed && Holds(state))
+                .DistinctBy(state => state.Listed)
+                .OrderByDescending(state => state.Listed),
+        ];
+
+        var accountExits = own.Stop is not null || own.TakeProfit is not null;
+
+        return held with
+        {
+            Card = accountExits ? held.Card with { Stop = own.Stop, Target = own.TakeProfit } : held.Card,
+            AccountExits = accountExits,
+            ExitsKey = EquityBrief.Core.Paper.OrderStatuses.Key(own.Who, own.Ticker, own.Listed),
+            AlsoHeld = also,
+            Today = [.. (reached ?? []).Where(row => string.Equals(row.Who, own.Who, StringComparison.Ordinal) && string.Equals(row.Ticker, own.Ticker, StringComparison.Ordinal))],
+        };
+    }
+
+    // A trade its account bought and holds as the page's night stands, the night still writing included.
+    static bool Holds(EquityBrief.Core.Paper.OrderStatus state) =>
+        state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded;
+
+    static HeldTradeView? HeldTrade(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn, SetupRecords? records)
     {
         if (tonight is not null
             || (earlier ?? []).Where(pick => pick.Status == PickStatus.Open && pick.RepeatOf is null).OrderByDescending(pick => pick.Night).FirstOrDefault() is not { } open

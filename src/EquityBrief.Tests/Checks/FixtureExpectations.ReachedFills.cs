@@ -101,15 +101,20 @@ public partial class FixtureExpectations
         var page = new SinglePageApp().ReachedRegion(view, Universes.Large);
 
         Assert.Contains($"<p class=\"rt-sees\" data-reached-sees>{SinglePageApp.CheckSees}</p>", page, StringComparison.Ordinal);
-        Assert.Contains($"<th>{SinglePageApp.FilledHeading}</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th>", page, StringComparison.Ordinal);
+        Assert.Contains($"<th>Take-profit</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th><th>{SinglePageApp.AtTheCloseHeading}</th>", page, StringComparison.Ordinal);
+        Assert.Contains($"<th>Stop</th><th>{SinglePageApp.AtCheckHeading}</th><th>{SinglePageApp.SeenByHeading}</th><th>{SinglePageApp.AtTheCloseHeading}</th>", page, StringComparison.Ordinal);
         Assert.Contains($"<th>Fill price</th><th>{SinglePageApp.AtCheckHeading}</th>", page, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\" data-filled=\"100.00\" data-from=\"quote\" data-fill-words>Order filled at $100.00<small>Buys $98.00 to $100.00 · day low $99.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $99.80</small></td><td class=\"num\" data-at-check>$99.80</td><td>the 10 am check</td>", page, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\" data-filled=\"50.00\" data-from=\"quote\" data-fill-words>Order filled at $50.00<small>Buy price $50.00 · day low $49.50 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $49.90</small></td><td class=\"num\" data-at-check>$49.90</td>", page, StringComparison.Ordinal);
         Assert.Contains($"data-group=\"{ReachChecks.Outside}\"", page, StringComparison.Ordinal);
         Assert.Contains($"<b>{SinglePageApp.OutsideTitle}</b><span>{SinglePageApp.OutsideWords}, so an order placed before the open bought nothing.</span>", page, StringComparison.Ordinal);
         Assert.Contains("<td class=\"num\" data-filled=\"none\" data-from=\"quote\">$97.00<small>Buys $98.00 to $100.00 · day low $96.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $98.00</small></td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"80.00\" data-from=\"quote\">$80.00<small>Take-profit $80.00 · day high $81.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $80.60</small></td><td class=\"num\" data-at-check>$80.60</td>", page, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"num\" data-filled=\"40.00\" data-from=\"quote\">$40.00<small>Stop $40.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $39.00</small></td><td class=\"num\" data-at-check>$39.00</td>", page, StringComparison.Ordinal);
+        // An exit draws its own price and what the close decided, and no price a sell order resting through the day would have
+        // filled at: the accounts sell only at the next open after a close past it.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+        Assert.Contains("<td class=\"num\" data-exit=\"80.00\" data-from=\"quote\">$80.00<small>Day high $81.00 · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $80.60</small></td><td class=\"num\" data-at-check>$80.60</td><td>the 10 am check</td><td data-at-close=\"none\">Not closed yet: the close decides</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"num\" data-exit=\"40.00\" data-from=\"quote\">$40.00<small>Sells only after a close below it · from the delayed quote</small><small class=\"rt-at-phone\">Price at the check $39.00</small></td><td class=\"num\" data-at-check>$39.00</td><td>the 10 am check</td><td data-at-close=\"none\">Not closed yet: the close decides</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-filled=\"80.00\"", page, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"rt-two\" data-reached-two>{SinglePageApp.TwoPrices}</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Reached at", page, StringComparison.Ordinal);
     }

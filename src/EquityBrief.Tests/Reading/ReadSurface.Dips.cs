@@ -220,7 +220,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-family=\"dip\" data-night=\"2026-09-29\"", held, StringComparison.Ordinal);
         Assert.Contains("<dt>Fill</dt><dd>49.20</dd>", held, StringComparison.Ordinal);
-        Assert.Contains("<dt>Stop</dt><dd>a close below 45.00</dd>", held, StringComparison.Ordinal);
+        Assert.Contains("<dt>Stop</dt><dd>sells at the next open after a close below 45.00</dd>", held, StringComparison.Ordinal);
         Assert.Contains("<dt>Target</dt><dd>none, it sells at the next trading day's open after a day that closes above its 5-day average close</dd>", held, StringComparison.Ordinal);
         Assert.Matches("<p class=\"picks-exit\" data-family=\"dip\" data-held=\"2026-09-29\">[^<]*after a day that closes above its 5-day average close", name);
 

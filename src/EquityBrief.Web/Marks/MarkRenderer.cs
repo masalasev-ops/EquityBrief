@@ -6520,8 +6520,8 @@ public sealed partial class MarkRenderer : IComponent
         ("Business that night", "The state the company's reported quarters gave it on the evening it was listed, or not read that night where none was stored yet."),
         ("Setup", "The setup the page listed the trade under. A trade listed before the page drew setups was the pullback's."),
         ("Buy", "The open it was bought at, the session after its night. A trade whose next session is not stored yet says it buys at the next open."),
-        ("Stop", "The price the plan sells at to cut the loss, or the first level of a stop that trails the price."),
-        (TakesProfitAt, "The one price the plan takes profit at, worked from the price it paid. A setup that trails its stop names none."),
+        ("Stop", "The price whose close below it sells the trade at the next open to cut the loss, or the first level of a stop that trails the price."),
+        (TakesProfitAt, "The one price whose close at or above it sells the trade at the next open, worked from the price it paid. A setup that trails its stop names none."),
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
         ("Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
@@ -6530,7 +6530,7 @@ public sealed partial class MarkRenderer : IComponent
 
     // The column a trade's take-profit stands under on Paper trading and a stock's own page, never "Target", and the tag a pick from a
     // rule not yet registered carries in its revision's place.
-    public const string TakesProfitAt = "Takes profit at";
+    public const string TakesProfitAt = "Takes profit after a close at or above";
 
     public const string StartingSettings = "starting settings, not yet registered";
 
