@@ -41,15 +41,22 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     // The day's close a trade's exit is decided on, none while the session still trades.
     public decimal? Close { get; init; }
 
-    // What the close decided for an open trade watched at its take-profit or its stop, none for a buy and before the close.
+    // The trading day the checks read, which a take-profit reached and held on through the close names.
+    public DateOnly? Day { get; init; }
+
+    // What the close decided for an open trade watched at its take-profit or its stop, none for a buy and before the close; a
+    // take-profit the day's high reached that the close stood under says what a sell order at a broker would have done.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
     public string? ClosedWords => Close is not { } closed || HeldSince is null
         ? null
         : Kind switch
         {
             ReachChecks.TakeProfit => closed >= Price
                 ? $"Closed at ${Figures.Price(closed)}, at or over it: sells at tomorrow's open"
-                : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
+                : Day is { } day
+                    ? $"Closed at ${Figures.Price(closed)}. " + EquityBrief.Core.Paper.TakeProfitDue.BrokerWords(Price, day)
+                    : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
             ReachChecks.Stop => closed < Price
                 ? $"Closed at ${Figures.Price(closed)}, under it: sells at tomorrow's open"
                 : $"Closed at ${Figures.Price(closed)}, at or over its stop: still held",
@@ -179,6 +186,14 @@ public sealed partial class SinglePageApp
     public static string HomeReachedLine(ReachedView? view, UniverseChoice reading) =>
         view is { Session: true, Named: false, Reached: > 0 } shown
             ? Invariant($"<p class=\"home-reached\" data-reached=\"{shown.Reached}\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>{shown.Reached} {(shown.Reached == 1 ? "stock" : "stocks")} reached {(shown.Reached == 1 ? "its" : "their")} price today. <a href=\"{ReachedRoute}{(reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word)}\">See Reached today</a></p>")
+            : string.Empty;
+
+    // Home's one line naming the decision due at the monthly run, from two weeks before it until it is decided; the
+    // decision is pressed on the case for promotion, whose press that run enables.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    public static string HomeDueLine(DateOnly? today, bool decided = false) =>
+        today is { } day && EquityBrief.Core.Paper.TakeProfitDue.OnHome(day, decided)
+            ? Invariant($"<p class=\"home-due\" data-due=\"{EquityBrief.Core.Paper.TakeProfitDue.DecidedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">{Escaped(EquityBrief.Core.Paper.TakeProfitDue.HomeLine)} <a href=\"{CaseRoute}#take-profit-due\">See the case.</a></p>")
             : string.Empty;
 
     static string Short(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);

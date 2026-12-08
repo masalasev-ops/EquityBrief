@@ -4295,6 +4295,10 @@ public sealed partial class SinglePageApp : IComponent
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
         region.Append(selector);
+
+        // The monthly run's report opens with the decision due at that run, until it is decided.
+        // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+        region.Append(Invariant($"<p class=\"loop-due\" data-due=\"{EquityBrief.Core.Paper.TakeProfitDue.DecidedAt:yyyy-MM-dd}\"><b>{Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title)}.</b> <a href=\"{CaseRoute}#take-profit-due\">See the case.</a></p>"));
         region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
 
         if (shown is not null || section is not null)
