@@ -141,7 +141,18 @@ public static class PaperScreen
                 .Select(view => (view.Short ?? view.Name, (IReadOnlyList<PaperTrade>)[.. source[view.Key].Trades.Select(one => one.Trade).Where(source[view.Key].Takes)])),
         ];
 
-        PaperBoughtView Drawn(PaperAccountView head, PaperTrade trade, double? result, string? version, long? shares = null) =>
+        // Each trade drawn as its account sells it, a book holding with the stop its own exit placed; where it stands is its own
+        // rule's words tonight, as a holding's are, until it closes under that stop.
+        // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+        PaperBoughtView Drawn(PaperAccountView head, PaperTrade held, double? result, string? version, long? shares = null) =>
+            DrawnSold(head, held.AsSold(), result, version, shares, held.Stop is null);
+
+        PaperPosition? Standing(PaperPosition? open, bool book, string family, string ticker) =>
+            book && open is { } position && !PaperAccount.IsClosedUnder(position.Standing) && Tonight(family, ticker) is { } words
+                ? position with { Standing = words }
+                : open;
+
+        PaperBoughtView DrawnSold(PaperAccountView head, PaperTrade trade, double? result, string? version, long? shares, bool book) =>
             new(
                 head.Key,
                 head.Family,
@@ -155,7 +166,7 @@ public static class PaperScreen
                 trade.Trail is not null,
                 trade.Cap,
                 trade.Ended,
-                Opened(trade, head.Family),
+                Standing(Opened(trade, head.Family), book, head.Family, trade.Ticker),
                 Shut(trade, result, head.Family),
                 version is null && (trade.Ended is null || trade.Ended > night) ? PaperAccount.HeldBy(trade.Ticker, night, VariantsOf(head.Family)) : [],
                 trade.Past,
@@ -201,7 +212,8 @@ public static class PaperScreen
                 .Where(view => view.Family == variants && view.Standing == PaperAccountView.Variant)
                 .SelectMany(view => source[view.Key].Trades
                     .Where(one => source[view.Key].Takes(one.Trade) && !headTrades.Any(trade => trade.Ticker == one.Trade.Ticker && trade.ListedOn == one.Trade.ListedOn))
-                    .Select(one => new PaperOnlyView(one.Trade.Ticker, Company(one.Trade.Ticker), [view.Short ?? view.Name], one.Trade.ListedOn, one.Trade.Bought, one.Trade.Buy, one.Trade.Stop is null, Opened(one.Trade), Shut(one.Trade, one.Result, view.Family))))
+                    .Select(one => (Trade: one.Trade.AsSold(), one.Result, Book: one.Trade.Stop is null))
+                    .Select(one => new PaperOnlyView(one.Trade.Ticker, Company(one.Trade.Ticker), [view.Short ?? view.Name], one.Trade.ListedOn, one.Trade.Bought, one.Trade.Buy, one.Trade.Stop is null, Standing(Opened(one.Trade), one.Book, view.Family, one.Trade.Ticker), Shut(one.Trade, one.Result, view.Family))))
                 .OrderByDescending(trade => trade.Bought)
                 .ThenBy(trade => trade.Ticker, StringComparer.Ordinal),
         ];
