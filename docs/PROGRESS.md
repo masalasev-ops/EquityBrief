@@ -27817,3 +27817,37 @@ Carried:    item 3, every page drawn in under 3 seconds the first time after a n
             index and History timed read by read over the copy of the store the operator approved, then each slow read
             made to touch less of the store; the sweep over the merged tree after tonight's night, which the operator named
             the one that counts; the rest carried as in the entries above.
+
+### 24.59 - correction: the slowest reads of the pages' first drawing after the night come off five indexes only the pages reach, and five reads read less for the same rows   2026-12-08
+
+Ordered:    item 3 of the operator's order on the sweep's findings, word for word in `prompts/2026-12-08-24.59-sweep-fixes.md`:
+            every page under 3 seconds on its first drawing after the night.
+Found:      every statement of the eleven slowest screens timed over the copy of the store the operator approved: the breadth
+            line read every indicator row of the average to learn which nights held one; the History page read every
+            story's text, the Run page every refused source's body and every label's plan, to reach a column stored after
+            it; the Marking page read every filing of a code 650 times; Home's long-test figures read the run log once for
+            each of 1,080 rules; and Home's bands, the report versions and the data check's counts read more rows than they
+            drew.
+Built:      - Migration 200, `indicator_valued`, `news_article_by_session`, `source_document_by_fetched`, `long_filing_by_filed`
+              and `ladder_by_state`, each read by the pages' statements alone through a last term no rule's or night's
+              statement carries.
+            - Home's bands, the report versions, the breadth line, the long-test figures and the data check's counts written
+              again; each compared over the copy with the read it replaces and returning the same rows in the same order.
+            - Over the copy, the eleven screens on a fresh start, before and after: Run 32.5 s to 7.9 s, Marking 3.8 to
+              1.0, Home 11.5 to 5.2, History 7.2 to 0.6, the 400's and 600's Home 8.6 to 4.4 and 4.2; the screens this
+              changes nothing on fell about half, the cache being warmer for the second run.
+            - One decision. No request, no model call, no pin moved; the migration adds indexes and moves no row.
+Tests:      the page-index theory from 11 cases to 16, the breadth line's one read becoming two: each new read off its index and the same read without its
+            last term off none, and no other statement carrying any of the new terms.
+Mutated:    the rule, stated before the run: the newest index migration 200 adds has its last term removed from the
+            migration. `APagesReadComesOffItsIndexAndTheSameReadWithoutItsLastTermDoesNot` went red on `LabelFlips`, the read
+            without its term walking the index. Filtered to the index tests and reverted before anything was committed.
+Claims:     1867, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4560 of 4560 tests ran with none failed, migrations 0 to
+            200 with none pending, schema version 200, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 3 still: the Run page and the three Home pages each spend about 3 seconds outside the store's reads, and the
+            400's and 600's heavyweights' closes check every kept bar against a refetch; each worked next. The sweep over
+            the merged tree after tonight's night; the rest carried as in the entries above.
