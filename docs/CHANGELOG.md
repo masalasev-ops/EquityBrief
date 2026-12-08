@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - CLAUDE.md - a pull request moving a rule's pin merges only once its replay passes, a 24.59 ruling
+Decision: A pull request that moves a rule's pin is never merged before its replay passes
+Was:
+> the Merge paragraph: "... both results stated in the report before the merge (see: The hosted run is not waited on for now, and every merge holds both local gates fully green over the tree merged). A pull request of documents alone runs `tools/ci.ps1` alone, ..."
+Now:
+> the same paragraph with, after the hosted run's sentence: a pull request that moves a rule's pin also merges only once its replay reports every live rule's trades and every book's holdings the same, the remedy registering the moved rules again following in the same sitting before a night, the decision cited.
+Why: #900 merged on 2026-12-07 before its replay could run; the operator's answer of the same day, word for word in `prompts/2026-12-07-24.59-pin-move-merged-before-replay-answer.md`.
+
 ### 2026-12-07 - CLAUDE.md and docs/ARCHITECTURE.html - the year's return less its last month read over the sessions before a short year on every index, a 24.59 correction
 Decision: The year's return less its last month reads the sessions before a short year from the pulled history on every index
 Was:
