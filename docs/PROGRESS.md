@@ -27779,3 +27779,41 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the long test and the paper variants selling during the day, with the promote control, the first stage after
             phase 24's sign-off; the rest carried as in the entries above.
+
+### 24.59 - correction: a book holding drawn with the stop its account sells it by, and a scheduled task's error said in its run's own words   2026-12-08
+
+Ordered:    the operator's order of 2026-12-08 on the sweep's findings, word for word in
+            `prompts/2026-12-08-24.59-sweep-fixes.md`, items 1, 2 and 4; item 3 carried below.
+Found:      the 91 open trades shown in another state are one fault and none other: 39 of the Fundamentals family's open
+            trades on the three indices, each drawn on its rule's and revisions' pages with its stop at none while its
+            account sells it by the stop its own exit placed. The two code-name findings are the companies' quoted release
+            text, which the check leaves alone, as answered. The Sunday sweep of the twenty nights ended at 1 because it
+            found 15 slow pages, and the Run page said "ended in an error, 1".
+Built:      - Every trade Paper trading's pages draw is drawn as its account sells it: a book holding whose own exit placed a
+              stop draws that stop, its risk and its take-profit, where its rule's words stood across both cells, and where
+              it stands in its rule's words until it closes under that stop; a holding whose exit placed none draws as before.
+              The walk's sizing still reads no stop of the holding's own, so no account moves.
+            - The schedule's reading reads each job's newest run tools/scheduled kept for ending otherwise than at nought, and
+              a task whose last run ended in an error says "ended in an error:" and the last line that run printed; with no
+              such log it says its code and that no log of the run was found.
+            - Two decisions; ARCHITECTURE's rows An open trade and What a run overnight did not do widened in place. No
+              migration, no request, no model call, no pin moved.
+Tests:      2 new: a Fundamentals holding drawn with its exit's stop and take-profit and its rule's words, its stop's words
+            once it closes under it, and a quality holding still drawing how its rule sells it; a failed run's last line on
+            its row, the host's lines left out, an older kept run, a clean one and another start's none of its words, and
+            the words cut at 300 characters. The Run page's test of the scheduled tasks card reads the new words of a run
+            with no log.
+Mutated:    the rule, stated before the run: in each, the one expression deciding the property broken. The holding's mapping
+            to its exit's stop returning the trade unchanged: the first test went red, reading the stop as none. The kept
+            run's words never handed to the row: the second went red, reading no words. Each filtered to its test and
+            reverted before anything was committed.
+Claims:     1867, none new: the two decisions are cited from the two rows widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4555 of 4555 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 3, every page drawn in under 3 seconds the first time after a night: the Run page, Marking, Home on each
+            index and History timed read by read over the copy of the store the operator approved, then each slow read
+            made to touch less of the store; the sweep over the merged tree after tonight's night, which the operator named
+            the one that counts; the rest carried as in the entries above.
