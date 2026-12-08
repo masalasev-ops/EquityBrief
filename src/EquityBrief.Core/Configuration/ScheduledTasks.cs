@@ -18,7 +18,12 @@ public sealed record ScheduleRead(
     string System,
     IReadOnlyList<TaskRead> Tasks,
     IReadOnlyList<(DateTimeOffset At, string Name, string State)> Changes,
-    IReadOnlyList<(DateTimeOffset At, string Job)> Starts);
+    IReadOnlyList<(DateTimeOffset At, string Job)> Starts)
+{
+    // Each job's newest run kept for ending otherwise than at nought, by the job's folder: when it started and the last line it
+    // printed.
+    public IReadOnlyDictionary<string, (DateTimeOffset Started, string Said)> Kept { get; init; } = new Dictionary<string, (DateTimeOffset, string)>(StringComparer.Ordinal);
+}
 
 // One task's row: whether it is on, since when a reading found it otherwise, its last run and what that came to, its next, and the
 // newest time of the last day it was due at and did not start.
@@ -27,6 +32,10 @@ public sealed record TaskRow(NeededTask Task, string State, DateTimeOffset? Foun
     // For a task on, the newest switch back on and the switch off before it, where the back on falls inside the day a missed
     // run is said for: the time it stood off, so no run due inside it reads as missed.
     public (DateTimeOffset Off, DateTimeOffset On)? OffSpell { get; init; }
+
+    // For a last run that ended otherwise than at nought, the last line its job printed, from the log tools/scheduled kept of
+    // that run; none where no such log is kept.
+    public string? Said { get; init; }
 }
 
 // The scheduled tasks the system needs, read off the file tools/schedule writes under the data root as each job starts, so the read
@@ -101,13 +110,69 @@ public static class ScheduledTasks
                     Times(line[5]))),
             ],
             [.. Lines(Path.Combine(folder, ChangesFile)).Where(line => line.Length >= 3 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1], line[2]))],
-            [.. Lines(Path.Combine(folder, StartsFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))]);
+            [.. Lines(Path.Combine(folder, StartsFile)).Where(line => line.Length >= 2 && Instant(line[0]) is not null).Select(line => (Instant(line[0])!.Value, line[1]))])
+        {
+            Kept = Needed.Select(one => JobFolder(one.Job)).Distinct(StringComparer.Ordinal)
+                .Select(job => (Job: job, Run: NewestKept(Path.Combine(dataRoot, LogsFolder, job), job)))
+                .Where(one => one.Run is not null)
+                .ToDictionary(one => one.Job, one => one.Run!.Value, StringComparer.Ordinal),
+        };
+    }
+
+    // The folder under the data root tools/scheduled keeps each job's runs in, one a job by its first word.
+    public const string LogsFolder = "logs";
+
+    public static string JobFolder(string job) => job.Split(' ')[0];
+
+    // The longest a run's words are drawn at.
+    public const int SaidLength = 300;
+
+    // The newest run of a job kept for ending otherwise than at nought, a file named by the UTC instant it started, and the last
+    // line it printed: the host's own lines and the indented lines beneath them left out, and the job's name before its words.
+    // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+    static (DateTimeOffset Started, string Said)? NewestKept(string folder, string job)
+    {
+        string[] kept;
+
+        try
+        {
+            kept = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.log") : [];
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        var newest = kept
+            .Select(file => (File: file, Started: DateTimeOffset.TryParseExact(Path.GetFileName(file)[..^".log".Length], "yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : (DateTimeOffset?)null))
+            .Where(one => one.Started is not null)
+            .OrderBy(one => one.Started)
+            .LastOrDefault();
+
+        if (newest.Started is not { } started)
+        {
+            return null;
+        }
+
+        var said = Lines(newest.File)
+            .Select(line => string.Join('\t', line).TrimEnd())
+            .Where(line => line.Length > 0 && !char.IsWhiteSpace(line[0]) && !line.StartsWith("info:", StringComparison.Ordinal) && !line.StartsWith("warn:", StringComparison.Ordinal))
+            .Select(line => line.StartsWith(job + ": ", StringComparison.Ordinal) ? line[(job.Length + 2)..] : line)
+            .LastOrDefault();
+
+        return said is null ? null : (started, said.Length > SaidLength ? said[..SaidLength] + "..." : said);
     }
 
     // A row a task the system needs, in their order. The zone is the one the machine's scheduler keeps its wall clock in.
     public static IReadOnlyList<TaskRow> Rows(ScheduleRead read, DateTimeOffset now, TimeZoneInfo zone)
     {
         var rows = new List<TaskRow>();
+
+        // The words of the run kept for the task's last run, which started when the scheduler says it did.
+        string? SaidOf(NeededTask needed, DateTimeOffset? last, long? result) =>
+            result is null or 0 || last is not { } at ? null
+            : read.Kept.TryGetValue(JobFolder(needed.Job), out var run) && (run.Started - at).Duration() <= Early ? run.Said
+            : null;
 
         foreach (var needed in Needed)
         {
@@ -117,7 +182,7 @@ public static class ScheduledTasks
 
             if (task is null || !task.On)
             {
-                rows.Add(new TaskRow(needed, state, found is { } change && change.State == state ? change.At : null, task?.LastRun, task?.LastResult, null, null));
+                rows.Add(new TaskRow(needed, state, found is { } change && change.State == state ? change.At : null, task?.LastRun, task?.LastResult, null, null) { Said = SaidOf(needed, task?.LastRun, task?.LastResult) });
                 continue;
             }
 
@@ -169,6 +234,7 @@ public static class ScheduledTasks
                 missed)
             {
                 OffSpell = wentOff is { } off && backOn is { } on ? (off, on) : null,
+                Said = newest is null ? SaidOf(needed, task.LastRun, task.LastResult) : null,
             });
         }
 

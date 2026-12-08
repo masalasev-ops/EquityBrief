@@ -64,6 +64,11 @@ public sealed record PaperTrade(
     // A book holding's stop as its own exit placed it, which its orders name and its sizing never reads.
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
     public decimal? ExitStop { get; init; }
+
+    // The trade as its account sells it, which every page draws: a book holding whose own exit placed a stop carries that stop,
+    // the one the account's walk sells it by, where the walk's sizing reads none.
+    // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+    public PaperTrade AsSold() => Stop is null && ExitStop is { } exit ? this with { Stop = exit } : this;
 }
 
 // An order an account could place: its stock, the night that listed it, and the session it was bought on or, where it was not
