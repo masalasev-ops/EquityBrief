@@ -27725,3 +27725,24 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the replay from 2026-12-07, then the merge and the remedy in the same sitting, and the Quality variant's trades
             from 1 Dec reported once a night has read the three; the sweep over the merged tree with nothing else running;
             the rest carried as in the entry above.
+
+### 24.59 ruling - selling at the take-profit during the day decided at the monthly run the operator set, and the pages bring it   2026-12-08
+
+Not a checkpoint entry.
+Ruled:      the operator's order of 2026-12-08, word for word in
+            `prompts/2026-12-08-24.59-take-profit-due-and-ledger-page.md`: the decision is made at the run of 6 Feb 2027 and
+            the system brings it, so nothing depends on memory. A trade whose high reached its take-profit while its account
+            held on says what a broker's sell order would have done; the case for promotion carries a standing entry that
+            the run's report opens with; Home carries one line from 23 Jan 2027 until the operator decides. Recorded with
+            the variants and the long test of the earlier answer, in place of item 4 of
+            `prompts/2026-12-07-24.59-close-exits-addendum.md`: the first stage after phase 24's sign-off, ahead of 24.45,
+            walks every running rule on every index over 2005 to 2018 and 2019 on selling at the take-profit during the day,
+            and registers a paper variant selling so for every running rule and the AI stock picker on every index.
+Answered:   "Entry now, control later": the entry draws "Not tested yet" and "Not trading yet" until that stage lands,
+            and the promote control that run enables comes with it.
+Planned:    the decision and the rows of Reached today, Accounts, Home and the case page, built under the correction below.
+            No claim added and no stage renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, as the correction
+            below states.
+Carried:    the long test and the paper variants, the first stage after phase 24's sign-off, with the promote control;
+            the report of the run of 2027-02-06 opening with the standing entry.
