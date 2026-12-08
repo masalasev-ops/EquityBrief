@@ -297,11 +297,14 @@ public partial class FixtureExpectations
         Assert.Equal(10.0 / 12, double.Parse(Place(), CultureInfo.InvariantCulture), 12);
         Assert.Equal(10.0 / 12, (await ledger.ReadingsTonightAsync("GSPC"))("AAA")![LedgerReadings.IndexOf("value_place")]!.Value, 12);
 
-        // No other reading reads the pull but the year's return less its last month: the store's year of 71 sessions reaches
-        // no 126-session return, no 200-session average and no 252-session high, though the pull holds near four years. The
-        // year's return reads the pull's sessions before the year at the store's scale, from the close of 120 on 2025-10-10,
-        // the 252nd session before the night, to the close of 100 on 2026-09-10, the 21st, a fall of a sixth, in per cent.
-        Assert.Equal(["1|1|1"], Query(store, "SELECT (return_half_year IS NULL) || '|' || (close_over_long IS NULL) || '|' || (high_ratio IS NULL) FROM setup WHERE family = 'breakout' AND ticker = 'AAA';"));
+        // No other reading reads the pull but the year's return less its last month and the year's high, low and beta: the
+        // store's year of 71 sessions reaches no 126-session return and no 200-session average, though the pull holds near
+        // four years. The year's return reads the pull's sessions before the year at the store's scale, from the close of
+        // 120 on 2025-10-10, the 252nd session before the night, to the close of 100 on 2026-09-10, the 21st, a fall of a
+        // sixth, in per cent; the year's high reads the pull's highs of 120 at the store's scale from 2025-10-13 over the
+        // store's 101 and the night's 116, so the night's close of 115 stands at 115 over 120.
+        Assert.Equal(["1|1"], Query(store, "SELECT (return_half_year IS NULL) || '|' || (close_over_long IS NULL) FROM setup WHERE family = 'breakout' AND ticker = 'AAA';"));
+        Assert.Equal(115.0 / 120, double.Parse(Query(store, "SELECT high_ratio FROM setup WHERE family = 'breakout' AND ticker = 'AAA';").Single(), CultureInfo.InvariantCulture), 9);
         Assert.Equal(-100.0 / 6, double.Parse(Query(store, "SELECT return_twelve_less_one FROM setup WHERE family = 'breakout' AND ticker = 'AAA';").Single(), CultureInfo.InvariantCulture), 9);
         Assert.Equal(-100.0 / 6, (await ledger.ReadingsTonightAsync("GSPC"))("AAA")![LedgerReadings.IndexOf("return_twelve_less_one")]!.Value, 9);
         Assert.Null((await ledger.ReadingsTonightAsync("GSPC"))("BBB")![LedgerReadings.IndexOf("return_twelve_less_one")]);

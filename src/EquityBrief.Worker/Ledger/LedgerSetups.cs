@@ -1237,6 +1237,14 @@ public static class LedgerSetups
 
         void Set(string column, double? value) => readings[LedgerReadings.IndexOf(column)] = value;
 
+        // The year's high, its low and beta read the sessions the night read before a short year as well, so a night
+        // whose stored year holds fewer sessions than they reach still reads them; every other night, and the history,
+        // reads the series alone.
+        // see: The year's high and low and beta on a night's ledger rows read the sessions before a short year
+        var earlier = one.Name.YearBefore ?? [];
+        SweepBar[] reach = earlier.Length > 0 ? [.. earlier, .. one.Bars] : one.Bars;
+        var reachBar = bar + earlier.Length;
+
         Set("close_over_twenty", LedgerReadings.Over(close, one.Sma20[bar]));
         Set("close_over_fifty", LedgerReadings.Over(close, one.Sma50[bar]));
         Set("close_over_long", LedgerReadings.Over(close, one.Sma200[bar]));
@@ -1250,7 +1258,7 @@ public static class LedgerSetups
         Set("return_twelve_less_one", LedgerReadings.Figure(one.ReturnTwelveLessOne[bar]));
         Set("strength", session.Strength[(int)StrengthMeasure.ThreeAndSixMonths].TryGetValue(name, out var live) ? live : null);
         Set("strength_twelve_less_one", session.Strength[TwelveLessOnePlace].TryGetValue(name, out var twelve) ? twelve : null);
-        Set("high_ratio", LedgerReadings.Over(close, one.High252[bar]));
+        Set("high_ratio", LedgerReadings.Over(close, SweepWindows.HighestHigh(reach, reachBar, SweepConditions.HighSessions)));
         Set("since_high", one.SinceHigh[(bar * highs) + high] is var since && since >= 0 ? since : null);
         Set("depth", LedgerReadings.Figure(one.Depth[(bar * highs) + high]));
         Set("dry_up", LedgerReadings.Figure(one.DryUp[(bar * highs) + high]));
@@ -1296,7 +1304,7 @@ public static class LedgerSetups
         Set("largest_return", FactorReadings.LargestReturn(bars, bar, FactorReadings.MonthSessions));
         Set("volatility_month", FactorReadings.DeviationOver(bars, bar, FactorReadings.MonthSessions));
         Set("residual_volatility", indexSeries is null ? null : FactorReadings.ResidualDeviation(bars, bar, indexSeries, FactorReadings.QuarterSessions));
-        Set("beta", indexSeries is null ? null : FactorReadings.Beta(bars, bar, indexSeries, FactorReadings.YearBars - 1));
+        Set("beta", indexSeries is null ? null : FactorReadings.Beta(reach, reachBar, indexSeries, FactorReadings.YearBars - 1));
         Set("skewness", FactorReadings.Skewness(bars, bar, FactorReadings.QuarterSessions));
         Set("close_place", FactorReadings.ClosePlace(bars, bar, FactorReadings.PlaceSessions));
         Set("up_volume_share", FactorReadings.UpVolumeShare(bars, bar, FactorReadings.VolumeSessions));
@@ -1305,7 +1313,7 @@ public static class LedgerSetups
         Set("overnight_less_intraday", FactorReadings.OvernightLessIntraday(bars, bar, FactorReadings.MonthSessions));
         Set("sector_month", fund is null ? null : FactorReadings.RelativeReturn(bars, bar, fund, FactorReadings.MonthSessions));
         Set("sector_quarter", fund is null ? null : FactorReadings.RelativeReturn(bars, bar, fund, FactorReadings.QuarterSessions));
-        Set("low_ratio", FactorReadings.LowRatio(bars, bar, FactorReadings.YearBars));
+        Set("low_ratio", FactorReadings.LowRatio(reach, reachBar, FactorReadings.YearBars));
         Set("streak", FactorReadings.Streak(bars, bar));
         Set("volume_slope", FactorReadings.VolumeSlope(bars, bar, FactorReadings.VolumeSessions));
         Set("alpha_one", context.Ranks?.Alpha1(name, bar));
