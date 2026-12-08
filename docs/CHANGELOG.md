@@ -15,6 +15,13 @@ Now:
 > the same paragraph adding that while one screen is drawn a read it asks again with the same arguments is answered with what it answered first, nothing kept once the drawing ends and a press drawing in none, the decision cited
 Why: the operator's review of #897 and #898 of 2026-12-07, item 4, word for word in `prompts/2026-12-07-24.59-review-of-897-and-898.md`, and their answers of 2026-12-08 in `prompts/2026-12-08-24.59-slow-pages-answers.md`. A stock's page asked for half its reads twice, once for its chart and once for the name page beneath it.
 
+### 2026-12-08 - docs/RUNBOOK.md - a fill check named as running only once its wait ends, a 24.59 correction
+Decision: A fill check is named as running only once its wait for its check's time has ended
+Was:
+> The session's checks: "... none reads at any other time; on a day the exchange is closed it asks nothing. Each run reads every waiting order ..."
+Now:
+> The session's checks: a run waiting for its time holding no file under `running/`, naming itself there once the wait ends and holding it until it has published, the decision cited
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - exits said as a close that sells at the next open, the held trade's box, one card for a shared buy and the sweep's new checks, a 24.59 correction
 Decision: Every take-profit and stop sells at the next open after a close past it, and every page says so
 Decision: The held trade's box draws the exits its account sells by and every trade that account holds in the stock

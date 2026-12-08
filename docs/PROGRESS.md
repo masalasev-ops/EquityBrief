@@ -27633,6 +27633,25 @@ Carried:    the Run page, Home, the S&P 400's and 600's Homes and the OHI, OGS a
             the intraday take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main
             after phase 24's sign-off and replayed before a pin move of its own.
 
+### 24.59 - correction: a fill check named as running only once its wait for its check's time ends   2026-12-08
+
+Found:      the 10 am and 3 pm checks start at 14:00 and 19:00 UTC, 9 am and 2 pm in New York in winter, and wait by the
+            clock for their time; each held its file under `running/` from its start, so for an hour each winter morning and
+            afternoon every run started by hand and every session waited on a run reading and writing nothing.
+Built:      a fill check names itself under `running/` once its wait has ended and holds it until it has read, written and
+            published; one reading at once names itself from its start as before. The decision narrowing the hand-run
+            decision's sentence on a fill check, the runbook's line and the changelog. No migration, no request, no pin moves.
+Tests:      none new: the test naming every run under the data root widened to a fill check waiting naming none.
+Mutated:    the rule, stated before the run: the one condition added, removed. A waiting fill check named as running: red.
+            Filtered to its test and reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4545 of 4545 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing new.
+
 ### 24.59 - correction: a screen's drawing asks each read once   2026-12-08
 
 Ordered:    the operator's review of #897 and #898 of 2026-12-07, item 4, word for word in
@@ -27665,7 +27684,8 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the sweep over the merged tree with nothing else running, each page held to 3 seconds; the Quality variant
             qualified no stock on any index since 1 Dec, none bought, since the ledger rows it scores from hold no year's
             return less its last month or strength for any member on any night, 7 Dec's among them, and beta and the
-            year's high and low none on 27 Nov and 7 Dec, which waits for the operator's word; nights since 23 Nov the
+            year's high and low none on 27 Nov and 7 Dec, nights whose stored year holds under 252 sessions, the fix the
+            operator approved landing as a pin move replayed before it merges; nights since 23 Nov the
             fixed-5 variant bought otherwise than the running picker, by index, reported once the operator allows the
             read; the rows from 2026-11-02 holding the year's return less its last month blank, listed for the operator
             after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02; the intraday
