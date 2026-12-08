@@ -27691,3 +27691,37 @@ Carried:    the sweep over the merged tree with nothing else running, each page 
             after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02; the intraday
             take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main after phase
             24's sign-off and replayed before a pin move of its own.
+
+### 24.59 - correction: the year's high and low and beta of a night's ledger rows read over the sessions before a short year   2026-12-08
+
+Ordered:    the operator's approval of 2026-12-08, "Fix the Quality variant's ledger rows. This is a pin move, replayed
+            before merge.", and their answer of the same day moving the readings' version, "Move it, fix all 3".
+Found:      the store read of 2026-12-08: the night's ledger rows held no year's high ratio on any index on 7 Dec and nearly
+            every member's on 3 and 4 Dec; with the read before it, no beta, year's low ratio or year's high ratio on 27 Nov
+            or 7 Dec. Each reads the 252 sessions to the night over the store's year alone, which holds 251 or 252, and the
+            Quality variant's learned score weighs all three, so on half the nights it qualifies no stock.
+Built:      - The night's ledger rows read the three over the sessions the night already reads before a short year for the
+              year's return less its last month, so each reads its 252 sessions on every night the pull holds them; every
+              other night and the ledger's history read the series alone. The sweep's own year's high is left as it is.
+            - The readings' version raised to its pin, and the four evaluators pinning the readings' file raised to theirs:
+              the dip's, Fundamentals' improving rule's and Quality's on all three indices and the sector heavyweights'.
+            - One decision; CLAUDE.md's bars rule and ARCHITECTURE's setup ledger row name the readings. No migration, no
+              request, no model call.
+Tests:      1 new: a member's newest session over its last 250 sessions with the 50 before them reads the year's high, low
+            and beta the whole series reads, the high ratio 139 over 161 worked by hand, and none without them. 1 widened:
+            the valuation night's 71-session year reads AAA's year's high off the pull, 115 over 120, worked by hand.
+Pins:       the readings' version, and the dip, improving, Quality and heavyweights evaluators. The standing rules they carry
+            were last registered at 2026-12-06T11:44:58Z and 2026-12-08T05:46Z, so the replay over two copies runs from the
+            night of 2026-12-07; the merge and the remedy registering them again follow it in one sitting only where every
+            live trade and holding is the same.
+Mutated:    the rule, stated before the run: the one expression deciding the property, the earlier sessions handed to the
+            three readings, made none. Both tests went red. Filtered to them and reverted before anything was committed.
+Claims:     1867, none new: the setup ledger row widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4547 of 4547 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the replay from 2026-12-07, then the merge and the remedy in the same sitting, and the Quality variant's trades
+            from 1 Dec reported once a night has read the three; the sweep over the merged tree with nothing else running;
+            the rest carried as in the entry above.
