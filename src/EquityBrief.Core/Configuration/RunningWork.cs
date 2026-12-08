@@ -21,15 +21,20 @@ public sealed class RunningWork : IDisposable
     // off-peak run writes nothing itself: each of its steps names its own.
     static readonly string[] Background = ["drain", "label-news", "off-peak"];
 
+    // The runs that wait by the clock for their time before they read or write anything, which name themselves only once the
+    // wait ends, so a wait holds back no other run.
+    // see: A fill check is named as running only once its wait for its check's time has ended
+    static readonly string[] WaitFirst = ["fill-check"];
+
     readonly FileStream held;
 
     RunningWork(FileStream held) => this.held = held;
 
-    // The run named, held until it is disposed or the process ends. None for a page's ask, where no data root stands, or where
-    // the file cannot be made, which never stops a run.
-    public static RunningWork? Begin(string dataRoot, string verb)
+    // The run named, held until it is disposed or the process ends. None for a page's ask, for a run that waits first until it
+    // says its wait has ended, where no data root stands, or where the file cannot be made, which never stops a run.
+    public static RunningWork? Begin(string dataRoot, string verb, bool waited = false)
     {
-        if (verb.Length == 0 || Asks.Contains(verb, StringComparer.Ordinal) || !Directory.Exists(dataRoot))
+        if (verb.Length == 0 || Asks.Contains(verb, StringComparer.Ordinal) || (!waited && WaitFirst.Contains(verb, StringComparer.Ordinal)) || !Directory.Exists(dataRoot))
         {
             return null;
         }
