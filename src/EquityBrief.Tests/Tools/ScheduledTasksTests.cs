@@ -235,9 +235,14 @@ public class ScheduledTasksTests
 
         // Words past the length drawn, 300 characters, end where it does.
         Assert.Equal(300, ScheduledTasks.SaidLength);
-        File.Delete(Path.Combine(logs, "20261204T071000Z.log"));
-        File.WriteAllText(Path.Combine(logs, "20261204T065000Z.log"), "publish-site: " + new string('x', ScheduledTasks.SaidLength + 20) + "\n");
-        Assert.Equal(new string('x', ScheduledTasks.SaidLength) + "...", Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), "EquityBrief publish").Said);
+
+        using var wide = new TemporaryDirectory();
+        var wideLogs = Path.Combine(wide.Path, ScheduledTasks.LogsFolder, "publish-site");
+
+        Written(wide.Path, Tasks, Changes, Starts);
+        Directory.CreateDirectory(wideLogs);
+        File.WriteAllText(Path.Combine(wideLogs, "20261204T065000Z.log"), "publish-site: " + new string('x', ScheduledTasks.SaidLength + 20) + "\n");
+        Assert.Equal(new string('x', ScheduledTasks.SaidLength) + "...", Row(ScheduledTasks.Rows(ScheduledTasks.Read(wide.Path)!, now, NewYork), "EquityBrief publish").Said);
     }
 
     // The twelve tasks are the ones the runbook registers, each with the job it is started with.
