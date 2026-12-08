@@ -261,6 +261,8 @@ var pages = new PageCache(
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
+    // see: A screen's drawing asks each read once, and keeps nothing once it is drawn
+    using var once = ReadApi.OneDrawing();
     using var scope = app.Services.CreateScope();
     using var body = new MemoryStream();
     var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -306,6 +308,9 @@ app.Use(async (context, next) =>
 
     if (!answering || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
     {
+        // A screen drawn as it is asked for asks each read once too; a press draws in none.
+        using var once = ReadApi.DrawsOnce(context.Request.Method, path) ? ReadApi.OneDrawing() : null;
+
         await next();
 
         return;

@@ -17,6 +17,14 @@ Now:
 > ARCHITECTURE: the same row with every member's year's high ratio, year's low ratio and beta in its readings on the night read over the same sessions, the sweep's own year's high left on the store's year, the decision cited.
 Why: the Quality variant's learned score weighs all three and the night held none of them for any member of any index on the nights whose stored year holds 251 sessions, 27 Nov and 7 Dec among them, so the variant qualified none; the operator's approval of 2026-12-08, "Fix the Quality variant's ledger rows. This is a pin move, replayed before merge."
 
+### 2026-12-08 - docs/ARCHITECTURE.html - a screen's drawing asks each read once, a 24.59 correction
+Decision: A screen's drawing asks each read once, and keeps nothing once it is drawn
+Was:
+> the drawn screens' paragraph: "... a page drawn as it is asked for says the time alone, "Drawn at 9:07 am." (see: A press has its page drawn afresh before the page shows again, and every page says when it was drawn) (see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check)"
+Now:
+> the same paragraph adding that while one screen is drawn a read it asks again with the same arguments is answered with what it answered first, nothing kept once the drawing ends and a press drawing in none, the decision cited
+Why: the operator's review of #897 and #898 of 2026-12-07, item 4, word for word in `prompts/2026-12-07-24.59-review-of-897-and-898.md`, and their answers of 2026-12-08 in `prompts/2026-12-08-24.59-slow-pages-answers.md`. A stock's page asked for half its reads twice, once for its chart and once for the name page beneath it.
+
 ### 2026-12-08 - docs/RUNBOOK.md - a fill check named as running only once its wait ends, a 24.59 correction
 Decision: A fill check is named as running only once its wait for its check's time has ended
 Was:

@@ -126,7 +126,10 @@ public sealed partial class ReadApi
         ORDER BY m.rowid;
     ";
 
-    public async Task<ReportInputs> ReportInputsAsync(string ticker, DateOnly? on, DateOnly night)
+    public Task<ReportInputs> ReportInputsAsync(string ticker, DateOnly? on, DateOnly night) =>
+        OnceAsync("report-inputs", [ticker, on, night], () => ReadReportInputsAsync(ticker, on, night));
+
+    async Task<ReportInputs> ReadReportInputsAsync(string ticker, DateOnly? on, DateOnly night)
     {
         var day = Day(on ?? DateOnly.MaxValue);
 
