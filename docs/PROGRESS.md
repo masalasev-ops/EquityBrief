@@ -27548,6 +27548,46 @@ Carried:    the replay over two copies from 2026-12-07 once that night is stored
             if every live rule's trades are the same; then the Quality variant's trades from 1 Dec reported; 24.12's rules
             half, rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.
 
+### 24.59 ruling - a pull request moving a rule's pin merged only once its replay passes   2026-12-07
+
+Not a checkpoint entry.
+Ruled:      the operator's answer of 2026-12-07, word for word in
+            `prompts/2026-12-07-24.59-pin-move-merged-before-replay-answer.md`: a pull request that moves a pin is never
+            merged before its replay passes, recorded as a decision and in CLAUDE.md's Merge paragraph.
+Found:      #900 merged at 20:49 UTC on 2026-12-07 before its replay, whose first night, 2026-12-07, was not yet stored;
+            merged with no remedy, the night would have skipped every standing rule it moves. On the same answer the night's
+            checkout stays on ae6656cd, the commit before it, so the night of 2026-12-07 builds the old code.
+Planned:    the decision, CLAUDE.md's Merge paragraph and the changelog. No claim added and no stage renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 21e58183, the tree #901 merged; over this
+            tree, documents alone, the checks that read the record filtered, 221 of 221 passed.
+Carried:    #900's replay from 2026-12-07 against main once that night is stored; the checkout moved to main and the remedy
+            run before the next night where every live trade and holding is the same, #900 reverted otherwise with each
+            change shown to the operator; then the Quality variant's trades from 1 Dec reported; 24.12's rules half,
+            rebuilt on main after phase 24's sign-off and replayed before a pin move of its own.
+
+### 24.59 ruling - the year's return less its last month blank from 2 Nov, read by no live rule, its rows refilled after the sign-off   2026-12-07
+
+Not a checkpoint entry.
+Ruled:      the operator's answer of 2026-12-07, word for word in `prompts/2026-12-07-24.59-year-less-month-blank-answer.md`:
+            a live rule whose score, ranking, condition or recipe reads either reading is a live trade wrong, fixed before
+            the sign-off; the two readings are refilled on the rows stored from 2 Nov after phase 24's sign-off and before the
+            monthly run of 2027-01-02, the list of rows shown first and the refill built on the operator's word; and the tests
+            of December's monthly run reading either reading wait for the January run, which reads the refilled rows.
+Found:      a read of the store, read only, at 22:05 UTC on 2026-12-07. Of 169 standing registrations no live rule reads either
+            reading, so no live trade was wrong. Five variants do: the S&P 500's, 400's and 600's quality variants by their
+            score, and the S&P 400's drift variant and the S&P 600's breakout variant registered that morning, ranked by their
+            index's newest learned score. Every newest learned score, ridge and trees, of every family on every index weighs
+            both, so no member held a learned score on those nights; the trained partner's fits of 2026-12-01 name both; no
+            recipe reads either. Of December's run 70 of 352 proposals weigh them, and none passed. Every night's readings from
+            2026-11-02 to 2026-12-04, 24 nights and 36,090 rows on the three indices, hold both blank, and so do the 15,143
+            setups entered on those nights, 10,019 of them ended.
+Planned:    this entry alone. No claim added and no stage renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 21e58183, the tree #901 merged; over this
+            tree, documents alone, the checks that read the record filtered, 221 of 221 passed.
+Carried:    the list of rows from 2026-11-02 holding either reading blank, shown to the operator after phase 24's sign-off,
+            and their refill on the operator's word before the monthly run of 2027-01-02; December's tests reading either
+            reading read again by the January run over the refilled rows; and what the entry before carries.
+
 ### 24.59 - correction: exits said as a close that sells at the next open, MO's box, one card for a shared buy and the sweep's word, speed and exit checks   2026-12-08
 
 Ordered:    the operator's orders of 2026-12-07, word for word in `prompts/2026-12-07-24.59-sweep-words-and-speed-order.md`,
@@ -27585,7 +27625,10 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the Run page, Home, the S&P 400's and 600's Homes and the OHI, OGS and CACI pages brought under 3 seconds, the
-            next pull request after the sweep over the merged tree; nights since 23 Nov the fixed-5 variant bought otherwise
-            than the running picker, by index, reported once the operator allows the read; the intraday take-profit stage
-            after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main after phase 24's sign-off and
-            replayed before a pin move of its own.
+            next pull request after the sweep over the merged tree; the remedy registering #900's moved rules again, run
+            from main once #904 merges and before the next night, then the Quality variant's trades from 1 Dec reported;
+            nights since 23 Nov the fixed-5 variant bought otherwise than the running picker, by index, reported once the
+            operator allows the read; the rows from 2026-11-02 holding the year's return less its last month blank, listed
+            for the operator after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02;
+            the intraday take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main
+            after phase 24's sign-off and replayed before a pin move of its own.
