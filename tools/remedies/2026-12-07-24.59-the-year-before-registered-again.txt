@@ -7,4 +7,4 @@
 # registered again, under the replay over two copies that shows its trades unchanged. Run from main after the merge of the
 # pull request, in the same sitting as the replay and before the night, while no night, off-peak run, local run, ledger
 # build, monthly run, picker, sweep or fill check is writing. No migration, no request and no model call. Nothing goes live.
-register --moved --evidence "the year's return less its last month read over the sessions before a short year on every index, which moves the S&P 400's and 600's pullback, breakout, drift and heavyweights evaluators and the dip's; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/REPLAY-RECORD
+register --moved --evidence "the year's return less its last month read over the sessions before a short year on every index, which moves the S&P 400's and 600's pullback, breakout, drift and heavyweights evaluators and the dip's; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/20261208T040042Z-ae6656cd4e49-675644527e1c.txt
