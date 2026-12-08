@@ -1992,7 +1992,10 @@ public sealed partial class ReadApi : IComponent
     // small letter as it stands.
     public static string? Titled(string? name) => PaperReads.Titled(name);
 
-    public async Task<IReadOnlyList<BarRow>> BarsAsync(string ticker, DateOnly from, DateOnly to)
+    public Task<IReadOnlyList<BarRow>> BarsAsync(string ticker, DateOnly from, DateOnly to) =>
+        OnceAsync("bars", [ticker, from, to], () => ReadBarsAsync(ticker, from, to));
+
+    async Task<IReadOnlyList<BarRow>> ReadBarsAsync(string ticker, DateOnly from, DateOnly to)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -2021,7 +2024,10 @@ public sealed partial class ReadApi : IComponent
         return bars;
     }
 
-    public async Task<IReadOnlyList<IndicatorRow>> IndicatorsAsync(string ticker, DateOnly from, DateOnly to)
+    public Task<IReadOnlyList<IndicatorRow>> IndicatorsAsync(string ticker, DateOnly from, DateOnly to) =>
+        OnceAsync("indicators", [ticker, from, to], () => ReadIndicatorsAsync(ticker, from, to));
+
+    async Task<IReadOnlyList<IndicatorRow>> ReadIndicatorsAsync(string ticker, DateOnly from, DateOnly to)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -2053,7 +2059,10 @@ public sealed partial class ReadApi : IComponent
     // see: The chart's averages are read over the sessions before the store's year from the pulled history at the store's scale, by a step whose figures only the name and chart pages draw
     const string ChartAveragesOf = "SELECT name, night, sessions, pull, reason FROM chart_average WHERE ticker = $ticker ORDER BY name;";
 
-    public async Task<IReadOnlyList<ChartAverageRow>> ChartAveragesAsync(string ticker)
+    public Task<IReadOnlyList<ChartAverageRow>> ChartAveragesAsync(string ticker) =>
+        OnceAsync("chart-averages", [ticker], () => ReadChartAveragesAsync(ticker));
+
+    async Task<IReadOnlyList<ChartAverageRow>> ReadChartAveragesAsync(string ticker)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -2080,7 +2089,10 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    public async Task<IReadOnlyList<LevelRow>> LevelsAsync(string ticker, DateOnly? asOf = null)
+    public Task<IReadOnlyList<LevelRow>> LevelsAsync(string ticker, DateOnly? asOf = null) =>
+        OnceAsync("levels", [ticker, asOf], () => ReadLevelsAsync(ticker, asOf));
+
+    async Task<IReadOnlyList<LevelRow>> ReadLevelsAsync(string ticker, DateOnly? asOf)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -2648,7 +2660,10 @@ public sealed partial class ReadApi : IComponent
 
     // The names the operator watches, oldest first.
     // see: The watch list is the operator's own, up to twenty names of the index, on a page of its own
-    public async Task<IReadOnlyList<WatchedRow>> WatchedAsync()
+    public Task<IReadOnlyList<WatchedRow>> WatchedAsync() =>
+        OnceAsync("watched", [], ReadWatchedAsync);
+
+    async Task<IReadOnlyList<WatchedRow>> ReadWatchedAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -3270,7 +3285,10 @@ public sealed partial class ReadApi : IComponent
         return lows;
     }
 
-    public async Task<IReadOnlySet<string>> PaidModelsAsync()
+    public Task<IReadOnlySet<string>> PaidModelsAsync() =>
+        OnceAsync("paid-models", [], ReadPaidModelsAsync);
+
+    async Task<IReadOnlySet<string>> ReadPaidModelsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -3350,7 +3368,10 @@ public sealed partial class ReadApi : IComponent
         return rows;
     }
 
-    public async Task<IReadOnlyList<ReactionRow>> ReactionsAsync(string ticker, DateOnly? asOf = null)
+    public Task<IReadOnlyList<ReactionRow>> ReactionsAsync(string ticker, DateOnly? asOf = null) =>
+        OnceAsync("reactions", [ticker, asOf], () => ReadReactionsAsync(ticker, asOf));
+
+    async Task<IReadOnlyList<ReactionRow>> ReadReactionsAsync(string ticker, DateOnly? asOf)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -5368,7 +5389,10 @@ public sealed partial class ReadApi : IComponent
     }
 
     // One member's readings on the newest night at or before the one asked for, or its newest.
-    public async Task<FundamentalReadingRow?> FundamentalReadingAsync(string ticker, DateOnly? on = null)
+    public Task<FundamentalReadingRow?> FundamentalReadingAsync(string ticker, DateOnly? on = null) =>
+        OnceAsync("fundamental-reading", [ticker, on], () => ReadFundamentalReadingAsync(ticker, on));
+
+    async Task<FundamentalReadingRow?> ReadFundamentalReadingAsync(string ticker, DateOnly? on)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -5673,7 +5697,10 @@ public sealed partial class ReadApi : IComponent
 
     // Every name's two readings for the peers table, one row per name, as the annotator last
     // wrote them.
-    public async Task<IReadOnlyList<PeerReadingRow>> PeerReadingsAsync()
+    public Task<IReadOnlyList<PeerReadingRow>> PeerReadingsAsync() =>
+        OnceAsync("peer-readings", [], ReadPeerReadingsAsync);
+
+    async Task<IReadOnlyList<PeerReadingRow>> ReadPeerReadingsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6051,7 +6078,10 @@ public sealed partial class ReadApi : IComponent
     // earlier night's draws what the store held that night.
     // see: A regenerated report is written whole by the paid model from the company's figures as they stand on the day it runs, and not on a day a pass wrote the name's own sections
     // see: A name's page for an earlier night draws what the store held that night and nothing it learned after
-    public async Task<IReadOnlyList<FilingRow>> FundamentalsAsync(string ticker, DateOnly? asOf = null)
+    public Task<IReadOnlyList<FilingRow>> FundamentalsAsync(string ticker, DateOnly? asOf = null) =>
+        OnceAsync("fundamentals", [ticker, asOf], () => ReadFundamentalsAsync(ticker, asOf));
+
+    async Task<IReadOnlyList<FilingRow>> ReadFundamentalsAsync(string ticker, DateOnly? asOf)
     {
         await using var connection = Open();
 
@@ -6175,7 +6205,10 @@ public sealed partial class ReadApi : IComponent
 
     // What every answered paid call cost, one amount per call with the run it was made
     // under, as stored.
-    public async Task<IReadOnlyList<(string RunId, decimal Spend)>> PaidCallSpendsAsync()
+    public Task<IReadOnlyList<(string RunId, decimal Spend)>> PaidCallSpendsAsync() =>
+        OnceAsync("paid-call-spends", [], ReadPaidCallSpendsAsync);
+
+    async Task<IReadOnlyList<(string RunId, decimal Spend)>> ReadPaidCallSpendsAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6360,7 +6393,10 @@ public sealed partial class ReadApi : IComponent
 
     // The detail of the newest pass for a name, as stored, or none where no pass has
     // run for it. Handed back unread, for the reason a filing's payload is.
-    public async Task<string?> NewestPassAsync(string ticker)
+    public Task<string?> NewestPassAsync(string ticker) =>
+        OnceAsync("newest-pass", [ticker], () => ReadNewestPassAsync(ticker));
+
+    async Task<string?> ReadNewestPassAsync(string ticker)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6510,7 +6546,10 @@ public sealed partial class ReadApi : IComponent
     // than one name's, since a night holds none or a few and tonight's list asks about
     // twenty names at once.
     // see: A suspect name is asked for again on the five nights after it is marked and weekly after that, and its own page, its row on tonight's list and the run page say so until a refetch succeeds
-    public async Task<IReadOnlyList<SuspectSeriesRow>> SuspectSeriesAsync()
+    public Task<IReadOnlyList<SuspectSeriesRow>> SuspectSeriesAsync() =>
+        OnceAsync("suspect-series", [], ReadSuspectSeriesAsync);
+
+    async Task<IReadOnlyList<SuspectSeriesRow>> ReadSuspectSeriesAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6649,7 +6688,10 @@ public sealed partial class ReadApi : IComponent
     // judge writes the run log and nothing else, which is why this is derived on
     // read rather than read back from a stored state.
     // see: Research goes stale on an event dated after the section was written, and a news spike is dated by the session it began
-    public async Task<StalenessVerdict> StalenessAsync(string ticker)
+    public Task<StalenessVerdict> StalenessAsync(string ticker) =>
+        OnceAsync("staleness", [ticker], () => ReadStalenessAsync(ticker));
+
+    async Task<StalenessVerdict> ReadStalenessAsync(string ticker)
     {
         await using var connection = Open();
 
@@ -7084,7 +7126,10 @@ public sealed partial class ReadApi : IComponent
     // The year's highest high and lowest low among the stored bars up to the night,
     // each with the session it was made on, the newer of two equal ones, or none
     // where the name holds no bar.
-    public async Task<YearExtremes?> YearExtremesAsync(string ticker, DateOnly? asOf = null)
+    public Task<YearExtremes?> YearExtremesAsync(string ticker, DateOnly? asOf = null) =>
+        OnceAsync("year-extremes", [ticker, asOf], () => ReadYearExtremesAsync(ticker, asOf));
+
+    async Task<YearExtremes?> ReadYearExtremesAsync(string ticker, DateOnly? asOf)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -7330,7 +7375,10 @@ public sealed partial class ReadApi : IComponent
 
     // The newest quote the job stored for the name between two instants, the session's open and close; none where it
     // stored none.
-    public async Task<LiveQuoteView?> NewestQuoteAsync(string ticker, DateTimeOffset from, DateTimeOffset to)
+    public Task<LiveQuoteView?> NewestQuoteAsync(string ticker, DateTimeOffset from, DateTimeOffset to) =>
+        OnceAsync("newest-quote", [ticker, from, to], () => ReadNewestQuoteAsync(ticker, from, to));
+
+    async Task<LiveQuoteView?> ReadNewestQuoteAsync(string ticker, DateTimeOffset from, DateTimeOffset to)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -7504,7 +7552,10 @@ public sealed partial class ReadApi : IComponent
 
     // The forward annual rate a share as the dividend the quarters fetch kept states it, and where none is kept as the
     // newest fundamentals fetch's dividend states it, the copy's read over the filing's; none where neither states one.
-    public async Task<decimal?> ForwardRateAsync(string ticker, DateOnly? on)
+    public Task<decimal?> ForwardRateAsync(string ticker, DateOnly? on) =>
+        OnceAsync("forward-rate", [ticker, on], () => ReadForwardRateAsync(ticker, on));
+
+    async Task<decimal?> ReadForwardRateAsync(string ticker, DateOnly? on)
     {
         var day = (on ?? DateOnly.MaxValue).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -7557,7 +7608,10 @@ public sealed partial class ReadApi : IComponent
     }
 
     // The index that held the name on a session, the S&P 500 first where two did.
-    public async Task<string?> IndexOfAsync(string ticker, DateOnly session)
+    public Task<string?> IndexOfAsync(string ticker, DateOnly session) =>
+        OnceAsync("index-of", [ticker, session], () => ReadIndexOfAsync(ticker, session));
+
+    async Task<string?> ReadIndexOfAsync(string ticker, DateOnly session)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

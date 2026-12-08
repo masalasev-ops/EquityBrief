@@ -35,7 +35,10 @@ public sealed partial class ReadApi
 
     // A stock's readings the ledger stored on a night in the catalogue's order, a row stored before a reading joined
     // holding it as none; none where the night stored none for the stock.
-    public async Task<IReadOnlyList<double?>?> OwnLedgerReadingsAsync(string index, DateOnly night, string ticker)
+    public Task<IReadOnlyList<double?>?> OwnLedgerReadingsAsync(string index, DateOnly night, string ticker) =>
+        OnceAsync("own-ledger-readings", [index, night, ticker], () => ReadOwnLedgerReadingsAsync(index, night, ticker));
+
+    async Task<IReadOnlyList<double?>?> ReadOwnLedgerReadingsAsync(string index, DateOnly night, string ticker)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -68,7 +71,10 @@ public sealed partial class ReadApi
     ";
 
     // The scorecard the newest night on or before the given one stored for the stock, none where none stored one.
-    public async Task<FundamentalScoreRow?> FundamentalScoreAsync(string ticker, DateOnly night)
+    public Task<FundamentalScoreRow?> FundamentalScoreAsync(string ticker, DateOnly night) =>
+        OnceAsync("fundamental-score", [ticker, night], () => ReadFundamentalScoreAsync(ticker, night));
+
+    async Task<FundamentalScoreRow?> ReadFundamentalScoreAsync(string ticker, DateOnly night)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

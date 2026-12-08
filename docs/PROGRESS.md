@@ -27632,3 +27632,42 @@ Carried:    the Run page, Home, the S&P 400's and 600's Homes and the OHI, OGS a
             for the operator after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02;
             the intraday take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main
             after phase 24's sign-off and replayed before a pin move of its own.
+
+### 24.59 - correction: a screen's drawing asks each read once   2026-12-08
+
+Ordered:    the operator's review of #897 and #898 of 2026-12-07, item 4, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`, and their answers of 2026-12-08 in
+            `prompts/2026-12-08-24.59-slow-pages-answers.md`.
+Found:      The sweep of 7 Dec at 9:12 pm listed 560 pages past 3 seconds: 544 stock pages, 15 of Accounts' views and one
+            Run row. Timed on the surface with nothing else running, a stock's page drew in 0.5 to 2.7 seconds with the
+            disk's cache warm and up to 13 seconds as the first page after the store's copy, and half of what it read it
+            read twice, once for its chart and once for the name page beneath it. Read cold, no table searched by its
+            ticker gave one stock's rows in over 0.6 seconds, so no index was built.
+Built:      - While one screen is drawn, a read asked again with the same arguments is answered with what it answered
+              first: the stock's bars, indicators, levels, chart averages, filings, readings, report inputs, year's high
+              and low, long view, reactions, raw closes, filed facts, scorecard, own ledger readings, index, staleness,
+              newest pass and quote, and the peers, the watched and suspect lists and the paid calls and models. Nothing
+              is kept once the drawing ends, and a press draws in none.
+            - One decision; ARCHITECTURE's drawn screens' paragraph widened; the changelog. No migration, no request, no
+              model call, no pin moves.
+Tests:      1 new: a drawing answering a stock's bars asked again with its first answer across a bar written between,
+            other arguments reading the store, nothing kept after it, and a press drawing in none.
+Mutated:    the rule, stated before the runs: each property broken once in the one expression that decides it. The
+            drawing never answering from what it read: red. The drawing left open after it ends: red. A press drawing in
+            one: red. The arguments left out of what a read is kept by: red. Filtered to their test and reverted before
+            anything was committed.
+Claims:     1868, the new decision's.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4546 of 4546 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the sweep over the merged tree with nothing else running, each page held to 3 seconds; the Quality variant
+            qualified no stock on any index since 1 Dec, none bought, since the ledger rows it scores from hold no year's
+            return less its last month or strength for any member on any night, 7 Dec's among them, and beta and the
+            year's high and low none on 27 Nov and 7 Dec, which waits for the operator's word; nights since 23 Nov the
+            fixed-5 variant bought otherwise than the running picker, by index, reported once the operator allows the
+            read; the rows from 2026-11-02 holding the year's return less its last month blank, listed for the operator
+            after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02; the intraday
+            take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main after phase
+            24's sign-off and replayed before a pin move of its own.
