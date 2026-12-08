@@ -108,7 +108,7 @@ public partial class ReadSurface
 
         foreach (var (verb, words) in new[] { ("judge-pick", "the AI stock picker"), ("site-sweep", "the site sweep"), ("picks-proof", "the picks proof"), ("fill-check", "the fill check"), ("backup", "the store's copy"), ("loop-month", "the monthly run"), ("filter-sweep", "the run going now") })
         {
-            using (RunningWork.Begin(root.Path, verb))
+            using (RunningWork.Begin(root.Path, verb, waited: true))
             {
                 Assert.Equal((words, false), RunningWork.TheRedrawWaitsFor(root.Path));
             }
@@ -387,7 +387,7 @@ public partial class ReadSurface
 
         foreach (var verb in new[] { "nightly", "judge-pick", "order-changes", "picks-proof", "site-sweep", "fill-check", "local-run", "loop-month" })
         {
-            using (RunningWork.Begin(root.Path, verb))
+            using (RunningWork.Begin(root.Path, verb, waited: true))
             {
                 Assert.Equal([(verb, process)], RunningWork.Held(root.Path));
                 Assert.True(RunningWork.DelaysTheRedraw(root.Path), verb);
@@ -395,6 +395,18 @@ public partial class ReadSurface
 
             Assert.Empty(RunningWork.Held(root.Path));
             Assert.False(RunningWork.DelaysTheRedraw(root.Path), verb);
+        }
+
+        // A fill check waiting by the clock for its check's time names no run, so it holds nothing back; the same verb's
+        // reading does, and every other run is named from its start.
+        // see: A fill check is named as running only once its wait for its check's time has ended
+        Assert.Null(RunningWork.Begin(root.Path, "fill-check"));
+        Assert.Empty(RunningWork.Held(root.Path));
+        Assert.False(RunningWork.DelaysTheRedraw(root.Path));
+
+        using (RunningWork.Begin(root.Path, "nightly"))
+        {
+            Assert.Equal([("nightly", process)], RunningWork.Held(root.Path));
         }
 
         // The off-peak run with them, which writes nothing itself while each of its steps names its own.

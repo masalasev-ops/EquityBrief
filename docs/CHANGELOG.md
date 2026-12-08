@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-08 - docs/RUNBOOK.md - a fill check named as running only once its wait ends, a 24.59 correction
+Decision: A fill check is named as running only once its wait for its check's time has ended
+Was:
+> The session's checks: "... none reads at any other time; on a day the exchange is closed it asks nothing. Each run reads every waiting order ..."
+Now:
+> The session's checks: a run waiting for its time holding no file under `running/`, naming itself there once the wait ends and holding it until it has published, the decision cited
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - exits said as a close that sells at the next open, the held trade's box, one card for a shared buy and the sweep's new checks, a 24.59 correction
 Decision: Every take-profit and stop sells at the next open after a close past it, and every page says so
 Decision: The held trade's box draws the exits its account sells by and every trade that account holds in the stock

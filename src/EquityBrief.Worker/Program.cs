@@ -407,6 +407,10 @@ static async Task<int> FillCheckVerb(string[] args)
         await Task.Delay(check.ReadsAt - clock.UtcNow);
     }
 
+    // Named as running from here, once its wait has ended, until it has read, written and published.
+    // see: A fill check is named as running only once its wait for its check's time has ended
+    using var reading = RunningWork.Begin(store.DataRoot, args[0], waited: true);
+
     var watched = await EquityBrief.Worker.Paper.FillCheck.WatchedAsync(clock, store.DatabaseFile, store.DataRoot, check.Day);
     var feed = EodhdDayLowFeed.Live(configuration[EodhdBulkPriceFeed.BaseAddressKey], new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty));
     int ran;
