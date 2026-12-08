@@ -7,6 +7,16 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-08 - CLAUDE.md and docs/ARCHITECTURE.html - the year's high and low and beta of a night's ledger rows read over the sessions before a short year, a 24.59 correction
+Decision: The year's high and low and beta on a night's ledger rows read the sessions before a short year
+Was:
+> CLAUDE.md, the bars hard rule: "... and every index's year's return less its last month and its strength, on their answers of 2026-12-07, which on such a night read the sessions before the year ... (see: The year's return less its last month reads the sessions before a short year from the pulled history on every index)."
+> ARCHITECTURE, the setup ledger's row: "... read over the sessions before such a year from the same read (see: The year's return less its last month reads the sessions before a short year from the pulled history on every index); and from 19.2 ..."
+Now:
+> CLAUDE.md: the same list with the night's ledger rows' year's high ratio, year's low ratio and beta, on the operator's approval of 2026-12-08, among the readings that read the sessions before a short year, and the decision cited.
+> ARCHITECTURE: the same row with every member's year's high ratio, year's low ratio and beta in its readings on the night read over the same sessions, the sweep's own year's high left on the store's year, the decision cited.
+Why: the Quality variant's learned score weighs all three and the night held none of them for any member of any index on the nights whose stored year holds 251 sessions, 27 Nov and 7 Dec among them, so the variant qualified none; the operator's approval of 2026-12-08, "Fix the Quality variant's ledger rows. This is a pin move, replayed before merge."
+
 ### 2026-12-08 - docs/ARCHITECTURE.html - a screen's drawing asks each read once, a 24.59 correction
 Decision: A screen's drawing asks each read once, and keeps nothing once it is drawn
 Was:

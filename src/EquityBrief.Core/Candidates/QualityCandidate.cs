@@ -16,7 +16,7 @@ public sealed class QualityCandidate(string index) : OwnStepCandidate(index)
     public const string BookParameter = "book";
     public const string SaleParameter = "sale";
 
-    public override string Version => "79f58afec277";
+    public override string Version => "eb8629684f3a";
 
     public override string SetupFamily => QualityRule.Name;
 
