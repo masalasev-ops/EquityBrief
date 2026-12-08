@@ -358,6 +358,20 @@ public sealed record CardOpenFloorView(
 // with its fill, and the trade as the nights since walked it to the page's night.
 public sealed record HeldTradeView(DecisionCardView Card, PickCell Pick)
 {
+    // Whether its stop and take-profit are its account's own, read from the trade the account holds.
+    public bool AccountExits { get; init; }
+
+    // The key of the trade its account holds, which the sweep holds the box's exits to; none where no account holds it.
+    public string? ExitsKey { get; init; }
+
+    // Every other trade the same account holds in the stock, newest first.
+    public IReadOnlyList<EquityBrief.Core.Paper.OrderStatus> AlsoHeld { get; init; } = [];
+
+    // The take-profits and stops the day's checks saw for the account's trades in the stock, until the night records the day.
+    public IReadOnlyList<EquityBrief.Web.App.ReachedRowView> Today { get; init; } = [];
+
+    public string? TodayOf(DateOnly listed) => Today.FirstOrDefault(row => row.Listed == listed)?.TradeWords;
+
     // The reward against the risk at the fill: the target's distance above it over the stop's below, none where the fill is
     // not stored yet or stands outside the two.
     public decimal? RewardToRisk =>
@@ -656,19 +670,21 @@ public sealed partial class MarkRenderer
     {
         var card = held.Card;
         var pick = held.Pick;
-        var rows = new (string Key, string Value)[]
-        {
+        (string Key, string Value)[] rows =
+        [
             ("Setup", Capitalised(SetupOf(card.Family)) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
-            ("Stop", card.Stop is { } stop ? "a close below " + Price(stop) : "none"),
-            ("Target", card.Target is { } target ? Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
+            ("Stop", card.Stop is { } stop ? "sells at the next open after a close below " + Price(stop) : "none"),
+            ("Target", card.Target is { } target ? "sells at the next open after a close at or above " + Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
             ("Last day", card.Cap is { } cap ? Formatted($"after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty) : "its setup states no limit"),
             ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty) + (pick.Again is { } twice ? ". " + twice : string.Empty)),
             ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : "not stated, its plan names no target"),
             ("Reward to risk at the fill", held.RewardToRisk is { } ratio ? ratio.ToString("0.00", Invariant) + (ratio < 1m ? ", under 1: the open left less reward than risk" : string.Empty) : "not stated, the fill not stored or outside the stop and the target"),
-        };
+            .. held.TodayOf(pick.Night) is { } today ? [("Today", today)] : Array.Empty<(string, string)>(),
+            .. held.AlsoHeld.Select(other => ("Also held", AlsoHeldWords(other) + (held.TodayOf(other.Listed) is { } seen ? ". " + seen : string.Empty))),
+        ];
 
-        var drawn = new StringBuilder(Formatted($"<section class=\"held-card\" data-family=\"{Escaped(card.Family)}\" data-night=\"{DayOf(pick.Night)}\" data-status=\"{Escaped(pick.Status)}\" data-cap=\"{(card.Cap is { } limit ? limit.ToString(Invariant) : "none")}\" data-planned-reward=\"{(held.PlannedRewardToRisk is { } plannedAt ? Math.Round(plannedAt, 2).ToString(Invariant) : "none")}\" data-fill-reward=\"{(held.RewardToRisk is { } filledAt ? Math.Round(filledAt, 2).ToString(Invariant) : "none")}\"><h4>The trade it is held on</h4><dl class=\"held-lines\">"));
+        var drawn = new StringBuilder(Formatted($"<section class=\"held-card\" data-family=\"{Escaped(card.Family)}\" data-night=\"{DayOf(pick.Night)}\" data-status=\"{Escaped(pick.Status)}\" data-cap=\"{(card.Cap is { } limit ? limit.ToString(Invariant) : "none")}\" data-planned-reward=\"{(held.PlannedRewardToRisk is { } plannedAt ? Math.Round(plannedAt, 2).ToString(Invariant) : "none")}\" data-fill-reward=\"{(held.RewardToRisk is { } filledAt ? Math.Round(filledAt, 2).ToString(Invariant) : "none")}\"{(held.ExitsKey is { } exitsOf ? App.SinglePageApp.ExitMarks(exitsOf, card.Stop, card.Target) : string.Empty)}><h4>The trade it is held on</h4><dl class=\"held-lines\">"));
 
         foreach (var (key, value) in rows)
         {
@@ -676,6 +692,26 @@ public sealed partial class MarkRenderer
         }
 
         return drawn.Append("</dl></section>").ToString();
+    }
+
+    // Another trade the same account holds in the stock: the day it bought, its price and the exits the account sells it by.
+    static string AlsoHeldWords(EquityBrief.Core.Paper.OrderStatus other)
+    {
+        var exits = new List<string>();
+
+        if (other.Stop is { } stop)
+        {
+            exits.Add("below " + Price(stop));
+        }
+
+        if (other.TakeProfit is { } target)
+        {
+            exits.Add("at or above " + Price(target));
+        }
+
+        return FormattableString.Invariant($"listed {other.Listed:d MMM yyyy}, bought {other.BoughtOn:d MMM yyyy}")
+            + (other.Paid is { } paid ? " at " + Price(paid) : string.Empty)
+            + (exits.Count > 0 ? "; sells at the next open after a close " + string.Join(" or ", exits) : string.Empty);
     }
 
     // A pick's own exit as the plan region opens on it: the family's target, its stop as a close below it and its time

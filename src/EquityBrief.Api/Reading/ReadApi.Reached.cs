@@ -26,6 +26,83 @@ public sealed partial class ReadApi
     // How many trading days before the current day the read-only copy holds.
     public const int CopyDays = 20;
 
+    // The open trades the newest checked day's checks read past their take-profit or under their stop, until the night has
+    // written that day: each by the check that first saw it, with the high or the price it read and the close the 4:30 pm check
+    // read after the close, which a stock's page and Accounts state beside the trade until the night records what the close
+    // decided; none once the night has written the day, the account's own record then saying it.
+    // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
+    public async Task<IReadOnlyList<ReachedRowView>> ExitsReachedAsync(string? ticker = null)
+    {
+        await using var connection = Open();
+        static DateOnly? Stored(object? value) => value is string stored ? DateOnly.ParseExact(stored, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+
+        DateOnly? day;
+        DateOnly? newest;
+
+        await using (var span = connection.CreateCommand())
+        {
+            span.CommandText = "SELECT MAX(session_date) FROM reach_check;";
+            day = Stored(await span.ExecuteScalarAsync());
+        }
+
+        await using (var bars = connection.CreateCommand())
+        {
+            bars.CommandText = "SELECT MAX(session_date) FROM bar;";
+            newest = Stored(await bars.ExecuteScalarAsync());
+        }
+
+        if (day is not { } checkedDay || (newest is { } written && written >= checkedDay))
+        {
+            return [];
+        }
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = @"
+            SELECT r.slot, r.kind, r.who, r.ticker, r.listed, r.held_since, r.price, r.high, r.last, r.state
+            FROM reach_check r
+            WHERE r.session_date = $day AND r.kind IN ('take-profit', 'stop') AND r.held_since IS NOT NULL" + (ticker is null ? string.Empty : " AND r.ticker = $ticker") + @"
+            ORDER BY r.slot, r.run_id;";
+        command.Parameters.AddWithValue("$day", Stamp(checkedDay));
+
+        if (ticker is not null)
+        {
+            command.Parameters.AddWithValue("$ticker", ticker);
+        }
+
+        var rows = new List<(TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly Held, decimal Price, decimal? High, decimal? Last, string State)>();
+
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                rows.Add((
+                    ReachChecks.SlotOf(reader.GetString(0)),
+                    reader.GetString(1),
+                    reader.GetString(2),
+                    reader.GetString(3),
+                    DateOnly.ParseExact(reader.GetString(4), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    DateOnly.ParseExact(reader.GetString(5), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    EquityBrief.Data.Money.FromStorage(reader.GetString(6)),
+                    reader.IsDBNull(7) ? null : EquityBrief.Data.Money.FromStorage(reader.GetString(7)),
+                    reader.IsDBNull(8) ? null : EquityBrief.Data.Money.FromStorage(reader.GetString(8)),
+                    reader.GetString(9)));
+            }
+        }
+
+        return
+        [
+            .. rows
+                .Where(row => (row.Kind == ReachChecks.TakeProfit && row.State == ReachChecks.Reached) || (row.Kind == ReachChecks.Stop && row.State == ReachChecks.Below))
+                .GroupBy(row => (row.Kind, row.Who, row.Ticker, row.Listed))
+                .Select(group => group.First())
+                .Select(row => new ReachedRowView(row.Kind, row.Who, row.Ticker, null, row.Listed, row.Held, row.Price, row.Kind == ReachChecks.TakeProfit ? row.High : row.Last, row.Slot, false)
+                {
+                    Close = rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last,
+                }),
+        ];
+    }
+
     public async Task<ReachedView> ReachedAsync(string index, DateTimeOffset now, TimeZoneInfo zone, DateOnly? chosen = null, int? daysBefore = null, EquityBrief.Core.Cards.AccountSettings? settings = null)
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
@@ -34,7 +111,7 @@ public sealed partial class ReadApi
         DateOnly? first = null;
         DateOnly? checkedLast = null;
         var rows = new List<(string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor)>();
-        var dayBar = new Dictionary<string, (decimal Open, decimal Low, decimal High)>(StringComparer.Ordinal);
+        var dayBar = new Dictionary<string, (decimal Open, decimal Low, decimal High, decimal Close)>(StringComparer.Ordinal);
         DateOnly day;
 
         await using (var connection = Open())
@@ -102,14 +179,14 @@ public sealed partial class ReadApi
             {
                 await using var dayBars = connection.CreateCommand();
 
-                dayBars.CommandText = "SELECT ticker, open, low, high FROM bar WHERE session_date = $day;";
+                dayBars.CommandText = "SELECT ticker, open, low, high, close FROM bar WHERE session_date = $day;";
                 dayBars.Parameters.AddWithValue("$day", Stamp(day));
 
                 await using var read = await dayBars.ExecuteReaderAsync();
 
                 while (await read.ReadAsync())
                 {
-                    dayBar[read.GetString(0)] = (EquityBrief.Data.Money.FromStorage(read.GetString(1)), EquityBrief.Data.Money.FromStorage(read.GetString(2)), EquityBrief.Data.Money.FromStorage(read.GetString(3)));
+                    dayBar[read.GetString(0)] = (EquityBrief.Data.Money.FromStorage(read.GetString(1)), EquityBrief.Data.Money.FromStorage(read.GetString(2)), EquityBrief.Data.Money.FromStorage(read.GetString(3)), EquityBrief.Data.Money.FromStorage(read.GetString(4)));
                 }
             }
         }
@@ -159,6 +236,10 @@ public sealed partial class ReadApi
 
             return new(row.Kind, row.Who, row.Ticker, row.Company, row.Listed, row.Held, row.Price, barred ? row.Kind == ReachChecks.TakeProfit ? bar.High : row.Kind == ReachChecks.Buy ? bar.Low : seen : seen, row.Slot, row.Kind == ReachChecks.Buy && !IsAccount(row.Who))
             {
+                // The day's close a trade sells by: the day's bar's once the night has written the day, and before that the price
+                // the 4:30 pm check read after the close; none while the session is still trading.
+                // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+                Close = barred ? bar.Close : rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last,
                 Floor = row.Floor,
                 Open = open,
                 AtCheck = row.Last,

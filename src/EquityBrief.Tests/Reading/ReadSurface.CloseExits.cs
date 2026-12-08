@@ -1,0 +1,148 @@
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Web.App;
+using Xunit;
+
+namespace EquityBrief.Tests.Reading;
+
+// The operator's addendum to the finish line of 2026-12-07: every exit sells at the next open after a close past it and every page
+// says so; the same buy held by several accounts is one card naming each, every picker account named by its version; and the
+// sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by.
+public partial class ReadSurface
+{
+    static readonly DateOnly ExitsNight = new(2026, 11, 26);
+
+    // The running picker on the S&P 500 under prompt "p2", its version 2 after version 1 under "p1", and its fixed 5 buying MO
+    // alike on 27 Nov: one card, headed by both, the fixed 5's state, shares and money in a line of its own.
+    // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
+    [Fact]
+    public void TheSameBuyTwoAccountsHoldIsOneCardNamingBoth()
+    {
+        const string Running = "the AI stock picker on the S&P 500";
+        var five = OrderChanges.FixedFiveWho("p2", "S&P 500");
+        var bought = new DateOnly(2026, 11, 27);
+        OrderStatus Held(string who) => new("GSPC", who, "MO", ExitsNight, OrderStatus.Bought) { BoughtOn = bought, Paid = 74.95m, Shares = 133, Stop = 71.2m, TakeProfit = 82.45m, Money = "133 shares, $9,968, risking $499" };
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 1, ["p2"] = 2 };
+
+        var plans = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(five)]), 76m, [], null, null, _ => null, "500", who => StockPlans.AccountName(who, "S&P 500", numbers, "p2"));
+        var card = Assert.Single(plans.Live);
+
+        Assert.Equal("The AI stock picker, version 2, and its fixed-5 variant (paper only): the same trade", card.Rule);
+        var other = Assert.Single(card.Also);
+        Assert.Equal("Version 2's fixed-5 variant (paper only)", other.Account);
+        Assert.Equal(OrderStatuses.Key(five, "MO", ExitsNight), other.StatusKey);
+        Assert.Equal(OrderStatus.Bought, other.Kind);
+
+        var drawn = new EquityBrief.Web.Marks.MarkRenderer().StockPlans(plans);
+
+        Assert.Contains($"data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(five, "MO", ExitsNight))}\">Version 2's fixed-5 variant (paper only): 133 shares, $9,968, risking $499</p>", drawn, StringComparison.Ordinal);
+
+        // A different number of shares is a different buy, each on its own card.
+        var apart = StockPlans.Of("MO", new OrderStatusBook(ExitsNight, true, [Held(Running), Held(five) with { Shares = 120 }]), 76m, [], null, null, _ => null, "500");
+
+        Assert.Equal(2, apart.Live.Count);
+    }
+
+    // Each picker account by its own name: the running version by its number, an earlier version and the fixed 5 on paper, and
+    // the trained partner; a rule's keeps its own.
+    [Fact]
+    public void EveryPickerAccountIsNamedByItsVersion()
+    {
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal) { ["p1"] = 2, ["p2"] = 3 };
+
+        string? Name(string who) => StockPlans.AccountName(who, "S&P 400", numbers, "p2");
+
+        Assert.Equal("The AI stock picker, version 3", Name("the AI stock picker on the S&P 400"));
+        Assert.Equal("Version 3's fixed-5 variant (paper only)", Name(OrderChanges.FixedFiveWho("p2", "S&P 400")));
+        Assert.Equal("Version 2 (paper only)", Name(OrderChanges.EarlierWho("p1", "S&P 400")));
+        Assert.Equal("The trained partner (paper only)", Name(OrderChanges.PartnerWhoOn("S&P 400")));
+        Assert.Null(Name(SetupNames.WhoOf("breakout", "S&P 400")));
+        Assert.DoesNotContain(new[] { Name(OrderChanges.FixedFiveWho("p2", "S&P 400")), Name(OrderChanges.EarlierWho("p1", "S&P 400")) }, name => name == "The AI stock picker (paper only)");
+    }
+
+    // MO's second trade as its page drew it before the correction, the listing card's stop of 67.56 and no take-profit, against
+    // the account's 74.80 and 79.81: both found, naming the trade; the account's own exits are none; and words telling the reader
+    // to rest sell orders through the day are found on any page.
+    // see: The sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by
+    [Fact]
+    public void TheSweepHoldsEveryStatedExitToTheAccountsWalk()
+    {
+        var who = SetupNames.WhoOf("pullback", "S&P 500");
+        var key = OrderStatuses.Key(who, "MO", ExitsNight);
+        var book = new OrderStatusBook(ExitsNight, true, [new OrderStatus("GSPC", who, "MO", ExitsNight, OrderStatus.Bought) { BoughtOn = new DateOnly(2026, 11, 27), Paid = 74.95m, Shares = 133, Stop = 74.8m, TakeProfit = 79.81m }]);
+
+        string Box(decimal? stop, decimal? take) => $"<section class=\"held-card\"{SinglePageApp.ExitMarks(key, stop, take)}><h4>The trade it is held on</h4></section>";
+
+        Assert.Empty(SiteSweep.Exits(Box(74.8m, 79.81m), book));
+        Assert.Equal(
+            [
+                $"the open trade MO of 2026-11-26, {who} is drawn with its stop at $67.56, and its account sells it by $74.80",
+                $"the open trade MO of 2026-11-26, {who} is drawn with its take-profit at none, and its account sells it by $79.81",
+            ],
+            SiteSweep.Exits(Box(67.56m, null), book).ToArray());
+
+        Assert.Equal(2, SiteSweep.DayExits("<p>Bought during the session. Put in the stop and the take-profit as sell orders.</p>").Count());
+        Assert.Single(SiteSweep.DayExits("<span>An open trade's day high reached its take-profit. A sell order at that price would have filled.</span>"));
+        Assert.Empty(SiteSweep.DayExits($"<p>{OrderChanges.CloseExits}</p><p>{SinglePageApp.TakeProfitMeaning}</p>"));
+    }
+
+    // ROP held on the drift's trade of 26 Oct, its card's stop 406.46 and target 529.64, while the drift's account sells it by
+    // 410 and 540 and holds a second buy of 20 Oct: the box draws the account's two exits, marked for the sweep, and the second
+    // trade beside it.
+    // see: The held trade's box draws the exits its account sells by and every trade that account holds in the stock
+    [Fact]
+    public void TheHeldBoxDrawsTheExitsItsAccountSellsBy()
+    {
+        var family = EquityBrief.Core.Families.DriftRule.Name;
+        var who = SetupNames.WhoOf(family, "S&P 500");
+        var listed = new DateOnly(2026, 10, 26);
+        OrderStatus Own(DateOnly on, decimal stop, decimal take) => new("GSPC", who, "ROP", on, OrderStatus.Bought) { Family = family, BoughtOn = on.AddDays(1), Paid = 434.12m, Shares = 20, Stop = stop, TakeProfit = take };
+
+        var held = NameScreen.HeldOf(null, [RopHeldPick()], [RopHeldCardRow()], [], states: [Own(listed, 410m, 540m), Own(new DateOnly(2026, 10, 20), 400m, 520m)])!;
+
+        Assert.Equal((410m, 540m), (held.Card.Stop, held.Card.Target));
+        Assert.True(held.AccountExits);
+        Assert.Equal(new DateOnly(2026, 10, 20), Assert.Single(held.AlsoHeld).Listed);
+
+        var drawn = new EquityBrief.Web.Marks.MarkRenderer().HeldCard(held);
+
+        Assert.Contains(SinglePageApp.ExitMarks(OrderStatuses.Key(who, "ROP", listed), 410m, 540m), drawn, StringComparison.Ordinal);
+        Assert.Contains("sells at the next open after a close below 410.00", drawn, StringComparison.Ordinal);
+        Assert.Contains("sells at the next open after a close at or above 540.00", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain("406.46", drawn, StringComparison.Ordinal);
+
+        // With no trade of its account in the book, the box keeps the card's own exits and no sweep mark.
+        var alone = NameScreen.HeldOf(null, [RopHeldPick()], [RopHeldCardRow()], [])!;
+
+        Assert.Equal((406.46m, 529.64m), (alone.Card.Stop, alone.Card.Target));
+        Assert.DoesNotContain("data-exits-of", new EquityBrief.Web.Marks.MarkRenderer().HeldCard(alone), StringComparison.Ordinal);
+    }
+
+    // A take-profit a check saw: before the close the line says the close decides; the 4:30 pm check's last under it says still
+    // held, at or over it sells at tomorrow's open; a stop the same of a close below.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    [Fact]
+    public void ATakeProfitACheckSawIsSaidByTheClose()
+    {
+        var row = new ReachedRowView(ReachChecks.TakeProfit, "the AI stock picker on the S&P 500", "MO", null, ExitsNight, new DateOnly(2026, 11, 27), 79.81m, 80.1m, new TimeOnly(10, 0), false);
+
+        Assert.Equal("Rose past its take-profit at the 10 am check · $79.81 · sells only after a close at or above it, at the next open", row.TradeWords);
+        Assert.Equal("Rose past its take-profit at the 10 am check · $79.81 · Closed at $79.50, under its take-profit: still held", (row with { Close = 79.5m }).TradeWords);
+        Assert.Equal("Closed at $79.81, at or over it: sells at tomorrow's open", (row with { Close = 79.81m }).ClosedWords);
+
+        var stop = row with { Kind = ReachChecks.Stop, Price = 74.8m, Seen = 74.5m };
+
+        Assert.Equal("Closed at $74.79, under it: sells at tomorrow's open", (stop with { Close = 74.79m }).ClosedWords);
+        Assert.Equal("Closed at $74.80, at or over its stop: still held", (stop with { Close = 74.8m }).ClosedWords);
+        Assert.Null((row with { HeldSince = null, Close = 80m }).ClosedWords);
+    }
+
+    // A picker rule's grammar line said in plain words: a reading by its plain name and a rank among the index's stocks in words.
+    // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+    [Fact]
+    public void AGrammarLineNamesItsReadingsPlainly()
+    {
+        Assert.Equal("[momentum (RSI), ranked among the index's stocks] > 0.5 and [price against its 200-day average] > 1",IdeaWords.NamesPlain("rank(rsi, index) > 0.5 and close_over_long > 1"));
+    }
+}

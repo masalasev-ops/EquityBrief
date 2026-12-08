@@ -55,7 +55,7 @@ public partial class ReadSurface
         Assert.Equal(["waiting", "none", "refused", "understood", "confirmed", "tested"], [.. Regex.Matches(box, "data-idea=\"([a-z]+)\"").Select(match => match.Groups[1].Value)]);
         Assert.Contains("Waiting for the local model, which reads it once the night, a local run, the labeller or the picker lets it go.", box, StringComparison.Ordinal);
         Assert.Contains("Not read: an idea the grammar cannot read.", box, StringComparison.Ordinal);
-        Assert.Contains($"<p>Understood as: Keep the small cap pullbacks whose momentum has not faded.</p><code class=\"idea-line\">{BoxLine}</code><form class=\"idea-press\" method=\"post\" action=\"{SinglePageApp.IdeaConfirmRoute}3\" data-idea-key=\"idea|3\"><button type=\"submit\">Confirm</button></form>", box, StringComparison.Ordinal);
+        Assert.Contains($"<p>Understood as: Keep the small cap pullbacks whose momentum has not faded.</p><code class=\"idea-line\">{IdeaWords.NamesPlain(BoxLine)}</code><form class=\"idea-press\" method=\"post\" action=\"{SinglePageApp.IdeaConfirmRoute}3\" data-idea-key=\"idea|3\"><button type=\"submit\">Confirm</button></form>", box, StringComparison.Ordinal);
         Assert.Single(Regex.Matches(box, ">Confirm</button>"));
         Assert.Contains("Confirmed 21 Nov 2026: tested first in the next Sunday run.", box, StringComparison.Ordinal);
         Assert.Contains("<b>Failed</b> Made nothing over the easy alternative on the years it was chosen on.", box, StringComparison.Ordinal);

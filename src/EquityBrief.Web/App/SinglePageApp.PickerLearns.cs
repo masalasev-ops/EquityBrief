@@ -356,7 +356,7 @@ public sealed partial class SinglePageApp
 
             var timing = IsMarketTiming(rule.Line) ? $"<p class=\"pr-timing\" data-market-timing>{Escaped(MarketTiming)}</p>" : string.Empty;
 
-            body.Append(CultureInfo.InvariantCulture, $"<li data-outcome=\"{Escaped(rule.Outcome)}\"><p class=\"pr-words\">{Escaped(rule.Words)}</p>{timing}<p class=\"pr-found\">{Escaped(FindingsWords(rule.Findings))}</p><p class=\"pr-test\">{test}</p></li>");
+            body.Append(CultureInfo.InvariantCulture, $"<li data-outcome=\"{Escaped(rule.Outcome)}\"><p class=\"pr-words\">{Escaped(IdeaWords.Plain(rule.Words))}</p>{timing}<p class=\"pr-found\">{Escaped(FindingsWords(rule.Findings))}</p><p class=\"pr-test\">{test}</p></li>");
         }
 
         body.Append("</ol>");

@@ -55,6 +55,11 @@ public sealed record PaperBoughtView(
 
     // The instant a trade you took was recorded, which its exit press names; none for a trade a rule's account bought.
     public string? TakenAt { get; init; }
+
+    // What the day's checks saw of its take-profit or its stop, in Reached today's words, until the night records the day; its
+    // row states it in place of where it stands.
+    // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
+    public string? Reached { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -799,7 +804,7 @@ public sealed partial class MarkRenderer
                 : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{(open?.Close is { } shut ? Figures.Price(shut) : "<span class=\"degraded\">not stored</span>")}<span class=\"pb-day\">{Held(open?.Held, trade.Cap)}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (open?.Risks, open?.Fraction))}</td>");
-            html.Append(Invariant, $"<td><span class=\"pb-standing {StandingClass(open?.Standing)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">{Escaped(trade.Selling is { } why ? Capitalised(TradeGroupsView.SellsWords(night)) + ": " + why : Capitalised(open?.Standing ?? HeavyweightStandings.NotRead))}</span></td></tr>");
+            html.Append(Invariant, $"<td><span class=\"pb-standing {StandingClass(open?.Standing)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">{Escaped(trade.Selling is { } why ? Capitalised(TradeGroupsView.SellsWords(night)) + ": " + why : trade.Reached ?? Capitalised(open?.Standing ?? HeavyweightStandings.NotRead))}</span></td></tr>");
         }
 
         html.Append("</tbody></table></div>");

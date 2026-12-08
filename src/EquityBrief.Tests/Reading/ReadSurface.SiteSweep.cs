@@ -209,4 +209,35 @@ public partial class ReadSurface
         Assert.Single(SiteSweep.Leftovers("<a href=\"https://example.com/a\">A title</a> <td>$1400.94</td> <a href=\"https://example.com/b\">Another</a>"));
         Assert.Empty(SiteSweep.Leftovers("<script>let x = null; undefined;</script><style>.a{}</style><td>$12.50</td>"));
     }
+
+    // A release's guidance passage and the sweep's own findings quote what their source wrote, and are read for no token; the
+    // same words in a page's own prose are.
+    // see: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
+    [Fact]
+    public void TheSweepLeavesQuotedReleaseTextAndItsOwnFindingsAsWritten()
+    {
+        Assert.Empty(SiteSweep.Leftovers("<p class=\"guidance-passage\">2026 Outlook: ($ in millions, except per share data)</p>"));
+        Assert.Empty(SiteSweep.Leftovers("<ul class=\"guidance-passage\"><li>Cash Cost of Production - $ per tonne</li></ul>"));
+        Assert.Empty(SiteSweep.Leftovers("<li data-kind=\"token\" data-index=\"\">Run (#/run/): it draws \"revenues of $2089 million and small_over_large\": a dollar figure without its thousands comma</li>"));
+        Assert.Empty(SiteSweep.Leftovers("<p>As its release put it, <q>raising full year non-GAAP TM$ guidance</q>.</p>"));
+
+        Assert.Single(SiteSweep.Leftovers("<p class=\"prose\">2026 Outlook: ($ in millions, except per share data)</p>"));
+        Assert.Single(SiteSweep.Leftovers("<p class=\"guidance-passage\">($ in millions)</p><p class=\"prose\">revenues of $2089 million</p>"));
+        Assert.Single(SiteSweep.Leftovers("<li data-kind=\"time\">small_over_large</li>"));
+    }
+
+    // Each main screen whose drawing after the night took past the limit is a slow finding of its own, worded as drawn; one
+    // drawn within it is none, whatever its answer took.
+    // see: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer
+    [Fact]
+    public void AMainScreenDrawnPastTheLimitIsASlowFinding()
+    {
+        var found = SiteSweep.DrawnSlow([("#/run/", TimeSpan.FromSeconds(13.0)), ("#/", TimeSpan.FromSeconds(6.7)), ("#/?universe=400", TimeSpan.FromSeconds(3.0)), ("#/?universe=600", TimeSpan.FromSeconds(3.9))]);
+
+        Assert.Equal(3, found.Count);
+        Assert.All(found, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
+        Assert.Equal("it took 13.0 seconds to draw after the night, past the 3 allowed", found[0].Words);
+        Assert.Equal("S&P 600", found[2].Index);
+        Assert.Empty(SiteSweep.DrawnSlow([("#/run/", SiteSweep.Limit)]));
+    }
 }

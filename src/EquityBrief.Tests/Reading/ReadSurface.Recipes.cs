@@ -44,19 +44,19 @@ public partial class ReadSurface
         Assert.Contains("<h2>New readings on test</h2>", small, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-recipes=\"count\">3 recipes, newest first; 1 worked on the S&P 600.</p>", small, StringComparison.Ordinal);
         Assert.Equal(["3", "2", "1"], [.. Regex.Matches(small, "<tr data-recipe=\"(\\d+)\">").Select(match => match.Groups[1].Value)]);
-        Assert.Contains("<td data-h=\"The recipe\">volume over a month<code class=\"idea-line\">average(volume_ratio,21)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", small, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"From\">The researcher</td><td data-h=\"The recipe\">rsi against its industry<code class=\"idea-line\">rank(rsi,industry)</code></td><td data-h=\"On this index\">waits for " + Recipes.IndustryAsItStood + "</td>", small, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"Entered\" class=\"num\">27 Nov 2026</td><td data-h=\"From\">You</td><td data-h=\"The recipe\">rsi's change over a week<code class=\"idea-line\">change(rsi,5)</code></td><td data-h=\"On this index\">12,345 figures of 598 stocks, 3 Jan 2005 to 25 Nov 2026; checked on 20 sessions to read nothing later</td>", small, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"The recipe\">volume over a month<code class=\"idea-line\">average([volume against its usual],21)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", small, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"From\">The researcher</td><td data-h=\"The recipe\">rsi against its industry<code class=\"idea-line\">rank([momentum (RSI)],industry)</code></td><td data-h=\"On this index\">waits for " + Recipes.IndustryAsItStood + "</td>", small, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Entered\" class=\"num\">27 Nov 2026</td><td data-h=\"From\">You</td><td data-h=\"The recipe\">rsi's change over a week<code class=\"idea-line\">change([momentum (RSI)],5)</code></td><td data-h=\"On this index\">12,345 figures of 598 stocks, 3 Jan 2005 to 25 Nov 2026; checked on 20 sessions to read nothing later</td>", small, StringComparison.Ordinal);
 
         // The data the store lacks, newest first, each with who asked and the line, said to block nothing.
         Assert.Contains("<h4>Data the store lacks</h4><p class=\"lm-small\">" + SinglePageApp.RequestsLede + "</p><ol class=\"data-requests\" data-requests=\"2\">", small, StringComparison.Ordinal);
-        Assert.Contains("<li><b>Each member's industry as it stood on each session</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">rank(rsi,industry)</code></li><li><b>The field days_to_cover</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">change(days_to_cover, 21)</code></li>", small, StringComparison.Ordinal);
+        Assert.Contains("<li><b>Each member's industry as it stood on each session</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">rank([momentum (RSI)],industry)</code></li><li><b>The field days_to_cover</b>, asked by the researcher on 28 Nov 2026 for <code class=\"idea-line\">change(days_to_cover, 21)</code></li>", small, StringComparison.Ordinal);
 
         // The S&P 500's page draws the same recipes, none worked there.
         var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-recipes\">.*?</section>").Single();
 
         Assert.Contains("3 recipes, newest first; 0 worked on the S&P 500.", large, StringComparison.Ordinal);
-        Assert.Contains("<code class=\"idea-line\">change(rsi,5)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", large, StringComparison.Ordinal);
+        Assert.Contains("<code class=\"idea-line\">change([momentum (RSI)],5)</code></td><td data-h=\"On this index\">" + SinglePageApp.RecipesNotRun + "</td>", large, StringComparison.Ordinal);
 
         // Once the store holds the industries and the reports' words, neither is listed as lacked, the field still is, and the
         // recipe waits for nothing.

@@ -52,7 +52,7 @@ public partial class ReadSurface
         var marks = new MarkRenderer();
         var card = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(marks.HeldCard(held), "<[^>]+>", "|"));
 
-        foreach (var line in new[] { "Earnings drift, picked on 26 Oct 2026", "434.12, the open of 27 Oct 2026", "a close below 406.46", "|529.64|", "after 60 trading days, about 22 Jan 2027", "Open, 1 session held", "|3.45|" })
+        foreach (var line in new[] { "Earnings drift, picked on 26 Oct 2026", "434.12, the open of 27 Oct 2026", "|sells at the next open after a close below 406.46|", "|sells at the next open after a close at or above 529.64|", "after 60 trading days, about 22 Jan 2027", "Open, 1 session held", "|3.45|" })
         {
             Assert.Contains(line, card, StringComparison.Ordinal);
         }

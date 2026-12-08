@@ -433,7 +433,7 @@ public sealed partial class MarkRenderer
 
     static string OpenRows(IReadOnlyList<PaperBoughtView> rows, Func<string, DateOnly, string>? against, string? revisionName, Func<string, DateOnly, string?>? placedBy, string counted)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk</th><th class=\"r\">Sells if it closes below</th><th class=\"r\">Takes profit at</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk</th><th class=\"r\">Sells at the next open after a close below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var trade in rows)
         {
@@ -441,7 +441,7 @@ public sealed partial class MarkRenderer
 
             var unwritten = trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded };
 
-            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)} data-row-of=\"{counted}\">"));
+            html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-take-profit=\"{TakeProfitMark(trade.Target)}\"{App.SinglePageApp.StateMarks(unwritten ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.Bought, trade.Status)}{(trade.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), trade.Stop, trade.Target) : string.Empty)} data-row-of=\"{counted}\">"));
             html.Append(StockTd(trade.Ticker, trade.Company));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">${Figures.Price(trade.Buy)}<span class=\"row-note\">{(unwritten ? Escaped(EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel) : FormattableString.Invariant($"{trade.Bought:d MMM yyyy}"))}</span></td>"));
             html.Append(SharesTd(SharesOf(trade)) + AtRiskTd(SharesOf(trade), trade.Buy, trade.Stop));
@@ -450,7 +450,7 @@ public sealed partial class MarkRenderer
             html.Append(MoneyTd(position.Now));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Risks is { } risks ? Escaped(PerRisk(risks)) + " risked" : string.Empty)}{(position.Fraction is { } fraction ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(fraction)}</span>") : string.Empty)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Held is { } held ? held.ToString(Invariant) : "-")}{(trade.Cap is { } cap ? FormattableString.Invariant($" of {cap}") : string.Empty)}</td>"));
-            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}{AgainNote(trade.Status?.AgainNote)}</td>"));
+            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(trade.Reached ?? Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}{AgainNote(trade.Status?.AgainNote)}</td>"));
             html.Append(AgainstTd(against, trade.Ticker, trade.Listed));
             html.Append("</tr>");
         }
@@ -833,7 +833,7 @@ public sealed partial class MarkRenderer
 
         var html = new StringBuilder(FormattableString.Invariant($"<section class=\"card name-trades\" data-card=\"name-trades\" data-ticker=\"{Escaped(ticker)}\" data-trades=\"{trades.Count}\" data-as-worded><div class=\"card-b\"><h3 class=\"card-t\">{Escaped(ticker)} on the rules' paper trades</h3>"));
 
-        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table\"><thead><tr><th>Setup</th><th>State</th><th class=\"r\">Price</th><th class=\"r\">Sells if it closes below</th><th class=\"r\">Takes profit at</th><th class=\"r\">Days left</th><th>Where it stands</th></tr></thead><tbody>");
+        html.Append("<div class=\"tbl-wrap\"><table class=\"list-table\"><thead><tr><th>Setup</th><th>State</th><th class=\"r\">Price</th><th class=\"r\">Sells at the next open after a close below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Days left</th><th>Where it stands</th></tr></thead><tbody>");
 
         foreach (var trade in trades)
         {

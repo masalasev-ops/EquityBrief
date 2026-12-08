@@ -49,7 +49,7 @@ public partial class ReadSurface
 
         Assert.Contains("data-family=\"breakout\" data-night=\"2026-09-29\" data-status=\"open\"", held, StringComparison.Ordinal);
         Assert.Contains("<dt>Fill</dt><dd>48.00</dd>", held, StringComparison.Ordinal);
-        Assert.Contains("<dt>Stop</dt><dd>a close below 45.00</dd>", held, StringComparison.Ordinal);
+        Assert.Contains("<dt>Stop</dt><dd>sells at the next open after a close below 45.00</dd>", held, StringComparison.Ordinal);
         Assert.Contains("<dt>Target</dt><dd>none, its stop trails the price</dd>", held, StringComparison.Ordinal);
         Assert.Contains("<dt>Last day</dt><dd>after 63 trading days</dd>", held, StringComparison.Ordinal);
         Assert.Matches("<p class=\"picks-exit\" data-family=\"breakout\" data-held=\"2026-09-29\">This stock is held on the trade [^<]* picked it for on 29 Sep 2026, sold at the next open after a close below 45\\.00 or after 63 trading days, whichever comes first\\.", name);

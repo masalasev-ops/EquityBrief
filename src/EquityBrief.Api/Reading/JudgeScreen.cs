@@ -686,6 +686,31 @@ public static class JudgeScreen
             .ThenBy(one => one.Key, StringComparer.Ordinal),
     ];
 
+    // Each prompt version's number on an index as its picker page numbers it, and the prompt of the version it runs now: the
+    // versions in the order each first ran, after the one that picked across the three indices.
+    // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
+    public static (IReadOnlyDictionary<string, int> Numbers, string? Running) VersionNumbers(string within, IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks)
+    {
+        var apartRuns = runs.Where(run => run.Standing is not (null or "running")).Select(run => run.RunId).ToHashSet(StringComparer.Ordinal);
+        JudgePickRow[] kept = [.. picks.Where(pick => !apartRuns.Contains(pick.RunId))];
+        JudgeRunRow[] own = [.. runs.Where(run => Within(run.Index, within) && run.Standing is null or "running")];
+        var versions = Versions([.. kept.Where(pick => !pick.Replayed && Within(pick.RunIndex, within) && pick.InQuarter)], own);
+        var before = kept.Any(pick => !pick.Replayed && pick.RunIndex is null) ? SinglePageApp.AcrossNumber : 0;
+
+        static string PromptOf(string key) => key.Contains(KeyMark, StringComparison.Ordinal) ? key[..key.LastIndexOf(KeyMark, StringComparison.Ordinal)] : key;
+
+        var numbers = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var (one, at) in versions.Select((one, at) => (one, at)))
+        {
+            numbers.TryAdd(PromptOf(one.Key), before + at + 1);
+        }
+
+        var running = versions.Length == 0 ? null : PromptOf(versions.OrderByDescending(one => one.Last).ThenByDescending(one => one.First).First().Key);
+
+        return (numbers, running);
+    }
+
     // One pick's card: its rank of its night's picks, what it saw and the plan code set from its last close.
     static JudgeCardView Card(JudgePickRow pick, int of) =>
         new JudgeCardView(pick.Rank, of, pick.Ticker, pick.Company, pick.Sector, pick.Size, pick.Reason, pick.LastClose, pick.Stop, pick.Target, pick.GiveUp, pick.Hold, pick.Shape) with

@@ -7,6 +7,33 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-07 - docs/ARCHITECTURE.html - exits said as a close that sells at the next open, the held trade's box, one card for a shared buy and the sweep's new checks, a 24.59 correction
+Decision: Every take-profit and stop sells at the next open after a close past it, and every page says so
+Decision: The held trade's box draws the exits its account sells by and every trade that account holds in the stock
+Decision: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
+Decision: The same buy held by several accounts is one card naming each, and every picker account is named by its version
+Decision: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer
+Decision: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
+Decision: The sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by
+Was:
+> the site sweep keeper's row: "... which draws every screen of the newest night and holds each count, state, token, link and drawing time to the sweep's rules, from the correction of 2026-12-04 every figure beside the words open ..."
+> the report page's paragraph on a held trade: "... and says where the fill's is under 1 (see: A held trade's card states the reward to risk its plan was struck at beside the one at its fill). The calendar lists the next report ..."
+> Every trade open now: "... its shares and what they cost; its stop and its take-profit or how its rule sells it; and its result so far; from the correction of 2026-12-04 ..."
+> Order changes: "... New orders: place these; Filled today: set these exits; Sold today; Expired or cancelled: remove these; ..." and "... each new order in a broker's words with its size and its last day; each fill with the stop and the take-profit to set; ..."
+> Its plans and trades now: "... its shares and money on its account; its stop and its take-profit; how it stands; its rule's past orders beside one waiting; ..."
+> Reached today, The checks: "... under the groups the line saying that Order filled at is what an order placed before the open paid and what the paper accounts record and that Price at the check is what buying or selling on seeing the signal would pay (see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check); ..."
+> Reached its take-profit: "... the day it was bought with its rule; from the 24.53 correction what a sell order placed before the open paid: its open where it opened at or over its take-profit and the take-profit otherwise; the take-profit with the day's high in the row's small line; the delayed price at the check; the check; and a link to the trade"
+> Below its stop now: "... under the group's count with the words "It sells only if it closes below"; from the 24.53 correction what a stop order placed before the open would have paid: its open where it opened at or under its stop and the stop otherwise; the delayed price at the check; each row with a link to the trade; and nothing is sold from it; ..."
+Now:
+> the sweep's row adding every screen held to 3 seconds with a main screen by its drawing, its word checks passing over quoted release text and its own findings, and every stated stop and take-profit of a held trade held to its account's walk with every page stating an exit as an order filling during the day a finding, each decision cited
+> the held trade's paragraph adding the stop and take-profit its account sells by read from the account's own trade, every other trade the account holds in the stock, and the line "Today" in Reached today's words until the night records the day, both decisions cited
+> Every trade open now: each exit said as selling at the next open after a close past it, and a trade a check saw past its exit that day drawn in Reached today's words in place of its result so far until the night records it, both decisions cited
+> Order changes: "Filled today: their exits" under the operator's sentence on selling at the next open, each fill's exits said as a close, and the list "Rose past its take-profit during the day" with its close, a difference only where the close was at or over it and the account did not set it to sell, the decision cited
+> Its plans and trades now: a buy several accounts hold alike drawn once under a heading naming each with each other account's shares and money on a line of its own, and each picker account named by its version, the decision cited
+> The checks: Price at the check as what the stock traded at when the check read it and the accounts selling only at the next open after a close past the stop or the take-profit, the decision cited
+> Reached its take-profit and Below its stop now: the operator's line for each group, the exit with the day's high or the price at the check, what the close decided or "Not closed yet: the close decides", and no price a sell or stop order would have filled at, the decision cited
+Why: the operator's addendum to the finish line and their answer on MO's box of 2026-12-07, word for word in `prompts/2026-12-07-24.59-close-exits-addendum.md` and `prompts/2026-12-07-24.59-mo-box-and-merge-first-answer.md`, and their order on the sweep's words and speed of the same day in `prompts/2026-12-07-24.59-sweep-words-and-speed-order.md`. Every account sells at the next open after a close past its stop or take-profit, and the pages told the reader to rest both as sell orders through the day.
+
 ### 2026-12-07 - CLAUDE.md - a pull request moving a rule's pin merges only once its replay passes, a 24.59 ruling
 Decision: A pull request that moves a rule's pin is never merged before its replay passes
 Was:

@@ -228,8 +228,8 @@ public sealed partial class SinglePageApp
         if (filled.Length > 0)
         {
             html.Append(Section(OrderChanges.Filled));
-            html.Append(Group("Set exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. Put in the stop and the take-profit as sell orders."));
-            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sell if it closes below</th><th>Take profit</th></tr></thead><tbody>");
+            html.Append(Group("Its exits", "Filled on " + OrderChanges.Day(summary.Night), OrderChanges.Filled, "Bought during the session. " + OrderChanges.CloseExits));
+            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-filled\"><thead><tr><th>Stock</th><th>Rule</th><th class=\"r\">Bought</th><th class=\"r\">Shares</th><th>Stop: sells at the next open after a close below</th><th>Take-profit: sells at the next open after a close at or above</th></tr></thead><tbody>");
 
             foreach (var change in filled)
             {

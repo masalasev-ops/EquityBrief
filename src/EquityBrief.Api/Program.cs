@@ -635,6 +635,9 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds))
             .ToArray();
         var isLive = statuses.States.Any(state => state.Ticker == ticker && state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
+        var (versionNumbers, runningPrompt) = statuses.States.Any(state => state.Ticker == ticker && state.Family is null)
+            ? JudgeScreen.VersionNumbers(plansCode, await read.JudgeRunsAsync(), await read.JudgePicksAsync())
+            : (new Dictionary<string, int>(), null);
         var stock = StockPlans.Of(
             ticker,
             statuses,
@@ -643,7 +646,8 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
             isLive ? null : await read.NearestSetupAsync(plansCode, ticker, plansOn),
             plan,
             state => waiting.FirstOrDefault(order => order.Family == state.Family && order.Listed == state.Listed)?.Odds is { } line ? MarkRenderer.OddsAfterTheDistance(line, true) : null,
-            plansIndex.Word);
+            plansIndex.Word,
+            who => StockPlans.AccountName(who, plansIndex.Name, versionNumbers, runningPrompt));
 
         view = view with
         {
@@ -884,7 +888,19 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
     // And each read as its account took it, a pick the account never bought held by none.
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
-    async Task<OrderStatusBook> TakenOn(string listedOn, DateOnly stood) => await read.OrderStatusesAsync(listedOn, stood, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example);
+    // Each account's trades of the stock as those reads give them, which the held trade's box draws its exits and every other
+    // trade its account holds in the stock from.
+    // see: The held trade's box draws the exits its account sells by and every trade that account holds in the stock
+    var accountStates = new List<EquityBrief.Core.Paper.OrderStatus>();
+
+    async Task<OrderStatusBook> TakenOn(string listedOn, DateOnly stood)
+    {
+        var book = await read.OrderStatusesAsync(listedOn, stood, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example);
+
+        accountStates.AddRange(book.States.Where(state => string.Equals(state.Ticker, ticker, StringComparison.Ordinal)));
+
+        return book;
+    }
 
     var before = night is { } picked ? PlannedTrades.Cells(PicksScreen.Before(await read.PicksAsync(picked, ticker), picked), await read.PlannedTradesAsync(Universes.Large.Code, picked), picked) : null;
     before = before is { Count: > 0 } && night is { } stoodOn ? PickCells.AsTaken(before, await TakenOn(Universes.Large.Code, stoodOn)) : before;
@@ -1041,6 +1057,8 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         heldCards: heldCards,
         heldDip: heldDip,
         heldIndex: heldIndex,
+        heldStates: accountStates,
+        heldReached: export || on is not null || heldCards is not { Count: > 0 } ? null : await read.ExitsReachedAsync(ticker),
         // Whether the segment commentary drawn was written from the release's own segment table, which one written before
         // the table was read for its facts was not.
         commentaryFromRelease: written.FirstOrDefault(section => string.Equals(section.Section, EquityBrief.Core.Research.Evidence.Segments, StringComparison.Ordinal)) is { } commentary
@@ -3265,8 +3283,14 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
     // Each buy no night's order changes told the operator to place before the open it was bought at, marked so.
     // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
     var untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(reading.Code, await read.ToldAsync(reading.Code), clock.SessionZone);
+    // And each open trade a check of the day saw past its take-profit or under its stop, said so until the night records it.
+    // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
+    var exitsSeen = await read.ExitsReachedAsync();
     PaperBoughtView Marked(PaperBoughtView trade) =>
-        untold(trade.Ticker, trade.Listed, trade.Bought) ? trade with { Untold = true } : trade;
+        (untold(trade.Ticker, trade.Listed, trade.Bought) ? trade with { Untold = true } : trade) is var told && trade.Ended is null
+            && exitsSeen.FirstOrDefault(row => row.Ticker == trade.Ticker && row.Listed == trade.Listed && string.Equals(row.Who, trade.Status?.Who, StringComparison.Ordinal)) is { } seen
+            ? told with { Reached = seen.TradeWords }
+            : told;
 
     drawn = drawn with { Open = [.. drawn.Open.Select(Marked)], Closed = [.. drawn.Closed.Select(Marked)] };
 
@@ -5676,7 +5700,16 @@ if (copyServer is not null && sweeping)
             copyServer.PressAsync,
             SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())));
 
-        result = new SiteSweepResult(swept, worked, sweep.Findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, sweep.Findings);
+        var drawnSlow = SiteSweep.DrawnSlow(main);
+
+        foreach (var finding in drawnSlow)
+        {
+            Console.WriteLine($"{SiteSweep.Verb}: {finding.Kind}: {SiteSweepResult.Line(finding)}");
+        }
+
+        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings];
+
+        result = new SiteSweepResult(swept, worked, findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions + main.Count, findings);
     }
 
     await app.StopAsync();

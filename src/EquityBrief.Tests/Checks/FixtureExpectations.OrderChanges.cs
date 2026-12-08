@@ -99,7 +99,7 @@ public partial class FixtureExpectations
                 "PPP, the AI stock picker on the S&P 500: buy between $96.00 and $102.00, at the open or on a dip back to its top within 2 days",
             ],
             summary.Of(OrderChanges.NewOrders).Select(change => change.Words));
-        Assert.Equal(["EEE, New high on the S&P 500: bought at $20.00; set the stop at $19.00 and the take-profit at $22.00"], summary.Of(OrderChanges.Filled).Select(change => change.Words));
+        Assert.Equal(["EEE, New high on the S&P 500: bought at $20.00; sells at the next open after a close below $19.00 or at or above $22.00"], summary.Of(OrderChanges.Filled).Select(change => change.Words));
         Assert.Equal(["FFF, New high on the S&P 500: sold at $33.00 on its take-profit, +10.0%"], summary.Of(OrderChanges.Sold).Select(change => change.Words));
         Assert.Equal(
             [
@@ -136,9 +136,9 @@ public partial class FixtureExpectations
         // price climbs, the dip's own exit signal, and a time limit only where neither is set.
         var filled = new PaperTrade("KKK", ChangeNight, 50m, 47m, null, null, null, 1);
 
-        Assert.Equal("set the stop at $47.00, raised as the price climbs and never lowered, with no take-profit", OrderChanges.Exits(filled with { Trail = 3m }));
-        Assert.Equal("set the stop at $47.00; it sells on its own exit signal, with no take-profit", OrderChanges.Exits(filled with { Exit = 65 }));
-        Assert.Equal("set the stop at $47.00; it sells by its time limit, with no take-profit", OrderChanges.Exits(filled));
+        Assert.Equal("sells at the next open after a close below $47.00, a stop raised as the price climbs and never lowered, with no take-profit", OrderChanges.Exits(filled with { Trail = 3m }));
+        Assert.Equal("sells at the next open after a close below $47.00 or on its own exit signal, with no take-profit", OrderChanges.Exits(filled with { Exit = 65 }));
+        Assert.Equal("sells at the next open after a close below $47.00 or by its time limit, with no take-profit", OrderChanges.Exits(filled));
     }
 
     // By hand: an order buying 2.87 typical days under the close waits 2.87 moves

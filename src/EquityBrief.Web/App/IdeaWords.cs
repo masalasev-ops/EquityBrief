@@ -87,6 +87,19 @@ public static partial class IdeaWords
             : Core.Loop.PickerRules.Parse(line).Rule is { } rule ? rule.Words
             : line);
 
+    [GeneratedRegex(@"\brank\(([a-z][a-z0-9_]*),\s*index\)")]
+    private static partial Regex Ranked();
+
+    // A grammar or recipe line as drawn on a page: its shape kept as the tester read it, each reading it names by its plain
+    // name and a rank among the index's stocks in words, so no page draws a name the code keeps.
+    // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+    public static string NamesPlain(string line)
+    {
+        var ranked = Ranked().Replace(line, match => $"[{Named(match.Groups[1].Value).Replace('_', ' ')}, ranked among the index's stocks]");
+
+        return Word().Replace(ranked, match => IsReading(match.Value) ? "[" + Named(match.Value) + "]" : match.Value);
+    }
+
     // The grammar line beneath an idea's words, closed, as the tester read it.
     public static string AsTested(string codeElement) =>
         $"<details class=\"idea-tested\" data-as-tested><summary>As tested</summary>{codeElement}</details>";

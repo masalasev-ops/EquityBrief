@@ -27,10 +27,11 @@ public static class StockPlans
         NearestNight? nearest,
         string? chosen,
         Func<OrderStatus, string?> odds,
-        string universeWord)
+        string universeWord,
+        Func<string, string?>? named = null)
     {
         var states = book.States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
-        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, universeWord)).ToList();
+        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, universeWord, named)).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing.
         foreach (var again in metAgain.Where(again => !states.Any(state => state.Family == again.Family && state.Listed == again.Night)))
@@ -47,7 +48,7 @@ public static class StockPlans
         }
 
         StockPlanView[] every = [.. plans.OrderByDescending(plan => plan.Listed).ThenBy(plan => plan.Family is null ? 1 : 0).ThenBy(plan => plan.Rule, StringComparer.Ordinal)];
-        StockPlanView[] live = [.. every.Where(plan => plan.Live).OrderBy(plan => plan.Picker).ThenByDescending(plan => plan.Listed)];
+        StockPlanView[] live = [.. Together(every.Where(plan => plan.Live).OrderBy(plan => plan.Picker).ThenByDescending(plan => plan.Listed), states)];
 
         return new StockPlansView(
             ticker,
@@ -56,8 +57,91 @@ public static class StockPlans
             live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
             live.Length == 0 ? Closest(nearest) : null)
         {
-            Sold = [.. every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker)],
+            Sold = [.. Together(every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker), states)],
         };
+    }
+
+    // The cards with each buy several accounts hold alike, the same day, price and shares, drawn once: the first account's card
+    // under a heading naming every account, each other account's state, shares and money in a line of its own beneath it.
+    // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
+    static IEnumerable<StockPlanView> Together(IEnumerable<StockPlanView> cards, IReadOnlyList<OrderStatus> states)
+    {
+        var byKey = states.GroupBy(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed), StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var drawn = cards.ToArray();
+        var folded = new HashSet<string>(StringComparer.Ordinal);
+
+        (DateOnly, decimal, long)? Bought(StockPlanView card) =>
+            byKey.TryGetValue(card.StatusKey, out var state) && state is { BoughtOn: { } on, Paid: { } paid, Shares: { } shares } ? (on, paid, shares) : null;
+
+        foreach (var card in drawn)
+        {
+            if (folded.Contains(card.StatusKey))
+            {
+                continue;
+            }
+
+            StockPlanView[] same = Bought(card) is { } held
+                ? [.. drawn.Where(other => other.StatusKey != card.StatusKey && !folded.Contains(other.StatusKey) && Bought(other) == held)]
+                : [];
+
+            if (same.Length == 0)
+            {
+                yield return card;
+
+                continue;
+            }
+
+            folded.UnionWith(same.Select(other => other.StatusKey));
+
+            yield return card with
+            {
+                Rule = SameTradeHeading([card.Rule, .. same.Select(other => other.Rule)]),
+                Also = [.. same.Select(other => new SameTrade(other.Rule, other.Kind, other.StatusKey, other.Money))],
+            };
+        }
+    }
+
+    // The name a card gives one of the AI stock picker's accounts on an index: "The AI stock picker, version 2" for the running
+    // version, "Version 2's fixed-5 variant (paper only)", "Version 1 (paper only)" for an earlier prompt version still on paper,
+    // and "The trained partner (paper only)"; none for a rule's or any other account, which keeps its own name.
+    // see: The same buy held by several accounts is one card naming each, and every picker account is named by its version
+    public static string? AccountName(string who, string indexName, IReadOnlyDictionary<string, int> numbers, string? running)
+    {
+        string? Numbered(string prompt) => numbers.TryGetValue(prompt, out var number) ? number.ToString(CultureInfo.InvariantCulture) : null;
+        string? Between(string start, string end) =>
+            who.StartsWith(start, StringComparison.Ordinal) && who.EndsWith(end, StringComparison.Ordinal) && who.Length > start.Length + end.Length ? who[start.Length..^end.Length] : null;
+
+        var on = OrderChanges.Picker + " on the " + indexName;
+
+        if (who == on)
+        {
+            return running is { } prompt && Numbered(prompt) is { } number ? $"The AI stock picker, version {number}" : "The AI stock picker";
+        }
+
+        if (Between(on + ", a fixed 5 under prompt ", OrderChanges.PaperOnly) is { } five)
+        {
+            return Numbered(five) is { } number ? $"Version {number}'s fixed-5 variant (paper only)" : "The running version's fixed-5 variant (paper only)";
+        }
+
+        if (Between(on + ", its version under prompt ", OrderChanges.PaperOnly) is { } earlier)
+        {
+            return Numbered(earlier) is { } number ? $"Version {number} (paper only)" : "An earlier version (paper only)";
+        }
+
+        return who.StartsWith(OrderChanges.PartnerWho, StringComparison.Ordinal) ? "The trained partner (paper only)" : null;
+    }
+
+    // One card's heading for a buy several accounts hold alike: "The AI stock picker, version 2, and its fixed-5 variant (paper
+    // only): the same trade".
+    public static string SameTradeHeading(IReadOnlyList<string> names)
+    {
+        if (names.Count == 2 && names[0].StartsWith("The AI stock picker, version ", StringComparison.Ordinal)
+            && names[1] == "Version " + names[0]["The AI stock picker, version ".Length..] + "'s fixed-5 variant (paper only)")
+        {
+            return names[0] + ", and its fixed-5 variant (paper only): the same trade";
+        }
+
+        return (names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + ", and " + names[^1]) + ": the same trade";
     }
 
     // The line a card names the revision or the account that placed it by and where it stands: "Bought 27 Nov by Pullback
@@ -133,16 +217,17 @@ public static class StockPlans
         _ => "Met the rules again; no second order was placed",
     };
 
-    static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord)
+    static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named)
     {
-        var rule = OrderChanges.RuleOf(state.Who);
+        var own = named?.Invoke(state.Who);
+        var rule = own ?? OrderChanges.RuleOf(state.Who);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
         double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((now / paid) - 1m) : null;
         var (what, result, hue) = Happened(state, states, soFar);
 
-        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), rule + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
+        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), own ?? rule + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
         {
             Family = state.Family,
             Live = live,
@@ -179,7 +264,7 @@ public static class StockPlans
             What = state.AgainNote is { } twice ? what + ". " + twice : what,
             Result = result,
             Hue = hue,
-            Flag = FlagOf(state, picker),
+            Flag = FlagOf(state, picker, own),
             Until = state.Kind is OrderStatus.Sold or OrderStatus.NotBought ? state.On : null,
             StatusKey = OrderStatuses.Key(state.Who, state.Ticker, state.Listed),
         };
@@ -188,11 +273,11 @@ public static class StockPlans
     // A flag's words name the account that holds the plan and what became of it: "New high, bought", "AI picker version 1
     // (paper only), bought", a paper-only version of the picker labelled as one.
     // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
-    static string FlagOf(OrderStatus state, bool picker)
+    static string FlagOf(OrderStatus state, bool picker, string? named = null)
     {
-        var account = picker
-            ? EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)
-            : SetupNames.ShortOf(state.Family!);
+        var account = named ?? (picker
+            ?EquityBrief.Web.App.SinglePageApp.OrderTabFor(state.Who).Name + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)
+            : SetupNames.ShortOf(state.Family!));
         var became = state.Kind switch
         {
             OrderStatus.Waiting or OrderStatus.NotRecorded => "waiting",

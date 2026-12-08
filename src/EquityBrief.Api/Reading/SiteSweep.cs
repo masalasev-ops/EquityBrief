@@ -24,8 +24,21 @@ public static partial class SiteSweep
     // The exit code of a sweep that found something.
     public const int Found = 5;
 
-    // The longest a page may take to answer.
+    // The longest a page may take to answer, and a main screen to be drawn.
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(3);
+
+    // The main screens as the surface draws them after a night, each held to the limit by its drawing's own time: the sweep then
+    // asks them from their drawings, which answer at once, so the draw is the wait a screen opened before it finishes gives.
+    // see: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer
+    public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
+    [
+        .. main.Where(one => one.Took > Limit).Select(one => new SiteSweepFinding(
+            NameOf(one.Address),
+            IndexOf(one.Address, string.Empty),
+            FilterOf(one.Address),
+            SiteSweepResult.Slow,
+            string.Create(CultureInfo.InvariantCulture, $"it took {one.Took.TotalSeconds:0.0} seconds to draw after the night, past the {Limit.TotalSeconds:0} allowed"))),
+    ];
 
     // The trading days before the newest that the sweep draws of each view of an earlier night, Reached today's picker's days
     // and Home's, Plans', the Run page's and the picker's nights alike.
@@ -329,7 +342,14 @@ public static partial class SiteSweep
 
         made++;
 
-        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && StateMark().IsMatch(page.Html) && await statuses(index.Code) is { } book)
+        foreach (var exit in DayExits(page.Html))
+        {
+            Say(SiteSweepResult.States, exit);
+        }
+
+        made++;
+
+        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
             // A stock's one page draws its plans and trades in every account on every index, whichever index it was opened
             // under, so each is held to the read of its own index's accounts; each account's name carries its index.
@@ -359,7 +379,12 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            made += 2;
+            foreach (var exit in Exits(page.Html, book))
+            {
+                Say(SiteSweepResult.States, exit);
+            }
+
+            made += 3;
         }
 
         return (found, made);
@@ -593,12 +618,65 @@ public static partial class SiteSweep
         }
     }
 
+    // Every stop and take-profit a page states of a trade its account holds, held to the exits the account's walk sells it by,
+    // and every page stating an exit as an order that fills during the day, which no account uses.
+    // see: The sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by
+    public static IEnumerable<string> Exits(string html, OrderStatusBook book)
+    {
+        var states = book.States.ToLookup(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed), StringComparer.Ordinal);
+
+        foreach (Match match in ExitsMark().Matches(html))
+        {
+            var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
+
+            if (states[key].FirstOrDefault(state => state.BoughtOn is not null) is not { } own)
+            {
+                continue;
+            }
+
+            var named = key.Split('|') is { Length: 3 } parts ? parts[1] + " of " + parts[2] + ", " + parts[0] : key;
+
+            foreach (var (exit, drawn, walked) in new[] { ("stop", match.Groups["stop"].Value, own.Stop), ("take-profit", match.Groups["take"].Value, own.TakeProfit) })
+            {
+                var sells = SinglePageApp.ExitFigure(walked);
+
+                if (drawn != sells)
+                {
+                    yield return $"the open trade {named} is drawn with its {exit} at {(drawn == "none" ? "none" : "$" + drawn)}, and its account sells it by {(sells == "none" ? "none" : "$" + sells)}";
+                }
+            }
+        }
+    }
+
+    public static IEnumerable<string> DayExits(string html)
+    {
+        var text = Visible(Quoted().Replace(html, " "));
+
+        foreach (var phrase in DuringTheDay)
+        {
+            if (text.Contains(phrase, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return $"the page states an exit as an order that fills during the day: \"{phrase}\", where every account sells at the next open after a close past it";
+            }
+        }
+    }
+
+    // The words that state an exit as an order resting at its price through the day.
+    public static IReadOnlyList<string> DuringTheDay { get; } =
+    [
+        "as sell orders",
+        "would have filled at that price",
+        "a sell order at that price would have filled",
+        "set these exits",
+        "put in the stop",
+    ];
+
     // The words a page draws that no page should: "not sized" on an order, a plus or minus doubled, NaN, undefined, null, a
     // dollar sign with no figure and a dollar figure of four digits or more without its thousands comma. The words of a link out
     // of the app are a publisher's own title, "If You Invested $1000 in MasterCard a Decade Ago", and are left out.
     public static IEnumerable<string> Leftovers(string html)
     {
-        var text = Visible(Titles().Replace(html, " "));
+        var text = Visible(Quoted().Replace(Titles().Replace(html, " "), " "));
 
         foreach (var (pattern, said) in TokenRules)
         {
@@ -748,6 +826,9 @@ public static partial class SiteSweep
     [GeneratedRegex("data-state=\"[^\"]+\" data-key=\"", RegexOptions.CultureInvariant)]
     private static partial Regex StateMark();
 
+    [GeneratedRegex("data-exits-of=\"(?<key>[^\"]*)\" data-exit-stop=\"(?<stop>[^\"]*)\" data-exit-take-profit=\"(?<take>[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex ExitsMark();
+
     [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b(?<attrs>[^>]*\\bdata-state=\"(?<state>bought|waiting)\" data-key=\"(?<key>[^\"]*)\"[^>]*)>(?<body>.*?)</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex StatedElement();
 
@@ -780,6 +861,12 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<a\\b[^>]*\\bhref=\"https?://[^>]*>.*?</a>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Titles();
+
+    // Text a page quotes as its source wrote it, left to its source's own punctuation: a results release's guidance passage, a
+    // quotation, and the sweep's own findings quoting what a page drew.
+    // see: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
+    [GeneratedRegex("<q\\b[^>]*>.*?</q>|<(?<tag>p|ul|li|blockquote)\\b[^>]*\\b(?:class=\"[^\"]*\\bguidance-passage\\b[^\"]*\"|data-kind=\"token\")[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex Quoted();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

@@ -49,7 +49,7 @@ public partial class ReadSurface
         // The ideas by setup, each sentence above its line, what became of each.
         Assert.Equal(["waiting", "held", "tested"], [.. Regex.Matches(research, "<tr data-research=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
         // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
-        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Its losers gather where momentum is weakest.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if rsi above tenth 3", research, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: Its losers gather where momentum is weakest.</p><details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if [momentum (RSI)] above tenth 3", research, StringComparison.Ordinal);
         Assert.DoesNotContain("<td data-h=\"The idea\">event ", research, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"What became of it\"><b>Failed</b> Its result could well be luck (about 1 in 7); it needed odds under 1 in 1,040.</td>", research, StringComparison.Ordinal);
         Assert.Contains("Already in the notebook, so not tested again.", research, StringComparison.Ordinal);

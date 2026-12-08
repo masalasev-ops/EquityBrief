@@ -74,7 +74,7 @@ public partial class ReadSurface
         // five nights for the first and four for the second.
         Assert.Equal(["queued", "queued", "retired"], [.. Regex.Matches(survivors, "<tr data-survivor=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains($"<td data-h=\"#\">1</td><td data-h=\"Survivor\">", survivors, StringComparison.Ordinal);
-        Assert.Contains($"<code class=\"idea-line\">{WaitingLine}</code></details></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains($"<code class=\"idea-line\">{IdeaWords.NamesPlain(WaitingLine)}</code></details></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Passed\">17 Nov 2026</td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"What history expected\">no pick reviewed yet</td><td data-h=\"Why it waits\">All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.</td>", survivors, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.ExpectedNote, survivors, StringComparison.Ordinal);
         Assert.True(survivors.IndexOf("16 Nov 2026", StringComparison.Ordinal) < survivors.IndexOf("17 Nov 2026", StringComparison.Ordinal));
@@ -137,7 +137,7 @@ public partial class ReadSurface
         var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
 
         Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired.", survivors, StringComparison.Ordinal);
-        Assert.Contains($"<code class=\"idea-line\" data-as-worded>{QueuedBook}</code></details></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains($"<code class=\"idea-line\" data-as-worded>{IdeaWords.NamesPlain(QueuedBook)}</code></details></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Nights walked\">2</td><td data-h=\"Its record so far\">no whole month yet: +1.2% against the index's -0.5%<span", survivors, StringComparison.Ordinal);
         Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);
 

@@ -17,6 +17,14 @@ public sealed partial class SinglePageApp
             ? string.Empty
             : $" data-state=\"{Escaped(drawn)}\" data-key=\"{Escaped(StateKey(status.Who, status.Ticker, status.Listed))}\"";
 
+    // The marks an element stating a trade's exits carries: the key of the trade the account holds and the stop and the
+    // take-profit the page drew, which the sweep holds to the exits the account's walk sells it by.
+    // see: The sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by
+    public static string ExitMarks(string key, decimal? stop, decimal? takeProfit) =>
+        $" data-exits-of=\"{Escaped(key)}\" data-exit-stop=\"{ExitFigure(stop)}\" data-exit-take-profit=\"{ExitFigure(takeProfit)}\"";
+
+    public static string ExitFigure(decimal? price) => price is { } figure ? figure.ToString("0.00##", System.Globalization.CultureInfo.InvariantCulture) : "none";
+
     // A waiting order's shares, what they cost and what they lose at its stop as its account would buy them, a ranged buy worked at
     // its top price; none where its account sizes none.
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
