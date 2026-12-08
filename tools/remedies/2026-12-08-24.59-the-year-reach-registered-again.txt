@@ -1,0 +1,11 @@
+# The operator's answers of 2026-12-08 to the Quality variant's question, word for word: "Move it, fix all 3 (Recommended)",
+# and on the store runs: "Yes, both. The register read now; the replay once the PR's gates are green, never during the 3 pm
+# fill check, from the session after the earliest moved registration. Merge and run the remedy only if every live trade and
+# holding matches; if anything differs, do not merge, and show me each change." The night's ledger rows read the year's high
+# ratio, the year's low ratio and beta over the sessions before a short year, which moves the readings' version and the files
+# pinned by the dip, improving and Quality evaluators on all three indices and the sector heavyweights', so each standing rule
+# they carry would be skipped and named on the night until it is registered again, under the replay over two copies from the
+# night of 2026-12-07 that shows every rule's trades and every book's holdings unchanged. Run from main after the merge of the
+# pull request, in the same sitting as the replay and before the night, while no night, off-peak run, local run, ledger
+# build, monthly run, picker, sweep or fill check is writing. No migration, no request and no model call. Nothing goes live.
+register --moved --evidence "the night's ledger rows read the year's high and low and beta over the sessions before a short year, which moves the readings' version and the dip, improving, Quality and heavyweights evaluators; each standing rule is registered again under the replay that shows its trades unchanged" --replayed data/replays/20261208T171942Z-497bd48d6d64-2c42d183e480.txt
