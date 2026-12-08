@@ -99,6 +99,7 @@ public sealed partial class ReadApi
                 .Select(row => new ReachedRowView(row.Kind, row.Who, row.Ticker, null, row.Listed, row.Held, row.Price, row.Kind == ReachChecks.TakeProfit ? row.High : row.Last, row.Slot, false)
                 {
                     Close = rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last,
+                    Day = checkedDay,
                 }),
         ];
     }
@@ -240,6 +241,7 @@ public sealed partial class ReadApi
                 // the 4:30 pm check read after the close; none while the session is still trading.
                 // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
                 Close = barred ? bar.Close : rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last,
+                Day = day,
                 Floor = row.Floor,
                 Open = open,
                 AtCheck = row.Last,
@@ -359,6 +361,48 @@ public sealed partial class ReadApi
         }
 
         return moves;
+    }
+
+    // For each open trade, the newest session from its buy whose stored bar's high reached its take-profit while the close
+    // stood under it, so its account held on; a trade with none left out.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>> TakeProfitsHeldOnAsync(IEnumerable<(string Ticker, DateOnly Bought, decimal Target)> trades)
+    {
+        var held = new Dictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>();
+        var asked = trades.Distinct().ToArray();
+
+        if (asked.Length == 0)
+        {
+            return held;
+        }
+
+        await using var connection = Open();
+
+        foreach (var trade in asked)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = "SELECT session_date, high, close FROM bar WHERE ticker = $ticker AND session_date >= $bought;";
+            command.Parameters.AddWithValue("$ticker", trade.Ticker);
+            command.Parameters.AddWithValue("$bought", Stamp(trade.Bought));
+
+            var bars = new List<(DateOnly Session, decimal High, decimal Close)>();
+
+            await using (var reader = await command.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    bars.Add((DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture), EquityBrief.Data.Money.FromStorage(reader.GetString(1)), EquityBrief.Data.Money.FromStorage(reader.GetString(2))));
+                }
+            }
+
+            if (EquityBrief.Core.Paper.TakeProfitDue.NewestReached(bars, trade.Bought, trade.Target) is { } day)
+            {
+                held[trade] = day;
+            }
+        }
+
+        return held;
     }
 
     // The picker's and the trained partner's orders, which have no plan view of their own on Plans.

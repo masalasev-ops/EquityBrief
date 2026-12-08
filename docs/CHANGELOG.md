@@ -18,6 +18,20 @@ Now:
 > What a run overnight did not do: the same, then a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds, the decision cited
 Why: the operator's order of 2026-12-08, items 1 and 4, word for word in `prompts/2026-12-08-24.59-sweep-fixes.md`: the sweep found 39 Fundamentals holdings on 91 pages drawn with their stop at none while their account sells each by a stop, and the Run page said "ended in an error, 1" of a sweep that had found 15 slow pages.
 
+### 2026-12-08 - docs/ARCHITECTURE.html - the decision on selling at the take-profit during the day brought to the operator, a 24.59 correction
+Decision: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+Was:
+> Every trade open now: "... the same words Reached today draws until the night records the day (see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it); from the correction of 2026-12-04 a group a rule ..."
+> Reached today's line: "from the operator's ruling of 2026-11-30 one line under the night's summary reading ..."
+> Every running revision against its variants: "... and every variant behind a closed line)"
+> Reached its take-profit: "... what the close decided: "Closed at $x, under its take-profit: still held"; or "Closed at $x, at or over it: sells at tomorrow's open"; ... "Not closed yet: the close decides" before it; and a link to the trade; and no price a sell order would have filled at (see: Every take-profit and stop sells at the next open after a close past it, and every page says so)"
+Now:
+> Every trade open now: a trade whose high since the buy reached its take-profit and whose close stayed under it saying on its row the broker's sentence with the newest such session from the stored bars, the decision cited
+> Reached today's line: from 23 Jan 2027 one line beneath it that a decision is due at the run of 6 Feb with a link to the case, gone once decided, the decision cited
+> Every running revision against its variants: a standing entry above the tables naming each running revision's long-test result and paper record selling after a close and during the day, the latter two "Not tested yet" and "Not trading yet" until the stage that builds them, the Loop page linking to it, the decision cited
+> Reached its take-profit: a close under the take-profit reading "Closed at $x." with the broker's sentence on the checked day in place of "still held", and the clause saying no sell order's price is drawn gone, the decision cited
+Why: the operator's ruling of 2026-12-08, word for word in `prompts/2026-12-08-24.59-take-profit-due-and-ledger-page.md`: the decision is made at the run of 6 Feb 2027 and the system brings it to them, so nothing depends on memory.
+
 ### 2026-12-08 - CLAUDE.md and docs/ARCHITECTURE.html - the year's high and low and beta of a night's ledger rows read over the sessions before a short year, a 24.59 correction
 Decision: The year's high and low and beta on a night's ledger rows read the sessions before a short year
 Was:
