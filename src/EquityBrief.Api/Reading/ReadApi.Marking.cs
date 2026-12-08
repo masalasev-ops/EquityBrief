@@ -25,7 +25,8 @@ public sealed partial class ReadApi
         SELECT session_date, close, volume FROM bar WHERE ticker = $ticker AND session_date BETWEEN $from AND $to
         ORDER BY session_date;";
 
-    const string FilingsAroundAMark = "SELECT filed, form, items FROM long_filing WHERE ticker = $ticker AND filed BETWEEN $from AND $to ORDER BY filed;";
+    // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
+    const string FilingsAroundAMark = "SELECT filed, form, items FROM long_filing WHERE ticker = $ticker AND filed BETWEEN $from AND $to AND filed <> '' ORDER BY filed;";
 
     // From the 24.19 correction what a history-ends mark's evidence reads: the code's spans on every index, its traded sessions
     // under its other marks, its filer's filings and the S&P 500's sessions; and each ruling given.

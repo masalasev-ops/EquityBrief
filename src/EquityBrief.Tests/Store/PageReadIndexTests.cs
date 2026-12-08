@@ -8,9 +8,11 @@ using EquityBrief.Data;
 namespace EquityBrief.Tests.Store;
 
 // The pages' reads of one indicator on a night and of the members' readings on a night or of one stock come off the two
-// indexes migration 199 adds, and the same reads without their last term, as every rule's and night's is written, touch
-// neither; and the accounts' answer is kept across a write by a run that changes no account, and worked again after one that may.
+// indexes migration 199 adds, and the nights holding an average, the members' stories' nights, the sources refused over a
+// window, a code's filings around a mark and every stock's labels night to night off the five migration 200 adds, and the same reads without their last term, as every rule's and night's is
+// written, touch none of them; and the accounts' answer is kept across a write by a run that changes no account, and worked again after one that may.
 // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
+// see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
 public class PageReadIndexTests
 {
     public static TheoryData<string, string, string, string> Statements => new()
@@ -19,7 +21,12 @@ public class PageReadIndexTests
         { "PaperReads", "PickerCostRows", "member_reading_by_session", " AND ticker <> ''" },
         { "ReadApi", "TypicalMovesOn", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "JudgeTypicals", "indicator_by_name", " AND session_date <> ''" },
-        { "ReadApi", "AverageAndCloseUpTo", "indicator_by_name", " AND session_date <> ''" },
+        { "ReadApi", "AveragedSessionsUpTo", "indicator_valued", " AND name <> ''" },
+        { "ReadApi", "AveragesOnSessions", "indicator_by_name", " AND session_date <> ''" },
+        { "ReadApi", "NewsMoodOn", "news_article_by_session", " AND a.article_id <> ''" },
+        { "ReadApi", "RefusedDocumentsInWindow", "source_document_by_fetched", " AND id <> ''" },
+        { "ReadApi", "FilingsAroundAMark", "long_filing_by_filed", " AND filed <> ''" },
+        { "ReadApi", "LabelFlips", "ladder_by_state", " WHERE as_of <> ''" },
         { "ReadApi", "MemberReadingOn", "member_reading_by_session", " AND ticker <> ''" },
         { "ReadApi", "NewestMemberReading", "member_reading_by_session", " AND ticker <> ''" },
         { "ReadApi", "RatedFourTimes", "member_reading_by_session", " WHERE ticker <> ''" },
@@ -42,7 +49,7 @@ public class PageReadIndexTests
         // A stock's newest reading walks the index down from the newest night and stops at its first row; no read scans the table
         // or walks any other key of it.
         Assert.Contains(plan, step => Regex.IsMatch(step, $@"INDEX {index}\b"));
-        Assert.DoesNotContain(plan, step => Regex.IsMatch(step, @"^SCAN (indicator|member_reading)$") || Regex.IsMatch(step, $@"^SCAN (indicator|member_reading) USING (COVERING )?INDEX (?!{index}\b)"));
+        Assert.DoesNotContain(plan, step => Regex.IsMatch(step, @"^SCAN (indicator|member_reading|news_article|source_document|long_filing|ladder)$") || Regex.IsMatch(step, $@"^SCAN (indicator|member_reading|news_article|source_document|long_filing|ladder) USING (COVERING )?INDEX (?!{index}\b)"));
         Assert.DoesNotContain(PlanOf(sql.Replace(term, string.Empty, StringComparison.Ordinal)), step => step.Contains(index, StringComparison.Ordinal));
     }
 
@@ -152,7 +159,7 @@ public class PageReadIndexTests
                 open = named.Groups[1].Value;
             }
 
-            if (lines[at].Contains("session_date <> ''", StringComparison.Ordinal) || lines[at].Contains("ticker <> ''", StringComparison.Ordinal))
+            if (new[] { "session_date <> ''", "ticker <> ''", "name <> ''", "id <> ''", "filed <> ''", "as_of <> ''" }.Any(term => lines[at].Contains(term, StringComparison.Ordinal)))
             {
                 yield return open ?? $"line {at + 1}";
             }

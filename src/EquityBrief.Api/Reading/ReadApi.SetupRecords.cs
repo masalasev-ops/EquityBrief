@@ -26,15 +26,19 @@ public sealed partial class ReadApi
     // run over the long history on its index started after the first build of that index's long ledger on or after the day
     // the 24.19 corrections landed: its trades and their total result per $1 risked; none where no such run stands.
     // see: A price family's record box draws the long test's years to 2018 beside its record from 2019, the long box saying it is being rebuilt until the long ledger is
+    // Each index's first such build is read once, and not once for every run's rule.
     const string LongTestFigures = @"
+        WITH rebuilt AS MATERIALIZED (
+            SELECT c.index_code, (
+                SELECT MIN(substr(b.run_id, length(b.run_id) - 15)) FROM run_log b
+                WHERE b.stage = 'ledger-build-long' AND b.outcome = 'ok' AND b.run_id LIKE 'ledger-build-long-' || c.index_code || '-%' AND b.started_at >= $rebuilt_on) AS since
+            FROM (SELECT DISTINCT index_code FROM loop_rule WHERE history = 'long' AND standing = 'live') c)
         SELECT r.index_code, r.family, SUM(y.units), SUM(y.total)
         FROM loop_rule r JOIN loop_rule_year y ON y.run_id = r.run_id AND y.index_code = r.index_code AND y.family = r.family AND y.rule = r.rule
         WHERE y.year <= $through AND r.rowid IN (
-            SELECT MAX(l.rowid) FROM loop_rule l
+            SELECT MAX(l.rowid) FROM loop_rule l JOIN rebuilt x ON x.index_code = l.index_code
             WHERE l.history = 'long' AND l.standing = 'live'
-            AND substr(l.run_id, length(l.run_id) - 15) > (
-                SELECT MIN(substr(b.run_id, length(b.run_id) - 15)) FROM run_log b
-                WHERE b.stage = 'ledger-build-long' AND b.outcome = 'ok' AND b.run_id LIKE 'ledger-build-long-' || l.index_code || '-%' AND b.started_at >= $rebuilt_on)
+            AND substr(l.run_id, length(l.run_id) - 15) > x.since
             GROUP BY l.index_code, l.family)
         GROUP BY r.index_code, r.family;";
 

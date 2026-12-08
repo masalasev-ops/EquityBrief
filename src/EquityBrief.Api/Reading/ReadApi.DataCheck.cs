@@ -11,11 +11,13 @@ public sealed partial class ReadApi
     // The run whose rows the table holds, the check over the years the pull holds or over the long prices from 2005.
     const string DataCheckRun = "SELECT run_id, ended_at, detail FROM run_log WHERE stage IN ('data-check', 'data-check-long') AND run_id IN (SELECT DISTINCT run_id FROM data_check) ORDER BY rowid DESC LIMIT 1;";
 
+    // The table is read once, each stock's rows counted under each class, kind and era, and every count summed from those.
     const string DataCheckCounts = @"
-        SELECT class, kind, era, COUNT(*), COUNT(DISTINCT ticker) FROM data_check GROUP BY class, kind, era
-        UNION ALL SELECT class, kind, NULL, COUNT(*), COUNT(DISTINCT ticker) FROM data_check GROUP BY class, kind
-        UNION ALL SELECT class, NULL, era, COUNT(*), COUNT(DISTINCT ticker) FROM data_check GROUP BY class, era
-        UNION ALL SELECT class, NULL, NULL, COUNT(*), COUNT(DISTINCT ticker) FROM data_check GROUP BY class;";
+        WITH held AS MATERIALIZED (SELECT class, kind, era, ticker, COUNT(*) AS n FROM data_check GROUP BY class, kind, era, ticker)
+        SELECT class, kind, era, SUM(n), COUNT(DISTINCT ticker) FROM held GROUP BY class, kind, era
+        UNION ALL SELECT class, kind, NULL, SUM(n), COUNT(DISTINCT ticker) FROM held GROUP BY class, kind
+        UNION ALL SELECT class, NULL, era, SUM(n), COUNT(DISTINCT ticker) FROM held GROUP BY class, era
+        UNION ALL SELECT class, NULL, NULL, SUM(n), COUNT(DISTINCT ticker) FROM held GROUP BY class;";
 
     const string DataCheckToRead = @"
         SELECT ticker, session_date, class, kind, says FROM data_check

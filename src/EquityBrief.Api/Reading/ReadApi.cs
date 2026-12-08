@@ -1019,7 +1019,7 @@ public sealed partial class ReadApi : IComponent
     const string ReportRows = @"
         SELECT run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail
         FROM run_log
-        WHERE substr(run_id, 1, length($pass)) = $pass
+        WHERE run_id >= $pass AND run_id < $passEnd
           AND (stage IN ($research, $theme)
             OR substr(stage, 1, length($call)) = $call
             OR substr(stage, 1, length($trial)) = $trial
@@ -1028,22 +1028,24 @@ public sealed partial class ReadApi : IComponent
     ";
 
     // Each version a research pass or its theme pass says it wrote, as the stores hold it now.
+    // The passes' rows are read off the run log's key by their prefix, and each written version is read by its whole key,
+    // the CROSS JOIN holding that order, so no section a pass did not write is read.
     const string ReportVersions = @"
         SELECT r.ticker, r.section, r.version, r.status, r.prose, r.reject_reason, r.parts
-        FROM run_log l, json_each(l.detail, '$.written') w
-        JOIN research_section r
-          ON r.ticker = json_extract(l.detail, '$.ticker')
-         AND r.section = json_extract(w.value, '$.section')
-         AND r.version = json_extract(w.value, '$.version')
-        WHERE l.stage = $research AND substr(l.run_id, 1, length($pass)) = $pass AND json_valid(l.detail)
+        FROM run_log l CROSS JOIN json_each(l.detail, '$.written') w
+        CROSS JOIN research_section r
+        WHERE l.run_id >= $pass AND l.run_id < $passEnd AND l.stage = $research AND json_valid(l.detail)
+          AND r.ticker = json_extract(l.detail, '$.ticker')
+          AND r.section = json_extract(w.value, '$.section')
+          AND r.version = json_extract(w.value, '$.version')
         UNION
         SELECT t.theme, t.section, t.version, t.status, t.prose, t.reject_reason, NULL
-        FROM run_log l, json_each(l.detail, '$.written') w
-        JOIN theme_section t
-          ON t.theme = json_extract(l.detail, '$.theme')
-         AND t.section = json_extract(w.value, '$.section')
-         AND t.version = json_extract(w.value, '$.version')
-        WHERE l.stage = $theme AND substr(l.run_id, 1, length($pass)) = $pass AND json_valid(l.detail);
+        FROM run_log l CROSS JOIN json_each(l.detail, '$.written') w
+        CROSS JOIN theme_section t
+        WHERE l.run_id >= $pass AND l.run_id < $passEnd AND l.stage = $theme AND json_valid(l.detail)
+          AND t.theme = json_extract(l.detail, '$.theme')
+          AND t.section = json_extract(w.value, '$.section')
+          AND t.version = json_extract(w.value, '$.version');
     ";
 
     // A trial's calls and a review's are left out, being spend beside a report rather than on it.
@@ -1604,12 +1606,14 @@ public sealed partial class ReadApi : IComponent
     // chosen from them as prices. The builder marks one band a side, so the
     // choice stands on a set of one until a night writes two, which is when a
     // choice made on the text would begin answering with the wrong band.
+    // Each name's latest as-of date is read off the key alone first, so only that night's bands are read whole.
     // see: A stored price is chosen and ordered by its value and never by the text it is stored as
     const string ImmediateBands = @"
+        WITH newest AS (SELECT ticker, MAX(as_of) AS as_of FROM level WHERE as_of <= $on GROUP BY ticker)
         SELECT v.ticker, v.role, v.low_edge, v.high_edge
-        FROM level v
+        FROM newest n JOIN level v ON v.ticker = n.ticker AND v.as_of = n.as_of
         WHERE v.immediate = 1
-              AND v.as_of = (SELECT MAX(a.as_of) FROM level a WHERE a.ticker = v.ticker AND a.as_of <= $on);
+        ORDER BY v.rowid;
     ";
 
     // The current members of the index on a session, one row a ticker, for the reason the
@@ -1760,7 +1764,7 @@ public sealed partial class ReadApi : IComponent
         SELECT id, url, title, published_on, fetched_at, admissibility
         FROM source_document
         WHERE admissibility != $accepted
-          AND fetched_at >= $from AND fetched_at < $to
+          AND fetched_at >= $from AND fetched_at < $to AND id <> ''
         ORDER BY fetched_at DESC, id;
     ";
 
@@ -1882,14 +1886,16 @@ public sealed partial class ReadApi : IComponent
     //
     // Read over the stored labels and never over a version's, because what the confirmation
     // version's own number is settled from is how often the night's own rule changed its mind.
+    // The labels are read off an index holding them, so no stored plan is read.
     // owes: The trend confirmation's nights settled from flip-backs
+    // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
     const string LabelFlips = @"
         WITH labelled AS (
             SELECT trend_state,
                    LAG(trend_state, 1) OVER name AS before,
                    LEAD(trend_state, 1) OVER name AS next,
                    LEAD(trend_state, 2) OVER name AS after
-            FROM ladder
+            FROM ladder WHERE as_of <> ''
             WINDOW name AS (PARTITION BY ticker ORDER BY as_of)
         )
         SELECT SUM(CASE WHEN before IS NOT NULL THEN 1 ELSE 0 END),
@@ -5530,15 +5536,24 @@ public sealed partial class ReadApi : IComponent
     // many sessions as the line draws: the rows the breadth line is counted from.
     // Every name holding a close on the session, with its average where it holds one, so a session on
     // which fewer than half hold an average reads none, by the swing readings' own rule.
-    const string AverageAndCloseUpTo = @"
-        SELECT b.session_date, b.close, i.value
-        FROM bar b
-        LEFT JOIN indicator i ON i.ticker = b.ticker AND i.session_date = b.session_date AND i.name = $average
-        WHERE b.session_date IN (
-              SELECT DISTINCT session_date FROM indicator
-              WHERE name = $average AND value IS NOT NULL AND session_date <= $on AND session_date <> ''
-              ORDER BY session_date DESC LIMIT $sessions)
-        ORDER BY b.session_date;
+    // The sessions are read off the averages' own index, each session's averages off the name's index, where a night's rows
+    // lie together, and the closes in the order the bars lie, and each close is matched to its average in memory, so no read
+    // walks the bars or the indicators a row at a time.
+    // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
+    const string AveragedSessionsUpTo = @"
+        SELECT DISTINCT session_date FROM indicator
+        WHERE name = $average AND value IS NOT NULL AND name <> '' AND session_date <= $on AND session_date <> ''
+        ORDER BY session_date DESC LIMIT $sessions;
+    ";
+
+    const string AveragesOnSessions = @"
+        SELECT ticker, session_date, value FROM indicator
+        WHERE name = $average AND session_date IN (SELECT value FROM json_each($sessions)) AND session_date <> '' AND value IS NOT NULL;
+    ";
+
+    const string ClosesOnSessions = @"
+        SELECT ticker, session_date, close FROM bar NOT INDEXED
+        WHERE session_date IN (SELECT value FROM json_each($sessions));
     ";
 
     const string SettingsOfVersion = "SELECT settings FROM filter_version WHERE version = $version;";
@@ -5621,28 +5636,64 @@ public sealed partial class ReadApi : IComponent
     async Task<IReadOnlyList<BreadthPoint>> ReadBreadthLineAsync(DateOnly on, int sessions)
     {
         await using var connection = Open();
-        await using var command = connection.CreateCommand();
 
-        command.CommandText = AverageAndCloseUpTo;
-        command.Parameters.AddWithValue("$average", "sma" + EquityBrief.Core.Filter.SwingReadings.BreadthAverageSessions.ToString(CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        command.Parameters.AddWithValue("$sessions", sessions);
+        var average = "sma" + EquityBrief.Core.Filter.SwingReadings.BreadthAverageSessions.ToString(CultureInfo.InvariantCulture);
+        var averaged = new List<string>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = AveragedSessionsUpTo;
+            command.Parameters.AddWithValue("$average", average);
+            command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$sessions", sessions);
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                averaged.Add(reader.GetString(0));
+            }
+        }
+
+        var list = System.Text.Json.JsonSerializer.Serialize(averaged);
+        var averages = new Dictionary<(string Ticker, string Session), double>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = AveragesOnSessions;
+            command.Parameters.AddWithValue("$average", average);
+            command.Parameters.AddWithValue("$sessions", list);
+
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                averages[(reader.GetString(0), reader.GetString(1))] = reader.GetDouble(2);
+            }
+        }
 
         var held = new SortedDictionary<DateOnly, (int Closes, List<(decimal Close, double Average)> Pairs)>();
 
-        await using var reader = await command.ExecuteReaderAsync();
-
-        while (await reader.ReadAsync())
+        await using (var command = connection.CreateCommand())
         {
-            var session = DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var (closes, pairs) = held.TryGetValue(session, out var found) ? found : (0, new List<(decimal Close, double Average)>());
+            command.CommandText = ClosesOnSessions;
+            command.Parameters.AddWithValue("$sessions", list);
 
-            if (!reader.IsDBNull(2))
+            await using var reader = await command.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
             {
-                pairs.Add((Money.FromStorage(reader.GetString(1)), reader.GetDouble(2)));
-            }
+                var day = reader.GetString(1);
+                var session = DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var (closes, pairs) = held.TryGetValue(session, out var found) ? found : (0, new List<(decimal Close, double Average)>());
 
-            held[session] = (closes + 1, pairs);
+                if (averages.TryGetValue((reader.GetString(0), day), out var value))
+                {
+                    pairs.Add((Money.FromStorage(reader.GetString(2)), value));
+                }
+
+                held[session] = (closes + 1, pairs);
+            }
         }
 
         return
@@ -6297,9 +6348,14 @@ public sealed partial class ReadApi : IComponent
         return versions;
     }
 
+    // The first text after every text that starts with a prefix, so a key read from the prefix up to it reads those texts
+    // and no other, as the store's binary order compares them.
+    internal static string PrefixEnd(string prefix) => prefix[..^1] + (char)(prefix[^1] + 1);
+
     static void ReportParameters(SqliteCommand command)
     {
         command.Parameters.AddWithValue("$pass", EquityBrief.Core.Research.PassRun.Prefix);
+        command.Parameters.AddWithValue("$passEnd", PrefixEnd(EquityBrief.Core.Research.PassRun.Prefix));
         command.Parameters.AddWithValue("$research", ResearchStage);
         command.Parameters.AddWithValue("$theme", ThemeStage);
     }
