@@ -820,7 +820,22 @@ public static class SchemaMigrations
         new Migration(197, "create filing_text, how much each quarterly and annual report's words moved in a year", CreateFilingText),
         new Migration(198, "create setup_settled, each family's closed setups on an index the newest first, which the Ledger page alone reads", CreateSetupSettled),
         new Migration(199, "create indicator_by_name and member_reading_by_session, which the pages alone read", CreatePageReadIndexes),
+        new Migration(200, "create indicator_valued, news_article_by_session, source_document_by_fetched, long_filing_by_filed and ladder_by_state, which the pages alone read", CreateFirstDrawingIndexes),
     ];
+
+    // The pages' reads of the nights holding an average, of each member's stories' nights, of the sources refused over a
+    // window, of a code's filings around a mark and of every stock's labels night to night, which read every indicator row of
+    // the average, every story's text, every source's body and every label's plan to reach a column stored after it, and
+    // every filing of the code, on the first drawing after the night. Each last term is always true and is written so a statement
+    // reads the index only by carrying it, and no rule's or night's read of any of these tables changes the order it comes in.
+    // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
+    const string CreateFirstDrawingIndexes = @"
+        CREATE INDEX indicator_valued ON indicator (name, session_date) WHERE value IS NOT NULL AND name <> '';
+        CREATE INDEX news_article_by_session ON news_article (ticker, session_date, article_id) WHERE article_id <> '';
+        CREATE INDEX source_document_by_fetched ON source_document (fetched_at, admissibility) WHERE id <> '';
+        CREATE INDEX long_filing_by_filed ON long_filing (ticker, filed, form, items) WHERE filed <> '';
+        CREATE INDEX ladder_by_state ON ladder (ticker, as_of, trend_state) WHERE as_of <> '';
+    ";
 
     // The pages' reads of one indicator on a night, and of the members' readings on a night or of one stock, which read the
     // whole of each table where its key starts with a column they do not name: about 2 GB a page on the operator's store, and
