@@ -27746,3 +27746,36 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             below states.
 Carried:    the long test and the paper variants, the first stage after phase 24's sign-off, with the promote control;
             the report of the run of 2027-02-06 opening with the standing entry.
+
+### 24.59 - correction: a trade held on past its take-profit says what a broker's order would have done, and the decision due at the monthly run is brought to the operator   2026-12-08
+
+Ordered:    the ruling above.
+Built:      - Reached today's take-profit row whose close stood under it reads "Closed at $x." and then "At a broker, a sell
+              order at $y would have filled on <the checked day>. This paper account sells only after a close at or above
+              it, so it still holds."; a stop's row and a close at or over the take-profit read as before.
+            - Accounts' open trade and the stock page's held trade box say the same sentence beneath where the trade stands,
+              on the newest stored session from the buy whose high reached the take-profit and whose close stayed under it.
+            - The case for promotion opens with the standing entry, "Due at the run of 6 Feb 2027: every account sells at the
+              take-profit during the day, like a broker order", each index's running revisions with their long test and
+              paper record selling after a close and "Not tested yet" and "Not trading yet" selling during the day; the
+              Improvement loop's page opens with a line linking to it.
+            - Home draws one line from two weeks before the run, "A decision is due at the run of 6 Feb: selling at the
+              take-profit during the day. See the case.", until the operator decides.
+            - One decision; ARCHITECTURE's rows of Every trade open now, Reached today's line, Every running revision against
+              its variants and Reached its take-profit. No migration, no request, no model call, no pin moved.
+Tests:      6 new: the row's broker sentence on a close under the take-profit and none on a stop's or a close at it; the
+            newest session a trade held on through, worked by hand over six sessions; the same read over a store's bars,
+            the session whose close stayed under it and not the later one whose close passed it; Home's line from two weeks
+            before the run and gone once decided; the case page's entry above the revisions' tables with its four columns;
+            the sentence beside the sweep's words for a sale during the day, none of which it uses.
+Mutated:    the rule, stated before the run: the one condition deciding the property, the close standing under the
+            take-profit, removed from the session read. The store read's test went red, reading the later session. Filtered
+            to the six and reverted before anything was committed.
+Claims:     1867, none new: the decision is cited from the four rows widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4553 of 4553 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the long test and the paper variants selling during the day, with the promote control, the first stage after
+            phase 24's sign-off; the rest carried as in the entries above.

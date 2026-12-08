@@ -372,6 +372,11 @@ public sealed record HeldTradeView(DecisionCardView Card, PickCell Pick)
 
     public string? TodayOf(DateOnly listed) => Today.FirstOrDefault(row => row.Listed == listed)?.TradeWords;
 
+    // What a sell order at a broker would have done on the newest stored session whose high reached the trade's take-profit
+    // while its account held on; none where no session did.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    public string? Broker { get; init; }
+
     // The reward against the risk at the fill: the target's distance above it over the stop's below, none where the fill is
     // not stored yet or stands outside the two.
     public decimal? RewardToRisk =>
@@ -681,6 +686,7 @@ public sealed partial class MarkRenderer
             ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : "not stated, its plan names no target"),
             ("Reward to risk at the fill", held.RewardToRisk is { } ratio ? ratio.ToString("0.00", Invariant) + (ratio < 1m ? ", under 1: the open left less reward than risk" : string.Empty) : "not stated, the fill not stored or outside the stop and the target"),
             .. held.TodayOf(pick.Night) is { } today ? [("Today", today)] : Array.Empty<(string, string)>(),
+            .. held.Broker is { } broker ? [("At a broker", broker)] : Array.Empty<(string, string)>(),
             .. held.AlsoHeld.Select(other => ("Also held", AlsoHeldWords(other) + (held.TodayOf(other.Listed) is { } seen ? ". " + seen : string.Empty))),
         ];
 

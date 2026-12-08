@@ -60,6 +60,11 @@ public sealed record PaperBoughtView(
     // row states it in place of where it stands.
     // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
     public string? Reached { get; init; }
+
+    // What a sell order at a broker would have done on the newest stored session whose high reached its take-profit while the
+    // account held on, beneath where it stands; none where no session did.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    public string? Broker { get; init; }
 }
 
 // A trade a family's variants took that its live or provisional rule did not take off the same night: its stock and
@@ -804,7 +809,7 @@ public sealed partial class MarkRenderer
                 : "<td class=\"r\"><span class=\"degraded\">none</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{(open?.Close is { } shut ? Figures.Price(shut) : "<span class=\"degraded\">not stored</span>")}<span class=\"pb-day\">{Held(open?.Held, trade.Cap)}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (open?.Risks, open?.Fraction))}</td>");
-            html.Append(Invariant, $"<td><span class=\"pb-standing {StandingClass(open?.Standing)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">{Escaped(trade.Selling is { } why ? Capitalised(TradeGroupsView.SellsWords(night)) + ": " + why : trade.Reached ?? Capitalised(open?.Standing ?? HeavyweightStandings.NotRead))}</span></td></tr>");
+            html.Append(Invariant, $"<td><span class=\"pb-standing {StandingClass(open?.Standing)}\" data-standing=\"{Escaped(open?.Standing ?? string.Empty)}\">{Escaped(trade.Selling is { } why ? Capitalised(TradeGroupsView.SellsWords(night)) + ": " + why : trade.Reached ?? Capitalised(open?.Standing ?? HeavyweightStandings.NotRead))}</span>{(trade.Broker is { } broker ? $"<span class=\"row-note\" data-broker>{Escaped(broker)}</span>" : string.Empty)}</td></tr>");
         }
 
         html.Append("</tbody></table></div>");
