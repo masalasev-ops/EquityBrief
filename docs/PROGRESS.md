@@ -27675,11 +27675,11 @@ Mutated:    the rule, stated before the runs: each property broken once in the o
             drawing never answering from what it read: red. The drawing left open after it ends: red. A press drawing in
             one: red. The arguments left out of what a read is kept by: red. Filtered to their test and reverted before
             anything was committed.
-Claims:     1868, the new decision's.
+Claims:     1867, none new: the decision is cited from ARCHITECTURE's drawn screens' paragraph, which is widened in place.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
             before that run: all seven steps, 0 warnings, 0 errors, 4546 of 4546 tests ran with none failed, migrations 0 to
-            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1868
-            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the sweep over the merged tree with nothing else running, each page held to 3 seconds; the Quality variant
             qualified no stock on any index since 1 Dec, none bought, since the ledger rows it scores from hold no year's
