@@ -202,6 +202,49 @@ public class ScheduledTasksTests
         Assert.EndsWith("|stale", ScheduledTasks.StandingOn(root.Path, At("2026-12-05T12:05:03Z"), NewYork), StringComparison.Ordinal);
     }
 
+    // A run that ended in an error says the last line its job printed in the log kept of that run, not its bare code: the host's
+    // lines and the indented lines under them left out, the job's name before its words dropped, and an older kept run, a clean
+    // one and a run of another start saying none of its words.
+    // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+    [Fact]
+    public void ATaskWhoseLastRunEndedInAnErrorSaysTheLastLineItsRunPrinted()
+    {
+        using var root = new TemporaryDirectory();
+        var logs = Path.Combine(root.Path, ScheduledTasks.LogsFolder, "publish-site");
+
+        Written(root.Path, Tasks, Changes, Starts);
+        Directory.CreateDirectory(logs);
+        File.WriteAllText(Path.Combine(logs, "20261203T065001Z.log"), "publish-site: an older run's words\n");
+        File.WriteAllText(Path.Combine(logs, "20261204T065000Z.log"), "info: Microsoft.Hosting.Lifetime[0]\r\n      Application started.\r\npublish-site: The check refuses the upload, 1 reasons:\r\npublish-site:   the read surface found the method in the copy\r\npublish-site: Nothing was uploaded, since the check refused it.\r\ninfo: Microsoft.Hosting.Lifetime[0]\r\n      Application is shutting down...\r\n\r\n");
+        File.WriteAllText(Path.Combine(logs, "20261205T065000Z.clean.log"), "publish-site: a clean run's words\n");
+
+        var now = At("2026-12-04T13:00:00Z");
+        var row = Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), "EquityBrief publish");
+
+        Assert.Equal("Nothing was uploaded, since the check refused it.", row.Said);
+        Assert.Equal("ended in an error: Nothing was uploaded, since the check refused it.", ScheduleScreen.View(row, now, NewYork).CameTo);
+
+        // A run that ended well, or a kept log of a start other than the last run's, says none.
+        Assert.Null(Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), "EquityBrief nightly").Said);
+        File.Move(Path.Combine(logs, "20261204T065000Z.log"), Path.Combine(logs, "20261204T071000Z.log"));
+
+        var other = Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, now, NewYork), "EquityBrief publish");
+
+        Assert.Null(other.Said);
+        Assert.Equal("ended in an error, code 1, and no log of the run was found", ScheduleScreen.View(other, now, NewYork).CameTo);
+
+        // Words past the length drawn, 300 characters, end where it does.
+        Assert.Equal(300, ScheduledTasks.SaidLength);
+
+        using var wide = new TemporaryDirectory();
+        var wideLogs = Path.Combine(wide.Path, ScheduledTasks.LogsFolder, "publish-site");
+
+        Written(wide.Path, Tasks, Changes, Starts);
+        Directory.CreateDirectory(wideLogs);
+        File.WriteAllText(Path.Combine(wideLogs, "20261204T065000Z.log"), "publish-site: " + new string('x', ScheduledTasks.SaidLength + 20) + "\n");
+        Assert.Equal(new string('x', ScheduledTasks.SaidLength) + "...", Row(ScheduledTasks.Rows(ScheduledTasks.Read(wide.Path)!, now, NewYork), "EquityBrief publish").Said);
+    }
+
     // The twelve tasks are the ones the runbook registers, each with the job it is started with.
     [Fact]
     public void EveryTaskTheRunbookRegistersIsOneTheSystemNeeds()

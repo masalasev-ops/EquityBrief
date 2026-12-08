@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-08 - docs/ARCHITECTURE.html - a book holding drawn with the stop its account sells it by, and a task's error said in its run's words, a 24.59 correction
+Decision: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+Decision: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+Was:
+> An open trade: "... a Fundamentals holding by its score against its rule's hold score and a quality holding as its card's line reads it (see: A holding with no price stop draws how its rule sells it and whether it still qualifies tonight by its own rule)"
+> What a run overnight did not do: "... with each task's banner on Home opening the board's first row needing a look; none of them on the read-only copy ..."
+Now:
+> An open trade: the same, then a book holding whose own exit placed a stop drawn with that stop and its risk and its take-profit as its account sells it on Accounts and a rule's page and each revision's, its standing in its rule's words until it closes under that stop, the decision cited
+> What a run overnight did not do: the same, then a last run that ended in an error saying on its row the last line that run printed as the log kept of it holds, the decision cited
+Why: the operator's order of 2026-12-08, items 1 and 4, word for word in `prompts/2026-12-08-24.59-sweep-fixes.md`: the sweep found 39 Fundamentals holdings on 91 pages drawn with their stop at none while their account sells each by a stop, and the Run page said "ended in an error, 1" of a sweep that had found 15 slow pages.
+
 ### 2026-12-08 - docs/ARCHITECTURE.html - the decision on selling at the take-profit during the day brought to the operator, a 24.59 correction
 Decision: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
 Was:
