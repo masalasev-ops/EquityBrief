@@ -291,6 +291,12 @@ CLAUDE.md's repository layout gives each script under `tools/` one line. Where i
                   records-rebuild  records-rebuild.ps1   rebuilds each document the records archive
                                  moved text out of, from its live file and its archive, and prints
                                  the SHA-256 of each original and each rebuild; writes nothing
+                  docs-reader-apply  docs-reader-apply.ps1   writes the documents' reader, the style sheet
+                                 and script kept once under tools/docs-reader/, into ARCHITECTURE.html and
+                                 HOW_IT_WORKS.html as one style block and one script block before </body>,
+                                 replacing the copy already there and changing nothing else; run it by hand
+                                 after any edit to tools/docs-reader/, since the check that each document's
+                                 blocks equal those files byte for byte fails until it has run
 ```
 
 ## Opening the screens

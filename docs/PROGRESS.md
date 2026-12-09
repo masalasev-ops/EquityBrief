@@ -12563,3 +12563,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the run-together cells in a table row's search result, for the operator's word, since the reader's source
             stays the prototype's byte for byte; `RUNBOOK.md`'s list of scripts naming `tools/docs-reader-apply`, a file
             outside this part's allowed ones.
+
+### 24.60 - correction: a table row's search result shows its cells separated, and the runbook names the reader's apply script   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60d with their corrections; in progress,
+            this correction; next, 24.44's sign-off by a fresh session after three nights in a row of clean sweeps on the
+            current build, then the take-profit stage and 24.45.
+Ordered:    the operator's answers of 2026-12-09 to the two items 24.60d carried, kept word for word in
+            `prompts/2026-12-09-24.60-reader-snippets-and-runbook-order.md`.
+Found:      a search result read from a table row ran its cells together, "Fill checkRRR WW", since the search took a
+            row's text whole.
+Built:      - `tools/docs-reader/reader.js` reading a table row's text as its filled cells joined with " · ", in the
+              search index and the snippet alike, one line changed, SHA-256
+              6e4857cb37994bc6b73e5f8b66ebb3a1b9e25a2ef2fa7b4737a4532700873009, written into both documents by
+              `tools/docs-reader-apply`, no other line of either changed: `ARCHITECTURE.html`
+              a64c63c0595d2674c03ec9638be0cb613e1b1c6aaec2560e0741682b44dd9785 and `HOW_IT_WORKS.html`
+              0454ce770a7d140af145b9aa0f279a1680f54c0dc8fdb4a2feca7f7dc6d35eec.
+            - `RUNBOOK.md`'s list of scripts naming `tools/docs-reader-apply`: what it writes, that it is run by hand
+              after any edit to `tools/docs-reader/`, and that the blocks' check fails until it has run.
+Tests:      none new, one widened: the reading test's search part searches for the first cell of a row of the
+            architecture's component catalogue, and of the guide's first table holding two filled cells, and finds a
+            result holding the row's first two cells joined by " · ". 4590 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line this correction changes put back as it stood and written into both
+            documents. Red at the reading test for both, the architecture's search for "Membership loader" and the guide's
+            for "The market" each showing no result with the cells separated; the blocks' check green. Restored and written
+            in again, the hashes above, before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4590 of 4590 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none.
