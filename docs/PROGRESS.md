@@ -27851,3 +27851,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    item 3 still: the Run page and the three Home pages each spend about 3 seconds outside the store's reads, and the
             400's and 600's heavyweights' closes check every kept bar against a refetch; each worked next. The sweep over
             the merged tree after tonight's night; the rest carried as in the entries above.
+
+### 24.59 - correction: the night no longer writes an index only a page read, and the breadth line reads its nights off the average's own index   2026-12-09
+
+Ordered:    the operator, after the first night over migration 200: "read the step times and fix it. Make sure nothing in
+            db is getting deleted."
+Found:      the run log of that night against the night before: 3 hours 36 minutes against 51, the indicator step 76
+            minutes against 6, the volume profile 29 against 4 and the ledger 30 against 1; the picker after it 69 minutes
+            against 74. The indicator step writes every stock's whole stored series again each night, and
+            `indicator_valued` named the value in its condition, so every row it rewrote took the index's entry out and
+            put it back. The other four indexes of migration 200 are partial on a term only the pages' reads carry and
+            are read and written by no step that rewrites their rows.
+Built:      - Migration 201 drops `indicator_valued`. Dropping an index removes its entries alone; no table and no row
+              moves, and the store's guard on dropped tables is unchanged.
+            - The Run page's breadth line reads the average's nights off `indicator_by_name` newest first and asks each for
+              its first row holding a value, ending at the first night holding none once one has. Over the operator's
+              store, read-only before the merge, it read the same 53 nights as the old read, in 1.3 seconds against a
+              hundredth.
+            - One decision, narrowing the five-index decision. No request, no model call, no pin moved.
+Tests:      the page-index theory from 16 cases to 17, the breadth line's read becoming the nights and the probe of
+            each; a new test reads every partial index of a migrated store and every write in the shipped source, and
+            holds the indexes naming a column a write sets again on a row it holds to the three stated: the ladder's label,
+            a setup's settled mark and a report request's state.
+Mutated:    the rule, stated before the run: migration 201's drop is taken out of the migration.
+            `NoPartialIndexNamesAColumnAWriteSetsAgainButTheThreeStated` went red, naming `indicator_valued: value`.
+            Filtered to the index tests and reverted before anything was committed.
+Claims:     1867, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4562 of 4562 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the first night over migration 201 read against these figures; the rest carried as in the entries above.

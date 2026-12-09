@@ -5536,14 +5536,23 @@ public sealed partial class ReadApi : IComponent
     // many sessions as the line draws: the rows the breadth line is counted from.
     // Every name holding a close on the session, with its average where it holds one, so a session on
     // which fewer than half hold an average reads none, by the swing readings' own rule.
-    // The sessions are read off the averages' own index, each session's averages off the name's index, where a night's rows
-    // lie together, and the closes in the order the bars lie, and each close is matched to its average in memory, so no read
-    // walks the bars or the indicators a row at a time.
+    // The sessions are read off the name's index newest first, each asked for its first row holding a value, and the read
+    // ends at the first session holding none once one has held one: a stock's average holds a value from its 200th stored
+    // session on, so the sessions holding one run back from the newest without a gap. Each session's averages are read off
+    // the name's index, where a night's rows lie together, and the closes in the order the bars lie, and each close is
+    // matched to its average in memory, so no read walks the bars or the indicators a row at a time.
     // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
-    const string AveragedSessionsUpTo = @"
+    // see: A page's index names no column the night writes again on rows it already holds
+    const string SessionsOfTheAverageUpTo = @"
         SELECT DISTINCT session_date FROM indicator
-        WHERE name = $average AND value IS NOT NULL AND name <> '' AND session_date <= $on AND session_date <> ''
-        ORDER BY session_date DESC LIMIT $sessions;
+        WHERE name = $average AND session_date <= $on AND session_date <> ''
+        ORDER BY session_date DESC;
+    ";
+
+    const string AverageHeldOn = @"
+        SELECT 1 FROM indicator
+        WHERE name = $average AND session_date = $session AND session_date <> '' AND value IS NOT NULL
+        LIMIT 1;
     ";
 
     const string AveragesOnSessions = @"
@@ -5638,20 +5647,46 @@ public sealed partial class ReadApi : IComponent
         await using var connection = Open();
 
         var average = "sma" + EquityBrief.Core.Filter.SwingReadings.BreadthAverageSessions.ToString(CultureInfo.InvariantCulture);
+        var nights = new List<string>();
         var averaged = new List<string>();
 
         await using (var command = connection.CreateCommand())
         {
-            command.CommandText = AveragedSessionsUpTo;
+            command.CommandText = SessionsOfTheAverageUpTo;
             command.Parameters.AddWithValue("$average", average);
             command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            command.Parameters.AddWithValue("$sessions", sessions);
 
             await using var reader = await command.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                averaged.Add(reader.GetString(0));
+                nights.Add(reader.GetString(0));
+            }
+        }
+
+        await using (var probe = connection.CreateCommand())
+        {
+            probe.CommandText = AverageHeldOn;
+            probe.Parameters.AddWithValue("$average", average);
+            var night = probe.Parameters.AddWithValue("$session", string.Empty);
+
+            foreach (var session in nights)
+            {
+                if (averaged.Count == sessions)
+                {
+                    break;
+                }
+
+                night.Value = session;
+
+                if (await probe.ExecuteScalarAsync() is not null)
+                {
+                    averaged.Add(session);
+                }
+                else if (averaged.Count > 0)
+                {
+                    break;
+                }
             }
         }
 

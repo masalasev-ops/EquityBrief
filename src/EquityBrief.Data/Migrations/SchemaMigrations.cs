@@ -821,7 +821,17 @@ public static class SchemaMigrations
         new Migration(198, "create setup_settled, each family's closed setups on an index the newest first, which the Ledger page alone reads", CreateSetupSettled),
         new Migration(199, "create indicator_by_name and member_reading_by_session, which the pages alone read", CreatePageReadIndexes),
         new Migration(200, "create indicator_valued, news_article_by_session, source_document_by_fetched, long_filing_by_filed and ladder_by_state, which the pages alone read", CreateFirstDrawingIndexes),
+        new Migration(201, "drop the index indicator_valued, which the night's indicator step wrote again on every row it rewrites; no table and no row moves", DropIndicatorValued),
     ];
+
+    // The index of the nights holding a 200-day average names the value in its condition, and the night's indicator step writes
+    // every stock's whole stored series again each night, so every row it rewrote took the index's entry out and put it back,
+    // a stock's rows spread over the whole index, and the step took more than twelve times as long. Dropping an index removes
+    // its entries alone; the table and every row of it stay as they are.
+    // see: A page's index names no column the night writes again on rows it already holds
+    const string DropIndicatorValued = @"
+        DROP INDEX IF EXISTS indicator_valued;
+    ";
 
     // The pages' reads of the nights holding an average, of each member's stories' nights, of the sources refused over a
     // window, of a code's filings around a mark and of every stock's labels night to night, which read every indicator row of
