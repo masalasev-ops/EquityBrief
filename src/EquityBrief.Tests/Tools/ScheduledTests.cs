@@ -129,7 +129,7 @@ public class ScheduledTests
             read++;
         }
 
-        Assert.Equal(15, read);
+        Assert.Equal(16, read);
     }
 
     [Fact]

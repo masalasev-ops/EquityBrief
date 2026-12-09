@@ -14,23 +14,46 @@ internal static class Corpus
     internal static readonly string[] Records =
         ["docs/DECISIONS.md", "docs/PROGRESS.md", "docs/CHANGELOG.md"];
 
-    // A record's earlier entries, moved whole into a file of their own that takes no new entry, and read with the
-    // live file as one record wherever the record is read. Before says where they stand in it: before the live
-    // file's entries, as the build record's oldest do, or after them, as the changelog's do beneath its newest.
-    // see: A record's earlier entries move whole to an archive that takes no new entry and is read with its live file as one record
-    internal sealed record Archive(string Record, string File, bool Before);
+    // A document's finished part, moved whole into a file of its own and read with the live file as one wherever the
+    // document is read. Before says where its entries stand: before the live file's entries, as the build record's
+    // oldest do, or after them, as the changelog's do beneath its newest. Places, where the part moved from more than
+    // one place, names each block by the start of the line opening it and the start of the live line it stood before,
+    // null where it stood last. TakesNew marks the one archive that takes new entries, the superseded decisions'.
+    // see: A document's finished part moves whole to an archive read with its live file as one, and only the superseded decisions' archive takes new entries
+    internal sealed record Archive(string Record, string File, bool Before, IReadOnlyList<Place>? Places = null, bool TakesNew = false);
 
+    internal sealed record Place(string Opens, string? Ahead);
+
+    // Oldest first for each document, and read newest first, so each archive's blocks go in where the one after it
+    // left the live file.
     internal static readonly Archive[] Archives =
     [
         new("docs/PROGRESS.md", "docs/archive/PROGRESS-phases-0-to-18.md", Before: true),
+        new("docs/PROGRESS.md", "docs/archive/PROGRESS-phases-19-to-22.md", Before: true),
         new("docs/CHANGELOG.md", "docs/archive/CHANGELOG-to-2026-10-11.md", Before: false),
+        new(
+            "docs/CHANGELOG.md",
+            "docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md",
+            Before: false,
+            [new("### 2026-11-05 - ", "## Entry format"), new("### 2026-11-03 - docs/BUILD_PLAN.md - 22.32's done condition", null)]),
+        new("docs/DECISIONS.md", "docs/archive/DECISIONS-previously-decided.md", Before: false, TakesNew: true),
+        new(
+            "docs/BUILD_PLAN.md",
+            "docs/archive/BUILD_PLAN-phases-0-to-22.md",
+            Before: false,
+            [new("## Phase 0: ", "## Phase 17: "), new("## Phase 18: ", "## Carried obligations"), new("## Phase 21: ", "## Phase 22: ")]),
     ];
 
-    internal static Archive? ArchiveOf(string record) =>
-        Archives.FirstOrDefault(archive => string.Equals(archive.Record, record, StringComparison.Ordinal));
+    internal static IReadOnlyList<Archive> ArchivesOf(string record) =>
+        [.. Archives.Where(archive => string.Equals(archive.Record, record, StringComparison.Ordinal))];
+
+    internal static Archive ArchiveAt(string file) =>
+        Archives.Single(archive => string.Equals(archive.File, file, StringComparison.Ordinal));
 
     // The words each archive's opening line carries beside its live file's path.
     internal const string TakesNoNewEntry = "This file takes no new entry.";
+
+    internal const string TakesEachSuperseded = "This file takes each decision superseded from now on, at the section's top.";
 
     // The path-scoped rules, read from the directory rather than listed, so a
     // fifth rules file cannot be added outside every check at once. A list here
@@ -79,12 +102,26 @@ internal static class Corpus
 
     internal static IReadOnlyList<string> Documents => [.. Specs, .. Rules, .. Records, .. Archives.Select(archive => archive.File)];
 
-    // A record with an archive is read whole, its archive's entries in their place, so no check reading it can read
+    // A document with archives is read whole, each archive's entries in their place, so no check reading it can read
     // the live file alone; every other file is read as it stands.
-    internal static string Read(string relative) =>
-        ArchiveOf(relative) is { } archive
-            ? Joined(archive, ReadAlone(relative), ReadAlone(archive.File))
-            : ReadAlone(relative);
+    internal static string Read(string relative)
+    {
+        var archives = ArchivesOf(relative);
+
+        if (archives.Count == 0)
+        {
+            return ReadAlone(relative);
+        }
+
+        var whole = Unpointed(archives, ReadAlone(relative));
+
+        foreach (var archive in archives.Reverse())
+        {
+            whole = Into(archive, whole, ReadAlone(archive.File));
+        }
+
+        return whole;
+    }
 
     // One file as it stands, a live record without its archive among them.
     internal static string ReadAlone(string relative) =>
@@ -94,30 +131,48 @@ internal static class Corpus
     // the archive, and the archive's entries without its opening line and the blank line after it, set before the
     // live file's first entry or after its last. A live file not naming its archive there, or an archive not opening
     // on one line naming its live file and saying it takes no new entry, is refused rather than read as a record.
-    internal static string Joined(Archive archive, string live, string earlier)
+    internal static string Joined(Archive archive, string live, string earlier) =>
+        Into(archive, Unpointed([archive], live), earlier);
+
+    // The live file without the line beneath its title, which names every archive it has.
+    static string Unpointed(IReadOnlyList<Archive> archives, string live)
     {
         var title = live.IndexOf('\n');
         var named = title < 0 ? -1 : live.IndexOf('\n', title + 1);
 
-        if (named < 0 || !live[(title + 1)..named].Contains(archive.File, StringComparison.Ordinal))
+        foreach (var archive in archives)
         {
-            throw new InvalidOperationException($"{archive.Record} does not name {archive.File} on the line beneath its title.");
+            if (named < 0 || !live[(title + 1)..named].Contains(archive.File, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"{archive.Record} does not name {archive.File} on the line beneath its title.");
+            }
         }
 
+        return live[..(title + 1)] + live[(named + 1)..];
+    }
+
+    // The archive's entries set into the document read so far, refused where the archive does not open on one line
+    // naming its live file and saying what it takes.
+    static string Into(Archive archive, string record, string earlier)
+    {
         var opening = earlier.IndexOf("\n\n", StringComparison.Ordinal);
         var first = opening < 0 ? string.Empty : earlier[..opening];
 
         if (first.Length == 0
             || first.Contains('\n')
             || !first.Contains(archive.Record, StringComparison.Ordinal)
-            || !first.EndsWith(TakesNoNewEntry, StringComparison.Ordinal))
+            || !first.EndsWith(archive.TakesNew ? TakesEachSuperseded : TakesNoNewEntry, StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"{archive.File} does not open with one line naming {archive.Record} and saying it takes no new entry.");
+                $"{archive.File} does not open with one line naming {archive.Record} and saying what it takes.");
         }
 
-        var record = live[..(title + 1)] + live[(named + 1)..];
         var entries = earlier[(opening + 2)..];
+
+        if (archive.Places is { } places)
+        {
+            return Placed(archive, record, entries, places);
+        }
 
         if (!archive.Before)
         {
@@ -135,6 +190,62 @@ internal static class Corpus
         var at = next.Success ? marker + next.Index : record.Length;
 
         return record.Insert(at, entries);
+    }
+
+    // An archive moved from more than one place: its entries cut at the line opening each block, each block set before
+    // the one live line starting as its place says, or after the last line where its place names none. A block not
+    // found where its place says, or a live line found other than once, is refused rather than read as the document.
+    static string Placed(Archive archive, string record, string entries, IReadOnlyList<Place> places)
+    {
+        var starts = new List<int>();
+
+        foreach (var place in places)
+        {
+            var from = starts.Count == 0 ? 0 : starts[^1] + 1;
+            var at = starts.Count == 0
+                ? (entries.StartsWith(place.Opens, StringComparison.Ordinal) ? 0 : -1)
+                : LineStarting(entries, place.Opens, from);
+
+            if (at < 0)
+            {
+                throw new InvalidOperationException($"{archive.File} holds no block opening \"{place.Opens}\" where its place says.");
+            }
+
+            starts.Add(at);
+        }
+
+        var whole = record;
+
+        for (var index = 0; index < places.Count; index++)
+        {
+            var block = entries[starts[index]..(index + 1 < starts.Count ? starts[index + 1] : entries.Length)];
+
+            if (places[index].Ahead is not { } ahead)
+            {
+                whole += block;
+
+                continue;
+            }
+
+            var found = Regex.Matches(whole, "^" + Regex.Escape(ahead), RegexOptions.Multiline);
+
+            if (found.Count != 1)
+            {
+                throw new InvalidOperationException($"{archive.Record} holds {found.Count} lines starting \"{ahead}\", where its archive's block goes before one.");
+            }
+
+            whole = whole.Insert(found[0].Index, block);
+        }
+
+        return whole;
+    }
+
+    // The first line at or after an index starting with the text, or -1.
+    static int LineStarting(string text, string opens, int from)
+    {
+        var at = text.IndexOf("\n" + opens, Math.Max(0, from - 1), StringComparison.Ordinal);
+
+        return at < 0 ? -1 : at + 1;
     }
 
     // Every decision name, in document order, and which of them sit under
@@ -225,13 +336,13 @@ internal static class Corpus
         return found;
     }
 
-    // The changelog's live file and its archive, each of which quotes prior text.
+    // The changelog's live file and its archives, each of which quotes prior text.
     static bool IsChangelog(string file)
     {
         var path = file.Replace('\\', '/');
 
         return path.EndsWith("docs/CHANGELOG.md", StringComparison.Ordinal)
-            || path.EndsWith(ArchiveOf("docs/CHANGELOG.md")!.File, StringComparison.Ordinal);
+            || ArchivesOf("docs/CHANGELOG.md").Any(archive => path.EndsWith(archive.File, StringComparison.Ordinal));
     }
 
     internal static IReadOnlyList<string> SourceAndDocuments()

@@ -59,9 +59,10 @@ public class DecisionCitations
     }
 
     // The three records and the archives holding their earlier entries, each a dated statement of what the corpus held.
+    // The plan's archive holds a spec's finished part and is not among them.
     static HashSet<string> RecordFiles() =>
         Corpus.Records
-            .Concat(Corpus.Archives.Select(archive => archive.File))
+            .Concat(Corpus.Archives.Where(archive => Corpus.Records.Contains(archive.Record, StringComparer.Ordinal)).Select(archive => archive.File))
             .Select(record => Path.Combine(Repository.Root, record.Replace('/', Path.DirectorySeparatorChar)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -186,10 +187,11 @@ public class DecisionCitations
         // A citation that a narrowed population cannot see is a citation nothing
         // resolves, which is the failure the widening exists to prevent. Asserted
         // as the count it is: eight files before, twelve after, and the four are
-        // the ones carrying the moved text; and the two archives beside them,
-        // which carry the records' earlier entries.
+        // the ones carrying the moved text; and the six archives beside them,
+        // which carry the records' earlier entries, the superseded decisions and
+        // the plan's finished phases.
         Assert.Equal(8, beforeTheWidening.Length);
-        Assert.Equal(2, Corpus.Archives.Length);
+        Assert.Equal(6, Corpus.Archives.Length);
         Assert.Equal(beforeTheWidening.Length + rules.Count + Corpus.Archives.Length, documents.Count);
         Assert.All(Corpus.Archives, archive => Assert.Contains(archive.File, documents));
     }
@@ -279,5 +281,10 @@ public class DecisionCitations
         Assert.Empty(Corpus.Citations(line, "docs/archive/CHANGELOG-to-2026-10-11.md"));
         Assert.Single(Corpus.Citations(line[2..], "docs/archive/CHANGELOG-to-2026-10-11.md"));
         Assert.Single(Corpus.Citations(line, "docs/archive/PROGRESS-phases-0-to-18.md"));
+        Assert.Empty(Corpus.Citations(line, "docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md"));
+        Assert.Single(Corpus.Citations(line[2..], "docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md"));
+        Assert.Single(Corpus.Citations(line, "docs/archive/PROGRESS-phases-19-to-22.md"));
+        Assert.Single(Corpus.Citations(line, "docs/archive/DECISIONS-previously-decided.md"));
+        Assert.Single(Corpus.Citations(line, "docs/archive/BUILD_PLAN-phases-0-to-22.md"));
     }
 }
