@@ -27986,21 +27986,26 @@ Carried:    none.
 ### 24.60 - the documents in step, its first part: the finishing order, the take-profit stage and 24.59's later orders in the plan, and the guide describing every page as it stands   2026-12-09
 
 Queue:      done, 24.0 to 24.43, 24.46 to 24.59 and 24.44's report with their corrections; in progress, 24.60a, this
-            entry; next, 24.60b and 24.60c in that order, then 24.44's sign-off by a fresh session after three nights in a
-            row of clean sweeps on the current build, then the take-profit stage and 24.45.
+            entry; next, 24.60b and 24.60c in that order, then phase 23's sign-off and then 24.44's by one fresh session
+            after three nights in a row of clean sweeps on the current build, then the take-profit stage and 24.45.
 Ruled:      the operator's order of 2026-12-09, part 24.60a, items 1 to 9, kept word for word in
-            `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`. Documents alone: `BUILD_PLAN.md`,
+            `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, and their answers of the same day, kept word for
+            word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`: the fresh session signs phase 23 off first
+            as a report of its own, then phase 24; and the fixed 5 report's read approved. Documents alone: `BUILD_PLAN.md`,
             `HOW_IT_WORKS.html` and this record and `CHANGELOG.md`; no code, check, fixture or setting.
 Built:      each item checked off.
             1, the finishing order: "... then 24.44's sign-off by a fresh session, after three nights in a row of clean
             sweeps on the current build; then the take-profit stage; and 24.45 after it." 24.44's done condition holds the
             sweep clean before the sign-off "as the finishing order holds it", since a done condition states no count of
-            nights, and the 24.45 bullet follows the take-profit stage.
+            nights, and the 24.45 bullet follows the take-profit stage. On the answers above the order adds phase 23's
+            sign-off first in the same session.
             2, the take-profit stage as 24.61 with its long test, its paper variants, what the operator sees and its done
             condition, citing (see: Selling at the take-profit during the day is decided at the monthly run the operator
             set, and the pages bring it to the operator); about 3 claims, its line in the visible output and in the pair.
             3, 24.59's later orders named and cited, each with its done condition: the exits addendum built in PR 905, its
-            item 3, the fixed 5 report, open and its item 4 replaced by 24.61; the take-profit due order built in PR 909, its
+            item 3, the fixed 5 report, reported: the store read read-only on the answers above, the variant bought
+            otherwise than the running picker on no night since 23 Nov on any index, every running run's picks standing in
+            its best quarter; its item 4 replaced by 24.61; the take-profit due order built in PR 909, its
             promote control open with 24.61; the account audit built in PR 898; Run and the three Homes built in PR 913
             after PRs 906 and 911; and the Ledger page built in PR 914.
             4, the Improvement loop: section 12's passage now opens on Still being judged, then a change put to you, then

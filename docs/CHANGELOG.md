@@ -18,6 +18,7 @@ Was:
 > the visible output ending "... holding their finished parts in archives read with them as one."
 > 24.59 naming its addendum of 2026-12-07 and none of its later orders
 > phase 24's stages ending at 24.60
+> the finishing order naming no sign-off of phase 23
 Now:
 > the finishing order: "... then 24.44's sign-off by a fresh session, after three nights in a row of clean sweeps on the current build; then the take-profit stage; and 24.45 after it."
 > 24.44's done condition: "... 24.56's sweep is clean over the operator's store before the sign-off as the finishing order holds it, ..."
@@ -27,7 +28,9 @@ Now:
 > the visible output adding "At 24.61 each running rule's long test selling at the take-profit during the day beside its close-based result, its paper variant, and both on the case for promotion."
 > 24.59's "**Its later orders.**", the addendum on exits, the take-profit due order, the account audit, Run and the three Homes drawn ready-made and the Ledger page, each with its done condition and marked built with its pull request or open
 > 24.61, selling at the take-profit during the day, tested on the long history and traded on paper, with its done condition
-Why: the operator's order of 2026-12-09, items 1 to 3 of 24.60a, kept word for word in `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, and their word of the same day that the sign-off waits on three nights in a row of clean sweeps on the current build; the count of nights stands in the finishing order and not in a done condition, which states no count of nights.
+> the finishing order adding "... that fresh session first signs phase 23 off, still owed, as a report of its own judged against phase 23's plan and the commit phase 23 ended on, with the table of the corrections to what replaced its code, and signs phase 24 off after it in the same session."
+> the addendum's item 3 "reported on 2026-12-09 ..., on no night on any index, ..."
+Why: the operator's order of 2026-12-09, items 1 to 3 of 24.60a, kept word for word in `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, and their word of the same day that the sign-off waits on three nights in a row of clean sweeps on the current build; the count of nights stands in the finishing order and not in a done condition, which states no count of nights. Their answers of the same day, kept word for word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`, put phase 23's sign-off first in the same session and approve the read the fixed 5 report needed.
 
 ### 2026-12-09 - docs/BUILD_PLAN.md - 24.60, the documents in step, the records archive again and what a session loads made smaller, a stage before 24.44's sign-off, at the 24.0 planning amendment
 Was:
