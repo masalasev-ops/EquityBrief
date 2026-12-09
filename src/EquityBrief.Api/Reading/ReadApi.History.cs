@@ -85,7 +85,10 @@ public sealed partial class ReadApi
 
     // From 24.12 the report's quarters read the fallback lines beside the filed facts, and no other reader does.
     // see: Where operating income is not filed a reading takes income before taxes plus interest expense, else revenue less costs and expenses
-    public async Task<IReadOnlyList<EquityBrief.Core.Ledger.FiledFactRow>> FiledFactsAsync(string ticker, DateOnly from, DateOnly? on = null, bool withFallback = false)
+    public Task<IReadOnlyList<EquityBrief.Core.Ledger.FiledFactRow>> FiledFactsAsync(string ticker, DateOnly from, DateOnly? on = null, bool withFallback = false) =>
+        OnceAsync("filed-facts", [ticker, from, on, withFallback], () => ReadFiledFactsAsync(ticker, from, on, withFallback));
+
+    async Task<IReadOnlyList<EquityBrief.Core.Ledger.FiledFactRow>> ReadFiledFactsAsync(string ticker, DateOnly from, DateOnly? on, bool withFallback)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -143,7 +146,10 @@ public sealed partial class ReadApi
             : null;
     }
 
-    public async Task<LongViewRow?> LongViewAsync(string ticker)
+    public Task<LongViewRow?> LongViewAsync(string ticker) =>
+        OnceAsync("long-view", [ticker], () => ReadLongViewAsync(ticker));
+
+    async Task<LongViewRow?> ReadLongViewAsync(string ticker)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -190,7 +196,10 @@ public sealed partial class ReadApi
         return filed;
     }
 
-    public async Task<IReadOnlyList<RawCloseRow>> RawClosesAsync(string ticker, DateOnly? on = null)
+    public Task<IReadOnlyList<RawCloseRow>> RawClosesAsync(string ticker, DateOnly? on = null) =>
+        OnceAsync("raw-closes", [ticker, on], () => ReadRawClosesAsync(ticker, on));
+
+    async Task<IReadOnlyList<RawCloseRow>> ReadRawClosesAsync(string ticker, DateOnly? on)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

@@ -450,7 +450,7 @@ public sealed partial class MarkRenderer
             html.Append(MoneyTd(position.Now));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Risks is { } risks ? Escaped(PerRisk(risks)) + " risked" : string.Empty)}{(position.Fraction is { } fraction ? FormattableString.Invariant($"<span class=\"row-note\">{PaperPercent(fraction)}</span>") : string.Empty)}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(position.Held is { } held ? held.ToString(Invariant) : "-")}{(trade.Cap is { } cap ? FormattableString.Invariant($" of {cap}") : string.Empty)}</td>"));
-            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(trade.Reached ?? Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}{AgainNote(trade.Status?.AgainNote)}</td>"));
+            html.Append(FormattableString.Invariant($"<td{(PaperAccount.IsClosedUnder(position.Standing) ? " class=\"loss\"" : string.Empty)}>{Escaped(trade.Reached ?? Capitalised(position.Standing))}{(trade.Past is not null ? "<span class=\"row-note\">It opened past its own price.</span>" : string.Empty)}{(trade.Broker is { } broker ? $"<span class=\"row-note\" data-broker>{Escaped(broker)}</span>" : string.Empty)}{AgainNote(trade.Status?.AgainNote)}</td>"));
             html.Append(AgainstTd(against, trade.Ticker, trade.Listed));
             html.Append("</tr>");
         }

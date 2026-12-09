@@ -371,6 +371,54 @@ public partial class ReadSurface
         Assert.DoesNotContain("Not read tonight", page, StringComparison.Ordinal);
     }
 
+    // A Fundamentals holding was drawn with its stop at none while its account sells it by the stop its own exit placed. Every
+    // page draws a trade as its account sells it: a book holding whose exit placed a stop draws that stop and its take-profit,
+    // and one whose exit placed none still draws how its rule sells it.
+    // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+    [Fact]
+    public void ABookHoldingIsDrawnWithTheStopItsAccountSellsItBy()
+    {
+        var night = new DateOnly(2026, 12, 4);
+        var bought = new DateOnly(2026, 12, 3);
+        var held = new PaperTrade("DCI", bought, 85m, null, null, null, 0m, 1, 22, Listed: new DateOnly(2026, 12, 2)) { Target = 96.5m, ExitStop = 81.3883m };
+        var quality = new PaperTrade("MGM", bought, 40m, null, null, null, 0m, 1, 22, Listed: new DateOnly(2026, 12, 2));
+
+        Assert.Equal(81.3883m, held.AsSold().Stop);
+        Assert.Equal(held with { Stop = 81.3883m }, held.AsSold());
+        Assert.Same(quality, quality.AsSold());
+
+        PaperAccountSource Book(string family, PaperTrade trade) =>
+            new("list-" + family, family, PaperAccountView.Live, "Live", "the live rule", null, true, [(trade, null)], new DateOnly(2026, 12, 2));
+        PaperAccountView View(PaperAccountSource source) =>
+            new(source.Key, source.Family, PaperAccountView.Live, "Live", source.Words, "within luck", null, MarkRenderer.LoopPoints, [], new PaperWalk([(night, 100_000m)], [new PaperTaken(source.Trades[0].Trade, 45, null)], 1, 0, 0, 0.0, 0.0, null, null, night, [(night, 0.0)]), 1, 0, null, source.Since);
+
+        var (improving, books) = (Book("improving", held), Book("quality", quality));
+        var lines = new Dictionary<string, EquityBrief.Api.Reading.PaperBookLine>(StringComparer.Ordinal)
+        {
+            ["improving"] = new(PaperBooks.FundamentalsSells(7, 126), new Dictionary<string, string>(StringComparer.Ordinal) { ["DCI"] = PaperBooks.FundamentalsTonight(8, 9, 7) }),
+            ["quality"] = new(PaperBooks.QualitySells(new DateOnly(2027, 1, 4)), new Dictionary<string, string>(StringComparer.Ordinal)),
+        };
+        var built = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [night], (_, _) => 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "improving", "SPY", _ => null, null, lines);
+        var dci = Assert.Single(built.Open, trade => trade.Ticker == "DCI");
+        var mgm = Assert.Single(built.Open, trade => trade.Ticker == "MGM");
+
+        Assert.Equal((81.3883m, 96.5m, (string?)null), (dci.Stop, dci.Target, dci.Sells));
+        Assert.Equal((81.3883m, PaperBooks.FundamentalsTonight(8, 9, 7)), (dci.Open?.Stop, dci.Open?.Standing));
+
+        // Closed under the stop on the night, it says so in its rule's words' place, as its account sells it at the next open.
+        var under = EquityBrief.Api.Reading.PaperScreen.Page([improving, books], [View(improving), View(books)], night, [bought, night], (_, day) => day == night ? 80m : 86m, new Dictionary<string, PaperStockRow>(StringComparer.Ordinal), _ => null, null, "improving", "SPY", _ => null, null, lines);
+
+        Assert.True(PaperAccount.IsClosedUnder(Assert.Single(under.Open, trade => trade.Ticker == "DCI").Open?.Standing));
+        Assert.Equal(((decimal?)null, PaperBooks.QualitySells(new DateOnly(2027, 1, 4))), (mgm.Stop, mgm.Sells));
+
+        var page = PaperPageOf(built);
+
+        Assert.Contains("<td class=\"r num\">81.39</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"r num\">96.50</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(PaperBooks.FundamentalsSells(7, 126), page, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"pb-sells\" colspan=\"2\" data-sells>" + PaperBooks.QualitySells(new DateOnly(2027, 1, 4)) + "</td>", page, StringComparison.Ordinal);
+    }
+
     // On 2026-11-06 What the versions did differently drew each row with no start, the live rule's day only under the
     // pointer. The live rule's row says its record since its account's day, and each version's that it trades since its own.
     // see: Each row of what the versions did differently gives its start, the live rule's record since and each version's trading since

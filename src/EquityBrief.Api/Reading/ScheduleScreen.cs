@@ -44,7 +44,9 @@ public static class ScheduleScreen
                 0 => "ended well",
                 Running => "was running when read",
                 Ended => "was stopped before it ended",
-                { } code => "ended in an error, " + code.ToString(CultureInfo.InvariantCulture),
+                // see: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
+                _ when row.Said is { } said => "ended in an error: " + said,
+                { } code => "ended in an error, code " + code.ToString(CultureInfo.InvariantCulture) + ", and no log of the run was found",
             },
             row.Next is { } next ? OffPeakScreen.Stated(next, now, zone) : row.State == ScheduledTasks.On ? "Not stated by this computer's scheduler" : "None while it is off");
     }

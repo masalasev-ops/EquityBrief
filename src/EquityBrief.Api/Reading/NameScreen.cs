@@ -1724,6 +1724,8 @@ public static partial class NameScreen
         IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? heldStates = null,
         // The take-profits and stops the newest checked day's checks saw for the name's open trades, until the night records it.
         IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? heldReached = null,
+        // The newest stored session each of its accounts' open trades' highs reached the take-profit on while the account held on.
+        IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null,
         // The newest results release's whole text, which a quarter it reports before its filing is stored reads its
         // segments from.
         string? newestReleaseText = null,
@@ -1862,7 +1864,7 @@ public static partial class NameScreen
         // The trade a family holds the name on where the night lists it under none: the newest still open of the nights the
         // live list picked it before, with the card that night stored for its family, drawn as the pick's card is.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
-        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached);
+        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached, heldOn);
 
         // The next report estimated from the company's own report of the same quarter a year before, which the page draws
         // beside a next report not on file.
@@ -2054,7 +2056,7 @@ public static partial class NameScreen
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was
     // picked, its fill and its estimated report as a pick's card reads them; none where the night lists the name itself,
     // where no earlier pick is open, or where its night stored no card for its family.
-    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null)
+    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null, IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null)
     {
         if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records) is not { } held)
         {
@@ -2088,6 +2090,11 @@ public static partial class NameScreen
             ExitsKey = EquityBrief.Core.Paper.OrderStatuses.Key(own.Who, own.Ticker, own.Listed),
             AlsoHeld = also,
             Today = [.. (reached ?? []).Where(row => string.Equals(row.Who, own.Who, StringComparison.Ordinal) && string.Equals(row.Ticker, own.Ticker, StringComparison.Ordinal))],
+
+            // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+            Broker = own.BoughtOn is { } bought && own.TakeProfit is { } target && heldOn is not null && heldOn.TryGetValue((own.Ticker, bought, target), out var reachedOn)
+                ? EquityBrief.Core.Paper.TakeProfitDue.BrokerWords(target, reachedOn)
+                : null,
         };
     }
 

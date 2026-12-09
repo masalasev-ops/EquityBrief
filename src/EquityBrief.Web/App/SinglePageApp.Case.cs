@@ -68,6 +68,16 @@ public sealed partial class SinglePageApp
             ? $"<p class=\"lm-freeze\" data-frozen=\"{Cards.Day(until)}\"><b>The rules are frozen until the monthly run of {Day(until)}.</b> Until then the buttons are drawn and a press is refused.</p>"
             : string.Empty;
 
+        // The decision due at the monthly run stands first, until it is decided.
+        // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+        region.Append(Cards.Computed(
+            "Improvement loop · " + CaseName,
+            TakeProfitDueBody(view.Rows),
+            title: Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title),
+            lede: Escaped(TakeProfitDueLede),
+            region: "take-profit-due",
+            id: "take-profit-due"));
+
         if (PromotionsRegion(view) is { Length: > 0 } promotions)
         {
             region.Append(Cards.Computed(
@@ -381,6 +391,34 @@ public sealed partial class SinglePageApp
             : book && record.Months == 0 ? FirstMonth(figure)
             : book ? string.Create(CultureInfo.InvariantCulture, $"{Points(figure)} over {record.Months} month{(record.Months == 1 ? string.Empty : "s")}")
             : string.Create(CultureInfo.InvariantCulture, $"{Signed(figure)} over {record.Closed} closed");
+
+    // What the decision due at the monthly run is, said over its entry.
+    public const string TakeProfitDueLede = "Today every account sells at the next open after a close at or above its take-profit. At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways: selling during the day fills in once its long test has run and its paper variant trades, and the press that decides it is drawn here from that run.";
+
+    // Each index's running revisions, each with its long test and its paper record selling after a close, beside selling at the
+    // take-profit during the day, not tested and not trading until its long test and its paper variant are built.
+    public static string TakeProfitDueBody(IReadOnlyList<PromotionRowView> rows)
+    {
+        var html = new StringBuilder();
+
+        foreach (var index in rows.Where(row => row.Revision is not null).GroupBy(row => row.IndexName))
+        {
+            html.Append($"<h3 class=\"lm-h\">{Escaped(index.Key)}</h3><div class=\"tbl-wrap\"><table class=\"lm-table tp-due\" data-index=\"{Escaped(index.Key)}\"><thead><tr><th>Setup</th><th>Running revision</th><th>Long test, selling after a close</th><th>Paper record, selling after a close</th><th>Long test, selling during the day</th><th>Paper record, selling during the day</th></tr></thead><tbody>");
+
+            foreach (var row in index)
+            {
+                var tested = row.Variants.Select(one => one.RunningLong).FirstOrDefault(one => one?.Figure is not null);
+
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
+                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, tested))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
+                html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"untested\">{EquityBrief.Core.Paper.TakeProfitDue.NotTested}</td><td data-h=\"Paper record, selling during the day\" data-during=\"not-trading\">{EquityBrief.Core.Paper.TakeProfitDue.NotTrading}</td></tr>");
+            }
+
+            html.Append("</tbody></table></div>");
+        }
+
+        return html.Length > 0 ? html.ToString() : "<p class=\"degraded\">No running revision is stored yet.</p>";
+    }
 
     static string LongFigure(bool book, PromotionLong? figure) =>
         figure?.Figure is not { } made ? "not tested yet"

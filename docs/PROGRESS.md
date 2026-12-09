@@ -27632,3 +27632,254 @@ Carried:    the Run page, Home, the S&P 400's and 600's Homes and the OHI, OGS a
             for the operator after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02;
             the intraday take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main
             after phase 24's sign-off and replayed before a pin move of its own.
+
+### 24.59 - correction: a fill check named as running only once its wait for its check's time ends   2026-12-08
+
+Found:      the 10 am and 3 pm checks start at 14:00 and 19:00 UTC, 9 am and 2 pm in New York in winter, and wait by the
+            clock for their time; each held its file under `running/` from its start, so for an hour each winter morning and
+            afternoon every run started by hand and every session waited on a run reading and writing nothing.
+Built:      a fill check names itself under `running/` once its wait has ended and holds it until it has read, written and
+            published; one reading at once names itself from its start as before. The decision narrowing the hand-run
+            decision's sentence on a fill check, the runbook's line and the changelog. No migration, no request, no pin moves.
+Tests:      none new: the test naming every run under the data root widened to a fill check waiting naming none.
+Mutated:    the rule, stated before the run: the one condition added, removed. A waiting fill check named as running: red.
+            Filtered to its test and reverted before anything was committed.
+Claims:     1867, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4545 of 4545 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    nothing new.
+
+### 24.59 - correction: a screen's drawing asks each read once   2026-12-08
+
+Ordered:    the operator's review of #897 and #898 of 2026-12-07, item 4, word for word in
+            `prompts/2026-12-07-24.59-review-of-897-and-898.md`, and their answers of 2026-12-08 in
+            `prompts/2026-12-08-24.59-slow-pages-answers.md`.
+Found:      The sweep of 7 Dec at 9:12 pm listed 560 pages past 3 seconds: 544 stock pages, 15 of Accounts' views and one
+            Run row. Timed on the surface with nothing else running, a stock's page drew in 0.5 to 2.7 seconds with the
+            disk's cache warm and up to 13 seconds as the first page after the store's copy, and half of what it read it
+            read twice, once for its chart and once for the name page beneath it. Read cold, no table searched by its
+            ticker gave one stock's rows in over 0.6 seconds, so no index was built.
+Built:      - While one screen is drawn, a read asked again with the same arguments is answered with what it answered
+              first: the stock's bars, indicators, levels, chart averages, filings, readings, report inputs, year's high
+              and low, long view, reactions, raw closes, filed facts, scorecard, own ledger readings, index, staleness,
+              newest pass and quote, and the peers, the watched and suspect lists and the paid calls and models. Nothing
+              is kept once the drawing ends, and a press draws in none.
+            - One decision; ARCHITECTURE's drawn screens' paragraph widened; the changelog. No migration, no request, no
+              model call, no pin moves.
+Tests:      1 new: a drawing answering a stock's bars asked again with its first answer across a bar written between,
+            other arguments reading the store, nothing kept after it, and a press drawing in none.
+Mutated:    the rule, stated before the runs: each property broken once in the one expression that decides it. The
+            drawing never answering from what it read: red. The drawing left open after it ends: red. A press drawing in
+            one: red. The arguments left out of what a read is kept by: red. Filtered to their test and reverted before
+            anything was committed.
+Claims:     1867, none new: the decision is cited from ARCHITECTURE's drawn screens' paragraph, which is widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4546 of 4546 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the sweep over the merged tree with nothing else running, each page held to 3 seconds; the Quality variant
+            qualified no stock on any index since 1 Dec, none bought, since the ledger rows it scores from hold no year's
+            return less its last month or strength for any member on any night, 7 Dec's among them, and beta and the
+            year's high and low none on 27 Nov and 7 Dec, nights whose stored year holds under 252 sessions, the fix the
+            operator approved landing as a pin move replayed before it merges; nights since 23 Nov the
+            fixed-5 variant bought otherwise than the running picker, by index, reported once the operator allows the
+            read; the rows from 2026-11-02 holding the year's return less its last month blank, listed for the operator
+            after phase 24's sign-off and refilled on their word before the monthly run of 2027-01-02; the intraday
+            take-profit stage after phase 24's sign-off, ahead of 24.45; 24.12's rules half, rebuilt on main after phase
+            24's sign-off and replayed before a pin move of its own.
+
+### 24.59 - correction: the year's high and low and beta of a night's ledger rows read over the sessions before a short year   2026-12-08
+
+Ordered:    the operator's approval of 2026-12-08, "Fix the Quality variant's ledger rows. This is a pin move, replayed
+            before merge.", and their answer of the same day moving the readings' version, "Move it, fix all 3".
+Found:      the store read of 2026-12-08: the night's ledger rows held no year's high ratio on any index on 7 Dec and nearly
+            every member's on 3 and 4 Dec; with the read before it, no beta, year's low ratio or year's high ratio on 27 Nov
+            or 7 Dec. Each reads the 252 sessions to the night over the store's year alone, which holds 251 or 252, and the
+            Quality variant's learned score weighs all three, so on half the nights it qualifies no stock.
+Built:      - The night's ledger rows read the three over the sessions the night already reads before a short year for the
+              year's return less its last month, so each reads its 252 sessions on every night the pull holds them; every
+              other night and the ledger's history read the series alone. The sweep's own year's high is left as it is.
+            - The readings' version raised to its pin, and the four evaluators pinning the readings' file raised to theirs:
+              the dip's, Fundamentals' improving rule's and Quality's on all three indices and the sector heavyweights'.
+            - One decision; CLAUDE.md's bars rule and ARCHITECTURE's setup ledger row name the readings. No migration, no
+              request, no model call.
+Tests:      1 new: a member's newest session over its last 250 sessions with the 50 before them reads the year's high, low
+            and beta the whole series reads, the high ratio 139 over 161 worked by hand, and none without them. 1 widened:
+            the valuation night's 71-session year reads AAA's year's high off the pull, 115 over 120, worked by hand.
+Pins:       the readings' version, and the dip, improving, Quality and heavyweights evaluators. The standing rules they carry
+            were last registered at 2026-12-06T11:44:58Z and 2026-12-08T05:46Z, so the replay over two copies runs from the
+            night of 2026-12-07; the merge and the remedy registering them again follow it in one sitting only where every
+            live trade and holding is the same.
+Mutated:    the rule, stated before the run: the one expression deciding the property, the earlier sessions handed to the
+            three readings, made none. Both tests went red. Filtered to them and reverted before anything was committed.
+Claims:     1867, none new: the setup ledger row widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4547 of 4547 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the replay from 2026-12-07, then the merge and the remedy in the same sitting, and the Quality variant's trades
+            from 1 Dec reported once a night has read the three; the sweep over the merged tree with nothing else running;
+            the rest carried as in the entry above.
+
+### 24.59 ruling - selling at the take-profit during the day decided at the monthly run the operator set, and the pages bring it   2026-12-08
+
+Not a checkpoint entry.
+Ruled:      the operator's order of 2026-12-08, word for word in
+            `prompts/2026-12-08-24.59-take-profit-due-and-ledger-page.md`: the decision is made at the run of 6 Feb 2027 and
+            the system brings it, so nothing depends on memory. A trade whose high reached its take-profit while its account
+            held on says what a broker's sell order would have done; the case for promotion carries a standing entry that
+            the run's report opens with; Home carries one line from 23 Jan 2027 until the operator decides. Recorded with
+            the variants and the long test of the earlier answer, in place of item 4 of
+            `prompts/2026-12-07-24.59-close-exits-addendum.md`: the first stage after phase 24's sign-off, ahead of 24.45,
+            walks every running rule on every index over 2005 to 2018 and 2019 on selling at the take-profit during the day,
+            and registers a paper variant selling so for every running rule and the AI stock picker on every index.
+Answered:   "Entry now, control later": the entry draws "Not tested yet" and "Not trading yet" until that stage lands,
+            and the promote control that run enables comes with it.
+Planned:    the decision and the rows of Reached today, Accounts, Home and the case page, built under the correction below.
+            No claim added and no stage renumbered.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, as the correction
+            below states.
+Carried:    the long test and the paper variants, the first stage after phase 24's sign-off, with the promote control;
+            the report of the run of 2027-02-06 opening with the standing entry.
+
+### 24.59 - correction: a trade held on past its take-profit says what a broker's order would have done, and the decision due at the monthly run is brought to the operator   2026-12-08
+
+Ordered:    the ruling above.
+Built:      - Reached today's take-profit row whose close stood under it reads "Closed at $x." and then "At a broker, a sell
+              order at $y would have filled on <the checked day>. This paper account sells only after a close at or above
+              it, so it still holds."; a stop's row and a close at or over the take-profit read as before.
+            - Accounts' open trade and the stock page's held trade box say the same sentence beneath where the trade stands,
+              on the newest stored session from the buy whose high reached the take-profit and whose close stayed under it.
+            - The case for promotion opens with the standing entry, "Due at the run of 6 Feb 2027: every account sells at the
+              take-profit during the day, like a broker order", each index's running revisions with their long test and
+              paper record selling after a close and "Not tested yet" and "Not trading yet" selling during the day; the
+              Improvement loop's page opens with a line linking to it.
+            - Home draws one line from two weeks before the run, "A decision is due at the run of 6 Feb: selling at the
+              take-profit during the day. See the case.", until the operator decides.
+            - One decision; ARCHITECTURE's rows of Every trade open now, Reached today's line, Every running revision against
+              its variants and Reached its take-profit. No migration, no request, no model call, no pin moved.
+Tests:      6 new: the row's broker sentence on a close under the take-profit and none on a stop's or a close at it; the
+            newest session a trade held on through, worked by hand over six sessions; the same read over a store's bars,
+            the session whose close stayed under it and not the later one whose close passed it; Home's line from two weeks
+            before the run and gone once decided; the case page's entry above the revisions' tables with its four columns;
+            the sentence beside the sweep's words for a sale during the day, none of which it uses.
+Mutated:    the rule, stated before the run: the one condition deciding the property, the close standing under the
+            take-profit, removed from the session read. The store read's test went red, reading the later session. Filtered
+            to the six and reverted before anything was committed.
+Claims:     1867, none new: the decision is cited from the four rows widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4553 of 4553 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the long test and the paper variants selling during the day, with the promote control, the first stage after
+            phase 24's sign-off; the rest carried as in the entries above.
+
+### 24.59 - correction: a book holding drawn with the stop its account sells it by, and a scheduled task's error said in its run's own words   2026-12-08
+
+Ordered:    the operator's order of 2026-12-08 on the sweep's findings, word for word in
+            `prompts/2026-12-08-24.59-sweep-fixes.md`, items 1, 2 and 4; item 3 carried below.
+Found:      the 91 open trades shown in another state are one fault and none other: 39 of the Fundamentals family's open
+            trades on the three indices, each drawn on its rule's and revisions' pages with its stop at none while its
+            account sells it by the stop its own exit placed. The two code-name findings are the companies' quoted release
+            text, which the check leaves alone, as answered. The Sunday sweep of the twenty nights ended at 1 because it
+            found 15 slow pages, and the Run page said "ended in an error, 1".
+Built:      - Every trade Paper trading's pages draw is drawn as its account sells it: a book holding whose own exit placed a
+              stop draws that stop, its risk and its take-profit, where its rule's words stood across both cells, and where
+              it stands in its rule's words until it closes under that stop; a holding whose exit placed none draws as before.
+              The walk's sizing still reads no stop of the holding's own, so no account moves.
+            - The schedule's reading reads each job's newest run tools/scheduled kept for ending otherwise than at nought, and
+              a task whose last run ended in an error says "ended in an error:" and the last line that run printed; with no
+              such log it says its code and that no log of the run was found.
+            - Two decisions; ARCHITECTURE's rows An open trade and What a run overnight did not do widened in place. No
+              migration, no request, no model call, no pin moved.
+Tests:      2 new: a Fundamentals holding drawn with its exit's stop and take-profit and its rule's words, its stop's words
+            once it closes under it, and a quality holding still drawing how its rule sells it; a failed run's last line on
+            its row, the host's lines left out, an older kept run, a clean one and another start's none of its words, and
+            the words cut at 300 characters. The Run page's test of the scheduled tasks card reads the new words of a run
+            with no log.
+Mutated:    the rule, stated before the run: in each, the one expression deciding the property broken. The holding's mapping
+            to its exit's stop returning the trade unchanged: the first test went red, reading the stop as none. The kept
+            run's words never handed to the row: the second went red, reading no words. Each filtered to its test and
+            reverted before anything was committed.
+Claims:     1867, none new: the two decisions are cited from the two rows widened in place.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4555 of 4555 tests ran with none failed, migrations 0 to
+            199 with none pending, schema version 199, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 3, every page drawn in under 3 seconds the first time after a night: the Run page, Marking, Home on each
+            index and History timed read by read over the copy of the store the operator approved, then each slow read
+            made to touch less of the store; the sweep over the merged tree after tonight's night, which the operator named
+            the one that counts; the rest carried as in the entries above.
+
+### 24.59 - correction: the slowest reads of the pages' first drawing after the night come off five indexes only the pages reach, and five reads read less for the same rows   2026-12-08
+
+Ordered:    item 3 of the operator's order on the sweep's findings, word for word in `prompts/2026-12-08-24.59-sweep-fixes.md`:
+            every page under 3 seconds on its first drawing after the night.
+Found:      every statement of the eleven slowest screens timed over the copy of the store the operator approved: the breadth
+            line read every indicator row of the average to learn which nights held one; the History page read every
+            story's text, the Run page every refused source's body and every label's plan, to reach a column stored after
+            it; the Marking page read every filing of a code 650 times; Home's long-test figures read the run log once for
+            each of 1,080 rules; and Home's bands, the report versions and the data check's counts read more rows than they
+            drew.
+Built:      - Migration 200, `indicator_valued`, `news_article_by_session`, `source_document_by_fetched`, `long_filing_by_filed`
+              and `ladder_by_state`, each read by the pages' statements alone through a last term no rule's or night's
+              statement carries.
+            - Home's bands, the report versions, the breadth line, the long-test figures and the data check's counts written
+              again; each compared over the copy with the read it replaces and returning the same rows in the same order.
+            - Over the copy, the eleven screens on a fresh start, before and after: Run 32.5 s to 7.9 s, Marking 3.8 to
+              1.0, Home 11.5 to 5.2, History 7.2 to 0.6, the 400's and 600's Home 8.6 to 4.4 and 4.2; the screens this
+              changes nothing on fell about half, the cache being warmer for the second run.
+            - One decision. No request, no model call, no pin moved; the migration adds indexes and moves no row.
+Tests:      the page-index theory from 11 cases to 16, the breadth line's one read becoming two: each new read off its index and the same read without its
+            last term off none, and no other statement carrying any of the new terms.
+Mutated:    the rule, stated before the run: the newest index migration 200 adds has its last term removed from the
+            migration. `APagesReadComesOffItsIndexAndTheSameReadWithoutItsLastTermDoesNot` went red on `LabelFlips`, the read
+            without its term walking the index. Filtered to the index tests and reverted before anything was committed.
+Claims:     1867, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4560 of 4560 tests ran with none failed, migrations 0 to
+            200 with none pending, schema version 200, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    item 3 still: the Run page and the three Home pages each spend about 3 seconds outside the store's reads, and the
+            400's and 600's heavyweights' closes check every kept bar against a refetch; each worked next. The sweep over
+            the merged tree after tonight's night; the rest carried as in the entries above.
+
+### 24.59 - correction: the night no longer writes an index only a page read, and the breadth line reads its nights off the average's own index   2026-12-09
+
+Ordered:    the operator, after the first night over migration 200: "read the step times and fix it. Make sure nothing in
+            db is getting deleted."
+Found:      the run log of that night against the night before: 3 hours 36 minutes against 51, the indicator step 76
+            minutes against 6, the volume profile 29 against 4 and the ledger 30 against 1; the picker after it 69 minutes
+            against 74. The indicator step writes every stock's whole stored series again each night, and
+            `indicator_valued` named the value in its condition, so every row it rewrote took the index's entry out and
+            put it back. The other four indexes of migration 200 are partial on a term only the pages' reads carry and
+            are read and written by no step that rewrites their rows.
+Built:      - Migration 201 drops `indicator_valued`. Dropping an index removes its entries alone; no table and no row
+              moves, and the store's guard on dropped tables is unchanged.
+            - The Run page's breadth line reads the average's nights off `indicator_by_name` newest first and asks each for
+              its first row holding a value, ending at the first night holding none once one has. Over the operator's
+              store, read-only before the merge, it read the same 53 nights as the old read, in 1.3 seconds against a
+              hundredth.
+            - One decision, narrowing the five-index decision. No request, no model call, no pin moved.
+Tests:      the page-index theory from 16 cases to 17, the breadth line's read becoming the nights and the probe of
+            each; a new test reads every partial index of a migrated store and every write in the shipped source, and
+            holds the indexes naming a column a write sets again on a row it holds to the three stated: the ladder's label,
+            a setup's settled mark and a report request's state.
+Mutated:    the rule, stated before the run: migration 201's drop is taken out of the migration.
+            `NoPartialIndexNamesAColumnAWriteSetsAgainButTheThreeStated` went red, naming `indicator_valued: value`.
+            Filtered to the index tests and reverted before anything was committed.
+Claims:     1867, none new. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4562 of 4562 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the first night over migration 201 read against these figures; the rest carried as in the entries above.

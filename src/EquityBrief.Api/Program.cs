@@ -261,6 +261,8 @@ var pages = new PageCache(
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
+    // see: A screen's drawing asks each read once, and keeps nothing once it is drawn
+    using var once = ReadApi.OneDrawing();
     using var scope = app.Services.CreateScope();
     using var body = new MemoryStream();
     var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
@@ -306,6 +308,9 @@ app.Use(async (context, next) =>
 
     if (!answering || !HttpMethods.IsGet(context.Request.Method) || !path.StartsWith("/screens/", StringComparison.Ordinal) || context.GetEndpoint() is not RouteEndpoint endpoint)
     {
+        // A screen drawn as it is asked for asks each read once too; a press draws in none.
+        using var once = ReadApi.DrawsOnce(context.Request.Method, path) ? ReadApi.OneDrawing() : null;
+
         await next();
 
         return;
@@ -1059,6 +1064,9 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         heldIndex: heldIndex,
         heldStates: accountStates,
         heldReached: export || on is not null || heldCards is not { Count: > 0 } ? null : await read.ExitsReachedAsync(ticker),
+        heldOn: export || on is not null || heldCards is not { Count: > 0 }
+            ? null
+            : await read.TakeProfitsHeldOnAsync(accountStates.Where(state => state.Kind == EquityBrief.Core.Paper.OrderStatus.Bought && state.BoughtOn is not null && state.TakeProfit is not null).Select(state => (state.Ticker, state.BoughtOn!.Value, state.TakeProfit!.Value))),
         // Whether the segment commentary drawn was written from the release's own segment table, which one written before
         // the table was read for its facts was not.
         commentaryFromRelease: written.FirstOrDefault(section => string.Equals(section.Section, EquityBrief.Core.Research.Evidence.Segments, StringComparison.Ordinal)) is { } commentary
@@ -3286,11 +3294,17 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
     // And each open trade a check of the day saw past its take-profit or under its stop, said so until the night records it.
     // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
     var exitsSeen = await read.ExitsReachedAsync();
+    // And each open trade whose high reached its take-profit on a stored session while its account held on, said as a sell
+    // order at a broker would have done.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    var heldOn = await read.TakeProfitsHeldOnAsync(drawn.Open.Where(trade => trade.Ended is null && trade.Target is not null).Select(trade => (trade.Ticker, trade.Bought, trade.Target!.Value)));
     PaperBoughtView Marked(PaperBoughtView trade) =>
         (untold(trade.Ticker, trade.Listed, trade.Bought) ? trade with { Untold = true } : trade) is var told && trade.Ended is null
             && exitsSeen.FirstOrDefault(row => row.Ticker == trade.Ticker && row.Listed == trade.Listed && string.Equals(row.Who, trade.Status?.Who, StringComparison.Ordinal)) is { } seen
             ? told with { Reached = seen.TradeWords }
-            : told;
+            : trade.Ended is null && trade.Target is { } target && heldOn.TryGetValue((trade.Ticker, trade.Bought, target), out var reachedOn)
+                ? told with { Broker = EquityBrief.Core.Paper.TakeProfitDue.BrokerWords(target, reachedOn) }
+                : told;
 
     drawn = drawn with { Open = [.. drawn.Open.Select(Marked)], Closed = [.. drawn.Closed.Select(Marked)] };
 
@@ -3823,6 +3837,7 @@ async Task<IResult> HomeAsync(
         // own Reached today is published again after each check.
         // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
         Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone, settings: StatusSettings()),
+        Today = copying ? null : app.Services.GetRequiredService<IClock>().SessionDateAt(app.Services.GetRequiredService<IClock>().UtcNow),
 
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
         HeldAgain = heldAgain,
