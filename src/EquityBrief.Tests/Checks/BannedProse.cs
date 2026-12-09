@@ -375,9 +375,10 @@ public partial class BannedProse
         + @"|[\w-]+(?:\.[\w-]+)*\.(?:md|html|json|ps1|sh|cs|csproj|slnx|props|yml|db))(?![\w/-])",
         RegexOptions.Compiled);
 
-    // The architecture's words as its reader sees them, its style sheet and its markup set aside.
+    // The architecture's words as its reader sees them, its style sheet, the documents' reader's script, which names the
+    // two documents for the link between them, and its markup set aside.
     internal static string ReaderText(string html) =>
-        WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(html, @"<style[\s\S]*?</style>", " "), "<[^>]+>", " "));
+        WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(Regex.Replace(html, @"<style[\s\S]*?</style>", " "), @"<script id=""rd-script"">[\s\S]*?</script>", " "), "<[^>]+>", " "));
 
     static string[] NamedIn(string html) => [.. NamedByItsPath.Matches(ReaderText(html)).Select(match => match.Value)];
 

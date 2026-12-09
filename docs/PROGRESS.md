@@ -12465,3 +12465,101 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none beyond what the queue names.
+
+### 24.60 - correction: the plan's live sections edited as a spec's are, only what its move archived held unchanged   2026-12-09
+
+Found:      writing 24.60d into the plan, `record-append-only` failed: since 24.60b it held every section the plan stood
+            with before its move unchanged and in order, the live ones with the archived, so no edit to phase 23 or 24's
+            plan could pass. The plan is a spec, edited cleanly with its prior text in the changelog, and only its
+            archived sections are a record's entries.
+Built:      for the plan the test holds unchanged and in order every section the move took to the archive and any section
+            no longer standing under its heading in the live file; a section still standing there is the spec's own. The
+            three records are held as before. Its floor, stated before the run at 250 sections archived, read 187, the
+            phases 0 to 16 and 18 to 22 holding fewer sections than guessed, and stands at 180; the floor of every entry
+            the plan held before the move stays 300.
+Tests:      none new, one widened. 4583 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one expression deciding which sections are live broken once. Every
+            heading in the plan and its archive read as live, so nothing archived is held: red at the floor. With none
+            read as live, the test as it stood before this correction: red over this pull request's plan, naming 23.11 and
+            24.60. Reverted before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying 24.60d's entry below, which lands
+            in the same pull request as this correction, the figures stated there before that run.
+Carried:    none.
+
+### 24.0 planning - amendment: 24.60d, the documents' reader, a fourth part of 24.60 before 24.44's sign-off   2026-12-09
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60c with their corrections; in progress,
+            this amendment; next, 24.60d, then 24.44's sign-off by a fresh session after three nights in a row of clean
+            sweeps on the current build, then the take-profit stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, as their third order of that day changed
+            it before this amendment merged, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-inline-order.md`, built from the approved prototype
+            in `prompts/2026-12-09-docs-reader-prototype/`: the reader inlined in each document from one source under
+            `tools/docs-reader/` by `tools/docs-reader-apply`, a check holding each document's two blocks to the source
+            byte for byte, and nothing else in either document changed; documents and test code alone, restarting no
+            clean night, merged only while no writer runs.
+Planned:    `BUILD_PLAN.md`'s 24.60d with what the reader does, its guards and its done condition, 24.60 built in four
+            parts, its line among the phase's visible output, none in the phase's count of claims and its place in the
+            finishing order, after 24.60c and before 24.44's sign-off. Additions to the orders' words, named in the
+            changelog: the done condition holds both gates, since the browser test joins the suite, one mutation of the
+            reader shown red, the blocks' check shown failing on a one-byte difference, and a read with the scripts
+            blocked asserting every section shows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying 24.60d's entry below, which lands
+            in the same pull request as this amendment on the operator's word that 24.60d be built in it, the figures
+            stated there before that run.
+Carried:    none.
+
+### 24.60 - the documents' reader, its fourth part: each document read a section at a time with search, the reader inlined in each from one source   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60c with their corrections; in progress,
+            24.60d with the plan's amendment and correction in one pull request; next, 24.44's sign-off by a fresh
+            session after three nights in a row of clean sweeps on the current build, then the take-profit stage and 24.45.
+Ordered:    the operator's orders of 2026-12-09 kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md` and
+            `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-inline-order.md`, and their word that 24.60d be
+            built in the plan amendment's pull request.
+Built:      - `tools/docs-reader/reader.css` and `tools/docs-reader/reader.js`, the prototype folder's two files byte for
+              byte, SHA-256 1fde9f949797b15feaaf9ced63796b8d4c002a434a34a318b67ad41d2462c9c8 and
+              7f03f52c07bf98291910d2984158dfd77f5faea84e29880675a4088f5bb4223e, each the prototype's own.
+            - `tools/docs-reader-apply`, with `tools/docs-reader-apply.ps1` through `run-bash.ps1`: one
+              `<style id="rd-style">` block and one `<script id="rd-script">` block on the lines just before `</body>` in
+              each document, any earlier copy replaced, and a second run changing nothing. It removes no file.
+            - Each document with its two blocks set aside equal to main's copy byte for byte, `ARCHITECTURE.html`
+              76b94a42e46b7d42c3dc7d97687d9b2dd4f9932acd07fe6bb18b5558b66f89d8 and `HOW_IT_WORKS.html`
+              bfc2e2264eace7def7bf9acb98947a2954fb35d0363086ff38e153e2c904b3eb, main's hash and the set-aside copy's
+              alike. `ARCHITECTURE.html` now equals the prototype's copy byte for byte; the prototype's copy of the guide
+              predates main's, so the blocks were written into main's.
+            - CLAUDE.md's layout naming the source and the script. `docs/assets/` not created.
+Tests:      7 new under architecture-conformance: each document's two blocks the source files byte for byte (2); the
+            matcher shown finding a byte of a block changed, the source changed and not applied, a block held twice and
+            the blocks taken out (1); in a browser each document read in four parts, every sidebar link opening its page
+            alone, a phrase from each section found and opened with its words marked, every "#id" link opening the page
+            holding its target by a press and three by their address, "Whole page" showing every page and every h2 in
+            its written order, and no error raised (2); with its scripts blocked each document's main shown, every h2 in
+            its written order and the reader not run (2). The populations read from the files: 23 sections and 152 "#id"
+            links in the architecture, 13 and 54 in the guide. Two checks gain only what the new files need, no assertion
+            removed or loosened: the count of bash scripts read whole before they run, 16 to 17 with the apply script
+            meeting its every assertion; and banned-prose's architecture read as its reader sees it setting aside the
+            reader's script block by its id, as it sets aside the style sheet, since the script names the two documents
+            for the link between them. 4583 before, 4590 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the last reader behaviour the order lists, each "#id" link opening the page
+            holding its target. The click handler opening the home page in its place, written into both documents: red
+            at the reading test for both, each link named, the blocks' check green. The source restored and not written
+            in: the blocks' check red for both. The source one byte off, `FILTER_ROWS = 16`, not written in: the blocks'
+            check red for both. Reverted and written in again, every file back to the prototype's bytes and the
+            documents' hashes above, before anything was committed.
+Screens:    1440 and a true 390 in both palettes, each document's home page, the component catalogue, 15.7 Tonight and
+            a search for "fill check", 20 in all, no page wider than its screen. A search result read from a table row
+            runs its cells together with no space between them, "Fill checkRRR WW", as the prototype does.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4590 of 4590 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the run-together cells in a table row's search result, for the operator's word, since the reader's source
+            stays the prototype's byte for byte; `RUNBOOK.md`'s list of scripts naming `tools/docs-reader-apply`, a file
+            outside this part's allowed ones.

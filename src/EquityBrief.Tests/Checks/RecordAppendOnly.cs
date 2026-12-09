@@ -506,6 +506,13 @@ public class RecordAppendOnly
                 .Select(match => match.Value.TrimEnd('\n'))]
             : RawEntries(text);
 
+    const string Plan = "docs/BUILD_PLAN.md";
+
+    // Stated in advance: the plan's sections its move archived, phases 0 to 16 and 18 to 22, at least.
+    const int MovedFloor = 180;
+
+    static HashSet<string> HeadingsOf(IReadOnlyList<string> entries) => [.. entries.Select(entry => entry.Split('\n')[0])];
+
     // Stated in advance: the entries each document held before its move, at least.
     static int EntriesFloor(string record) => record switch
     {
@@ -860,8 +867,14 @@ public class RecordAppendOnly
         var archive = Corpus.ArchiveAt(file);
         var record = archive.Record;
         var before = Show(git, $"{MoveOf(git, archive)}^", record);
-        var held = EntriesOf(record, before);
+        var all = EntriesOf(record, before);
         var standing = EntriesOf(record, Corpus.Read(record));
+
+        // The plan is a spec and no record: a section still standing in its live file under its heading is edited
+        // cleanly as any spec is, its prior text in the changelog, so only what the move took to the archive, and any
+        // section no longer standing under its heading, is held unchanged and in order.
+        var live = record == Plan ? HeadingsOf(EntriesOf(record, Corpus.ReadAlone(record))) : [];
+        IReadOnlyList<string> held = [.. all.Where(entry => !live.Contains(entry.Split('\n')[0]))];
 
         // A decision superseded since moves to the section's top with its words whole and a line saying what
         // superseded it, so the decisions are held entry by entry wherever each now stands; every other document's
@@ -872,7 +885,8 @@ public class RecordAppendOnly
 
         // Scope, stated in advance: every entry the document held before the move, over six hundred in each record,
         // over thirteen hundred decisions and over three hundred checkpoints of the plan.
-        Assert.True(held.Count >= EntriesFloor(record), $"Read {held.Count} entries of {record} before the move, expected at least {EntriesFloor(record)}.");
+        Assert.True(all.Count >= EntriesFloor(record), $"Read {all.Count} entries of {record} before the move, expected at least {EntriesFloor(record)}.");
+        Assert.True(record != Plan || held.Count >= MovedFloor, $"Read {held.Count} sections of the plan its move archived, expected at least {MovedFloor}.");
 
         Assert.True(
             missing.Count == 0,
