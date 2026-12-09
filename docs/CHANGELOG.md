@@ -7,6 +7,20 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - docs/BUILD_PLAN.md - 24.60, the documents in step, the records archive again and what a session loads made smaller, a stage before 24.44's sign-off, at the 24.0 planning amendment
+Was:
+> phase 24's stages ending at 24.59
+> the visible output: "... one page for each stock with the report under tabs, and History a page for each part."
+> the claims phase 24 predicts: "- about 8 at 24.59, section 15's rows of the accounts' statement, the picker's statement, the Run page's board, the loop's pages, the stock's one page and History's pages, the sweep's sum check and Past picks' address."
+> the restated pair: "... Their order of 2026-12-07 adds 24.59, counting about 8, so about 1,913 after 24.45, inside the same range."
+> the finishing order: "... 24.59; then 24.44's sign-off by a fresh session, 24.56's sweep clean over the operator's store on the night before it; and 24.45 after the sign-off."
+Now:
+> the visible output adding "At 24.60 the guide describing the pages as they stand, the take-profit stage written as a checkpoint, and the four documents and the checks' roster holding their finished parts in archives read with them as one."
+> the claims adding none at 24.60, and the pair's sentence "Their order of 2026-12-09 adds 24.60, counting none."
+> "... 24.59; then, on the operator's order of 2026-12-09 kept word for word in `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, 24.60a, 24.60b and 24.60c, each built once the one before has merged, the sign-off session pulling main once they have; then 24.44's sign-off by a fresh session, 24.56's sweep clean over the operator's store on the night before it; and 24.45 after the sign-off."
+> 24.60, the documents in step, the records archive again and what a session loads made smaller, with its parts, its guards and its done condition
+Why: the operator's order of 2026-12-09, their guards and their answers of the same day, kept word for word in `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`.
+
 ### 2026-12-09 - docs/ARCHITECTURE.html and docs/SCHEMA.md - Run and the three Homes held by the page opened, a page drawn before the last job ended a finding, and the sweep's word checks, a 24.59 correction
 Decision: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
 Decision: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
