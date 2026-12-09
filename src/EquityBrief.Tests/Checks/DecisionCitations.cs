@@ -55,8 +55,15 @@ public class DecisionCitations
     {
         var records = RecordFiles();
 
-        return [.. Cited().Where(citation => !records.Contains(citation.File))];
+        return [.. Cited().Where(citation => !records.Contains(citation.File)), .. MovedCitations()];
     }
+
+    // A passage moved out of a spec to stand beneath its decision is still the spec's text, so its citations are read
+    // as the spec's wherever it now stands.
+    internal static IReadOnlyList<CorpusFinding> MovedCitations() =>
+        [.. Corpus.MovedOut.SelectMany(moved => Corpus.Citations(
+            Corpus.ReadAlone(moved.File).Split('\n').Single(line => line.StartsWith(moved.Opens, StringComparison.Ordinal)),
+            moved.Record))];
 
     // The three records and the archives holding their earlier entries, each a dated statement of what the corpus held.
     // The plan's archive holds a spec's finished part and is not among them.
@@ -189,11 +196,13 @@ public class DecisionCitations
         // as the count it is: eight files before, twelve after, and the four are
         // the ones carrying the moved text; and the six archives beside them,
         // which carry the records' earlier entries, the superseded decisions and
-        // the plan's finished phases.
+        // the plan's finished phases; and the roster's long rows' archive.
         Assert.Equal(8, beforeTheWidening.Length);
         Assert.Equal(6, Corpus.Archives.Length);
-        Assert.Equal(beforeTheWidening.Length + rules.Count + Corpus.Archives.Length, documents.Count);
+        Assert.Single(Corpus.RowArchives);
+        Assert.Equal(beforeTheWidening.Length + rules.Count + Corpus.Archives.Length + Corpus.RowArchives.Length, documents.Count);
         Assert.All(Corpus.Archives, archive => Assert.Contains(archive.File, documents));
+        Assert.All(Corpus.RowArchives, archive => Assert.Contains(archive.File, documents));
     }
 
     [Fact]

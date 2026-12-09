@@ -55,6 +55,30 @@ internal static class Corpus
 
     internal const string TakesEachSuperseded = "This file takes each decision superseded from now on, at the section's top.";
 
+    // A rules file's table rows too long to load with it, each moved whole to an archive of its own and read back in
+    // place of the short row standing under its first cell's name, which names the archive.
+    internal sealed record RowArchive(string Record, string File);
+
+    internal static readonly RowArchive[] RowArchives = [new(".claude/rules/checks.md", "docs/archive/checks-roster-history.md")];
+
+    // A passage moved whole out of a spec to stand as a paragraph of its own beneath the decision it came from, read
+    // back in place of the words naming that decision, which the spec carries where the passage stood.
+    internal sealed record Moved(string Record, string Names, string File, string Opens);
+
+    internal static readonly Moved[] MovedOut =
+    [
+        new(
+            "CLAUDE.md",
+            "Its carve-outs, each citing the decision it came from, stand under **The nightly run is arithmetic only** in `docs/DECISIONS.md`.",
+            "docs/DECISIONS.md",
+            "The carve-outs named below are stated rather than left to be discovered"),
+        new(
+            "CLAUDE.md",
+            "What is kept apart from the bars, and what alone reads it, stands under **Bars are never interpolated** in `docs/DECISIONS.md`.",
+            "docs/DECISIONS.md",
+            "History the operator pulls for the years before the store"),
+    ];
+
     // The path-scoped rules, read from the directory rather than listed, so a
     // fifth rules file cannot be added outside every check at once. A list here
     // would be a second statement of what the directory holds, and the whole
@@ -100,27 +124,89 @@ internal static class Corpus
     // through two members would be two keys of one name.
     internal static IReadOnlyList<string> SpecsAndRules => [.. Specs, .. Rules];
 
-    internal static IReadOnlyList<string> Documents => [.. Specs, .. Rules, .. Records, .. Archives.Select(archive => archive.File)];
+    internal static IReadOnlyList<string> Documents =>
+        [.. Specs, .. Rules, .. Records, .. Archives.Select(archive => archive.File), .. RowArchives.Select(archive => archive.File)];
 
-    // A document with archives is read whole, each archive's entries in their place, so no check reading it can read
-    // the live file alone; every other file is read as it stands.
+    // A document with archives is read whole, each archive's entries in their place, each archived row in its short
+    // row's place and each passage moved out back where it stood, so no check reading it can read the live file alone;
+    // every other file is read as it stands.
     internal static string Read(string relative)
     {
         var archives = ArchivesOf(relative);
-
-        if (archives.Count == 0)
-        {
-            return ReadAlone(relative);
-        }
-
-        var whole = Unpointed(archives, ReadAlone(relative));
+        var whole = archives.Count == 0 ? ReadAlone(relative) : Unpointed(archives, ReadAlone(relative));
 
         foreach (var archive in archives.Reverse())
         {
             whole = Into(archive, whole, ReadAlone(archive.File));
         }
 
+        foreach (var rows in RowArchives.Where(rows => string.Equals(rows.Record, relative, StringComparison.Ordinal)))
+        {
+            whole = RowsBack(rows, whole, ReadAlone(rows.File));
+        }
+
+        foreach (var moved in MovedOut.Where(moved => string.Equals(moved.Record, relative, StringComparison.Ordinal)))
+        {
+            whole = MovedBack(moved, whole, ReadAlone(moved.File));
+        }
+
         return whole;
+    }
+
+    // The live file with each archived row in place of the one row starting with the same first cell, that row naming
+    // the archive. An archive not opening on one line naming its live file and saying it takes no new entry, a row with
+    // no such short row or more than one, and a live row naming the archive that no archived row stands for, are
+    // refused rather than read as the file.
+    internal static string RowsBack(RowArchive archive, string live, string archived)
+    {
+        var opening = archived.IndexOf("\n\n", StringComparison.Ordinal);
+        var first = opening < 0 ? string.Empty : archived[..opening];
+
+        if (first.Length == 0 || first.Contains('\n') || !first.Contains(archive.Record, StringComparison.Ordinal) || !first.EndsWith(TakesNoNewEntry, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"{archive.File} does not open with one line naming {archive.Record} and saying it takes no new entry.");
+        }
+
+        var lines = live.Split('\n');
+        var back = 0;
+
+        foreach (var row in archived[(opening + 2)..].Split('\n').Where(line => line.StartsWith("| `", StringComparison.Ordinal)))
+        {
+            var cell = row[..(row.IndexOf("` |", StringComparison.Ordinal) + 3)];
+            var at = lines.Select((line, index) => (line, index)).Where(pair => pair.line.StartsWith(cell, StringComparison.Ordinal)).Select(pair => pair.index).ToArray();
+
+            if (at.Length != 1 || !lines[at[0]].Contains(archive.File, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"{archive.Record} holds {at.Length} row(s) starting {cell}, where one naming {archive.File} stands for its archived row.");
+            }
+
+            lines[at[0]] = row;
+            back++;
+        }
+
+        var naming = lines.Count(line => line.Contains(archive.File, StringComparison.Ordinal));
+
+        if (back == 0 || naming != 0)
+        {
+            throw new InvalidOperationException($"{archive.Record} holds {naming} row(s) naming {archive.File} that no archived row stands for, of {back} put back.");
+        }
+
+        return string.Join('\n', lines);
+    }
+
+    // The spec with the moved passage back in place of the words naming its decision, the passage being the one line
+    // of the file it moved to opening as it says. Either found other than once is refused.
+    internal static string MovedBack(Moved moved, string live, string holding)
+    {
+        var passages = holding.Split('\n').Where(line => line.StartsWith(moved.Opens, StringComparison.Ordinal)).ToArray();
+        var names = Regex.Matches(live, Regex.Escape(moved.Names)).Count;
+
+        if (passages.Length != 1 || names != 1)
+        {
+            throw new InvalidOperationException($"{moved.File} holds {passages.Length} line(s) opening \"{moved.Opens}\" and {moved.Record} names its decision {names} time(s), where each is once.");
+        }
+
+        return live.Replace(moved.Names, passages[0], StringComparison.Ordinal);
     }
 
     // One file as it stands, a live record without its archive among them.

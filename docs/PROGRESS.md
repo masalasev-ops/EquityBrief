@@ -12301,3 +12301,124 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none beyond what the queue names.
+
+### 24.60 - what a session loads, its third part: the roster's long rows whole in an archive read with checks.md as one, the nightly carve-outs and the Bars rule's exceptions beneath their decisions, and each tools script one line in CLAUDE.md   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report, 24.60a and 24.60b with their corrections; in progress,
+            24.60c, this entry; next, phase 23's sign-off and then 24.44's by one fresh session after three nights in a row
+            of clean sweeps on the current build, then the take-profit stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, part 24.60c, with their guards and their answers on 4a and 4b, kept word
+            for word in `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, built from 24.60b's commit while
+            24.60b waited on a writer to merge, on the operator's word of the same afternoon to go on with it. Documents,
+            the checks and the rebuild script alone: no shipped source, so neither a night's build nor the read surface
+            changes, and the three clean nights do not restart. Built in its own worktree; nothing under `data/` or
+            `prompts/` touched.
+Moved:      in one commit of its own, the one that adds `docs/archive/checks-roster-history.md`, by a one-off command run
+            once from the session's scratch folder and not committed, as 24.60b's was, each block a whole run of text,
+            line endings and encoding as they stood:
+            `.claude/rules/checks.md`'s six roster rows longer than 5,000 characters, `architecture-conformance`,
+            `fixture-expectations`, `nightly-run`, `read-surface`, `nightly-cost` and `claim-admissibility`, lines 23, 47,
+            51, 52, 55 and 58, 295467 bytes, to the archive beneath its opening line and the roster's two header lines;
+            CLAUDE.md's rule on nightly calls from "The carve-outs named below" to its end, 10318 bytes, as a paragraph of
+            its own beneath **The nightly run is arithmetic only** in `DECISIONS.md`, and its rule that bars are
+            append-only from "History the operator pulls" to its end, 7469 bytes, beneath **Bars are never interpolated**;
+            neither decision held either word for word before, so each is written once;
+            CLAUDE.md's layout, the 39 lines of the 14 scripts it described on more than one line, `merge`,
+            `ledger-build`, `localrun`, `monthly`, `offpeak`, `publish-site`, `backup`, `remedy`, `remedies/`,
+            `scheduled`, `schedule`, `nights-keep`, `wrapper-probe` and `records-rebuild`, none of whose descriptions
+            RUNBOOK held word for word, to a fenced block in RUNBOOK's new What each script under tools/ does, beside
+            What runs, and when, as the layout gave them. Most of the fourteen have no account of their own in RUNBOOK,
+            so the descriptions stand together in that one section rather than scattered; the five single-line scripts
+            keep their lines as they stood.
+            The command left a placeholder where each new line goes, written then through the editor, and copied the
+            changelog's prior text from CLAUDE.md at the move's parent.
+Written:    the six short rows, each its whole row's opening word for word and then "Everything else it asserts stands
+            in its whole row in `docs/archive/checks-roster-history.md`, read with this file as one"; the sentence in
+            each of CLAUDE.md's two rules naming the decision its block stands under; the fourteen one-line
+            descriptions; the line after the layout saying the longer descriptions stand in RUNBOOK; the layout's line
+            for the new archive; and a paragraph beside the archive paragraph saying what the archive holds and how the
+            checks read it. Each was set aside by the rebuild below.
+Rows:       each short row checked against the row it replaces, its words before "Everything else" being the whole
+            row's own opening, ending where the whole row's clause or sentence ends: `architecture-conformance` to "in
+            both directions", where the whole row goes on "; and a check a row names"; `fixture-expectations` to "which
+            of the two it is", where it goes on "; and a name's group"; `nightly-run` to "before anything is stored",
+            where it goes on ". The rule version step"; `read-surface` to "against the store", where it goes on "; every
+            screen"; `nightly-cost` to "grow with the population", where it goes on ". The first two carve-outs";
+            `claim-admissibility` to "can be written", where it goes on ". A poisoned paragraph". None states anything
+            its whole row does not, and `record-append-only` now asserts each of the six so.
+Sizes:      in bytes. CLAUDE.md 58669 before, 39710 after; `.claude/rules/checks.md` 352445 before, 60006 after; the new
+            archive 295760; `RUNBOOK.md` 515581 before, 519503 after; `DECISIONS.md` 1939013 before, 1956804 after.
+            What a fresh session loads at start is CLAUDE.md alone, 39710 bytes; the rules files load by path, `checks.md`
+            60006 for `tools/**` and `src/EquityBrief.Tests/**`, `corpus-edits.md` 5877 for `docs/**` and `src/**`,
+            `scripts.md` 4862 for `tools/**`, and `writing-tests.md` 5487 for `src/EquityBrief.Tests/**` and
+            `docs/PROGRESS.md`.
+Rules:      every rule CLAUDE.md stated before is still stated, checked rule by rule over its 46 paragraphs opening on a
+            bold rule: 44 stand word for word; "The nightly run makes no language model call and no per-name network
+            request" keeps its first four sentences, to "is a defect, not a feature", and names **The nightly run is
+            arithmetic only**, under which each carve-out stands with the citation of the decision it came from; "Bars
+            are append-only and never interpolated" keeps its first four sentences and their citation, and names **Bars
+            are never interpolated**, under which what is kept apart from the bars and what alone reads it stands. The
+            layout still names every script under `tools/`, and the roster still names every check, 57 rows, each in
+            its order. The two paragraphs CLAUDE.md gains state no rule of their own.
+Rebuilt:    `tools/records-rebuild`, with `tools/records-rebuild.ps1` handing it to bash, now rebuilds both parts:
+            24.60b's four documents at its move, and every file this part touches at the move's parent from where the
+            moved text now stands, each roster row back in its short row's place, the two blocks back from the
+            decisions, the fourteen descriptions back from the runbook, and the lines written new, the moved blocks
+            and this part's changelog and build record entries set aside, the build record read at the commit that
+            wrote this entry. Its output for this part:
+            records-rebuild: what a session loads, originals at the move's parent
+            .claude/rules/checks.md  original fb965672e4249a779969eba0a84f0c148afbb15bb5fedc4a3eda2d4ae9807993  same
+            CLAUDE.md  original b848652927d5713535c6925c22029b6953753a9ad34fbdca35bdf845098d36bb  same
+            docs/DECISIONS.md  original d990a86b7b72a1594945a0ec3713359732b98fc517d95bd1bd262fe5bd4b17ae  same
+            docs/RUNBOOK.md  original 6f5621bade142fd555977be6ff423ba89795f2125633d865169d21c12ab6673e  same
+            docs/CHANGELOG.md  original f71a4bce380b2d25c6d9d0557a097410ac80d8b78b2dcfd932b8b488264fd1a0  same
+            docs/PROGRESS.md  original 99d0be06071bf2c259ffba7deba559856069df675007a796a04e363caa0ef15d  same
+            each rebuild's hash equal to its original's, and 24.60b's four documents the same as its entry gives.
+Checks:     each only gains the paths its text moved to. `Corpus.cs` holds the roster's archive and the two passages
+            moved out, and reading CLAUDE.md or `checks.md` puts each whole row back in its short row's place and each
+            passage back where it stood, refusing a short row not naming the archive, a row standing other than once
+            and a passage or its decision's name found other than once; so every check reading either file through the
+            corpus, `nightly-run`'s search for a step named by number, `pinned-constants`, `stated-counts` and
+            `banned-prose` among them, reads the text where it now stands. `coverage-reported` reads the roster's count
+            of checks from the live table alone; the carve-out count reads CLAUDE.md with its carve-outs back and
+            asserts they no longer stand in the live file; `decision-resolves` reads the archive among the documents,
+            counted; `no-superseded-citation` reads the two passages' citations as CLAUDE.md's where they now stand.
+            `record-append-only` gains three tests: the archive stands as its move wrote it, holds the six rows over
+            5,000 characters the roster held before the move and no other, each read back once in its place with the
+            same checks in the same order, each short row its whole row's opening; each passage stands whole once
+            beneath its decision as a paragraph of its own and is read back into the line it stood in; and the two
+            readers over constructed text, putting back what stands once and refusing each case above. No assertion is
+            removed, loosened, skipped or marked to ignore. Tests: 4579 before, 4582 after, read off the suite's own
+            list.
+Citations:  4958 in the documents and 7022 in the code, every `.cs` and project file under `src/`, before the move and
+            the same after, read with one reader over both trees; every one resolving and none to a superseded decision
+            outside the records, the moved passages' read as CLAUDE.md's. HasLanded reports 326 checkpoints built and 25
+            phases planned before and after, 17.2a not landed in both. No link or anchor points into moved text; the
+            plan's mentions of the hard rule's carve-out, at its lines 138, 1056 and 1218, describe past work, and
+            CLAUDE.md names the decision the carve-outs now stand under.
+Diff:       against main, only CLAUDE.md, `.claude/rules/checks.md`, `RUNBOOK.md`, `DECISIONS.md`,
+            `docs/archive/checks-roster-history.md`, `PROGRESS.md`, `CHANGELOG.md`, the checks under
+            `src/EquityBrief.Tests` and the script.
+Fixture:    none owed: no behaviour of the tool changes, and the readers' own constructed cases stand in
+            `record-append-only`.
+Mutation:   the rule, stated before each run: one mutation for each new reader, each on the file holding its target,
+            its prediction written first, filtered to the named checks, made in this worktree and restored through the
+            editor with git reading the file unchanged. (a) one word of the `read-surface` row edited in the archive:
+            predicted red at the roster archive's test. (b) the archive's name taken out of the `nightly-cost` short row:
+            predicted red at the roster archive's test and at `stated-counts`' rules files test, the roster no longer
+            read. (c) one word of the carve-outs passage edited in `DECISIONS.md`: predicted red at the passages' test
+            alone. (d) the sentence naming **Bars are never interpolated** taken out of CLAUDE.md: predicted red at the
+            passages' test and the carve-out count, CLAUDE.md no longer read. Results: (a) red at the roster archive's test
+            alone; (b) red at the roster archive's test and at `stated-counts`' rules files test; (c) red at the passages'
+            test and also at the carve-out count, not predicted, the word edited, "stated", standing in the sentence the
+            carve-out count looks for, so the passage edited no longer read back as the sentence it holds; (d) red at the
+            passages' test and the carve-out count. (a), (b) and (d) as predicted.
+Before:     the phase report over 24.60b's tree, the tree main holds once it merged: 69 tables, 1868 claims, 1868
+            passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a floor of
+            34, 57 checks run and passed, 4579 tests.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4582 of 4582 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none beyond what the queue names.

@@ -247,6 +247,52 @@ To switch one on again: `Enable-ScheduledTask -TaskPath '\EquityBrief\' -TaskNam
 
 Nothing started by hand runs while the night, the AI stock picker, its picks proof, the site sweep or a fill check runs (see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs). A worker verb typed at a command or started by a page's press says what it waits for and begins once that has finished. One still going when one of the five begins stops at its next safe point and goes on after it: the drain between two reports, the ledger's build between two nights and the monthly run between two steps; the labeller ends between two articles and the next off-peak run labels the rest. The store's copy gives way whoever started it, removing what it had written and writing it again. A verb of one short step waits only before it begins. The scheduler's own runs are told apart by `EquityBrief__StartedBy`, which `tools/scheduled` and `tools/nightly` set for everything they start. A fill check counts from the moment its task starts, up to an hour before it reads. The night never waits. Builds, tests, the gates and readings of the store are no worker verb and nothing holds them, so they are not started by hand in those hours either.
 
+### What each script under tools/ does
+
+CLAUDE.md's repository layout gives each script under `tools/` one line. Where it gave a longer description, the description stands here whole, as the layout gave it.
+
+```
+                  merge  merge.ps1   merge a pull request, fast-forward main and apply the migrations it
+                                 carries in the same step
+                  ledger-build  ledger-build.ps1   build the setup ledger's history by hand from a
+                                 clean copy of the main checkout's commit, as a night is built
+                  localrun  localrun.ps1   the local run, what the scheduler calls at its two slots, 12:05
+                                 and 21:40 UTC every day, and what writes a reading version or reads
+                                 the stored releases twice by hand, from a clean copy of the main
+                                 checkout's commit
+                  monthly  monthly.ps1   the monthly run, what the scheduler calls on the first Saturday
+                                 of the month, from a clean copy of the main checkout's commit
+                  offpeak  offpeak.ps1   the off-peak run, what the scheduler calls five minutes after each
+                                 peak window ends, every day:
+                                 the labeller, the ratings refresh, the short interest reader, the names
+                                 refresh once a week and then the drain over the reports the night queued,
+                                 from a clean copy of the main checkout's commit
+                  publish-site  publish-site.ps1   the read-only copy on Cloudflare Pages, run by hand and by the
+                                 scheduler once the off-peak run has finished: the site's screens written under
+                                 the data root from a clean copy of the main checkout's commit, read for anything
+                                 that must not leave the machine, and uploaded only with --upload
+                  backup  backup.ps1   the store's copy, what the scheduler calls at 07:00 UTC on the mornings
+                                 after the weekday nights and what copies it by hand, run from the build the
+                                 newest night made
+                  remedy  remedy.ps1   run a remedy file, the worker commands a change owes the
+                                 operator's store, one a line in order, stopping at the first failure
+                  remedies/      one file per remedy, named by date, checkpoint and what it does,
+                                 committed with the change that owes it
+                  scheduled  scheduled.ps1   what the scheduler calls for every job but the night: runs
+                                 the job and keeps what it prints in a file of its own run, a clean run's
+                                 until the job's next starts and a failed one's 30 days
+                  schedule  schedule.ps1   reads the machine's own scheduler as each job starts and keeps under the
+                                 data root what it says of every task, which the Run page and Home draw
+                  nights-keep    sourced by the five scripts that build a copy of main's commit, before
+                                 the worker starts: keeps three copies under the data root's nights/
+                                 and removes the rest
+                  wrapper-probe  wrapper-probe.ps1   a script that prints on both streams
+                                 and fails, so the suite can prove a wrapper returns both
+                  records-rebuild  records-rebuild.ps1   rebuilds each document the records archive
+                                 moved text out of, from its live file and its archive, and prints
+                                 the SHA-256 of each original and each rebuild; writes nothing
+```
+
 ## Opening the screens
 
 The screens are one page the read surface serves from the store the night writes. From the repository root, in a terminal left open:
