@@ -7,21 +7,122 @@ using EquityBrief.Data;
 
 namespace EquityBrief.Tests.Store;
 
-// The pages' reads of one indicator on a night and of the members' readings on a night or of one stock come off the two
-// indexes migration 199 adds, and the nights holding an average, the members' stories' nights, the sources refused over a
-// window, a code's filings around a mark and every stock's labels night to night off the five migration 200 adds, and the same reads without their last term, as every rule's and night's is
-// written, touch none of them; and the accounts' answer is kept across a write by a run that changes no account, and worked again after one that may.
+// The pages' reads of one indicator on a night, the nights holding an average and of the members' readings on a night or of
+// one stock come off the two indexes migration 199 adds, and the members' stories' nights, the sources refused over a window,
+// a code's filings around a mark and every stock's labels night to night off the four of migration 200 that stand, and the
+// same reads without their last term, as every rule's and night's is written, touch none of them; no partial index names a
+// column a write sets again but the three stated; and the accounts' answer is kept across a write by a run that changes no
+// account, and worked again after one that may.
 // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
 // see: The pages' slowest reads after the night come off five more indexes that no rule or night reads
+// see: A page's index names no column the night writes again on rows it already holds
 public class PageReadIndexTests
 {
+    // The partial indexes naming a column, in their key or their condition, that a write of the shipped source sets again on a
+    // row the table holds, "*" for a write replacing the whole row: the ladder's label is set on each stock's row of the night
+    // alone, a setup is settled once, from open, and a report request's state moves as the drain takes it and settles it, so
+    // none moves an entry of a row the index has held night after night.
+    static readonly Dictionary<string, string[]> SetAgain = new(StringComparer.Ordinal)
+    {
+        ["ladder_by_state"] = ["*", "trend_state"],
+        ["research_request_one_outstanding_per_name"] = ["state"],
+        ["setup_settled"] = ["settled"],
+    };
+
+    [Fact]
+    public void NoPartialIndexNamesAColumnAWriteSetsAgainButTheThreeStated()
+    {
+        var indexes = new List<(string Name, string Table, string Sql)>();
+
+        using (var store = new TemporaryStore().Migrated())
+        using (var connection = store.Open())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT name, tbl_name, sql FROM sqlite_master WHERE type = 'index' AND sql LIKE '% WHERE %';";
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                indexes.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+            }
+        }
+
+        var set = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+
+        void Sets(string table, string column)
+        {
+            if (!set.TryGetValue(table, out var columns))
+            {
+                set[table] = columns = new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            columns.Add(column);
+        }
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(Repository.Root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}EquityBrief.Tests{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !file.EndsWith("SchemaMigrations.cs", StringComparison.Ordinal)))
+        {
+            var text = File.ReadAllText(file);
+
+            foreach (Match insert in Regex.Matches(text, @"INSERT\s+(OR\s+(\w+)\s+)?INTO\s+(\w+)\b(.*?);", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            {
+                if (insert.Groups[2].Value.Equals("REPLACE", StringComparison.OrdinalIgnoreCase))
+                {
+                    Sets(insert.Groups[3].Value, "*");
+                }
+
+                if (Regex.Match(insert.Groups[4].Value, @"DO\s+UPDATE\s+SET\s+(.*?)(?:\bWHERE\b|$)", RegexOptions.Singleline | RegexOptions.IgnoreCase) is { Success: true } update)
+                {
+                    foreach (Match column in Regex.Matches(update.Groups[1].Value, @"(\w+)\s*="))
+                    {
+                        Sets(insert.Groups[3].Value, column.Groups[1].Value);
+                    }
+                }
+            }
+
+            foreach (Match update in Regex.Matches(text, @"UPDATE\s+(\w+)\s+SET\s+(.*?)(?:\bWHERE\b|;)", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            {
+                foreach (Match column in Regex.Matches(update.Groups[2].Value, @"(\w+)\s*="))
+                {
+                    Sets(update.Groups[1].Value, column.Groups[1].Value);
+                }
+            }
+        }
+
+        var named = new SortedDictionary<string, string[]>(StringComparer.Ordinal);
+
+        foreach (var (name, table, sql) in indexes)
+        {
+            var on = Regex.Match(sql, @"\((.*?)\)\s+WHERE\s+(.*)$", RegexOptions.Singleline);
+            var columns = on.Groups[1].Value.Split(',').Select(column => column.Trim().Split(' ')[0])
+                .Concat(Regex.Matches(on.Groups[2].Value, @"\b[a-z_]+\b").Select(word => word.Value))
+                .Append("*")
+                .ToHashSet(StringComparer.Ordinal);
+            string[] again = [.. columns.Where(column => set.GetValueOrDefault(table)?.Contains(column) == true).Order(StringComparer.Ordinal)];
+
+            if (again.Length > 0)
+            {
+                named[name] = again;
+            }
+        }
+
+        Assert.Contains(indexes, index => index.Name == "indicator_by_name");
+        Assert.Equal(SetAgain.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => $"{pair.Key}: {string.Join(", ", pair.Value)}"),
+            named.Select(pair => $"{pair.Key}: {string.Join(", ", pair.Value)}"));
+    }
+
     public static TheoryData<string, string, string, string> Statements => new()
     {
         { "PaperReads", "TypicalMoveRows", "indicator_by_name", " AND session_date <> ''" },
         { "PaperReads", "PickerCostRows", "member_reading_by_session", " AND ticker <> ''" },
         { "ReadApi", "TypicalMovesOn", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "JudgeTypicals", "indicator_by_name", " AND session_date <> ''" },
-        { "ReadApi", "AveragedSessionsUpTo", "indicator_valued", " AND name <> ''" },
+        { "ReadApi", "SessionsOfTheAverageUpTo", "indicator_by_name", " AND session_date <> ''" },
+        { "ReadApi", "AverageHeldOn", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "AveragesOnSessions", "indicator_by_name", " AND session_date <> ''" },
         { "ReadApi", "NewsMoodOn", "news_article_by_session", " AND a.article_id <> ''" },
         { "ReadApi", "RefusedDocumentsInWindow", "source_document_by_fetched", " AND id <> ''" },
@@ -159,7 +260,7 @@ public class PageReadIndexTests
                 open = named.Groups[1].Value;
             }
 
-            if (new[] { "session_date <> ''", "ticker <> ''", "name <> ''", "id <> ''", "filed <> ''", "as_of <> ''" }.Any(term => lines[at].Contains(term, StringComparison.Ordinal)))
+            if (new[] { "session_date <> ''", "ticker <> ''", "id <> ''", "filed <> ''", "as_of <> ''" }.Any(term => lines[at].Contains(term, StringComparison.Ordinal)))
             {
                 yield return open ?? $"line {at + 1}";
             }
