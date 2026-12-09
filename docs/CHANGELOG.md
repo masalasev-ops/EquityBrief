@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - docs/BUILD_PLAN.md - 24.60d, the documents' reader, a fourth part of 24.60 before 24.44's sign-off, at the 24.0 planning amendment
+Was:
+> the visible output's "At 24.60 ..., and the four documents and the checks' roster holding their finished parts in archives read with them as one."
+> the claims ending their 24.60 line at "- none at 24.60, the documents put in step, their finished parts moved whole and the checks reading the text where it now stands;"
+> the pair's "Their order of 2026-12-09 adds 24.60, counting none, and writes the take-profit stage as 24.61, counting about 3."
+> the finishing order's "...24.60a, 24.60b and 24.60c, each built once the one before has merged, ..."
+> 24.60's "It is built in three parts, 24.60a, 24.60b and 24.60c, each its own pull request built once the one before has merged, each merged only while no writer runs; the sign-off session pulls main once they have merged."
+> 24.60 ending at its done condition for 24.60a, 24.60b and 24.60c
+Now:
+> the visible output adding "and at 24.60d `ARCHITECTURE.html` and the guide read a section at a time, with search, from one stylesheet and one script"
+> the claims adding "- none at 24.60d, the documents' reader, which changes no wording, figure, table, id or order of either document;"
+> the pair adding "Their second order of that day adds 24.60d, counting none."
+> the finishing order adding 24.60d after 24.60c, on the second order, before 24.44's sign-off
+> 24.60 built in four parts, 24.60d alone adding files beside the documents, none of them shipped source
+> 24.60d, the documents' reader, with what it does, its guards and its done condition
+Why: the operator's order of 2026-12-09, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, built from the approved prototype in `prompts/2026-12-09-docs-reader-prototype/`. Its guard list gains the part's own entries in `PROGRESS.md` and `CHANGELOG.md`, which the layout line's prior text and the entry's hashes need, and its done condition gains the phase report, since the part adds a test to the suite, and one mutation of the reader shown red.
+
 ### 2026-12-09 - docs/RUNBOOK.md - a run waiting for its time or for another run holds nothing back until ten minutes before its work, a 24.59 correction
 Decision: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
 Was:

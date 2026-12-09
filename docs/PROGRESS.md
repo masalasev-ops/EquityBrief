@@ -12489,3 +12489,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none.
+
+### 24.0 planning - amendment: 24.60d, the documents' reader, a fourth part of 24.60 before 24.44's sign-off   2026-12-09
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60c with their corrections; in progress,
+            this amendment; next, 24.60d, then 24.44's sign-off by a fresh session after three nights in a row of clean
+            sweeps on the current build, then the take-profit stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, built from the approved prototype in
+            `prompts/2026-12-09-docs-reader-prototype/`: the two documents each gain one stylesheet link and one script
+            tag and change nothing else; documents and test code alone, restarting no clean night, merged only while no
+            writer runs.
+Planned:    `BUILD_PLAN.md`'s 24.60d with what the reader does, its guards and its done condition, 24.60 built in four
+            parts, its line among the phase's visible output, none in the phase's count of claims and its place in the
+            finishing order, after 24.60c and before 24.44's sign-off. Two additions to the order's words, each named in
+            the changelog: the guards allow the part's own entries in `PROGRESS.md` and `CHANGELOG.md`, which the layout
+            line's prior text and the entry's hashes need; and the done condition holds both gates and one mutation of
+            the reader, since the browser test joins the suite.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4583 of 4583 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none.
