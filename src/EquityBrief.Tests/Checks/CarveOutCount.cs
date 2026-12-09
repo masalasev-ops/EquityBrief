@@ -16,9 +16,11 @@ public class CarveOutCount
     [Fact]
     public void TheNightlyRunsCarveOutsAreStatedWithNoCountAndNonePlacedByNumber()
     {
-        var rules = File.ReadAllText(Path.Combine(Repository.Root, "CLAUDE.md"));
+        // CLAUDE.md read with its carve-outs back from the decision they stand under.
+        var rules = Corpus.Read("CLAUDE.md");
 
         Assert.Contains("The carve-outs named below are stated rather than left to be discovered", rules, StringComparison.Ordinal);
+        Assert.DoesNotContain("The carve-outs named below are stated rather than left to be discovered", Corpus.ReadAlone("CLAUDE.md"), StringComparison.Ordinal);
         Assert.Empty(CountsIn(rules));
 
         // The sentence as it read before the correction, found on both counts.

@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Rebuilds each document the records archive moved text out of, as it stood before the move, from its live file and
-# its archive as the move wrote them, and prints the SHA-256 of each original and of each rebuild. Writes nothing.
+# Rebuilds each file the records archive moved text out of or into, as it stood before the move, from where the moved
+# text now stands, and prints the SHA-256 of each original and of each rebuild. Writes nothing.
 #
-# Each block goes back before the live line it stood before, or at the end where it stood last. The line beneath a
-# live file's title is its pointer line and is set aside: the original's own second line is taken back where it
-# named an archive, and the line the move added is dropped where it did not.
+# Its first part, the four documents: each block goes back before the live line it stood before, or at the end where
+# it stood last. The line beneath a live file's title is its pointer line and is set aside: the original's own second
+# line is taken back where it named an archive, and the line the move added is dropped where it did not.
 #
-# Usage: tools/records-rebuild [move]
-#   move   the commit that wrote the archives; by default the one that added docs/archive/BUILD_PLAN-phases-0-to-22.md.
-#          The original is that commit's parent. With --tree the live files and archives are read from the working
-#          tree instead of the commit.
+# Its second part, what a session loads: each roster row of checks.md in its archive goes back in place of the short
+# row under its check's name; CLAUDE.md's two blocks come back from DECISIONS.md in place of the sentence naming the
+# decision each stands under, and its longer tools descriptions from RUNBOOK.md in place of their one-line forms;
+# the lines the part wrote new are set aside, and the decisions, the runbook, the changelog and the build record are
+# rebuilt with the moved blocks and the part's own entries set aside.
+#
+# Usage: tools/records-rebuild [--tree]
+#   Each part's originals are at the parent of the commit that wrote its archive, and its live files at that commit,
+#   the second part's build record at the commit that wrote its entry. With --tree the second part's live files are read from the working tree and its originals at HEAD, before its
+#   move is committed.
 set -euo pipefail
 
 # see: A script is read whole before it runs, so an edit to it never reaches a run already going
@@ -18,36 +24,31 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 tree=0
-move=""
 
 for arg in "$@"; do
     case "$arg" in
         --tree) tree=1 ;;
-        *) move="$arg" ;;
+        *) echo "records-rebuild: takes --tree alone, not $arg" >&2; exit 2 ;;
     esac
 done
 
-if [ -z "$move" ]; then
-    move="$(git log --diff-filter=A --format=%H -- docs/archive/BUILD_PLAN-phases-0-to-22.md | tail -n 1)"
-fi
+first="$(git log --diff-filter=A --format=%H -- docs/archive/BUILD_PLAN-phases-0-to-22.md | tail -n 1)"
+second="$(git log --diff-filter=A --format=%H -- docs/archive/checks-roster-history.md | tail -n 1)"
 
-if [ "$tree" = 1 ]; then
-    move="${move:-HEAD}"
-    original="HEAD"
-else
-    original="$move^"
-fi
-
-if [ -z "$move" ]; then
-    echo "records-rebuild: no commit adds docs/archive/BUILD_PLAN-phases-0-to-22.md; name the move" >&2
+if [ -z "$first" ]; then
+    echo "records-rebuild: no commit adds docs/archive/BUILD_PLAN-phases-0-to-22.md" >&2
     exit 2
 fi
 
+# The commit the live files are read at, or empty for the working tree.
+at=""
+original=""
+
 read_at() {
-    if [ "$tree" = 1 ]; then
+    if [ -z "$at" ]; then
         cat "$1"
     else
-        git show "$move:$1"
+        git show "$at:$1"
     fi
 }
 
@@ -104,26 +105,144 @@ second_of() {
     esac
 }
 
+# checks.md with each archived row back in place of the short row under its check's name.
+rows_back() {
+    awk '
+        FNR == 1 { file++ }
+        file == 1 {
+            if (index($0, "| `") == 1) { split($0, cell, "`"); row[cell[2]] = $0; rows++ }
+            next
+        }
+        index($0, "| `") == 1 {
+            split($0, cell, "`")
+            if (cell[2] in row) { printf "%s\n", row[cell[2]]; back++; next }
+        }
+        { printf "%s\n", $0 }
+        END {
+            if (back != rows) { print "records-rebuild: " rows - back " archived row(s) found no short row" > "/dev/stderr"; exit 3 }
+        }
+    ' <(read_at docs/archive/checks-roster-history.md) <(read_at .claude/rules/checks.md)
+}
+
+# CLAUDE.md with its two blocks back from the decisions and its longer tools descriptions back from the runbook, the
+# lines the part wrote new set aside.
+claude_back() {
+    awk '
+        function named(line,    rest) {
+            rest = substr(line, 19)
+            return match(rest, /   +/) ? substr(rest, 1, RSTART - 1) : rest
+        }
+        FNR == 1 { file++ }
+        file == 1 {
+            if (index($0, "The carve-outs named below are stated rather than left to be discovered") == 1) night = $0
+            if (index($0, "History the operator pulls for the years before the store") == 1) bars = $0
+            next
+        }
+        file == 2 {
+            if ($0 == "### What each script under tools/ does") { section = 1; next }
+            if (section == 1 && $0 == "```") { section = 2; next }
+            if (section == 2 && $0 == "```") { section = 3; next }
+            if (section == 2) {
+                if (substr($0, 19, 1) != " ") { current = named($0); text[current] = ""; described++ }
+                text[current] = text[current] $0 "\n"
+            }
+            next
+        }
+        skip > 0 { skip--; next }
+        index($0, "                  archive/checks-roster-history.md") == 1 { skip = 1; next }
+        index($0, "**Each script'"'"'s longer description stands in `docs/RUNBOOK.md`,**") == 1 { skip = 1; next }
+        index($0, "**The checks roster'"'"'s long rows have an archive of their own") == 1 { skip = 1; next }
+        index($0, "**The nightly run makes no language model call") == 1 {
+            at = index($0, "Its carve-outs, each citing the decision it came from")
+            if (at == 0 || night == "") { print "records-rebuild: the nightly rule names no decision for its carve-outs" > "/dev/stderr"; exit 3 }
+            printf "%s%s\n", substr($0, 1, at - 1), night; blocks++; next
+        }
+        index($0, "**Bars are append-only and never interpolated.**") == 1 {
+            at = index($0, "What is kept apart from the bars, and what alone reads it")
+            if (at == 0 || bars == "") { print "records-rebuild: the bars rule names no decision for what is kept apart" > "/dev/stderr"; exit 3 }
+            printf "%s%s\n", substr($0, 1, at - 1), bars; blocks++; next
+        }
+        substr($0, 1, 18) == "                  " && substr($0, 19, 1) != " " && (named($0) in text) {
+            printf "%s", text[named($0)]; put++; next
+        }
+        { printf "%s\n", $0 }
+        END {
+            if (blocks != 2) { print "records-rebuild: " blocks " of the two blocks went back" > "/dev/stderr"; exit 3 }
+            if (put != described) { print "records-rebuild: " put " of " described " descriptions went back" > "/dev/stderr"; exit 3 }
+        }
+    ' <(read_at docs/DECISIONS.md) <(read_at docs/RUNBOOK.md) <(read_at CLAUDE.md)
+}
+
+# The decisions without the two blocks and the blank line after each.
+decisions_back() {
+    read_at docs/DECISIONS.md | awk '
+        skip > 0 { skip--; next }
+        index($0, "The carve-outs named below are stated rather than left to be discovered") == 1 { skip = 1; next }
+        index($0, "History the operator pulls for the years before the store") == 1 { skip = 1; next }
+        { printf "%s\n", $0 }
+    '
+}
+
+# The runbook without the section holding the descriptions, to the next section.
+runbook_back() {
+    read_at docs/RUNBOOK.md | awk '
+        $0 == "### What each script under tools/ does" { dropping = 1; next }
+        dropping && index($0, "## ") == 1 { dropping = 0 }
+        !dropping { printf "%s\n", $0 }
+    '
+}
+
+# A record without the entry opening on the heading given, to the next entry or its end, and without the blank line
+# before it where it stood last.
+entry_back() {
+    read_at "$1" | awk -v heading="$2" '
+        index($0, heading) == 1 { dropping = 1; held = 0; next }
+        dropping && index($0, "### ") == 1 { dropping = 0; printf "\n" }
+        dropping { next }
+        held { printf "\n"; held = 0 }
+        $0 == "" { held = 1; next }
+        { printf "%s\n", $0 }
+        END { if (held && !dropping) printf "\n" }
+    '
+}
+
 sha() { sha256sum | cut -d' ' -f1; }
 
 status=0
 
-check() {
-    local live="$1" archive="$2"
-    shift 2
-    local before after
-    before="$(git show "$original:$live" | sha)"
-    after="$(rebuild "$live" "$archive" "$(second_of "$live")" "$@" | sha)"
+said() {
+    local file="$1" before="$2" after="$3"
 
     if [ "$before" = "$after" ]; then
-        echo "$live  original $before  rebuild $after  same"
+        echo "$file  original $before  rebuild $after  same"
     else
-        echo "$live  original $before  rebuild $after  DIFFERENT"
+        echo "$file  original $before  rebuild $after  DIFFERENT"
         status=1
     fi
 }
 
-echo "records-rebuild: originals at $original, live files and archives at $([ "$tree" = 1 ] && echo 'the working tree' || echo "$move")"
+check() {
+    local live="$1" archive="$2"
+    shift 2
+    said "$live" "$(git show "$original:$live" | sha)" "$(rebuild "$live" "$archive" "$(second_of "$live")" "$@" | sha)"
+}
+
+made() {
+    local file="$1"
+    shift
+    said "$file" "$(git show "$original:$file" | sha)" "$("$@" | sha)"
+}
+
+# The commit that first wrote the build record's entry for a part, the record being read there, since a part's entry is
+# written after its move.
+entered() {
+    git log --format=%H -S"$1" -- docs/PROGRESS.md | tail -n 1
+}
+
+at="$first"
+original="$first^"
+
+echo "records-rebuild: the records archive, originals at $original, live files and archives at $at"
 
 check docs/PROGRESS.md docs/archive/PROGRESS-phases-19-to-22.md \
     "### 19.0 planning - |### 23.0 planning - "
@@ -136,6 +255,34 @@ check docs/BUILD_PLAN.md docs/archive/BUILD_PLAN-phases-0-to-22.md \
     "## Phase 0: |## Phase 17: " \
     "## Phase 18: |## Carried obligations" \
     "## Phase 21: |## Phase 22: "
+
+if [ "$tree" = 1 ]; then
+    at=""
+    original="HEAD"
+elif [ -n "$second" ]; then
+    at="$second"
+    original="$second^"
+else
+    echo "records-rebuild: what a session loads, not moved yet; name --tree to rebuild it from the working tree"
+    exit "$status"
+fi
+
+echo "records-rebuild: what a session loads, originals at $original, live files at $([ -z "$at" ] && echo 'the working tree' || echo "$at")"
+
+made .claude/rules/checks.md rows_back
+made CLAUDE.md claude_back
+made docs/DECISIONS.md decisions_back
+made docs/RUNBOOK.md runbook_back
+made docs/CHANGELOG.md entry_back docs/CHANGELOG.md "### 2026-12-09 - CLAUDE.md, docs/RUNBOOK.md, .claude/rules/checks.md - what a session loads"
+entry="$(entered "### 24.60 - what a session loads")"
+
+if [ -n "$at" ] && [ -z "$entry" ]; then
+    echo "docs/PROGRESS.md  no commit holds the part's entry yet"
+    status=1
+else
+    at="${at:+$entry}"
+    made docs/PROGRESS.md entry_back docs/PROGRESS.md "### 24.60 - what a session loads"
+fi
 
 exit "$status"
 }

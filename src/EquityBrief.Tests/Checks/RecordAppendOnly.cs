@@ -1025,4 +1025,121 @@ public class RecordAppendOnly
         Assert.Throws<InvalidOperationException>(() => Corpus.Joined(archive, Live, earlier[(earlier.IndexOf("\n\n", StringComparison.Ordinal) + 2)..]));
         Assert.Throws<InvalidOperationException>(() => Corpus.Joined(archive, Live, earlier.Replace(Corpus.TakesNoNewEntry, string.Empty, StringComparison.Ordinal)));
     }
+
+    // The words each short row of the roster ends on, after the opening of its whole row.
+    internal const string ShortRowEnds = " Everything else it asserts stands in its whole row in `docs/archive/checks-roster-history.md`, read with this file as one |";
+
+    // The commit that first wrote a file.
+    static string AddedBy(string git, string file)
+    {
+        var log = Shell.Run(git, ["log", "--diff-filter=A", "--format=%H", "--", file]);
+
+        Assert.Equal(0, log.ExitCode);
+
+        var adding = log.StandardOutput.Split((char)10, StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()).ToArray();
+
+        Assert.True(adding.Length >= 1, $"No commit the history holds writes {file}, so the move cannot be read.");
+
+        return adding[^1];
+    }
+
+    [Fact]
+    public void EachRosterRowTheArchiveHoldsIsTheWholeRowItsMoveCutAndIsReadBackInItsShortRowsPlace()
+    {
+        var git = Git();
+        var rows = Assert.Single(Corpus.RowArchives);
+        var move = AddedBy(git, rows.File);
+        var before = Show(git, $"{move}^", rows.Record).Split('\n');
+        var now = Corpus.ReadAlone(rows.File);
+        var archived = now.Split('\n').Where(line => line.StartsWith("| `", StringComparison.Ordinal)).ToArray();
+
+        // Scope, stated in advance: the six rows longer than 5,000 characters the roster held before the move.
+        Assert.Equal(6, archived.Length);
+
+        // The archive takes no new entry and edits none: it stands as its move wrote it.
+        Assert.Equal(Show(git, move, rows.File), now);
+
+        // Every row the roster held over 5,000 characters, whole and in the roster's order, and no other.
+        Assert.Equal(before.Where(line => line.StartsWith("| `", StringComparison.Ordinal) && line.Length > 5000), archived);
+
+        // Read whole, the roster holds each whole row once where its short row stands, and the same checks in the same
+        // order as its live table.
+        var whole = Corpus.Read(rows.Record).Split('\n');
+        var live = Corpus.ReadAlone(rows.Record).Split('\n');
+
+        Assert.All(archived, row => Assert.Single(whole, line => line == row));
+        Assert.Equal(
+            live.Where(line => line.StartsWith("| `", StringComparison.Ordinal)).Select(line => line.Split('`')[1]),
+            whole.Where(line => line.StartsWith("| `", StringComparison.Ordinal)).Select(line => line.Split('`')[1]));
+        Assert.Equal(CoverageReported.Roster().Count, whole.Count(line => line.StartsWith("| `", StringComparison.Ordinal)));
+
+        // Each short row says only the opening of its whole row, word for word, and names the archive.
+        foreach (var row in archived)
+        {
+            var cell = row[..(row.IndexOf("` |", StringComparison.Ordinal) + 3)];
+            var shortRow = Assert.Single(live, line => line.StartsWith(cell, StringComparison.Ordinal));
+
+            Assert.EndsWith(ShortRowEnds, shortRow, StringComparison.Ordinal);
+            Assert.StartsWith(shortRow[..^ShortRowEnds.Length].TrimEnd('.'), row, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void EachPassageMovedOutOfClaudeMdStandsWholeBeneathItsDecisionAndIsReadBackWhereItStood()
+    {
+        var git = Git();
+        var move = AddedBy(git, Assert.Single(Corpus.RowArchives).File);
+
+        // Scope, stated in advance: the nightly rule's carve-outs and the bars rule's exceptions.
+        Assert.Equal(2, Corpus.MovedOut.Length);
+
+        foreach (var moved in Corpus.MovedOut)
+        {
+            var holding = Corpus.ReadAlone(moved.File).Split('\n');
+            var at = Assert.Single(Enumerable.Range(0, holding.Length), index => holding[index].StartsWith(moved.Opens, StringComparison.Ordinal));
+            var passage = holding[at];
+            var decision = Regex.Match(moved.Names, @"\*\*([^*]+)\*\*").Groups[1].Value;
+
+            // A paragraph of its own beneath its rule's decision.
+            Assert.Equal(string.Empty, holding[at - 1]);
+            Assert.StartsWith($"**{decision}**", holding[at - 2], StringComparison.Ordinal);
+
+            // Whole and unchanged from the line it stood in before the move, and read back into that line.
+            var stood = Assert.Single(Show(git, $"{move}^", moved.Record).Split('\n'), line => line.EndsWith(" " + passage, StringComparison.Ordinal));
+
+            Assert.Contains(stood, Corpus.Read(moved.Record).Split('\n'));
+            Assert.DoesNotContain(passage, Corpus.ReadAlone(moved.Record), StringComparison.Ordinal);
+            Assert.Contains(moved.Names, Corpus.ReadAlone(moved.Record), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void TheRowAndPassageReadersPutBackOnlyWhatStandsOnceAndRefuseTheRest()
+    {
+        var rows = new Corpus.RowArchive("ROSTER.md", "docs/archive/ROSTER-rows.md");
+        const string Archived = "The long rows of `ROSTER.md`. " + Corpus.TakesNoNewEntry + "\n\n| Check | Runs | Asserts |\n|---|---|---|\n| `long` | every CI run | the whole row |\n";
+        const string Live = "| Check | Runs | Asserts |\n|---|---|---|\n| `short` | every CI run | as it is |\n| `long` | every CI run | the opening, in docs/archive/ROSTER-rows.md |\n";
+
+        Assert.Equal(Live.Replace("the opening, in docs/archive/ROSTER-rows.md", "the whole row", StringComparison.Ordinal), Corpus.RowsBack(rows, Live, Archived));
+
+        // A short row not naming the archive, an archived row with no short row or two, a live row naming the archive
+        // no archived row stands for, and an archive not saying it takes no new entry, are each refused.
+        Assert.Throws<InvalidOperationException>(() => Corpus.RowsBack(rows, Live.Replace(", in docs/archive/ROSTER-rows.md", string.Empty, StringComparison.Ordinal), Archived));
+        Assert.Throws<InvalidOperationException>(() => Corpus.RowsBack(rows, Live.Replace("| `long`", "| `other`", StringComparison.Ordinal), Archived));
+        Assert.Throws<InvalidOperationException>(() => Corpus.RowsBack(rows, Live + "| `long` | every CI run | again |\n", Archived));
+        Assert.Throws<InvalidOperationException>(() => Corpus.RowsBack(rows, Live.Replace("as it is", "see docs/archive/ROSTER-rows.md", StringComparison.Ordinal), Archived));
+        Assert.Throws<InvalidOperationException>(() => Corpus.RowsBack(rows, Live, Archived.Replace(Corpus.TakesNoNewEntry, string.Empty, StringComparison.Ordinal)));
+
+        var moved = new Corpus.Moved("RULES.md", "It stands under **A decision**.", "docs/DECISIONS.md", "The passage");
+        const string Rules = "**A rule.** Its opening. It stands under **A decision**.\n";
+        const string Holding = "**A decision** Why.\n\nThe passage, whole.\n\n";
+
+        Assert.Equal("**A rule.** Its opening. The passage, whole.\n", Corpus.MovedBack(moved, Rules, Holding));
+
+        // The words naming the decision found other than once, or the passage, are refused.
+        Assert.Throws<InvalidOperationException>(() => Corpus.MovedBack(moved, "**A rule.** Its opening.\n", Holding));
+        Assert.Throws<InvalidOperationException>(() => Corpus.MovedBack(moved, Rules + Rules, Holding));
+        Assert.Throws<InvalidOperationException>(() => Corpus.MovedBack(moved, Rules, Holding + "The passage again.\n"));
+        Assert.Throws<InvalidOperationException>(() => Corpus.MovedBack(moved, Rules, "**A decision** Why.\n"));
+    }
 }
