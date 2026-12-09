@@ -27961,3 +27961,24 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    reworking Run's history, the Quality variant's first holdings and tonight's sweep, as in the entry above; the
             rest carried as in the entries above.
+
+### 24.0 planning - amendment: 24.60, the documents in step, the records archive again and what a session loads made smaller, before 24.44's sign-off   2026-12-09
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59 and 24.44's report with their corrections; in progress, this amendment;
+            next, 24.60a, 24.60b and 24.60c in that order, then 24.44's sign-off by a fresh session, then the take-profit
+            stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, their guards and their answers of the same day, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`: the stage before the sign-off, built and merged
+            while the sign-off waits on its clean nights, each part merged only while no writer runs and the sign-off
+            session pulling main once they have; the take-profit stage staying the first stage after the sign-off; the
+            three roster rows of the archives' checks in the allowed list; in 24.60c each new roster row stating nothing the
+            row it replaces does not, checked line by line, and each rule's exceptions moving whole as one block under the
+            rule's own decision.
+Planned:    `BUILD_PLAN.md`'s 24.60 with its three parts, its guards and its done condition, its line among the phase's
+            visible output, none in the phase's count of claims and its place in the finishing order, after 24.59 and
+            before 24.44's sign-off.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures below stated before that run: all seven
+            steps, 0 warnings, 0 errors, 4567 of 4567 tests ran with none failed, migrations 0 to 201 with none pending,
+            schema version 201, against `data-ci` and never `data`.
+Carried:    none.
