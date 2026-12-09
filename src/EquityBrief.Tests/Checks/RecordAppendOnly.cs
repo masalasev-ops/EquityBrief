@@ -479,12 +479,40 @@ public class RecordAppendOnly
             Regex.Matches(mismatched.Body, @"(?<count>\d+) of \k<count> tests\b").Select(match => match.Groups["count"].Value));
     }
 
-    // The record and the changelog each hold their earlier entries in an archive, read with the live file as one
-    // record, and the record is append only across the pair: an entry moves whole and unchanged to its archive, an
-    // archive takes no new entry, and no entry is edited or removed from the pair.
-    // see: A record's earlier entries move whole to an archive that takes no new entry and is read with its live file as one record
+    // The record, the changelog, the decisions and the plan each hold their finished part in archives, read with the
+    // live file as one, and each is append only across them: an entry moves whole and unchanged to its archive, an
+    // archive but the superseded decisions' takes no new entry, and no entry is edited or removed from the whole.
+    // see: A document's finished part moves whole to an archive read with its live file as one, and only the superseded decisions' archive takes new entries
     public static IEnumerable<object[]> Archived() =>
-        Corpus.Archives.Select(archive => new object[] { archive.Record });
+        Corpus.Archives.Select(archive => new object[] { archive.File });
+
+    // A file without the line beneath its title where that line names an archive, as the pointer a move rewrote.
+    internal static string Unpointed(string text)
+    {
+        var title = text.IndexOf('\n');
+        var named = title < 0 ? -1 : text.IndexOf('\n', title + 1);
+
+        return named > 0 && text[(title + 1)..named].Contains("docs/archive/", StringComparison.Ordinal)
+            ? text[..(title + 1)] + text[(named + 1)..]
+            : text;
+    }
+
+    // A document's entries as its archive's checks read them: a decision from its bold name to the next, and an entry
+    // of any other document from its heading to the next.
+    internal static IReadOnlyList<string> EntriesOf(string record, string text) =>
+        record == Decisions
+            ? [.. Regex
+                .Matches(text, @"^\*\*[^*\r\n]+\*\*(?:(?!^\*\*[^*\r\n]+\*\*)[\s\S])*", RegexOptions.Multiline)
+                .Select(match => match.Value.TrimEnd('\n'))]
+            : RawEntries(text);
+
+    // Stated in advance: the entries each document held before its move, at least.
+    static int EntriesFloor(string record) => record switch
+    {
+        Decisions => 1300,
+        "docs/BUILD_PLAN.md" => 300,
+        _ => 600,
+    };
 
     internal static string Git()
     {
@@ -627,13 +655,14 @@ public class RecordAppendOnly
 
     // The entries a record held that it does not now hold unchanged and in their order, each named by its heading's
     // line: an entry edited, removed or moved out of its place.
-    internal static IReadOnlyList<string> Missing(string before, string now)
+    internal static IReadOnlyList<string> Missing(string before, string now) => Missing(RawEntries(before), RawEntries(now));
+
+    internal static IReadOnlyList<string> Missing(IReadOnlyList<string> held, IReadOnlyList<string> standing)
     {
-        var standing = RawEntries(now);
         var missing = new List<string>();
         var from = 0;
 
-        foreach (var entry in RawEntries(before))
+        foreach (var entry in held)
         {
             var at = from;
 
@@ -673,12 +702,16 @@ public class RecordAppendOnly
 
     [Theory]
     [MemberData(nameof(Archived))]
-    public void EachArchiveAndItsLiveFileJoinedAtTheMoveAreTheRecordAsItStoodBefore(string record)
+    public void EachArchiveAndItsLiveFileJoinedAtTheMoveAreTheRecordAsItStoodBefore(string file)
     {
         var git = Git();
-        var archive = Corpus.ArchiveOf(record)!;
+        var archive = Corpus.ArchiveAt(file);
+        var record = archive.Record;
         var move = MoveOf(git, archive);
-        var before = Show(git, $"{move}^", record);
+
+        // The line beneath the title before the move set aside where it named an earlier archive, since the move
+        // rewrote it to name this one as well.
+        var before = Unpointed(Show(git, $"{move}^", record));
         var joined = Corpus.Joined(archive, Show(git, move, record), Show(git, move, archive.File));
 
         Assert.True(
@@ -693,7 +726,7 @@ public class RecordAppendOnly
         var git = Git();
 
         // The build record's live entries open on phase 19's planning entry, every earlier one in its archive.
-        var progress = Corpus.ArchiveOf("docs/PROGRESS.md")!;
+        var progress = Corpus.ArchiveAt("docs/archive/PROGRESS-phases-0-to-18.md");
         var move = MoveOf(git, progress);
         var live = Show(git, move, progress.Record);
 
@@ -702,9 +735,20 @@ public class RecordAppendOnly
             RawEntries(live[live.IndexOf("\n## Entries\n", StringComparison.Ordinal)..])[0],
             StringComparison.Ordinal);
 
+        // And at the second move on phase 23's planning entry, its second archive opening on phase 19's.
+        var later = Corpus.ArchiveAt("docs/archive/PROGRESS-phases-19-to-22.md");
+        var second = MoveOf(git, later);
+        var kept19 = Show(git, second, later.Record);
+
+        Assert.StartsWith(
+            "### 23.0 planning - ",
+            RawEntries(kept19[kept19.IndexOf("\n## Entries\n", StringComparison.Ordinal)..])[0],
+            StringComparison.Ordinal);
+        Assert.StartsWith("### 19.0 planning - ", RawEntries(Show(git, second, later.File))[0], StringComparison.Ordinal);
+
         // The changelog's live entries are each dated from 2026-10-12 and its archive's each before, read as the
         // headings' own text, which is ordered as the days are.
-        var changelog = Corpus.ArchiveOf("docs/CHANGELOG.md")!;
+        var changelog = Corpus.ArchiveAt("docs/archive/CHANGELOG-to-2026-10-11.md");
         var cut = MoveOf(git, changelog);
 
         static IReadOnlyList<string> Days(string text) =>
@@ -716,18 +760,58 @@ public class RecordAppendOnly
         Assert.True(kept.Count >= 100 && moved.Count >= 1000, $"Read {kept.Count} live and {moved.Count} archived changelog entries.");
         Assert.All(kept, day => Assert.True(string.CompareOrdinal(day, "2026-10-12") >= 0, $"The live changelog holds an entry of {day}."));
         Assert.All(moved, day => Assert.True(string.CompareOrdinal(day, "2026-10-12") < 0, $"The changelog's archive holds an entry of {day}."));
+
+        // At the second move the live entries are each dated from 2026-11-06 and the second archive's from 2026-10-12
+        // to 2026-11-05, the entry format's template line set aside.
+        var newer = Corpus.ArchiveAt("docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md");
+        var cut2 = MoveOf(git, newer);
+        var kept2 = Days(Show(git, cut2, newer.Record));
+        var moved2 = Days(Show(git, cut2, newer.File));
+
+        Assert.True(kept2.Count >= 100 && moved2.Count >= 300, $"Read {kept2.Count} live and {moved2.Count} archived changelog entries.");
+        Assert.All(kept2, day => Assert.True(string.CompareOrdinal(day, "2026-11-06") >= 0, $"The live changelog holds an entry of {day}."));
+        Assert.All(moved2, day => Assert.True(
+            string.CompareOrdinal(day, "2026-10-12") >= 0 && string.CompareOrdinal(day, "2026-11-06") < 0,
+            $"The changelog's second archive holds an entry of {day}."));
+
+        // The decisions' live file holds no Previously decided at its move, and its archive opens on that section.
+        var superseded = Corpus.ArchiveAt("docs/archive/DECISIONS-previously-decided.md");
+        var cut3 = MoveOf(git, superseded);
+        var standing = Show(git, cut3, superseded.Record);
+        var section = Show(git, cut3, superseded.File);
+
+        Assert.DoesNotContain("## Previously decided", standing, StringComparison.Ordinal);
+        Assert.Contains("\n\n---\n\n## Previously decided\n\n**", section, StringComparison.Ordinal);
+
+        // The plan's archive holds the sections of phases 0 to 16 and 18 to 21 and the live plan every other, phases
+        // 17 and 22 among them while a checkpoint of each has not landed.
+        var plan = Corpus.ArchiveAt("docs/archive/BUILD_PLAN-phases-0-to-22.md");
+        var cut4 = MoveOf(git, plan);
+
+        static IReadOnlyList<int> Phases(string text) =>
+            [.. Regex.Matches(text, @"^## Phase (\d+): ", RegexOptions.Multiline).Select(match => int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))];
+
+        Assert.Equal([.. Enumerable.Range(0, 17), 18, 19, 20, 21], Phases(Show(git, cut4, plan.File)));
+        Assert.Equal([17, 22, 23, 24], Phases(Show(git, cut4, plan.Record)));
     }
 
     [Theory]
     [MemberData(nameof(Archived))]
-    public void EachArchiveStandsByteForByteAsTheMoveWroteIt(string record)
+    public void EachArchiveStandsByteForByteAsTheMoveWroteIt(string file)
     {
         var git = Git();
-        var archive = Corpus.ArchiveOf(record)!;
+        var archive = Corpus.ArchiveAt(file);
         var move = MoveOf(git, archive);
         var written = Show(git, move, archive.File);
         var now = Corpus.ReadAlone(archive.File);
         var added = Added(written, now);
+
+        if (archive.TakesNew)
+        {
+            Assert.Equal([], TakenOtherwiseThanAtTheTop(written, now));
+
+            return;
+        }
 
         Assert.True(
             string.Equals(written, now, StringComparison.Ordinal),
@@ -736,17 +820,59 @@ public class RecordAppendOnly
             ". An archive takes no new entry and its entries are never edited.");
     }
 
+    // What the superseded decisions' archive took otherwise than whole decisions at its section's top: the archive as
+    // the move wrote it must stand as its opening, its section's heading, what it took and then its entries unchanged.
+    internal static IReadOnlyList<string> TakenOtherwiseThanAtTheTop(string written, string now)
+    {
+        const string Heading = "## Previously decided\n\n";
+        var top = written.IndexOf(Heading, StringComparison.Ordinal);
+
+        if (top < 0)
+        {
+            return ["the archive as its move wrote it holds no Previously decided heading"];
+        }
+
+        var head = written[..(top + Heading.Length)];
+        var rest = written[(top + Heading.Length)..];
+
+        if (!now.StartsWith(head, StringComparison.Ordinal))
+        {
+            return [$"the archive no longer opens as its move wrote it, first apart at {FirstApart(head, now)}"];
+        }
+
+        if (!now.EndsWith(rest, StringComparison.Ordinal))
+        {
+            return [$"the archive's entries are not as its move wrote them, {now.Length} characters against {written.Length}"];
+        }
+
+        var taken = now[head.Length..(now.Length - rest.Length)];
+
+        return taken.Length == 0 || Regex.IsMatch(taken, @"\A\*\*[^*\r\n]+\*\*[\s\S]*\n\n\z")
+            ? []
+            : ["the archive took text at its top that is not whole decisions"];
+    }
+
     [Theory]
     [MemberData(nameof(Archived))]
-    public void EveryEntryTheRecordHeldBeforeTheMoveStandsInItUnchangedAndInOrder(string record)
+    public void EveryEntryTheRecordHeldBeforeTheMoveStandsInItUnchangedAndInOrder(string file)
     {
         var git = Git();
-        var archive = Corpus.ArchiveOf(record)!;
+        var archive = Corpus.ArchiveAt(file);
+        var record = archive.Record;
         var before = Show(git, $"{MoveOf(git, archive)}^", record);
-        var missing = Missing(before, Corpus.Read(record));
+        var held = EntriesOf(record, before);
+        var standing = EntriesOf(record, Corpus.Read(record));
 
-        // Scope, stated in advance: every entry the record held before the move, over six hundred in each.
-        Assert.True(RawEntries(before).Count >= 600, $"Read {RawEntries(before).Count} entries of {record} before the move, expected at least 600.");
+        // A decision superseded since moves to the section's top with its words whole and a line saying what
+        // superseded it, so the decisions are held entry by entry wherever each now stands; every other document's
+        // entries in their order as well.
+        IReadOnlyList<string> missing = record == Decisions
+            ? [.. held.Where(entry => !standing.Any(now => now == entry || now.StartsWith(entry + "\n\n", StringComparison.Ordinal))).Select(entry => entry.Split('\n')[0])]
+            : Missing(held, standing);
+
+        // Scope, stated in advance: every entry the document held before the move, over six hundred in each record,
+        // over thirteen hundred decisions and over three hundred checkpoints of the plan.
+        Assert.True(held.Count >= EntriesFloor(record), $"Read {held.Count} entries of {record} before the move, expected at least {EntriesFloor(record)}.");
 
         Assert.True(
             missing.Count == 0,
@@ -758,22 +884,28 @@ public class RecordAppendOnly
     public void EveryCheckpointTheRecordLandedBeforeTheMoveStillLandsAndEveryCitationInEitherRecordIsStillRead()
     {
         var git = Git();
-        var progress = Corpus.ArchiveOf("docs/PROGRESS.md")!;
-        var before = Show(git, $"{MoveOf(git, progress)}^", progress.Record);
-        var now = Corpus.Read(progress.Record);
-
-        var landed = DuePoints.Built(before)
-            .Concat(DuePoints.Planned(before))
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        // Scope, stated in advance: every point the record landed before the move, the plan's 152 checkpoints of
-        // phases 0 to 18 among them.
-        Assert.True(landed.Length >= 150, $"Read {landed.Length} points landed before the move, expected at least 150.");
-
+        var now = Corpus.Read("docs/PROGRESS.md");
         var (built, planned) = (DuePoints.Built(now), DuePoints.Planned(now));
 
-        Assert.All(landed, point => Assert.True(DuePoints.HasLanded(point, built, planned), $"{point} landed before the move and does not now."));
+        foreach (var progress in Corpus.ArchivesOf("docs/PROGRESS.md"))
+        {
+            var before = Show(git, $"{MoveOf(git, progress)}^", progress.Record);
+
+            var landed = DuePoints.Built(before)
+                .Concat(DuePoints.Planned(before))
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+
+            // Scope, stated in advance: every point the record landed before each move, the plan's 152 checkpoints
+            // of phases 0 to 18 among them.
+            Assert.True(landed.Length >= 150, $"Read {landed.Length} points landed before the move, expected at least 150.");
+
+            Assert.All(landed, point => Assert.True(DuePoints.HasLanded(point, built, planned), $"{point} landed before the move and does not now."));
+        }
+
+        // 17.2a and 22.14 land neither before the second move nor now.
+        Assert.False(DuePoints.HasLanded("17.2a", built, planned), "17.2a lands now.");
+        Assert.False(DuePoints.HasLanded("22.14", built, planned), "22.14 lands now.");
 
         // Each record's citations of either kind, read at the move from its live file and its archive, are the ones
         // read from the record before it, the changelog's quoted prior text left out in its archive as in itself.
@@ -800,7 +932,7 @@ public class RecordAppendOnly
             }
         }
 
-        Assert.True(read >= 120, $"Read {read} citations in the two records before the move, expected at least 120.");
+        Assert.True(read >= 120, $"Read {read} citations in the documents before their moves, expected at least 120.");
     }
 
     [Fact]
@@ -859,6 +991,33 @@ public class RecordAppendOnly
             "### 2.0 planning - three   2026-09-10\nplanned\n### 1.1 - one   2026-09-08\nbuilt one\n\n### 1.2 - two   2026-09-09\nbuilt two\n\n",
             Corpus.Joined(archive with { Before = false }, Live, earlier),
             StringComparison.Ordinal);
+
+        // An archive moved from two places puts each block back before the live line it stood before, or last.
+        var placed = archive with { Before = false, Places = [new("### 1.1 ", "### 2.0 "), new("### 1.2 ", null)] };
+
+        Assert.Equal(
+            "# RECORD.md\n\nA preamble.\n\n## Entries\n\n### 1.1 - one   2026-09-08\nbuilt one\n\n### 2.0 planning - three   2026-09-10\nplanned\n### 1.2 - two   2026-09-09\nbuilt two\n\n",
+            Corpus.Joined(placed, Live, earlier));
+        Assert.Throws<InvalidOperationException>(() => Corpus.Joined(placed with { Places = [new("### 1.1 ", "### 9.9 ")] }, Live, earlier));
+        Assert.Throws<InvalidOperationException>(() => Corpus.Joined(placed with { Places = [new("### 1.2 ", null)] }, Live, earlier));
+
+        // The superseded decisions' archive says it takes each newly superseded decision, and one saying so where it
+        // takes none, or saying it takes none where it takes them, is refused.
+        var taking = "The section of `docs/RECORD.md`. " + Corpus.TakesEachSuperseded + "\n\n### 1.1 - one   2026-09-08\nbuilt one\n\n";
+
+        Assert.EndsWith("### 1.1 - one   2026-09-08\nbuilt one\n\n", Corpus.Joined(archive with { Before = false, TakesNew = true }, Live, taking), StringComparison.Ordinal);
+        Assert.Throws<InvalidOperationException>(() => Corpus.Joined(archive with { Before = false }, Live, taking));
+        Assert.Throws<InvalidOperationException>(() => Corpus.Joined(archive with { Before = false, TakesNew = true }, Live, earlier));
+
+        // A decision it takes goes whole at its section's top; anything else, or an entry of it edited, is named.
+        const string Section = "Opening.\n\n---\n\n## Previously decided\n\n**Old** held.\n\nSuperseded by **Newer**.\n\n";
+        var atTop = Section.Replace("## Previously decided\n\n", "## Previously decided\n\n**Gone** held.\n\nSuperseded by **Now**.\n\n", StringComparison.Ordinal);
+
+        Assert.Empty(TakenOtherwiseThanAtTheTop(Section, Section));
+        Assert.Empty(TakenOtherwiseThanAtTheTop(Section, atTop));
+        Assert.Single(TakenOtherwiseThanAtTheTop(Section, Section + "**Gone** held.\n\n"));
+        Assert.Single(TakenOtherwiseThanAtTheTop(Section, Section.Replace("**Old** held.", "**Old** held again.", StringComparison.Ordinal)));
+        Assert.Single(TakenOtherwiseThanAtTheTop(Section, Section.Replace("## Previously decided\n\n", "## Previously decided\n\nA line.\n\n", StringComparison.Ordinal)));
 
         // A live file not naming its archive beneath its title, and an archive not opening on one line naming its
         // live file and saying it takes no new entry, are refused rather than read as a record.

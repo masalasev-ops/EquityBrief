@@ -34,7 +34,7 @@ public partial class BannedProse
     // The decisions standing: DECISIONS.md before its "Previously decided", which keeps a superseded entry's words whole.
     static string DecisionsStanding()
     {
-        var decisions = Corpus.ReadAlone("docs/DECISIONS.md");
+        var decisions = Corpus.Read("docs/DECISIONS.md");
         var cut = decisions.IndexOf("\n## Previously decided", StringComparison.Ordinal);
 
         Assert.True(cut > 0, "DECISIONS.md holds no Previously decided section.");
@@ -54,7 +54,7 @@ public partial class BannedProse
 
         var found = source
             .SelectMany(path => OldNameUsedForThePicker(File.ReadAllText(path), quotesSetAside: false).Select(sentence => $"{Path.GetRelativePath(Repository.Root, path)}: {sentence}"))
-            .Concat(documents.SelectMany(document => OldNameUsedForThePicker(Corpus.ReadAlone(document), quotesSetAside: true).Select(sentence => $"{document}: {sentence}")))
+            .Concat(documents.SelectMany(document => OldNameUsedForThePicker(Corpus.Read(document), quotesSetAside: true).Select(sentence => $"{document}: {sentence}")))
             .Concat(OldNameUsedForThePicker(DecisionsStanding(), quotesSetAside: true).Select(sentence => $"docs/DECISIONS.md: {sentence}"))
             .ToArray();
 

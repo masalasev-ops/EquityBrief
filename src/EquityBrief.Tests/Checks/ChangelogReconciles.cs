@@ -186,8 +186,8 @@ public class ChangelogReconciles
         // Only the commits that touched the file or its archive, so the walk is
         // over the population that can move the count rather than over every
         // commit.
-        var archive = Corpus.ArchiveOf(Changelog)!;
-        var log = Shell.Run(git, ["log", "--format=%H", "--reverse", "--", Changelog, archive.File]);
+        var archives = Corpus.ArchivesOf(Changelog);
+        var log = Shell.Run(git, ["log", "--format=%H", "--reverse", "--", Changelog, .. archives.Select(archive => archive.File)]);
 
         Assert.Equal(0, log.ExitCode);
 
@@ -202,18 +202,29 @@ public class ChangelogReconciles
             "A shallow clone returns one, and a walk that cannot see the history must fail " +
             "rather than assert over what it can see.");
 
-        // From the commit that wrote the archive on, a revision's entries are its
-        // live file's and its archive's together.
-        var move = RecordAppendOnly.MoveOf(git, archive);
-        var since = Shell.Run(git, ["rev-list", "--ancestry-path", $"{move}..HEAD"]);
+        // From the commit that wrote each archive on, a revision's entries are its
+        // live file's and those of each archive it holds together.
+        var held = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
-        Assert.Equal(0, since.ExitCode);
+        foreach (var archive in archives)
+        {
+            var move = RecordAppendOnly.MoveOf(git, archive);
+            var since = Shell.Run(git, ["rev-list", "--ancestry-path", $"{move}..HEAD"]);
 
-        var holding = since.StandardOutput
-            .Split((char)10, StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            .Append(move)
-            .ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(0, since.ExitCode);
+
+            var holding = since.StandardOutput
+                .Split((char)10, StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Trim())
+                .Append(move)
+                .ToHashSet(StringComparer.Ordinal);
+            var archived = commits.Where(holding.Contains).ToArray();
+
+            foreach (var (commit, text) in archived.Zip(RecordAppendOnly.ShowAll(git, [.. archived.Select(commit => (commit, archive.File))])))
+            {
+                (held.TryGetValue(commit, out var texts) ? texts : held[commit] = []).Add(text);
+            }
+        }
 
         // The property is asserted against the high-water mark rather than
         // against each revision's predecessor. Both would have gone red at
@@ -225,11 +236,9 @@ public class ChangelogReconciles
         // as it stands rather than on a commit that cannot be unmade.
         var read = commits.Length;
         var live = RecordAppendOnly.ShowAll(git, [.. commits.Select(commit => (commit, Changelog))]);
-        var archived = commits.Where(holding.Contains).ToArray();
-        var archives = archived.Zip(RecordAppendOnly.ShowAll(git, [.. archived.Select(commit => (commit, archive.File))])).ToDictionary(StringComparer.Ordinal);
 
         var (highest, setAt) = HighestOf(commits.Zip(live).Select(revision =>
-            (revision.First, revision.Second, archives.TryGetValue(revision.First, out var held) ? held : null)));
+            (revision.First, revision.Second, held.TryGetValue(revision.First, out var texts) ? string.Join("\n", texts) : null)));
 
         var now = EntriesIn(Corpus.Read(Changelog));
 

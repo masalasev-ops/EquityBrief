@@ -107,7 +107,7 @@ public sealed class RuleFreezeCheck
     {
         var folder = Path.Combine(Repository.Root, "tools", "remedies");
         var remedies = Directory.GetFiles(folder, "*.txt").Select(path => (Path.GetFileName(path), File.ReadAllText(path))).ToArray();
-        var record = File.ReadAllText(Path.Combine(Repository.Root, "docs", "PROGRESS.md"));
+        var record = Corpus.Read("docs/PROGRESS.md");
 
         Assert.True(remedies.Length >= 40, $"{remedies.Length} remedies read");
         Assert.Empty(Unnamed(remedies, record));

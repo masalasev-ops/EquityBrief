@@ -12214,3 +12214,90 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             steps, 0 warnings, 0 errors, 4567 of 4567 tests ran with none failed, migrations 0 to 201 with none pending,
             schema version 201, against `data-ci` and never `data`.
 Carried:    none beyond what the queue names.
+
+### 24.60 - the records archive, its second part: PROGRESS before 23.0's planning, CHANGELOG before 2026-11-06, DECISIONS' Previously decided and the plan's finished phases each moved whole to an archive read with its live file as one   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a with their corrections; in progress, 24.60b,
+            this entry; next, 24.60c, then phase 23's sign-off and then 24.44's by one fresh session after three nights in
+            a row of clean sweeps on the current build, then the take-profit stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, part 24.60b, with their guards and answers, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`. Documents, the checks and one script alone: no
+            shipped source, so neither a night's build nor the read surface changes, and the three clean nights do not
+            restart. Built in its own worktree from main; nothing under `data/` or `prompts/` touched.
+Moved:      in one commit of its own, 4813c1df, by a one-off command run once from the session's scratch folder and not
+            committed, as 19.14's was: for each file it checks each block's first line and the line after it, writes the
+            live file without the blocks, and writes the archive as its opening line, a blank line and the blocks in order,
+            each a whole run of lines, line endings and encoding as they stood. The blocks, by line number in main's copy:
+            `PROGRESS.md` 29 to 15853, `### 19.0 planning` to the line before `### 23.0 planning`;
+            `CHANGELOG.md` 4354 to 4573, the entries above `## Entry format` from 2026-11-05 down, and 4593 to its end,
+            those beneath `## Entries` from 2026-11-03;
+            `DECISIONS.md` 2284 to its end, the rule above `## Previously decided` and the section whole;
+            `BUILD_PLAN.md` 84 to 1377, phases 0 to 16; 1499 to 1853, phases 18 to 20; and 2039 to 2192, phase 21.
+            Each live file's line beneath its title then names its archives, through the editor.
+Sizes:      at the move, in bytes. `PROGRESS.md` 2945284 before, 1253776 after, its new archive 1691794;
+            `CHANGELOG.md` 1983288 before, 669037 after, its new archive 1314602; `DECISIONS.md` 2541925 before, 1938347
+            after, its archive 603962; `BUILD_PLAN.md` 1071154 before, 545019 after, its archive 526537.
+Entries:    moved: 456 of `PROGRESS.md`'s 843, 387 staying; 772 of `CHANGELOG.md`'s 1151, 379 staying with the entry
+            format's template line; `DECISIONS.md`'s Previously decided whole, 282 lines opening on a bold name; and 21 of
+            the plan's phase sections holding 187 checkpoint headings.
+Kept:       phase 17's section, its 17.2a not landed while it waits on the operator's approval; phase 22's, its 22.14
+            not landed, landing with its pullback version on the operator's word; and "How to read this", the
+            specification holes, the corpus contradictions, the carried obligations and every Tabled section. Every row
+            of the carried obligations table is discharged or operating and stays in the live table; an operating row is
+            no checkpoint's and holds no phase open. The later corrections to phases 19 to 22 stand where they were.
+Rebuilt:    `tools/records-rebuild`, with `tools/records-rebuild.ps1` handing it to bash, writes nothing and rebuilds each
+            document at the move's parent from its live file and its new archive at the move, the line beneath the title
+            set aside as the original's own where it named an archive and dropped where the move added it. Its output:
+            records-rebuild: originals at 4813c1df^, live files and archives at 4813c1df
+            docs/PROGRESS.md  original 6d84c6e3bc8538387cc5c65edde06b0a6ced282617bc130b52af6dd94748a80d  rebuild
+              6d84c6e3bc8538387cc5c65edde06b0a6ced282617bc130b52af6dd94748a80d  same
+            docs/CHANGELOG.md  original b8d6f9d7561666f97623f9ff8126d1c6d09acf9f38462faa93fbbd474ca3a577  rebuild
+              b8d6f9d7561666f97623f9ff8126d1c6d09acf9f38462faa93fbbd474ca3a577  same
+            docs/DECISIONS.md  original d46bb86300202a997d07e523d60e6989e88cd7d5060e0c5741278d0b592da001  rebuild
+              d46bb86300202a997d07e523d60e6989e88cd7d5060e0c5741278d0b592da001  same
+            docs/BUILD_PLAN.md  original 051d6ff139b3d60f1ba89878baffffed4e93efbfbe87449c0dcc45d43f9fee0b  rebuild
+              051d6ff139b3d60f1ba89878baffffed4e93efbfbe87449c0dcc45d43f9fee0b  same
+Built:      the decision (see: A document's finished part moves whole to an archive read with its live file as one, and
+            only the superseded decisions' archive takes new entries) under Process, in place of phase 19's, which moved
+            word for word to the top of the superseded decisions' archive with the line saying what superseded it;
+            CLAUDE.md's layout, lifecycle table and archive paragraph naming the six archives and the script, its prior
+            text in the changelog; and the roster rows of `record-append-only`, `changelog-reconciles` and
+            `decision-resolves` changing only their wording on the archives they read.
+Checks:     each only gains the paths its text moved to. `Corpus.cs` lists six archives, several to a document, read
+            newest first into the live file, a block moved from more than one place set back before the live line it
+            stood before; the plan's archive is not a record's, so `no-superseded-citation` holds it as a spec.
+            `record-append-only` runs its three archive theories over each of the six, each document joined at its move
+            set against its parent with the rewritten pointer line set aside, the superseded decisions' archive held to
+            taking whole decisions at its section's top, decisions held entry by entry wherever each now stands, every
+            point landed before each move still landing and 17.2a and 22.14 landing neither. `changelog-reconciles`
+            counts each archive from its own move; `architecture-conformance` and `obligation-reconciles` declare the
+            two new archives they read; `banned-prose`'s picker check and the rule freeze check read the four whole. No
+            assertion is removed, loosened, skipped or marked to ignore. The script census counts 16 scripts in place of
+            15, gaining this one. Tests: 4567 before, 4579 after, read off the suite's own list.
+Citations:  4958 in the documents and 6810 in the code before the move and the same after, every one resolving with
+            none to a superseded decision outside the records; HasLanded reports 326 checkpoints built and 25 phases
+            planned before and after, 17.2a not landed in both. No link or anchor points into moved text; the live
+            mentions of Previously decided in ARCHITECTURE.html, CLAUDE.md, `checks.md` and `corpus-edits.md` name the
+            section, which now stands in its archive and is read with `DECISIONS.md` as one.
+Diff:       against main, only the four documents, their four archives, CLAUDE.md, `.claude/rules/checks.md`, the
+            checks under `src/EquityBrief.Tests` and the script with its wrapper.
+Fixture:    none owed: no behaviour of the tool changes, and the checks' own constructed cases stand in
+            `record-append-only`.
+Mutation:   the rule, stated before each run: one mutation for each class the done condition names, each on the
+            archive holding its target, and one on the archive that takes new entries, its prediction written first,
+            filtered to the named checks, made in this worktree and restored through the editor with git reading the
+            file unchanged. (a) one word of the 20.5 entry of 2026-10-19 edited in `PROGRESS-phases-19-to-22.md`: red
+            at its byte-for-byte theory and its entries theory. (b) the first 2026-10-20 entry removed from
+            `CHANGELOG-2026-10-12-to-2026-11-05.md`: red at both theories and at the changelog's high-water count.
+            (c) a checkpoint heading written at the end of `BUILD_PLAN-phases-0-to-22.md`: red at both theories. (d) a
+            line that is no decision written at the top of `DECISIONS-previously-decided.md`: red at its byte-for-byte
+            theory. Each as predicted.
+Before:     the phase report over main at 17da401f: 69 tables, 1868 claims, 1868 passing, none out of scope and none
+            unexamined, 1883 placements and verdicts reconciled against a floor of 34, 57 checks run and passed, 4567
+            tests.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4579 of 4579 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none beyond what the queue names.

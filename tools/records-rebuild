@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Rebuilds each document the records archive moved text out of, as it stood before the move, from its live file and
+# its archive as the move wrote them, and prints the SHA-256 of each original and of each rebuild. Writes nothing.
+#
+# Each block goes back before the live line it stood before, or at the end where it stood last. The line beneath a
+# live file's title is its pointer line and is set aside: the original's own second line is taken back where it
+# named an archive, and the line the move added is dropped where it did not.
+#
+# Usage: tools/records-rebuild [move]
+#   move   the commit that wrote the archives; by default the one that added docs/archive/BUILD_PLAN-phases-0-to-22.md.
+#          The original is that commit's parent. With --tree the live files and archives are read from the working
+#          tree instead of the commit.
+set -euo pipefail
+
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+tree=0
+move=""
+
+for arg in "$@"; do
+    case "$arg" in
+        --tree) tree=1 ;;
+        *) move="$arg" ;;
+    esac
+done
+
+if [ -z "$move" ]; then
+    move="$(git log --diff-filter=A --format=%H -- docs/archive/BUILD_PLAN-phases-0-to-22.md | tail -n 1)"
+fi
+
+if [ "$tree" = 1 ]; then
+    move="${move:-HEAD}"
+    original="HEAD"
+else
+    original="$move^"
+fi
+
+if [ -z "$move" ]; then
+    echo "records-rebuild: no commit adds docs/archive/BUILD_PLAN-phases-0-to-22.md; name the move" >&2
+    exit 2
+fi
+
+read_at() {
+    if [ "$tree" = 1 ]; then
+        cat "$1"
+    else
+        git show "$move:$1"
+    fi
+}
+
+# The live file with its archive's blocks put back. Each block is named "starts|before": the line that opens it, and
+# the start of the live line it stood before, empty where it stood last.
+rebuild() {
+    local live="$1" archive="$2" second="$3"
+    shift 3
+
+    awk -v second="$second" -v specs="$(printf '%s\n' "$@")" '
+        BEGIN {
+            count = split(specs, spec, "\n")
+            blocks = 0
+            for (i = 1; i <= count; i++) {
+                if (spec[i] == "") continue
+                blocks++
+                split(spec[i], parts, "|")
+                from[blocks] = parts[1]
+                ahead[blocks] = parts[2]
+            }
+        }
+        FNR == NR {
+            if (FNR == 1) { next }
+            if (FNR == 2 && $0 == "") { next }
+            if (current < blocks && index($0, from[current + 1]) == 1) { current++ }
+            if (current == 0) { print "records-rebuild: the archive does not open on its first block" > "/dev/stderr"; exit 3 }
+            text[current] = text[current] $0 "\n"
+            next
+        }
+        FNR == 1 { printf "%s\n", $0; next }
+        FNR == 2 { if (second != "") printf "%s\n", second; next }
+        {
+            for (b = 1; b <= blocks; b++) {
+                if (ahead[b] != "" && !placed[b] && index($0, ahead[b]) == 1) { printf "%s", text[b]; placed[b] = 1 }
+            }
+            printf "%s\n", $0
+        }
+        END {
+            for (b = 1; b <= blocks; b++) {
+                if (ahead[b] == "" && !placed[b]) { printf "%s", text[b]; placed[b] = 1 }
+                if (!placed[b]) { print "records-rebuild: no live line starts " ahead[b] > "/dev/stderr"; exit 4 }
+            }
+        }
+    ' <(read_at "$archive") <(read_at "$live")
+}
+
+# The original's second line where it named an archive, and nothing where it did not.
+second_of() {
+    local line
+    line="$(git show "$original:$1" | sed -n 2p)"
+    case "$line" in
+        *docs/archive/*) printf '%s' "$line" ;;
+        *) printf '' ;;
+    esac
+}
+
+sha() { sha256sum | cut -d' ' -f1; }
+
+status=0
+
+check() {
+    local live="$1" archive="$2"
+    shift 2
+    local before after
+    before="$(git show "$original:$live" | sha)"
+    after="$(rebuild "$live" "$archive" "$(second_of "$live")" "$@" | sha)"
+
+    if [ "$before" = "$after" ]; then
+        echo "$live  original $before  rebuild $after  same"
+    else
+        echo "$live  original $before  rebuild $after  DIFFERENT"
+        status=1
+    fi
+}
+
+echo "records-rebuild: originals at $original, live files and archives at $([ "$tree" = 1 ] && echo 'the working tree' || echo "$move")"
+
+check docs/PROGRESS.md docs/archive/PROGRESS-phases-19-to-22.md \
+    "### 19.0 planning - |### 23.0 planning - "
+check docs/CHANGELOG.md docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md \
+    "### 2026-11-05 - |## Entry format" \
+    "### 2026-11-03 - docs/BUILD_PLAN.md - 22.32's done condition|"
+check docs/DECISIONS.md docs/archive/DECISIONS-previously-decided.md \
+    "---|"
+check docs/BUILD_PLAN.md docs/archive/BUILD_PLAN-phases-0-to-22.md \
+    "## Phase 0: |## Phase 17: " \
+    "## Phase 18: |## Carried obligations" \
+    "## Phase 21: |## Phase 22: "
+
+exit "$status"
+}

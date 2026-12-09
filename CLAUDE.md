@@ -55,8 +55,9 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
 /docs             ARCHITECTURE.html  SCHEMA.md  BUILD_PLAN.md
                   DECISIONS.md  PROGRESS.md  CHANGELOG.md  RUNBOOK.md
                   HOW_IT_WORKS.html   the reader's guide, not a corpus document
-                  archive/   the earlier entries of PROGRESS.md and CHANGELOG.md, each moved whole
-                             into an archive of its own that takes no new entry
+                  archive/   the finished parts of PROGRESS.md, CHANGELOG.md, DECISIONS.md and
+                             BUILD_PLAN.md, each moved whole into an archive of its own; only the
+                             superseded decisions' archive takes new entries
 /tools            ci.ps1  ci.sh          every CI step in order, against a dropped store
                   verify-phase  verify-phase.ps1   the phase report
                   migrate  migrate.ps1   apply migrations
@@ -98,6 +99,9 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
                                  and removes the rest
                   wrapper-probe  wrapper-probe.ps1   a script that prints on both streams
                                  and fails, so the suite can prove a wrapper returns both
+                  records-rebuild  records-rebuild.ps1   rebuilds each document the records archive
+                                 moved text out of, from its live file and its archive, and prints
+                                 the SHA-256 of each original and each rebuild; writes nothing
 /fixtures         README.md      the folder's shape, not a corpus document
                   manifest.schema.json   what a fixture manifest must carry; the suite
                                  reads its required fields from here rather than restating them
@@ -254,15 +258,15 @@ Five specs and three records. A ninth document requires retiring one or writing 
 | `CLAUDE.md` | spec | clean edits, prior text to CHANGELOG |
 | `ARCHITECTURE.html` | spec | clean edits, citation at the point of change |
 | `SCHEMA.md` | spec | clean edits. **The only place data ownership is declared** |
-| `BUILD_PLAN.md` | spec | checkpoints and their done conditions |
+| `BUILD_PLAN.md` | spec | checkpoints and their done conditions, its finished phases in its archive |
 | `RUNBOOK.md` | spec | clean edits |
-| `DECISIONS.md` | record | grouped by topic, superseded entries move to "Previously decided" keeping their reasoning |
-| `PROGRESS.md` | record | append only across it and its archive, corrections are new dated entries |
-| `CHANGELOG.md` | record | prior text of every clean spec edit, append only across it and its archive |
+| `DECISIONS.md` | record | grouped by topic, superseded entries move to "Previously decided", in its archive, keeping their reasoning |
+| `PROGRESS.md` | record | append only across it and its archives, corrections are new dated entries |
+| `CHANGELOG.md` | record | prior text of every clean spec edit, append only across it and its archives |
 
 A corpus of the same shape grew past twenty documents on a previous project and the documentation tax stopped scaling with the size of the work. Eight is the cap, and the ninth costs a retirement.
 
-**An archive is the earlier part of its own record, not a ninth document.** `docs/archive/PROGRESS-phases-0-to-18.md` holds the entries of `PROGRESS.md` before phase 19's planning entry, and `docs/archive/CHANGELOG-to-2026-10-11.md` the entries of `CHANGELOG.md` dated before 2026-10-12. Each holds only entries moved whole from its record, unchanged and in order, opens with one line naming its live file, and takes no new entry, so it adds nothing a session keeps in step and costs a session nothing until it reads an old phase. A record is append only across its live file and its archive together: an entry may move whole and unchanged to its record's archive, and no entry is edited or removed from the pair, because a record that can be edited after the fact is not a record. Every check that reads `PROGRESS.md` or `CHANGELOG.md` reads the live file and its archive as one record (see: A record's earlier entries move whole to an archive that takes no new entry and is read with its live file as one record).
+**An archive is the earlier part of its own document, not a ninth document.** `docs/archive/PROGRESS-phases-0-to-18.md` holds the entries of `PROGRESS.md` before phase 19's planning entry and `docs/archive/PROGRESS-phases-19-to-22.md` those from it to phase 23's; `docs/archive/CHANGELOG-to-2026-10-11.md` the entries of `CHANGELOG.md` dated before 2026-10-12 and `docs/archive/CHANGELOG-2026-10-12-to-2026-11-05.md` those from then to 2026-11-05; `docs/archive/DECISIONS-previously-decided.md` the Previously decided section of `DECISIONS.md`; and `docs/archive/BUILD_PLAN-phases-0-to-22.md` the sections of `BUILD_PLAN.md`'s phases 0 to 16 and 18 to 21. Each holds only text moved whole from its document, unchanged and in order, and opens with one line naming its live file, and each live file names its archives on the line beneath its title, so an archive adds nothing a session keeps in step and costs a session nothing until it reads an old phase. No archive takes a new entry but the superseded decisions', which takes each decision superseded from then on at its section's top, whole with the line saying what superseded it. A record is append only across its live file and its archives together: an entry may move whole and unchanged to its record's archive, and no entry is edited or removed from the whole, because a record that can be edited after the fact is not a record. Every check that reads one of the four documents reads the live file and all its archives as one, and `tools/records-rebuild` proves a move byte for byte (see: A document's finished part moves whole to an archive read with its live file as one, and only the superseded decisions' archive takes new entries).
 
 **A screens document is not one of the eight.** Section 15 of `ARCHITECTURE.html` specifies what the operator sees. A mockup file and a built page are two answers to one question, and the day the two disagree nothing says which is the specification.
 
