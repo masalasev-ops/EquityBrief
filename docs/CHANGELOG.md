@@ -16,13 +16,13 @@ Was:
 > 24.60's "It is built in three parts, 24.60a, 24.60b and 24.60c, each its own pull request built once the one before has merged, each merged only while no writer runs; the sign-off session pulls main once they have merged."
 > 24.60 ending at its done condition for 24.60a, 24.60b and 24.60c
 Now:
-> the visible output adding "and at 24.60d `ARCHITECTURE.html` and the guide read a section at a time, with search, from one stylesheet and one script"
+> the visible output adding "and at 24.60d `ARCHITECTURE.html` and the guide read a section at a time, with search, the reader inlined in each from one source"
 > the claims adding "- none at 24.60d, the documents' reader, which changes no wording, figure, table, id or order of either document;"
-> the pair adding "Their second order of that day adds 24.60d, counting none."
-> the finishing order adding 24.60d after 24.60c, on the second order, before 24.44's sign-off
-> 24.60 built in four parts, 24.60d alone adding files beside the documents, none of them shipped source
-> 24.60d, the documents' reader, with what it does, its guards and its done condition
-Why: the operator's order of 2026-12-09, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, built from the approved prototype in `prompts/2026-12-09-docs-reader-prototype/`. Its guard list gains the part's own entries in `PROGRESS.md` and `CHANGELOG.md`, which the layout line's prior text and the entry's hashes need, and its done condition gains the phase report, since the part adds a test to the suite, and one mutation of the reader shown red.
+> the pair adding "Their second order of that day adds 24.60d, and their third changes it, counting none."
+> the finishing order adding 24.60d after 24.60c, on the second order as the third changed it, before 24.44's sign-off
+> 24.60 built in four parts, changing documents, the checks, the suite and scripts under `tools/` alone, 24.60d alone adding the reader's source and its apply script under `tools/` and a browser test, none of them shipped source
+> 24.60d, the documents' reader, inlined in each document from one source under `tools/docs-reader/` by `tools/docs-reader-apply`, with what it does, its guards and its done condition
+Why: the operator's order of 2026-12-09, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, as their third order of that day changed it before this amendment merged, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-inline-order.md`, so each document works on its own wherever it is sent, built from the approved prototype in `prompts/2026-12-09-docs-reader-prototype/`. The guard list's entries in `PROGRESS.md` and `CHANGELOG.md` are the operator's own words in the third order. The done condition gains the phase report, since the part adds a test to the suite, one mutation of the reader shown red, the check holding the blocks to the source shown failing on a one-byte difference, and a read with the scripts blocked asserting every section shows.
 
 ### 2026-12-09 - docs/RUNBOOK.md - a run waiting for its time or for another run holds nothing back until ten minutes before its work, a 24.59 correction
 Decision: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
