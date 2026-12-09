@@ -56,7 +56,7 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
             insert.Parameters.AddWithValue("$outcome", result.Outcome);
             insert.Parameters.AddWithValue("$screens", result.Screens);
             insert.Parameters.AddWithValue("$assertions", result.Assertions);
-            insert.Parameters.AddWithValue("$found", result.Findings.Count);
+            insert.Parameters.AddWithValue("$found", result.Raised.Count);
             insert.Parameters.AddWithValue("$findings", SiteSweepResult.FindingsJson(result.Findings));
             insert.Parameters.AddWithValue("$kept", Instant(clock.UtcNow));
             await insert.ExecuteNonQueryAsync(cancellation);
@@ -66,7 +66,7 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
             ? await PhoneMessages.SendAsync(phone, SiteSweepResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
             : null;
 
-        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Findings.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s){PhoneMessages.After(sent)}");
+        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Raised.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s){PhoneMessages.After(sent)}");
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var log = connection.CreateCommand())

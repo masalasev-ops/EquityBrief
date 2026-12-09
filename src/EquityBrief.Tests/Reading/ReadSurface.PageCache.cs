@@ -590,6 +590,31 @@ public partial class ReadSurface
         }
     }
 
+    // The last job's end, which the sweep holds every page's drawing to, is the newest end of the order changes', the proof's and a
+    // fill check's rows, whichever was written last; the sweep's own rows and every other stage's move it not.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    [Fact]
+    public async Task TheLastJobsEndIsTheNewestEndOfTheRunsThatChangeThePages()
+    {
+        using var store = SweptNight();
+        var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2090, 1, 3, 0, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates));
+
+        void Row(string run, string stage, string ended) =>
+            store.Execute($"INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome) VALUES ('{run}', '{stage}', '2090-01-01T00:00:00Z', '{ended}', 'ok');");
+
+        Row("a-proof", EquityBrief.Worker.Paper.PicksProofKeeper.Stage, "2090-01-02T03:04:05Z");
+        Assert.Equal(new DateTimeOffset(2090, 1, 2, 3, 4, 5, TimeSpan.Zero), await read.LastJobEndedAsync());
+
+        // A fill check written after it that ended before it, the sweep's own row and a page's ask leave it where it was.
+        Row("a-check", EquityBrief.Worker.Paper.FillCheck.Stage, "2090-01-02T03:00:00Z");
+        Row("a-sweep", EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, "2090-01-02T09:00:00Z");
+        Row("an-ask", "analysts", "2090-01-02T09:00:00Z");
+        Assert.Equal(new DateTimeOffset(2090, 1, 2, 3, 4, 5, TimeSpan.Zero), await read.LastJobEndedAsync());
+
+        Row("the-changes", EquityBrief.Worker.Paper.OrderChangesRun.Stage, "2090-01-02T05:00:00Z");
+        Assert.Equal(new DateTimeOffset(2090, 1, 2, 5, 0, 0, TimeSpan.Zero), await read.LastJobEndedAsync());
+    }
+
     // The surface started as the runbook starts it, at an hour past any the closures table holds, so no session is open: each
     // main screen answers from a drawing made before it was asked for, with the page it would have drawn beneath the line; a
     // write makes the next answer a new drawing; and a press that wrote is drawn at once.

@@ -158,6 +158,38 @@ public partial class FixtureExpectations
         Assert.Contains("<p><b>The pages were not checked after last night's run.</b> Last night's sweep of the pages did not run", Banner(Of(SiteSweepResult.NotRun, 0)), StringComparison.Ordinal);
     }
 
+    // Run's drawing after the night took 31 seconds and Home's 7.9: a sweep finding nothing else is clean, draws no banner and
+    // counts no finding, and the Run page's card still lists both as information; beside a slow page they are counted nowhere.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    [Fact]
+    public void RunsAndTheHomesDrawingTimesAreInformationAndNeverAFinding()
+    {
+        var run = new SiteSweepFinding("Run (#/run/)", string.Empty, string.Empty, SiteSweepResult.Drawn, "drawn in the background after the night in 31.0 seconds");
+        var home = new SiteSweepFinding("Home (#/)", "S&P 500", string.Empty, SiteSweepResult.Drawn, "drawn in the background after the night in 7.9 seconds");
+        var slow = new SiteSweepFinding("A stock's page (#/name/KO)", "S&P 500", string.Empty, SiteSweepResult.Slow, "it took 3.7 seconds to answer, past the 3 allowed");
+        var clean = new SiteSweepResult(new DateOnly(2026, 12, 9), DateTimeOffset.UnixEpoch, SiteSweepResult.OutcomeOf([run, home]), 3323, 28438, [run, home]);
+
+        Assert.Equal(SiteSweepResult.Clean, clean.Outcome);
+        Assert.False(clean.Warns);
+        Assert.Empty(clean.Raised);
+        Assert.Equal(string.Empty, MarkRenderer.SweepBanner([clean], SinglePageApp.RunRoute));
+
+        var card = WebUtility.HtmlDecode(MarkRenderer.SweepCard([clean]));
+
+        Assert.Contains("<td>Every page held</td><td class=\"r num\">3,323</td><td class=\"r num\">28,438</td><td class=\"r num\">0</td>", card, StringComparison.Ordinal);
+        Assert.Contains("<b>How long Run and each Home took to draw after the night</b>", card, StringComparison.Ordinal);
+        Assert.Contains("Run (#/run/): drawn in the background after the night in 31.0 seconds", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("Everything the sweep of", card, StringComparison.Ordinal);
+
+        var both = new SiteSweepResult(new DateOnly(2026, 12, 9), DateTimeOffset.UnixEpoch, SiteSweepResult.OutcomeOf([slow, run, home]), 3323, 28438, [slow, run, home]);
+        var banner = WebUtility.HtmlDecode(MarkRenderer.SweepBanner([both], SinglePageApp.RunRoute));
+
+        Assert.Equal(SiteSweepResult.Found, both.Outcome);
+        Assert.Contains("The sweep found 1 slow page of the 3,323 it drew:</p><ul><li data-kind=\"time\">A page slower than 3 seconds: 1 on S&P 500</li></ul>", banner, StringComparison.Ordinal);
+        Assert.DoesNotContain("drawn in the background", banner + both.Message(), StringComparison.Ordinal);
+        Assert.Contains("data-found=\"1\"", banner, StringComparison.Ordinal);
+    }
+
     // Whether a change has merged since a sweep, by the commit its night recorded against the one the surface runs: the same
     // saying none has, a different one naming both, and either unrecorded saying it is not known.
     // see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts

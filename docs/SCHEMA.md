@@ -806,8 +806,8 @@ Grain: one row per night and each time its site sweep was kept, from migration 1
 | `outcome` | TEXT | `clean`, `found` or `not run`, constrained in the table |
 | `screens` | INTEGER | the pages it drew |
 | `assertions` | INTEGER | the assertions it made over them |
-| `found` | INTEGER | the count of its findings |
-| `findings` | TEXT | JSON array, each finding: its page, its index, its filter, its kind and its words |
+| `found` | INTEGER | the count of its findings, Run's and each Home's drawing time left out |
+| `findings` | TEXT | JSON array, each finding: its page, its index, its filter, its kind and its words; the kind `drawn` is Run's or a Home's drawing time after the night, kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended) |
 | `kept_at` | TEXT | UTC instant the step wrote it |
 
 Primary key: `session_date`, `worked_at`.
