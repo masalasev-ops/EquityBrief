@@ -27982,3 +27982,60 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             steps, 0 warnings, 0 errors, 4567 of 4567 tests ran with none failed, migrations 0 to 201 with none pending,
             schema version 201, against `data-ci` and never `data`.
 Carried:    none.
+
+### 24.60 - the documents in step, its first part: the finishing order, the take-profit stage and 24.59's later orders in the plan, and the guide describing every page as it stands   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59 and 24.44's report with their corrections; in progress, 24.60a, this
+            entry; next, 24.60b and 24.60c in that order, then phase 23's sign-off and then 24.44's by one fresh session
+            after three nights in a row of clean sweeps on the current build, then the take-profit stage and 24.45.
+Ruled:      the operator's order of 2026-12-09, part 24.60a, items 1 to 9, kept word for word in
+            `prompts/2026-12-09-24.0-stage-24.60-records-archive-order.md`, and their answers of the same day, kept word for
+            word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`: the fresh session signs phase 23 off first
+            as a report of its own, then phase 24; and the fixed 5 report's read approved. Documents alone: `BUILD_PLAN.md`,
+            `HOW_IT_WORKS.html` and this record and `CHANGELOG.md`; no code, check, fixture or setting.
+Built:      each item checked off.
+            1, the finishing order: "... then 24.44's sign-off by a fresh session, after three nights in a row of clean
+            sweeps on the current build; then the take-profit stage; and 24.45 after it." 24.44's done condition holds the
+            sweep clean before the sign-off "as the finishing order holds it", since a done condition states no count of
+            nights, and the 24.45 bullet follows the take-profit stage. On the answers above the order adds phase 23's
+            sign-off first in the same session.
+            2, the take-profit stage as 24.61 with its long test, its paper variants, what the operator sees and its done
+            condition, citing (see: Selling at the take-profit during the day is decided at the monthly run the operator
+            set, and the pages bring it to the operator); about 3 claims, its line in the visible output and in the pair.
+            3, 24.59's later orders named and cited, each with its done condition: the exits addendum built in PR 905, its
+            item 3, the fixed 5 report, reported: the store read read-only on the answers above, the variant bought
+            otherwise than the running picker on no night since 23 Nov on any index, every running run's picks standing in
+            its best quarter; its item 4 replaced by 24.61; the take-profit due order built in PR 909, its
+            promote control open with 24.61; the account audit built in PR 898; Run and the three Homes built in PR 913
+            after PRs 906 and 911; and the Ledger page built in PR 914.
+            4, the Improvement loop: section 12's passage now opens on Still being judged, then a change put to you, then
+            the month's changes as one table nearest the bar first, the researcher's week, your ideas, every idea ever
+            tested and the tests on the long history as pages of their own linked at the foot, the survivors staying; the
+            notebook, the researcher's week, the idea box and the buy ranges each named on its own page where the guide
+            said "the Improvement loop's page"; the figure redrawn in the five parts figure 15.5 keys, still being judged
+            drawn in part 2 above the change put to you, and the month's table and the links to the four pages as part 3.
+            5, the Ledger: section 12's passage under Records, two sentences, one table a setup type a row, the verdict's
+            cut-offs, what the columns mean and each row opening in place.
+            6, one page per stock: section 12's "A stock's chart" and "A stock's page" made one passage, the top once, six
+            tabs with Plans and trades first, a shared buy as one card, the old addresses opening it, the Chart tab and the
+            report filling the last four tabs; three passages saying a report opens from the chart reworded; section 8's
+            opening now names which tab each of the report's parts stands under, and its figure, kept, is captioned as the
+            report an earlier night's page and a saved report draw in one column.
+            7, the take-profit decision due at the run of 6 Feb 2027: a paragraph of section 11, with Reached today's line.
+            8, the nightly account audit: section 11's audit sentence, each account audited from its first day and a new
+            breach failing the night's proof.
+            9, every other page 24.54 to 24.59 changed, each passage reworded: the Run page as a status board and Home's
+            banner; Paper trading's summary in section 11, Accounts as the statement in sections 11 and 12, its figure's
+            part 2 redrawn as the chart and the statement and its parts list; a rule's page counting the revisions each
+            count covers; Orders and every card stating the close-based exits; the AI stock picker's accounts as
+            statements, Night by night a page of its own and what is fixed on its page; and Plans opening on the filter
+            holding a plan with Back returning to it. Nothing dropped; the stock page's figure kept, as item 6 says.
+Searched:   the guide for the pages as they stood before 24.59, none left: "Open the report", "opens the report", "chart
+            page", "at the foot of the Improvement loop", "box on the same page", "A line for each family", "#/name/",
+            "#/chart/" and "since 24.5" each 0. "Monthly check-up" stands twice, naming the page's former name; "Past picks"
+            stands where the guide says it went into Accounts; "tiles" stands only on pages 24.54 to 24.59 did not change,
+            Universe, Tonight, a rule's page and the picker's overview; every figure's SVG parses, 25 of 25.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures below stated before that run: all seven
+            steps, 0 warnings, 0 errors, 4567 of 4567 tests ran with none failed, migrations 0 to 201 with none pending,
+            schema version 201, against `data-ci` and never `data`.
+Carried:    none beyond what the queue names.
