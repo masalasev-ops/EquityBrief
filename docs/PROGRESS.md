@@ -28007,7 +28007,8 @@ Built:      each item checked off.
             the month's changes as one table nearest the bar first, the researcher's week, your ideas, every idea ever
             tested and the tests on the long history as pages of their own linked at the foot, the survivors staying; the
             notebook, the researcher's week, the idea box and the buy ranges each named on its own page where the guide
-            said "the Improvement loop's page"; the figure redrawn, its parts 2, 4 and 5 new and seven parts in all.
+            said "the Improvement loop's page"; the figure redrawn in the five parts figure 15.5 keys, still being judged
+            drawn in part 2 above the change put to you, and the month's table and the links to the four pages as part 3.
             5, the Ledger: section 12's passage under Records, two sentences, one table a setup type a row, the verdict's
             cut-offs, what the columns mean and each row opening in place.
             6, one page per stock: section 12's "A stock's chart" and "A stock's page" made one passage, the top once, six
