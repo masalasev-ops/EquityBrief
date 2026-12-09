@@ -285,7 +285,8 @@ static async Task<int> SiteSweepVerb(string[] args)
         }
     }
 
-    using var sweeping = RunningWork.Begin(store.DataRoot, args[0], waited: true);
+    // Run from the picker's process it is named by the picker's own file.
+    using var sweeping = args.Length > 0 ? RunningWork.Begin(store.DataRoot, args[0], waited: true) : null;
 
     var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
 
