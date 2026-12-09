@@ -12540,7 +12540,11 @@ Tests:      7 new under architecture-conformance: each document's two blocks the
             holding its target by a press and three by their address, "Whole page" showing every page and every h2 in
             its written order, and no error raised (2); with its scripts blocked each document's main shown, every h2 in
             its written order and the reader not run (2). The populations read from the files: 23 sections and 152 "#id"
-            links in the architecture, 13 and 54 in the guide. 4583 before, 4590 after, read off the suite's own list.
+            links in the architecture, 13 and 54 in the guide. Two checks gain only what the new files need, no assertion
+            removed or loosened: the count of bash scripts read whole before they run, 16 to 17 with the apply script
+            meeting its every assertion; and banned-prose's architecture read as its reader sees it setting aside the
+            reader's script block by its id, as it sets aside the style sheet, since the script names the two documents
+            for the link between them. 4583 before, 4590 after, read off the suite's own list.
 Mutated:    the rule, stated before the run: the last reader behaviour the order lists, each "#id" link opening the page
             holding its target. The click handler opening the home page in its place, written into both documents: red
             at the reading test for both, each link named, the blocks' check green. The source restored and not written
