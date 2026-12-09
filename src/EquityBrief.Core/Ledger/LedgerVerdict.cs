@@ -43,7 +43,7 @@ public sealed record LedgerVerdict(
     };
 
     // The share of the near-setups the live rule takes, none where there is none.
-    public double? Share => Setups > 0 ? (double)LivePasses / Setups : null;
+    public double? Share => Setups > 0 ? 1.0 * LivePasses / Setups : null;
 
     public static LedgerVerdict Of(string family, IReadOnlyList<LedgerYear> years, int thisYear)
     {
