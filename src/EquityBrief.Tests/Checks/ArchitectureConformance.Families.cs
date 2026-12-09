@@ -472,9 +472,9 @@ public partial class ArchitectureConformance
         // and 1888 with a plan's place in its list and a stock's one page's four, 1893 with the books in the loop's five, and 1901
         // with the new readings' eight, and 1902 with the queue page's off-peak run, and 1903 with Home's line of what a run
         // overnight did not do, and 1861 with Past picks' claims taken out, and 1867 with the Run page's board, the Loop page's
-        // three parts, a stock's tabs and the History page's parts.
+        // three parts, a stock's tabs and the History page's parts, and 1868 with the Ledger page's verdict.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1867),
+            (789, 853, 6, 4, 855, 876, 1868),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

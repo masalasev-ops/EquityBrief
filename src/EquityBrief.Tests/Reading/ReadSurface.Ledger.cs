@@ -255,9 +255,8 @@ public partial class ReadSurface
         string[] order = ["pullback", "breakout", "drift", "fundamentals", "heavyweight"];
 
         Assert.Equal(order, EquityBrief.Core.Families.SetupFamilies.Order);
-        Assert.Equal(order, Regex.Matches(ledger, "data-card=\"ledger-([a-z]+)\"").Select(match => match.Groups[1].Value).Where(card => card != "path"));
-        Assert.Equal(order, Regex.Matches(ledger, "data-family-(?:link|chosen)=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("data-family-link=\"pullback\" href=\"#/ledger?universe=500&family=pullback\" aria-current=\"true\">", ledger, StringComparison.Ordinal);
+        Assert.Equal(["summary"], Regex.Matches(ledger, "data-card=\"ledger-([a-z]+)\"").Select(match => match.Groups[1].Value));
+        Assert.Equal(order, Regex.Matches(ledger, "<details class=\"ls-family\" data-family=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         string[] loopOrder = ["pullback", "breakout", "drift", "improving", "dip", "heavyweight", "quality"];
 
         Assert.Equal(loopOrder, EquityBrief.Core.Loop.LoopDecisions.LoopFamilies);

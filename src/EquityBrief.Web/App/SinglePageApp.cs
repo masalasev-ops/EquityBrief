@@ -4162,7 +4162,7 @@ public sealed partial class SinglePageApp : IComponent
         var verdicts = families.Select(word => EquityBrief.Core.Ledger.LedgerVerdict.Of(word, years, thisYear)).ToArray();
         var body = new StringBuilder();
 
-        body.Append(Invariant($"<p class=\"ls-lede\">{Escaped(LedgerLede)}</p>"));
+        body.Append(MarkRenderer.CardSummary(LedgerLede));
         body.Append(Invariant($"<div class=\"ls-table\" role=\"table\" data-rows=\"{verdicts.Length}\" data-this-year=\"{thisYear}\">"));
         body.Append(Invariant($"<div class=\"ls-row ls-head\" role=\"row\"><span role=\"columnheader\">Setup type</span><span class=\"r\" role=\"columnheader\">Near-setups since {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear}</span><span class=\"r\" role=\"columnheader\">Live rule takes</span><span class=\"r\" role=\"columnheader\">Gain a $1 risked, {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear} to {thisYear - 1}</span><span class=\"r\" role=\"columnheader\">{thisYear}</span><span role=\"columnheader\">Verdict</span></div>"));
 

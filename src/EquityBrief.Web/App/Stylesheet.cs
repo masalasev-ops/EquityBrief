@@ -748,7 +748,6 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .loop-yearbars .yb-year,.ledger-edge-bars .yb-year{font:10px var(--sans);fill:var(--soft)}
 .ledger-decile-strip .ds-line{stroke:var(--hair-2);stroke-width:2}
 .ledger-decile-strip .ds-zero{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:2 2}
-.ls-lede{font-size:14px;color:var(--ink-2);margin:0 0 10px;max-width:68ch}
 .ls-table{display:flex;flex-direction:column;border-top:1px solid var(--hair-2)}
 .ls-row{display:grid;grid-template-columns:minmax(150px,1.6fr) repeat(4,minmax(76px,1fr)) minmax(150px,1.4fr);gap:10px;align-items:baseline;padding:8px 4px;border-bottom:1px solid var(--hair-2);font-size:14px}
 .ls-row .r{text-align:right}

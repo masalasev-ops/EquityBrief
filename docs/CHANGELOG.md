@@ -30,7 +30,7 @@ Was:
 > The paragraph under the table: "A family's card draws each year's setups ... each read through the page's guide behind its fold from 19.7, where a key stood beside each before. The settled setups name each one's session, stock, the live rule's pass, end, result and edge, the first family drawn where the hash names none. ..."
 Now:
 > Reads: each family's newest settled setups, and the page working out nothing but each setup type's row at its top, the new decision cited
-> A family's setups: one table at the page's top under two sentences, a setup type a row with its near-setups since 2019, the share its live rule takes, its gain over 2019 to the year before this one and over this year and its verdict, what the columns mean said once beneath it closed, each row opening its years and deciles in place, the deciles under How spread out the results are with one sentence in dollars
+> A family's setups: one table at the page's top under two sentences, a setup type a row with its near-setups since 2019, the share its live rule takes, its gain over 2019 to the year before this one and over this year and its verdict, what the columns mean said once beneath it closed, each row opening its years and deciles in place, the deciles under How spread out the results are with one sentence beside them in dollars, each part a clause of its own
 > Settled setups: each family's beneath its years in its row's detail, the row the hash names opened and every row closed where it names none
 > Which readings go with winners and What the release readings came to: in each family's detail, for that family
 > The readings' sources: a line in what the columns mean

@@ -8741,7 +8741,6 @@ internal static class Scope
         [CheckReach.Key(LoopPage, "The loop's own pages")] = "24.59",
         [CheckReach.Key("15.25 History", "The parts of the history")] = "24.59",
         [CheckReach.Key("15.22 Chart", "The tabs")] = "24.59",
-        [CheckReach.Key(LimitsTable, "The Ledger page's verdict")] = "24.59",
         [CheckReach.Key("15.21 Paper trading", "A rule's card on Accounts")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Every trade open now")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "A rule's lists")] = "24.57",
