@@ -1297,6 +1297,14 @@ public sealed partial class MarkRenderer : IComponent
 
     static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
+    // A written section's dollar figure of four digits or more, drawn with its thousands comma as every figure code writes is.
+    // The figure is the one the claim check accepted; only its comma is added.
+    public static string DollarsGrouped(string prose) =>
+        FourDigitDollars().Replace(prose, match => "$" + decimal.Parse(match.Groups["whole"].Value, Invariant).ToString("#,0", Invariant));
+
+    [GeneratedRegex(@"\$(?<whole>\d{4,})(?![\d,])", RegexOptions.CultureInvariant)]
+    private static partial Regex FourDigitDollars();
+
     // The same culture as a function, for the places a fragment is built
     // rather than appended. StringBuilder takes the provider directly; a
     // string does not.
@@ -4442,7 +4450,7 @@ public sealed partial class MarkRenderer : IComponent
         drawn.Append(lead ?? string.Empty);
         drawn.Append(proseLabel is { } proseHeading ? Formatted($"<p class=\"short-part-label\"><b>{Escaped(proseHeading)}</b></p>") : string.Empty);
 
-        var whole = section.Prose.Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var whole = DollarsGrouped(section.Prose).Split(new[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         // The risks close on their two columns, each paragraph opening on its column's words, read apart from the risks.
         // see: The risks close on what would turn the stock up and what would make it worse, each column opening on a line the plan computes

@@ -5708,7 +5708,9 @@ if (copyServer is not null && sweeping)
     }
     else
     {
-        // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers.
+        // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers,
+        // and each answer held to the end of the last job that finished before they were drawn.
+        var lastJobEnded = await read.LastJobEndedAsync();
         var (main, _) = await RedrawMainScreensAsync(() => false, newestAlone: !sweepingNights);
 
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
@@ -5721,18 +5723,20 @@ if (copyServer is not null && sweeping)
             line => Console.WriteLine($"{SiteSweep.Verb}: {line}"),
             SitePresses.Of(swept),
             copyServer.PressAsync,
-            SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())));
+            SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())),
+            lastJobEnded);
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
+        var drawnTimes = SiteSweep.DrawnTimes(main);
 
-        foreach (var finding in drawnSlow)
+        foreach (var finding in drawnSlow.Concat(drawnTimes))
         {
             Console.WriteLine($"{SiteSweep.Verb}: {finding.Kind}: {SiteSweepResult.Line(finding)}");
         }
 
-        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings];
+        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings, .. drawnTimes];
 
-        result = new SiteSweepResult(swept, worked, findings.Count == 0 ? SiteSweepResult.Clean : SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions + main.Count, findings);
+        result = new SiteSweepResult(swept, worked, SiteSweepResult.OutcomeOf(findings), sweep.Pages.Count, sweep.Assertions + main.Count, findings);
     }
 
     await app.StopAsync();
@@ -5744,7 +5748,7 @@ if (copyServer is not null && sweeping)
         File.WriteAllText(keptSweep, result.Json());
     }
 
-    Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Screens} screens drawn, {result.Assertions} assertions made, {result.Findings.Count} finding(s)"));
+    Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Screens} screens drawn, {result.Assertions} assertions made, {result.Raised.Count} finding(s)"));
     Environment.ExitCode = result.Outcome == SiteSweepResult.Clean ? 0 : SiteSweep.Found;
 
     return;

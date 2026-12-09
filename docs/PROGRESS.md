@@ -27883,3 +27883,45 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the first night over migration 201 read against these figures; the rest carried as in the entries above.
+
+### 24.59 - correction: Run and the three Homes held by the page opened, a page drawn before the last job ended a finding, and the sweep's own words   2026-12-09
+
+Ordered:    the operator's answer of 2026-12-09 on Run's and the Homes' drawing after the night, word for word in
+            `prompts/2026-12-09-24.59-run-speed-answer.md`; and item 3 of their order on the sweep's findings, in
+            `prompts/2026-12-08-24.59-sweep-fixes.md`, that tonight's sweep on the current build is the one that counts.
+Found:      with nothing else running, Run drew in 31 seconds with the disk cold and 3 with it warm, and the three Homes in 7
+            to 8 cold and about 2 warm; every Run drawing adds up every listing, gate result, trend label and forward return
+            the store holds. The sweep of 8 Dec found seven words wrong: five the Run page listing an earlier sweep's finding
+            that stated an account's stop as "$1656.6947", one PEG's results release's quoted opening, and one UNP's written
+            short version stating "$2089 million".
+Built:      - Run and each index's Home held to 3 seconds by the page opened. Their drawing after the night is kept among the
+              sweep's findings as information, counted in no total and said in no banner or phone message, and listed on the
+              Run page's card under its own heading whether or not the sweep was clean. Every other main screen is held as
+              before.
+            - Every page the sweep asks held to the end of the last order changes, picks proof or fill check the run log
+              holds, read before the main screens are drawn: a page answering with a drawing made before it is a finding.
+            - The word checks pass over a release's quoted opening and the sweep's own findings of every kind; a finding
+              states a price with its thousands comma; a written section draws a dollar figure of four digits or more with
+              its comma, the figure the claim check accepted unchanged.
+            - One decision, superseding the one of 7 Dec; ARCHITECTURE's sweep row and SCHEMA's `site_sweep` notes. No
+              migration, no request, no model call, no pin moved.
+Tests:      4 new: Run's and the Homes' drawing times as information on the card and in no banner; a page drawn before the
+            last job's end, to the second; the last job's end off the run log; a written dollar figure drawn with its comma.
+            3 widened: the main screens' slow drawing, the quoted text the word checks leave, and a stated exit over $1,000.
+Mutated:    the rule, stated before the runs: each property added broken once in the one expression carrying it. 6 of 6 red:
+            Run and the Homes left in the slow drawings; the staleness comparison turned round; the word checks leaving the
+            token kind's findings alone; a written section's prose drawn without the comma; a drawing time counted toward
+            the outcome; the sweep's own rows read as a job's end. Filtered to their tests and reverted before anything was
+            committed.
+Claims:     1867, none new: the new decision is cited where the old one was. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4566 of 4566 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1867
+            claims, 1867 passing, none out of scope and none unexamined, 1882 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    reworking Run's history so each night's figures are kept and only the newest night is added, a stage of its own
+            after phase 24's sign-off, its first step a read-only timing of each of Run's reads and each figure it keeps
+            checked against a full re-add over the store before the old drawing is replaced; the Quality variant ordered by
+            the learned score qualified its first members on 8 Dec, 151, 114 and 169 on the three indices, and holds none
+            until its next reshuffle; the ledger page's layout; tonight's sweep on the merged build; the rest carried as in
+            the entries above.

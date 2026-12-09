@@ -82,6 +82,14 @@ public partial class ReadSurface
             ],
             SiteSweep.Exits(Box(67.56m, null), book).ToArray());
 
+        // A price of four digits is stated with its thousands comma and every decimal the account holds, so the finding the Run
+        // page lists draws no figure the word check fails.
+        var dear = new OrderStatusBook(ExitsNight, true, [book.States[0] with { Stop = 1656.6947m, TakeProfit = null }]);
+        var found = Assert.Single(SiteSweep.Exits(Box(1656.69m, null), dear));
+
+        Assert.Equal($"the open trade MO of 2026-11-26, {who} is drawn with its stop at $1,656.69, and its account sells it by $1,656.6947", found);
+        Assert.Empty(SiteSweep.Leftovers($"<p>{found}</p>"));
+
         Assert.Equal(2, SiteSweep.DayExits("<p>Bought during the session. Put in the stop and the take-profit as sell orders.</p>").Count());
         Assert.Single(SiteSweep.DayExits("<span>An open trade's day high reached its take-profit. A sell order at that price would have filled.</span>"));
         Assert.Empty(SiteSweep.DayExits($"<p>{OrderChanges.CloseExits}</p><p>{SinglePageApp.TakeProfitMeaning}</p>"));

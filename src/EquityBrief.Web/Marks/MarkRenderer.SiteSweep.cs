@@ -22,11 +22,11 @@ public sealed partial class MarkRenderer
             return string.Empty;
         }
 
-        var html = new StringBuilder(Formatted($"<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-night=\"{DayOf(newest.Night)}\" data-outcome=\"{Escaped(newest.Outcome)}\" data-found=\"{newest.Findings.Count}\">"));
+        var html = new StringBuilder(Formatted($"<section class=\"proof-banner\" role=\"alert\" data-sweep-banner data-night=\"{DayOf(newest.Night)}\" data-outcome=\"{Escaped(newest.Outcome)}\" data-found=\"{newest.Raised.Count}\">"));
 
         html.Append(Formatted($"<p><b>{Escaped(newest.Opening)}</b> {Escaped(newest.Lead)}</p>"));
 
-        if (newest.Grouped() is { Count: > 0 } groups)
+        if (newest.Grouped().Where(group => group.Kind != SiteSweepResult.Drawn).ToArray() is { Length: > 0 } groups)
         {
             html.Append("<ul>");
 
@@ -58,21 +58,23 @@ public sealed partial class MarkRenderer
 
         foreach (var sweep in sweeps)
         {
-            html.Append(Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(sweep.Result)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Findings.Count.ToString("N0", Invariant)}</td></tr>"));
+            html.Append(Formatted($"<tr data-sweep-night=\"{DayOf(sweep.Night)}\" data-outcome=\"{Escaped(sweep.Outcome)}\"><td class=\"num\">{sweep.Night.ToString("d MMM yyyy", Invariant)}</td><td>{Escaped(sweep.Result)}</td><td class=\"r num\">{sweep.Screens.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Assertions.ToString("N0", Invariant)}</td><td class=\"r num\">{sweep.Raised.Count.ToString("N0", Invariant)}</td></tr>"));
         }
 
         html.Append("</tbody></table></div>");
 
-        if (sweeps[0] is { Warns: true, Findings.Count: > 0 } newest)
+        // The newest sweep's findings where it was not clean, and how long Run and each Home took to draw after the night whether
+        // it was or not.
+        if (sweeps[0] is { Findings.Count: > 0 } newest && (newest.Warns || newest.Findings.Any(finding => finding.Kind == SiteSweepResult.Drawn)))
         {
-            html.Append(Formatted($"<h3 class=\"proof-list-h\">Everything the sweep of {newest.Night.ToString("d MMM", Invariant)} found</h3>"));
+            html.Append(newest.Warns ? Formatted($"<h3 class=\"proof-list-h\">Everything the sweep of {newest.Night.ToString("d MMM", Invariant)} found</h3>") : string.Empty);
 
-            if (mergedSince is { Length: > 0 })
+            if (newest.Warns && mergedSince is { Length: > 0 })
             {
                 html.Append(Formatted($"<p class=\"sweep-since\" data-merged-since>{Escaped(mergedSince)}</p>"));
             }
 
-            html.Append(Formatted($"<div class=\"sweep-groups\" data-findings=\"{newest.Findings.Count}\">"));
+            html.Append(Formatted($"<div class=\"sweep-groups\" data-findings=\"{newest.Raised.Count}\">"));
 
             foreach (var group in newest.Grouped())
             {

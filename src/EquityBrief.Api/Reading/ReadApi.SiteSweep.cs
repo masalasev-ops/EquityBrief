@@ -28,6 +28,35 @@ public sealed partial class ReadApi
         return await command.ExecuteScalarAsync() as string;
     }
 
+    // When the last of those runs that has finished ended, read off their newest rows, the sweep's own left out: a page the
+    // sweep answers from a drawing made before it is one drawn before what it draws last changed.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    const string LastJobEnded = @"
+        SELECT ended_at FROM run_log
+        WHERE stage IN ('order-changes', 'picks-proof', 'fill-check') AND ended_at IS NOT NULL
+        ORDER BY rowid DESC
+        LIMIT 20;";
+
+    public async Task<DateTimeOffset?> LastJobEndedAsync()
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = LastJobEnded;
+
+        await using var reader = await command.ExecuteReaderAsync();
+        DateTimeOffset? newest = null;
+
+        while (await reader.ReadAsync())
+        {
+            var ended = DateTimeOffset.Parse(reader.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+
+            newest = newest is { } before && before >= ended ? before : ended;
+        }
+
+        return newest;
+    }
+
     const string SiteSweepRows = @"
         SELECT session_date, worked_at, outcome, screens, assertions, findings FROM site_sweep AS sweep
         WHERE worked_at = (SELECT MAX(worked_at) FROM site_sweep AS newer WHERE newer.session_date = sweep.session_date)
