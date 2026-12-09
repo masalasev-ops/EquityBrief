@@ -4100,11 +4100,14 @@ public sealed partial class SinglePageApp : IComponent
     // open ones first in the order taken and then the ended newest first, each with its card's family and night, its
     // fill, where and why it ended with its result, and the exit press on an open one.
     // see: The operator's own record states its average result once twenty of its trades in a family and index have ended
-    // The setup ledger's page under Universe: for the index chosen, each family's setups a year with the share the live
-    // rule passes and the share the night's list picked, and the cut points between the deciles of result and edge of
-    // its newest year holding settled setups; then one family's newest settled setups and the chosen one's closes with
-    // its plan's lines. The page draws the summary the ledger's writers refresh and computes nothing.
+    // The setup ledger's page under Records, a research summary: for the index chosen, one table a setup type a row, its
+    // near-setups since the first year read, the share its live rule takes, its gain over buying the index's other stocks
+    // the same way over the years before this one and over this year, and its verdict; each row opens in place its years,
+    // how spread out its results are, its newest settled setups with the chosen one's closes and its plan's lines, which
+    // readings go with winners and what the release readings came to. What the columns mean is said once, closed, under
+    // the table. The page draws the summary the ledger's writers refresh and the verdict read off it.
     // see: A setup is every member-session a family's loose gates pass, and its readings are defined once and read as they stood
+    // see: The Ledger page opens on one row a setup type with a verdict read from its gain over buying the index's other stocks
     public string LedgerRegion(
         MarkRenderer marks,
         DateOnly? night,
@@ -4112,10 +4115,10 @@ public sealed partial class SinglePageApp : IComponent
         string selector,
         IReadOnlyList<EquityBrief.Core.Ledger.LedgerYear> years,
         string? family,
-        IReadOnlyList<EquityBrief.Core.Ledger.LedgerSetupRow> settled,
+        IReadOnlyDictionary<string, IReadOnlyList<EquityBrief.Core.Ledger.LedgerSetupRow>> settled,
         EquityBrief.Core.Ledger.LedgerPath? path,
-        EquityBrief.Core.Ledger.LinkTable? links = null,
-        EquityBrief.Core.Ledger.AnswerTable? answers = null,
+        IReadOnlyDictionary<string, EquityBrief.Core.Ledger.LinkTable?>? links = null,
+        IReadOnlyDictionary<string, EquityBrief.Core.Ledger.AnswerTable?>? answers = null,
         ReadingSources? sources = null)
     {
         static string Named(string word) => word switch
@@ -4155,62 +4158,62 @@ public sealed partial class SinglePageApp : IComponent
             return ReaderText.Page(region.ToString());
         }
 
-        foreach (var group in years.GroupBy(year => year.Family, StringComparer.Ordinal).OrderBy(group => EquityBrief.Core.Families.SetupFamilies.OrderOf(group.Key)))
-        {
-            var rows = group.OrderBy(year => year.Year).ToArray();
-            var newest = rows.LastOrDefault(year => year.Settled > 0);
+        var thisYear = night?.Year ?? years.Max(year => year.Year);
+        var verdicts = families.Select(word => EquityBrief.Core.Ledger.LedgerVerdict.Of(word, years, thisYear)).ToArray();
+        var body = new StringBuilder();
 
-            region.Append(Cards.Computed(
-                "Setup ledger",
-                MarkRenderer.CardSummary(MarkRenderer.LedgerFamilySaid(Named(group.Key), rows))
-                    + (group.Key == families[0] ? Guide(LedgerGuide) : string.Empty)
-                    + marks.LedgerYears(group.Key, rows)
-                    + Invariant($"<p class=\"ledger-deciles-said\">{(newest is null ? "No year of the family holds a settled setup yet." : Invariant($"The edge at each tenth of {newest.Year}'s {newest.Settled} settled setups, the median drawn larger, and the cut points beneath."))}</p>")
-                    + marks.LedgerDeciles(newest),
-                title: Escaped(Named(group.Key)) + " setups",
-                stamp: Cards.Night(night),
-                region: "ledger-" + group.Key));
+        body.Append(MarkRenderer.CardSummary(LedgerLede));
+        body.Append(Invariant($"<div class=\"ls-table\" role=\"table\" data-rows=\"{verdicts.Length}\" data-this-year=\"{thisYear}\">"));
+        body.Append(Invariant($"<div class=\"ls-row ls-head\" role=\"row\"><span role=\"columnheader\">Setup type</span><span class=\"r\" role=\"columnheader\">Near-setups since {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear}</span><span class=\"r\" role=\"columnheader\">Live rule takes</span><span class=\"r\" role=\"columnheader\">Gain a $1 risked, {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear} to {thisYear - 1}</span><span class=\"r\" role=\"columnheader\">{thisYear}</span><span role=\"columnheader\">Verdict</span></div>"));
+
+        foreach (var verdict in verdicts)
+        {
+            var word = verdict.Family;
+            var rows = years.Where(year => year.Family == word).OrderBy(year => year.Year).ToArray();
+            var newest = rows.LastOrDefault(year => year.Settled > 0);
+            var own = settled.GetValueOrDefault(word) ?? [];
+            var chosen = word == family;
+            var link = links?.GetValueOrDefault(word);
+            var answer = answers?.GetValueOrDefault(word);
+            var share = verdict.Share is { } taken ? Invariant($"{taken * 100:0}%") : "<span class=\"degraded\">none</span>";
+
+            body.Append(Invariant($"<details class=\"ls-family\" data-family=\"{Escaped(word)}\" data-setups=\"{verdict.Setups}\" data-live-passes=\"{verdict.LivePasses}\" data-gain=\"{(verdict.Gain is { } g ? g.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-this-year-gain=\"{(verdict.ThisYearGain is { } t ? t.ToString("R", CultureInfo.InvariantCulture) : "none")}\" data-verdict=\"{Escaped(verdict.Verdict)}\"{(chosen ? " open" : string.Empty)}>"));
+            body.Append(Invariant($"<summary class=\"ls-row\" role=\"row\"><span role=\"cell\"><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(Named(word))}</span><span class=\"r num\" role=\"cell\">{verdict.Setups:N0}</span><span class=\"r num\" role=\"cell\">{share}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.Gain, verdict.Settled)}</span><span class=\"r num\" role=\"cell\">{LedgerDollars(word, verdict.ThisYearGain, verdict.ThisYearSettled)}</span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"{Escaped(verdict.Verdict)}\">{Escaped(verdict.Verdict)}</span></summary>"));
+            body.Append("<div class=\"ls-detail\">");
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerFamilySaid(Named(word), rows))}</p>"));
+            body.Append(marks.LedgerYears(word, rows));
+            body.Append("<h4>How spread out the results are</h4>");
+            body.Append(Invariant($"<p class=\"ledger-deciles-said\">{LedgerSpreadSaid(newest)}</p>"));
+            body.Append(marks.LedgerDeciles(newest));
+            body.Append("<h4>Newest settled setups</h4>");
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerPathSaid(Named(word), own, chosen ? path : null))}</p>"));
+            body.Append(marks.LedgerSettled(own, reading.Word, LedgerRoute));
+            body.Append(chosen && path is not null ? marks.LedgerPath(path) : string.Empty);
+
+            // see: Which readings go with winners is worked by the monthly run and stored, and the words move no rule
+            body.Append("<h4>Which readings go with winners</h4>");
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerLinksSaid(link))}</p>"));
+            body.Append(marks.LedgerLinks(link));
+
+            // see: The release readings join the ledger's catalogue once their history read is complete, and their use is judged on the years after the model's cutoff
+            body.Append("<h4>What the release readings came to</h4>");
+            body.Append(Invariant($"<p class=\"ls-said\">{Escaped(MarkRenderer.LedgerAnswersSaid(answer))}</p>"));
+            body.Append(marks.LedgerAnswers(word, answer));
+            body.Append("</div></details>");
         }
 
-        region.Append(Cards.Computed(
-            "Setup ledger",
-            MarkRenderer.CardSummary(MarkRenderer.LedgerPathSaid(family is null ? null : Named(family), settled, path))
-                + MarkRenderer.LedgerTabs(families, family, reading.Word, LedgerRoute)
-                + marks.LedgerSettled(settled, reading.Word, LedgerRoute)
-                + marks.LedgerPath(path),
-            title: family is null ? "Settled setups" : Escaped(Named(family)) + ": newest settled setups",
-            stamp: Cards.Night(night),
-            region: "ledger-path"));
+        body.Append("</div>");
+        body.Append("<details class=\"ls-columns\"><summary>What the columns mean</summary>");
+        body.Append(string.Concat(new[] { LedgerColumnsMeaning, LedgerGuide, LedgerLinksMeaning, LedgerAnswersMeaning }.Select(meaning => $"<p>{Escaped(meaning)}</p>")));
+        body.Append(sources is null ? string.Empty : MarkRenderer.LedgerSources(sources));
+        body.Append("</details>");
 
-        // From 19.12 which readings go with winners for the family the tabs above chose, as the monthly run stored it.
-        // see: Which readings go with winners is worked by the monthly run and stored, and the words move no rule
         region.Append(Cards.Computed(
             "Setup ledger",
-            MarkRenderer.CardSummary(MarkRenderer.LedgerLinksSaid(links))
-                + marks.LedgerLinks(links)
-                + (sources is null ? string.Empty : MarkRenderer.LedgerSources(sources))
-                + Cards.Key(
-                    "How to read it.",
-                    "Each row is one of the ledger's readings on this family's settled setups: how strongly its value at entry ranked with the setup's result in each test year, the mean of those years, how many of them pointed the same way, and how large the same mean comes out with the results shuffled among the setups of each night. A reading goes with winners where higher values went with better results beyond that shuffle, and with losers where they went with worse.",
-                    "The words inform only: no reading is removed and no rule or proposal changes because of them, and the loop's engines read every reading whatever its row says."),
-            title: family is null ? "Which readings go with winners" : "Which readings go with winners: " + Escaped(Named(family)),
+            body.ToString(),
+            title: Invariant($"Every near-setup since {EquityBrief.Core.Ledger.LedgerVerdict.FirstYear}"),
             stamp: Cards.Night(night),
-            region: "reading-links"));
-
-        // From 20.8 what each answer the local model gave of the results releases came to on the family's settled setups,
-        // after the model's cutoff and beside it before, as the monthly run stored it.
-        // see: The release readings join the ledger's catalogue once their history read is complete, and their use is judged on the years after the model's cutoff
-        region.Append(Cards.Computed(
-            "Setup ledger",
-            MarkRenderer.CardSummary(MarkRenderer.LedgerAnswersSaid(answers))
-                + marks.LedgerAnswers(family ?? string.Empty, answers)
-                + Cards.Key(
-                    "How to read it.",
-                    "Each row is one answer the local model gave to one of its four questions on the newest results release of each settled setup, read with the release's names and dates removed: how many setups held it, how many of them won, a winner one whose edge was above nothing, and their mean result and edge in the unit each heading names, first over the releases the SEC accepted after the model's cutoff and beside them over those before. A setup whose release holds no reading stands under not read.",
-                    "The model was trained on text up to its cutoff, so before it it may have known what followed a release: the columns after the cutoff are the ones to rely on. Nothing here changes a rule."),
-            title: family is null ? "What the release readings came to" : "What the release readings came to: " + Escaped(Named(family)),
-            stamp: Cards.Night(night),
-            region: "release-answers"));
+            region: "ledger-summary"));
         region.Append("</section>");
 
         // see: Paper trading, the Loop page and the Ledger draw every stored word through one table of phrases into the reader's words
@@ -4225,9 +4228,43 @@ public sealed partial class SinglePageApp : IComponent
     public const string WatchGuide =
         "Each name you follow, drawn every evening whether or not a list holds it. Its nearest setup is the family that passed it tonight, or the one it missed by the fewest gates, a tie going to the family first in the one order, with the first gate it missed and that gate's own words under the pointer. Beside it the distance picture places the close between the nearest bands, and the report column counts the sessions to its next report. Search a name in the bar above to add it here.";
 
+    // The two sentences above the Ledger page's table, in the operator's words.
+    public const string LedgerLede =
+        "Every time a stock came close to a rule's pattern since 2019, and how it turned out against buying the index's other stocks the same way on the same day. The improvement loop learns from these; the live rule takes only some of them.";
+
+    // What the table's columns mean, said once under it.
+    public const string LedgerColumnsMeaning =
+        "Near-setups are the stock-sessions a setup type's loose gates passed since 2019, and the live rule takes the share of them its own setting passes. The gain is each settled setup's result less buying the index's other stocks the same way that session, averaged over the settled setups of the years named, in dollars a $1 risked; a sector heavyweights' gain is in dollars a $1 bought, since its trades hold no stop. The verdict reads the years before this one alone: at or under nothing it loses to buying any stock, under 5 cents it barely beats it, and from 5 cents it beats it.";
+
     // How the Ledger page is read, opened from its fold.
     public const string LedgerGuide =
-        "Each family's card counts its setups a year on this index, the member-sessions its loose gates passed, with the share the live rule passes, the share the night's list picked of the rows a night wrote, and the mean result and edge of the settled ones, its edge a bar a year in green above nothing and red beneath. A family whose live rule passes few of its setups is choosing, and its edge against the same plan on every member says whether the choice paid. The strip draws the edge at each tenth of the newest year's settled setups; a wide strip is a family whose setups differ a great deal, which is what the loop's engines read. Beneath, a setup's path draws its closes from about ten sessions before it to where its path ended, with its buy, its stop and its target across.";
+        "Each setup type's years count its setups a year on this index, the member-sessions its loose gates passed, with the share the live rule passes, the share the night's list picked of the rows a night wrote, and the mean result and edge of the settled ones, its edge a bar a year in green above nothing and red beneath. A setup type whose live rule passes few of its setups is choosing, and its edge against the same plan on every member says whether the choice paid. The strip draws the edge at each tenth of the newest year's settled setups; a wide strip is a setup type whose setups differ a great deal, which is what the loop's engines read. A settled setup chosen draws its closes from about ten sessions before it to where its path ended, with its buy, its stop and its target across.";
+
+    // How the readings that go with winners are read.
+    public const string LedgerLinksMeaning =
+        "Which readings go with winners: each row is one of the ledger's readings on the setup type's settled setups, how strongly its value at entry ranked with the setup's result in each test year, the mean of those years, how many of them pointed the same way, and how large the same mean comes out with the results shuffled among the setups of each night. A reading goes with winners where higher values went with better results beyond that shuffle, and with losers where they went with worse. The words inform only: no reading is removed and no rule or proposal changes because of them, and the loop's engines read every reading whatever its row says.";
+
+    // How the release readings are read.
+    public const string LedgerAnswersMeaning =
+        "What the release readings came to: each row is one answer the local model gave to one of its four questions on the newest results release of each settled setup, read with the release's names and dates removed: how many setups held it, how many of them won, a winner one whose edge was above nothing, and their mean result and edge in the unit each heading names, first over the releases the SEC accepted after the model's cutoff and beside them over those before. A setup whose release holds no reading stands under not read. The model was trained on text up to its cutoff, so before it it may have known what followed a release: the columns after the cutoff are the ones to rely on. Nothing here changes a rule.";
+
+    // A gain in dollars a $1, signed, none where no setup settled.
+    static string LedgerDollars(string family, double? gain, int settled) =>
+        gain is not { } held || settled == 0
+            ? "<span class=\"degraded\">none</span>"
+            : Invariant($"<span class=\"{LedgerTint(held)}\" data-settled=\"{settled}\"{(family == EquityBrief.Core.Families.HeavyweightRule.Name ? " data-per=\"bought\"" : string.Empty)}>{LedgerMoney(held)}</span>");
+
+    static string LedgerTint(double value) => value > 0 ? "gain" : value < 0 ? "loss" : "flat";
+
+    static string LedgerMoney(double value) => value < 0 ? Invariant($"-${-value:0.00}") : Invariant($"${value:0.00}");
+
+    static string LedgerTinted(double value) => Invariant($"<span class=\"{LedgerTint(value)}\">{LedgerMoney(value)}</span>");
+
+    // How spread out a setup type's results are, read off the tenths of its newest year holding settled setups.
+    static string LedgerSpreadSaid(EquityBrief.Core.Ledger.LedgerYear? newest) =>
+        newest?.EdgeDeciles is not { Count: EquityBrief.Core.Ledger.LedgerSummaries.CutPoints } edges
+            ? "No year of this setup type holds a settled setup yet."
+            : Invariant($"The middle setup made {LedgerTinted(edges[EquityBrief.Core.Ledger.LedgerSummaries.CutPoints / 2])} against the alternative; the best tenth {LedgerTinted(edges[^1])}, the worst tenth {LedgerTinted(edges[0])}. Read over {newest.Year}'s {newest.Settled:N0} settled setups, the cut points beneath.");
 
     // The families the Loop page draws, in the one order every page lists them in.
     // From 21.5 the seven families the monthly loop proposes for, in the order Tonight draws their cards.

@@ -62,7 +62,7 @@ public partial class ReadSurface
         AnswerRow(store, "loop-links-MID-20261017T120000Z", "MID", "pullback", "results", "better", "after", 8, 8, 8.0, 8.0);
 
         var page = await Ledger("pullback");
-        var table = Regex.Match(page, "<table class=\"ledger-answers\".*?</table>", RegexOptions.Singleline).Value;
+        var table = Regex.Match(page, "<table class=\"ledger-answers\" data-family=\"pullback\".*?</table>", RegexOptions.Singleline).Value;
 
         Assert.Contains("data-run=\"loop-links-GSPC-20261016T120000Z\" data-month=\"2026-10\" data-cutoff=\"2025-01-31\">Worked by the monthly run for 2026-10, split at the local model's cutoff of 2025-01-31 by the day the SEC accepted each release.</p>", page, StringComparison.Ordinal);
         Assert.Equal(
@@ -93,7 +93,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-result-mean=\"8\"", table, StringComparison.Ordinal);
 
         // The heavyweights' rows in their own unit, per cent of the buy and points.
-        var heavyweights = Regex.Match(await Ledger("heavyweight"), "<table class=\"ledger-answers\".*?</table>", RegexOptions.Singleline).Value;
+        var heavyweights = Regex.Match(await Ledger("heavyweight"), "<table class=\"ledger-answers\" data-family=\"heavyweight\".*?</table>", RegexOptions.Singleline).Value;
 
         Assert.Contains("Result, % of the buy", heavyweights, StringComparison.Ordinal);
         Assert.Contains("Edge, points", heavyweights, StringComparison.Ordinal);

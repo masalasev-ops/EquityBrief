@@ -34,8 +34,8 @@ public partial class ReadSurface
         CheckReach.Key("15.21 Paper trading", "Past picks' old address"),
     ];
 
-    // The rows the pages made plain added: the Run page's board, the Loop page's parts, a stock's tabs and the History page's
-    // parts.
+    // The rows the pages made plain added: the Run page's board, the Loop page's parts, a stock's tabs, the History page's
+    // parts and the Ledger page's verdict.
     internal static string[] PagesMadePlainRows =>
     [
         CheckReach.Key("15.10 Run", "Is everything running"),
@@ -44,6 +44,7 @@ public partial class ReadSurface
         CheckReach.Key(Harness.Scope.LoopPage, "The loop's own pages"),
         CheckReach.Key("15.22 Chart", "The tabs"),
         CheckReach.Key("15.25 History", "The parts of the history"),
+        CheckReach.Key(Harness.Scope.LimitsTable, "The Ledger page's verdict"),
     ];
 
     [Theory]

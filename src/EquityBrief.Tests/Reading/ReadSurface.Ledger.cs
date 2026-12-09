@@ -79,10 +79,19 @@ public partial class ReadSurface
 
         var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?family=pullback&setup=AAA.2026-03-09"));
 
-        // Each family a card, its years from the summary: 2026's ten of forty passed, a quarter, four of the eight a
-        // night wrote picked, thirty settled at a mean of 0.40 risks and an edge of 0.10.
-        Assert.Contains("data-card=\"ledger-pullback\"", page, StringComparison.Ordinal);
-        Assert.Contains("data-card=\"ledger-heavyweight\"", page, StringComparison.Ordinal);
+        // One table, a setup type a row, the type the link names opened in place: the pullback's sixty near-setups since
+        // 2019 with fifteen the live rule takes, its 2025 alone before this year at an edge of -0.2 so it loses to buying
+        // any stock, and 2026's 0.1 beside it; the heavyweights' one year this year's, so none settled before it to judge.
+        // Its years from the summary: 2026's ten of forty passed, a quarter, four of the eight a night wrote picked,
+        // thirty settled at a mean of 0.40 risks and an edge of 0.10.
+        Assert.Contains("data-card=\"ledger-summary\"", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"r\" role=\"columnheader\">Near-setups since 2019</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"r\" role=\"columnheader\">Gain a $1 risked, 2019 to 2025</span><span class=\"r\" role=\"columnheader\">2026</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"ls-family\" data-family=\"pullback\" data-setups=\"60\" data-live-passes=\"15\" data-gain=\"-0.2\" data-this-year-gain=\"0.1\" data-verdict=\"Loses to it\" open>", page, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"ls-family\" data-family=\"heavyweight\" data-setups=\"30\" data-live-passes=\"6\" data-gain=\"none\" data-this-year-gain=\"0.03\" data-verdict=\"Not judged: none settled\">", page, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"r num\" role=\"cell\">60</span><span class=\"r num\" role=\"cell\">25%</span><span class=\"r num\" role=\"cell\"><span class=\"loss\" data-settled=\"20\">-$0.20</span></span><span class=\"r num\" role=\"cell\"><span class=\"gain\" data-settled=\"30\">$0.10</span></span><span class=\"ls-verdict\" role=\"cell\" data-verdict=\"Loses to it\">Loses to it</span>", page, StringComparison.Ordinal);
+        Assert.Contains(EquityBrief.Web.Marks.ReaderText.Words(SinglePageApp.LedgerLede), page, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"ls-columns\"><summary>What the columns mean</summary>", page, StringComparison.Ordinal);
         Assert.Contains("<tr data-year=\"2026\" data-setups=\"40\" data-live-passes=\"10\" data-picked=\"4\" data-settled=\"30\" data-night-rows=\"8\"><td class=\"num\">2026</td><td class=\"r num\">40</td><td class=\"r num\">25%</td><td class=\"r num\">50% of 8</td><td class=\"r num\">30</td>", page, StringComparison.Ordinal);
         Assert.Contains("data-result-mean=\"0.4\"><span class=\"gain\">+0.40</span></td>", page, StringComparison.Ordinal);
 
@@ -104,9 +113,11 @@ public partial class ReadSurface
         Assert.Contains("<svg class=\"ledger-decile-strip\" data-family=\"pullback\" data-year=\"2026\"", page, StringComparison.Ordinal);
         Assert.Contains("<svg class=\"ledger-edge-bars\" data-family=\"pullback\"", page, StringComparison.Ordinal);
 
-        // The family chosen marked among the tabs, each in its tint, its newest settled setups newest first, each a link.
-        Assert.Contains("data-family-link=\"pullback\" href=\"#/ledger?universe=500&family=pullback\" aria-current=\"true\">", page, StringComparison.Ordinal);
-        Assert.Contains("data-family-link=\"heavyweight\" href=\"#/ledger?universe=500&family=heavyweight\"><span class=\"fam-swatch\" data-family=\"heavyweight\"></span>Sector heavyweights</a>", page, StringComparison.Ordinal);
+        // How spread out the results are: the middle of 2026's thirty at 0.5, the best tenth at 3 and the worst at -1.
+        Assert.Contains("<h4>How spread out the results are</h4><p class=\"ledger-deciles-said\">The middle setup made <span class=\"gain\">$0.50</span> against the alternative; the best tenth <span class=\"gain\">$3.00</span>, the worst tenth <span class=\"loss\">-$1.00</span>. Read over 2026's 30 settled setups, the cut points beneath.</p>", page, StringComparison.Ordinal);
+
+        // Each row in its tint, the type's newest settled setups newest first, each a link.
+        Assert.Contains("<span class=\"fam-swatch\" data-family=\"heavyweight\"></span>Sector heavyweights</span>", page, StringComparison.Ordinal);
         Assert.True(page.IndexOf("data-ticker=\"AAA\" data-session=\"2026-03-09\"", StringComparison.Ordinal) < page.IndexOf("data-ticker=\"BBB\" data-session=\"2025-02-03\"", StringComparison.Ordinal));
         Assert.Contains("href=\"#/ledger?universe=500&family=pullback&setup=AAA.2026-03-09\">AAA</a>", page, StringComparison.Ordinal);
 
@@ -125,13 +136,47 @@ public partial class ReadSurface
             "The store holds 0 close(s) of BBB over this setup's trading days: its bars sit in the pulled history, which this page does not read.",
             WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?family=pullback&setup=BBB.2025-02-03")),
             StringComparison.Ordinal);
-        Assert.Contains("Choose a settled setup above to draw its path.", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger")), StringComparison.Ordinal);
+        var closed = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger"));
+
+        Assert.Contains("Pullback's 2 newest settled setups, the newest on 9 Mar 2026; choose one to draw its path.", closed, StringComparison.Ordinal);
+        Assert.DoesNotContain(" open>", closed, StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"ledger-path\"", closed, StringComparison.Ordinal);
 
         // An index the ledger holds nothing for.
         Assert.Contains(
             "The ledger holds no setup on this index yet.",
             WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?universe=400")),
             StringComparison.Ordinal);
+    }
+
+    // The Ledger page's verdict, worked by hand: 2018 counts nothing, being before the first year; 2019's ten settled at 0.1
+    // and 2020's thirty at 0.02 weigh to (1.0 + 0.6) / 40 = 0.04, under 5 cents so barely beating any stock; 2021 holds
+    // none settled and weighs nothing; and this year's -3 is shown beside it and moves no verdict. Each cut-off read on
+    // both sides.
+    [Fact]
+    public void TheLedgerVerdictWeighsTheEarlierYearsBySettledSetupsAndReadsItsCutOffsOnBothSides()
+    {
+        static LedgerYear Year(int year, int setups, int passes, int settled, double? edge) =>
+            new("GSPC", "pullback", year, setups, passes, 0, 0, settled, null, edge, null, null);
+
+        LedgerYear[] years = [Year(2018, 100, 50, 50, 1.0), Year(2019, 20, 4, 10, 0.1), Year(2020, 60, 6, 30, 0.02), Year(2021, 5, 0, 0, null), Year(2026, 15, 5, 5, -3)];
+        var verdict = LedgerVerdict.Of("pullback", years, 2026);
+
+        Assert.Equal((100, 15, 40), (verdict.Setups, verdict.LivePasses, verdict.Settled));
+        Assert.Equal(0.04, verdict.Gain!.Value, 12);
+        Assert.Equal((5, -3.0), (verdict.ThisYearSettled, verdict.ThisYearGain!.Value));
+        Assert.Equal(LedgerVerdict.Barely, verdict.Verdict);
+        Assert.Equal(0.15, verdict.Share!.Value, 12);
+
+        Assert.Equal(LedgerVerdict.Loses, LedgerVerdict.VerdictOf(-0.01));
+        Assert.Equal(LedgerVerdict.Loses, LedgerVerdict.VerdictOf(0));
+        Assert.Equal(LedgerVerdict.Barely, LedgerVerdict.VerdictOf(0.0001));
+        Assert.Equal(LedgerVerdict.Barely, LedgerVerdict.VerdictOf(0.0499));
+        Assert.Equal(LedgerVerdict.Beats, LedgerVerdict.VerdictOf(0.05));
+        Assert.Equal(LedgerVerdict.NoneSettled, LedgerVerdict.VerdictOf(null));
+
+        // A type whose earlier years hold none settled is not judged, whatever this year holds.
+        Assert.Equal(LedgerVerdict.NoneSettled, LedgerVerdict.Of("pullback", [Year(2026, 15, 5, 5, 2)], 2026).Verdict);
     }
 
     // 22.2: the short-term dip's counts a year on each index, from the summary as each index's ledger stored it, and a
@@ -164,8 +209,8 @@ public partial class ReadSurface
         {
             var page = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/ledger?universe={universe}"));
 
-            Assert.Contains("data-card=\"ledger-dip\"", page, StringComparison.Ordinal);
-            Assert.Contains("Short-term dip setups", page, StringComparison.Ordinal);
+            Assert.Contains($"<details class=\"ls-family\" data-family=\"dip\" data-setups=\"{setups}\" data-live-passes=\"6\"", page, StringComparison.Ordinal);
+            Assert.Contains("<span class=\"fam-swatch\" data-family=\"dip\"></span>Short-term dip</span>", page, StringComparison.Ordinal);
             Assert.Contains($"<tr data-year=\"2026\" data-setups=\"{setups}\" data-live-passes=\"6\" data-picked=\"3\" data-settled=\"30\" data-night-rows=\"12\">", page, StringComparison.Ordinal);
         }
 
@@ -210,9 +255,8 @@ public partial class ReadSurface
         string[] order = ["pullback", "breakout", "drift", "fundamentals", "heavyweight"];
 
         Assert.Equal(order, EquityBrief.Core.Families.SetupFamilies.Order);
-        Assert.Equal(order, Regex.Matches(ledger, "data-card=\"ledger-([a-z]+)\"").Select(match => match.Groups[1].Value).Where(card => card != "path"));
-        Assert.Equal(order, Regex.Matches(ledger, "data-family-(?:link|chosen)=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
-        Assert.Contains("data-family-link=\"pullback\" href=\"#/ledger?universe=500&family=pullback\" aria-current=\"true\">", ledger, StringComparison.Ordinal);
+        Assert.Equal(["summary"], Regex.Matches(ledger, "data-card=\"ledger-([a-z]+)\"").Select(match => match.Groups[1].Value));
+        Assert.Equal(order, Regex.Matches(ledger, "<details class=\"ls-family\" data-family=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         string[] loopOrder = ["pullback", "breakout", "drift", "improving", "dip", "heavyweight", "quality"];
 
         Assert.Equal(loopOrder, EquityBrief.Core.Loop.LoopDecisions.LoopFamilies);

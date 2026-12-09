@@ -4855,10 +4855,20 @@ app.MapGet("/screens/ledger", async (HttpRequest request, ReadApi read, MarkRend
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.LedgerRoute) : string.Empty;
     var years = await read.LedgerYearsAsync(reading.Code);
+    // The setup type a link names opens in place; every type's newest settled setups and readings are read for its row.
     var asked = request.Query["family"].FirstOrDefault();
-    var family = years.Any(year => year.Family == asked) ? asked : years.Select(year => year.Family).OrderBy(EquityBrief.Core.Families.SetupFamilies.OrderOf).FirstOrDefault();
-    var settled = family is null ? [] : await read.LedgerSettledAsync(reading.Code, family, 12);
+    var family = years.Any(year => year.Family == asked) ? asked : null;
+    var settled = new Dictionary<string, IReadOnlyList<EquityBrief.Core.Ledger.LedgerSetupRow>>(StringComparer.Ordinal);
+    var links = new Dictionary<string, EquityBrief.Core.Ledger.LinkTable?>(StringComparer.Ordinal);
+    var answers = new Dictionary<string, EquityBrief.Core.Ledger.AnswerTable?>(StringComparer.Ordinal);
     EquityBrief.Core.Ledger.LedgerPath? path = null;
+
+    foreach (var one in years.Select(year => year.Family).Distinct(StringComparer.Ordinal))
+    {
+        settled[one] = await read.LedgerSettledAsync(reading.Code, one, 12);
+        links[one] = await read.LedgerLinksAsync(reading.Code, one);
+        answers[one] = await read.LedgerAnswersAsync(reading.Code, one);
+    }
 
     // The chosen setup named as its stock and its session, the last full stop parting the two.
     if (family is not null && request.Query["setup"].FirstOrDefault() is { } chosen && chosen.LastIndexOf('.') is var cut and > 0
@@ -4867,8 +4877,6 @@ app.MapGet("/screens/ledger", async (HttpRequest request, ReadApi read, MarkRend
         path = await read.LedgerPathAsync(reading.Code, family, chosen[..cut], session, night ?? session);
     }
 
-    var links = family is null ? null : await read.LedgerLinksAsync(reading.Code, family);
-    var answers = family is null ? null : await read.LedgerAnswersAsync(reading.Code, family);
     var sources = await read.LedgerSourcesAsync();
 
     return Results.Content(page.LedgerRegion(marks, night, reading, selector, years, family, settled, path, links, answers, sources), "text/html; charset=utf-8");

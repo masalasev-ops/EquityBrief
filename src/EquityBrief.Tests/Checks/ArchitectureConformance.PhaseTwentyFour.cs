@@ -265,11 +265,12 @@ public partial class ArchitectureConformance
         // The phase report, none of one: what it holds landing as words of the roster's row.
         ("24.44", -1),
 
-        // The pages made user friendly, eight added and forty-four taken out where the plan counted eight added: Past picks'
+        // The pages made user friendly, nine added and forty-four taken out where the plan counted eight added: Past picks'
         // forty-three rows and Tonight's market line's part naming it taken out, the market line's part linking to Accounts,
-        // Paper trading's row of Past picks' old address, the Run page's board, the Loop page's three parts, a stock's tabs and
-        // the History page's parts added, and the accounts' statement landing as words in the rows of Accounts that stood.
-        ("24.59", -44),
+        // Paper trading's row of Past picks' old address, the Run page's board, the Loop page's three parts, a stock's tabs,
+        // the History page's parts and section 17's row of the Ledger page's verdict added, and the accounts' statement landing
+        // as words in the rows of Accounts that stood.
+        ("24.59", -43),
     ];
 
     [Fact]
@@ -323,7 +324,7 @@ public partial class ArchitectureConformance
         Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
-        // claims taken out and the pages' new parts added.
-        Assert.Equal((1632, 1720, 1960, 1867), (before, low, high, actual));
+        // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict.
+        Assert.Equal((1632, 1720, 1960, 1868), (before, low, high, actual));
     }
 }

@@ -27925,3 +27925,39 @@ Carried:    reworking Run's history so each night's figures are kept and only th
             the learned score qualified its first members on 8 Dec, 151, 114 and 169 on the three indices, and holds none
             until its next reshuffle; the ledger page's layout; tonight's sweep on the merged build; the rest carried as in
             the entries above.
+
+### 24.59 - correction: the Ledger page opens on one table a setup type a row with its verdict   2026-12-09
+
+Ordered:    the operator's order of 2026-12-08, second part, and their answers the same morning, word for word in
+            `prompts/2026-12-08-24.59-take-profit-due-and-ledger-page.md`: a research summary keeping every figure the page
+            shows, the page staying under Records, the verdict's cut-offs 0 and 5 cents.
+Built:      - One table at the top under the operator's two sentences, a setup type a row: its near-setups since 2019, the
+              share its live rule takes, its gain over buying the index's other stocks the same way a $1 risked (a
+              heavyweights' a $1 bought) over 2019 to last year and over this year, and its verdict. The verdict reads the
+              earlier years alone, each year's mean edge weighted by its settled setups: at or under nothing "Loses to it",
+              under 5 cents "Barely beats buying any stock", from 5 cents "Beats it", "Not judged: none settled" where none
+              settled.
+            - Each row opens in place its years with their bars, How spread out the results are with one sentence giving the
+              middle, best tenth and worst tenth in dollars, its newest settled setups and a chosen one's path, which
+              readings go with winners and what the release readings came to. The row a link names opens; none opens where
+              no link names one. The family tabs are gone.
+            - What the columns mean, the guide, the two readings tables' keys and the readings' sources said once, closed,
+              under the table.
+            - One decision; ARCHITECTURE 15.19's rows and a section 17 row of the verdict's first year and cut-off. No
+              migration, no request, no model call, no pin moved.
+Tests:      1 new: the verdict worked by hand, a gain weighted by settled setups over the earlier years, each cut-off read
+            on both sides, this year moving none and none settled not judged. 5 widened: the page's table, rows and
+            spread sentence; the families' order read off the table's rows; each family's release answers table; the
+            dip's row on each index; the business-first family's row.
+Mutated:    the rule, stated before the runs: each property added broken once in the one expression carrying it. 7 of 7
+            red: the cut-off at nothing made strict; the 5-cent cut-off made inclusive; the gain left unweighted; this
+            year counted in the verdict; the years before 2019 counted; every row drawn open; the best and worst tenth
+            swapped. Filtered to the Ledger's tests and reverted before anything was committed.
+Claims:     1868, one new: section 17's row of the Ledger page's verdict. Pins: none move.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4567 of 4567 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    reworking Run's history, the Quality variant's first holdings and tonight's sweep, as in the entry above; the
+            rest carried as in the entries above.

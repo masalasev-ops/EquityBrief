@@ -143,13 +143,6 @@ public sealed partial class MarkRenderer
         return svg.ToString();
     }
 
-    // The family tabs over the newest settled setups, each in its family's tint, the chosen one marked.
-    public static string LedgerTabs(IReadOnlyList<string> families, string? chosen, string universe, string route) =>
-        "<nav class=\"ledger-tabs\" aria-label=\"The setup whose settled setups are drawn\">"
-        + string.Concat(families.Select(word => Formatted(
-            $"<a class=\"fam-tag\" data-family=\"{Escaped(word)}\" data-family-link=\"{Escaped(word)}\" href=\"{route}?universe={Uri.EscapeDataString(universe)}&amp;family={Uri.EscapeDataString(word)}\"{(word == chosen ? " aria-current=\"true\"" : string.Empty)}><span class=\"fam-swatch\" data-family=\"{Escaped(word)}\"></span>{Escaped(FamilyName(word))}</a>")))
-        + "</nav>";
-
     // The cut points between the deciles of the newest year holding settled setups, result beside edge.
     public string LedgerDeciles(LedgerYear? year)
     {

@@ -3626,11 +3626,11 @@ internal static class Scope
             ByMigration),
         [CheckReach.Key(LedgerPage, LedgerFamilyYears)] = new Scoped(
             Verdict.Pass,
-            "read back off the rendered page over a constructed summary: each family a card, a year's setups, its share passed, its share picked of the rows a night wrote, its settled and their means, a heavyweights' figure as a share of the buy, the nine cut points of the newest year holding settled setups each at its share, the nearest rank worked by hand, and each card's two keys",
+            "read back off the rendered page over a constructed summary: one table a family a row with its near-setups, its share the live rule takes, its gain over the earlier years and this year's and its verdict, a year's setups, its share passed, its share picked of the rows a night wrote, its settled and their means, a heavyweights' figure as a share of the buy, the nine cut points of the newest year holding settled setups each at its share with the middle, best and worst tenth said in dollars, the nearest rank worked by hand, and what the columns mean said once",
             ByReadSurface),
         [CheckReach.Key(LedgerPage, LedgerSettled)] = new Scoped(
             Verdict.Pass,
-            "the family the link names chosen and the others linked, its settled setups newest first, each stock a link naming its session",
+            "the family the link names opened in place and the others closed, its settled setups newest first, each stock a link naming its session, and every row closed where the link names none",
             ByReadSurface),
         [CheckReach.Key(LedgerPage, LedgerPathDrawn)] = new Scoped(
             Verdict.Pass,
@@ -5897,6 +5897,10 @@ internal static class Scope
         [CheckReach.Key(LoopPage, "The loop's own pages")] = new Scoped(
             Verdict.Pass,
             "over a constructed store each of the four pages read back at its own address holding its cards and none of the others, the month's page holding none of them and linking each, and the menu listing the four",
+            ByReadSurface),
+        [CheckReach.Key(LimitsTable, "The Ledger page's verdict")] = new Scoped(
+            Verdict.Pass,
+            "a gain weighted by its settled setups over the earlier years worked by hand, the verdict read at nothing, under 5 cents, at 5 cents and with none settled, this year's moving none, and the first year counted read off the rendered page",
             ByReadSurface),
         [CheckReach.Key("15.25 History", "The parts of the history")] = new Scoped(
             Verdict.Pass,

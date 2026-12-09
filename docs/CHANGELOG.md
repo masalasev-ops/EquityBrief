@@ -18,6 +18,26 @@ Now:
 > SCHEMA: `found` leaving Run's and each Home's drawing time out, and `findings` naming the kind `drawn` as that time, kept as information, the new decision cited.
 Why: the operator's answer of 2026-12-09, word for word in `prompts/2026-12-09-24.59-run-speed-answer.md`, after Run was measured at 31 seconds cold with nothing else running; and the sweep of 8 Dec's seven word findings: five the Run page listing an earlier sweep's finding of another kind, which stated an account's stop as "$1656.6947", one PEG's results release's quoted opening, and one UNP's written short version stating "$2089 million".
 
+### 2026-12-08 - docs/ARCHITECTURE.html - the Ledger page opens on one table a setup type a row with its verdict, a 24.59 correction
+Decision: The Ledger page opens on one row a setup type with a verdict read from its gain over buying the index's other stocks
+Was:
+> 15.19, Reads: "... the ledger's summary for the index chosen, ..., the family's newest settled setups and the chosen setup's closes ... The page draws them and computes none (see: A setup is every member-session a family's loose gates pass, and its readings are defined once and read as they stood)."
+> A family's setups: "a card a family drawing each year's setups and the deciles of their results from the summary the ledger refreshes; from 19.7 each year's edge as a bar; the newest year's deciles as a strip; each unit named once in its column's heading; none written by a night said once beneath the table"
+> Settled setups: "the newest settled setups of the family the hash names with each stock a link drawing its path; from 19.7 under family tabs in their tints"
+> Which readings go with winners: "from 19.12 a card beneath the setup's path: for the family the hash names and the tabs above choose, every reading's row ..."
+> The readings' sources: "from 21.6 a line beneath which readings go with winners saying the estimate revision ..."
+> What the release readings came to: "from 20.8 a card beneath which readings go with winners: for the family the hash names, each answer ..."
+> The paragraph under the table: "A family's card draws each year's setups ... each read through the page's guide behind its fold from 19.7, where a key stood beside each before. The settled setups name each one's session, stock, the live rule's pass, end, result and edge, the first family drawn where the hash names none. ..."
+Now:
+> Reads: each family's newest settled setups, and the page working out nothing but each setup type's row at its top, the new decision cited
+> A family's setups: one table at the page's top under two sentences, a setup type a row with its near-setups since 2019, the share its live rule takes, its gain over 2019 to the year before this one and over this year and its verdict, what the columns mean said once beneath it closed, each row opening its years and deciles in place, the deciles under How spread out the results are with one sentence beside them in dollars, each part a clause of its own
+> Settled setups: each family's beneath its years in its row's detail, the row the hash names opened and every row closed where it names none
+> Which readings go with winners and What the release readings came to: in each family's detail, for that family
+> The readings' sources: a line in what the columns mean
+> The paragraph: a family's detail read through what the columns mean said once, how the gain is weighted and the verdict's cut-offs, and no first family drawn where the hash names none
+> Section 17: a new row, The Ledger page's verdict, its first year 2019 and its cut-off of 5 cents
+Why: the operator's order of 2026-12-08 and their answers the same morning, word for word in `prompts/2026-12-08-24.59-take-profit-due-and-ledger-page.md`: shape the Ledger page as a research summary keeping every figure it shows, the page staying under Records, with the verdict's cut-offs of 0 and 5 cents.
+
 ### 2026-12-08 - docs/ARCHITECTURE.html - a book holding drawn with the stop its account sells it by, and a task's error said in its run's words, a 24.59 correction
 Decision: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
 Decision: A scheduled task whose last run ended in an error says on the Run page the last line its run printed
