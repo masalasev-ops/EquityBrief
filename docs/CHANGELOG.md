@@ -7,6 +7,25 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-08 - docs/ARCHITECTURE.html - the Ledger page opens on one table a setup type a row with its verdict, a 24.59 correction
+Decision: The Ledger page opens on one row a setup type with a verdict read from its gain over buying the index's other stocks
+Was:
+> 15.19, Reads: "... the ledger's summary for the index chosen, ..., the family's newest settled setups and the chosen setup's closes ... The page draws them and computes none (see: A setup is every member-session a family's loose gates pass, and its readings are defined once and read as they stood)."
+> A family's setups: "a card a family drawing each year's setups and the deciles of their results from the summary the ledger refreshes; from 19.7 each year's edge as a bar; the newest year's deciles as a strip; each unit named once in its column's heading; none written by a night said once beneath the table"
+> Settled setups: "the newest settled setups of the family the hash names with each stock a link drawing its path; from 19.7 under family tabs in their tints"
+> Which readings go with winners: "from 19.12 a card beneath the setup's path: for the family the hash names and the tabs above choose, every reading's row ..."
+> The readings' sources: "from 21.6 a line beneath which readings go with winners saying the estimate revision ..."
+> What the release readings came to: "from 20.8 a card beneath which readings go with winners: for the family the hash names, each answer ..."
+> The paragraph under the table: "A family's card draws each year's setups ... each read through the page's guide behind its fold from 19.7, where a key stood beside each before. The settled setups name each one's session, stock, the live rule's pass, end, result and edge, the first family drawn where the hash names none. ..."
+Now:
+> Reads: each family's newest settled setups, and the page working out nothing but each setup type's row at its top, the new decision cited
+> A family's setups: one table at the page's top under two sentences, a setup type a row with its near-setups since 2019, the share its live rule takes, its gain over 2019 to the year before this one and over this year and its verdict, what the columns mean said once beneath it closed, each row opening its years and deciles in place, the deciles under How spread out the results are with one sentence in dollars
+> Settled setups: each family's beneath its years in its row's detail, the row the hash names opened and every row closed where it names none
+> Which readings go with winners and What the release readings came to: in each family's detail, for that family
+> The readings' sources: a line in what the columns mean
+> The paragraph: a family's detail read through what the columns mean said once, how the gain is weighted and the verdict's cut-offs, and no first family drawn where the hash names none
+> Section 17: a new row, The Ledger page's verdict, its first year 2019 and its cut-off of 5 cents
+
 ### 2026-12-07 - docs/ARCHITECTURE.html - exits said as a close that sells at the next open, the held trade's box, one card for a shared buy and the sweep's new checks, a 24.59 correction
 Decision: Every take-profit and stop sells at the next open after a close past it, and every page says so
 Decision: The held trade's box draws the exits its account sells by and every trade that account holds in the stock

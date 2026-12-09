@@ -43,7 +43,7 @@ public partial class PlainWords
         (FundamentalsPage, "22.8", ["chart-page-fundamentals", "fundamentals"], false),
         (PaperPage, "21.13", ["order-changes", "account", "paper-chart", "paper-statement", "paper-revision", "paper-variants", "paper-scorecard", "paper-yours"], true),
         (LoopPage, "21.13", ["loop-none", "loop-headline", "loop-passed", "loop-summary", "loop-pullback", "loop-breakout", "loop-drift", "loop-dip", "loop-heavyweight", "loop-quality", "loop-improving", "loop-decisions", "loop-alarm", "loop-long", "loop-survivors", "loop-research", "loop-notebook", "loop-recipes", "loop-ranges", "loop-pullbacks", "loop-idea-box", "loop-stuck", "loop-still", "loop-month"], true),
-        (LedgerPage, "21.13", ["ledger-none", "ledger-pullback", "ledger-breakout", "ledger-drift", "ledger-dip", "ledger-heavyweight", "ledger-quality", "ledger-improving", "ledger-fundamentals", "ledger-path", "reading-links", "release-answers"], true),
+        (LedgerPage, "21.13", ["ledger-none", "ledger-summary"], true),
         (JudgePage, "24.6", ["judge-lede", "judge-score", "judge-chart", "judge-picks", "judge-looked", "judge-replayed"], true),
     ];
 
