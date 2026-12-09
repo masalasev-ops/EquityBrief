@@ -12465,3 +12465,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none beyond what the queue names.
+
+### 24.60 - correction: the plan's live sections edited as a spec's are, only what its move archived held unchanged   2026-12-09
+
+Found:      writing 24.60d into the plan, `record-append-only` failed: since 24.60b it held every section the plan stood
+            with before its move unchanged and in order, the live ones with the archived, so no edit to phase 23 or 24's
+            plan could pass. The plan is a spec, edited cleanly with its prior text in the changelog, and only its
+            archived sections are a record's entries.
+Built:      for the plan the test holds unchanged and in order every section the move took to the archive and any section
+            no longer standing under its heading in the live file; a section still standing there is the spec's own. The
+            three records are held as before. Its floor, stated before the run at 250 sections archived, read 187, the
+            phases 0 to 16 and 18 to 22 holding fewer sections than guessed, and stands at 180; the floor of every entry
+            the plan held before the move stays 300.
+Tests:      none new, one widened. 4583 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one expression deciding which sections are live broken once. Every
+            heading in the plan and its archive read as live, so nothing archived is held: red at the floor. With none
+            read as live, the test as it stood before this correction: red over this pull request's plan, naming 23.11 and
+            24.60. Reverted before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4583 of 4583 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none.
