@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - CLAUDE.md, docs/ARCHITECTURE.html - the documents' reader inlined in each document from one source under tools/docs-reader/, at 24.60d
+Was:
+> CLAUDE.md's repository layout, its `/tools` lines ending at "records-rebuild  records-rebuild.ps1   rebuilds what the records archive moved"
+> `ARCHITECTURE.html` ending "</main>", "</body>", "</html>"
+Now:
+> the layout adding "docs-reader/   reader.css  reader.js   the documents' reader, kept once" and "docs-reader-apply  docs-reader-apply.ps1   writes the reader into ARCHITECTURE.html and HOW_IT_WORKS.html, each whole in its own file"
+> `ARCHITECTURE.html` and the guide each holding one `<style id="rd-style">` block of `tools/docs-reader/reader.css` and one `<script id="rd-script">` block of `tools/docs-reader/reader.js` on the lines just before "</body>", written by `tools/docs-reader-apply`; no other line of either changed, each with its two blocks set aside equal to main's copy byte for byte
+Why: the operator's order of 2026-12-09, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-order.md`, as their third order of that day changed it, kept word for word in `prompts/2026-12-09-24.0-stage-24.60d-documents-reader-inline-order.md`: the reader inlined so each document works on its own wherever it is sent, built from the approved prototype in `prompts/2026-12-09-docs-reader-prototype/`.
+
 ### 2026-12-09 - docs/BUILD_PLAN.md - 24.60d, the documents' reader, a fourth part of 24.60 before 24.44's sign-off, at the 24.0 planning amendment
 Was:
 > the visible output's "At 24.60 ..., and the four documents and the checks' roster holding their finished parts in archives read with them as one."

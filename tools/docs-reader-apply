@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Writes the documents' reader into docs/ARCHITECTURE.html and docs/HOW_IT_WORKS.html: one style block holding
+# tools/docs-reader/reader.css and one script block holding tools/docs-reader/reader.js, each marked with its id, on
+# the lines just before </body>, in place of any copy an earlier run wrote. Nothing else in either file changes, and a
+# document opened with its scripts blocked reads as it did before, since the style block acts only on the class the
+# script sets.
+#
+# Usage: tools/docs-reader-apply
+set -euo pipefail
+
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+if [ "$#" -gt 0 ]; then
+    echo "docs-reader-apply: takes no arguments, not $1" >&2
+    exit 2
+fi
+
+css="tools/docs-reader/reader.css"
+js="tools/docs-reader/reader.js"
+
+for source in "$css" "$js"; do
+    if [ ! -s "$source" ]; then
+        echo "docs-reader-apply: $source is missing or empty" >&2
+        exit 2
+    fi
+    if [ "$(tail -c 1 "$source" | od -An -c | tr -d ' ')" != '\n' ]; then
+        echo "docs-reader-apply: $source does not end in a line break, so its block would not hold it whole" >&2
+        exit 2
+    fi
+done
+
+for document in docs/ARCHITECTURE.html docs/HOW_IT_WORKS.html; do
+    bodies="$(grep -c -x '</body>' "$document" || true)"
+    if [ "$bodies" != "1" ]; then
+        echo "docs-reader-apply: $document has $bodies lines reading </body>, and one is needed" >&2
+        exit 2
+    fi
+
+    # The document's lines with any earlier copy left out, the two blocks written before </body>, and a closing x
+    # kept through the command substitution so the file's last line break survives it.
+    if ! written="$(LC_ALL=C awk -v css="$css" -v js="$js" '
+        $0 == "<style id=\"rd-style\">" && !copy { copy = 1; next }
+        copy == 1 && $0 == "<script id=\"rd-script\">" { copy = 2; next }
+        copy == 2 && $0 == "</script>" { copy = 0; next }
+        copy { next }
+        $0 == "</body>" {
+            print "<style id=\"rd-style\">"
+            while ((getline line < css) > 0) print line
+            close(css)
+            print "</style>"
+            print "<script id=\"rd-script\">"
+            while ((getline line < js) > 0) print line
+            close(js)
+            print "</script>"
+        }
+        { print }
+        END { if (copy) exit 3 }
+    ' "$document" && printf x)"; then
+        echo "docs-reader-apply: $document holds a reader block with no end, so nothing was written" >&2
+        exit 2
+    fi
+
+    printf '%s' "${written%x}" > "$document"
+    echo "docs-reader-apply: wrote the reader into $document"
+done
+exit 0
+}

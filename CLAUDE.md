@@ -79,6 +79,9 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
                   nights-keep    keeps three copies under the data root's nights/
                   wrapper-probe  wrapper-probe.ps1   a script that prints on both streams and fails
                   records-rebuild  records-rebuild.ps1   rebuilds what the records archive moved
+                  docs-reader/   reader.css  reader.js   the documents' reader, kept once
+                  docs-reader-apply  docs-reader-apply.ps1   writes the reader into ARCHITECTURE.html
+                                 and HOW_IT_WORKS.html, each whole in its own file
 /fixtures         README.md      the folder's shape, not a corpus document
                   manifest.schema.json   what a fixture manifest must carry; the suite
                                  reads its required fields from here rather than restating them
