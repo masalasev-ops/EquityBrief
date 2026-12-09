@@ -21,10 +21,18 @@ public sealed class RunningWork : IDisposable
     // off-peak run writes nothing itself: each of its steps names its own.
     static readonly string[] Background = ["drain", "label-news", "off-peak"];
 
-    // The runs that wait by the clock for their time before they read or write anything, which name themselves only once the
-    // wait ends, so a wait holds back no other run.
-    // see: A fill check is named as running only once its wait for its check's time has ended
-    static readonly string[] WaitFirst = ["fill-check"];
+    // Where a run waiting for its time or for another run says so, holding nothing back: no redraw, no run started by hand and,
+    // but for a merge carrying a migration, no merge waits on a file there.
+    public const string WaitingFolderName = "waiting";
+
+    // How long before its own work a run waiting by the clock names itself as running.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    public static readonly TimeSpan Ahead = TimeSpan.FromMinutes(10);
+
+    // The runs that wait for their time or for other runs before they read or write anything, which name themselves only once
+    // the wait ends or is within ten minutes of ending, so a wait holds back no other run.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    static readonly string[] WaitFirst = ["fill-check", "site-sweep"];
 
     readonly FileStream held;
 
@@ -32,16 +40,27 @@ public sealed class RunningWork : IDisposable
 
     // The run named, held until it is disposed or the process ends. None for a page's ask, for a run that waits first until it
     // says its wait has ended, where no data root stands, or where the file cannot be made, which never stops a run.
-    public static RunningWork? Begin(string dataRoot, string verb, bool waited = false)
+    public static RunningWork? Begin(string dataRoot, string verb, bool waited = false) =>
+        Asks.Contains(verb, StringComparer.Ordinal) || (!waited && WaitFirst.Contains(verb, StringComparer.Ordinal))
+            ? null
+            : Hold(dataRoot, FolderName, verb);
+
+    // A run waiting for its time or for another run, said under the waiting folder until it is disposed or the process ends.
+    public static RunningWork? Waiting(string dataRoot, string verb) => Hold(dataRoot, WaitingFolderName, verb);
+
+    // When a run waiting by the clock for its work names itself as running: ten minutes before, or at once where less is left.
+    public static DateTimeOffset NamedFrom(DateTimeOffset work, DateTimeOffset now) => work - Ahead > now ? work - Ahead : now;
+
+    static RunningWork? Hold(string dataRoot, string folderName, string verb)
     {
-        if (verb.Length == 0 || Asks.Contains(verb, StringComparer.Ordinal) || (!waited && WaitFirst.Contains(verb, StringComparer.Ordinal)) || !Directory.Exists(dataRoot))
+        if (verb.Length == 0 || !Directory.Exists(dataRoot))
         {
             return null;
         }
 
         try
         {
-            var folder = Path.Combine(dataRoot, FolderName);
+            var folder = Path.Combine(dataRoot, folderName);
             var path = Path.Combine(folder, verb + "-" + Environment.ProcessId.ToString(CultureInfo.InvariantCulture) + Extension);
 
             Directory.CreateDirectory(folder);
@@ -55,9 +74,14 @@ public sealed class RunningWork : IDisposable
     }
 
     // Every run held now, its verb and its process, in their order.
-    public static IReadOnlyList<(string Verb, int Process)> Held(string dataRoot)
+    public static IReadOnlyList<(string Verb, int Process)> Held(string dataRoot) => HeldIn(dataRoot, FolderName);
+
+    // Every run waiting now, its verb and its process, in their order.
+    public static IReadOnlyList<(string Verb, int Process)> Waits(string dataRoot) => HeldIn(dataRoot, WaitingFolderName);
+
+    static IReadOnlyList<(string Verb, int Process)> HeldIn(string dataRoot, string folderName)
     {
-        var folder = Path.Combine(dataRoot, FolderName);
+        var folder = Path.Combine(dataRoot, folderName);
 
         if (!Directory.Exists(folder))
         {

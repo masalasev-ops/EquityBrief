@@ -15,7 +15,9 @@
 # writer runs, the night, the off-peak run, the local run, the monthly run, a
 # ledger or folded build or the store's copy, each a worker process the worker's
 # writers verb names with the run log's newest rows; a merge that carries no
-# migration applies none.
+# migration applies none. A run waiting for its time or for another run is no
+# writer until ten minutes before its own work, but for a merge carrying a
+# migration.
 set -euo pipefail
 
 # see: A script is read whole before it runs, so an edit to it never reaches a run already going
@@ -42,7 +44,16 @@ fi
 
 # From the 24.47 correction of 2026-11-28 every writer running, read off the machine's worker processes and the night's lock,
 # each named with the run log's newest rows; any one refuses the merge.
-if ! dotnet run --project src/EquityBrief.Worker -- writers; then
+# A run waiting for its time or for another run is no writer, but for a merge carrying a migration, or one whose files could
+# not be read.
+# see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+migrating=""
+
+if ! files="$(gh pr diff "$number" --name-only)" || grep -q '^src/EquityBrief\.Data/Migrations/' <<< "$files"; then
+    migrating="--migrating"
+fi
+
+if ! dotnet run --project src/EquityBrief.Worker -- writers $migrating; then
     echo "merge: refused while a writer runs, named above; merge once it has finished" >&2
     exit 3
 fi

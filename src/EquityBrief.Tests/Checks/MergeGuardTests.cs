@@ -59,11 +59,60 @@ public class MergeGuardTests
     public void TheMergeScriptRefusesWhereTheWritersVerbNamesAWriter()
     {
         var merge = File.ReadAllText(Path.Combine(Repository.Root, "tools", "merge"));
-        var asked = merge.IndexOf("if ! dotnet run --project src/EquityBrief.Worker -- writers; then", StringComparison.Ordinal);
+        var migrating = merge.IndexOf("if ! files=\"$(gh pr diff \"$number\" --name-only)\" || grep -q '^src/EquityBrief\\.Data/Migrations/' <<< \"$files\"; then", StringComparison.Ordinal);
+        var flagged = merge.IndexOf("    migrating=\"" + MergeGuard.MigratingFlag + "\"", StringComparison.Ordinal);
+        var asked = merge.IndexOf("if ! dotnet run --project src/EquityBrief.Worker -- writers $migrating; then", StringComparison.Ordinal);
         var refused = merge.IndexOf("echo \"merge: refused while a writer runs, named above; merge once it has finished\" >&2", StringComparison.Ordinal);
 
+        Assert.True(migrating > 0 && flagged > migrating && asked > flagged, "The merge script does not ask the writers verb with the migrating flag where its pull request carries a migration.");
         Assert.True(asked > 0 && refused > asked, "The merge script does not refuse on the writers verb.");
         Assert.True(refused < merge.IndexOf("gh pr merge", StringComparison.Ordinal), "The merge script merges before it asks.");
         Assert.Equal(3, MergeGuard.Refused);
     }
+
+    // A run saying it waits, for its time or for another run, is no writer: its running file held beside its waiting file is not
+    // named and the merge goes on, the waiting run said instead. A merge carrying a migration counts it all the same.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    [Fact]
+    public async Task ARunSayingItWaitsIsNoWriterButForAMergeCarryingAMigration()
+    {
+        using var root = new TemporaryDirectory();
+        var running = Path.Combine(root.Path, EquityBrief.Core.Configuration.RunningWork.FolderName);
+        var waiting = Path.Combine(root.Path, EquityBrief.Core.Configuration.RunningWork.WaitingFolderName);
+        var store = Path.Combine(root.Path, "no-store.db");
+
+        Directory.CreateDirectory(running);
+        Directory.CreateDirectory(waiting);
+
+        using (new FileStream(Path.Combine(running, "drain-999999998.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        using (new FileStream(Path.Combine(running, "off-peak-999999997.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            using (new FileStream(Path.Combine(waiting, "drain-999999998.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            {
+                var said = new StringWriter();
+
+                // Another test's worker may run beside this one, so the run is read off what it names and not off its answer.
+                await new MergeGuard(root.Path, store).RunAsync(said);
+                Assert.Contains("writers: waiting, so not counted: the worker's drain, process 999999998; the worker's off-peak, process 999999997", said.ToString(), StringComparison.Ordinal);
+                Assert.DoesNotContain(Named(said), line => line.Contains("99999999", StringComparison.Ordinal));
+
+                said = new StringWriter();
+
+                Assert.Equal(MergeGuard.Refused, await new MergeGuard(root.Path, store, migrating: true).RunAsync(said));
+                Assert.Contains("the worker's drain, process 999999998", said.ToString(), StringComparison.Ordinal);
+                Assert.Contains("the worker's off-peak, process 999999997", said.ToString(), StringComparison.Ordinal);
+            }
+
+            // Its wait over, the drain and the off-peak run it is a step of are writers again.
+            var after = new StringWriter();
+
+            Assert.Equal(MergeGuard.Refused, await new MergeGuard(root.Path, store).RunAsync(after));
+            Assert.Contains("the worker's drain, process 999999998", after.ToString(), StringComparison.Ordinal);
+            Assert.Contains("the worker's off-peak, process 999999997", after.ToString(), StringComparison.Ordinal);
+        }
+    }
+
+    // The lines naming a writer, the run log's rows aside.
+    static string[] Named(StringWriter said) =>
+        [.. said.ToString().Split('\n').Where(line => line.StartsWith("writers: running now: ", StringComparison.Ordinal))];
 }

@@ -49,6 +49,10 @@ public class HandRunsTests
             {
                 Assert.Equal(TimeSpan.FromSeconds(15), span);
 
+                // While it waits it says so and names itself as running nowhere, so no merge refuses on it.
+                // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+                Assert.Equal([("backup", Environment.ProcessId)], RunningWork.Waits(root.Path));
+
                 if (++waits == 3)
                 {
                     run.Dispose();
@@ -61,7 +65,16 @@ public class HandRunsTests
             Assert.Equal($"backup: started by hand, so it waits until {words} has finished", said.ToString().Trim());
             Assert.Null(byHand.Read(HandRuns.StartedByKey));
             Assert.Null(HandRuns.Going(root.Path));
+            Assert.Empty(RunningWork.Waits(root.Path));
         }
+
+        // With nothing to wait for it waits for nothing.
+        await HandRuns.BeforeAsync(root.Path, "backup", TextWriter.Null, (_, _) =>
+        {
+            Assert.Fail("Nothing was going.");
+
+            return Task.CompletedTask;
+        }, byHand);
 
         // Any other run is none of them, and the lock a night holds is the night whatever file names it.
         using (Run(root.Path, "drain"))
