@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - docs/ARCHITECTURE.html and docs/SCHEMA.md - Run and the three Homes held by the page opened, a page drawn before the last job ended a finding, and the sweep's word checks, a 24.59 correction
+Decision: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+Decision: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
+Was:
+> ARCHITECTURE, the site sweep keeper's row: "... every screen to 3 seconds and a main screen by its drawing after the night as well as by its answer (see: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer), its checks of a page's words passing over the text a page quotes from a release and the sweep's own findings (see: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written), every stop ..."
+> SCHEMA, `site_sweep`: "`found` ... the count of its findings" and "`findings` ... JSON array, each finding: its page, its index, its filter, its kind and its words"
+Now:
+> ARCHITECTURE: the same, but Run and each index's Home held by the page opened with each one's drawing time kept as information, counted in no total and listed on the Run page, and every page held to a drawing made no earlier than the end of the last order changes, picks proof or fill check, the new decision cited; the word checks passing over a release's guidance passage and its opening and the sweep's findings of every kind, and a written section's own prose still checked and drawn with each dollar figure of four digits or more given its thousands comma.
+> SCHEMA: `found` leaving Run's and each Home's drawing time out, and `findings` naming the kind `drawn` as that time, kept as information, the new decision cited.
+Why: the operator's answer of 2026-12-09, word for word in `prompts/2026-12-09-24.59-run-speed-answer.md`, after Run was measured at 31 seconds cold with nothing else running; and the sweep of 8 Dec's seven word findings: five the Run page listing an earlier sweep's finding of another kind, which stated an account's stop as "$1656.6947", one PEG's results release's quoted opening, and one UNP's written short version stating "$2089 million".
+
 ### 2026-12-08 - docs/ARCHITECTURE.html - a book holding drawn with the stop its account sells it by, and a task's error said in its run's words, a 24.59 correction
 Decision: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
 Decision: A scheduled task whose last run ended in an error says on the Run page the last line its run printed

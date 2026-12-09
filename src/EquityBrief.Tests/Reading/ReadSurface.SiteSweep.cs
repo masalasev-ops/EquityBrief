@@ -220,24 +220,82 @@ public partial class ReadSurface
         Assert.Empty(SiteSweep.Leftovers("<ul class=\"guidance-passage\"><li>Cash Cost of Production - $ per tonne</li></ul>"));
         Assert.Empty(SiteSweep.Leftovers("<li data-kind=\"token\" data-index=\"\">Run (#/run/): it draws \"revenues of $2089 million and small_over_large\": a dollar figure without its thousands comma</li>"));
         Assert.Empty(SiteSweep.Leftovers("<p>As its release put it, <q>raising full year non-GAAP TM$ guidance</q>.</p>"));
+        Assert.Empty(SiteSweep.Leftovers("<li data-kind=\"state\" data-index=\"S&amp;P 500\">Run (#/run/): the open trade DCI is drawn with its stop at none, and its account sells it by $1656.6947</li>"));
+        Assert.Empty(SiteSweep.Leftovers("<blockquote class=\"guidance release-opening\" data-accepted=\"2026-11-02\"><p class=\"guidance-heading\">Results</p><p>Earnings Per Share ($ millions, except per share amounts)</p></blockquote>"));
 
         Assert.Single(SiteSweep.Leftovers("<p class=\"prose\">2026 Outlook: ($ in millions, except per share data)</p>"));
         Assert.Single(SiteSweep.Leftovers("<p class=\"guidance-passage\">($ in millions)</p><p class=\"prose\">revenues of $2089 million</p>"));
         Assert.Single(SiteSweep.Leftovers("<li data-kind=\"time\">small_over_large</li>"));
     }
 
-    // Each main screen whose drawing after the night took past the limit is a slow finding of its own, worded as drawn; one
-    // drawn within it is none, whatever its answer took.
-    // see: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer
+    // UNP's short version wrote "$2089 million": the page draws a written dollar figure of four digits or more with its thousands
+    // comma, the figure unchanged, so the word check finds nothing on it; three digits, a comma already there and the decimals
+    // are left as written.
     [Fact]
-    public void AMainScreenDrawnPastTheLimitIsASlowFinding()
+    public void AWrittenDollarFigureIsDrawnWithItsThousandsComma()
     {
-        var found = SiteSweep.DrawnSlow([("#/run/", TimeSpan.FromSeconds(13.0)), ("#/", TimeSpan.FromSeconds(6.7)), ("#/?universe=400", TimeSpan.FromSeconds(3.0)), ("#/?universe=600", TimeSpan.FromSeconds(3.9))]);
+        var drawn = new EquityBrief.Web.Marks.MarkRenderer().WrittenSection("UNP", new("The short version", "Total operating revenues of $2089 million and $2089.5 a share [N].", new DateOnly(2026, 10, 24), "a writer", []), []);
 
-        Assert.Equal(3, found.Count);
+        Assert.Contains("Total operating revenues of $2,089 million and $2,089.5 a share", drawn, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.Leftovers(drawn));
+        Assert.Equal("$950, $12,500, $1,234,567 and $1,000.25", EquityBrief.Web.Marks.MarkRenderer.DollarsGrouped("$950, $12,500, $1234567 and $1000.25"));
+    }
+
+    // Each main screen but Run and the three Homes whose drawing after the night took past the limit is a slow finding of its
+    // own, worded as drawn; one drawn within it is none, whatever its answer took. Run's and each Home's drawing, the four of last
+    // night's sweep, are each kept as information whatever they took, and a sweep finding them alone is clean.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    [Fact]
+    public void AMainScreenDrawnPastTheLimitIsASlowFindingAndRunAndTheHomesAreInformation()
+    {
+        (string, TimeSpan)[] main =
+        [
+            ("#/run/", TimeSpan.FromSeconds(44.7)), ("#/", TimeSpan.FromSeconds(16.1)), ("#/?universe=400", TimeSpan.FromSeconds(11.8)), ("#/?universe=600", TimeSpan.FromSeconds(1.2)),
+            ("#/marking", TimeSpan.FromSeconds(21.5)), ("#/plans?universe=600", TimeSpan.FromSeconds(3.7)), ("#/history", TimeSpan.FromSeconds(3.0)),
+        ];
+
+        Assert.Equal(["#/", "#/?universe=400", "#/?universe=600", "#/run/"], SiteSweep.HeldByTheirAnswer);
+
+        var found = SiteSweep.DrawnSlow(main);
+
+        Assert.Equal(2, found.Count);
         Assert.All(found, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
-        Assert.Equal("it took 13.0 seconds to draw after the night, past the 3 allowed", found[0].Words);
-        Assert.Equal("S&P 600", found[2].Index);
-        Assert.Empty(SiteSweep.DrawnSlow([("#/run/", SiteSweep.Limit)]));
+        Assert.Equal("Marking (#/marking): it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
+        Assert.Equal("S&P 600", found[1].Index);
+
+        var drawn = SiteSweep.DrawnTimes(main);
+
+        Assert.Equal(4, drawn.Count);
+        Assert.All(drawn, finding => Assert.Equal(SiteSweepResult.Drawn, finding.Kind));
+        Assert.Equal("drawn in the background after the night in 44.7 seconds", drawn.Single(finding => finding.Page.StartsWith("Run", StringComparison.Ordinal)).Words);
+        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf(drawn));
+        Assert.Equal(SiteSweepResult.Found, SiteSweepResult.OutcomeOf([.. found, .. drawn]));
+    }
+
+    // A page answering with a drawing made before the last job finished is a fault; one drawn in the job's last second or after it
+    // is none, and so is a page carrying no drawing's line.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    [Fact]
+    public void APageDrawnBeforeTheLastJobFinishedIsStale()
+    {
+        var ended = new DateTimeOffset(2026, 12, 9, 4, 30, 12, 700, TimeSpan.Zero);
+
+        SiteSweep.Drawn Page(string? at) => new(
+            "#/run/",
+            string.Empty,
+            string.Empty,
+            200,
+            (at is null ? string.Empty : $"<p class=\"page-earlier stands\" data-drawn-at=\"{at}\" data-stands=\"true\">Drawn at 11:30 pm. Nothing has changed since.</p>") + "<section>Run</section>",
+            TimeSpan.FromSeconds(0.1),
+            true);
+
+        var stale = SiteSweep.Stale(Page("2026-12-09T04:30:11Z"), ended);
+
+        Assert.NotNull(stale);
+        Assert.Equal(SiteSweepResult.Stale, stale.Kind);
+        Assert.Equal("Run (#/run/): it answered with a drawing made before the last job finished, so it may show figures that have changed since", SiteSweepResult.Line(stale));
+        Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:30:12Z"), ended));
+        Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:35:00Z"), ended));
+        Assert.Null(SiteSweep.Stale(Page(null), ended));
     }
 }

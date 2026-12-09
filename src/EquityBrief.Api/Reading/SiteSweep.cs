@@ -27,18 +27,43 @@ public static partial class SiteSweep
     // The longest a page may take to answer, and a main screen to be drawn.
     public static readonly TimeSpan Limit = TimeSpan.FromSeconds(3);
 
-    // The main screens as the surface draws them after a night, each held to the limit by its drawing's own time: the sweep then
-    // asks them from their drawings, which answer at once, so the draw is the wait a screen opened before it finishes gives.
-    // see: The sweep holds every screen to 3 seconds, a main screen by its drawing after the night as well as by its answer
+    // The main screens as the surface draws them after a night, each but Run and the three Homes held to the limit by its drawing's
+    // own time: the sweep then asks them from their drawings, which answer at once, so the draw is the wait a screen opened before
+    // it finishes gives. Run and the Homes are held by the page opened, and their drawing's time is kept as information.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
     public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
     [
-        .. main.Where(one => one.Took > Limit).Select(one => new SiteSweepFinding(
+        .. main.Where(one => one.Took > Limit && !HeldByTheirAnswer.Contains(one.Address)).Select(one => new SiteSweepFinding(
             NameOf(one.Address),
             IndexOf(one.Address, string.Empty),
             FilterOf(one.Address),
             SiteSweepResult.Slow,
             string.Create(CultureInfo.InvariantCulture, $"it took {one.Took.TotalSeconds:0.0} seconds to draw after the night, past the {Limit.TotalSeconds:0} allowed"))),
     ];
+
+    // Run and each index's Home, whose drawing after the night re-adds every night the store holds.
+    public static IReadOnlyList<string> HeldByTheirAnswer { get; } =
+        [.. Universes.Offered.Select(index => OnIndex(SinglePageApp.HomeRoute, index)), SiteCopy.Canonical(SinglePageApp.RunRoute)];
+
+    // How long each of Run and the Homes took to draw in the background after the night, as information.
+    public static IReadOnlyList<SiteSweepFinding> DrawnTimes(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
+    [
+        .. main.Where(one => HeldByTheirAnswer.Contains(one.Address)).Select(one => new SiteSweepFinding(
+            NameOf(one.Address),
+            IndexOf(one.Address, string.Empty),
+            FilterOf(one.Address),
+            SiteSweepResult.Drawn,
+            string.Create(CultureInfo.InvariantCulture, $"drawn in the background after the night in {one.Took.TotalSeconds:0.0} seconds"))),
+    ];
+
+    // A page answering with a drawing made before the last job that wrote the store finished, so a page answering at once is never
+    // one drawn before what it draws last changed. The drawing's line names it to the second, and the job's end is read so too.
+    public static SiteSweepFinding? Stale(Drawn page, DateTimeOffset lastJobEnded) =>
+        DrawnAtMark().Match(page.Html) is { Success: true } mark
+        && DateTimeOffset.TryParse(mark.Groups["at"].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)
+        && at < lastJobEnded.AddTicks(-(lastJobEnded.Ticks % TimeSpan.TicksPerSecond))
+            ? new SiteSweepFinding(NameOf(page.Address), page.Index, page.Filter, SiteSweepResult.Stale, "it answered with a drawing made before the last job finished, so it may show figures that have changed since")
+            : null;
 
     // The trading days before the newest that the sweep draws of each view of an earlier night, Reached today's picker's days
     // and Home's, Plans', the Run page's and the picker's nights alike.
@@ -96,7 +121,8 @@ public static partial class SiteSweep
         Action<string> say,
         IReadOnlyList<SitePress>? presses = null,
         Func<SitePress, Task<(int Status, string Body)>>? press = null,
-        Func<string?>? stopFor = null)
+        Func<string?>? stopFor = null,
+        DateTimeOffset? lastJobEnded = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -194,6 +220,12 @@ public static partial class SiteSweep
 
             Found(onPage);
             assertions += made;
+
+            if (lastJobEnded is { } ended)
+            {
+                Found(Stale(page, ended) is { } stale ? [stale] : []);
+                assertions++;
+            }
 
             if (order.Count % 100 == 0)
             {
@@ -642,11 +674,17 @@ public static partial class SiteSweep
 
                 if (drawn != sells)
                 {
-                    yield return $"the open trade {named} is drawn with its {exit} at {(drawn == "none" ? "none" : "$" + drawn)}, and its account sells it by {(sells == "none" ? "none" : "$" + sells)}";
+                    yield return $"the open trade {named} is drawn with its {exit} at {Dollars(drawn)}, and its account sells it by {Dollars(sells)}";
                 }
             }
         }
     }
+
+    // A price a finding states, with its thousands comma as a page draws one and every decimal the account holds.
+    static string Dollars(string figure) =>
+        figure == "none" ? "none"
+        : decimal.TryParse(figure, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) ? "$" + price.ToString("#,0.00##", CultureInfo.InvariantCulture)
+        : "$" + figure;
 
     public static IEnumerable<string> DayExits(string html)
     {
@@ -862,10 +900,13 @@ public static partial class SiteSweep
     [GeneratedRegex("<a\\b[^>]*\\bhref=\"https?://[^>]*>.*?</a>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Titles();
 
-    // Text a page quotes as its source wrote it, left to its source's own punctuation: a results release's guidance passage, a
-    // quotation, and the sweep's own findings quoting what a page drew.
+    [GeneratedRegex("<p class=\"page-earlier[^\"]*\" data-drawn-at=\"(?<at>[^\"]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex DrawnAtMark();
+
+    // Text a page quotes as its source wrote it, left to its source's own punctuation: a results release's guidance passage and
+    // its opening, a quotation, and the sweep's own findings of every kind, each quoting what a page drew.
     // see: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
-    [GeneratedRegex("<q\\b[^>]*>.*?</q>|<(?<tag>p|ul|li|blockquote)\\b[^>]*\\b(?:class=\"[^\"]*\\bguidance-passage\\b[^\"]*\"|data-kind=\"token\")[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("<q\\b[^>]*>.*?</q>|<(?<tag>p|ul|li|blockquote)\\b[^>]*\\b(?:class=\"[^\"]*\\b(?:guidance-passage|release-opening)\\b[^\"]*\"|data-kind=\"[^\"]*\" data-index=\"[^\"]*\")[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Quoted();
 
     [GeneratedRegex("<[^>]+>")]

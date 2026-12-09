@@ -51,7 +51,20 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Slow = "time";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Slow];
+    // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
+    // background after the night, which is information and never a fault.
+    // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    public const string Stale = "stale";
+
+    public const string Drawn = "drawn";
+
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn];
+
+    // Every finding but the background drawing times, which are information.
+    public IReadOnlyList<SiteSweepFinding> Raised => [.. Findings.Where(finding => finding.Kind != Drawn)];
+
+    // Clean where every finding is a background drawing's time.
+    public static string OutcomeOf(IReadOnlyList<SiteSweepFinding> findings) => findings.Any(finding => finding.Kind != Drawn) ? Found : Clean;
 
     // The file under the data root the read surface keeps the worked sweep in, which the worker's step stores.
     public const string KeptFile = "site-sweep.json";
@@ -79,7 +92,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public bool Warns => Outcome != Clean;
 
-    IReadOnlyList<SiteSweepFinding> Faults => [.. Findings.Where(finding => finding.Kind != Slow && finding.Page != Itself)];
+    IReadOnlyList<SiteSweepFinding> Faults => [.. Raised.Where(finding => finding.Kind != Slow && finding.Page != Itself)];
 
     bool StoppedShort => Findings.Any(finding => finding.Page == Itself);
 
@@ -124,7 +137,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     // The lines the banner draws, each finding as one line naming the page, the index, the filter and what disagreed, the faults
     // before the slow pages.
-    public IReadOnlyList<string> Shown => [.. Findings.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+    public IReadOnlyList<string> Shown => [.. Raised.OrderBy(finding => finding.Kind == Slow).Select(Line).Distinct(StringComparer.Ordinal).Take(BannerLines)];
 
     // The kind a finding of the sweep stopping short is grouped under.
     public const string Stopped = "stopped";
@@ -137,8 +150,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Money, "A sum that does not add up", "A statement's rows or totals do not add up to the cent."),
         (Tokens, "A name from the code shown in place of words", "A page shows a name the code or the store uses where a reader should see plain words."),
         (Links, "A link that leads nowhere", "A link on a page opens no answer."),
+        (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
+        (Drawn, "How long Run and each Home took to draw after the night", "Each is drawn in the background once a job finishes, and the page opened answers from that drawing at once; this is information, not a fault."),
     ];
 
     // The findings grouped by kind in the order of the words above.
