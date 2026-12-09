@@ -404,6 +404,33 @@ public partial class ReadSurface
         Assert.Empty(RunningWork.Held(root.Path));
         Assert.False(RunningWork.DelaysTheRedraw(root.Path));
 
+        // The twenty nights' sweep the same, and a run waiting says so under a folder of its own that no redraw, no run started by
+        // hand and no merge but one carrying a migration reads, named as running ten minutes before its work or at once where less
+        // is left.
+        // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+        Assert.Null(RunningWork.Begin(root.Path, "site-sweep"));
+
+        foreach (var verb in new[] { "fill-check", "site-sweep", "drain", "picks-proof" })
+        {
+            using (RunningWork.Waiting(root.Path, verb))
+            {
+                Assert.Equal([(verb, process)], RunningWork.Waits(root.Path));
+                Assert.Empty(RunningWork.Held(root.Path));
+                Assert.False(RunningWork.DelaysTheRedraw(root.Path), verb);
+                Assert.Null(RunningWork.TheRedrawWaitsFor(root.Path));
+                Assert.Null(HandRuns.Going(root.Path));
+            }
+
+            Assert.Empty(RunningWork.Waits(root.Path));
+        }
+
+        var reads = new DateTimeOffset(2026, 12, 9, 15, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(TimeSpan.FromMinutes(10), RunningWork.Ahead);
+        Assert.Equal(reads.AddMinutes(-10), RunningWork.NamedFrom(reads, reads.AddHours(-1)));
+        Assert.Equal(reads.AddMinutes(-4), RunningWork.NamedFrom(reads, reads.AddMinutes(-4)));
+        Assert.Equal(reads.AddMinutes(1), RunningWork.NamedFrom(reads, reads.AddMinutes(1)));
+
         using (RunningWork.Begin(root.Path, "nightly"))
         {
             Assert.Equal([("nightly", process)], RunningWork.Held(root.Path));

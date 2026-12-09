@@ -403,7 +403,7 @@ async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)>
 // The proof and the sweep named while they read the store, as each worker run names itself, so the operator's surface draws no
 // screen beneath them.
 // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
-using var readingTheStore = proving || sweeping ? EquityBrief.Core.Configuration.RunningWork.Begin(app.Services.GetRequiredService<StoreLocation>().DataRoot, args[0]) : null;
+using var readingTheStore = proving || sweeping ? EquityBrief.Core.Configuration.RunningWork.Begin(app.Services.GetRequiredService<StoreLocation>().DataRoot, args[0], waited: true) : null;
 
 // The main screens drawn as the operator's surface starts, and again once a night's order changes, a fill check or a press has
 // written and the store has been left alone for two minutes, never while a run is going.

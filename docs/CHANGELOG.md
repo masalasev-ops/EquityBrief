@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - docs/RUNBOOK.md - a run waiting for its time or for another run holds nothing back until ten minutes before its work, a 24.59 correction
+Decision: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+Was:
+> Nothing started by hand: "... A fill check counts from the moment its task starts, up to an hour before it reads. The night never waits. ..."
+> tools/merge: "... and refuses the merge where any runs (see: ...). `writers` run by hand says the same and writes nothing. ..."
+> The session's checks: "... it names itself there once the wait ends and holds it until it has published (see: A fill check is named as running only once its wait for its check's time has ended). ..."
+Now:
+> Nothing started by hand: a fill check counted from ten minutes before it reads and the twenty nights' sweep once its wait has ended, each and a verb by hand waiting saying so under `data/waiting/` and holding nothing back, the decision cited
+> tools/merge: a run that says it waits named as waiting and not counted, unless the pull request carries a migration or its files could not be read, where `writers --migrating` counts every one, the decision cited
+> The session's checks: the waiting run saying so under `waiting/` and naming itself under `running/` ten minutes before it reads, both decisions cited
+
 ### 2026-12-09 - CLAUDE.md, docs/RUNBOOK.md, .claude/rules/checks.md - what a session loads: the roster's long rows, the nightly carve-outs, the Bars rule's exceptions and the tools scripts' longer descriptions each moved whole, at 24.60c
 Authorised by: A document's finished part moves whole to an archive read with its live file as one, and only the superseded decisions' archive takes new entries
 Was:

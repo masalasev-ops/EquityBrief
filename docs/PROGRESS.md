@@ -12422,3 +12422,46 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none beyond what the queue names.
+
+### 24.59 - correction: a run waiting for its time or for another run holds nothing back until ten minutes before its work   2026-12-09
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60 in its three parts; in progress, this
+            correction; next, phase 23's sign-off and then 24.44's by one fresh session after three nights in a row of
+            clean sweeps on the current build, then the take-profit stage and 24.45.
+Ordered:    the operator's order of 2026-12-09 and their "yes to both questiuons", word for word in
+            `prompts/2026-12-09-24.60-locks-ten-minutes-order.md`: no job holds a lock more than ten minutes before its
+            own work, built as the pull request after 24.60c.
+Found:      every job the scheduler starts was read off the machine's scheduler. The fill check waiting by the clock named
+            nothing under `running/`, but its process stood among the worker processes the merge script's guard counts, so
+            each winter morning and afternoon the guard refused every merge for the hour before the check read. Three more
+            waited with their process alive: the twenty nights' sweep, holding its file under `running/` while it waited up
+            to four hours for the night and the others; a run started by hand giving way to one of the five; and the drain
+            waiting out a peak window, with the off-peak run whose step it is. The upload waits in its script before any
+            worker starts, and the night's retries wait inside a night no merge comes near.
+Built:      - A run waiting says so under the data root's `waiting/`, which no redraw and no run by hand reads, and names
+              itself under `running/` ten minutes before its work, or at once where less is left or where its wait's end
+              cannot be known: the fill check ten minutes before it reads, the drain ten minutes before the peak window
+              ends, the sweep and a run by hand once their wait ends.
+            - `writers` leaves a run that says it waits out, saying so, and the off-peak run while its waiting step is its
+              only one; with `--migrating` it counts every one. `tools/merge` passes it where the pull request's files
+              include `src/EquityBrief.Data/Migrations/` or could not be read.
+            - One decision narrowing the fill check's of 2026-12-08; the runbook's three lines and the changelog. No
+              migration, no request, no pin moves.
+Tests:      1 new: a drain saying it waits and its off-peak run named as waiting and counted by no merge, both counted
+            with `--migrating` and again once the wait ends. Widened: the run named under the data root, with the sweep
+            naming none before its wait ends, each waiting run held back from the redraw and from a run by hand, and the
+            ten minutes worked on both sides; a run by hand saying it waits while it gives way and not where nothing goes;
+            the merge script asking `writers` with the flag where its pull request carries a migration. 4582 before,
+            4583 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each property broken once in the one expression that decides it, the four
+            run together filtered to the four test classes, each red only at its own test. The guard counting a waiting
+            run: red at the waiting test. A run by hand saying it waits under another verb: red at the hand-run test.
+            The ten minutes dropped, named at the work's own time: red at the running-file test. `tools/merge` never
+            passing the flag: red at the merge script's test. Reverted before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4583 of 4583 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    none beyond what the queue names.

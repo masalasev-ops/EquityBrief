@@ -46,9 +46,14 @@ public static class HandRuns
             return;
         }
 
-        if (verb != WaitedFor[0])
+        // A run waiting here says so under the waiting folder, and names itself as running only once its wait has ended.
+        // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+        if (verb != WaitedFor[0] && MustGiveWay(dataRoot, marks) is not null)
         {
-            await GiveWayAsync(dataRoot, verb, output, wait, marks, cancellation);
+            using (RunningWork.Waiting(dataRoot, verb))
+            {
+                await GiveWayAsync(dataRoot, verb, output, wait, marks, cancellation);
+            }
         }
 
         if (WaitedFor.Contains(verb, StringComparer.Ordinal))

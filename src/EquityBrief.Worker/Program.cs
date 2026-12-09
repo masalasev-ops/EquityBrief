@@ -160,7 +160,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "picks-proof" => await PicksProofVerb(args),
     "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
-    "writers" => await WritersVerb(),
+    "writers" => await WritersVerb(args),
     "night-note" => await NightNoteVerb(args),
     "survivor-retire" => await SurvivorRetireVerb(args),
     _ => NoVerb(),
@@ -270,14 +270,22 @@ static async Task<int> SiteSweepVerb(string[] args)
     string[] flags = args.Contains(EquityBrief.Core.Paper.SiteSweepResult.NightsFlag, StringComparer.Ordinal) ? [EquityBrief.Core.Paper.SiteSweepResult.NightsFlag] : [];
 
     // The twenty nights' sweep begins beside none of the night, the picker, the monthly run and the Sunday research, waiting for
-    // them up to its bound and running nothing where one still holds.
-    if (flags.Length > 0 && !args.Contains("--keep", StringComparer.Ordinal)
-        && await EquityBrief.Worker.Paper.SiteSweepKeeper.WaitForNightsAsync(store.DataRoot, clock, wait => Task.Delay(wait), Console.Out) is { } held)
+    // them up to its bound and running nothing where one still holds. It says it waits while it waits, and names itself as
+    // running once its wait has ended.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    if (flags.Length > 0 && !args.Contains("--keep", StringComparer.Ordinal))
     {
-        Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: {held} still held after {EquityBrief.Worker.Paper.SiteSweepKeeper.NightsWait.TotalHours:0} hours, so the twenty nights were not swept");
+        using var waiting = RunningWork.Waiting(store.DataRoot, args[0]);
 
-        return 3;
+        if (await EquityBrief.Worker.Paper.SiteSweepKeeper.WaitForNightsAsync(store.DataRoot, clock, wait => Task.Delay(wait), Console.Out) is { } held)
+        {
+            Console.Error.WriteLine($"{EquityBrief.Worker.Paper.SiteSweepKeeper.Stage}: {held} still held after {EquityBrief.Worker.Paper.SiteSweepKeeper.NightsWait.TotalHours:0} hours, so the twenty nights were not swept");
+
+            return 3;
+        }
     }
+
+    using var sweeping = RunningWork.Begin(store.DataRoot, args[0], waited: true);
 
     var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
 
@@ -401,15 +409,34 @@ static async Task<int> FillCheckVerb(string[] args)
 
     var slot = now ? EquityBrief.Core.Quotes.ReachChecks.Passed(clock.UtcNow, clock.SessionZone) : check.Slot;
 
+    // Waiting for its check's time it says only that it waits, and names itself as running ten minutes before the check reads,
+    // or at once where less is left, until it has read, written and published.
+    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+    RunningWork? reading = null;
+
     if (word && !now && check.ReadsAt > clock.UtcNow)
     {
         Console.WriteLine(FormattableString.Invariant($"fill-check: waiting until {check.ReadsAt:yyyy-MM-ddTHH:mm}Z, the {EquityBrief.Core.Quotes.ReachChecks.Words(check.Slot)} check in New York"));
-        await Task.Delay(check.ReadsAt - clock.UtcNow);
+
+        using (RunningWork.Waiting(store.DataRoot, args[0]))
+        {
+            var named = RunningWork.NamedFrom(check.ReadsAt, clock.UtcNow);
+
+            if (named > clock.UtcNow)
+            {
+                await Task.Delay(named - clock.UtcNow);
+            }
+
+            reading = RunningWork.Begin(store.DataRoot, args[0], waited: true);
+        }
+
+        if (check.ReadsAt > clock.UtcNow)
+        {
+            await Task.Delay(check.ReadsAt - clock.UtcNow);
+        }
     }
 
-    // Named as running from here, once its wait has ended, until it has read, written and published.
-    // see: A fill check is named as running only once its wait for its check's time has ended
-    using var reading = RunningWork.Begin(store.DataRoot, args[0], waited: true);
+    using var held = reading ?? RunningWork.Begin(store.DataRoot, args[0], waited: true);
 
     var watched = await EquityBrief.Worker.Paper.FillCheck.WatchedAsync(clock, store.DatabaseFile, store.DataRoot, check.Day);
     var feed = EodhdDayLowFeed.Live(configuration[EodhdBulkPriceFeed.BaseAddressKey], new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty));
@@ -2227,12 +2254,13 @@ static async Task<int> OffPeakVerb()
     return await new OffPeakDesk(SystemClock.ForUnitedStatesSessions(), store.DataRoot, Console.Out, (step, said) => OffPeakDesk.StepAsync(assembly, step, said)).RunAsync();
 }
 
-static async Task<int> WritersVerb()
+static async Task<int> WritersVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var migrating = args.Contains(EquityBrief.Worker.Merge.MergeGuard.MigratingFlag, StringComparer.Ordinal);
 
-    return await new EquityBrief.Worker.Merge.MergeGuard(store.DataRoot, store.DatabaseFile).RunAsync(Console.Out);
+    return await new EquityBrief.Worker.Merge.MergeGuard(store.DataRoot, store.DatabaseFile, migrating).RunAsync(Console.Out);
 }
 
 // A line the operator asked for under a stored night, written as one row on the run log, which the Run page draws beneath the
@@ -4469,6 +4497,17 @@ static async Task<int> Drain(string[] args)
             + until.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
 
         held.Dispose();
+
+        // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+        using (RunningWork.Waiting(store.DataRoot, args[0]))
+        {
+            var named = RunningWork.NamedFrom(until, clock.UtcNow);
+
+            if (named > clock.UtcNow)
+            {
+                await Task.Delay(named - clock.UtcNow);
+            }
+        }
 
         var wait = until - clock.UtcNow;
 

@@ -12,7 +12,10 @@ namespace EquityBrief.Worker.Merge;
 // held names the night; and with any writer running the run log's newest rows are named beside them, the run and the stage
 // each wrote, so the operator reads which run it is. It writes nothing.
 // see: The merge script refuses while any writer runs and names it, read off the machine's processes and the run log
-public sealed class MergeGuard(string dataRoot, string databaseFile) : IComponent
+// A run that says it waits, for its time or for another run, is no writer until its wait ends, but for a merge carrying a
+// migration, which the waiting run's build would then meet unmigrated.
+// see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
+public sealed class MergeGuard(string dataRoot, string databaseFile, bool migrating = false) : IComponent
 {
     public static ComponentAccess Access => new(
         Stores:
@@ -22,6 +25,14 @@ public sealed class MergeGuard(string dataRoot, string databaseFile) : IComponen
         Feeds: []);
 
     public const string Verb = "writers";
+
+    // What tools/merge passes where the pull request carries a migration.
+    public const string MigratingFlag = "--migrating";
+
+    const string OffPeakRun = "off-peak";
+
+    // The off-peak run's steps, each a process of its own.
+    static readonly string[] OffPeakSteps = ["drain", "label-news"];
 
     // What the verb answers where a writer runs, which tools/merge refuses on.
     public const int Refused = 3;
@@ -62,12 +73,28 @@ public sealed class MergeGuard(string dataRoot, string databaseFile) : IComponen
     {
         var nights = Path.Combine(dataRoot, EquityBrief.Core.Configuration.NightBuild.CopiesFolder);
         var writers = new List<string>();
+        var waits = Core.Configuration.RunningWork.Waits(dataRoot);
+        var held = Core.Configuration.RunningWork.Held(dataRoot);
+        HashSet<int> waiting = migrating ? [] : [.. waits.Select(run => run.Process)];
+
+        // The off-peak run writes nothing itself and waits on its step, so it waits while its step does.
+        if (!migrating && waits.Any(run => OffPeakSteps.Contains(run.Verb, StringComparer.Ordinal))
+            && !held.Any(run => OffPeakSteps.Contains(run.Verb, StringComparer.Ordinal) && !waiting.Contains(run.Process)))
+        {
+            waiting.UnionWith(held.Where(run => run.Verb == OffPeakRun).Select(run => run.Process));
+        }
+
+        if (waiting.Count > 0)
+        {
+            output.WriteLine("writers: waiting, so not counted: " + string.Join("; ", waits.Concat(held.Where(run => run.Verb == OffPeakRun && waiting.Contains(run.Process)))
+                .Select(run => FormattableString.Invariant($"the worker's {run.Verb}, process {run.Process}"))));
+        }
 
         foreach (var process in Process.GetProcessesByName(WorkerProcess))
         {
             using (process)
             {
-                if (process.Id == Environment.ProcessId)
+                if (process.Id == Environment.ProcessId || waiting.Contains(process.Id))
                 {
                     continue;
                 }
@@ -90,8 +117,8 @@ public sealed class MergeGuard(string dataRoot, string databaseFile) : IComponen
         // run is also read off the file it holds under the data root; its verb is read there too.
         var named = writers.Count;
 
-        writers.AddRange(Core.Configuration.RunningWork.Held(dataRoot)
-            .Where(run => run.Process != Environment.ProcessId && !writers.Take(named).Any(words => words.StartsWith(FormattableString.Invariant($"a worker, process {run.Process},"), StringComparison.Ordinal)))
+        writers.AddRange(held
+            .Where(run => run.Process != Environment.ProcessId && !waiting.Contains(run.Process) && !writers.Take(named).Any(words => words.StartsWith(FormattableString.Invariant($"a worker, process {run.Process},"), StringComparison.Ordinal)))
             .Select(run => FormattableString.Invariant($"the worker's {run.Verb}, process {run.Process}")));
 
         if (Core.Configuration.NightLock.Holder(dataRoot) is { } holder)
