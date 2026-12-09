@@ -141,7 +141,9 @@ public partial class ArchitectureConformance
 
         foreach (var (part, steps) in ReaderParts)
         {
-            var drive = ("(async () => {\n" + ReaderPrelude + steps + "\n})()").Replace("__WRITTEN__", JsonSerializer.Serialize(written), StringComparison.Ordinal);
+            var drive = ("(async () => {\n" + ReaderPrelude + steps + "\n})()")
+                .Replace("__WRITTEN__", JsonSerializer.Serialize(written), StringComparison.Ordinal)
+                .Replace("__ROW_SECTION__", JsonSerializer.Serialize(name == "ARCHITECTURE.html" ? "Component catalogue" : ""), StringComparison.Ordinal);
             string answered;
 
             try
@@ -188,7 +190,8 @@ public partial class ArchitectureConformance
         """;
 
     // The four parts of a document's reading: every sidebar link opening its page alone; a phrase from each section found and
-    // opened with its words marked; every "#id" link opening the page holding its target, by a press and by its address; and
+    // opened with its words marked, and a table row's snippet showing its cells separated, the architecture's from its
+    // component catalogue; every "#id" link opening the page holding its target, by a press and by its address; and
     // "Whole page" showing every page, its h2s in their written order.
     static readonly (string Part, string Steps)[] ReaderParts =
     [
@@ -221,7 +224,23 @@ public partial class ArchitectureConformance
                 if (named) { named.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); }
                 if (!named || !own(current()) || !current().querySelector('mark.rd-m')) { faults.push('a search for "' + phrase + '" did not open section ' + key + ' with the words marked'); }
               }
-              return JSON.stringify({ faults, errors: window.rdErrors, searched: tops.length, ms: performance.now() - started });
+              const rowSection = __ROW_SECTION__;
+              const rowTop = rowSection ? tops.find((top) => txt(top.querySelector(':scope > h2')).includes(rowSection)) : null;
+              const rowPages = rowTop ? [...document.querySelectorAll('.rd-page')].filter((page) => page === rowTop || page.dataset.key.startsWith(rowTop.dataset.key + '.')) : [document];
+              const row = rowPages.flatMap((page) => [...page.querySelectorAll('tr')])
+                .find((tr) => [...tr.cells].filter((cell) => cell.tagName === 'TD' && txt(cell).length > 0).length >= 2 && txt(tr.cells[0]).length >= 3);
+              let separated = '';
+              if (!row) { faults.push('no table row with two filled cells was found' + (rowSection ? ' in ' + rowSection : '')); }
+              else {
+                const cells = [...row.cells].map(txt).filter((cell) => cell.length > 0);
+                separated = cells[0] + ' · ' + cells[1];
+                input.value = cells[0];
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                await rest(300);
+                const snippets = [...document.querySelectorAll('.rd-results a span')].map((span) => span.textContent);
+                if (!snippets.some((snippet) => snippet.includes(separated))) { faults.push('a search for "' + cells[0] + '" showed no snippet holding its row\'s cells separated, "' + separated + '"'); }
+              }
+              return JSON.stringify({ faults, errors: window.rdErrors, searched: tops.length, separated, ms: performance.now() - started });
             """),
         ("links", """
               const anchors = [...document.querySelectorAll('a[href^="#"]')].filter((a) => {

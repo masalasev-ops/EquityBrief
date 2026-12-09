@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-09 - docs/RUNBOOK.md, docs/ARCHITECTURE.html - the reader's search shows a table row's cells separated, and the runbook names its apply script, at the 24.60 correction
+Was:
+> `RUNBOOK.md`'s What each script under tools/ does, its block ending at "records-rebuild  records-rebuild.ps1   rebuilds each document the records archive moved text out of, from its live file and its archive, and prints the SHA-256 of each original and each rebuild; writes nothing"
+> `ARCHITECTURE.html`'s reader script reading each search entry's text as "var t = txt(n);", so a table row's cells ran together in its search snippet, as "Fill checkRRR WW"
+Now:
+> the block adding "docs-reader-apply  docs-reader-apply.ps1", what it writes, that it is run by hand after any edit to `tools/docs-reader/`, and that the check of each document's blocks fails until it has run
+> the reader script, as `tools/docs-reader/reader.js` and the guide's copy, reading a table row's text as its filled cells joined with " · ", in the search index and the snippet alike; no other line changed
+Why: the operator's answers of 2026-12-09 to the two questions 24.60d's report carried, kept word for word in `prompts/2026-12-09-24.60-reader-snippets-and-runbook-order.md`.
+
 ### 2026-12-09 - CLAUDE.md, docs/ARCHITECTURE.html - the documents' reader inlined in each document from one source under tools/docs-reader/, at 24.60d
 Was:
 > CLAUDE.md's repository layout, its `/tools` lines ending at "records-rebuild  records-rebuild.ps1   rebuilds what the records archive moved"

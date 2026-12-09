@@ -271,7 +271,7 @@
         if(n.tagName === 'LI' && n.querySelector('p,li')) return;
         if(n.tagName !== 'TR' && n.closest('tr')) return;
         if(n.classList.contains('box') && n.closest('figure,.fig') && n.querySelector('.box')) return;
-        var t = txt(n); if(t.length < 3) return;
+        var t = n.tagName === 'TR' ? Array.prototype.map.call(n.cells, txt).filter(Boolean).join(' · ') : txt(n); if(t.length < 3) return;
         index.push({ n:n, p:p, t:t, l:t.toLowerCase() });
       });
     });
