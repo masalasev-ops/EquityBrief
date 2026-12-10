@@ -12667,6 +12667,9 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             before that run: all seven steps, 0 warnings, 0 errors, 4593 of 4593 tests ran with none failed, migrations 0 to
             201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
-            floor of 34, 57 checks on the roster run and passed.
+            floor of 34, 57 checks on the roster run and passed. The record's correction after that run changes documents
+            alone and ran the filtered list of the checks reading the record, 207 of 207.
 Carried:    the replay over two copies before the merge, every moved rule registered again under it, and the booking of
-            the trades listed above, each on the operator's word.
+            the trades listed above, each on the operator's word; and, on their word of 2026-12-10, after phase 24's
+            sign-off and not built now, a dividend paid on a held stock credited to its account's cash as a line of its
+            own, with tests saying whether the rules' results include it.
