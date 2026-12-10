@@ -318,9 +318,12 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                 var bars = PlanBars.Of(await PlanTrades.BarsAsync(connection, transaction, trade.Ticker, calendar[^1], cancellation));
                 var at = bars.IndexOf(trade.Session);
 
-                if (at >= 0 && read.Moves.TryGetValue((trade.Ticker, trade.Session), out var move) && BookRanges.Of(bars.Closes[at], move) is { } range)
+                // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+                var traded = at >= 0 ? bars.AsTradedOn(at) : bars;
+
+                if (at >= 0 && read.Moves.TryGetValue((trade.Ticker, trade.Session), out var move) && BookRanges.Of(traded.Closes[at], move) is { } range)
                 {
-                    var walked = BuyRanges.FillOf(bars.Opens, bars.Lows, at, range);
+                    var walked = BuyRanges.FillOf(traded.Opens, traded.Lows, at, range);
 
                     if (walked.Waiting)
                     {
@@ -347,7 +350,8 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                         continue;
                     }
 
-                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price);
+                    // The price as traded, carried on the stored bars' scale at the night, which the pricing below scales to the trade's.
+                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price * bars.Closes[at] / traded.Closes[at]);
                 }
             }
 

@@ -233,6 +233,16 @@ static async Task<int> AccountAuditVerb(string[] args)
         Console.WriteLine(breach.Line);
     }
 
+    var explained = await EquityBrief.Worker.Paper.PicksProofKeeper.CrossingsAsync(store.DatabaseFile, [], night);
+
+    foreach (var (line, (breach, reason)) in explained.Lines.Zip(explained.Differs))
+    {
+        if (breach is null)
+        {
+            Console.WriteLine(FormattableString.Invariant($"explained | {line.Who} | {line.Ticker} | {night:yyyy-MM-dd} | {reason}"));
+        }
+    }
+
     Console.WriteLine(FormattableString.Invariant($"account-audit: {breaches.Count} breach(es) over every account on the three indices as of {night:yyyy-MM-dd}"));
 
     return breaches.Count > 0 ? 1 : 0;

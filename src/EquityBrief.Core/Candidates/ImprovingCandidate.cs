@@ -18,7 +18,7 @@ public sealed class ImprovingCandidate(string index) : OwnStepCandidate(index)
     public const string HoldParameter = "hold";
     public const string LimitParameter = "limit";
 
-    public override string Version => "ca1aaaff5ea7";
+    public override string Version => "ca0ffea6a6bb";
 
     public override string SetupFamily => ImprovingRule.Name;
 

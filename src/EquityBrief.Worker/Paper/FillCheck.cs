@@ -131,7 +131,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
                     {
                         if (trade.Ended is null && order.Skipped is null)
                         {
-                            watched.AddRange(TradeWatched(index.Index, who, trade, null));
+                            watched.AddRange(trade.Trail is { } giveUp && trade.Target is { } half && await ClosesAsync(databaseFile, trade.Ticker, trade.Bought, before, cancellation) is var closes && closes.Any(close => close >= half)
+                                ? GiveUpWatched(index.Index, who, trade, closes, giveUp)
+                                : TradeWatched(index.Index, who, trade, null));
                         }
 
                         continue;
@@ -150,6 +152,44 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         }
 
         return watched;
+    }
+
+    // A trade selling half at its take-profit whose close has reached it: its half sold at the next open, so no take-profit is
+    // watched, and the rest is watched at the give-up price its walk sells it by, its distance under the highest close since the
+    // buy and never under the buy or the stop.
+    public static IEnumerable<Watched> GiveUpWatched(string index, string who, Core.Cards.PaperTrade trade, IReadOnlyList<decimal> closes, decimal giveUp)
+    {
+        var standing = Math.Max(trade.Stop ?? trade.Buy, trade.Buy);
+        var highest = Math.Max(trade.Buy, closes.Max());
+
+        yield return new Watched(index, ReachChecks.Stop, who, trade.Ticker, trade.Listed ?? trade.Bought, trade.Bought, Math.Max(standing, highest - giveUp));
+    }
+
+    // A stock's closes as they traded from a session through a session, on the shares of the last, oldest first.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    static async Task<IReadOnlyList<decimal>> ClosesAsync(string databaseFile, string ticker, DateOnly from, DateOnly through, CancellationToken cancellation)
+    {
+        var rows = new List<(double Close, double RawClose)>();
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(EquityBrief.Data.StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT close, raw_close FROM bar WHERE ticker = $ticker AND session_date >= $from AND session_date <= $through ORDER BY session_date;";
+        select.Parameters.AddWithValue("$ticker", ticker);
+        select.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        select.Parameters.AddWithValue("$through", through.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+
+        await using var reader = await select.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            rows.Add((Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(0))), reader.IsDBNull(1) ? 0 : Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(1)))));
+        }
+
+        var multipliers = Core.Prices.AsTraded.Multipliers(rows);
+
+        return [.. rows.Select((row, at) => Core.Prices.Statistic.ToPrice(row.Close * multipliers[at]))];
     }
 
     static IEnumerable<Watched> TradeWatched(string index, string who, Core.Cards.PaperTrade trade, decimal? raised)

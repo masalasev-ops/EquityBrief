@@ -7,6 +7,20 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/RUNBOOK.md - every live order, stop and take-profit compared with the session's prices as they traded, and the account audit holding each to the first session crossing it, at the 24.60 correction
+Authorised by: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+Was:
+> the Trade filler's row of section 3 ending "... (see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone)"
+> the Fill check's row ending "... (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote)"
+> the Picks proof keeper's row ending "... changing no stored trade (see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof)"
+> `RUNBOOK.md`'s account audit ending at "... removing it makes that night fail on every breach dated on it, never on an older one."
+Now:
+> the Trade filler's row adding every plan order, its stop, take-profit, trail and floor, and each live book's range, compared with its stock's prices as they traded, a dividend moving no order and a split moving each by its ratio, a trade's result its sale less its buy at those prices
+> the Fill check's row adding a trade selling half at its take-profit whose close has reached it watched at its give-up price alone
+> the Picks proof keeper's row adding the audit's crossing check and its four reasons for a line saying the bars did not act (see: The account audit holds each order and trade to the first session its prices as traded cross its price, and each line saying the bars did not act names one of the walk's four reasons)
+> the runbook adding a paragraph on the crossing check and the `explained` lines `account-audit` prints
+Why: the operator's order of 2026-12-09 after SWK's order of 27 Nov at $106.40 was not bought on 9 Dec, its low $105.69 as traded, and their answers of 2026-12-10, kept word for word in `prompts/2026-12-09-24.60-swk-unfilled-order-investigation.md`.
+
 ### 2026-12-09 - docs/RUNBOOK.md, docs/ARCHITECTURE.html - the reader's search shows a table row's cells separated, and the runbook names its apply script, at the 24.60 correction
 Was:
 > `RUNBOOK.md`'s What each script under tools/ does, its block ending at "records-rebuild  records-rebuild.ps1   rebuilds each document the records archive moved text out of, from its live file and its archive, and prints the SHA-256 of each original and each rebuild; writes nothing"

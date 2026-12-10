@@ -1,0 +1,123 @@
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Worker.Paper;
+
+namespace EquityBrief.Tests.Checks;
+
+// fixture-expectations: the account audit's crossing check over six constructed sessions worked by hand: an order at $98 the
+// third session trades down to $97.50 is a breach where the account did not buy and none where it bought; the same order
+// across a dividend, the two sessions before it stored at 0.99 of their prices as traded, still crossed on the third session;
+// a bought trade still held after its $103 take-profit closed at $103.50 is a breach on that close; an AI stock picker trade
+// held after a close under its stop is a breach. Each line saying the bars did not act is held to the walk's reasons: a quote
+// under the provider's low states both prices, a close under the stop sells at the next open, and a buy the stored low reached
+// with no reason is a breach. The fill check watches only the give-up price once a half's take-profit has been used.
+// see: The account audit holds each order and trade to the first session its prices as traded cross its price, and each line saying the bars did not act names one of the walk's four reasons
+// see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+public partial class FixtureExpectations
+{
+    const string Crossing = "the live swing filter, version 5";
+
+    // SixSessions' prices as stored, each session's close as traded given by the ratio named, 1 where none.
+    static IReadOnlyDictionary<string, IReadOnlyList<StoredSession>> CrossingBars(params double[] adjusted)
+    {
+        var bars = SixSessions();
+
+        return new Dictionary<string, IReadOnlyList<StoredSession>>(StringComparer.Ordinal)
+        {
+            ["XYZ"] =
+            [
+                .. bars.Sessions.Select((session, at) =>
+                {
+                    var factor = at < adjusted.Length ? adjusted[at] : 1.0;
+
+                    return new StoredSession(session, bars.Opens[at] * factor, Math.Max(bars.Opens[at], bars.Closes[at]) * factor, bars.Lows[at] * factor, bars.Closes[at] * factor, bars.Closes[at]);
+                }),
+            ],
+        };
+    }
+
+    static PlannedTradeRow CrossingRow(DateOnly? filledOn = null, decimal? fill = null, DateOnly? endedOn = null) =>
+        new(Crossing, "GSPC", "Bounce in an uptrend", "XYZ", SixSessions().Sessions[0], 1, 100m, 95m, 103m, null, 10, OrderAt(98), filledOn, fill, filledOn is null, endedOn, null, null);
+
+    [Fact]
+    public void TheAuditNamesTheFirstSessionAnOrderOrTradesPricesAsTradedCrossWhereTheAccountDidNotAct()
+    {
+        var sessions = SixSessions().Sessions;
+        var night = sessions[^1];
+
+        // The third session opens at $98.50 and trades down to $97.50, under the order at $98: the account bought nothing.
+        var missed = Assert.Single(AccountAudit.Crossings([CrossingRow()], [], CrossingBars(), night));
+
+        Assert.Equal((sessions[2], AccountAudit.Crossed, "its buy at $98.00, the session opening at $98.50 and trading down to $97.50 as it traded, and the account did not buy"), (missed.On, missed.Rule, missed.Amount));
+
+        // Bought there at $98 and sold at the sixth session's open after the fifth closed at $103.50, over its $103: nothing.
+        Assert.Empty(AccountAudit.Crossings([CrossingRow(sessions[2], 98m, sessions[5])], [], CrossingBars(), night));
+
+        // A dividend before the third session: the first two stored at 0.99 of their prices as traded. The order is never
+        // scaled, so the third session's low as traded, $97.50, still crosses it.
+        var dividend = Assert.Single(AccountAudit.Crossings([CrossingRow()], [], CrossingBars(0.99, 0.99), night));
+
+        Assert.Equal(sessions[2], dividend.On);
+
+        // Bought at $98 and still held: its stop two typical days under, $96, and its take-profit at $103, which the fifth
+        // session's close of $103.50 reached, selling at the sixth's open.
+        var held = Assert.Single(AccountAudit.Crossings([CrossingRow(sessions[2], 98m)], [], CrossingBars(), night));
+
+        Assert.Equal((sessions[4], "its take-profit at $103.00, the session closing at $103.50 as it traded, and the account did not sell at the next open"), (held.On, held.Amount));
+
+        // An AI stock picker trade bought on the second session at $99.50 with its stop at $98.60: the third closes at $98.40.
+        var picked = new PaperTrade("XYZ", sessions[1], 99.5m, 98.6m, null, null, null, 1, Listed: sessions[0], Target: 110m);
+        var picker = new AccountAudit.Account("GSPC", "the AI stock picker on the S&P 500", AccountAudit.PickerAccount, AuditSettings(), [Took(picked, 10)], []);
+        var stopped = Assert.Single(AccountAudit.Crossings([], [picker], CrossingBars(), night));
+
+        Assert.Equal((sessions[2], "its stop at $98.60, the session closing at $98.40 as it traded, and the account did not sell at the next open"), (stopped.On, stopped.Amount));
+        Assert.Empty(AccountAudit.Crossings([], [picker with { Walked = [Took(picked with { Ended = sessions[3], Sale = 99m }, 10)] }], CrossingBars(), night));
+    }
+
+    [Fact]
+    public void ALineSayingTheBarsDidNotActIsABreachUnlessTheWalkNamesItsReason()
+    {
+        var sessions = SixSessions().Sessions;
+        var on = sessions[2];
+        var bars = CrossingBars();
+
+        // The check read a low of $97.40 against a buy at $97.45, and the provider's bar holds the low at $97.50.
+        var quote = AccountAudit.Explained(
+            [new DiffersLine("GSPC", Crossing, "XYZ", "its buy at $97.45")],
+            [new CheckRead(Crossing, "XYZ", ReachChecks.Buy, 97.45, null, 97.4, 98.6, 98.3)],
+            bars,
+            on);
+
+        Assert.Equal(((AccountAudit.Breach?)null, "the provider's bar reads its low at $97.50 and the check read $97.40"), Assert.Single(quote));
+
+        // A stop at $98.50: the session closed at $98.40, under it, and sells at the next open.
+        var closed = AccountAudit.Explained(
+            [new DiffersLine("GSPC", Crossing, "XYZ", "its stop at $98.50")],
+            [new CheckRead(Crossing, "XYZ", ReachChecks.Stop, 98.5, sessions[1], 97.5, 98.6, 98.4)],
+            bars,
+            on);
+
+        Assert.Equal(((AccountAudit.Breach?)null, "it closed at $98.40, under its stop at $98.50, and sells at the next open"), Assert.Single(closed));
+
+        // A buy at $98 the stored low of $97.50 reached, which the night did not buy: no reason, so a breach naming the session.
+        var (breach, reason) = Assert.Single(AccountAudit.Explained(
+            [new DiffersLine("GSPC", Crossing, "XYZ", "its buy at $98.00")],
+            [new CheckRead(Crossing, "XYZ", ReachChecks.Buy, 98, null, 97.5, 98.6, 98.4)],
+            bars,
+            on));
+
+        Assert.Equal((on, AccountAudit.Differs, string.Empty), (breach!.On, breach.Rule, reason));
+    }
+
+    [Fact]
+    public void TheFillCheckWatchesOnlyTheGiveUpPriceOnceAHalfsTakeProfitHasBeenUsed()
+    {
+        // Bought at $45.45, its stop at $40.59, half sold at $55.16 and the rest given up $3 under its highest close. The closes
+        // since the buy reached $56.11, so the stop is watched at $53.11 and no take-profit is watched.
+        var trade = new PaperTrade("TENB", new DateOnly(2026, 11, 24), 45.45m, 40.59m, null, null, null, 1, Listed: new DateOnly(2026, 11, 23), Target: 55.16m, Trail: 3m);
+        var watched = Assert.Single(FillCheck.GiveUpWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 55.97m, 56.11m, 54.2m], 3m));
+
+        Assert.Equal((ReachChecks.Stop, 53.11m), (watched.Kind, watched.Price));
+    }
+}

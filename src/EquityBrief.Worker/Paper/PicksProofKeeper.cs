@@ -51,7 +51,114 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
             }
         }
 
-        return AccountAudit.Check(accounts, told);
+        // Every order and trade held to the first session its prices as traded cross its price, and each line of the night's order
+        // changes saying its bars did not act held to the walk's four reasons.
+        // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+        var crossed = await CrossingsAsync(databaseFile, accounts, night, cancellation);
+
+        return [.. AccountAudit.Check(accounts, told), .. crossed.Crossings, .. crossed.Differs.Where(one => one.Breach is not null).Select(one => one.Breach!)];
+    }
+
+    // The orders and trades crossed and the night's lines saying its bars did not act, each with its breach or its reason.
+    public static async Task<(IReadOnlyList<AccountAudit.Breach> Crossings, IReadOnlyList<(AccountAudit.Breach? Breach, string Reason)> Differs, IReadOnlyList<DiffersLine> Lines)> CrossingsAsync(string databaseFile, IReadOnlyList<AccountAudit.Account> accounts, DateOnly night, CancellationToken cancellation = default)
+    {
+        var reads = new PaperReads(databaseFile);
+        var planned = new List<PlannedTradeRow>();
+
+        foreach (var index in AccountOrderWork.Indices)
+        {
+            planned.AddRange(await reads.PlannedTradesAsync(index, night));
+        }
+
+        var lines = new List<DiffersLine>();
+        var checks = new List<CheckRead>();
+        var bars = new Dictionary<string, List<StoredSession>>(StringComparer.Ordinal);
+        var day = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = @"
+                SELECT o.index_code, o.who, o.ticker, o.words FROM order_change o
+                WHERE o.list = $differs AND o.place >= 0 AND o.session_date = $night
+                  AND o.run_id = (SELECT n.run_id FROM order_change n WHERE n.session_date = o.session_date ORDER BY n.written_at DESC, n.run_id DESC LIMIT 1);";
+            select.Parameters.AddWithValue("$differs", OrderChanges.Differs);
+            select.Parameters.AddWithValue("$night", day);
+
+            await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+            while (await rows.ReadAsync(cancellation))
+            {
+                lines.Add(new DiffersLine(rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3)));
+            }
+        }
+
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = @"
+                SELECT who, ticker, kind, price, held_since, low, high, last FROM reach_check
+                WHERE session_date = $night AND state = $reached ORDER BY run_id;";
+            select.Parameters.AddWithValue("$night", day);
+            select.Parameters.AddWithValue("$reached", Core.Quotes.ReachChecks.Reached);
+
+            await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+            while (await rows.ReadAsync(cancellation))
+            {
+                checks.Add(new CheckRead(
+                    rows.GetString(0),
+                    rows.GetString(1),
+                    rows.GetString(2),
+                    Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(3))),
+                    rows.IsDBNull(4) ? null : DateOnly.ParseExact(rows.GetString(4), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    PriceOrNone(rows, 5),
+                    PriceOrNone(rows, 6),
+                    PriceOrNone(rows, 7)));
+            }
+        }
+
+        var pickers = accounts.Where(account => account.Kind == AccountAudit.PickerAccount).SelectMany(account => account.Walked).Select(taken => (taken.Trade.Ticker, taken.Trade.Bought)).ToList();
+        var tickers = planned.Select(row => row.Ticker).Concat(pickers.Select(one => one.Ticker)).Concat(lines.Select(line => line.Ticker)).Distinct(StringComparer.Ordinal).ToList();
+        var from = planned.Select(row => row.Listed).Concat(pickers.Select(one => one.Bought)).Append(night).Min().AddDays(-7);
+
+        await using (var select = connection.CreateCommand())
+        {
+            select.CommandText = @"
+                SELECT ticker, session_date, open, high, low, close, raw_close FROM bar
+                WHERE session_date >= $from AND session_date <= $night AND ticker IN (SELECT value FROM json_each($tickers))
+                ORDER BY ticker, session_date;";
+            select.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            select.Parameters.AddWithValue("$night", day);
+            select.Parameters.AddWithValue("$tickers", System.Text.Json.JsonSerializer.Serialize(tickers));
+
+            await using var rows = await select.ExecuteReaderAsync(cancellation);
+
+            while (await rows.ReadAsync(cancellation))
+            {
+                var ticker = rows.GetString(0);
+
+                if (!bars.TryGetValue(ticker, out var held))
+                {
+                    bars[ticker] = held = [];
+                }
+
+                held.Add(new StoredSession(
+                    DateOnly.ParseExact(rows.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(2))),
+                    Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(3))),
+                    Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(4))),
+                    Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(5))),
+                    PriceOrNone(rows, 6) ?? 0));
+            }
+        }
+
+        var stored = bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<StoredSession>)pair.Value, StringComparer.Ordinal);
+
+        return (AccountAudit.Crossings(planned, accounts, stored, night), AccountAudit.Explained(lines, checks, stored, night), lines);
+
+        static double? PriceOrNone(SqliteDataReader rows, int at) => rows.IsDBNull(at) ? null : Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(at)));
     }
 
     // The proof with each breach the kept list did not hold as a line of its own that fails it, or with no list kept, each dated

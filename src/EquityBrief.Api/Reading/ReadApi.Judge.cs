@@ -98,7 +98,7 @@ public sealed partial class ReadApi
         LEFT JOIN picker_past_case c ON c.session_date = cp.session_date AND c.index_code = cp.index_code AND c.ticker = cp.ticker AND c.plan = cp.plan
         ORDER BY p.session_date DESC, p.run_id, p.rank;";
 
-    const string JudgeBarsFrom = "SELECT ticker, session_date, open, close, low FROM bar WHERE session_date >= $from ORDER BY ticker, session_date;";
+    const string JudgeBarsFrom = "SELECT ticker, session_date, open, close, low, raw_close FROM bar WHERE session_date >= $from ORDER BY ticker, session_date;";
 
     // see: A page's read of a table walks a key, and the accounts' answer is kept until a run that can change an account writes
     const string JudgeTypicals = "SELECT ticker, session_date, value FROM indicator WHERE name = $name AND session_date IN (SELECT value FROM json_each($nights)) AND session_date <> '';";
@@ -293,10 +293,11 @@ public sealed partial class ReadApi
         return tenths;
     }
 
-    // Every member's sessions from a day on, each session's open, close and low as statistics, oldest first.
+    // Every member's sessions from a day on, each session's open, close and low as statistics at the prices they traded at,
+    // oldest first.
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>>> JudgeBarsAsync(DateOnly from)
     {
-        var bars = new Dictionary<string, List<(DateOnly, double, double, double)>>(StringComparer.Ordinal);
+        var bars = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double Low, double RawClose)>>(StringComparer.Ordinal);
 
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -315,10 +316,11 @@ public sealed partial class ReadApi
                 bars[ticker] = held = [];
             }
 
-            held.Add((Day(reader.GetString(1)), Statistic.FromPrice(Money.FromStorage(reader.GetString(2))), Statistic.FromPrice(Money.FromStorage(reader.GetString(3))), Statistic.FromPrice(Money.FromStorage(reader.GetString(4)))));
+            held.Add((Day(reader.GetString(1)), Statistic.FromPrice(Money.FromStorage(reader.GetString(2))), Statistic.FromPrice(Money.FromStorage(reader.GetString(3))), Statistic.FromPrice(Money.FromStorage(reader.GetString(4))), reader.IsDBNull(5) ? 0 : Statistic.FromPrice(Money.FromStorage(reader.GetString(5)))));
         }
 
-        return bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly, double, double, double)>)pair.Value, StringComparer.Ordinal);
+        // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+        return bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal);
     }
 
     // Each member's typical daily move on each night named.
