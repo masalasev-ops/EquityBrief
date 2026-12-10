@@ -12647,6 +12647,12 @@ Built:      - `PlanTrades.Where` reading each stock's bars as they traded, each 
             - The account audit's crossing check over every plan trade and picker trade, and its four reasons for each
               order changes line saying the bars did not act; `account-audit` printing each explained line.
             - The fill check watching only the give-up price once a half's take-profit has been used.
+            - The fill step by hand taking `--trade` and one stored trade named, pricing that trade again and no other and
+              printing its row before and after, so the booking prices nothing beside the operator's list.
+            - The acceptance `walk-as-traded` written into the code on the operator's word of 2026-12-10, holding the five
+              rules the replay showed differing to their trades and fills, and the remedy
+              `tools/remedies/2026-12-10-24.60-the-walk-as-traded-booked.txt`: `register --moved --replayed` with the
+              replay's record under it, then each of the 17 listed closed trades priced again alone.
             - Two decisions, the trade filler's, fill check's and picks proof keeper's rows, the runbook's audit
               paragraph and the changelog's entry. The pin moves: the versions of 21 evaluators raised to their pins.
 Measured:   the audit, red on SWK over a store copy before the fix: "its buy at $106.40, the session opening at $107.11 and
@@ -12654,22 +12660,29 @@ Measured:   the audit, red on SWK over a store copy before the fix: "its buy at 
             TENB's line explained by its take-profit already reached on the 3 Dec close. Over the same copy the fix's build
             against the old build: SWK bought 9 Dec at its order; IP's live drift trade sold 20 Nov at $31.32 rather than
             23 Nov; three paper picker accounts' share counts moved; 55 account lines changed prices alone. None is
-            written to the store until the operator's word.
-Tests:      three new: the audit's crossing check worked by hand over six sessions, its reasons for a line saying the bars
-            did not act, and the fill check's give-up price after a used take-profit; the walk's test widened by a split
-            and a dividend case. 4590 before, 4593 after, read off the suite's own list.
+            written to the store until the operator's word. The replay over two copies from the night of 2026-12-07,
+            4ee7458f against 1f4ea735: 291 of 296 rule and book tables the same, and five rules differing in trades on
+            the list alone, FERG's live drift order, VOYA's background pullback, AGCO's live S&P 400 drift, ATEN's live
+            S&P 600 drift and SWK's fill in the live swing filter; the record
+            `data/replays/20261210T141017Z-4ee7458fe608-1f4ea735e48e.txt`.
+Tests:      four new: the audit's crossing check worked by hand over six sessions, its reasons for a line saying the bars
+            did not act, the fill check's give-up price after a used take-profit, and the acceptance holding each rule the
+            replay's record shows differing to its tables and no other rule; the walk's test widened by a split and a
+            dividend case, and the fill step's test by one named trade priced again alone. 4590 before, 4594 after, read
+            off the suite's own list.
 Mutated:    the rule, stated before the run: the one line each new part rests on. m1, `AsTradedOn` returning the bars as
             stored: red at the walk's split case, the order at $98 never filling. m2, the audit's buy read on the close
-            rather than the low: red at the crossing test, no breach where the account missed the buy. Both restored
+            rather than the low: red at the crossing test, no breach where the account missed the buy. m3, the named
+            trade's filter pricing every trade: red at the fill step's test, 4 trades priced where 1 was named. m4, the
+            live swing filter left out of the acceptance: red at the acceptance's test on that rule. Each restored
             before anything was committed.
 Claims:     1868, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
-            before that run: all seven steps, 0 warnings, 0 errors, 4593 of 4593 tests ran with none failed, migrations 0 to
+            before that run: all seven steps, 0 warnings, 0 errors, 4594 of 4594 tests ran with none failed, migrations 0 to
             201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
-            floor of 34, 57 checks on the roster run and passed. The record's correction after that run changes documents
-            alone and ran the filtered list of the checks reading the record, 207 of 207.
-Carried:    the replay over two copies before the merge, every moved rule registered again under it, and the booking of
-            the trades listed above, each on the operator's word; and, on their word of 2026-12-10, after phase 24's
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the remedy after the merge, from main before the night, while the store still holds the session and the
+            register id the replay's record names; and, on the operator's word of 2026-12-10, after phase 24's
             sign-off and not built now, a dividend paid on a held stock credited to its account's cash as a line of its
             own, with tests saying whether the rules' results include it.

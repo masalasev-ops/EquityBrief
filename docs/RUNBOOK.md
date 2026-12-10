@@ -1202,7 +1202,7 @@ On the operator's rulings of 2026-10-15 every entry is bought at the next sessio
 dotnet run --project src/EquityBrief.Worker -- fill --again
 ```
 
-It prints each table's trades priced at the next open, those with no next session or no open on it, those whose plan put up no risk at its close, those waiting and those standing as priced before, asks for nothing, calls no model and writes the fill table and its run log row alone; without `--again` it prices only the trades that hold no fill or whose figures have arrived since. 19.10's remedy, from main after the merge and before the night, runs the file, then builds each index's ledger history again and checks it:
+It prints each table's trades priced at the next open, those with no next session or no open on it, those whose plan put up no risk at its close, those waiting and those standing as priced before, asks for nothing, calls no model and writes the fill table and its run log row alone; without `--again` it prices only the trades that hold no fill or whose figures have arrived since. `--trade "<source>|<index>|<owner>|<ticker>|<yyyy-MM-dd>"` prices that one stored trade again and no other, printing its row before and after, and refuses a name no stored trade holds, writing nothing; a remedy booking a listed correction runs it once a trade so nothing beside the list is priced again. 19.10's remedy, from main after the merge and before the night, runs the file, then builds each index's ledger history again and checks it:
 
 ```
 powershell -File tools/remedy.ps1 tools/remedies/2026-10-16-19.10-entries-at-the-next-open.txt

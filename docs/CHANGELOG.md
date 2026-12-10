@@ -14,11 +14,13 @@ Was:
 > the Fill check's row ending "... (see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote)"
 > the Picks proof keeper's row ending "... changing no stored trade (see: Every account is audited from its first day against each sizing and gate rule from the day it began, and a new breach fails the night's proof)"
 > `RUNBOOK.md`'s account audit ending at "... removing it makes that night fail on every breach dated on it, never on an older one."
+> `RUNBOOK.md`'s fill step by hand: "... without `--again` it prices only the trades that hold no fill or whose figures have arrived since. 19.10's remedy, ..."
 Now:
 > the Trade filler's row adding every plan order, its stop, take-profit, trail and floor, and each live book's range, compared with its stock's prices as they traded, a dividend moving no order and a split moving each by its ratio, a trade's result its sale less its buy at those prices
 > the Fill check's row adding a trade selling half at its take-profit whose close has reached it watched at its give-up price alone
 > the Picks proof keeper's row adding the audit's crossing check and its four reasons for a line saying the bars did not act (see: The account audit holds each order and trade to the first session its prices as traded cross its price, and each line saying the bars did not act names one of the walk's four reasons)
 > the runbook adding a paragraph on the crossing check and the `explained` lines `account-audit` prints
+> the fill step by hand adding `--trade`, pricing one named stored trade again and no other, so a remedy booking a listed correction prices nothing beside the list
 Why: the operator's order of 2026-12-09 after SWK's order of 27 Nov at $106.40 was not bought on 9 Dec, its low $105.69 as traded, and their answers of 2026-12-10, kept word for word in `prompts/2026-12-09-24.60-swk-unfilled-order-investigation.md`.
 
 ### 2026-12-09 - docs/RUNBOOK.md, docs/ARCHITECTURE.html - the reader's search shows a table row's cells separated, and the runbook names its apply script, at the 24.60 correction

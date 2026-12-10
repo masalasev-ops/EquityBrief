@@ -120,4 +120,28 @@ public partial class FixtureExpectations
 
         Assert.Equal((ReachChecks.Stop, 53.11m), (watched.Kind, watched.Price));
     }
+
+    [Fact]
+    public void TheWalkAsTradedAcceptanceHoldsEachRuleItsReplayShowedDifferingToItsTablesAndNoOtherRule()
+    {
+        // The five lines the replay of the walk as traded printed, each rule and its table as the record names them.
+        var record = EquityBrief.Worker.Replay.ReplayCompare.Header("2026-12-09", 4357) + "\n" + string.Join("\n",
+            new (string Table, string Owner)[]
+            {
+                ("family_trade", "the live drift rule within 3 sessions, up 0.5 typical moves on 2 times the volume, the target at 2.5 times the risk"),
+                ("index_rule_trade", "the background S&P 400 pullback rule at a strength of 0.5, 1 to 5 typical moves deep, a dry-up under 1.5, fresh within 3, 2 times the risk, the stop 0.5 to 4 moves, the market at 0.45 and band strength 0, the profit gate"),
+                ("index_rule_trade", "the live S&P 400 drift rule within 10 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 3 times the risk, the stop at least 1 typical move beneath, the profit gate, bought on its first close under the close before it within 10 sessions of the reaction, its stop where its listing set it"),
+                ("index_rule_trade", "the live S&P 600 drift rule within 3 sessions, up 0.5 typical moves on 1.25 times the volume, the target at 2.5 times the risk, the stop at least 1 typical move beneath, the profit gate, held 63 sessions, the market check off, its print's quarter's revenue above the same quarter's a year before, both as first filed and stored before the night"),
+                ("trade_fill", "the live swing filter, version 5 | GSPC"),
+            }
+            .Select(one => EquityBrief.Worker.Replay.ReplayCompare.DiffersOpening + one.Table + "\t" + one.Owner + "\t1 row(s) old, 1 new"));
+        var acceptance = EquityBrief.Worker.Candidates.ReplayAcceptances.Named("walk-as-traded")!;
+        var differing = EquityBrief.Worker.Replay.ReplayCompare.DifferingTables(record);
+
+        EquityBrief.Core.Candidates.RegisterRow Row(string candidate) => new(1, candidate, "rule", "test", "evaluator", "{}", "1", "registered", null, DateTimeOffset.UnixEpoch, null);
+
+        Assert.Equal(5, differing.Count);
+        Assert.All(differing, rule => Assert.True(acceptance.Accepts(Row(rule.Key)) && rule.Value.IsSubsetOf(acceptance.Tables), rule.Key));
+        Assert.False(acceptance.Accepts(Row("the live breakout rule at a 126-session high")));
+    }
 }
