@@ -16,7 +16,7 @@ public sealed class IndexBreakoutCandidate(string index) : IndexRuleCandidate(in
     public const string RecencyParameter = "recency";
     public const string HighVolumeParameter = "highVolume";
 
-    public override string Version => "18cde87949d6";
+    public override string Version => "e0b2f007ca51";
 
     public override string SetupFamily => BreakoutRule.Name;
 

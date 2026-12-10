@@ -23,7 +23,7 @@ public sealed class SectorHeavyweightCandidate : BookEvaluator
 
     public override string Name => EvaluatorName;
 
-    public override string Version => "7748823d12f8";
+    public override string Version => "78af5fd5f202";
 
     public override string Family => HeavyweightRule.Name;
 

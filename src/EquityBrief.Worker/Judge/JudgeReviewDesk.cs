@@ -98,7 +98,7 @@ public sealed class JudgeReviewDesk(
     const string Events = "SELECT made, standing, from_session FROM picker_version_event WHERE index_code = $index ORDER BY id;";
 
     const string Bars = @"
-        SELECT ticker, session_date, open, close, low FROM bar
+        SELECT ticker, session_date, open, close, low, raw_close FROM bar
         WHERE session_date >= $from AND ticker IN (SELECT DISTINCT ticker FROM judge_fact WHERE index_code = $index AND session_date >= $from)
         ORDER BY ticker, session_date;";
 
@@ -280,7 +280,7 @@ public sealed class JudgeReviewDesk(
         else
         {
             var day = first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var bars = new Dictionary<string, List<(DateOnly, double, double, double)>>(StringComparer.Ordinal);
+            var bars = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double Low, double RawClose)>>(StringComparer.Ordinal);
 
             await foreach (var row in Read(connection, Bars, [("$index", index), ("$from", day)], cancellation))
             {
@@ -291,7 +291,7 @@ public sealed class JudgeReviewDesk(
                     bars[ticker] = held = [];
                 }
 
-                held.Add((Day(row.GetString(1)), Statistic.FromPrice(Money.FromStorage(row.GetString(2))), Statistic.FromPrice(Money.FromStorage(row.GetString(3))), Statistic.FromPrice(Money.FromStorage(row.GetString(4)))));
+                held.Add((Day(row.GetString(1)), Statistic.FromPrice(Money.FromStorage(row.GetString(2))), Statistic.FromPrice(Money.FromStorage(row.GetString(3))), Statistic.FromPrice(Money.FromStorage(row.GetString(4))), row.IsDBNull(5) ? 0 : Statistic.FromPrice(Money.FromStorage(row.GetString(5)))));
             }
 
             var members = new Dictionary<DateOnly, List<string>>();
@@ -350,8 +350,9 @@ public sealed class JudgeReviewDesk(
                 fund[Day(row.GetString(0))] = Money.FromStorage(row.GetString(1));
             }
 
+            // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
             var walker = new PickerWalk(
-                bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly, double, double, double)>)pair.Value, StringComparer.Ordinal),
+                bars.ToDictionary(pair => pair.Key, pair => Core.Prices.AsTraded.Rows(pair.Value), StringComparer.Ordinal),
                 (ticker, night, buy) => costs.TryGetValue((ticker, night), out var percent) ? Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null);
 
             IReadOnlyList<PickerClosedPick<ReviewPick>> ClosedOf(IEnumerable<ReviewPick> those) => walker.Closed(

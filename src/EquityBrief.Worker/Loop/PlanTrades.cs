@@ -13,8 +13,9 @@ using EquityBrief.Worker.Sweep;
 
 namespace EquityBrief.Worker.Loop;
 
-// One stock's bars as a plan trade reads them, oldest first at the scale they are stored at now.
-public sealed record PlanBars(DateOnly[] Sessions, double[] Opens, double[] Lows, double[] Closes)
+// One stock's bars as a plan trade reads them, oldest first at the scale they are stored at now, and each session's close as
+// traded over its close as stored, none where the bars were not read with it.
+public sealed record PlanBars(DateOnly[] Sessions, double[] Opens, double[] Lows, double[] Closes, double[]? Traded = null)
 {
     public int IndexOf(DateOnly session) => Array.BinarySearch(Sessions, session);
 
@@ -23,7 +24,54 @@ public sealed record PlanBars(DateOnly[] Sessions, double[] Opens, double[] Lows
             [.. bars.Select(bar => bar.Session)],
             [.. bars.Select(bar => Statistic.FromPrice(bar.Open))],
             [.. bars.Select(bar => Statistic.FromPrice(bar.Low))],
-            [.. bars.Select(bar => Statistic.FromPrice(bar.Close))]);
+            [.. bars.Select(bar => Statistic.FromPrice(bar.Close))],
+            [.. bars.Select(bar => bar.RawClose > 0m && bar.Close > 0m ? Statistic.FromRatio(bar.RawClose / bar.Close) : 1.0)]);
+
+    // The bars at the prices they traded at, on one session's shares: each session's prices times its close as traded over its
+    // close as stored, and times the ratio of every split between it and that session, a split being a step of that ratio from
+    // one session to the next of the split step or more. A dividend adjustment since moves no price, and a split moves every
+    // price on the far side of it by its own ratio. Bars read without the ratio are taken as stored.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public PlanBars AsTradedOn(int at)
+    {
+        if (Traded is not { } traded || at < 0 || at >= traded.Length)
+        {
+            return this;
+        }
+
+        var basis = new double[traded.Length];
+
+        basis[at] = 1;
+
+        for (var bar = at + 1; bar < basis.Length; bar++)
+        {
+            basis[bar] = basis[bar - 1] / SplitAt(traded, bar);
+        }
+
+        for (var bar = at - 1; bar >= 0; bar--)
+        {
+            basis[bar] = basis[bar + 1] * SplitAt(traded, bar + 1);
+        }
+
+        return new(
+            Sessions,
+            [.. Opens.Select((price, bar) => price * traded[bar] * basis[bar])],
+            [.. Lows.Select((price, bar) => price * traded[bar] * basis[bar])],
+            [.. Closes.Select((price, bar) => price * traded[bar] * basis[bar])]);
+    }
+
+    // The step of the ratio into a session where it is a split's, one where it is not.
+    public static double SplitAt(double[] traded, int bar)
+    {
+        if (bar <= 0 || !(traded[bar - 1] > 0) || !(traded[bar] > 0))
+        {
+            return 1;
+        }
+
+        var step = traded[bar] / traded[bar - 1];
+
+        return step >= Core.Ledger.FundamentalScorecard.SplitStep || step <= 1 / Core.Ledger.FundamentalScorecard.SplitStep ? step : 1;
+    }
 }
 
 // Where a plan trade ended: the session its sale's signal stood on, or the last session of its window where it never filled;
@@ -50,13 +98,13 @@ public sealed record LevelsAsOf(IReadOnlyList<(double Top, double? Stop)> Zones,
 public static class PlanTrades
 {
     const string BarsOf = @"
-        SELECT session_date, open, high, low, close, volume FROM bar
+        SELECT session_date, open, high, low, close, volume, raw_close FROM bar
         WHERE ticker = $ticker AND session_date <= $through
         ORDER BY session_date;
     ";
 
     const string EveryBarThrough = @"
-        SELECT ticker, session_date, open, high, low, close, volume FROM bar
+        SELECT ticker, session_date, open, high, low, close, volume, raw_close FROM bar
         WHERE session_date <= $through
         ORDER BY ticker, session_date;
     ";
@@ -365,7 +413,8 @@ public static class PlanTrades
             global::EquityBrief.Data.Money.FromStorage(reader.GetString(at + 3)),
             global::EquityBrief.Data.Money.FromStorage(reader.GetString(at + 4)),
             reader.GetInt64(at + 5),
-            global::EquityBrief.Data.Money.FromStorage(reader.GetString(at + 1)));
+            global::EquityBrief.Data.Money.FromStorage(reader.GetString(at + 1)),
+            reader.IsDBNull(at + 6) ? 0m : global::EquityBrief.Data.Money.FromStorage(reader.GetString(at + 6)));
 
     static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
@@ -454,8 +503,8 @@ public static class PlanTrades
         new(combination.Words, combination.Entry, null, combination.Window, combination.Stop, ruleStop, null, 0, null, [], null, null, combination.CapOf(cap));
 
     // Where a plan trade stands over its stock's bars: ended, with its result in the rule's risk at its night's close; ended
-    // with none on its window's last session where it never filled; and none while it waits or is held. The order is read at
-    // the scale the bars are stored at now, its night's close over the close it was set at.
+    // with none on its window's last session where it never filled; and none while it waits or is held. The order's prices are
+    // the ones it was placed at, read against the sessions' prices as they traded on its night's shares.
     public static PlanEnd? Ended(PlanOrder order, decimal entry, decimal ruleStop, DateOnly night, PlanBars bars) =>
         Where(order, entry, ruleStop, night, bars)?.End;
 
@@ -475,13 +524,14 @@ public static class PlanTrades
             return new PlanWhere(null, null, new PlanEnd(night, null, null, null, null, null, PlanEnd.Unfilled));
         }
 
-        var factor = bars.Closes[pick] / Statistic.FromPrice(entry);
-        var scaled = order.Scaled(factor);
-        var rulesRisk = bars.Closes[pick] - (Statistic.FromPrice(ruleStop) * factor);
-        var rsi = scaled.RsiAbove is null ? default : PlanPoints.RsiOf(bars.Closes);
+        // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+        var traded = bars.AsTradedOn(pick);
+        var rulesRisk = Statistic.FromPrice(entry) - Statistic.FromPrice(ruleStop);
+        // The momentum reading is the rule's signal, read over the adjusted closes it was chosen on, so a dividend's gap is no fall.
+        var rsi = order.RsiAbove is null ? default : PlanPoints.RsiOf(bars.Closes);
         // On the operator's ruling of 2026-11-14, clause 5, a take-profit added at the rules restart counts from the session after.
         var takeProfitFrom = order.TakeProfitAddedOn is { } added ? Array.FindIndex(bars.Sessions, session => session > added) is var at && at >= 0 ? at : bars.Sessions.Length : 0;
-        var state = PlanHook.Walk(scaled, bars.Opens, bars.Lows, bars.Closes, pick, rsi, takeProfitFrom);
+        var state = PlanHook.Walk(order, traded.Opens, traded.Lows, traded.Closes, pick, rsi, takeProfitFrom);
 
         if (state.Waiting)
         {
@@ -502,18 +552,18 @@ public static class PlanTrades
 
         if (state.Outcome is not { } outcome)
         {
-            return new PlanWhere(bars.Sessions[filled], fill / factor, null);
+            return new PlanWhere(bars.Sessions[filled], fill, null);
         }
 
         var signal = filled + outcome.Sessions - 1;
 
-        return new PlanWhere(bars.Sessions[filled], fill / factor, new PlanEnd(
+        return new PlanWhere(bars.Sessions[filled], fill, new PlanEnd(
             bars.Sessions[signal],
             (outcome.Sold - fill) / rulesRisk,
             bars.Sessions[filled],
-            fill / factor,
+            fill,
             signal + 1 < bars.Sessions.Length ? bars.Sessions[signal + 1] : null,
-            outcome.Sold / factor,
+            outcome.Sold,
             outcome.End));
     }
 

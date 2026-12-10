@@ -1,5 +1,6 @@
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Prices;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.Candidates;
@@ -97,12 +98,46 @@ public partial class FixtureExpectations
         Assert.Null(PlanTrades.Where(OrderAt(90), 100m, 95m, night, SixSessions(4)));
         Assert.Equal((bars.Sessions[2], 98.0, (PlanEnd?)null), PlanTrades.Where(OrderAt(98), 100m, 95m, night, SixSessions(4)) is { } held ? (held.FilledOn!.Value, held.Fill!.Value, held.End) : default);
 
-        // An adjustment since the night moves every price by the same factor: the same trade over bars stored at half.
-        var halved = new PlanBars(bars.Sessions, [.. bars.Opens.Select(one => one / 2)], [.. bars.Lows.Select(one => one / 2)], [.. bars.Closes.Select(one => one / 2)]);
-        var scaled = PlanTrades.Ended(OrderAt(98), 100m, 95m, night, halved)!;
+        // A split since the night moves the order exactly: two shares for one from the fourth session, every stored price at half
+        // and the three sessions before it traded at twice what is stored, is the same trade at the same prices on the night's
+        // shares.
+        var split = new PlanBars(bars.Sessions, [.. bars.Opens.Select(one => one / 2)], [.. bars.Lows.Select(one => one / 2)], [.. bars.Closes.Select(one => one / 2)], [2, 2, 2, 1, 1, 1]);
+        var splitEnd = PlanTrades.Ended(OrderAt(98), 100m, 95m, night, split)!;
 
-        Assert.Equal((98.0, 103.2), (scaled.Fill!.Value, scaled.Sold!.Value));
-        Assert.Equal(1.04, scaled.Result!.Value, 9);
+        Assert.Equal((bars.Sessions[2], 98.0, bars.Sessions[5], 103.2), (splitEnd.FilledOn!.Value, splitEnd.Fill!.Value, splitEnd.SoldOn!.Value, splitEnd.Sold!.Value));
+        Assert.Equal(1.04, splitEnd.Result!.Value, 9);
+
+        // A dividend since the night moves no price: going ex on the third session with every earlier stored price lowered by 1%,
+        // the order at 97.50 fills on the third session's low of 97.50 as it traded, where the order lowered by the adjustment, to
+        // 96.53, would never have filled. Its stop 2 typical days under at 95.50, the target closed through on the fifth session
+        // and sold at the sixth's open of 103.20: (103.20 - 97.50) / (100 - 95) = 1.14 risks.
+        var dividend = new PlanBars(
+            bars.Sessions,
+            [.. bars.Opens.Select((one, at) => at < 2 ? one * 0.99 : one)],
+            [.. bars.Lows.Select((one, at) => at < 2 ? one * 0.99 : one)],
+            [.. bars.Closes.Select((one, at) => at < 2 ? one * 0.99 : one)],
+            [1 / 0.99, 1 / 0.99, 1, 1, 1, 1]);
+        var dividendEnd = PlanTrades.Ended(OrderAt(97.5), 100m, 95m, night, dividend)!;
+
+        Assert.Equal((bars.Sessions[2], 97.5, bars.Sessions[5], 103.2), (dividendEnd.FilledOn!.Value, dividendEnd.Fill!.Value, dividendEnd.SoldOn!.Value, dividendEnd.Sold!.Value));
+        Assert.Equal(1.14, dividendEnd.Result!.Value, 9);
+        Assert.Null(PlanTrades.Ended(OrderAt(97.5 * 0.99), 100m, 95m, night, bars)?.FilledOn);
+
+        // The picker's prices are brought to the prices they traded at by the same rule, on its newest session's shares.
+        foreach (var stored in new[] { split, dividend })
+        {
+            var rows = AsTraded.Rows([.. stored.Sessions.Select((session, at) => (session, stored.Opens[at], stored.Closes[at], stored.Lows[at], stored.Closes[at] * stored.Traded![at]))]);
+            var walked = stored.AsTradedOn(stored.Sessions.Length - 1);
+
+            Assert.Equal(stored.Sessions.Length, rows.Count);
+
+            for (var at = 0; at < rows.Count; at++)
+            {
+                Assert.Equal(walked.Opens[at], rows[at].Open, 9);
+                Assert.Equal(walked.Closes[at], rows[at].Close, 9);
+                Assert.Equal(walked.Lows[at], rows[at].Low, 9);
+            }
+        }
 
         // On the operator's ruling of 2026-11-14 an order its levels placed no price for is not placed: it ends unfilled on
         // its own night, before any window passes and over sessions a waiting order would still wait through, and its words

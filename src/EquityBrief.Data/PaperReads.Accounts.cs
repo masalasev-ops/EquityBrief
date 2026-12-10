@@ -42,7 +42,7 @@ public sealed partial class PaperReads
         WHERE index_code = $index AND standing = 'paper' AND session_date >= $from AND session_date <= $night AND run_id NOT LIKE 'judge-replay-%';";
 
     const string PickerBarRows = @"
-        SELECT ticker, session_date, open, close, low FROM bar
+        SELECT ticker, session_date, open, close, low, raw_close FROM bar
         WHERE session_date >= $from AND session_date <= $night AND ticker IN (SELECT value FROM json_each($tickers))
         ORDER BY ticker, session_date;";
 
@@ -151,10 +151,11 @@ public sealed partial class PaperReads
         return [.. made];
     }
 
-    // Each stock's day bars from a night to a night, its open, close and low, oldest first.
+    // Each stock's day bars from a night to a night, its open, close and low at the prices they traded at, oldest first.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<PickerBar>>> PickerBarsAsync(IReadOnlyCollection<string> tickers, DateOnly from, DateOnly night)
     {
-        var bars = new Dictionary<string, List<PickerBar>>(StringComparer.Ordinal);
+        var bars = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double Low, double RawClose)>>(StringComparer.Ordinal);
 
         await using var connection = Open();
         await using var select = connection.CreateCommand();
@@ -175,10 +176,10 @@ public sealed partial class PaperReads
                 bars[ticker] = list = [];
             }
 
-            list.Add(new PickerBar(Day(rows.GetString(1)), Statistic.FromPrice(Money.FromStorage(rows.GetString(2))), Statistic.FromPrice(Money.FromStorage(rows.GetString(3))), Statistic.FromPrice(Money.FromStorage(rows.GetString(4)))));
+            list.Add((Day(rows.GetString(1)), Statistic.FromPrice(Money.FromStorage(rows.GetString(2))), Statistic.FromPrice(Money.FromStorage(rows.GetString(3))), Statistic.FromPrice(Money.FromStorage(rows.GetString(4))), rows.IsDBNull(5) ? 0 : Statistic.FromPrice(Money.FromStorage(rows.GetString(5)))));
         }
 
-        return bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<PickerBar>)pair.Value, StringComparer.Ordinal);
+        return bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<PickerBar>)[.. AsTraded.Rows(pair.Value).Select(row => new PickerBar(row.Session, row.Open, row.Close, row.Low))], StringComparer.Ordinal);
     }
 
     // Each stock's round trip on each session from a night, in per cent of its price, as the member readings store it.

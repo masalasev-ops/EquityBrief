@@ -211,6 +211,15 @@ public partial class FixtureExpectations
         var whole = await filler.RunAsync("fill-test-whole", again: true);
 
         Assert.Equal((4, 1, 1, 1), (whole.Filled, whole.NoNextSession, whole.Waiting, whole.NoRisk));
+
+        // Named one trade, the step prices that trade again and no other: every fill of the 21st session's night set to 1,
+        // only BBB's is priced back to its open of 45.
+        store.Execute($"UPDATE trade_fill SET fill = '1' WHERE source = 'family_trade' AND session_date = '{Stamp(20)}';");
+        var owner = Query(store, "SELECT index_code || '|' || owner FROM trade_fill WHERE source = 'family_trade' AND ticker = 'BBB';").Single().Split('|');
+        var named = await filler.RunAsync("fill-test-named", only: new HashSet<(string, string, string, string, DateOnly)> { ("family_trade", owner[0], owner[1], "BBB", days[20]) });
+
+        Assert.Equal((1, 0), (named.Filled, named.Waiting));
+        Assert.Equal(["AAA|1", "BBB|45", "CCC|1"], Query(store, $"SELECT ticker || '|' || fill FROM trade_fill WHERE source = 'family_trade' AND session_date = '{Stamp(20)}' ORDER BY ticker;"));
     }
 
     static string Invariant(double value) => value.ToString("R", CultureInfo.InvariantCulture);

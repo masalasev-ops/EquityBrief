@@ -18,7 +18,7 @@ public sealed class BreakoutCandidate : FamilyRuleEvaluator
 
     public override string Name => EvaluatorName;
 
-    public override string Version => "06f1990ae0fa";
+    public override string Version => "62897b79f2b0";
 
     public override string Family => BreakoutRule.Name;
 

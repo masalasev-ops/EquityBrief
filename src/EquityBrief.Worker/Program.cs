@@ -233,6 +233,16 @@ static async Task<int> AccountAuditVerb(string[] args)
         Console.WriteLine(breach.Line);
     }
 
+    var explained = await EquityBrief.Worker.Paper.PicksProofKeeper.CrossingsAsync(store.DatabaseFile, [], night);
+
+    foreach (var (line, (breach, reason)) in explained.Lines.Zip(explained.Differs))
+    {
+        if (breach is null)
+        {
+            Console.WriteLine(FormattableString.Invariant($"explained | {line.Who} | {line.Ticker} | {night:yyyy-MM-dd} | {reason}"));
+        }
+    }
+
     Console.WriteLine(FormattableString.Invariant($"account-audit: {breaches.Count} breach(es) over every account on the three indices as of {night:yyyy-MM-dd}"));
 
     return breaches.Count > 0 ? 1 : 0;
@@ -3169,7 +3179,8 @@ static async Task<int> LedgerCheckRun(string[] args)
 }
 
 // The fill step by hand, over every stored trade, writing the fills and its run log row alone; the remedy runs it with
-// '--again'.
+// '--again', or with '--trade' and one trade named as source|index|owner|ticker|night, which prices that trade again and
+// no other, printing its row before and after, a name no stored trade holds refused.
 // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
 static async Task<int> FillRun(string[] args)
 {
@@ -3177,7 +3188,32 @@ static async Task<int> FillRun(string[] args)
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
     var runId = FormattableString.Invariant($"{EquityBrief.Worker.Fills.TradeFiller.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}");
-    var outcome = await new EquityBrief.Worker.Fills.TradeFiller(clock, store.DatabaseFile).RunAsync(runId, args.Contains("--again", StringComparer.Ordinal));
+    (string Source, string Index, string Owner, string Ticker, DateOnly Session)? named = null;
+
+    if (VerbArguments.Has(args, "--trade"))
+    {
+        var parts = VerbArguments.Value(args, "--trade")?.Split('|') ?? [];
+
+        if (parts.Length != 5 || parts.Take(4).Any(string.IsNullOrWhiteSpace)
+            || !DateOnly.TryParseExact(parts[4], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
+        {
+            Console.Error.WriteLine("fill: '--trade' takes source|index|owner|ticker|yyyy-MM-dd");
+            return 1;
+        }
+
+        named = (parts[0], parts[1], parts[2], parts[3], night);
+
+        if (!await EquityBrief.Worker.Fills.TradeFiller.HoldsAsync(store.DatabaseFile, named.Value))
+        {
+            Console.Error.WriteLine($"fill: no stored trade is {parts[3]} of {parts[4]} under '{parts[2]}' in {parts[0]} on {parts[1]}; nothing was written");
+            return 1;
+        }
+
+        Console.WriteLine($"fill: {parts[3]} of {parts[4]} under '{parts[2]}', before: {await EquityBrief.Worker.Fills.TradeFiller.RowAsync(store.DatabaseFile, named.Value)}");
+    }
+
+    var outcome = await new EquityBrief.Worker.Fills.TradeFiller(clock, store.DatabaseFile).RunAsync(
+        runId, args.Contains("--again", StringComparer.Ordinal), named is { } one ? new HashSet<(string, string, string, string, DateOnly)> { one } : null);
 
     foreach (var source in outcome.Sources)
     {
@@ -3185,6 +3221,11 @@ static async Task<int> FillRun(string[] args)
     }
 
     Console.WriteLine("fill: " + EquityBrief.Worker.Fills.TradeFiller.Detail(outcome));
+
+    if (named is { } priced)
+    {
+        Console.WriteLine($"fill: {priced.Ticker} of {priced.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} under '{priced.Owner}', after:{await EquityBrief.Worker.Fills.TradeFiller.RowAsync(store.DatabaseFile, priced)}");
+    }
 
     return 0;
 }

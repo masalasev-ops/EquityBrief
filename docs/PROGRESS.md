@@ -12620,3 +12620,69 @@ Measured:   both gates run in full over main at ae7c38f6, the merge of that pull
 Verified:   `tools/ci.ps1` green over main at ae7c38f6 as measured above; this entry is documents alone and its tree ran the
             filtered list of the checks reading the record.
 Carried:    none.
+
+### 24.60 - correction: every live order, stop and take-profit compared with the session's prices as they traded, and the account audit holding each to the first session crossing it   2026-12-10
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60d with their corrections; in progress,
+            this correction, its replay and the booking the operator decides; next, 24.44's sign-off by a fresh session
+            after three nights in a row of clean sweeps on the current build, the count restarting with this pin move,
+            then the sweep's move out of the picker's run, the take-profit stage and 24.45.
+Ordered:    the operator's order of 2026-12-09 and their answers of 2026-12-10, kept word for word in
+            `prompts/2026-12-09-24.60-swk-unfilled-order-investigation.md`.
+Found:      SWK's order of 27 Nov in the live swing filter, shown at $106.40, was not bought on 9 Dec, its low $105.69. The
+            walk scaled each order by the night's close as the bars hold it now over the close it was placed at, and the
+            bars are adjusted back through each dividend, so SWK's dividend of 1 Dec moved the order to $105.59. A read of
+            the store found 86 plan orders and trades so rescaled, all by dividends, and 29 of the AI stock picker's picks.
+            The fill check watched the picker's half take-profit after the half had sold (TENB).
+Built:      - `PlanTrades.Where` reading each stock's bars as they traded, each session's stored prices times its close as
+              traded over its close as stored and the splits since the night, the order never scaled; a buy on the low,
+              a stop or take-profit on the close sold at the next open; the result its sale less its buy at those prices;
+              the momentum reading kept on the adjusted closes.
+            - A live book's two-session range buy in the fill step read the same way, its price carried back to the
+              stored scale by the ratio of the night's two closes, so a stock with no action prices exactly as before;
+              the first replay found the S&P 600 heavyweight books' VSXY differing in the last digit where the price was
+              multiplied before it was divided.
+            - The AI stock picker's accounts, the judge's walk and the review desk reading the bars as traded through
+              `AsTraded.Rows` in the core.
+            - The account audit's crossing check over every plan trade and picker trade, and its four reasons for each
+              order changes line saying the bars did not act; `account-audit` printing each explained line.
+            - The fill check watching only the give-up price once a half's take-profit has been used.
+            - The fill step by hand taking `--trade` and one stored trade named, pricing that trade again and no other and
+              printing its row before and after, so the booking prices nothing beside the operator's list.
+            - The acceptance `walk-as-traded` written into the code on the operator's word of 2026-12-10, holding the five
+              rules the replay showed differing to their trades and fills, and the remedy
+              `tools/remedies/2026-12-10-24.60-the-walk-as-traded-booked.txt`: `register --moved --replayed` with the
+              replay's record under it, then each of the 17 listed closed trades priced again alone.
+            - Two decisions, the trade filler's, fill check's and picks proof keeper's rows, the runbook's audit
+              paragraph and the changelog's entry. The pin moves: the versions of 21 evaluators raised to their pins.
+Measured:   the audit, red on SWK over a store copy before the fix: "its buy at $106.40, the session opening at $107.11 and
+            trading down to $105.69 as it traded, and the account did not buy", and SWK's order changes line unexplained;
+            TENB's line explained by its take-profit already reached on the 3 Dec close. Over the same copy the fix's build
+            against the old build: SWK bought 9 Dec at its order; IP's live drift trade sold 20 Nov at $31.32 rather than
+            23 Nov; three paper picker accounts' share counts moved; 55 account lines changed prices alone. None is
+            written to the store until the operator's word. The replay over two copies from the night of 2026-12-07,
+            4ee7458f against 1f4ea735: 291 of 296 rule and book tables the same, and five rules differing in trades on
+            the list alone, FERG's live drift order, VOYA's background pullback, AGCO's live S&P 400 drift, ATEN's live
+            S&P 600 drift and SWK's fill in the live swing filter; the record
+            `data/replays/20261210T141017Z-4ee7458fe608-1f4ea735e48e.txt`.
+Tests:      four new: the audit's crossing check worked by hand over six sessions, its reasons for a line saying the bars
+            did not act, the fill check's give-up price after a used take-profit, and the acceptance holding each rule the
+            replay's record shows differing to its tables and no other rule; the walk's test widened by a split and a
+            dividend case, and the fill step's test by one named trade priced again alone. 4590 before, 4594 after, read
+            off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on. m1, `AsTradedOn` returning the bars as
+            stored: red at the walk's split case, the order at $98 never filling. m2, the audit's buy read on the close
+            rather than the low: red at the crossing test, no breach where the account missed the buy. m3, the named
+            trade's filter pricing every trade: red at the fill step's test, 4 trades priced where 1 was named. m4, the
+            live swing filter left out of the acceptance: red at the acceptance's test on that rule. Each restored
+            before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4594 of 4594 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the remedy after the merge, from main before the night, while the store still holds the session and the
+            register id the replay's record names; and, on the operator's word of 2026-12-10, after phase 24's
+            sign-off and not built now, a dividend paid on a held stock credited to its account's cash as a line of its
+            own, with tests saying whether the rules' results include it.
