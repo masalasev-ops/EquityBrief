@@ -12703,3 +12703,27 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd
             24.60's correction entry above states them; this amendment is documents alone and its tree ran the filtered
             list of the checks reading the record, 207 of 207.
 Carried:    phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.0 planning - phase 25 planned: making the verdicts harder to fool, the sums first and the pages after, ahead of phase 24's sign-off   2026-12-10
+
+Not a checkpoint entry. It lands 25.0, the pass that plans phase 25, and builds none of it.
+Queue:      done, phase 24's stages to 24.60 with their corrections and 24.44's report; in progress, this pass, ahead of
+            24.44's sign-off, on the branch `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.1 to
+            25.13 in order on that branch, merging as one pull request after phase 24's sign-off.
+Ruled:      the operator's order of 2026-12-08, their answers on its four forks that night, their changes of 2026-12-09
+            from stage 24.60 and their corrections that evening, and their ruling of 2026-12-10, each word for word in
+            `prompts/2026-12-08-25.0-phase-25-plan-order.md`: phase 25 planned and built ahead of phase 24's sign-off,
+            which stays owed and comes before any of it merges (see: Phase 25 is planned and built before phase 24's
+            sign-off, which stays owed and comes before any of it merges).
+Planned:    `BUILD_PLAN.md`'s phase 25 section, 25.0 to 25.13; section 20's row; thirteen decisions.
+Measured:   read-only on the code and corpus at adbf59c8, 2638ecb1 and d4d4308b, with no store read, no provider call and
+            no model call. The Treasury's 3-month par yield stands in `treasury_yield.three_month` from 21.13 only and for
+            no year before 2026, so the bills take a table of their own from the Treasury's free yearly files and no paid
+            source is needed. Migration 201 is main's newest, and phase 25's take the numbers after main's newest at the
+            rebase. Claims 1,868 on main.
+Opened:     no operating row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd9, the code main carries at d4d4308b, as
+            24.60's correction entry above states them; this pass is documents alone and its tree ran the filtered list
+            of the checks reading the documents, 207 of 207, the reader's block check and browser tests among them.
+Carried:    phase 24's sign-off, owed to a fresh session, discharged by no checkpoint of phase 25 and before which nothing
+            of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.
