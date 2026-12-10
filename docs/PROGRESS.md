@@ -12638,7 +12638,10 @@ Built:      - `PlanTrades.Where` reading each stock's bars as they traded, each 
               traded over its close as stored and the splits since the night, the order never scaled; a buy on the low,
               a stop or take-profit on the close sold at the next open; the result its sale less its buy at those prices;
               the momentum reading kept on the adjusted closes.
-            - A live book's two-session range buy in the fill step read the same way.
+            - A live book's two-session range buy in the fill step read the same way, its price carried back to the
+              stored scale by the ratio of the night's two closes, so a stock with no action prices exactly as before;
+              the first replay found the S&P 600 heavyweight books' VSXY differing in the last digit where the price was
+              multiplied before it was divided.
             - The AI stock picker's accounts, the judge's walk and the review desk reading the bars as traded through
               `AsTraded.Rows` in the core.
             - The account audit's crossing check over every plan trade and picker trade, and its four reasons for each

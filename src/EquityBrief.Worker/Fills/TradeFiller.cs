@@ -351,7 +351,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     }
 
                     // The price as traded, carried on the stored bars' scale at the night, which the pricing below scales to the trade's.
-                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price * bars.Closes[at] / traded.Closes[at]);
+                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price * (bars.Closes[at] / traded.Closes[at]));
                 }
             }
 
