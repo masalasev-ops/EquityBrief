@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/BUILD_PLAN.md - phase 24's sign-off session signs phase 24 alone, phase 23's sign-off done later in a session of its own, at the 24.0 planning amendment
+Was:
+> the finishing order: "On the operator's answer of 2026-12-09, kept word for word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`, that fresh session first signs phase 23 off, still owed, as a report of its own judged against phase 23's plan and the commit phase 23 ended on, with the table of the corrections to what replaced its code, and signs phase 24 off after it in the same session."
+Now:
+> the finishing order: "On the operator's word of 2026-12-10, kept word for word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md` in place of their answer of 2026-12-09 there, that fresh session signs phase 24 off alone; phase 23's sign-off, still owed, is done later in a session of its own, as a report judged against phase 23's plan and the commit phase 23 ended on, with the table of the corrections to what replaced its code, and no stage of phase 24 discharges it."
+Why: the operator's word of 2026-12-10 on the sign-off prompt: "i dont want to do phase 23 sign off here" and "i will do phase 23 sign off later".
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/RUNBOOK.md - every live order, stop and take-profit compared with the session's prices as they traded, and the account audit holding each to the first session crossing it, at the 24.60 correction
 Authorised by: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
 Was:
