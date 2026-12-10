@@ -1,0 +1,50 @@
+{
+  "workedBy": "by hand in Python from the anchors below, independently of the sums' code: each close the straight line between two anchors by session to the cent, half up; the series holding no close on the missing session; each night's side its close against the mean of its own 200 closes ending on it, summed back from the night, above only where strictly greater; each year's and each side's mean the sum of the edges held over the count of nights, a night with no edge counted as nothing",
+  "constructed": {
+    "sessions": "every weekday from 2019-01-02 to 2021-06-30",
+    "anchors": [
+      ["2019-01-02", "100.00"],
+      ["2019-12-31", "130.00"],
+      ["2020-04-30", "95.00"],
+      ["2020-12-31", "140.00"],
+      ["2021-06-30", "150.00"]
+    ],
+    "missing": "2020-06-15",
+    "units": [
+      ["2019-03-15", 0.5],
+      ["2019-11-15", 0.375],
+      ["2019-12-20", null],
+      ["2020-03-16", -0.5],
+      ["2020-04-15", -0.25],
+      ["2020-06-15", 0.25],
+      ["2020-05-29", 0.0],
+      ["2020-09-15", 0.5],
+      ["2021-02-16", -0.125],
+      ["2021-05-14", 0.0625]
+    ]
+  },
+  "nights": [
+    { "night": "2019-03-15", "side": "no average", "close": null, "average": null },
+    { "night": "2019-11-15", "side": "above", "close": 126.29, "average": 114.76830000000001 },
+    { "night": "2019-12-20", "side": "above", "close": 129.19, "average": 117.66415 },
+    { "night": "2020-03-16", "side": "below", "close": 108.28, "average": 120.88275 },
+    { "night": "2020-04-15", "side": "below", "close": 99.43, "average": 119.6979 },
+    { "night": "2020-06-15", "side": "no average", "close": null, "average": null },
+    { "night": "2020-05-29", "side": "below", "close": 100.4, "average": 116.49780000000001 },
+    { "night": "2020-09-15", "side": "above", "close": 120.2, "average": 111.45135000000002 },
+    { "night": "2021-02-16", "side": "above", "close": 142.56, "average": 122.36545000000002 },
+    { "night": "2021-05-14", "side": "above", "close": 147.44, "average": 134.9185 }
+  ],
+  "years": [
+    { "year": 2019, "picks": 3, "edge": 0.2916666666666667, "call": "better", "complete": true },
+    { "year": 2020, "picks": 5, "edge": 0.0, "call": "even", "complete": true },
+    { "year": 2021, "picks": 2, "edge": -0.03125, "call": "worse", "complete": false }
+  ],
+  "betterIn": { "better": 1, "complete": 2 },
+  "longBetterIn": { "better": 1, "complete": 3 },
+  "sides": [
+    { "side": "above", "picks": 5, "edge": 0.1625 },
+    { "side": "below", "picks": 3, "edge": -0.25 },
+    { "side": "no average", "picks": 2, "edge": 0.375 }
+  ]
+}

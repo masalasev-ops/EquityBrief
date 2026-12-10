@@ -1470,13 +1470,13 @@ Decisions written here, each name with at most one comma:
 **Builds.** For each rule and half:
 - Each year's closed picks, their mean result less benchmark, and better, worse or even.
 - "Better in x of y complete years."
-- Each pick split by whether its index closed above or below the average of its 200 closes ending on the pick's night, read from the index's stored daily closes and their long history as the breakout's switch reads it.
+- Each pick split by whether its index closed above or below the average of its 200 closes ending on the pick's night, read from the index's stored daily closes and their long history as the breakout's switch reads it, the S&P 400 and 600 on their funds' closes, IJH's and IJR's, since the store holds neither index's own.
 
-**Reads** the run's own picks, and the index's stored daily closes and their long history. **Writes** `verdict_year` and `verdict_market`, in a migration of the stage's own, numbered after 25.1's at the rebase.
+**Reads** the run's own picks, and the S&P 500's and the two funds' stored daily closes and their long history. **Writes** `verdict_year` and `verdict_market`, in a migration of the stage's own, numbered after 25.1's at the rebase.
 
 **Fixture adds** `years.json`: an index series built to cross its average twice, each pick's side and each year's row by hand.
 
-**Done when** (1) every figure in `years.json` equals the job's; (2) the year rows sum to the half's picks and total, and the two sides sum to the same; (3) a night with fewer than 200 closes before it is left out and counted; (4) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (5) one mutation is shown red.
+**Done when** (1) every figure in `years.json` equals the job's; (2) the year rows sum to the half's picks and total, and the two sides with the nights holding no average sum to the same; (3) a night with fewer than 200 closes before it is left out and counted; (4) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (5) one mutation is shown red.
 
 **The operator can open** the proof page with years and markets added.
 

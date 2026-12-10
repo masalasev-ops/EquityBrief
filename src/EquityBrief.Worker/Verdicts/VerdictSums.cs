@@ -56,6 +56,17 @@ public sealed record VerdictLine(
     // The picks the line lists: a half's every pick, and the live account's every trade.
     public int Picks => Half == VerdictHalf.Live ? Walk?.Trades.Count ?? 0 : Rows.Count;
 
+    // What the half's mean is over, its record a year at a time, and its record split by its index against its 200-day
+    // average on each pick's night, the series read named; none for the live line.
+    // see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+    public IReadOnlyList<(DateOnly Listed, double? Edge)> Units { get; init; } = [];
+
+    public IReadOnlyList<VerdictYear> Years { get; init; } = [];
+
+    public IReadOnlyList<VerdictSide> Sides { get; init; } = [];
+
+    public string? SidesSeries { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -90,6 +101,8 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.VerdictTrade, Touch.Insert),
             new StoreTouch(Store.VerdictAccount, Touch.Insert),
             new StoreTouch(Store.VerdictWeek, Touch.Insert),
+            new StoreTouch(Store.VerdictYear, Touch.Insert),
+            new StoreTouch(Store.VerdictMarket, Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
@@ -158,7 +171,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 WHERE b.stage = 'ledger-build-long' AND b.outcome = 'ok' AND b.run_id LIKE 'ledger-build-long-' || $index || '-%'
                 AND b.started_at >= $rebuilt_on));";
 
-    // A fund's closes over a span, the stored daily closes first and their long history for a session they do not hold.
+    // A market series' closes over a span, the stored daily closes first and their long history for a session they do not hold.
     const string FundCloses = @"
         SELECT session_date, close FROM market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to
         UNION ALL
@@ -193,6 +206,14 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     const string InsertWeek = @"
         INSERT INTO verdict_week (run_id, index_code, family, half, line, session_date, value, result, bill)
         VALUES ($run_id, $index_code, $family, $half, $line, $session_date, $value, $result, $bill);";
+
+    const string InsertYear = @"
+        INSERT INTO verdict_year (run_id, index_code, family, half, year, picks, edge, call, complete)
+        VALUES ($run_id, $index_code, $family, $half, $year, $picks, $edge, $call, $complete);";
+
+    const string InsertMarket = @"
+        INSERT INTO verdict_market (run_id, index_code, family, half, side, series, picks, edge)
+        VALUES ($run_id, $index_code, $family, $half, $side, $series, $picks, $edge);";
 
     const string AppendRun = @"
         INSERT INTO run_log (
@@ -245,7 +266,10 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             await held.SafePointAsync(cancellation);
 
-            var fund = await FundClosesAsync(index, cancellation);
+            var fund = await ClosesAsync(PaperBooks.Fund(index), LongLedger.From.AddDays(-14), cancellation);
+            var series = VerdictSplits.SeriesOf(index);
+            var indexCloses = await ClosesAsync(series, DateOnly.MinValue, cancellation);
+            var first = lines.Count;
             var rebuilt = new Dictionary<string, bool>(StringComparer.Ordinal);
 
             foreach (var family in prices.Concat(books.Select(book => book.Family)))
@@ -291,6 +315,11 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             {
                 lines.Add(LiveLine(index, family, worked, bills.All));
             }
+
+            for (var at = first; at < lines.Count; at++)
+            {
+                lines[at] = Split(lines[at], series, indexCloses);
+            }
         }
 
         var run = new VerdictRun(runId, started, through, lines, bills);
@@ -317,7 +346,8 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     {
         if (half.Why is { } why)
         {
-            return VerdictLine.Unwalked(index, family, half.Half, why == VerdictWalks.Rebuilding ? VerdictLine.Rebuilding : VerdictLine.NotWalked, why, Account.Size) with { RecordEdge = half.Edge, Counted = half.Counted };
+            return VerdictLine.Unwalked(index, family, half.Half, why == VerdictWalks.Rebuilding ? VerdictLine.Rebuilding : VerdictLine.NotWalked, why, Account.Size)
+                with { RecordEdge = half.Edge, Counted = half.Counted, Units = half.Units, Years = VerdictSplits.Years(half) };
         }
 
         var trades = half.Picks.Select(pick => pick.Trade(1)).ToArray();
@@ -350,8 +380,17 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             VerdictArithmetic.Of(walk.Values, Account.Size, bills),
             PaperBooks.Fund(index),
             fundValues,
-            VerdictArithmetic.Of(fundValues, Account.Size, bills));
+            VerdictArithmetic.Of(fundValues, Account.Size, bills))
+        {
+            Units = half.Units,
+            Years = VerdictSplits.Years(half),
+        };
     }
+
+    // A half's line with its picks split by its index against its 200-day average on each pick's night, over the closes of
+    // the series its index is read against.
+    public static VerdictLine Split(VerdictLine line, string series, IReadOnlyList<(DateOnly Session, decimal Close)> closes) =>
+        line.Half == VerdictHalf.Live || line.Units.Count == 0 ? line : line with { Sides = VerdictSplits.Sides(line.Units, closes), SidesSeries = series };
 
     // A fund held from the close before the first session given, at a size: each session's value the size times its close over
     // that close, a session it holds no close for standing at the session before; none where it holds no close by the first.
@@ -558,16 +597,17 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             VerdictArithmetic.Of(fund, settings.Size, bills, VerdictArithmetic.LiveLineWait));
     }
 
-    // The index's fund's closes from the first session the sums read to the newest.
-    async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> FundClosesAsync(string index, CancellationToken cancellation)
+    // A market series' closes from the session given to the newest: an index's fund's from just before the first session the
+    // sums read, and the series an index's 200-day average is read on from its first.
+    async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> ClosesAsync(string series, DateOnly from, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
         await connection.OpenAsync(cancellation);
         await using var command = connection.CreateCommand();
 
         command.CommandText = FundCloses;
-        command.Parameters.AddWithValue("$series", PaperBooks.Fund(index));
-        command.Parameters.AddWithValue("$from", LongLedger.From.AddDays(-14).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$series", series);
+        command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         command.Parameters.AddWithValue("$to", "9999-12-31");
 
         var closes = new List<(DateOnly Session, decimal Close)>();
@@ -666,6 +706,23 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                             ("$value", Money.ToStorage(Value(week.Value))), ("$result", week.Result), ("$bill", week.Bill),
                         ]);
                 }
+            }
+
+            foreach (var year in line.Years)
+            {
+                rows += await ExecuteAsync(
+                    InsertYear,
+                    [
+                        ("$run_id", run.RunId), .. keys, ("$year", year.Year), ("$picks", year.Picks), ("$edge", year.Edge),
+                        ("$call", year.Call), ("$complete", year.Complete ? 1L : 0L),
+                    ]);
+            }
+
+            foreach (var side in line.Sides)
+            {
+                rows += await ExecuteAsync(
+                    InsertMarket,
+                    [("$run_id", run.RunId), .. keys, ("$side", side.Side), ("$series", line.SidesSeries), ("$picks", side.Picks), ("$edge", side.Edge)]);
             }
         }
 

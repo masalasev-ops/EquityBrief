@@ -136,14 +136,18 @@ public sealed partial class WalkForwardTester
     // A book's record in points a month: the mean edge of its months opening in a test year from the year given to the year
     // given, times 100, and how many months; none where no month holds an edge. The record box reads it from the year the
     // book is judged from, and the verdict sums over the long test's years to 2018 as well.
-    public static (int Months, double? Points) BookRecord(LoopRead read, IReadOnlyList<(int Opens, double? Edge)> months, int from, int through = int.MaxValue)
+    public static (int Months, double? Points) BookRecord(LoopRead read, IReadOnlyList<(int Opens, double? Edge)> months, int from, int through = int.MaxValue) =>
+        BookRecord(BookRecordMonths(read, months, from, through));
+
+    public static (int Months, double? Points) BookRecord(IReadOnlyList<(int Opens, double? Edge)> kept) =>
+        (kept.Count, kept.Count > 0 ? kept.Average(month => month.Edge!.Value) * 100 : null);
+
+    // The months a book's record is over, in order: each opening in a test year from the year given to the year given and
+    // holding an edge.
+    public static IReadOnlyList<(int Opens, double? Edge)> BookRecordMonths(LoopRead read, IReadOnlyList<(int Opens, double? Edge)> months, int from, int through = int.MaxValue)
     {
         bool InTestYears(int entry) => read.Folds.Any(fold => read.Calendar[entry] >= fold.TestFrom && read.Calendar[entry] <= fold.TestThrough);
 
-        var kept = months
-            .Where(month => InTestYears(month.Opens) && read.Calendar[month.Opens].Year >= from && read.Calendar[month.Opens].Year <= through && month.Edge is not null)
-            .ToArray();
-
-        return (kept.Length, kept.Length > 0 ? kept.Average(month => month.Edge!.Value) * 100 : null);
+        return [.. months.Where(month => InTestYears(month.Opens) && read.Calendar[month.Opens].Year >= from && read.Calendar[month.Opens].Year <= through && month.Edge is not null)];
     }
 }

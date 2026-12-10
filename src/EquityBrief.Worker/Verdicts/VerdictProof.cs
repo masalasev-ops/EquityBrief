@@ -83,6 +83,7 @@ public static class VerdictProof
         {
             page.Append("<p>").Append(line.State == VerdictLine.Rebuilding ? "Being rebuilt. " : "Not walked. ").Append(Html(line.Why ?? string.Empty))
                 .Append(line.RecordEdge is not null ? " The record box's figure: " + Html(Record(line)) + "." : string.Empty).Append("</p>\n");
+            Splits(page, line);
 
             return;
         }
@@ -121,6 +122,7 @@ public static class VerdictProof
 
         page.Append("</table>\n");
 
+        Splits(page, line);
         Weeks(page, line, bills);
 
         if (line.Rows.Count > 0)
@@ -174,6 +176,61 @@ public static class VerdictProof
 
         page.Append("</table></div></details>\n");
     }
+
+    // A half's record a year at a time, its count of better complete years, and its split by its index against its 200-day
+    // average on each pick's night, each over what the half's mean is over.
+    // see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+    static void Splits(StringBuilder page, VerdictLine line)
+    {
+        if (line.Years.Count == 0 && line.Sides.Count == 0)
+        {
+            return;
+        }
+
+        var book = VerdictSums.IsBook(line.Family);
+        var (better, complete) = VerdictSplits.BetterIn(line.Years);
+        var counted = book ? "Months counted" : "Picks counted";
+
+        page.Append("<p>Better in ").Append(Whole(better)).Append(" of ").Append(Whole(complete)).Append(" complete years.</p>\n")
+            .Append("<table>\n<tr><th>Year</th><th>").Append(counted).Append("</th><th>Against the other stocks</th><th class=\"words\">Better or worse</th><th class=\"words\">The whole year</th></tr>\n");
+
+        foreach (var year in line.Years)
+        {
+            page.Append("<tr><td>").Append(year.Year.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(Whole(year.Picks)).Append("</td><td>")
+                .Append(Html(Against(book, year.Edge))).Append("</td><td class=\"words\">").Append(Html(year.Call ?? "none")).Append("</td><td class=\"words\">")
+                .Append(year.Complete ? "yes" : "not yet").Append("</td></tr>\n");
+        }
+
+        page.Append("</table>\n");
+
+        if (line.Sides.Count == 0)
+        {
+            return;
+        }
+
+        page.Append("<table>\n<tr><th class=\"words\">").Append(Html(line.SidesSeries ?? string.Empty)).Append(" against the average of its ")
+            .Append(Whole(VerdictSplits.Closes)).Append(" closes ending on the night</th><th>").Append(counted).Append("</th><th>Against the other stocks</th></tr>\n");
+
+        foreach (var side in line.Sides)
+        {
+            var words = side.Side switch
+            {
+                VerdictSplits.Above => "Above it",
+                VerdictSplits.Below => "Below it, or level with it",
+                _ => "No average: no close that night, or fewer closes before it",
+            };
+
+            page.Append("<tr><td class=\"words\">").Append(Html(words)).Append("</td><td>").Append(Whole(side.Picks)).Append("</td><td>")
+                .Append(Html(Against(book, side.Edge))).Append("</td></tr>\n");
+        }
+
+        page.Append("</table>\n");
+    }
+
+    static string Against(bool book, double? edge) =>
+        edge is not { } value ? "none"
+        : book ? FormattableString.Invariant($"{(value < 0 ? "-" : "+")}{Math.Abs(value):0.00} percentage points a month")
+        : FormattableString.Invariant($"{Signed(value)} per $1 risked");
 
     static void Row(StringBuilder page, string name, string account, string fund) =>
         page.Append("<tr><td class=\"words\">").Append(Html(name)).Append("</td><td>").Append(Html(account)).Append("</td><td>").Append(Html(fund)).Append("</td></tr>\n");

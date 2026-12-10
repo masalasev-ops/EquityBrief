@@ -269,6 +269,8 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `verdict_account` | VerdictSums | none | none |
 | `verdict_trade` | VerdictSums | none | none |
 | `verdict_week` | VerdictSums | none | none |
+| `verdict_year` | VerdictSums | none | none |
+| `verdict_market` | VerdictSums | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
 
 **`bar` has four inserters and two deleters, and that is the one exception this file argues for.** Backfill inserts a name's first year, once, on the run that finds it holding none. BarFetcher inserts the day's bars and drops the sessions that fall out of the retention window on the night they fall out of it. CorporateActionChecker deletes and reinserts a name's whole year when an action changes its adjusted prices. LateBarAsker appends a member's one bar of the night, which the day file did not carry, and moves no stored bar (see: A member missing from the night's day file is asked for with its own request at the end of the fetch and once more in the off-peak run, at most 20 asks a night).
@@ -1506,6 +1508,43 @@ Grain: one row per sums run, index, family, half, line and week of an account a 
 Primary key: `run_id`, `index_code`, `family`, `half`, `line`, `session_date`.
 
 **Each week a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Sharpe is read off an account's weekly results above the week's Treasury bill). A week runs Monday to Sunday and stands at its last session walked; its result is its value against the week before's, the first week's against the money the line started with. Triggers refuse an update and a delete.
+
+### verdict_year
+Grain: one row per sums run, index, family, half and year a half's record holds a pick in, from 25.3.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that worked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `half` | TEXT | `long` or `recent` |
+| `year` | INTEGER | the year of the nights that listed its picks, a book's of the sessions its months opened on |
+| `picks` | INTEGER | the picks the half's mean is over that the year holds, a book's months |
+| `edge` | REAL | their mean result less the benchmark, worked as the half's own mean is, a statistic; null where none holds one |
+| `call` | TEXT | `better`, `worse` or `even`, by the mean above, below or at nothing; null where the mean is |
+| `complete` | INTEGER | 1 where the half holds the year whole: every year of the long test's, and each year before the newest of a half from 2019 |
+
+Primary key: `run_id`, `index_code`, `family`, `half`, `year`.
+
+**Each year of a half's record a sums run worked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night). The years are over what the half's mean is over, so their picks sum to the half's count and their picks times their means to its count times its figure; a pick with no result counted is counted as nothing, as the record box counts it. Triggers refuse an update and a delete.
+
+### verdict_market
+Grain: one row per sums run, index, family, half and side of its index's 200-day average, from 25.3.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that worked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `half` | TEXT | `long` or `recent` |
+| `side` | TEXT | `above` where the series closed above the mean of its own 200 closes ending on the pick's night, `below` where it did not, and `no average` where it held no close that night or fewer than 200 ending on it |
+| `series` | TEXT | the series read: `GSPC` for the S&P 500, and for the S&P 400 and 600, whose own closes the store does not hold, their funds `IJH` and `IJR` |
+| `picks` | INTEGER | the picks on the side, a book's months |
+| `edge` | REAL | their mean result less the benchmark, worked as the half's own mean is, a statistic; null where none holds one |
+
+Primary key: `run_id`, `index_code`, `family`, `half`, `side`.
+
+**Each side of a half's record a sums run worked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night). The average is summed back from the night over the series' own closes, the stored daily closes first and their long history for a session they do not hold, as the breakout's market switch sums it; the three sides are each written, one holding no pick with no figure, and sum to the half's count and its figure. Triggers refuse an update and a delete.
 
 ### short_interest
 Grain: one row per stock per settlement FINRA reported its consolidated short interest at.

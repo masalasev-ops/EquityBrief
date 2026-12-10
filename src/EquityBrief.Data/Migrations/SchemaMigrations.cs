@@ -823,7 +823,49 @@ public static class SchemaMigrations
         new Migration(200, "create indicator_valued, news_article_by_session, source_document_by_fetched, long_filing_by_filed and ladder_by_state, which the pages alone read", CreateFirstDrawingIndexes),
         new Migration(201, "drop the index indicator_valued, which the night's indicator step wrote again on every row it rewrites; no table and no row moves", DropIndicatorValued),
         new Migration(202, "create treasury_bill, verdict_account, verdict_trade and verdict_week, the verdict sums' bills and each rule's account", CreateVerdictSums),
+        new Migration(203, "create verdict_year and verdict_market, each rule's record a year at a time and split by its index against its 200-day average", CreateVerdictSplits),
     ];
+
+    // Each half's record a year at a time and split by its index against its 200-day average on each pick's night, every row
+    // standing under the sums run that wrote it. No row is updated or deleted, each table's triggers refusing both.
+    // see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+    const string CreateVerdictSplits = @"
+        CREATE TABLE verdict_year (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            year        INTEGER NOT NULL,
+            picks       INTEGER NOT NULL CHECK (picks > 0),
+            edge        REAL,
+            call        TEXT CHECK (call IN ('better', 'worse', 'even')),
+            complete    INTEGER NOT NULL CHECK (complete IN (0, 1)),
+            PRIMARY KEY (run_id, index_code, family, half, year)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_year_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_year
+        BEGIN SELECT RAISE(ABORT, 'verdict_year takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_year_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_year
+        BEGIN SELECT RAISE(ABORT, 'verdict_year takes inserts alone.'); END;
+
+        CREATE TABLE verdict_market (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            side        TEXT NOT NULL CHECK (side IN ('above', 'below', 'no average')),
+            series      TEXT NOT NULL,
+            picks       INTEGER NOT NULL CHECK (picks >= 0),
+            edge        REAL,
+            PRIMARY KEY (run_id, index_code, family, half, side)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_market_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_market
+        BEGIN SELECT RAISE(ABORT, 'verdict_market takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_market_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_market
+        BEGIN SELECT RAISE(ABORT, 'verdict_market takes inserts alone.'); END;";
 
     // The verdict sums: each session's 3-month Treasury bill, and each run's figures, picks and weeks for each rule's half or live
     // account, every row standing under the run that wrote it. No row is updated or deleted, each table's triggers refusing both.

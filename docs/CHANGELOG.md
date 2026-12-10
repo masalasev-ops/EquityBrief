@@ -7,6 +7,20 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each rule's record a year at a time and split by its index against its 200-day average, the S&P 400 and 600 read on their funds, at 25.3
+Authorised by: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+Was:
+> The catalogue's Verdict sums row, writes: "Treasury bills, verdict trades, verdict accounts, verdict weeks, run log"; its what-it-does cell with no clause on the years and the split.
+> 13.17's last paragraph: "... each half's picks with what the account did with each, and each line's weeks beside its fund's. Each table takes inserts alone, ..."
+> SCHEMA's writer table ending its verdict rows at `verdict_week`.
+> 25.3's split: "... read from the index's stored daily closes and their long history as the breakout's switch reads it." Its reads: "the run's own picks, and the index's stored daily closes and their long history."
+> 25.3's done condition (2): "the year rows sum to the half's picks and total, and the two sides sum to the same"
+Now:
+> The row writing verdict years and verdict markets, and saying it splits each half's record a year at a time and by its index against its 200-day average, the S&amp;P 400 and 600 on their funds' closes; the stores table's rows of the two; 13.17's new paragraph on the years and the split, and its last paragraph naming each half's years and its three sides.
+> SCHEMA's writer table and the sections of `verdict_year` and `verdict_market`.
+> 25.3's split and reads naming the S&P 400's and 600's funds, IJH's and IJR's, the store holding neither index's own closes; done condition (2) summing the two sides with the nights holding no average.
+Why: the store holds the S&P 500's closes and the two funds' but no closes of the S&P 400 or 600 themselves, so the plan's "its index" reads the fund for those two; and a night holding no average is left out of both sides and counted, by done condition (3), so the two sides alone sum to the half only with it.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the verdict sums walk every live rule on the three indexes, a book as its account holds it, and 25.2's fixture as built, at 25.2
 Authorised by: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
 Was:

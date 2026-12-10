@@ -12873,3 +12873,49 @@ Carried:    (5) the rows a full run writes and (6) the proof run over the operat
             25.1's proof run and checks by hand, on the same word; the weekly task, registered by the operator after the
             merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's
             sign-off, owed and done later in a session of its own.
+
+### 25.3 - year by year, and rising against falling markets   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.2; in progress, 25.3 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.4 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each half's record a year at a time over what its figure is over: a price family's picks by the night
+              that listed them, a pick with no result counted as nothing, a book's months by the session each opened on
+              in percentage points; each year's count, mean, call of better, worse or even, and whether the half holds it
+              whole; the count of better complete years.
+            - Each half split by its index against the mean of its 200 closes ending on each pick's night, summed back
+              from the night as the breakout's switch sums them, above only where strictly greater, a night with no close
+              or fewer than 200 left out and counted. The S&P 500 read on its own closes and the S&P 400 and 600 on
+              IJH's and IJR's, the store holding neither index's own.
+            - `verdict_year` and `verdict_market`, migration 203, stored in the run's one transaction; the proof page
+              drawing both under each half.
+            - SCHEMA's two tables; ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: an index series over every weekday of 2019 to
+            mid-2021 crossing its average twice, one session without a close; ten nights, two with no average, five above
+            and three below; 2019 better over 3, 2020 even over 5, 2021 worse over 2 and not whole, better in 1 of 2
+            complete years and 1 of 3 for a long half; the sides +0.1625, -0.25 and +0.375.
+Amended:    this checkpoint amends its own done condition: (2) sums the two sides with the nights holding no average,
+            since (3) leaves those nights out of both. The plan's split and reads name the S&P 400's and 600's funds.
+            The prior text is in the changelog.
+Tests:      3 new: the worked nights and years, every half's years and sides summing to its count and figure over a
+            price family's long half and a book's two halves, and a run storing them with the pre-200th nights counted.
+            25.1's run test counts the two tables in its rows written, refusals and proof. The reader's block check and
+            browser tests run over the documents as this entry leaves them. 4611 before, 4614 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `years.json`'s
+            side of each night. `VerdictSplits.SideOf` returning below where the close is above and above where it is
+            not: red, "2019-11-15 below" where "2019-11-15 above" was worked. Restored byte for byte before anything was
+            committed.
+Claims:     1878, two new: the stores Verdict years and Verdict markets.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4614 of 4614 tests ran with none failed, migrations 0 to
+            203 with none pending, schema version 203, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.3 names, the S&P 500 Pullback's 2022 row and one night's side, on the
+            operator's word with its command and hours; 25.1's and 25.2's proof runs and checks by hand, on the same word;
+            the weekly task, registered by the operator after the merge; the merge itself, on the operator's word; phase
+            24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

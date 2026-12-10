@@ -49,6 +49,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Worker/Verdicts/VerdictSums.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictProof.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictSplits.cs",
         "src/EquityBrief.Worker/Loop/RuleTests.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.Books.cs",
@@ -465,7 +466,7 @@ public partial class FixtureExpectations
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half <> 'recent';"));
         Assert.Equal(["account|53", "fund|53"], Query(store, $"SELECT line, COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}' GROUP BY line ORDER BY line;"));
         Assert.Equal(
-            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}');"),
+            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}');"),
             Scalar(store, $"SELECT rows_written FROM run_log WHERE run_id = '{firstRun}';"));
 
         // A second run a week on stores no bill again and asks the Treasury each year, the one refused before among them.
@@ -498,7 +499,7 @@ public partial class FixtureExpectations
         // A proof run writes its page under the data root and no row of the store.
         string Counts() => string.Join(
             "|",
-            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
+            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
 
         var before = Counts();
         var proof = new StringWriter();
@@ -516,6 +517,8 @@ public partial class FixtureExpectations
         Assert.Contains($"{bills.GetProperty("sessions").GetInt32()} sessions' 3-month par yields, from 2020-01-02 to 2020-12-31", words, StringComparison.Ordinal);
         Assert.Contains("2019 to now, the plan's test (2020-01-02 to 2020-12-31)", words, StringComparison.Ordinal);
         Assert.Contains("Being rebuilt.", words, StringComparison.Ordinal);
+        Assert.Contains("Better in 0 of 0 complete years.", words, StringComparison.Ordinal);
+        Assert.Contains("GSPC against the average of its 200 closes ending on the night", words, StringComparison.Ordinal);
     }
 
     [Fact]

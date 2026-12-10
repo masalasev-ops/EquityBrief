@@ -5745,6 +5745,14 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store each week of a walked half's account and of its fund stored under its run",
             ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict years")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, each year of a constructed half worked by hand, and over a constructed store each walked half's years stored under its run summing to its account row's count and figure",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict markets")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, each night of an index series crossing its average twice worked by hand, and over a constructed store each walked half's three sides stored under its run, a night before the index's 200th close counted apart",
+            ByMigration),
         [CheckReach.Key(LimitsTable, "The live line's wait")] = new Scoped(
             Verdict.Pass,
             "an account's figures over a constructed year held back a week short of the wait and drawn at it, worked by hand, and the figure read off the document against its constant",

@@ -312,6 +312,9 @@ public enum Store
     VerdictTrade,
     VerdictAccount,
     VerdictWeek,
+    // Each rule's record a year at a time and split by its index against its 200-day average, as the newest sums run worked it.
+    VerdictYear,
+    VerdictMarket,
     RunLog,
 }
 

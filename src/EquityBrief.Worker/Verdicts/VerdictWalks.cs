@@ -47,7 +47,8 @@ public sealed record VerdictPick(
 
 // One half of a rule's record: its picks as the walk gives them, the mean result less benchmark its record box reads and how
 // many picks that mean is over, the sessions its account is walked over and each held stock's close on them; why it was not
-// walked where it was not.
+// walked where it was not. Its units are what its mean is over in order, each pick's night and result less the benchmark, a
+// book's each month's opening session and its edge in percentage points.
 public sealed record VerdictHalf(
     string Half,
     IReadOnlyList<VerdictPick> Picks,
@@ -63,6 +64,8 @@ public sealed record VerdictHalf(
     public const string Recent = "recent";
 
     public const string Live = "live";
+
+    public IReadOnlyList<(DateOnly Listed, double? Edge)> Units { get; init; } = [];
 
     public static VerdictHalf Unwalked(string half, string why) => new(half, [], null, 0, [], new Dictionary<(string, DateOnly), decimal>(), why);
 
@@ -148,6 +151,7 @@ public static class VerdictWalks
         var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
         var picks = new List<VerdictPick>();
         var offered = new List<double?>();
+        var units = new List<(DateOnly Listed, double? Edge)>();
 
         for (var one = 0; one < setups.Count; one++)
         {
@@ -164,6 +168,7 @@ public static class VerdictWalks
             }
 
             offered.Add(pick.Filled && pick.Result is not null ? pick.Edge : null);
+            units.Add((setups[one].Session, offered[^1]));
             picks.Add(RecentPick(setups[one], walked, pick, plan, calendar, names, prices, closes));
         }
 
@@ -175,7 +180,7 @@ public static class VerdictWalks
             MeanEdge(offered),
             offered.Count,
             [.. calendar.Where(session => session >= LongLedger.StandingFrom && session <= through)],
-            closes);
+            closes) { Units = units };
     }
 
     // A pick offered from 2019: its figures as the walk worked them, its fill read again from its stock's prices as the walk
@@ -329,11 +334,12 @@ public static class VerdictWalks
         var first = LongTest.FirstTestYear(family, index);
         LoopFold[] folds = [.. read.Folds.Where(fold => fold.Year >= first)];
         bool Counts(DateOnly listed) => listed <= LongLedger.Through && folds.Any(fold => LoopFolds.Tests(fold, listed));
-        double?[] counted = [.. RuleTests.Counted(live).Trades!.Where(unit => unit.Edge is not null && Counts(read.Calendar[unit.Entry])).Select(unit => unit.Edge)];
+        (DateOnly Listed, double? Edge)[] units = [.. RuleTests.Counted(live).Trades!.Where(unit => unit.Edge is not null && Counts(read.Calendar[unit.Entry])).Select(unit => (read.Calendar[unit.Entry], unit.Edge))];
+        double?[] counted = [.. units.Select(unit => unit.Edge)];
 
         if (live.Trades is not RuleTests.WalkedUnits walked)
         {
-            return VerdictHalf.Unwalked(VerdictHalf.Long, NoSaleSession) with { Edge = MeanEdge(counted), Counted = counted.Length };
+            return VerdictHalf.Unwalked(VerdictHalf.Long, NoSaleSession) with { Edge = MeanEdge(counted), Counted = counted.Length, Units = units };
         }
 
         var parameters = CandidateEvaluator.Read(row.Parameters);
@@ -362,7 +368,7 @@ public static class VerdictWalks
             MeanEdge(counted),
             counted.Length,
             [.. read.Calendar.Where(session => session.Year >= first && session <= LongLedger.Through)],
-            closes);
+            closes) { Units = units };
     }
 
     public const string NoSaleSession = "its long test's walk keeps each trade's night and result but not the session it sold on, so its trades cannot be walked as an account; the record box's figure is kept";
@@ -386,22 +392,27 @@ public static class VerdictWalks
         var judged = RuleTests.BookSplit(family, index).From;
         var standing = LongLedger.StandingFrom;
 
-        VerdictHalf Half(string half, DateOnly from, DateOnly to, (int Months, double? Points) record)
+        VerdictHalf Half(string half, DateOnly from, DateOnly to, int judgedFrom, int judgedThrough)
         {
+            var months = WalkForwardTester.BookRecordMonths(read, book.Months, judgedFrom, judgedThrough);
+            var record = WalkForwardTester.BookRecord(months);
             var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
             VerdictPick[] picks = [.. book.Costed.Where(trade => tape.Calendar[trade.Entry] >= from && tape.Calendar[trade.Entry] <= to).Select(trade => BookPick(tape, trade, holdings, closes))];
 
             progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Length} holding(s) of the {family} book on {index} from {from.Year}, its record over {record.Months} month(s)"));
 
-            return new VerdictHalf(half, picks, record.Points, record.Months, [.. tape.Calendar.Where(session => session >= from && session <= to)], closes);
+            return new VerdictHalf(half, picks, record.Points, record.Months, [.. tape.Calendar.Where(session => session >= from && session <= to)], closes)
+            {
+                Units = [.. months.Select(month => (read.Calendar[month.Opens], month.Edge * 100))],
+            };
         }
 
-        var recent = Half(VerdictHalf.Recent, standing, tape.Calendar[^1], WalkForwardTester.BookRecord(read, book.Months, judged));
+        var recent = Half(VerdictHalf.Recent, standing, tape.Calendar[^1], judged, int.MaxValue);
         var longHalf = first >= standing.Year
             ? VerdictHalf.Unwalked(VerdictHalf.Long, FormattableString.Invariant($"its history holds no year before {standing.Year}: its own test over the long history judges it from {first}"))
             : !rebuilt
                 ? VerdictHalf.Unwalked(VerdictHalf.Long, Rebuilding)
-                : Half(VerdictHalf.Long, new DateOnly(first, 1, 1), LongLedger.Through, WalkForwardTester.BookRecord(read, book.Months, first, LongLedger.Through.Year));
+                : Half(VerdictHalf.Long, new DateOnly(first, 1, 1), LongLedger.Through, first, LongLedger.Through.Year);
 
         return (recent, longHalf);
     }

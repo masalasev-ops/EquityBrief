@@ -8,12 +8,15 @@ namespace EquityBrief.Tests.Checks;
 public partial class ArchitectureConformance
 {
     // The rows each checkpoint of phase 25 landed so far, in the plan's order, and the rows each took out: none at 25.0, its
-    // planning; and the verdict sums' component, their stores, section 17's row of the live line's wait and section 18's row of
-    // a year of bills the Treasury refuses.
+    // planning; the verdict sums' component, their stores, section 17's row of the live line's wait and section 18's row of
+    // a year of bills the Treasury refuses; none at 25.2, which widened what stood; and the stores of each rule's years and
+    // markets.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentyFiveLanded =>
     [
         ("25.0", [], []),
         ("25.1", [.. FixtureExpectations.VerdictSumsRows], []),
+        ("25.2", [], []),
+        ("25.3", [.. FixtureExpectations.VerdictSplitsRows], []),
     ];
 
     [Fact]
