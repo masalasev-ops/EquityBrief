@@ -12595,3 +12595,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    none.
+
+### 24.60 - correction: the Verified line of the entry for the table row's search result, its two gates run in full over main   2026-12-10
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.59, 24.44's report and 24.60a to 24.60d with their corrections; in progress,
+            this correction and the as-traded walk's correction for SWK's order; next, 24.44's sign-off by a fresh session
+            after three nights in a row of clean sweeps on the current build, then the take-profit stage and 24.45.
+Ordered:    the operator's order of 2026-12-09, item 3, kept word for word in
+            `prompts/2026-12-09-24.60-swk-unfilled-order-investigation.md`: "PR 921: yes. Add a new dated PROGRESS entry
+            naming the Verified line it corrects, and run tools/ci.ps1 and tools/verify-phase.ps1 in full over main now,
+            while nothing writes, stating the figures."
+Corrects:   the Verified line of the entry headed "24.60 - correction: a table row's search result shows its cells
+            separated, and the runbook names the reader's apply script", which states `tools/ci.ps1` and
+            `tools/verify-phase.ps1` green over the tree carrying it. That pull request was documents alone and ran the
+            filtered list of the checks reading the record, 232 tests, on the operator's word "No it doesnt need ci. Its
+            still docs"; neither gate ran over it before its merge, so the line stated figures no run had measured.
+Measured:   both gates run in full over main at ae7c38f6, the merge of that pull request, the second ending at 05:33 UTC
+            on 2026-12-10, while nothing wrote: `tools/ci.ps1` green, all seven steps, 0 warnings, 0 errors, 4590 of 4590 tests
+            ran with none failed, the site sweep's test 1 of 1, no pending migrations, schema version 201, against
+            `data-ci` and never `data`; `tools/verify-phase.ps1` green, 69 tables, 1868 claims, 1868 passing, none out of
+            scope and none unexamined, 1883 placements and verdicts reconciled against a floor of 34, 57 checks on the
+            roster run and passed, its record line reading the entry's figures "each as this run measured". Each figure the
+            corrected line states is the figure this run measured, so that line now stands as measured.
+Verified:   `tools/ci.ps1` green over main at ae7c38f6 as measured above; this entry is documents alone and its tree ran the
+            filtered list of the checks reading the record.
+Carried:    none.
