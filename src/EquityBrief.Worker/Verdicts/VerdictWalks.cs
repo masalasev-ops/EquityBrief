@@ -4,6 +4,7 @@ using EquityBrief.Core.Cards;
 using EquityBrief.Core.History;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Data;
 using EquityBrief.Worker.History;
@@ -18,7 +19,9 @@ namespace EquityBrief.Worker.Verdicts;
 // sold, its result per $1 risked after costs, its benchmark and its result less the benchmark, each none where the walk
 // gives none; and the prices the account walks it at, its buy, its stop the risk its result is counted in under that buy,
 // and its sale the buy moved by its result in that risk, so the account's gain on it is its result per $1 risked times the
-// dollars it risked, its costs inside the result. Why it is no trade of the account where it is none.
+// dollars it risked, its costs inside the result. Why it is no trade of the account where it is none. A book's holding is
+// bought at its first session's close, its result a share of its buy and its benchmark its book's, with no stop: the
+// account sizes it as a book its size holds, and one still held at the history's end has no sale.
 // see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
 public sealed record VerdictPick(
     string Ticker,
@@ -31,13 +34,15 @@ public sealed record VerdictPick(
     decimal? Buy,
     decimal? Stop,
     decimal? Sale,
-    string? NoTrade = null)
+    string? NoTrade = null,
+    int? BookHoldings = null)
 {
     // The trade the account walks, its costs inside its sale; none for a pick that is no trade of it.
     public PaperTrade? Trade(int place) =>
-        NoTrade is null && Bought is { } bought && Buy is { } buy && Stop is { } stop && Sold is { } sold && Sale is { } sale
-            ? new PaperTrade(Ticker, bought, buy, stop, sold, sale, 0m, place, Listed: Listed)
-            : null;
+        NoTrade is not null || Bought is not { } bought || Buy is not { } buy ? null
+        : BookHoldings is { } holdings ? new PaperTrade(Ticker, bought, buy, null, Sold, Sale, 0m, place, BookHoldings: holdings, Listed: Listed)
+        : Stop is { } stop && Sold is { } sold && Sale is { } sale ? new PaperTrade(Ticker, bought, buy, stop, sold, sale, 0m, place, Listed: Listed)
+        : null;
 }
 
 // One half of a rule's record: its picks as the walk gives them, the mean result less benchmark its record box reads and how
@@ -108,9 +113,13 @@ public static class VerdictWalks
 
     // The half from 2019: every setup of the family on the index walked under the live rule's plan by the test's own walker,
     // each pick it offers kept, and each it does not listed with why.
-    public static async Task<VerdictHalf> RecentAsync(string databaseFile, string index, string family, DateTimeOffset at, Action<string> progress, CancellationToken cancellation)
+    public static async Task<VerdictHalf> RecentAsync(string databaseFile, string index, string family, DateTimeOffset at, Action<string> progress, CancellationToken cancellation) =>
+        await RecentAsync(await PlanPointTest.WalkerAsync(databaseFile, index, progress, cancellation), databaseFile, index, family, at, progress, cancellation);
+
+    // The same over a walker read once for every family of the index.
+    public static async Task<VerdictHalf> RecentAsync((PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar) walk, string databaseFile, string index, string family, DateTimeOffset at, Action<string> progress, CancellationToken cancellation)
     {
-        var (walker, through, read) = await PlanPointTest.WalkerAsync(databaseFile, index, progress, cancellation);
+        var (walker, through, read) = walk;
         IReadOnlyList<RegisterRow> register;
         List<PlanPointTest.FlaggedSetup> setups;
 
@@ -235,89 +244,199 @@ public static class VerdictWalks
         return null;
     }
 
-    // The half to 2018: the live rule walked by the per-rule test over the long history as the monthly run's long test walks
-    // it, with none of the walks beside it, each trade it kept in a test year from its family's first to 2018. The S&P 500's
-    // pullback alone.
-    public static async Task<VerdictHalf> LongAsync(string databaseFile, string index, string family, DateTimeOffset at, Action<string> progress, CancellationToken cancellation)
-    {
-        if (index != WalkForwardTester.LargeIndex || family != Core.Families.SetupFamilies.Pullback)
-        {
-            return VerdictHalf.Unwalked(VerdictHalf.Long, "only the S&P 500's pullback is walked over the long history by the sums");
-        }
+    // What the per-rule test walks an index's rules with over the long history, read once for every live rule of the index as
+    // the monthly run's long test reads it, the index's live rules alone standing; and its families' walks, each left until it
+    // is called.
+    public sealed record LongRead(LoopRead Read, RuleTestInputs Inputs, IReadOnlyList<(string Family, Func<IReadOnlyList<RuleUnderTest>> Walk)> Parts, SweepHistory StandingHistory, LongHistoryReader LongHistory, DateOnly Through);
 
+    // The long read of an index, none where the store holds no member of it or its history ends before the first test year.
+    public static async Task<LongRead?> LongReadAsync(IClock clock, string databaseFile, string dataRoot, string index, IReadOnlyList<RegisterRow> live, TextWriter output, CancellationToken cancellation)
+    {
         var history = new SweepHistory(databaseFile);
         var through = await history.NewestSessionAsync(cancellation);
         var longHistory = new LongHistoryReader(databaseFile);
-        var inputs = await longHistory.ReadAsync(index, through, progress, cancellation);
+        var inputs = await longHistory.ReadAsync(index, through, output.WriteLine, cancellation);
+
+        if (inputs.Names.Count == 0)
+        {
+            return null;
+        }
+
         var read = await WalkForwardTester.WithFundAsync(await WalkForwardTester.ReadLongAsync(index, history, through, inputs, cancellation), longHistory, through, cancellation);
 
         (read, _) = await WalkForwardTester.WithIncomeAsync(read, longHistory, cancellation);
 
-        if (await WalkForwardTester.OpenVersionAsync(databaseFile, cancellation) is not { } open)
+        if (read.Folds.Count == 0)
         {
-            return VerdictHalf.Unwalked(VerdictHalf.Long, "the swing filter holds no open version, which the long test walks the S&P 500's pullback at");
-        }
-
-        IReadOnlyList<RegisterRow> register;
-        IReadOnlyDictionary<string, LoopChange> approved;
-        Func<long, TreeModel?> trees;
-
-        await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
-        {
-            await connection.OpenAsync(cancellation);
-            register = ShadowColumn.StandingAt(await PlanPointTest.RegisterRowsAsync(connection, null, cancellation), at);
-            approved = await IndexFamilies.StoredSettingsAsync(connection, index, cancellation);
-            trees = await StoredTrees.ReadAsync(connection, null, cancellation);
+            return null;
         }
 
         var market = await longHistory.SeriesOfAsync([PlanPointTest.Market, "VIX"], through, cancellation);
-        var (replay, candidates) = WalkForwardTester.PullbackCandidates(read, market, progress);
-        var readings = await LoopReadings.ReadAsync(read, databaseFile, through, cancellation);
-        var walkedOver = new RuleTestInputs(read, register, approved, market, null, readings, trees, (open.Version, open.Settings, new LargePullback(replay.Series, candidates)), progress, replay);
-        var live = RuleTests.LargePullbacks(walkedOver, beside: false).FirstOrDefault(rule => rule.Standing == RuleTests.Live);
+        (string, Core.Filter.FilterSettings, LargePullback)? filter = null;
+        IdeaReplay? pullbacks = null;
 
-        if (live is not { Trades: RuleTests.WalkedUnits walked } || register.FirstOrDefault(row => row.Candidate == live.Rule) is not { } row)
+        if (index == WalkForwardTester.LargeIndex && await WalkForwardTester.OpenVersionAsync(databaseFile, cancellation) is { } open)
         {
-            return VerdictHalf.Unwalked(VerdictHalf.Long, live?.Why ?? "no live rule of the S&P 500's pullback stands");
+            var (replay, candidates) = WalkForwardTester.PullbackCandidates(read, market, output.WriteLine);
+
+            filter = (open.Version, open.Settings, new LargePullback(replay.Series, candidates));
+            pullbacks = replay;
         }
 
-        var hooks = RuleTests.OwnHooksOn(approved.GetValueOrDefault(family), CandidateEvaluator.Read(row.Parameters))?.Hooks ?? LoopChange.NoHooks;
-        var plan = RuleHooks.Of(hooks).Plan;
+        var tester = new WalkForwardTester(clock, databaseFile, dataRoot, output);
+        var (ruleInputs, _) = await tester.RuleInputsAsync(index, read, history, longHistory, through, inputs, market, filter, pullbacks, live, cancellation);
+
+        return new LongRead(read, ruleInputs, RuleTests.Parts(ruleInputs), history, longHistory, through);
+    }
+
+    // The heavyweights' lay a live book is walked over, as the books' own long test lays it: the index's own members alone.
+    public static async Task<HeavyweightLay> BookLayAsync(LongRead over, TextWriter output, CancellationToken cancellation) =>
+        over.Read.Index == WalkForwardTester.LargeIndex && over.Inputs.Lay is { } lay
+            ? lay
+            : await HeavyweightLay.ReadLongAsync(over.Read, over.StandingHistory, over.LongHistory, over.Through, output.WriteLine, cancellation);
+
+    // The half to 2018 of a price family: its live rule walked by the per-rule test over the long history as the monthly run's
+    // long test walks it, with none of the walks beside it, each trade it kept in a test year from its family's first to 2018;
+    // the record box's figure over the same, a result past 20 risks either way none. A walk that keeps each trade's night and
+    // result but not the session it sold on is not walked as an account, its figure kept.
+    public static VerdictHalf LongHalf(LongRead over, string family, Action<string> progress) =>
+        LongHalf(
+            over.Read,
+            over.Read.Index == WalkForwardTester.LargeIndex && family == Core.Families.SetupFamilies.Pullback
+                ? [.. RuleTests.LargePullbacks(over.Inputs, beside: false)]
+                : over.Parts.FirstOrDefault(part => part.Family == family).Walk?.Invoke() ?? [],
+            over.Inputs.Standing,
+            over.Inputs.Approved,
+            family,
+            progress);
+
+    // The same over the family's rules as the long test walked them.
+    public static VerdictHalf LongHalf(LoopRead read, IReadOnlyList<RuleUnderTest> walk, IReadOnlyList<RegisterRow> standing, IReadOnlyDictionary<string, LoopChange> approved, string family, Action<string> progress)
+    {
+        var index = read.Index;
+        var live = walk.FirstOrDefault(rule => rule.Standing == RuleTests.Live);
+
+        if (live is null || standing.FirstOrDefault(row => row.Candidate == live.Rule) is not { } row)
+        {
+            return VerdictHalf.Unwalked(VerdictHalf.Long, "no live rule of the family stands on the index");
+        }
+
+        if (live.Why is { } why || live.Trades is null)
+        {
+            return VerdictHalf.Unwalked(VerdictHalf.Long, live.Why ?? "the long test's walk of it hands no trade");
+        }
+
         var first = LongTest.FirstTestYear(family, index);
         LoopFold[] folds = [.. read.Folds.Where(fold => fold.Year >= first)];
+        bool Counts(DateOnly listed) => listed <= LongLedger.Through && folds.Any(fold => LoopFolds.Tests(fold, listed));
+        double?[] counted = [.. RuleTests.Counted(live).Trades!.Where(unit => unit.Edge is not null && Counts(read.Calendar[unit.Entry])).Select(unit => unit.Edge)];
+
+        if (live.Trades is not RuleTests.WalkedUnits walked)
+        {
+            return VerdictHalf.Unwalked(VerdictHalf.Long, NoSaleSession) with { Edge = MeanEdge(counted), Counted = counted.Length };
+        }
+
+        var parameters = CandidateEvaluator.Read(row.Parameters);
+        var plan = CandidateEvaluators.Find(row.Evaluator) is DipCandidate
+            ? DipCandidate.HooksOf(parameters).Plan
+            : RuleHooks.Of(RuleTests.OwnHooksOn(approved.GetValueOrDefault(family), parameters)?.Hooks ?? LoopChange.NoHooks).Plan;
         var prices = new Prices(read.Series);
         var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
         var picks = new List<VerdictPick>();
-        var counted = new List<double?>();
 
         foreach (var trade in walked.Walked)
         {
             var listed = read.Calendar[trade.Entry];
 
-            if (listed > LongLedger.Through || !folds.Any(fold => LoopFolds.Tests(fold, listed)))
+            if (Counts(listed))
             {
-                continue;
+                picks.Add(LongPick(read, trade, listed, plan, family, prices, closes));
             }
-
-            var pick = LongPick(read, trade, listed, plan, family, prices, closes);
-
-            if (pick.Edge is not null)
-            {
-                counted.Add(pick.Edge);
-            }
-
-            picks.Add(pick);
         }
 
-        progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Count} trade(s) of the long test's {family} from {first} to {LongLedger.Through.Year}, {counted.Count} with a result"));
+        progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Count} trade(s) of the long test's {family} on {index} from {first} to {LongLedger.Through.Year}, {counted.Length} with a result"));
 
         return new VerdictHalf(
             VerdictHalf.Long,
             picks,
             MeanEdge(counted),
-            counted.Count,
+            counted.Length,
             [.. read.Calendar.Where(session => session.Year >= first && session <= LongLedger.Through)],
             closes);
+    }
+
+    public const string NoSaleSession = "its long test's walk keeps each trade's night and result but not the session it sold on, so its trades cannot be walked as an account; the record box's figure is kept";
+
+    // A live book's two halves, its holdings walked at the exit it trades as its record box reads it: from 2019, its holdings
+    // bought from then and the record box's points a month from the year it is judged from; and to 2018, where its family's
+    // first test year on the index comes before 2019 and its long history has been rebuilt, its holdings bought from that year
+    // to 2018 and its points a month over the same years. A holding is bought at its first session's close and sold at the
+    // close its result was read at, its result after costs a share of its buy; one still held at the history's end is held.
+    public static (VerdictHalf Recent, VerdictHalf Long) BookHalves(
+        LoopRead read,
+        string family,
+        HeavyweightTape tape,
+        (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months) book,
+        int holdings,
+        bool rebuilt,
+        Action<string> progress)
+    {
+        var index = read.Index;
+        var first = LongTest.FirstTestYear(family, index);
+        var judged = RuleTests.BookSplit(family, index).From;
+        var standing = LongLedger.StandingFrom;
+
+        VerdictHalf Half(string half, DateOnly from, DateOnly to, (int Months, double? Points) record)
+        {
+            var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
+            VerdictPick[] picks = [.. book.Costed.Where(trade => tape.Calendar[trade.Entry] >= from && tape.Calendar[trade.Entry] <= to).Select(trade => BookPick(tape, trade, holdings, closes))];
+
+            progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Length} holding(s) of the {family} book on {index} from {from.Year}, its record over {record.Months} month(s)"));
+
+            return new VerdictHalf(half, picks, record.Points, record.Months, [.. tape.Calendar.Where(session => session >= from && session <= to)], closes);
+        }
+
+        var recent = Half(VerdictHalf.Recent, standing, tape.Calendar[^1], WalkForwardTester.BookRecord(read, book.Months, judged));
+        var longHalf = first >= standing.Year
+            ? VerdictHalf.Unwalked(VerdictHalf.Long, FormattableString.Invariant($"its history holds no year before {standing.Year}: its own test over the long history judges it from {first}"))
+            : !rebuilt
+                ? VerdictHalf.Unwalked(VerdictHalf.Long, Rebuilding)
+                : Half(VerdictHalf.Long, new DateOnly(first, 1, 1), LongLedger.Through, WalkForwardTester.BookRecord(read, book.Months, first, LongLedger.Through.Year));
+
+        return (recent, longHalf);
+    }
+
+    public const string Rebuilding = "being rebuilt: no build of the long ledger since the long history's reader was corrected has been followed by a long test";
+
+    // A book's holding as the account holds it: bought at the close of its first session and sold at the close its result was
+    // read at, its sale its buy moved by its result; none sold where it is still held, and no trade where it ended with no result.
+    static VerdictPick BookPick(HeavyweightTape tape, HeavyweightTrade trade, int holdings, Dictionary<(string Ticker, DateOnly Session), decimal> closes)
+    {
+        var ticker = tape.Tickers[trade.Name];
+        var listed = tape.Calendar[trade.Entry];
+        var bought = tape.Close[trade.Name][trade.Entry];
+        DateOnly? sold = trade.End is { } end ? tape.Calendar[end] : null;
+        var figures = new VerdictPick(ticker, listed, listed, sold, trade.Result, trade.Cut, trade.Edge, Price(bought), null, null, BookHoldings: holdings);
+
+        if (figures.Buy is null || bought <= 0)
+        {
+            return figures with { Buy = null, NoTrade = NotReadAgain };
+        }
+
+        if (trade.End is not null && trade.Result is not { })
+        {
+            return figures with { NoTrade = "no result: its stock held no close to read it at" };
+        }
+
+        for (var session = trade.Entry; session <= (trade.End ?? tape.Calendar.Length - 1) && session < tape.Calendar.Length; session++)
+        {
+            if (Price(tape.Close[trade.Name][session]) is { } close && close > 0m)
+            {
+                closes.TryAdd((ticker, tape.Calendar[session]), close);
+            }
+        }
+
+        return trade.Result is { } result ? figures with { Sale = Price(bought * (1 + result)) } : figures;
     }
 
     // A trade of the long walk: its figures as the walk worked them, a result past 20 risks either way none; its fill read

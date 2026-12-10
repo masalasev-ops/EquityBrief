@@ -107,8 +107,35 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     // The folder under the data root the proof pages are written in, a new file each run and none removed.
     public const string ProofFolder = "verdict-sums";
 
-    // The rules the sums walk.
-    public static IReadOnlyList<(string Index, string Family)> Rules { get; } = [(WalkForwardTester.LargeIndex, SetupFamilies.Pullback)];
+    // The live rules the sums walk on an index: each price family whose live rule states the plan the test of the buy and sell
+    // points walks, in that test's order, and each live book, the first of its family where more than one stands.
+    public static (IReadOnlyList<string> Prices, IReadOnlyList<(string Family, string Rule)> Books) Rules(IReadOnlyList<RegisterRow> standing, DateTimeOffset at, string index)
+    {
+        var plans = PlanPointTest.LivePlans(standing, at, index);
+        var books = new List<(string Family, string Rule)>();
+
+        foreach (var row in standing.Where(row => FamilyRecords.IsLive(row.Candidate)).OrderBy(row => row.Id))
+        {
+            var family = CandidateEvaluators.Find(row.Evaluator) switch
+            {
+                SectorHeavyweightCandidate when index == WalkForwardTester.LargeIndex => HeavyweightRule.Name,
+                IndexHeavyweightCandidate held when held.Index == index && !FamilyRecords.IsBackground(row.Candidate) => HeavyweightRule.Name,
+                QualityCandidate held when held.Index == index => QualityRule.Name,
+                ImprovingCandidate held when held.Index == index => ImprovingRule.Name,
+                _ => null,
+            };
+
+            if (family is not null && books.All(book => book.Family != family))
+            {
+                books.Add((family, row.Candidate));
+            }
+        }
+
+        return ([.. Core.Loop.PlanPoints.Families.Where(plans.ContainsKey)], books);
+    }
+
+    // Whether a family's record is a book's, read in points a month over its months rather than per $1 risked over its picks.
+    public static bool IsBook(string family) => family is HeavyweightRule.Name or QualityRule.Name or ImprovingRule.Name;
 
     // The account each half is walked on: the example account Paper trading sizes on, whatever account the operator has saved,
     // at most a tenth of it in one stock.
@@ -199,17 +226,71 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         }
 
         var lines = new List<VerdictLine>();
+        IReadOnlyList<RegisterRow> standing;
 
-        foreach (var (index, family) in Rules)
+        await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
         {
-            await held.SafePointAsync(cancellation);
-            lines.Add(await LongLineAsync(index, family, started, bills.All, Progress, cancellation));
+            await connection.OpenAsync(cancellation);
+            standing = ShadowColumn.StandingAt(await PlanPointTest.RegisterRowsAsync(connection, null, cancellation), started);
+        }
+
+        foreach (var index in WalkForwardTester.Indices)
+        {
+            var (prices, books) = Rules(standing, started, index);
+
+            if (prices.Count == 0 && books.Count == 0)
+            {
+                continue;
+            }
 
             await held.SafePointAsync(cancellation);
-            lines.Add(Line(index, family, await VerdictWalks.RecentAsync(databaseFile, index, family, started, Progress, cancellation), await FundClosesAsync(index, cancellation), bills.All));
+
+            var fund = await FundClosesAsync(index, cancellation);
+            var rebuilt = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+            foreach (var family in prices.Concat(books.Select(book => book.Family)))
+            {
+                rebuilt[family] = await RebuiltAsync(index, family, cancellation);
+            }
+
+            var live = standing.Where(row => FamilyRecords.IsLive(row.Candidate)).ToArray();
+            VerdictWalks.LongRead? longRead = null;
+
+            if (books.Count > 0 || prices.Any(family => rebuilt[family]))
+            {
+                longRead = await VerdictWalks.LongReadAsync(clock, databaseFile, dataRoot, index, live, output, cancellation);
+            }
+
+            if (prices.Count > 0)
+            {
+                await held.SafePointAsync(cancellation);
+
+                var walker = await PlanPointTest.WalkerAsync(databaseFile, index, Progress, cancellation);
+
+                foreach (var family in prices)
+                {
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(LongLine(index, family, rebuilt[family], longRead, fund, bills.All, Progress));
+
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(Line(index, family, await VerdictWalks.RecentAsync(walker, databaseFile, index, family, started, Progress, cancellation), fund, bills.All));
+                }
+            }
+
+            if (books.Count > 0)
+            {
+                await held.SafePointAsync(cancellation);
+                lines.AddRange(await BookLinesAsync(index, books, longRead, rebuilt, live, fund, bills.All, output, cancellation));
+            }
 
             await held.SafePointAsync(cancellation);
-            lines.Add(await LiveLineAsync(index, family, through, bills.All));
+
+            var worked = await PaperWork.WorkAsync(new PaperReads(databaseFile), index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, through, PaperFiguresRun.SettingsOf(dataRoot));
+
+            foreach (var family in prices.Concat(books.Select(book => book.Family)))
+            {
+                lines.Add(LiveLine(index, family, worked, bills.All));
+            }
         }
 
         var run = new VerdictRun(runId, started, through, lines, bills);
@@ -236,7 +317,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     {
         if (half.Why is { } why)
         {
-            return VerdictLine.Unwalked(index, family, half.Half, VerdictLine.NotWalked, why, Account.Size);
+            return VerdictLine.Unwalked(index, family, half.Half, why == VerdictWalks.Rebuilding ? VerdictLine.Rebuilding : VerdictLine.NotWalked, why, Account.Size) with { RecordEdge = half.Edge, Counted = half.Counted };
         }
 
         var trades = half.Picks.Select(pick => pick.Trade(1)).ToArray();
@@ -367,17 +448,70 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         return bills;
     }
 
-    // The long half where its index's long ledger has been rebuilt; otherwise the half being rebuilt, none of its trades walked.
-    async Task<VerdictLine> LongLineAsync(string index, string family, DateTimeOffset at, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills, Action<string> progress, CancellationToken cancellation)
+    // A price family's long half where its index's long ledger has been rebuilt; otherwise the half being rebuilt, none of its
+    // trades walked.
+    static VerdictLine LongLine(string index, string family, bool rebuilt, VerdictWalks.LongRead? longRead, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills, Action<string> progress)
     {
-        if (!await RebuiltAsync(index, family, cancellation))
+        if (!rebuilt)
         {
             progress($"{Stage}: the {family} on {index} is not walked over the long history, which is being rebuilt");
 
-            return VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.Rebuilding, "being rebuilt: no build of the long ledger since the long history's reader was corrected has been followed by a long test", Account.Size);
+            return VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.Rebuilding, VerdictWalks.Rebuilding, Account.Size);
         }
 
-        return Line(index, family, await VerdictWalks.LongAsync(databaseFile, index, family, at, progress, cancellation), await FundClosesAsync(index, cancellation), bills);
+        return Line(index, family, longRead is null ? VerdictHalf.Unwalked(VerdictHalf.Long, NoLongRead) : VerdictWalks.LongHalf(longRead, family, progress), fund, bills);
+    }
+
+    public const string NoLongRead = "the store holds no member of the index over the long history, or its history ends before the first test year";
+
+    // Each live book's two halves, walked over the long read at the exit it trades, its lays read as the books' own long test
+    // reads them.
+    async Task<IReadOnlyList<VerdictLine>> BookLinesAsync(
+        string index,
+        IReadOnlyList<(string Family, string Rule)> books,
+        VerdictWalks.LongRead? longRead,
+        IReadOnlyDictionary<string, bool> rebuilt,
+        IReadOnlyList<RegisterRow> live,
+        IReadOnlyList<(DateOnly Session, decimal Close)> fund,
+        IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
+        TextWriter output,
+        CancellationToken cancellation)
+    {
+        if (longRead is null)
+        {
+            return [.. books.SelectMany(book => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => VerdictLine.Unwalked(index, book.Family, half, VerdictLine.NotWalked, NoLongRead, Account.Size)))];
+        }
+
+        var lay = await VerdictWalks.BookLayAsync(longRead, output, cancellation);
+        var walks = BookRisk.LiveBooks(live, index, lay, longRead.Inputs.Quality, longRead.Inputs.Improving).ToArray();
+        var lines = new List<VerdictLine>();
+
+        foreach (var (family, rule) in books)
+        {
+            var walk = walks.FirstOrDefault(one => one.Rule == rule);
+
+            if (walk.Tape is null || walk.Book is null)
+            {
+                const string Off = "off its design's six settings, so the books' own test walks it at no stop and take-profit and its record box reads no figure at its exit";
+                var why = walk.Rule is null ? "its lay was not read: no fact or release the book reads is held" : Off;
+
+                lines.Add(VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.NotWalked, why, Account.Size));
+                lines.Add(VerdictLine.Unwalked(index, family, VerdictHalf.Recent, VerdictLine.NotWalked, why, Account.Size));
+
+                continue;
+            }
+
+            var exit = Core.Loop.BookExits.Of(family, index);
+            var holdings = family == QualityRule.Name && live.FirstOrDefault(row => row.Candidate == rule) is { } row
+                ? QualityCandidate.SettingsOf(CandidateEvaluator.Read(row.Parameters)).Holdings
+                : PaperBooks.BookHoldings;
+            var (recent, longHalf) = VerdictWalks.BookHalves(longRead.Read, family, walk.Tape, walk.Book((exit.Moves, exit.Multiple), exit.Half, exit.Placing), holdings, rebuilt[family], output.WriteLine);
+
+            lines.Add(Line(index, family, longHalf, fund, bills));
+            lines.Add(Line(index, family, recent, fund, bills));
+        }
+
+        return lines;
     }
 
     public async Task<bool> RebuiltAsync(string index, string family, CancellationToken cancellation = default)
@@ -396,10 +530,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
     // The rule's live account as Accounts walks it, from its first session, on the account the operator saved or the example
     // one, with the figures once its weeks reach the live line's wait.
-    async Task<VerdictLine> LiveLineAsync(string index, string family, DateOnly night, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
+    VerdictLine LiveLine(string index, string family, PaperWorked worked, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
     {
         var settings = PaperFiguresRun.SettingsOf(dataRoot);
-        var worked = await PaperWork.WorkAsync(new PaperReads(databaseFile), index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, night, settings);
 
         if (worked.Views.FirstOrDefault(view => view.Family == family && view.Standing == PaperAccountView.Live) is not { Walk: { } walk })
         {

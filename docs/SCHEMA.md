@@ -1431,8 +1431,8 @@ Grain: one row per sums run, index, family and half of a rule's record walked as
 | `first_session` | TEXT | the first session walked, null where none was |
 | `last_session` | TEXT | the last session walked |
 | `picks` | INTEGER | the picks the half lists, every one the account was offered |
-| `counted` | INTEGER | the picks its record box's figure is over |
-| `record_edge` | REAL | the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, a statistic, null where none is counted |
+| `counted` | INTEGER | the picks its record box's figure is over, and for a book the months |
+| `record_edge` | REAL | the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, and for a book its points a month over its months as its record box reads them, a statistic, null where none is counted; kept on a long half not walked whose walk keeps no session a trade sold on |
 | `taken` | INTEGER | the picks the account bought |
 | `no_cash` | INTEGER | the picks it skipped because the free cash was under the cost |
 | `skipped` | INTEGER | the picks it skipped for another reason, a stock it held already among them |
@@ -1474,19 +1474,19 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 | `listed` | TEXT | the night that listed it |
 | `bought` | TEXT | the session it was bought, null where it made no trade |
 | `sold` | TEXT | the session it was sold, null where it is open or made no trade |
-| `result` | REAL | its result per $1 risked after costs, a statistic, as its walk gives it |
-| `benchmark` | REAL | its benchmark per $1 risked, the index's other stocks bought the same way on the same days, a statistic |
+| `result` | REAL | its result per $1 risked after costs, and a book's holding's per $1 bought, a statistic, as its walk gives it |
+| `benchmark` | REAL | its benchmark per $1 risked, the index's other stocks bought the same way on the same days, and a book's holding's its book's own benchmark per $1 bought, a statistic |
 | `edge` | REAL | its result less its benchmark, a statistic |
 | `buy` | TEXT | the price the account bought it at, a price |
-| `stop` | TEXT | the stop its risk is counted to, a price |
-| `sale` | TEXT | the price the account sold it at, its buy moved by its result in that risk, a price |
+| `stop` | TEXT | the stop its risk is counted to, a price; null for a book's holding, which the account sizes as an equal share of its book |
+| `sale` | TEXT | the price the account sold it at, its buy moved by its result in that risk, or a book's holding's by its result, a price; null where it is still held |
 | `share_count` | INTEGER | the shares the account bought, 0 where it bought none |
 | `taken` | TEXT | `taken`, `no cash`, `skipped` or `no trade` |
 | `why` | TEXT | why it was skipped or made no trade, null where it was taken |
 
 Primary key: `run_id`, `index_code`, `family`, `half`, `ordinal`.
 
-**Each pick a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock). The picks come from the same two walks that give a rule's record box its figures, the plan's test from 2019 and the per-rule walk over the long history to 2018, through their own code unchanged, so a half's mean edge over its picks is the record box's figure; triggers refuse an update and a delete.
+**Each pick a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock). The picks come from the same two walks that give a rule's record box its figures, the plan's test from 2019 and the per-rule walk over the long history to 2018, through their own code unchanged, so a half's mean edge over its picks is the record box's figure; a live book's holdings come from its own walk at the exit it trades over the long history, as the books' long test walks it, each bought at its first session's close; triggers refuse an update and a delete.
 
 ### verdict_week
 Grain: one row per sums run, index, family, half, line and week of an account a sums run walked, from 25.1.

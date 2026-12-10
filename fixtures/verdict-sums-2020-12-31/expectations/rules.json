@@ -1,0 +1,71 @@
+{
+  "derivation": "derived",
+  "derivedFrom": "13.17's rules for the live rules the sums walk on each index, a book's two halves and a price family's long half, worked outside the code with Python's decimals for the money and its floats for the means over the constructed register, book and long walk below; none frozen from a run",
+  "constructed": {
+    "register": [
+      {"index": "GSPC", "candidate": "the live swing filter", "evaluator": "swing-filter"},
+      {"index": "GSPC", "candidate": "the live S&P 500 heavyweights", "evaluator": "heavyweight"},
+      {"index": "MID", "candidate": "the live S&P 400 drift rule", "evaluator": "drift-400"},
+      {"index": "MID", "candidate": "the live S&P 400 quality rule", "evaluator": "quality-400"},
+      {"index": "SML", "candidate": "the live S&P 600 breakout rule", "evaluator": "breakout-600"},
+      {"index": "SML", "candidate": "the live S&P 600 improving rule", "evaluator": "improving-600"}
+    ],
+    "sessions": "every weekday from 2005-01-03 to 2020-12-31, each read as a session, the test years whole calendar years",
+    "book": {
+      "holdings": 10,
+      "sizing": "a holding is an equal share of the account's worth on its buy, its cash and its open holdings at their buys, over the book's holdings, at most a tenth of that worth, in whole shares rounded down: BBB 500 shares of 100000.00, and AAA in 2020 180 shares of 99500.00 after BBB's loss",
+      "closes": "AAA 50.00 on every session to 2020-05-29, 55.00 from 2020-06-01 and 60.50 on 2020-12-31; BBB 20.00 on every session",
+      "trades": [
+        {"ticker": "AAA", "entry": "2017-03-01", "end": "2017-09-01", "result": 0.10, "cut": 0.04},
+        {"ticker": "BBB", "entry": "2019-02-01", "end": "2019-08-01", "result": -0.05, "cut": 0.01},
+        {"ticker": "AAA", "entry": "2020-06-01", "end": null, "result": null, "cut": null}
+      ],
+      "months": [["2016-02-01", 0.010], ["2017-02-01", 0.020], ["2018-02-01", null], ["2019-02-01", -0.005], ["2020-02-03", 0.015]]
+    },
+    "longWalk": "the S&P 400 drift's live rule's units one every 21 sessions from the first, a unit's edge 0.6 where its number counted from 0 is a multiple of 3 and -0.2 otherwise, the first unit of 2017, on 2017-01-30, 25 risks; none keeps the session it sold on"
+  },
+  "rules": {
+    "GSPC": {"prices": ["pullback"], "books": ["heavyweight"]},
+    "MID": {"prices": ["drift"], "books": ["quality"]},
+    "SML": {"prices": ["breakout"], "books": ["improving"]}
+  },
+  "qualityOnMid": {
+    "recent": {
+      "state": "walked",
+      "record": 0.5,
+      "months": 2,
+      "picks": [
+        {"ticker": "BBB", "listed": "2019-02-01", "bought": "2019-02-01", "sold": "2019-08-01", "result": -0.05, "benchmark": 0.01, "edge": -0.06, "buy": "20.00", "sale": "19.00", "shares": 500, "taken": "taken"},
+        {"ticker": "AAA", "listed": "2020-06-01", "bought": "2020-06-01", "sold": null, "result": null, "benchmark": null, "edge": null, "buy": "55.00", "sale": null, "shares": 180, "taken": "taken"}
+      ],
+      "endValue": "100490.00"
+    },
+    "longRebuilt": {
+      "state": "walked",
+      "record": 1.5,
+      "months": 2,
+      "picks": [
+        {"ticker": "AAA", "listed": "2017-03-01", "bought": "2017-03-01", "sold": "2017-09-01", "result": 0.10, "benchmark": 0.04, "edge": 0.06, "buy": "50.00", "sale": "55.00", "shares": 200, "taken": "taken"}
+      ],
+      "endValue": "101000.00"
+    },
+    "longNotRebuilt": {"state": "rebuilding", "picks": 0}
+  },
+  "heavyweightsOnGspc": {
+    "long": {"state": "not walked", "why": "its history holds no year before 2019: its own test over the long history judges it from 2023"},
+    "recent": {"record": null, "months": 0}
+  },
+  "driftOnMidLong": {
+    "state": "not walked",
+    "record": 0.044444444444444425,
+    "counted": 36
+  },
+  "liveLine": {
+    "firstSession": "2026-06-03",
+    "through": ["2026-11-20", "2026-11-27"],
+    "weeks": [25, 26],
+    "drawn": [false, true],
+    "values": "each weekday from the first session to the last: 100000 plus 250 on the even-numbered sessions counted from 0 and less 150 on the odd, plus 10 a session; a 3-month yield of 4.5 on every session",
+    "note": "a result a calendar week from the week of 2026-06-01, its first session's: to the week of 2026-11-16 is 25 weeks and to the week of 2026-11-23 is 26, section 17's live line's wait"
+  }
+}

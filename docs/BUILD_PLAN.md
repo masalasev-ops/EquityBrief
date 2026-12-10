@@ -1458,7 +1458,7 @@ Decisions written here, each name with at most one comma:
 
 **Reads and writes** as 25.1.
 
-**Fixture adds** `rules.json`: a constructed store of three indexes, one swing rule and one book each, one index with no rebuild, figures by hand.
+**Fixture adds** `rules.json`, figures by hand: a constructed register of the three indexes, one price rule and one book each; a book's holdings and months over a constructed tape, its half to 2018 with its index's long ledger rebuilt and not, and the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk over a constructed long read, its record box's figure read off a constructed store once a rebuild row and a later long run stand; and the live line's weeks either side of its wait.
 
 **Done when** (1) every figure in `rules.json` equals the job's; (2) the index with no rebuild stores its long half as being rebuilt and walks no trade of it, and with a constructed rebuild row and a later run it walks it; (3) each live rule's mean over every pick equals its record box's figure over the constructed store; (4) the live line's count of results equals the count worked by hand from the account's first session, and the figures appear once that count reaches section 17's row "The live line's wait", 26; (5) the row count a full run writes is stated in the entry; (6) the proof mode over the store, on the operator's word, lists every live rule on the three indexes; (7) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (8) one mutation by the same rule is shown red.
 

@@ -12812,3 +12812,64 @@ Carried:    (9)'s proof run over the operator's store, on their word with its co
             read before and after; the checks by hand against the store 25.1 names, on the same word; the weekly task,
             registered by the operator after the merge; phase 24's sign-off, owed to a fresh session, before which
             nothing of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.2 - every live rule on every index   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 and 25.1; in progress, 25.2 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.3 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - The sums widened to every live rule on the three indexes: each price family whose live rule the test of
+              the buy and sell points reads, from `PlanPointTest.LivePlans`, and each live book, the first of its family,
+              read off the standing register once a run.
+            - Per index, read once: the plan test's walker for every price family's half from 2019; the long read and
+              the per-rule inputs, through the method the monthly run's per-rule test now calls, with the index's live
+              rules alone standing, for every half to 2018 and every book; and the paper accounts for every live line.
+            - A price family's half to 2018 from its live rule's long walk. A walk keeping each trade's night and result
+              but not the session it sold on, the S&P 400's and 600's own reads among them, is stored as not walked,
+              the record box's figure kept beside why.
+            - A book walked as its account holds it: its holdings from its own walk at the exit it trades over the long
+              history, its lays read as the books' own long test reads them, each bought at its first session's close
+              with no stop and sized as an equal share of its book, one still held kept open; from 2019 its record
+              box's points a month from the year it is judged from, and to 2018 its points a month from its first test
+              year, being rebuilt until its index's long ledger is, and a book whose history holds no year before 2019
+              saying so. The book's record in points a month worked by one method, which the books' own long test and
+              the sums both call.
+            - The proof page naming a book's figure in points a month and its results per $1 bought, and a half not
+              walked with the record box's figure it keeps.
+            - SCHEMA's `verdict_account` and `verdict_trade` naming a book's months, points a month and holdings;
+              ARCHITECTURE's 13.17 naming every live rule and the books.
+Measured:   worked outside the code from 13.17's rules with Python's decimals for the money and its floats for the means,
+            none frozen from a run: the six live rules of a constructed register of the three indexes; S&P 400 Quality
+            at a fair price's book over a constructed tape, from 2019 two holdings, $100,490.00 at the end, +0.50 points a
+            month over 2 months, and to 2018 one holding, $101,000.00, +1.50 points over 2 months, or being rebuilt with
+            none walked; the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk, 36 units
+            from 2016 to 2018 with one past 20 risks left out, 0.0444 per $1 risked, the record box reading the same
+            figure off a constructed store only once a rebuild row and a later long run stand; the live line at 25 weeks
+            drawing nothing and at 26 drawing both figures.
+Amended:    this checkpoint amends its own done condition's fixture: `rules.json` is built over a constructed register,
+            a constructed book tape and a constructed long read, the record box's long figure read off a constructed
+            store, in place of one constructed store of three indexes, which no test in the suite yet lays over the
+            long history. The prior text is in the changelog.
+Tests:      4 new: the live rules on each index, a book's two halves, a price family's long half with the record box
+            and the rebuild, and the live line's wait. The 25.1 store gains its live swing filter's registration, the
+            clock it is read at moving into the exchange's closure table's years; the pinned sources' list gains the
+            books' long test. The reader's block check and browser tests run over the documents as this entry leaves
+            them. 4607 before, 4611 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `rules.json`'s
+            live price families on the S&P 500. `VerdictSums.Rules` left listing every price family whether a live rule
+            stands or not: red, ["pullback", "breakout", "drift", "dip"] where ["pullback"] was worked. Restored before
+            anything was committed.
+Claims:     1876, none new: the stage adds no catalogue row, store, constant or failure row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4611 of 4611 tests ran with none failed, migrations 0 to
+            202 with none pending, schema version 202, against `data-ci` and never `data`; the phase report 69 tables, 1876
+            claims, 1876 passing, none out of scope and none unexamined, 1891 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    (5) the rows a full run writes and (6) the proof run over the operator's store listing every live rule, on
+            their word with its command and hours; the checks by hand against the store 25.2 names, on the same word;
+            25.1's proof run and checks by hand, on the same word; the weekly task, registered by the operator after the
+            merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.

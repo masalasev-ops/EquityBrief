@@ -77,11 +77,12 @@ public static class VerdictProof
     {
         var values = line.Walk?.Values ?? [];
 
-        page.Append("<h2>").Append(Html(OwnStepCandidate.NameOf(line.Index) + "'s " + Title(line.Family) + ": " + HalfWords(line.Half, values))).Append("</h2>\n");
+        page.Append("<h2>").Append(Html(OwnStepCandidate.NameOf(line.Index) + "'s " + Title(line.Family) + ": " + HalfWords(line.Family, line.Half, values))).Append("</h2>\n");
 
         if (line.State != VerdictLine.Walked)
         {
-            page.Append("<p>").Append(line.State == VerdictLine.Rebuilding ? "Being rebuilt. " : "Not walked. ").Append(Html(line.Why ?? string.Empty)).Append("</p>\n");
+            page.Append("<p>").Append(line.State == VerdictLine.Rebuilding ? "Being rebuilt. " : "Not walked. ").Append(Html(line.Why ?? string.Empty))
+                .Append(line.RecordEdge is not null ? " The record box's figure: " + Html(Record(line)) + "." : string.Empty).Append("</p>\n");
 
             return;
         }
@@ -109,9 +110,7 @@ public static class VerdictProof
             Row(
                 page,
                 "The record box's figure",
-                line.RecordEdge is { } edge
-                    ? FormattableString.Invariant($"{Signed(edge)} per $1 risked against the index's other stocks bought the same way, over {line.Counted} picks")
-                    : FormattableString.Invariant($"none, over {line.Counted} picks"),
+                Record(line),
                 string.Empty);
         }
         else
@@ -157,7 +156,8 @@ public static class VerdictProof
     static void Picks(StringBuilder page, VerdictLine line)
     {
         page.Append("<details><summary>").Append(Whole(line.Rows.Count)).Append(" picks, each with what the account did with it</summary>\n<div class=\"scroll\"><table>\n")
-            .Append("<tr><th>#</th><th class=\"words\">Stock</th><th>Listed</th><th>Bought</th><th>Sold</th><th>Result per $1 risked</th><th>Benchmark</th>")
+            .Append("<tr><th>#</th><th class=\"words\">Stock</th><th>Listed</th><th>Bought</th><th>Sold</th><th>")
+            .Append(VerdictSums.IsBook(line.Family) ? "Result per $1 bought" : "Result per $1 risked").Append("</th><th>Benchmark</th>")
             .Append("<th>Less the benchmark</th><th>Buy</th><th>Stop</th><th>Sale</th><th>Shares</th><th class=\"words\">In the account</th><th class=\"words\">Why</th></tr>\n");
 
         for (var at = 0; at < line.Rows.Count; at++)
@@ -178,15 +178,26 @@ public static class VerdictProof
     static void Row(StringBuilder page, string name, string account, string fund) =>
         page.Append("<tr><td class=\"words\">").Append(Html(name)).Append("</td><td>").Append(Html(account)).Append("</td><td>").Append(Html(fund)).Append("</td></tr>\n");
 
+    // The record box's figure for a half: a swing rule's per $1 risked over its picks, a book's in percentage points a month
+    // over its months.
+    static string Record(VerdictLine line) =>
+        VerdictSums.IsBook(line.Family)
+            ? line.RecordEdge is { } points
+                ? FormattableString.Invariant($"{(points < 0 ? "-" : "+")}{Math.Abs(points):0.00} percentage points a month against holding the stocks it is measured against in equal amounts, over {line.Counted} months")
+                : FormattableString.Invariant($"none, over {line.Counted} months")
+            : line.RecordEdge is { } edge
+                ? FormattableString.Invariant($"{Signed(edge)} per $1 risked against the index's other stocks bought the same way, over {line.Counted} picks")
+                : FormattableString.Invariant($"none, over {line.Counted} picks");
+
     // A half's heading in words, with the sessions it was walked over.
-    static string HalfWords(string half, IReadOnlyList<(DateOnly Session, decimal Value)> values)
+    static string HalfWords(string family, string half, IReadOnlyList<(DateOnly Session, decimal Value)> values)
     {
         var span = values.Count > 0 ? " (" + Day(values[0].Session) + " to " + Day(values[^1].Session) + ")" : string.Empty;
 
         return half switch
         {
             VerdictHalf.Long => "the long test's years to 2018" + span,
-            VerdictHalf.Recent => "2019 to now, the plan's test" + span,
+            VerdictHalf.Recent => (VerdictSums.IsBook(family) ? "2019 to now, the book's own walk" : "2019 to now, the plan's test") + span,
             _ => "its live account since it started running" + span,
         };
     }

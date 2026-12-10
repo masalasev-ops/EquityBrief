@@ -51,6 +51,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Worker/Verdicts/VerdictProof.cs",
         "src/EquityBrief.Worker/Loop/RuleTests.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.cs",
+        "src/EquityBrief.Worker/Loop/WalkForwardTester.Books.cs",
         "src/EquityBrief.Core/History/LongLedger.cs",
         "src/EquityBrief.Core/Configuration/RunningWork.cs",
         "src/EquityBrief.Core/Configuration/HandRuns.cs",
@@ -81,7 +82,7 @@ public partial class FixtureExpectations
 
     static string SumsCents(decimal price) => price.ToString("0.00", CultureInfo.InvariantCulture);
 
-    static FixedClock SumsClock(int days) => FixedClock.At(new DateTimeOffset(2021, 1, 4, 15, 0, 0, TimeSpan.Zero).AddDays(days), SessionZones.UnitedStates);
+    static FixedClock SumsClock(int days) => FixedClock.At(new DateTimeOffset(2026, 12, 7, 15, 0, 0, TimeSpan.Zero).AddDays(days), SessionZones.UnitedStates);
 
     // Every weekday of 2020 but the holidays the constructed index names.
     static IReadOnlyList<DateOnly> SumsSessions(JsonElement constructed)
@@ -175,7 +176,7 @@ public partial class FixtureExpectations
 
     // A constructed S&P 500 through 2020: eight stocks of smooth swings, each a member from 2004, the index and SPY on every
     // session and SPY on the session before, and the pullback's setups, eleven walked and ended a stock each in turn and one
-    // on the newest session, which no walk can trade yet.
+    // on the newest session, which no walk can trade yet; and the live swing filter registered, stating no plan.
     static TemporaryStore SumsStore(IReadOnlyList<DateOnly> sessions)
     {
         var store = new TemporaryStore().Migrated();
@@ -226,6 +227,10 @@ public partial class FixtureExpectations
                 "INSERT INTO setup (index_code, family, ticker, session_date, rule, live_pass, entry, stop, target, cap, end, settled, source, pin) "
                 + $"VALUES ('GSPC', 'pullback', '{SumsTickers[stock]}', '{SumsText(sessions[at])}', 'the live rule', 1, '{SumsCents(entry)}', '{SumsCents(stop)}', '{SumsCents(target)}', 10, 'open', 0, 'night', '{LedgerReadings.Version}');");
         }
+
+        store.Execute(
+            "INSERT INTO candidate_register (id, candidate, rule, test, evaluator, parameters, evaluator_version, event, retires, registered_at, evidence) "
+            + $"VALUES (1, 'the live swing filter', 'pullback', 'test', '{Core.Candidates.SwingFilterRule.EvaluatorName}', '{{}}', 'v', 'registered', NULL, '2026-11-02T00:00:00Z', 'constructed');");
 
         return store;
     }
@@ -429,7 +434,7 @@ public partial class FixtureExpectations
 
         Assert.Equal(0, await new VerdictSums(SumsClock(0), store.DatabaseFile, store.Root, refusing).RunAsync(proof: false, first));
 
-        const string firstRun = "verdict-sums-20210104T150000Z";
+        const string firstRun = "verdict-sums-20261207T150000Z";
 
         Assert.Equal((long)bills.GetProperty("sessions").GetInt32(), Scalar(store, $"SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}';"));
         Assert.Equal([$"{bills.GetProperty("first").GetString()}|{bills.GetProperty("last").GetString()}"], Query(store, "SELECT MIN(session_date), MAX(session_date) FROM treasury_bill;"));
@@ -466,7 +471,7 @@ public partial class FixtureExpectations
         // A second run a week on stores no bill again and asks the Treasury each year, the one refused before among them.
         Assert.Equal(0, await new VerdictSums(SumsClock(7), store.DatabaseFile, store.Root, fixture).RunAsync(proof: false, new StringWriter()));
 
-        const string secondRun = "verdict-sums-20210111T150000Z";
+        const string secondRun = "verdict-sums-20261214T150000Z";
 
         Assert.Equal((long)bills.GetProperty("sessions").GetInt32(), Scalar(store, "SELECT COUNT(*) FROM treasury_bill;"));
         Assert.Equal(["ok|16"], Query(store, $"SELECT outcome, network_requests FROM run_log WHERE run_id = '{secondRun}';"));
@@ -476,7 +481,7 @@ public partial class FixtureExpectations
         // A run whose year the Treasury answers in a form that cannot be read names it and keeps every bill it holds.
         Assert.Equal(0, await new VerdictSums(SumsClock(14), store.DatabaseFile, store.Root, new SumsFeed(fixture, unreadable: 2020)).RunAsync(proof: false, new StringWriter()));
 
-        const string thirdRun = "verdict-sums-20210118T150000Z";
+        const string thirdRun = "verdict-sums-20261221T150000Z";
 
         Assert.Equal((long)bills.GetProperty("sessions").GetInt32(), Scalar(store, "SELECT COUNT(*) FROM treasury_bill;"));
         Assert.Equal(["partial|16"], Query(store, $"SELECT outcome, network_requests FROM run_log WHERE run_id = '{thirdRun}';"));
@@ -501,7 +506,7 @@ public partial class FixtureExpectations
         Assert.Equal(0, await new VerdictSums(SumsClock(21), store.DatabaseFile, store.Root, fixture).RunAsync(proof: true, proof));
         Assert.Equal(before, Counts());
 
-        var page = Path.Combine(store.Root, VerdictSums.ProofFolder, "verdict-sums-20210125T150000Z.html");
+        var page = Path.Combine(store.Root, VerdictSums.ProofFolder, "verdict-sums-20261228T150000Z.html");
 
         Assert.Contains($"verdict-sums: the proof page is written at {page}; no row of the store was written", proof.ToString(), StringComparison.Ordinal);
 

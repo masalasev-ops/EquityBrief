@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the verdict sums walk every live rule on the three indexes, a book as its account holds it, and 25.2's fixture as built, at 25.2
+Authorised by: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
+Was:
+> 25.2's fixture: "**Fixture adds** `rules.json`: a constructed store of three indexes, one swing rule and one book each, one index with no rebuild, figures by hand."
+> 13.17's paragraph on a rule's picks, ending "... (see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild). The first run walks the S&amp;P 500's pullback."
+> `verdict_account`'s `counted`: "the picks its record box's figure is over"
+> `verdict_account`'s `record_edge`: "the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, a statistic, null where none is counted"
+> `verdict_trade`'s `result`: "its result per $1 risked after costs, a statistic, as its walk gives it"; `benchmark`: "its benchmark per $1 risked, the index's other stocks bought the same way on the same days, a statistic"; `stop`: "the stop its risk is counted to, a price"; `sale`: "the price the account sold it at, its buy moved by its result in that risk, a price"
+> `verdict_trade`'s paragraph ending "... so a half's mean edge over its picks is the record box's figure; triggers refuse an update and a delete."
+Now:
+> 25.2's fixture: a constructed register of the three indexes; a book's halves over a constructed tape, rebuilt and not, and the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk with its record box's figure read off a constructed store after a rebuild row and a later long run; the live line's weeks either side of its wait
+> 13.17's paragraph: a run walks every live rule on the three indexes, each price family the test of the buy and sell points reads and each live book; a long walk keeping no session a trade sold on stored as not walked with its record box's figure; a book's holdings from its own walk at its exit, bought at a close with no stop, sized as an equal share of its book, its figure in points a month; a book holding no year before 2019 storing that; the live line each rule's own account
+> `counted` and `record_edge` naming a book's months and points a month, and `record_edge` kept on a long half not walked; `result`, `benchmark`, `stop` and `sale` naming a book's holding per $1 bought, with no stop and no sale while held; the paragraph naming where a book's holdings come from
+Why: 25.2 widens the sums from the S&P 500's pullback to every live rule on the three indexes, the books among them, as phase 25's plan sets it.
+
 ### 2026-12-10 - docs/RUNBOOK.md, docs/BUILD_PLAN.md, CLAUDE.md - the verdict sums' scripts among those keeping the night's copies, and the plan's text of 25.1's fixture, its fifth done condition and the Run page's row it carries to 25.10, at 25.1
 Authorised by: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
 Was:
