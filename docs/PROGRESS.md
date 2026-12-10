@@ -12686,3 +12686,20 @@ Carried:    the remedy after the merge, from main before the night, while the st
             register id the replay's record names; and, on the operator's word of 2026-12-10, after phase 24's
             sign-off and not built now, a dividend paid on a held stock credited to its account's cash as a line of its
             own, with tests saying whether the rules' results include it.
+
+### 24.0 planning - amendment: phase 24's sign-off session signs phase 24 alone, phase 23's sign-off done later in a session of its own   2026-12-10
+
+Not a checkpoint entry. It amends 24.0's plan and builds none of it.
+Queue:      done, 24.0 to 24.43, 24.46 to 24.60 with their corrections and 24.44's report; in progress, this amendment;
+            next, 24.44's sign-off by a fresh session after three nights in a row of clean sweeps on the current build,
+            then the sweep's move out of the picker's run, the take-profit stage and 24.45.
+Ruled:      the operator's word of 2026-12-10 on the sign-off prompt, kept word for word in
+            `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md` in place of their answer of 2026-12-09 there: "i
+            dont want to do phase 23 sign off here" and "i will do phase 23 sign off later".
+Planned:    `BUILD_PLAN.md`'s finishing order: the fresh session signs phase 24 off alone; phase 23's sign-off, still
+            owed, is done later in a session of its own, judged against phase 23's plan and the commit phase 23 ended
+            on, with the table of the corrections to what replaced its code, and no stage of phase 24 discharges it.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd9, the code main carries at a79dac0f, as
+            24.60's correction entry above states them; this amendment is documents alone and its tree ran the filtered
+            list of the checks reading the record, 207 of 207.
+Carried:    phase 23's sign-off, owed and done later in a session of its own.
