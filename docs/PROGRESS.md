@@ -12727,3 +12727,88 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd
             of the checks reading the documents, 207 of 207, the reader's block check and browser tests among them.
 Carried:    phase 24's sign-off, owed to a fresh session, discharged by no checkpoint of phase 25 and before which nothing
             of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.1 - the sums job, Treasury bills and one rule's account   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 24.44's report and 25.0; in progress, 25.1 on the
+            branch `phase-25-verdicts` in the worktree `EquityBrief-phase-25`, ahead of 24.44's sign-off; next, 25.2 to
+            25.9 on that branch, the rebase onto main, then 25.10 to 25.13, merging as one pull request after phase 24's
+            sign-off.
+Ordered:    the operator's word of 2026-12-10 to build ahead of phase 24's sign-off: "i know phase 24 has not been signed
+            off but i need this to start" (see: Phase 25 is planned and built before phase 24's sign-off, which stays owed
+            and comes before any of it merges).
+Built:      - The worker verb `verdict-sums`, catalogue component "Verdict sums", with `tools/verdict-sums` and
+              `tools/verdict-sums.ps1` through `run-bash.ps1`: a clean copy of main's commit built as the night builds
+              one, `nights/` kept as the five scripts building one keep it, `--check` and `--proof` passed through.
+            - Its wait, before it begins and at each safe point between two lines, for the night, the AI stock picker,
+              the picks proof, the site sweep, a fill check and the monthly run, whoever started them: its marker under
+              `waiting/` while it waits and under `running/` once the wait ends; a run under way stopping at its next
+              safe point; a second sums run ending at once and naming the first; the merge guard leaving a waiting sums
+              run out and naming it.
+            - `tools/monthly` starting `tools/verdict-sums` as a process of its own once the monthly run has ended, and
+              leaving with the monthly run's own code; `tools/monthly.ps1` unchanged, handing it every step.
+            - The bills: the Treasury's daily par yield curve asked a year a request from 2005 to the newest year, read
+              by the night's `TreasuryYields.Parse` unchanged, its 3-month column kept a session a row; a year refused
+              or unreadable named on the run log, the run partial and every other year kept.
+            - The S&P 500's Pullback listed from the two walks its record box reads, the plan's test from 2019 and the
+              per-rule walk over the long history to 2018, each half walked through `PaperAccount.Walk` on the example
+              account at 1% risked and a tenth in one stock: each week's value, the Sharpe ratio above the week's bill,
+              the worst fall with its high, low and weeks back, and SPY over the same sessions. The long half stands as
+              being rebuilt until the record box's rebuild condition holds. The live line from the rule's account as
+              Accounts walks it, its two figures once section 17's row "The live line's wait", 26, stands.
+            - `--proof`: the store read-only, the Treasury asked, no row written, and the page
+              `<data root>/verdict-sums/<run>.html`, a new file each run.
+            - Migration 202: `treasury_bill`, `verdict_trade`, `verdict_account` and `verdict_week`, an update and a
+              delete on each refused; SCHEMA's four tables and their writer; ARCHITECTURE's 13.17, the catalogue's and
+              matrix's rows, the four stores, section 17's row and section 18's; RUNBOOK's section with the weekly
+              task's command; CLAUDE.md's layout line.
+            - No page's output changed: the read surface counts the sums' run log stage among the quiet ones, and the
+              long ledger's rebuild day moves into the core, the record box reading it there. Two loop sources widened
+              with no caller's walk changed: the per-rule test's heavyweights' lay may be none, read only where a book
+              is walked, and the large index's pullback walk may be asked for the live rule alone. Neither is a pinned
+              source.
+            - The sums worker reading the settings file beside its build and the environment alone, and no secrets file,
+              so the key `tools/monthly` hands its own worker is never read by the sums run it starts. The sums ask for
+              nothing needing a key.
+Measured:   the account, its weeks, Sharpe ratio, worst fall and live line worked outside the code from 13.17's rules,
+            Python's decimals for the money and its floats for the ratios, over twelve constructed stocks of three
+            sectors and SPY, none frozen from a run: $106,225.15 at the year's end, Sharpe 0.697 against SPY's 0.688, the
+            worst fall 15.0% from 12 Feb to 23 Mar, back on 14 Jul after 16 weeks. The bills read by eye off the
+            Treasury's 2020 file, captured on 2026-12-10 at 20:45:42Z, 251 sessions holding a 3-month yield. Over a
+            constructed store of eight stocks and twelve setups, the walk's mean over every pick equals the record box's
+            figure for the rule to the cent and to 12 places, 11 picks counted and one on the history's last session
+            not yet traded.
+Amended:    this checkpoint amends its own done condition: (5)'s `ci-parity`, which reads `tools/ci.*` alone, is replaced
+            by each Windows script of the two pairs handing every step to its bash script, asserted off each script; and
+            its fixture's text reads one half over the sessions of 2020, with ten trades taken, one skipped for want of
+            cash and one making no trade, in place of 2017 to 2020 across the halves' boundary with eight trades, the
+            long half walked over a constructed rebuild being 25.2's second done condition. 25.10 carries the Run
+            page's row of the sums' weekly task, which 25.1, touching no page, does not draw. Each prior text is in the
+            changelog.
+Tests:      13 new: the account by hand, the bills, a run's rows with its partial runs and its proof page, the walk
+            against the record box, the waits for each of the six, a stop at a safe point with the merge guard, a second
+            run ending, the monthly scripts, the sums worker reading no secrets file whoever started it, the pinned
+            sources, the weeks' arithmetic, the sums script's clean copy, and phase 25's rows reached once. Checks gain
+            only what the new script, tables, rows and walk need, no assertion removed or loosened: the scripts keeping
+            `nights/`, five to six; the scheduled jobs' scripts read whole before they run, 17 to 18;
+            `store-never-deleted`'s sites, the sums script's two; the four stores in the component vocabulary;
+            `pinned-constants`' row of the live line's wait, 26; `price-storage-form`'s crossings, the walk's
+            `VerdictWalks.Price`; the long prices' readers, the sums; the long ledger's readers, the sums' long walk; and
+            the claims, 1868 to 1876, phase 24's rows counted beside the eight after it. The reader's block check and
+            browser tests run over the documents as this entry leaves them. 4594 before, 4607 after, read off the suite's
+            own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file. `account.json`
+            is first by name, and its first figure is its first pick's shares, ENG1's 250, the count and the ticker
+            before it naming the population. `VerdictSums.Account` left on the example account's own cap of a fifth:
+            red at the account test, 500 where 250 was worked. Restored before anything was committed.
+Claims:     1876, eight new: the catalogue's and matrix's rows of the verdict sums, its four stores, section 17's row of
+            the live line's wait and section 18's row of a year of bills the Treasury refuses.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4607 of 4607 tests ran with none failed, migrations 0 to
+            202 with none pending, schema version 202, against `data-ci` and never `data`; the phase report 69 tables, 1876
+            claims, 1876 passing, none out of scope and none unexamined, 1891 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    (9)'s proof run over the operator's store, on their word with its command and hours, every table's row count
+            read before and after; the checks by hand against the store 25.1 names, on the same word; the weekly task,
+            registered by the operator after the merge; phase 24's sign-off, owed to a fresh session, before which
+            nothing of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.

@@ -339,6 +339,9 @@ public partial class ArchitectureConformance
 
         // And the Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts.
         .. Reading.ReadSurface.PagesMadePlainRows,
+
+        // And the verdict sums.
+        .. FixtureExpectations.VerdictSumsRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

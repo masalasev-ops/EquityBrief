@@ -1,0 +1,221 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Verdicts;
+
+namespace EquityBrief.Worker.Verdicts;
+
+// The page a sums run writes in its proof mode: each line's figures with what each was worked from, each week's value beside
+// the bill read for it and the fund's, and every pick with what the account did with it, for the operator to open in a
+// browser. A new file each run under the data root, none replaced and none removed; no row of the store is written.
+// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: Sharpe is read off an account's weekly results above the week's Treasury bill
+public static class VerdictProof
+{
+    public static string Write(string dataRoot, VerdictRun run)
+    {
+        var folder = Path.Combine(dataRoot, VerdictSums.ProofFolder);
+
+        Directory.CreateDirectory(folder);
+
+        var path = Path.Combine(folder, run.RunId + ".html");
+
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        using var writer = new StreamWriter(stream, new UTF8Encoding(false));
+
+        writer.Write(Page(run));
+
+        return path;
+    }
+
+    public static string Page(VerdictRun run)
+    {
+        var page = new StringBuilder();
+        var rules = run.Lines.Select(line => (line.Index, line.Family)).Distinct().ToArray();
+
+        page.Append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")
+            .Append("<title>The verdict sums, ").Append(Html(run.RunId)).Append("</title>\n<style>\n")
+            .Append(":root { color-scheme: light dark; --line: #c8c8c8; --soft: #f3f3f3; }\n")
+            .Append("@media (prefers-color-scheme: dark) { :root { --line: #4a4a4a; --soft: #222; } }\n")
+            .Append("body { font: 15px/1.5 system-ui, sans-serif; margin: 1.5rem; max-width: 76rem; }\n")
+            .Append("table { border-collapse: collapse; margin: 0.5rem 0 1.5rem; font-variant-numeric: tabular-nums; }\n")
+            .Append("th, td { border: 1px solid var(--line); padding: 0.2rem 0.5rem; text-align: right; vertical-align: top; }\n")
+            .Append("th { background: var(--soft); } td.words, th.words { text-align: left; }\n")
+            .Append("details { margin: 0.5rem 0 1rem; } summary { cursor: pointer; font-weight: 600; }\n")
+            .Append(".scroll { overflow-x: auto; }\n</style>\n</head>\n<body>\n");
+
+        page.Append("<h1>The verdict sums: ")
+            .Append(Html(string.Join(", ", rules.Select(rule => OwnStepCandidate.NameOf(rule.Index) + "'s " + Title(rule.Family)))))
+            .Append("</h1>\n<p>Worked by run ").Append(Html(run.RunId)).Append(" from the store as it stood, its newest session ")
+            .Append(Day(run.Through)).Append(". This page is a proof: no row of the store was written.</p>\n");
+
+        Bills(page, run.Bills);
+
+        foreach (var line in run.Lines)
+        {
+            Line(page, line, run.Bills.All);
+        }
+
+        page.Append("</body>\n</html>\n");
+
+        return page.ToString();
+    }
+
+    static void Bills(StringBuilder page, VerdictBills bills)
+    {
+        page.Append("<h2>Treasury bills</h2>\n<p>")
+            .Append(bills.All.Count > 0
+                ? FormattableString.Invariant($"{bills.All.Count} sessions' 3-month par yields, from {Day(bills.All[0].Session)} to {Day(bills.All[^1].Session)}, read off the Treasury's daily par yield curve in {bills.Requests} request(s), one a year. ")
+                : FormattableString.Invariant($"No 3-month par yield was read, in {bills.Requests} request(s). "))
+            .Append("Each week's bill is the yield on the week's last session that holds one, over 100 and over 52.")
+            .Append(bills.Refused is { } refused ? " The Treasury refused " + Html(refused) + ", so a week with no bill draws no Sharpe ratio." : string.Empty)
+            .Append("</p>\n");
+    }
+
+    static void Line(StringBuilder page, VerdictLine line, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
+    {
+        var values = line.Walk?.Values ?? [];
+
+        page.Append("<h2>").Append(Html(OwnStepCandidate.NameOf(line.Index) + "'s " + Title(line.Family) + ": " + HalfWords(line.Half, values))).Append("</h2>\n");
+
+        if (line.State != VerdictLine.Walked)
+        {
+            page.Append("<p>").Append(line.State == VerdictLine.Rebuilding ? "Being rebuilt. " : "Not walked. ").Append(Html(line.Why ?? string.Empty)).Append("</p>\n");
+
+            return;
+        }
+
+        if (values.Count == 0)
+        {
+            page.Append("<p>No session was walked.</p>\n");
+
+            return;
+        }
+
+        page.Append("<table>\n<tr><th class=\"words\"></th><th>The account</th><th>").Append(Html(line.Fund)).Append(" held over the same sessions</th></tr>\n");
+        Row(page, "Started with", Money(line.Start) + " before " + Day(values[0].Session), Money(line.Start) + " before " + Day(values[0].Session));
+        Row(page, "Value at the last session", Money(values[^1].Value) + " on " + Day(values[^1].Session), line.FundValues.Count > 0 ? Money(line.FundValues[^1].Value) : "none read");
+        Row(page, "Weeks of results", Whole(line.Account.Weeks.Count), Whole(line.FundFigures.Weeks.Count));
+        Row(page, "Sharpe ratio against Treasury bills", Ratio(line.Account.Sharpe), Ratio(line.FundFigures.Sharpe));
+        Row(page, "Worst fall from a high", Fall(line.Account.Fall), Fall(line.FundFigures.Fall));
+        Row(page, "Back to that high", Back(line.Account.Fall), Back(line.FundFigures.Fall));
+
+        if (line.Half != VerdictHalf.Live)
+        {
+            Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
+            Row(page, "Picks skipped for another reason", Whole(line.Skipped), string.Empty);
+            Row(page, "Picks that were no trade of the account", Whole(line.NoTrade), string.Empty);
+            Row(
+                page,
+                "The record box's figure",
+                line.RecordEdge is { } edge
+                    ? FormattableString.Invariant($"{Signed(edge)} per $1 risked against the index's other stocks bought the same way, over {line.Counted} picks")
+                    : FormattableString.Invariant($"none, over {line.Counted} picks"),
+                string.Empty);
+        }
+        else
+        {
+            Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
+            Row(page, "Its weeks before a Sharpe ratio and a worst fall are drawn", Whole(VerdictArithmetic.LiveLineWait), string.Empty);
+        }
+
+        page.Append("</table>\n");
+
+        Weeks(page, line, bills);
+
+        if (line.Rows.Count > 0)
+        {
+            Picks(page, line);
+        }
+    }
+
+    static void Weeks(StringBuilder page, VerdictLine line, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
+    {
+        var fund = line.FundFigures.Weeks.ToDictionary(week => week.Session);
+
+        page.Append("<details><summary>").Append(Whole(line.Account.Weeks.Count)).Append(" weeks, each at its last session's close</summary>\n<div class=\"scroll\"><table>\n")
+            .Append("<tr><th>Week's last session</th><th>The account</th><th>Its result</th><th>Bill read on</th><th>3-month yield, per cent a year</th><th>The week's bill</th><th>")
+            .Append(Html(line.Fund)).Append("</th><th>Its result</th></tr>\n");
+
+        foreach (var week in line.Account.Weeks)
+        {
+            var read = VerdictArithmetic.BillRead(week.Session, bills);
+            var held = fund.GetValueOrDefault(week.Session);
+
+            page.Append("<tr><td>").Append(Day(week.Session)).Append("</td><td>").Append(Money(week.Value)).Append("</td><td>").Append(Share(week.Result))
+                .Append("</td><td>").Append(read is { } bill ? Day(bill.Session) : "none").Append("</td><td>")
+                .Append(read is { } yield ? yield.ThreeMonth.ToString("0.00", CultureInfo.InvariantCulture) : string.Empty)
+                .Append("</td><td>").Append(week.Bill is { } rate ? Share(rate) : string.Empty)
+                .Append("</td><td>").Append(held is null ? string.Empty : Money(held.Value)).Append("</td><td>").Append(held is null ? string.Empty : Share(held.Result))
+                .Append("</td></tr>\n");
+        }
+
+        page.Append("</table></div></details>\n");
+    }
+
+    static void Picks(StringBuilder page, VerdictLine line)
+    {
+        page.Append("<details><summary>").Append(Whole(line.Rows.Count)).Append(" picks, each with what the account did with it</summary>\n<div class=\"scroll\"><table>\n")
+            .Append("<tr><th>#</th><th class=\"words\">Stock</th><th>Listed</th><th>Bought</th><th>Sold</th><th>Result per $1 risked</th><th>Benchmark</th>")
+            .Append("<th>Less the benchmark</th><th>Buy</th><th>Stop</th><th>Sale</th><th>Shares</th><th class=\"words\">In the account</th><th class=\"words\">Why</th></tr>\n");
+
+        for (var at = 0; at < line.Rows.Count; at++)
+        {
+            var (pick, taken) = line.Rows[at];
+
+            page.Append("<tr><td>").Append(Whole(at + 1)).Append("</td><td class=\"words\">").Append(Html(pick.Ticker))
+                .Append("</td><td>").Append(Day(pick.Listed)).Append("</td><td>").Append(Day(pick.Bought)).Append("</td><td>").Append(Day(pick.Sold))
+                .Append("</td><td>").Append(Result(pick.Result)).Append("</td><td>").Append(Result(pick.Benchmark)).Append("</td><td>").Append(Result(pick.Edge))
+                .Append("</td><td>").Append(Price(pick.Buy)).Append("</td><td>").Append(Price(pick.Stop)).Append("</td><td>").Append(Price(pick.Sale))
+                .Append("</td><td>").Append(Whole(taken?.Shares ?? 0)).Append("</td><td class=\"words\">").Append(Html(VerdictSums.TakenWords(pick, taken)))
+                .Append("</td><td class=\"words\">").Append(Html(pick.NoTrade ?? taken?.Skipped ?? string.Empty)).Append("</td></tr>\n");
+        }
+
+        page.Append("</table></div></details>\n");
+    }
+
+    static void Row(StringBuilder page, string name, string account, string fund) =>
+        page.Append("<tr><td class=\"words\">").Append(Html(name)).Append("</td><td>").Append(Html(account)).Append("</td><td>").Append(Html(fund)).Append("</td></tr>\n");
+
+    // A half's heading in words, with the sessions it was walked over.
+    static string HalfWords(string half, IReadOnlyList<(DateOnly Session, decimal Value)> values)
+    {
+        var span = values.Count > 0 ? " (" + Day(values[0].Session) + " to " + Day(values[^1].Session) + ")" : string.Empty;
+
+        return half switch
+        {
+            VerdictHalf.Long => "the long test's years to 2018" + span,
+            VerdictHalf.Recent => "2019 to now, the plan's test" + span,
+            _ => "its live account since it started running" + span,
+        };
+    }
+
+    static string Fall(VerdictFall? fall) =>
+        fall is null ? "none" : FormattableString.Invariant($"-{fall.Fall * 100:0.0}%, from its high on {Day(fall.High)} to its low on {Day(fall.Low)}");
+
+    static string Back(VerdictFall? fall) =>
+        fall is null ? "none"
+        : fall.Back is { } back ? FormattableString.Invariant($"{fall.Weeks} weeks after the low, on {Day(back)}")
+        : FormattableString.Invariant($"Not back yet, {fall.Weeks} weeks after the low");
+
+    static string Title(string family) => family.Length == 0 ? family : char.ToUpperInvariant(family[0]) + family[1..];
+
+    static string Money(decimal value) => "$" + value.ToString("#,##0.00", CultureInfo.InvariantCulture);
+
+    static string Price(decimal? value) => value is { } price ? price.ToString("0.00##", CultureInfo.InvariantCulture) : string.Empty;
+
+    static string Ratio(double? value) => value is { } ratio ? ratio.ToString("0.00", CultureInfo.InvariantCulture) : "none";
+
+    static string Signed(double value) => (value < 0 ? "-$" : "$") + Math.Abs(value).ToString("0.00", CultureInfo.InvariantCulture);
+
+    static string Result(double? value) => value is { } result ? result.ToString("0.0000", CultureInfo.InvariantCulture) : string.Empty;
+
+    static string Share(double value) => (value * 100).ToString("0.000", CultureInfo.InvariantCulture) + "%";
+
+    static string Whole(long value) => value.ToString("#,##0", CultureInfo.InvariantCulture);
+
+    static string Day(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;
+
+    static string Html(string text) => WebUtility.HtmlEncode(text);
+}

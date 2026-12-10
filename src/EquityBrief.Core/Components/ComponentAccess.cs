@@ -307,6 +307,11 @@ public enum Store
     PickerLesson,
     // The AI stock picker's random draw of each index-night, with its seed, which every comparison of that night reads.
     PickerDraw,
+    // The verdict sums: each session's Treasury bill, and each rule's picks, account and weeks as the newest run worked them.
+    TreasuryBill,
+    VerdictTrade,
+    VerdictAccount,
+    VerdictWeek,
     RunLog,
 }
 
@@ -334,7 +339,8 @@ public enum Feed
     IdentifierMapping,
     // The provider's delayed quote of one listing, asked by the quote job alone for a name page open in the session.
     Quote,
-    // The Treasury's daily par yield curve for a year, keyless and free, asked once a night after the close.
+    // The Treasury's daily par yield curve for a year, keyless and free, asked once a night after the close, and by the verdict
+    // sums a year a request outside the night.
     TreasuryYield,
     // Yahoo's daily chart and Nasdaq's quote, keyless and free, asked by the bar fetcher alone for a member whose row the
     // provider's day file refused.

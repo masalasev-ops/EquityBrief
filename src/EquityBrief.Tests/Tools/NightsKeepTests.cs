@@ -1,6 +1,6 @@
 namespace EquityBrief.Tests.Tools;
 
-// tools/nights-keep, which the five scripts building the main checkout's commit call once their copy is built or reused
+// tools/nights-keep, which the six scripts building the main checkout's commit call once their copy is built or reused
 // and touched: three folders under the data root's folder of nights kept, this run's copy, the one night.build names and
 // the most recently touched besides those, every other copy and a stale partial removed, a copy that cannot be removed
 // named on stderr with the run carried on, and nothing outside the folder touched. The operator's ruling of 2026-10-25,
@@ -8,7 +8,7 @@ namespace EquityBrief.Tests.Tools;
 // see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
 public class NightsKeepTests
 {
-    static readonly string[] Scripts = ["nightly", "localrun", "monthly", "offpeak", "ledger-build"];
+    static readonly string[] Scripts = ["nightly", "localrun", "monthly", "offpeak", "ledger-build", "verdict-sums"];
 
     const string Call = "keep_nights \"$copies\" \"$copy\" \"$data/night.build\"";
 
@@ -114,7 +114,7 @@ public class NightsKeepTests
     }
 
     [Fact]
-    public void EachOfTheFiveScriptsKeepsTheFolderOfNightsOnceItsCopyIsTouchedAndBeforeTheWorkerStarts()
+    public void EachOfTheSixScriptsKeepsTheFolderOfNightsOnceItsCopyIsTouchedAndBeforeTheWorkerStarts()
     {
         foreach (var script in Scripts)
         {

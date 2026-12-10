@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/RUNBOOK.md, docs/BUILD_PLAN.md, CLAUDE.md - the verdict sums' scripts among those keeping the night's copies, and the plan's text of 25.1's fixture, its fifth done condition and the Run page's row it carries to 25.10, at 25.1
+Authorised by: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+Was:
+> `RUNBOOK.md`'s night built from a clean copy, ending "... `tools/localrun`, `tools/monthly`, `tools/offpeak` and `tools/ledger-build` keep the folder the same way. ..."
+> `RUNBOOK.md`'s What each script under tools/ does: "nights-keep    sourced by the five scripts that build a copy of main's commit, before"
+> 25.1's fixture: "`account.json` (a 12-stock, 3-sector constructed index over 2017 to 2020 crossing the halves' boundary, eight trades, one skipped for want of cash, each week's value, the Sharpe ratio, the worst fall with its high, low and weeks back, and SPY's same figures)."
+> 25.1's fifth done condition: "(5) both monthly scripts start the sums script after the monthly run has ended, asserted off each script, and `ci-parity` holds the two sums scripts to the same steps;"
+> 25.10's Builds ending "- the guide's matching passage in `HOW_IT_WORKS.html`." and its done conditions ending "...; and (8) one mutation of each new sweep assertion, chosen by rule before the run, is shown red."
+Now:
+> the night's paragraph: "`tools/localrun`, `tools/monthly`, `tools/offpeak`, `tools/ledger-build` and `tools/verdict-sums` keep the folder the same way."
+> "nights-keep    sourced by the six scripts that build a copy of main's commit, before", the block adding `verdict-sums  verdict-sums.ps1` above it, and the runbook adding "The verdict sums" with the command registering its weekly task
+> 25.1's fixture: one half over the sessions of 2020, its twelve picks walked as one account, ten taken, one skipped for want of cash and one that made no trade, the live line a week short of its wait and at it, the long half walked over a constructed rebuild left to 25.2's second done condition
+> the fifth done condition: `tools/verdict-sums.ps1` and `tools/monthly.ps1` each handing every step to their bash script through `tools/run-bash.ps1`, asserted off each script, since `ci-parity` reads `tools/ci.*` alone
+> 25.10 gaining the Run page's row of the sums' weekly task, `EquityBrief verdict sums`, and an eighth done condition reading it back on the Run page and on Home, the mutation's condition renumbered (9)
+> `CLAUDE.md`'s layout adding "verdict-sums  verdict-sums.ps1   the verdict sums, on Saturdays and after each monthly run"
+Why: 25.1 builds `tools/verdict-sums`, which keeps the copies of main's commit under the data root's `nights/` as the five scripts building one already do. The account worked by hand walks one half, the long half waiting on its index's rebuild as 25.2 tests it. `ci-parity` reads `tools/ci.*` alone, so each Windows script is held to its bash script by handing it every step. The Run page's table of tasks does not list the sums' task, and 25.1 touches no page under the first of the operator's rules of 2026-12-08, so the row is carried to the first stage drawing pages.
+
 ### 2026-12-10 - docs/BUILD_PLAN.md - phase 24's sign-off session signs phase 24 alone, phase 23's sign-off done later in a session of its own, at the 24.0 planning amendment
 Was:
 > the finishing order: "On the operator's answer of 2026-12-09, kept word for word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`, that fresh session first signs phase 23 off, still owed, as a report of its own judged against phase 23's plan and the commit phase 23 ended on, with the table of the corrections to what replaced its code, and signs phase 24 off after it in the same session."

@@ -485,10 +485,12 @@ public partial class FixtureExpectations
         // From 24.37b the book test run reads a book's prices through the long history's reader and names no table here. From
         // 24.38 the filing text pull reads the long filings for the reports to ask for, and the recipe desk for whose each is,
         // both by hand, the desk through the reader a night whose standing rules name a recipe reading the reports' words reads
-        // them through, the one night that reads them.
+        // them through, the one night that reads them. The verdict sums read the index fund's long closes for the fund held
+        // beside each account, by a job of their own outside the night, writing their own tables.
         // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+        // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
         Assert.Equal(
-            ["src/EquityBrief.Api/Reading/ReadApi.Marking.cs", "src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Worker/History/DataChecker.cs", "src/EquityBrief.Worker/History/FilingTextPull.cs", "src/EquityBrief.Worker/History/LongFactPull.cs", "src/EquityBrief.Worker/History/LongFirstYearReader.cs", "src/EquityBrief.Worker/History/LongHistoryReader.cs", "src/EquityBrief.Worker/History/LongLedgerReader.cs", "src/EquityBrief.Worker/History/LongPricePull.cs", "src/EquityBrief.Worker/History/SectorSplitsReader.cs", "src/EquityBrief.Worker/History/SplitCausesRun.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.Long.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.SessionReadings.cs", "src/EquityBrief.Worker/Loop/PartnerDesk.cs", "src/EquityBrief.Worker/Loop/PlanPointTest.cs", "src/EquityBrief.Worker/Loop/RecipeNight.cs"],
+            ["src/EquityBrief.Api/Reading/ReadApi.Marking.cs","src/EquityBrief.Data/Migrations/SchemaMigrations.cs", "src/EquityBrief.Worker/History/DataChecker.cs", "src/EquityBrief.Worker/History/FilingTextPull.cs", "src/EquityBrief.Worker/History/LongFactPull.cs", "src/EquityBrief.Worker/History/LongFirstYearReader.cs", "src/EquityBrief.Worker/History/LongHistoryReader.cs", "src/EquityBrief.Worker/History/LongLedgerReader.cs", "src/EquityBrief.Worker/History/LongPricePull.cs", "src/EquityBrief.Worker/History/SectorSplitsReader.cs", "src/EquityBrief.Worker/History/SplitCausesRun.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.Long.cs", "src/EquityBrief.Worker/Ledger/SetupLedger.SessionReadings.cs", "src/EquityBrief.Worker/Loop/PartnerDesk.cs", "src/EquityBrief.Worker/Loop/PlanPointTest.cs", "src/EquityBrief.Worker/Loop/RecipeNight.cs", "src/EquityBrief.Worker/Verdicts/VerdictSums.cs"],
             readers);
 
         var pinned = CandidateEvaluators.All

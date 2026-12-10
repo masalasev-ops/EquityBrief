@@ -104,7 +104,7 @@ public class ScheduledTests
         Assert.DoesNotContain("*>>", runbook, StringComparison.Ordinal);
         Assert.DoesNotContain("&gt;&gt;", runbook, StringComparison.Ordinal);
 
-        foreach (var job in new[] { "publish-site --upload", "monthly", "offpeak", "localrun --slot early", "localrun --slot late", "localrun --research", "backup", "fill-check --word" })
+        foreach (var job in new[] { "publish-site --upload", "monthly", "offpeak", "localrun --slot early", "localrun --slot late", "localrun --research", "backup", "fill-check --word", "verdict-sums" })
         {
             Assert.Contains($"tools\\scheduled.ps1' {job}", runbook, StringComparison.Ordinal);
         }
@@ -129,7 +129,7 @@ public class ScheduledTests
             read++;
         }
 
-        Assert.Equal(17, read);
+        Assert.Equal(18, read);
     }
 
     [Fact]

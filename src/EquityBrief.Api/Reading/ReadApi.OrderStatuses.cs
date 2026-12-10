@@ -25,12 +25,13 @@ public sealed partial class ReadApi
 
     // The stages of the runs that write no table an account is worked from: the off-peak run's labeller, ratings, short interest
     // and reports, the store's copy, the read surface's own start, the local run, the live quotes, the picks proof and the site
-    // sweep that read the pages, and a line under a night. A row of any other stage is a run that may have changed an account.
+    // sweep that read the pages, a line under a night, and the verdict sums. A row of any other stage is a run that may have
+    // changed an account.
     public static IReadOnlyList<string> QuietStages { get; } =
     [
         NewsLabelling.Stage, NewsLabelling.NightStage, AnalystLimits.AnalystsStage, AnalystLimits.RatingsStage, AnalystLimits.RefreshStage,
         "short-interest", "research", "store-backup", "store-backup-started", "read-api", "local-run", "quote", "picks-proof", "site-sweep",
-        "night-note",
+        "night-note", EquityBrief.Core.Verdicts.VerdictWait.Verb,
     ];
 
     // The paid passes' rows, each a stage of its own under a report's run.

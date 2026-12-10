@@ -337,6 +337,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Filing text pull"),
     ];
 
+    // The verdict sums, a job of their own outside the night.
+    internal static string[] VerdictSumsRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Verdict sums"),
+        CheckReach.Key(Scope.MatrixTable, "Verdict sums"),
+    ];
+
     // The 24.19 correction's step that registers or walks the background variants waiting for a slot.
     internal static string[] WaitingVariantRows =>
     [
@@ -599,6 +606,7 @@ public partial class ComponentAccess
             .. PicksProofKeeperRows,
             .. SiteSweepKeeperRows,
             .. ReviewerDeskRows,
+            .. VerdictSumsRows,
 
             // The 3.1 correction, the chart's averages from the history pulled before the store's year.
             CheckReach.Key(Scope.CatalogueTable, "Chart averager"),

@@ -13,6 +13,12 @@ public static class LongLedger
 
     public static DateOnly Through { get; } = new(2018, 12, 31);
 
+    // The day the corrections to the long history's reader landed, on or after which a build of the long ledger counts as
+    // built through them: the record box and the verdict sums read an index's long half only after such a build.
+    // see: A price family's record box draws the long test's years to 2018 beside its record from 2019, the long box saying it is being rebuilt until the long ledger is
+    // see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild
+    public static DateOnly RebuiltOn { get; } = new(2026, 11, 24);
+
     // The long run's own first scored session, which the heavyweights' rebalances count from; the sweeps' pinned
     // constant stays as it stands.
     public static DateOnly FirstScored => From;

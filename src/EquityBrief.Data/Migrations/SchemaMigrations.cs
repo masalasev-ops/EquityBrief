@@ -822,7 +822,116 @@ public static class SchemaMigrations
         new Migration(199, "create indicator_by_name and member_reading_by_session, which the pages alone read", CreatePageReadIndexes),
         new Migration(200, "create indicator_valued, news_article_by_session, source_document_by_fetched, long_filing_by_filed and ladder_by_state, which the pages alone read", CreateFirstDrawingIndexes),
         new Migration(201, "drop the index indicator_valued, which the night's indicator step wrote again on every row it rewrites; no table and no row moves", DropIndicatorValued),
+        new Migration(202, "create treasury_bill, verdict_account, verdict_trade and verdict_week, the verdict sums' bills and each rule's account", CreateVerdictSums),
     ];
+
+    // The verdict sums: each session's 3-month Treasury bill, and each run's figures, picks and weeks for each rule's half or live
+    // account, every row standing under the run that wrote it. No row is updated or deleted, each table's triggers refusing both.
+    // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+    // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
+    const string CreateVerdictSums = @"
+        CREATE TABLE treasury_bill (
+            session_date  TEXT NOT NULL,
+            three_month   REAL NOT NULL,
+            run_id        TEXT NOT NULL,
+            PRIMARY KEY (session_date)
+        ) STRICT;
+
+        CREATE TRIGGER treasury_bill_takes_inserts_alone_on_change BEFORE UPDATE ON treasury_bill
+        BEGIN SELECT RAISE(ABORT, 'treasury_bill takes inserts alone.'); END;
+
+        CREATE TRIGGER treasury_bill_takes_inserts_alone_on_delete BEFORE DELETE ON treasury_bill
+        BEGIN SELECT RAISE(ABORT, 'treasury_bill takes inserts alone.'); END;
+
+        CREATE TABLE verdict_account (
+            run_id           TEXT NOT NULL,
+            index_code       TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family           TEXT NOT NULL,
+            half             TEXT NOT NULL CHECK (half IN ('long', 'recent', 'live')),
+            state            TEXT NOT NULL CHECK (state IN ('walked', 'rebuilding', 'not walked')),
+            why              TEXT,
+            first_session    TEXT,
+            last_session     TEXT,
+            picks            INTEGER NOT NULL CHECK (picks >= 0),
+            counted          INTEGER NOT NULL CHECK (counted >= 0),
+            record_edge      REAL,
+            taken            INTEGER NOT NULL CHECK (taken >= 0),
+            no_cash          INTEGER NOT NULL CHECK (no_cash >= 0),
+            skipped          INTEGER NOT NULL CHECK (skipped >= 0),
+            no_trade         INTEGER NOT NULL CHECK (no_trade >= 0),
+            weeks            INTEGER NOT NULL CHECK (weeks >= 0),
+            start_value      TEXT NOT NULL,
+            end_value        TEXT,
+            sharpe           REAL,
+            fall             REAL,
+            fall_high        TEXT,
+            fall_low         TEXT,
+            fall_back        TEXT,
+            fall_weeks       INTEGER,
+            fund             TEXT NOT NULL,
+            fund_end_value   TEXT,
+            fund_sharpe      REAL,
+            fund_fall        REAL,
+            fund_fall_high   TEXT,
+            fund_fall_low    TEXT,
+            fund_fall_back   TEXT,
+            fund_fall_weeks  INTEGER,
+            worked_at        TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, family, half)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_account_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_account
+        BEGIN SELECT RAISE(ABORT, 'verdict_account takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_account_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_account
+        BEGIN SELECT RAISE(ABORT, 'verdict_account takes inserts alone.'); END;
+
+        CREATE TABLE verdict_trade (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            ordinal     INTEGER NOT NULL CHECK (ordinal >= 0),
+            ticker      TEXT NOT NULL,
+            listed      TEXT NOT NULL,
+            bought      TEXT,
+            sold        TEXT,
+            result      REAL,
+            benchmark   REAL,
+            edge        REAL,
+            buy         TEXT,
+            stop        TEXT,
+            sale        TEXT,
+            share_count INTEGER NOT NULL CHECK (share_count >= 0),
+            taken       TEXT NOT NULL CHECK (taken IN ('taken', 'no cash', 'skipped', 'no trade')),
+            why         TEXT,
+            PRIMARY KEY (run_id, index_code, family, half, ordinal)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;
+
+        CREATE TABLE verdict_week (
+            run_id        TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family        TEXT NOT NULL,
+            half          TEXT NOT NULL CHECK (half IN ('long', 'recent', 'live')),
+            line          TEXT NOT NULL CHECK (line IN ('account', 'fund')),
+            session_date  TEXT NOT NULL,
+            value         TEXT NOT NULL,
+            result        REAL NOT NULL,
+            bill          REAL,
+            PRIMARY KEY (run_id, index_code, family, half, line, session_date)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_week_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_week
+        BEGIN SELECT RAISE(ABORT, 'verdict_week takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_week_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_week
+        BEGIN SELECT RAISE(ABORT, 'verdict_week takes inserts alone.'); END;";
 
     // The index of the nights holding a 200-day average names the value in its condition, and the night's indicator step writes
     // every stock's whole stored series again each night, so every row it rewrote took the index's entry out and put it back,

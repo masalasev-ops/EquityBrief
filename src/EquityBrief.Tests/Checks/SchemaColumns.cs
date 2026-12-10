@@ -246,6 +246,9 @@ public class SchemaColumns
     // 24.38's figure of how much each report's words moved.
     internal static string[] FilingTextStoreRows => [CheckReach.Key(Scope.StoresTable, "Filing texts")];
 
+    // The verdict sums' bills, and each rule's picks, accounts and weeks as a sums run walked them.
+    internal static string[] VerdictSumsStoreRows => [.. new[] { "Treasury bills", "Verdict trades", "Verdict accounts", "Verdict weeks" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
+
     // The buy range's widths test.
     internal static string[] BuyRangeStoreRows => [CheckReach.Key(Scope.StoresTable, "Buy range widths")];
 
@@ -438,6 +441,7 @@ public class SchemaColumns
             .. CheckSettlingStoreRows,
             .. ReviewStoreRows,
             .. ResearchStoreRows,
+            .. VerdictSumsStoreRows,
             .. PickerRuleStoreRows,
             .. PickerVersionStoreRows,
             .. JudgeReviewStoreRows,

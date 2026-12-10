@@ -41,9 +41,9 @@ public sealed record SetupLongRecord(string Index, string Family, double? EdgePe
 
     public int? LongPicks { get; init; }
 
-    // The day the 24.19 corrections to the long history's reader landed, on or after which a build of the long ledger counts
-    // as built through them.
-    public static DateOnly LongRebuiltOn { get; } = new(2026, 11, 24);
+    // The day the corrections to the long history's reader landed, on or after which a build of the long ledger counts as
+    // built through them.
+    public static DateOnly LongRebuiltOn => EquityBrief.Core.History.LongLedger.RebuiltOn;
 
     // A price family's record, of a figure or of too few picks, which the box draws in its two periods side by side.
     public bool Periods => BookLine is null && ReachesBack is null && EdgePerPick is not null;

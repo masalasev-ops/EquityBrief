@@ -265,6 +265,10 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `judge_run` | JudgePicker | none | none |
 | `judge_ask` | JudgePicker | none | none |
 | `judge_pick` | JudgePicker | none | none |
+| `treasury_bill` | VerdictSums | none | none |
+| `verdict_account` | VerdictSums | none | none |
+| `verdict_trade` | VerdictSums | none | none |
+| `verdict_week` | VerdictSums | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
 
 **`bar` has four inserters and two deleters, and that is the one exception this file argues for.** Backfill inserts a name's first year, once, on the run that finds it holding none. BarFetcher inserts the day's bars and drops the sessions that fall out of the retention window on the night they fall out of it. CorporateActionChecker deletes and reinserts a name's whole year when an action changes its adjusted prices. LateBarAsker appends a member's one bar of the night, which the day file did not carry, and moves no stored bar (see: A member missing from the night's day file is asked for with its own request at the end of the fetch and once more in the off-peak run, at most 20 asks a night).
@@ -1399,6 +1403,109 @@ Grain: one row per session the Treasury published a 10-year par yield for.
 Primary key: `session_date`.
 
 **The Treasury's own 10-year par yield, kept a session a row by the Treasury reader alone** (see: The Treasury's 10-year par yield is read once a night after the close and kept a session a row). The night's step asks for the session's calendar year once and inserts each session to the night's that the table does not hold, a session held keeping its first row; nothing updates or deletes a row. A session whose 10-year cell the Treasury left empty is not stored, and an empty answer stores nothing. The name page reads the newest row on or before its night and the year's rows for a payer's dividend; no rule, list or gate reads the table, and it is apart from `market_bar` because the Treasury is not the provider and a yield is no close.
+
+### treasury_bill
+Grain: one row per session from 2005 the Treasury published a 3-month par yield for, from 25.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `session_date` | TEXT | the session, as the Treasury's table dates it |
+| `three_month` | REAL | the 3-month par yield in per cent, a statistic, as the Treasury published it |
+| `run_id` | TEXT | the sums run that kept it |
+
+Primary key: `session_date`.
+
+**The Treasury's 3-month bill a session, kept by the verdict sums alone and read by no night** (see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own). A sums run asks the Treasury for each calendar year from 2005 to the year of the newest session `bar` holds, one request a year, but a year the table holds a session of before the year of its newest row, and inserts each session of those years to that newest session whose 3-month cell is not empty and which the table does not hold, a session held keeping its first row; triggers refuse an update and a delete. A week, Monday to Sunday, takes as its bill the 3-month yield of its newest session to its last one walked that holds a row, over 100 and over 52, and none where no session of the week holds one. It is apart from `treasury_yield`, whose rows the night writes from 21.13 and updates none of, so the years before hold no 3-month figure there and filling them would give its rows a second writer.
+
+### verdict_account
+Grain: one row per sums run, index, family and half of a rule's record walked as one account: `long` for the long test's years to 2018, `recent` for the plan's test from 2019 and `live` for the rule's account as Accounts walks it, from 25.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that worked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `half` | TEXT | `long`, `recent` or `live` |
+| `state` | TEXT | `walked`; `rebuilding`, a long half whose index's long ledger has not been rebuilt and followed by a long test since the long history's reader was corrected; or `not walked`, with why |
+| `why` | TEXT | why the half was not walked, null where it was |
+| `first_session` | TEXT | the first session walked, null where none was |
+| `last_session` | TEXT | the last session walked |
+| `picks` | INTEGER | the picks the half lists, every one the account was offered |
+| `counted` | INTEGER | the picks its record box's figure is over |
+| `record_edge` | REAL | the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, a statistic, null where none is counted |
+| `taken` | INTEGER | the picks the account bought |
+| `no_cash` | INTEGER | the picks it skipped because the free cash was under the cost |
+| `skipped` | INTEGER | the picks it skipped for another reason, a stock it held already among them |
+| `no_trade` | INTEGER | the picks that made no trade to buy, as their walk has them |
+| `weeks` | INTEGER | the weeks of results the account holds |
+| `start_value` | TEXT | the money it started with, a price |
+| `end_value` | TEXT | its value at the last session's close, a price |
+| `sharpe` | REAL | its mean weekly result above the week's bill over their standard deviation, times the square root of 52, a statistic; null under two weeks, where a week holds no bill or where the results never differ, and on the live line until its weeks reach section 17's "The live line's wait" |
+| `fall` | REAL | its worst fall from a high, read on each session's close, as a fraction of the high, a statistic, null where the value never fell below a high and on the live line until its weeks reach the same row |
+| `fall_high` | TEXT | the session of that high |
+| `fall_low` | TEXT | the session of the low after it |
+| `fall_back` | TEXT | the first session the value stood at the high again, null where it has not |
+| `fall_weeks` | INTEGER | the weeks from the low back to the high, or from the low to the last session where it is not back yet |
+| `fund` | TEXT | the index's fund held over the same sessions, `SPY`, `IJH` or `IJR` |
+| `fund_end_value` | TEXT | the fund's value at the last session's close, bought with the same money at its close before the first session, or at the first session's where none is held before it, a price |
+| `fund_sharpe` | REAL | the fund's Sharpe ratio over the same weeks, a statistic |
+| `fund_fall` | REAL | the fund's worst fall from a high, a statistic |
+| `fund_fall_high` | TEXT | the session of the fund's high |
+| `fund_fall_low` | TEXT | the session of its low |
+| `fund_fall_back` | TEXT | the first session it stood at the high again |
+| `fund_fall_weeks` | INTEGER | the weeks from its low back to the high, or to the last session |
+| `worked_at` | TEXT | the instant the run stored it |
+
+Primary key: `run_id`, `index_code`, `family`, `half`.
+
+**Each rule's half as a sums run walked it, inserted by the verdict sums alone with its row on the run log, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock) (see: Sharpe is read off an account's weekly results above the week's Treasury bill) (see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild). Every row of a run is written in one transaction with the run's row on `run_log`, so a run that stops part way leaves the last whole run standing, and a page reads the newest run whose row on the run log has ended; triggers refuse an update and a delete.
+
+### verdict_trade
+Grain: one row per sums run, index, family, half and pick the half lists, from 25.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that listed it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `half` | TEXT | `long` or `recent` |
+| `ordinal` | INTEGER | its place in the half's list, from 0, as its walk lists the picks |
+| `ticker` | TEXT | the stock |
+| `listed` | TEXT | the night that listed it |
+| `bought` | TEXT | the session it was bought, null where it made no trade |
+| `sold` | TEXT | the session it was sold, null where it is open or made no trade |
+| `result` | REAL | its result per $1 risked after costs, a statistic, as its walk gives it |
+| `benchmark` | REAL | its benchmark per $1 risked, the index's other stocks bought the same way on the same days, a statistic |
+| `edge` | REAL | its result less its benchmark, a statistic |
+| `buy` | TEXT | the price the account bought it at, a price |
+| `stop` | TEXT | the stop its risk is counted to, a price |
+| `sale` | TEXT | the price the account sold it at, its buy moved by its result in that risk, a price |
+| `share_count` | INTEGER | the shares the account bought, 0 where it bought none |
+| `taken` | TEXT | `taken`, `no cash`, `skipped` or `no trade` |
+| `why` | TEXT | why it was skipped or made no trade, null where it was taken |
+
+Primary key: `run_id`, `index_code`, `family`, `half`, `ordinal`.
+
+**Each pick a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock). The picks come from the same two walks that give a rule's record box its figures, the plan's test from 2019 and the per-rule walk over the long history to 2018, through their own code unchanged, so a half's mean edge over its picks is the record box's figure; triggers refuse an update and a delete.
+
+### verdict_week
+Grain: one row per sums run, index, family, half, line and week of an account a sums run walked, from 25.1.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that walked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `half` | TEXT | `long`, `recent` or `live` |
+| `line` | TEXT | `account` for the rule's account, `fund` for its index's fund held over the same sessions |
+| `session_date` | TEXT | the week's last session walked |
+| `value` | TEXT | the value at that session's close, a price |
+| `result` | REAL | the week's result, the value against the week before's, a statistic |
+| `bill` | REAL | the week's bill, as `treasury_bill` states it, a statistic, null where no session of the week holds one |
+
+Primary key: `run_id`, `index_code`, `family`, `half`, `line`, `session_date`.
+
+**Each week a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Sharpe is read off an account's weekly results above the week's Treasury bill). A week runs Monday to Sunday and stands at its last session walked; its result is its value against the week before's, the first week's against the money the line started with. Triggers refuse an update and a delete.
 
 ### short_interest
 Grain: one row per stock per settlement FINRA reported its consolidated short interest at.

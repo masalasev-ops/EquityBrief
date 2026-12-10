@@ -160,6 +160,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "picks-proof" => await PicksProofVerb(args),
     "account-audit" => await AccountAuditVerb(args),
     "site-sweep" => await SiteSweepVerb(args),
+    "verdict-sums" => await VerdictSumsVerb(args),
     "writers" => await WritersVerb(args),
     "night-note" => await NightNoteVerb(args),
     "survivor-retire" => await SurvivorRetireVerb(args),
@@ -929,6 +930,33 @@ static async Task<int> PaperFiguresVerb(string[] args)
     }
 
     return 0;
+}
+
+// The verdict sums, by its weekly task, after each monthly run and by hand: it waits by itself for the night, the picker, the
+// proof, the sweep, a fill check and the monthly run, and ends at once where another sums run waits or runs. '--proof' writes
+// the proof page under the data root and no row; '--treasury <folder>' reads the Treasury's yearly files captured there. It
+// asks for nothing needing a key, so it reads no secrets file, whoever started it.
+// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: The secrets file is read by the worker alone, and no script or command or error prints any of it
+static async Task<int> VerdictSumsVerb(string[] args)
+{
+    var configuration = WorkerConfiguration.WithoutSecrets(AppContext.BaseDirectory);
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    ITreasuryYieldFeed feed = VerbArguments.Value(args, "--treasury") is { } captured
+        ? RecordedTreasuryYieldFeed.FromFolder(captured)
+        : TreasuryParYieldFeed.Live();
+
+    try
+    {
+        return await new EquityBrief.Worker.Verdicts.VerdictSums(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, feed)
+            .RunAsync(args.Contains("--proof", StringComparer.Ordinal), Console.Out);
+    }
+    catch (Exception failure) when (failure is SqliteException or IOException or InvalidOperationException)
+    {
+        Console.Error.WriteLine($"{EquityBrief.Worker.Verdicts.VerdictSums.Stage}: " + failure.Message);
+
+        return 1;
+    }
 }
 
 // From 24.12, by hand on the operator's word: the two fallback lines filled once for every member's filer, from the SEC's
@@ -2312,7 +2340,7 @@ static async Task<int> SurvivorRetireVerb(string[] args)
 static int NoVerb()
 {
     Console.Error.WriteLine(
-        "EquityBrief.Worker: no verb given. 118 are built:'migrate' applies pending migrations, " +
+        "EquityBrief.Worker: no verb given. 119 are built:'migrate' applies pending migrations, " +
         "'nightly --fixture <folder>' runs the night's steps in order, with '--resume' running the rest of the newest " +
         "night from the first step its tries have not finished, " +
         "'fundamentals --ticker <TICKER>' fetches one name's quarters and balance sheet, " +
@@ -2627,6 +2655,7 @@ static int NoVerb()
         "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
         "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
+        "'verdict-sums' waits for the night, the AI stock picker, the picks proof, the site sweep, a fill check and the monthly run, whoever started them, reads the Treasury's 3-month bills a year a request and stores the S&P 500's pullback walked as one account over each half of its record and as its live account with each one's Sharpe ratio and worst fall beside its fund's, ending at once where another sums run waits or runs, with '--proof' writing the proof page under the data root and no row and '--treasury <folder>' reading the Treasury's yearly files captured there, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +
         "'survivor-retire --id <survivor> --why <words>' retires a queued survivor on the operator's word, its picks kept and no night walking it again, refusing one not queued, " +

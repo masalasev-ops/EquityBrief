@@ -1,0 +1,13 @@
+{
+  "derivation": "derived",
+  "derivedFrom": "the 3 Mo column of treasury-2020.csv read by eye at three sessions, the first of the year, the low of March and the last; the count of sessions holding a 3-month yield counted with Python over the file's lines",
+  "file": "treasury-2020.csv",
+  "sessions": 251,
+  "first": "2020-01-02",
+  "last": "2020-12-31",
+  "threeMonth": [
+    {"session": "2020-01-02", "yield": 1.54},
+    {"session": "2020-03-23", "yield": 0.02},
+    {"session": "2020-12-31", "yield": 0.09}
+  ]
+}

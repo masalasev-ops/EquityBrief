@@ -238,6 +238,9 @@ public partial class FixtureExpectations
             // Section 18's row of a month in which no idea passes.
             .. NeverStuckClaims,
 
+            // Section 17's row of the live line's wait and section 18's row of a year of bills the Treasury refuses.
+            .. VerdictSumsClaims,
+
             // 24.24: section 17's row of the picker within each index and section 18's row of a night with no stock marked.
             .. JudgeIndexClaims,
             // 24.11: section 18's row of the steps and entries the split rule sets aside, by cause.

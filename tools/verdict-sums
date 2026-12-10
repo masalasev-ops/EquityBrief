@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# What the scheduler calls on Saturdays at 14:00 UTC, and what tools/monthly starts as a process of its own once the monthly
+# run has ended: the verdict sums, from a clean copy of the committed code, as tools/offpeak builds one: main's own commit,
+# read from the main branch with no fetch whatever branch the checkout is on, exported whole with `git archive` into the data
+# root's folder of nights, one folder a commit, built once in Release and reused where a night built that commit already; the
+# data root is the checkout's, named by absolute path, so the copy never finds, creates or writes a store of its own. A main
+# holding a commit origin/main does not have is refused before any worker exists.
+#
+# The worker's verdict-sums verb waits by itself for the night, the AI stock picker, the picks proof, the site sweep, a fill
+# check and the monthly run, whoever started them, saying so under the data root's waiting folder, and ends at once where
+# another sums run waits or runs; then it reads the Treasury's bills and stores each rule's account and figures.
+#
+#   tools/verdict-sums            the sums, stored
+#   tools/verdict-sums --proof    the proof page under the data root's verdict-sums folder, and no row written
+#   tools/verdict-sums --check    print what a run would build and run, and run nothing
+set -euo pipefail
+
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+{
+# The root in the form the platform's own tools read, as tools/nightly reads it.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
+cd "$root"
+
+data="${EquityBrief__DataRoot:-$root/data}"
+case "$data" in
+    /*|[A-Za-z]:*) ;;
+    *) data="$root/$data" ;;
+esac
+mkdir -p "$data"
+
+check=0
+pass=()
+
+for argument in "$@"; do
+    case "$argument" in
+        --check) check=1 ;;
+        --proof) pass+=("$argument") ;;
+        *) echo "verdict-sums: '$argument' is not an argument this script takes" >&2; exit 1 ;;
+    esac
+done
+
+refuse() {
+    echo "verdict-sums: refused before any worker exists: $1" >&2
+    exit 1
+}
+
+branch="$(git symbolic-ref --short -q HEAD || true)"
+commit="$(git rev-parse --verify -q 'refs/heads/main^{commit}' || true)"
+
+if [ -z "$commit" ]; then
+    refuse "the checkout holds no main branch, so no build was made"
+fi
+
+short="${commit:0:12}"
+note="built from $short"
+
+if [ "$branch" != "main" ]; then
+    note="$note, main's own commit while the checkout is on '${branch:-no branch}'"
+fi
+
+if git rev-parse --verify -q refs/remotes/origin/main >/dev/null; then
+    ahead="$(git rev-list --count "origin/main..$commit")"
+
+    if [ "$ahead" != 0 ]; then
+        refuse "main holds $ahead commit(s) origin/main does not have, so no build was made from it"
+    fi
+
+    behind="$(git rev-list --count "$commit..origin/main")"
+
+    if [ "$behind" != 0 ]; then
+        note="$note, $behind commit(s) behind origin/main"
+    fi
+else
+    note="$note, with no origin/main to read against"
+fi
+
+copies="$data/nights"
+copy="$copies/$short"
+
+worker_in() {
+    find "$1/src/EquityBrief.Worker/bin/Release" -name EquityBrief.Worker.dll 2>/dev/null | head -n 1 || true
+}
+
+built="$(worker_in "$copy")"
+
+if [ "$check" = 1 ]; then
+    echo "verdict-sums: would run $commit, $note"
+    echo "verdict-sums: copy $copy, ${built:+built already}${built:-to build}"
+    echo "verdict-sums: data root $data"
+    echo "verdict-sums: would wait for the night, the AI stock picker, the picks proof, the site sweep, a fill check and the monthly run, then read the Treasury's bills and work each rule's account${pass[*]:+, writing the proof page and no row}"
+    exit 0
+fi
+
+if [ -z "$built" ]; then
+    started=$SECONDS
+    rm -rf "$copy" "$copy.partial"
+    mkdir -p "$copy.partial"
+    git archive "$commit" | tar -x -C "$copy.partial"
+    dotnet build "$copy.partial/src/EquityBrief.Worker" -c Release --nologo -v quiet
+    mv "$copy.partial" "$copy"
+    built="$(worker_in "$copy")"
+
+    if [ -z "$built" ]; then
+        echo "verdict-sums: the build of $short left no worker assembly under $copy" >&2
+        exit 1
+    fi
+
+    note="$note, built in $((SECONDS - started)) s"
+else
+    note="$note, build reused"
+fi
+
+touch "$copy"
+. "$root/tools/nights-keep"
+keep_nights "$copies" "$copy" "$data/night.build"
+
+echo "verdict-sums: $note"
+
+export EquityBrief__DataRoot="$data"
+
+exec dotnet "$built" verdict-sums "${pass[@]}"
+}

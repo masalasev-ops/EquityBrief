@@ -254,6 +254,11 @@ public class PriceStorageForm
         // typical move in, the price that distance stands at to the cent out, through `Statistic.ToPrice`. It is the probable
         // price row's one crossing, drawn and never read by a rule.
         // see: A plan card states the probable price at its time limit under its take-profit, by the past cases like it or at random
+        //
+        // `VerdictWalks.Price` joined it with the verdict sums: a pick's fill, its stop and its sale as the walk worked them in,
+        // the price the account bought, stopped and sold it at out, through `Statistic.ToPrice`, none where the walk gives no
+        // finite price. It is the one crossing of the account the sums walk.
+        // see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -286,6 +291,7 @@ public class PriceStorageForm
                 "UniverseScreen.cs: Distance",
                 "ValuationReading.cs: OverValue",
                 "ValuationReading.cs: Yield",
+                "VerdictWalks.cs: Price",
             ],
             crossings);
     }
