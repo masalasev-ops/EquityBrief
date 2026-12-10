@@ -181,8 +181,9 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows_written, 0, 0, '0', $detail);";
 
-    // `again` prices every stored trade over what an earlier run wrote, as the remedy does.
-    public async Task<FillOutcome> RunAsync(string runId, bool again = false, CancellationToken cancellation = default)
+    // `again` prices every stored trade over what an earlier run wrote, as the remedy does; `only` prices again the trades it
+    // names and no other, so a remedy booking a listed correction re-prices nothing beside it.
+    public async Task<FillOutcome> RunAsync(string runId, bool again = false, IReadOnlySet<(string Source, string Index, string Owner, string Ticker, DateOnly Session)>? only = null, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
 
@@ -202,7 +203,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
         var trades = await TradesAsync(connection, cancellation);
         var standing = await StandingAsync(connection, cancellation);
-        var due = trades.Where(trade => again || Due(trade, standing.TryGetValue(Key(trade), out var held) ? held : null)).ToArray();
+        var due = trades.Where(trade => only is not null ? only.Contains(Key(trade)) : again || Due(trade, standing.TryGetValue(Key(trade), out var held) ? held : null)).ToArray();
         var dueKeys = due.Select(Key).ToHashSet();
         var next = due
             .Select(trade => trade.Session)
@@ -591,6 +592,38 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
     }
 
     static (string, string, string, string, DateOnly) Key(StoredTrade trade) => (trade.Source, trade.Index, trade.Owner, trade.Ticker, trade.Session);
+
+    // One trade's stored fill row in words, or none where it holds no row: what the fill step by hand prints of a trade it
+    // was named, before it prices the trade again and after.
+    public static async Task<string> RowAsync(string databaseFile, (string Source, string Index, string Owner, string Ticker, DateOnly Session) trade, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = Command(connection, null, @"
+            SELECT filled_on, fill, sold_on, sale, result, reason FROM trade_fill
+            WHERE source = $source AND index_code = $index AND owner = $owner AND ticker = $ticker AND session_date = $session;",
+            [("$source", trade.Source), ("$index", trade.Index), ("$owner", trade.Owner), ("$ticker", trade.Ticker), ("$session", Stamp(trade.Session))]);
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        if (!await reader.ReadAsync(cancellation))
+        {
+            return "no row";
+        }
+
+        string Of(int at) => reader.IsDBNull(at) ? "-" : Convert.ToString(reader.GetValue(at), CultureInfo.InvariantCulture)!;
+
+        return $"bought {Of(0)} at {Of(1)}, sold {Of(2)} at {Of(3)}, result {Of(4)}, reason {Of(5)}";
+    }
+
+    // Whether the store holds the trade a fill by hand was named, so a name matching no stored trade is refused rather than
+    // pricing nothing.
+    public static async Task<bool> HoldsAsync(string databaseFile, (string Source, string Index, string Owner, string Ticker, DateOnly Session) trade, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        return (await TradesAsync(connection, cancellation)).Any(stored => Key(stored) == trade);
+    }
 
     async Task<Dictionary<(string, string, string, string, DateOnly), (double? Result, double? Benchmark, string? Reason)>> StandingAsync(SqliteConnection connection, CancellationToken cancellation)
     {
