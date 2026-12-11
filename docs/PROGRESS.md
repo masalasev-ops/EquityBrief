@@ -14065,3 +14065,26 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.44 ruling - December's monthly run replaced by January's, and the three picker fields carried again   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answers 5 and 6 of 2026-12-11 to phase 24's first sign-off review, word for word in
+            `prompts/2026-12-11-24.44-phase-24-signoff-first-review-report.md`: "December's monthly run: replaced by the
+            January run. Record it so." and "C17: restore the three picker fields to the carried list, stating where
+            each is owed. Do not fill them in this pull request."
+Ruled:      December's monthly run is replaced by the run of 2027-01-02: its steps after the S&P 600's check, owed on
+            the operator's word, are not run, and the lessons' model time to be measured before 5 Dec is not measured;
+            the January run does both, over the readings refilled before it. The three fields of the AI stock picker's
+            facts set aside at 24.1, still held in `JudgeFacts.Dropped`, stand on the carried list again, none filled
+            here. The 24.1 approval, word for word in `prompts/2026-11-19-24.1-judge-fields-approved.md`: "Drop the
+            other three for now: the nearest support's strength, upgrades less downgrades, and a cluster of insider
+            buyers. Record them on phase 24's carried list, to be filled with the next change that moves the ledger's
+            pins anyway."
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the monthly run of 2027-01-02 in place of December's remaining steps and the lessons' model time; the
+            nearest support's strength (`band_strength`), owed in the AI stock picker's facts with the next change that
+            moves the ledger's pins; upgrades less downgrades (`rating_actions_net`), owed there with the same change;
+            a cluster of insider buyers (`insider_cluster_buyers`), owed there with the same change.
