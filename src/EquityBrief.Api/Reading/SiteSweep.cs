@@ -146,7 +146,8 @@ public static partial class SiteSweep
         Func<string?>? stopFor = null,
         DateTimeOffset? lastJobEnded = null,
         DateOnly? newestNight = null,
-        Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null)
+        Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null,
+        Func<Task<bool>>? quiet = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -254,7 +255,7 @@ public static partial class SiteSweep
             drawn[address] = page;
             order.Add(page);
 
-            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums);
+            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false);
 
             Found(onPage);
             assertions += made;
@@ -304,10 +305,14 @@ public static partial class SiteSweep
 
         say($"{order.Count} pages drawn");
 
+        var cold = order.Where(page => page.Status == 200 && page.Took > Limit).ToArray();
+
         // Stopped at a safe point: the pages drawn are kept with what each was found to hold, and the counts held against other
         // pages and the presses, which read pages not drawn, are left for a sweep that draws them.
         if (stopped is not null)
         {
+            Found(cold.Select(page => Finding(page, SiteSweepResult.Slow, string.Create(CultureInfo.InvariantCulture, $"it took {page.Took.TotalSeconds:0.0} seconds to answer as first drawn after the night, past the {Limit.TotalSeconds:0} allowed, and the sweep stopped before timing it again"))));
+
             var line = string.Create(CultureInfo.InvariantCulture, $"it stopped at a safe point, {order.Count} of {order.Count + queue.Count} pages found so far drawn, because {stopped}");
 
             findings.Add(new SiteSweepFinding(SiteSweepResult.Itself, string.Empty, string.Empty, SiteSweepResult.Links, line));
@@ -322,6 +327,34 @@ public static partial class SiteSweep
 
             Found(Away(page, away, drawn).Select(words => new SiteSweepFinding(NameOf(page.Address), page.Index, page.Filter, SiteSweepResult.Counts, words)));
             assertions += away.Length;
+        }
+
+        // Each page past the limit as first drawn after the night is timed again once nothing else runs, and held to the limit by
+        // that time alone; its first time is kept beside it as information.
+        // see: A page is held to 3 seconds as timed with nothing else running, its time first drawn after the night kept beside it
+        if (cold.Length > 0)
+        {
+            var alone = quiet is null || await quiet();
+
+            say(string.Create(CultureInfo.InvariantCulture, $"{cold.Length} pages past {Limit.TotalSeconds:0} seconds as first drawn, timed again {(alone ? Alone : NotAlone)}"));
+
+            foreach (var page in cold)
+            {
+                var timer = Stopwatch.StartNew();
+                int status;
+
+                try
+                {
+                    (status, _) = await surface(SinglePageApp.ServerRouteOf(page.Address)!);
+                }
+                catch (Exception failed) when (failed is not OutOfMemoryException)
+                {
+                    status = 500;
+                }
+
+                Found([Timed(page, status == 200 ? timer.Elapsed : null, alone)]);
+                assertions++;
+            }
         }
 
         if (press is not null && presses is { Count: > 0 } asked)
@@ -340,6 +373,35 @@ public static partial class SiteSweep
         }
 
         return new Sweep(order, findings, assertions);
+    }
+
+    static SiteSweepFinding Finding(Drawn page, string kind, string words) => new(NameOf(page.Address), page.Index, page.Filter, kind, words);
+
+    public const string Alone = "with nothing else running";
+
+    public const string NotAlone = "while another run still went on";
+
+    // The longest the sweep waits for every other run to end before it times its slow pages again; past it, it times them
+    // again at once and says another run still went on.
+    public static readonly TimeSpan QuietWait = TimeSpan.FromHours(1);
+
+    // Whether nothing runs over the data root but the sweep and the work after the night that started it.
+    public static bool NothingElseRuns(IReadOnlyList<(string Verb, int Process)> held) =>
+        held.All(one => one.Verb is Verb or EquityBrief.Core.Configuration.RunningWork.AfterNight);
+
+    // A page past the limit as first drawn, held to the limit by its time drawn again, slow only where that time is past it too,
+    // and its first time kept as information where it is not; a page that did not answer again stays slow by its first time.
+    public static SiteSweepFinding Timed(Drawn page, TimeSpan? again, bool alone)
+    {
+        var first = string.Create(CultureInfo.InvariantCulture, $"{page.Took.TotalSeconds:0.0} seconds as first drawn after the night");
+        var when = alone ? Alone : NotAlone;
+
+        return again switch
+        {
+            null => Finding(page, SiteSweepResult.Slow, string.Create(CultureInfo.InvariantCulture, $"it took {first}, past the {Limit.TotalSeconds:0} allowed, and did not answer when drawn again")),
+            { } took when took > Limit => Finding(page, SiteSweepResult.Slow, string.Create(CultureInfo.InvariantCulture, $"it took {took.TotalSeconds:0.0} seconds to answer {when}, past the {Limit.TotalSeconds:0} allowed, and {first}")),
+            { } took => Finding(page, SiteSweepResult.Drawn, string.Create(CultureInfo.InvariantCulture, $"it took {first}, and {took.TotalSeconds:0.0} seconds {when}")),
+        };
     }
 
     // How long before a night's usual start the sweep stops, and how long after it a night that has not taken its lock yet is
@@ -378,7 +440,7 @@ public static partial class SiteSweep
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.
-    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null)
+    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true)
     {
         var found = new List<SiteSweepFinding>();
         var made = 2;
@@ -392,7 +454,7 @@ public static partial class SiteSweep
             return (found, made);
         }
 
-        if (page.Took > Limit)
+        if (timed && page.Took > Limit)
         {
             Say(SiteSweepResult.Slow, string.Create(CultureInfo.InvariantCulture, $"it took {page.Took.TotalSeconds:0.0} seconds to answer, past the {Limit.TotalSeconds:0} allowed"));
         }

@@ -162,6 +162,51 @@ public partial class ReadSurface
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"3 planted\" counts 3 over a line saying there are none");
     }
 
+    // The S&P 400's accounts page past 3 seconds as first drawn and quick when timed again with nothing else running is no
+    // finding, its first time kept as information, while its orders page past it both times is slow by its second time; the wait for
+    // quiet runs only the sweep and the work after the night started it, and a wait given up says another run went on.
+    // see: A page is held to 3 seconds as timed with nothing else running, its time first drawn after the night kept beside it
+    [Fact]
+    public async Task APageSlowOnlyAsFirstDrawnIsTimedAgainWithNothingElseRunningAndKeptAsInformation()
+    {
+        using var store = SweptNight();
+        var asked = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        var sweep = await SweepAsync(store, async (route, status, body) =>
+        {
+            asked[route] = asked.GetValueOrDefault(route) + 1;
+
+            if ((route == "/screens/paper/accounts?universe=400" && asked[route] == 1) || route == "/screens/paper/orders?universe=400")
+            {
+                await Task.Delay(SiteSweep.Limit + TimeSpan.FromMilliseconds(300));
+            }
+
+            return (status, body);
+        });
+
+        const string Accounts = "Paper trading's accounts (#/paper/accounts?universe=400)";
+
+        Assert.DoesNotContain(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Slow } && finding.Page == Accounts);
+
+        var kept = Assert.Single(sweep.Findings, finding => finding.Page == Accounts);
+
+        Assert.Equal(SiteSweepResult.Drawn, kept.Kind);
+        Assert.Matches(@"^it took 3\.\d seconds as first drawn after the night, and 0\.\d seconds with nothing else running$", kept.Words);
+        Assert.Equal(2, asked["/screens/paper/accounts?universe=400"]);
+
+        var orders = Assert.Single(sweep.Findings, finding => finding.Page.EndsWith("(#/paper/orders?universe=400)", StringComparison.Ordinal) && finding.Kind == SiteSweepResult.Slow);
+
+        Assert.Matches(@"^it took 3\.\d seconds to answer with nothing else running, past the 3 allowed, and 3\.\d seconds as first drawn after the night$", orders.Words);
+        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([kept]));
+
+        var page = new SiteSweep.Drawn("#/marking", string.Empty, string.Empty, 200, string.Empty, TimeSpan.FromSeconds(21.9), Newest: true);
+
+        Assert.Equal("it took 21.9 seconds as first drawn after the night, and 0.5 seconds while another run still went on", SiteSweep.Timed(page, TimeSpan.FromSeconds(0.46), alone: false).Words);
+        Assert.Equal(SiteSweepResult.Slow, SiteSweep.Timed(page, null, alone: true).Kind);
+        Assert.True(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), (EquityBrief.Core.Configuration.RunningWork.AfterNight, 2)]));
+        Assert.False(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), ("off-peak", 3)]));
+    }
+
     // A tab's figure the page it opens does not draw, and a count above nought over a table with no row.
     [Fact]
     public void TheSweepFindsATabAgainstItsPageAndACountOverAnEmptyTable()

@@ -5811,6 +5811,28 @@ if (copyServer is not null && sweeping)
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
             + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));
 
+        var sweepRoot = app.Services.GetRequiredService<StoreLocation>().DataRoot;
+        var stopFor = SiteSweep.StopFor(sweepRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync()));
+
+        // The wait for every other run to end before the slow pages are timed again, bounded and given up where the night is due.
+        // see: A page is held to 3 seconds as timed with nothing else running, its time first drawn after the night kept beside it
+        async Task<bool> QuietAsync()
+        {
+            var until = clock.UtcNow + SiteSweep.QuietWait;
+
+            while (!SiteSweep.NothingElseRuns(EquityBrief.Core.Configuration.RunningWork.Held(sweepRoot)))
+            {
+                if (clock.UtcNow >= until || stopFor() is not null)
+                {
+                    return false;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(30));
+            }
+
+            return true;
+        }
+
         var sweep = await SiteSweep.RunAsync(
             copyServer.AskAsync,
             StatusesAsync,
@@ -5818,11 +5840,12 @@ if (copyServer is not null && sweeping)
             line => Console.WriteLine($"{SiteSweep.Verb}: {line}"),
             SitePresses.Of(swept),
             copyServer.PressAsync,
-            SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())),
+            stopFor,
             lastJobEnded,
             // The newest night as each drawing names it, which every page answered from a drawing is held to.
             await read.RunNightAsync(),
-            read.VerdictSumsAsync);
+            read.VerdictSumsAsync,
+            QuietAsync);
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
         var drawnTimes = SiteSweep.DrawnTimes(main);

@@ -13893,3 +13893,24 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: a page is held to 3 seconds as timed with nothing else running, its first time kept beside it   2026-12-11
+
+Found:      the sign-off review's C24 and the operator's answer 9: the sweep of the night of 10 Dec timed 364 pages past
+            3 seconds as first drawn in the hours after the night, the slowest taking about a second with nothing
+            running, so no sweep was clean.
+Built:      each page past 3 seconds as first drawn is timed again once every page is drawn, after a wait of at most
+            an hour for every other run under `running/` to end, given up where the night is due; slow only where that
+            time is past 3 seconds too, with both times, and otherwise its first time kept as information under "How
+            long pages took to draw after the night"; a sweep stopped short says such a page slow by its first time.
+            The decision.
+Tests:      1 new: a page slow only as first drawn is asked again and kept as information, a page slow both times is
+            slow by its second time, a wait given up says another run went on, and only the sweep and the work after
+            the night count as nothing else running; the card's heading test moved to the new words. 4673 before, 4674
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line deciding a page slow, broken. Every page timed again read as
+            slow: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

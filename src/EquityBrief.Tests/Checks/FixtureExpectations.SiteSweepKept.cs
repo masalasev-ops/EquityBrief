@@ -177,7 +177,7 @@ public partial class FixtureExpectations
         var card = WebUtility.HtmlDecode(MarkRenderer.SweepCard([clean]));
 
         Assert.Contains("<td>Every page held</td><td class=\"r num\">3,323</td><td class=\"r num\">28,438</td><td class=\"r num\">0</td>", card, StringComparison.Ordinal);
-        Assert.Contains("<b>How long Run and each Home took to draw after the night</b>", card, StringComparison.Ordinal);
+        Assert.Contains("<b>How long pages took to draw after the night</b>", card, StringComparison.Ordinal);
         Assert.Contains("Run (#/run/): drawn in the background after the night in 31.0 seconds", card, StringComparison.Ordinal);
         Assert.DoesNotContain("Everything the sweep of", card, StringComparison.Ordinal);
 
