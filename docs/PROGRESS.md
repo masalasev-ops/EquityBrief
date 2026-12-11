@@ -13543,3 +13543,36 @@ Carried:    done conditions 2, 5 and 6, each over the copy on C: and on the oper
             25.12; the checks by hand of 25.1 to 25.6, read off the proof run once it ends; registering the weekly task;
             the sums job's first run on the store, on the operator's word; phase 25's sign-off, owed to a fresh session;
             phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.4 - correction: a pick's beta read off a history row of the readings version before, within a thousandth of today's   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.13; in progress, this correction on the
+            branch `phase-25-4-beta-before`; next, the checks by hand of 25.1 to 25.12 and phase 25's sign-off, owed to a
+            fresh session.
+Ordered:    the operator's word of 2026-12-11 (see: A pick's beta is read off a history row of the readings version
+            before, its beta within a thousandth of today's).
+Found:      every row of `session_reading` the build wrote carries the catalogue's version before the one now, so the sums
+            read every closed pick's beta as none.
+Measured:   read-only on the store through the build's own rebuild code under the version now, 264 history rows, 88 an
+            index, four members on one session a year from 2005 to 2026 drawn with seed 20261211: 217 the same bit for
+            bit, one of them none either way, 47 differing, the largest gap 0.000039, none over 0.001; every row sampled
+            carries `2fb4eb142f91`.
+Built:      `VerdictBetas.Of` reading a `build` row under a version on its list of versions whose history beta reads the
+            same, `2fb4eb142f91` alone, and never a night's row under it; the sums' query reading each row's source; the
+            decision, SCHEMA's `beta` column and 13.17's sentence.
+Tests:      1 new: a run reading a history row under the version before and one under the version now, and counting a
+            night's row under the version before and a history row under another version as none. 4657 before, 4658
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each of the two conditions the change adds to the version test broken in
+            turn. Taking a night's row under the version before: red, 3 readings where 2 were worked. Taking night rows
+            and refusing build rows: red, the half's beta 1.75 where 1.0 was worked. Restored byte for byte before anything
+            was committed.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4658 of 4658 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the sums job's first run on the store, on the operator's word, now reading each closed pick's beta; the checks
+            by hand of 25.1 to 25.12; registering the weekly task; phase 25's sign-off, owed to a fresh session; phase 24's
+            sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

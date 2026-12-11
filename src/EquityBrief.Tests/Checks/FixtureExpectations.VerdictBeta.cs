@@ -10,8 +10,10 @@ namespace EquityBrief.Tests.Checks;
 // fixture-expectations: the verdict sums' beta. Over constructed picks and a constructed fund, worked by hand, each closed
 // pick's beta its reading on its night and its result after beta, a pick that is no trade and one holding no reading left
 // out of both lines, the second counted; and over a constructed store a run reading each closed pick's beta off the
-// readings held for its night under the catalogue's version now, one read under another version counted as holding none.
+// readings held for its night under the catalogue's version now or a history row under the version before, one read under
+// another version, and a night's row under the version before, counted as holding none.
 // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+// see: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's
 public partial class FixtureExpectations
 {
     static JsonElement BetaExpected => SumsExpected("beta");
@@ -139,6 +141,49 @@ public partial class FixtureExpectations
         }
 
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{second}' AND after_beta IS NOT NULL AND beta IS NULL;"));
+    }
+
+    [Fact]
+    public async Task ARunReadsAPicksBetaOffAHistoryRowOfTheVersionBeforeAndNotOffANightsRowOfIt()
+    {
+        const string before = "2fb4eb142f91";
+
+        Assert.NotEqual(before, LedgerReadings.Version);
+        Assert.Equal([before], VerdictBetas.HistoryBetaUnchangedUnder);
+
+        var sessions = SumsSessions(SumsExpected("account").GetProperty("constructed"));
+        using var store = SumsStore(sessions);
+        var feed = RecordedTreasuryYieldFeed.FromFolder(SumsFixture);
+
+        Assert.Equal(0, await new VerdictSums(SumsClock(0), store.DatabaseFile, store.Root, feed).RunAsync(proof: false, new StringWriter()));
+
+        const string first = "verdict-sums-20261207T150000Z";
+        const string closedPicks = "half = 'recent' AND taken <> 'no trade' AND result IS NOT NULL AND sold IS NOT NULL AND buy IS NOT NULL AND stop IS NOT NULL";
+        var closed = Query(store, $"SELECT listed || '|' || ticker FROM verdict_trade WHERE run_id = '{first}' AND {closedPicks} ORDER BY ordinal;");
+
+        Assert.True(closed.Count >= 4, $"Read {closed.Count} closed pick(s), expected at least 4.");
+
+        void Reading(string pick, double beta, string pin, string source)
+        {
+            var (night, ticker) = (pick.Split('|')[0], pick.Split('|')[1]);
+
+            store.Execute($"INSERT INTO session_reading (index_code, session_date, ticker, readings, pin, source) VALUES ('GSPC', '{night}', '{ticker}', '{BetaReadings(beta)}', '{pin}', '{source}');");
+        }
+
+        // A history row under the version before, one under the version now, a night's row under the version before and a
+        // history row under a version whose history beta read differs.
+        Reading(closed[0], 1.5, before, "build");
+        Reading(closed[1], 0.5, LedgerReadings.Version, "build");
+        Reading(closed[2], 3.0, before, "night");
+        Reading(closed[3], 4.0, before + "-earlier", "build");
+
+        Assert.Equal(0, await new VerdictSums(SumsClock(7), store.DatabaseFile, store.Root, feed).RunAsync(proof: false, new StringWriter()));
+
+        const string second = "verdict-sums-20261214T150000Z";
+
+        Assert.Equal([FormattableString.Invariant($"2|{closed.Count - 2}")], Query(store, $"SELECT beta_picks || '|' || no_beta FROM verdict_account WHERE run_id = '{second}' AND half = 'recent';"));
+        Assert.Equal(1.0, SumsReal(store, $"SELECT beta FROM verdict_account WHERE run_id = '{second}' AND half = 'recent';")!.Value, 15);
+        Assert.Equal([$"{closed[0]}|1.5", $"{closed[1]}|0.5"], Query(store, $"SELECT listed || '|' || ticker || '|' || beta FROM verdict_trade WHERE run_id = '{second}' AND beta IS NOT NULL ORDER BY ordinal;"));
     }
 
     static double Real(string text) => double.Parse(text, CultureInfo.InvariantCulture);

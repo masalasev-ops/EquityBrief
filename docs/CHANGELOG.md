@@ -4729,3 +4729,11 @@ An entry names one or the other and never neither. A change that alters what the
 
 ## Entries
 
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - a pick's beta read off a history row of the readings version before, at 25.4's correction
+Authorised by: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's
+Was:
+> 13.17's "as every member's readings on every session hold it under the catalogue's version now, the night's own rows copied there by each night: the slope ...".
+> SCHEMA's `verdict_trade` `beta` "... on the night that listed it under the catalogue's version now, a statistic; ...".
+Now: each adds the build's rows from the long history under a version before whose beta reads the same, citing the decision.
+Why: every history row the store holds was written under the version before the one now, so every closed pick read no beta; the proof the decision states found each history beta within a thousandth of today's.
+

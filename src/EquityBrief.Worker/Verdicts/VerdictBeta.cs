@@ -21,10 +21,17 @@ public static class VerdictBetas
         pick.NoTrade is null && pick.Result is not null && pick.Sold is not null && pick.Buy is { } buy && buy > 0m
         && (pick.BookHoldings is not null || (pick.Stop is { } stop && stop < buy));
 
-    // The beta a stored list of readings holds, none where the list was read under another catalogue or holds none.
-    public static double? Of(string readings, string pin)
+    // The versions before the catalogue's now under which the build's rows from the long history read beta as the version
+    // now reads it, each to within a thousandth: the move after them changed the night's beta alone, so a night's own row
+    // under one of them is not taken.
+    // see: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's
+    public static IReadOnlySet<string> HistoryBetaUnchangedUnder { get; } = new HashSet<string>(StringComparer.Ordinal) { "2fb4eb142f91" };
+
+    // The beta a stored list of readings holds, none where the list was read under another catalogue whose history beta
+    // differs, where a night wrote it under another catalogue, or where it holds none.
+    public static double? Of(string readings, string pin, string source)
     {
-        if (pin != LedgerReadings.Version)
+        if (pin != LedgerReadings.Version && !(source == Ledger.SetupLedger.BuildSource && HistoryBetaUnchangedUnder.Contains(pin)))
         {
             return null;
         }
