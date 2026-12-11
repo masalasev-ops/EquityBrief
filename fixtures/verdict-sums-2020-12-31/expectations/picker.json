@@ -1,0 +1,27 @@
+{
+  "derivation": "Worked by hand. A constructed AI stock picker account on the S&P 500 picks PCK and SOLO on 2026-11-02 under the plan of 1 week, the whole at 2 times the risk, and NOB on 2026-11-03, which its range did not buy. Four other members hold bars from 2026-11-02, each with a typical daily move of 1, so each risks 1 and is bought at its next open of 10 with its stop at 9 and its target at 12: M1 closes at 12.5 on the next session and sells at the open after it, 12.4, making 2.4; M2 closes at 8.5, under its stop, and sells at 8.6, making -1.4; M3 stands at 10 to the fifth session held and sells at the open after it, 10, making 0; and M4 closes at 12, at its target, and sells at 12.2, making 2.2. PCK, M1 and M2 stand in Energy, M3 and M4 in Utilities, SOLO alone in Materials, and the picks' own stocks hold no bars in the constructed walk, so each pick is read against the four members alone. Every member's mean is (2.4 - 1.4 + 0 + 2.2) / 4 = 0.8, and Energy's other members' (2.4 - 1.4) / 2 = 0.5. PCK bought at 50 with its stop at 48 sells at 54, making (54 - 50) / 2 = 2, so 1.2 against every member and 1.5 against its sector. SOLO bought at 20 with its stop at 19 sells at 19, making -1, so -1.8 against every member, and is the only stock of its sector. PCK's beta reading is 1.5 and SPY closes at 100 on its night and 102 on the session it sold, so the fund's move in its risk is 0.02 x 50 / 2 = 0.5 and its result after beta 2 - 1.5 x 0.5 = 1.25; SOLO holds no reading. PCK rose more than the middle member and SOLO did not, so one of two beat it. The account is walked over the 15 sessions from 2026-11-02 to 2026-11-20, three weeks, short of the live line's wait of 26, so no Sharpe ratio is drawn. The trained partner's plan risks 2 typical moves, so M1 alone bought under it stops at 8 and aims at 14, stands at 12.5 to the fifth session held and sells at 12.4, making (12.4 - 10) / 2 = 1.2.",
+  "picks": [
+    { "ticker": "PCK", "taken": "taken", "result": 2.0, "every": 0.8, "sector": "Energy", "others": 2, "sectorMean": 0.5, "edge": 1.2, "beta": 1.5, "afterBeta": 1.25, "beat": true },
+    { "ticker": "SOLO", "taken": "taken", "result": -1.0, "every": 0.8, "sector": "Materials", "others": 0, "sectorMean": null, "edge": -1.8, "beta": null, "afterBeta": null, "beat": false },
+    { "ticker": "NOB", "taken": "no trade", "result": null, "every": null, "sector": null, "others": null, "sectorMean": null, "edge": null, "beta": null, "afterBeta": null, "beat": null }
+  ],
+  "account": {
+    "recordEdge": -0.3,
+    "counted": 2,
+    "betaPicks": 1,
+    "noBeta": 1,
+    "beta": 1.5,
+    "afterBeta": 1.25,
+    "sectorPicks": 1,
+    "sectorLone": 1,
+    "noSector": 0,
+    "sectorEdge": 1.5,
+    "everyEdge": 1.2,
+    "pickingPicks": 2,
+    "pickingBeat": 1,
+    "pickingShare": 0.5,
+    "weeks": 3,
+    "sharpe": null
+  },
+  "partnerMember": 1.2
+}

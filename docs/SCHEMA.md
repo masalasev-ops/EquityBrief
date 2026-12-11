@@ -1421,13 +1421,13 @@ Primary key: `session_date`.
 **The Treasury's 3-month bill a session, kept by the verdict sums alone and read by no night** (see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own). A sums run asks the Treasury for each calendar year from 2005 to the year of the newest session `bar` holds, one request a year, but a year the table holds a session of before the year of its newest row, and inserts each session of those years to that newest session whose 3-month cell is not empty and which the table does not hold, a session held keeping its first row; triggers refuse an update and a delete. A week, Monday to Sunday, takes as its bill the 3-month yield of its newest session to its last one walked that holds a row, over 100 and over 52, and none where no session of the week holds one. It is apart from `treasury_yield`, whose rows the night writes from 21.13 and updates none of, so the years before hold no 3-month figure there and filling them would give its rows a second writer.
 
 ### verdict_account
-Grain: one row per sums run, index, family and half of a rule's record walked as one account: `long` for the long test's years to 2018, `recent` for the plan's test from 2019 and `live` for the rule's account as Accounts walks it, from 25.1.
+Grain: one row per sums run, index, family and half of a rule's record walked as one account: `long` for the long test's years to 2018, `recent` for the plan's test from 2019 and `live` for the rule's account as Accounts walks it, from 25.1; and from 25.8 one per AI stock picker account on the index, its half `live`.
 
 | Column | Type | Notes |
 |---|---|---|
 | `run_id` | TEXT | the sums run that worked it |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family |
+| `family` | TEXT | the rule's family, or from 25.8 the picker account, keyed as in `verdict_trade` |
 | `half` | TEXT | `long`, `recent` or `live` |
 | `state` | TEXT | `walked`; `rebuilding`, a long half whose index's long ledger has not been rebuilt and followed by a long test since the long history's reader was corrected; or `not walked`, with why |
 | `why` | TEXT | why the half was not walked, null where it was |
@@ -1435,7 +1435,7 @@ Grain: one row per sums run, index, family and half of a rule's record walked as
 | `last_session` | TEXT | the last session walked |
 | `picks` | INTEGER | the picks the half lists, every one the account was offered |
 | `counted` | INTEGER | the picks its record box's figure is over, and for a book the months |
-| `record_edge` | REAL | the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, and for a book its points a month over its months as its record box reads them, a statistic, null where none is counted; kept on a long half not walked whose walk keeps no session a trade sold on |
+| `record_edge` | REAL | the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, and for a book its points a month over its months as its record box reads them, a statistic, null where none is counted; kept on a long half not walked whose walk keeps no session a trade sold on; for a picker account from 25.8 its closed picks' mean result less every other member's under the same plan, each measured on its own |
 | `taken` | INTEGER | the picks the account bought |
 | `no_cash` | INTEGER | the picks it skipped because the free cash was under the cost |
 | `skipped` | INTEGER | the picks it skipped for another reason, a stock it held already among them |
@@ -1478,14 +1478,14 @@ Primary key: `run_id`, `index_code`, `family`, `half`.
 **Each rule's half as a sums run walked it, inserted by the verdict sums alone with its row on the run log, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock) (see: Sharpe is read off an account's weekly results above the week's Treasury bill) (see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild). Every row of a run is written in one transaction with the run's row on `run_log`, so a run that stops part way leaves the last whole run standing, and a page reads the newest run whose row on the run log has ended; triggers refuse an update and a delete.
 
 ### verdict_trade
-Grain: one row per sums run, index, family, half and pick the half lists, from 25.1.
+Grain: one row per sums run, index, family, half and pick the half lists, from 25.1, and from 25.8 one per pick of each of the AI stock picker's accounts, its half `live`.
 
 | Column | Type | Notes |
 |---|---|---|
 | `run_id` | TEXT | the sums run that listed it |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family |
-| `half` | TEXT | `long` or `recent` |
+| `family` | TEXT | the rule's family, or from 25.8 the AI stock picker's account: `picker` for its running version's, `picker paper` and its number for a paper version's, `picker partner` for the trained partner's, `picker earlier` and its number for an earlier prompt version's and `picker fixed 5` |
+| `half` | TEXT | `long` or `recent`, and from 25.8 `live` for a picker account's picks |
 | `ordinal` | INTEGER | its place in the half's list, from 0, as its walk lists the picks |
 | `ticker` | TEXT | the stock |
 | `listed` | TEXT | the night that listed it |
@@ -1512,7 +1512,7 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 
 Primary key: `run_id`, `index_code`, `family`, `half`, `ordinal`.
 
-**Each pick a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock). The picks come from the same two walks that give a rule's record box its figures, the plan's test from 2019 and the per-rule walk over the long history to 2018, through their own code unchanged, so a half's mean edge over its picks is the record box's figure; a live book's holdings come from its own walk at the exit it trades over the long history, as the books' long test walks it, each bought at its first session's close; triggers refuse an update and a delete.
+**Each pick a sums run walked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock). The picks come from the same two walks that give a rule's record box its figures, the plan's test from 2019 and the per-rule walk over the long history to 2018, through their own code unchanged, so a half's mean edge over its picks is the record box's figure; a live book's holdings come from its own walk at the exit it trades over the long history, as the books' long test walks it, each bought at its first session's close; triggers refuse an update and a delete. From 25.8 a picker account's picks stand here too, each walked as the night's order work walks the account from its first pick, a closed one's benchmark and `every_mean` the same plan bought on every other member of the index that night and `sector_mean` on its sector's other members, each risking its own typical move times the hold's stop (see: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector). Migration 208 rebuilt the table to take a live half, every row copied across before the old table was dropped, and made its two triggers again.
 
 ### verdict_week
 Grain: one row per sums run, index, family, half, line and week of an account a sums run walked, from 25.1.
@@ -1521,7 +1521,7 @@ Grain: one row per sums run, index, family, half, line and week of an account a 
 |---|---|---|
 | `run_id` | TEXT | the sums run that walked it |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family |
+| `family` | TEXT | the rule's family, or from 25.8 the picker account, keyed as in `verdict_trade` |
 | `half` | TEXT | `long`, `recent` or `live` |
 | `line` | TEXT | `account` for the rule's account, `fund` for its index's fund held over the same sessions |
 | `session_date` | TEXT | the week's last session walked |

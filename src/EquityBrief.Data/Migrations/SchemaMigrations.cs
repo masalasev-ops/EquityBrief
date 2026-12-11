@@ -828,7 +828,62 @@ public static class SchemaMigrations
         new Migration(205, "add each pick's sector and its sector's mean to verdict_trade, and each half's same-sector line to verdict_account; no row moves", AddVerdictSector),
         new Migration(206, "add each pick's move against the index's middle member to verdict_trade, and each half's share that beat it to verdict_account; no row moves", AddVerdictPicking),
         new Migration(207, "create verdict_revision, each live rule's revisions with what changed going into each and why, its trades and whether the change altered one", CreateVerdictRevision),
+        new Migration(208, "rebuild verdict_trade so a live account's picks stand beside each half's, the AI stock picker's accounts' among them; every row copied across", VerdictTradeTakesLivePicks),
     ];
+
+    // A live account's picks stand beside each half's: the AI stock picker's accounts walk their picks as their page walks
+    // them, so verdict_trade takes the live line's rows as well. SQLite changes a check only by a rebuild, so the table is
+    // made again with every row copied across before the old one is dropped, and its two triggers made again on it.
+    // see: The AI stock picker's accounts are summed as each rule's account is, against the same plan on every member and its sector
+    const string VerdictTradeTakesLivePicks = @"
+        CREATE TABLE verdict_trade_rebuilt (
+            run_id        TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family        TEXT NOT NULL,
+            half          TEXT NOT NULL CHECK (half IN ('long', 'recent', 'live')),
+            ordinal       INTEGER NOT NULL CHECK (ordinal >= 0),
+            ticker        TEXT NOT NULL,
+            listed        TEXT NOT NULL,
+            bought        TEXT,
+            sold          TEXT,
+            result        REAL,
+            benchmark     REAL,
+            edge          REAL,
+            buy           TEXT,
+            stop          TEXT,
+            sale          TEXT,
+            share_count   INTEGER NOT NULL CHECK (share_count >= 0),
+            taken         TEXT NOT NULL CHECK (taken IN ('taken', 'no cash', 'skipped', 'no trade')),
+            why           TEXT,
+            beta          REAL,
+            after_beta    REAL,
+            sector        TEXT,
+            sector_others INTEGER CHECK (sector_others >= 0),
+            sector_mean   REAL,
+            every_mean    REAL,
+            move          REAL,
+            middle_move   REAL,
+            beat          INTEGER CHECK (beat IN (0, 1)),
+            PRIMARY KEY (run_id, index_code, family, half, ordinal)
+        ) STRICT;
+
+        INSERT INTO verdict_trade_rebuilt (
+            run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
+            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean, move, middle_move, beat)
+        SELECT
+            run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
+            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean, move, middle_move, beat
+        FROM verdict_trade;
+
+        DROP TABLE verdict_trade;
+
+        ALTER TABLE verdict_trade_rebuilt RENAME TO verdict_trade;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;";
 
     // Each live rule's revisions on its index under the sums run that wrote them: the sessions each ran, what changed going into
     // it and why with where the reason came from, what the next changed, its trades and their result, and whether the change
