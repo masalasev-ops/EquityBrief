@@ -13914,3 +13914,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: Reached today's Recorded words read the day's close, a stop's sale at the next open   2026-12-11
+
+Found:      the sign-off review's C22: an open trade a check read under its stop always read "Still open: closed above
+            its stop", WST's row of 8 Dec beside "Closed at $359.82, under it"; and a stop sold with no check reading
+            it said the account sold it at the close, where a plan or picker trade sells at the next open.
+Built:      the Recorded words of a trade still open after a day under its stop read the day's close, the one the row
+            already draws: under its stop, "Still open: closed under its stop, sells at the next open". A stop sold
+            with no check reading it says the next open after a close under it, the heavyweights' book alone selling
+            at that close. The decision it carries out stands: every take-profit and stop sells at the next open after
+            a close past it, and every page says so.
+Tests:      the Recorded words test extended by hand: a close under the stop, a close on it, and the unseen stop's
+            sale for a rule's trade and the heavyweights' book. 4674 before, 4674 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. A close on the stop read as
+            under it: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

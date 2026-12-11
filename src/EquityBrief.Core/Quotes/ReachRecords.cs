@@ -37,14 +37,16 @@ public static class ReachRecords
 
     public const string AboveItsStop = "Still open: closed above its stop";
 
+    public const string UnderItsStop = "Still open: closed under its stop, sells at the next open";
+
     public const string NotRecorded = OrderStatuses.NotRecordedLabel;
 
     const string NotBought = "Not bought: ";
 
-    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status) =>
-        Worded(kind, state, outside, price, seen, slot, status) with { Status = status?.Kind ?? OrderStatus.NotRecorded };
+    public static ReachRecord Of(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close = null) =>
+        Worded(kind, state, outside, price, seen, slot, status, close) with { Status = status?.Kind ?? OrderStatus.NotRecorded };
 
-    static ReachRecord Worded(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status)
+    static ReachRecord Worded(string kind, string state, bool outside, decimal price, decimal? seen, TimeOnly slot, OrderStatus? status, decimal? close)
     {
         if (status is null or { Kind: OrderStatus.NotRecorded })
         {
@@ -80,7 +82,8 @@ public static class ReachRecords
             var onStop = status.Reason == "its stop";
             var otherwise = state is ReachChecks.Reached or ReachChecks.Below ? null
                 : onTarget ? "No check read its take-profit reached, and the account sold it there."
-                : onStop ? "No check read it under its stop, and the account sold it at the close."
+                : onStop && status.Family == Families.HeavyweightRule.Name ? "No check read it under its stop, and the account sold it at the close."
+                : onStop ? "No check read it under its stop, and the account sold it at the next open after a close under it."
                 : null;
 
             // A trade the account sold under its stop reads so, and never as still below it.
@@ -88,9 +91,11 @@ public static class ReachRecords
             return new ReachRecord((onStop ? "Closed under its stop, sold at $" : "Sold at $") + OrderChanges.Price(sold) + SaleMoney(status), sold, true, otherwise);
         }
 
+        // A trade still open after a day under its stop says how the day closed: under it, it sells at the next open.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
         if (kind == ReachChecks.Stop && state == ReachChecks.Below)
         {
-            return new ReachRecord(AboveItsStop + Held(status), null, false, null);
+            return new ReachRecord((close < price ? UnderItsStop : AboveItsStop) + Held(status), null, false, null);
         }
 
         // A take-profit reached during the day sells only after a close at or above it, so a trade still open after it is no

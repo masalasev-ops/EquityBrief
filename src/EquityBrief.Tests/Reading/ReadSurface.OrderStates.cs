@@ -185,6 +185,21 @@ public partial class ReadSurface
             (Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Words, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Otherwise, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Recorded));
         Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open).Words);
 
+        // A trade still open after a day it closed under its stop, as WST closed at $359.82 under its $362.68 on 8 Dec 2026, sells
+        // at the next open and says so; one closing on its stop closed above it, since it sells only after a close below.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+        EquityBrief.Core.Quotes.ReachRecord Closed(decimal close, OrderStatus status, string state) =>
+            EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Stop, state, false, 400m, 399m, slot, status, close);
+
+        Assert.Equal("Still open: closed under its stop, sells at the next open: 26 shares, $9,880, risking $520", Closed(399.82m, open, EquityBrief.Core.Quotes.ReachChecks.Below).Words);
+        Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Closed(400m, open, EquityBrief.Core.Quotes.ReachChecks.Below).Words);
+
+        // A stop no check read crossed sells at the next open after a close under it, and the heavyweights' book at that close.
+        var unseen = open with { Kind = OrderStatus.Sold, On = day, SoldAt = 401m, Reason = "its stop", Money = "26 shares, $26.00" };
+
+        Assert.Equal("No check read it under its stop, and the account sold it at the next open after a close under it.", Closed(399m, unseen, EquityBrief.Core.Quotes.ReachChecks.NotYet).Otherwise);
+        Assert.Equal("No check read it under its stop, and the account sold it at the close.", Closed(399m, unseen with { Family = EquityBrief.Core.Families.HeavyweightRule.Name }, EquityBrief.Core.Quotes.ReachChecks.NotYet).Otherwise);
+
         // Sold on its stop at 359: 26 x (359 - 380) = -546.00 less no round trip.
         var sold = Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open with { Kind = OrderStatus.Sold, On = day, SoldAt = 359m, Reason = "its stop", Money = "26 shares, -$546.00" });
 

@@ -230,17 +230,19 @@ public sealed partial class ReadApi
         ReachedRowView View((string Run, TimeOnly Slot, string Kind, string Who, string Ticker, DateOnly Listed, DateOnly? Held, decimal Price, decimal? Low, decimal? High, decimal? Last, string State, string? Company, decimal? Open, decimal? Floor) row, decimal? seen, bool opened = false)
         {
             var barred = dayBar.TryGetValue(row.Ticker, out var bar);
+
+            // The day's close a trade sells by: the day's bar's once the night has written the day, and before that the price
+            // the 4:30 pm check read after the close; none while the session is still trading.
+            // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+            var close = barred ? bar.Close : rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last;
             var record = statuses is { } book
-                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, book.Recorded ? book.Of(row.Who, row.Ticker, row.Listed) : null)
+                ? ReachRecords.Of(row.Kind, row.State, opened, row.Price, seen, row.Slot, book.Recorded ? book.Of(row.Who, row.Ticker, row.Listed) : null, close)
                 : null;
             var open = OpenOf(row);
 
             return new(row.Kind, row.Who, row.Ticker, row.Company, row.Listed, row.Held, row.Price, barred ? row.Kind == ReachChecks.TakeProfit ? bar.High : row.Kind == ReachChecks.Buy ? bar.Low : seen : seen, row.Slot, row.Kind == ReachChecks.Buy && !IsAccount(row.Who))
             {
-                // The day's close a trade sells by: the day's bar's once the night has written the day, and before that the price
-                // the 4:30 pm check read after the close; none while the session is still trading.
-                // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
-                Close = barred ? bar.Close : rows.LastOrDefault(check => check.Slot == ReachChecks.Confirmation && check.Kind == row.Kind && check.Who == row.Who && check.Ticker == row.Ticker && check.Listed == row.Listed).Last,
+                Close = close,
                 Day = day,
                 Floor = row.Floor,
                 Open = open,
