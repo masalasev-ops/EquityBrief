@@ -13318,3 +13318,65 @@ Carried:    the check by hand against the store 25.9 names, one change's trades 
             count by query on `loop_rule`, read off a proof run of this stage's build on the operator's word with its
             command and hours; a book's change walked a holding at a time; the carried items of 25.8; the weekly task;
             phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.10 - the rule pages   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, the pull requests of 25.7,
+            25.8 and 25.9, and 25.10 on the branch `phase-25-10-rule-pages` in the worktree `EquityBrief-phase-25`, cut from
+            25.9's commit with 25.8's correction merged in; next, 25.11 to 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - `ReadApi.VerdictSumsAsync`: the newest `verdict-sums` run whose outcome is ok or partial, its accounts, years,
+              market splits and revisions on the index read into one view, kept as the other reads are kept.
+            - The rule's own page: the history card at the top above the revision card, the folded earlier revisions table
+              moved into it with its five cells and its links and the running revision's row added above them, four
+              columns added; the three cards in "How it has done" after the scorecard; each card saying the figures are
+              not worked out yet before any sums run; on a narrow screen each of the four cards' rows stacked, each cell
+              under its column's name. An earlier revision's own page still draws the earlier revisions.
+            - The sweep's six assertions on a rule's own page: each card drawn; each half's state, "Being rebuilt" and
+              figure against its stored row; the live line's weeks and weeks to go adding to the live line's wait, and
+              its weeks against its row; the year rows against the split by the 200-day average and against the stored
+              years; no revision reading "No reason recorded"; each revision's result against the other stocks against
+              its row.
+            - `EquityBrief verdict sums` in the tasks the Run page and Home read, on Saturdays at 9 am ET, so a task off
+              or past its run is said there as the table's other tasks are.
+            - ARCHITECTURE 15.21's four rows and its paragraph; RUNBOOK's fourteen tasks; HOW_IT_WORKS section 10's
+              "Telling skill from risk, one sector and a few good years" and section 11's passages; the plain-words
+              check over the four cards.
+Amended:    25.10 amends its own text, in these words. Its wording said a pick was held over its days, and the plain-words
+            check refuses "held"; the cards read "bought and kept" and "owned", and the plan's text says so.
+Measured:   worked by hand, none frozen from a run: a constructed sums run over the paper variants' store, its long half
+            being rebuilt and its recent half walked at a Sharpe ratio of 1.2345 against SPY's 0.8, drawn "1.23 (SPY:
+            0.80)"; a fall of 12.3%; 40 trades taken and 2 without the cash; the live line 10 weeks of 26, so 16 to go; years
+            2023 (3, better), 2024 (2, worse) and 2026 (1, so far), better in 1 of 2 complete years, the sides 4 above and 2
+            below summing to the years' 6; beta 1.30 with a result after beta of $0.10 against the record's $0.25; the
+            sector line $0.20 against every stock's $0.30, one pick the only one of its sector; 67% of picks above the middle
+            stock; revision 1's edge 0.125 drawn "$0.13 more".
+Read back:  each of the four cards at 1440 and a true 390 in both palettes over a constructed store holding that sums run,
+            and the account card over one holding none, each screenshot read. The first read found three faults, each
+            mended before this entry: at 390 the tables ran past the screen's edge, the list table's least width holding
+            them; the counted lines read "1 picks"; and the page's reader words turned the foot's "trail" into "rising
+            stop", so the foot now reads "rose less than".
+Tests:      6 new: a rule's page drawing its four cards from the newest sums run's rows; the history card drawing every
+            row and link the earlier revisions table drew with its five cells; the sums task off and past its run on the
+            Run page and Home; a rule's page before any sums run; the newest finished sums run read alone; the sweep
+            finding each planted fault. 4644 before, 4650 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each new sweep assertion made never to hold, one at a time, the planted
+            faults' test run against each. All ten red: a card missing, 0 faults where 1 was planted; a figure in a half
+            being rebuilt, 0 where 1; "Being rebuilt" in a walked half, found only as a differing figure in other words; a
+            figure against its row, 0 where 1; the live line not adding to its wait, 0 where 1; the live line's weeks
+            against its row, 0 where 1; the year rows against the split, 1 where 2; the year rows against the stored years,
+            1 where 2; a revision with no reason, 0 where 1; a revision's result against its row, 0 where 1. Each restored
+            before anything was committed.
+Claims:     1883, 4 new: 15.21's four rows.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4650 of 4650 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1883
+            claims, 1883 passing, none out of scope and none unexamined, 1898 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    done conditions 2, 3 and 5 over the copy on C:, on the operator's word: every earlier revisions row and link on
+            every rule's page against `main`'s drawing over the copy, no "No reason recorded" on any rule's page in the
+            sweep's first run, and each rule page under 3 seconds; the check by hand against the store, the S&P 500's
+            Pullback page over the copy against its stored rows; registering the weekly task, which the Run page and Home
+            say is missing until it is; the carried items of 25.9; phase 24's sign-off, owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.

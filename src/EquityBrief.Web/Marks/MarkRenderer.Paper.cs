@@ -119,6 +119,10 @@ public sealed record PaperPageView(
     // From 23.2 the newest pooled run's verdicts across the three indices, which the scorecard draws beside the index's own.
     public IReadOnlyList<LoopPooledRow> Pooled { get; init; } = [];
 
+    // The newest finished run of the verdict sums on the index, which each rule's page draws its four cards from; none before
+    // a run has finished.
+    public VerdictSumsView? Sums { get; init; }
+
     // From 23.7 each rule's verdict over the long history on the index and the verdicts across the three over it, which the
     // scorecard draws beneath.
     public IReadOnlyList<PaperLongVerdict> Long { get; init; } = [];

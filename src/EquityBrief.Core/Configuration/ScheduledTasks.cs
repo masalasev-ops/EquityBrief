@@ -87,6 +87,7 @@ public static class ScheduledTasks
         new("EquityBrief research", "The Sunday research", "localrun --research"),
         new("EquityBrief monthly", "The monthly run", "monthly", FirstWeekAlone: true),
         new("EquityBrief site sweep", "The Sunday sweep of the twenty nights", "site-sweep --nights"),
+        new("EquityBrief verdict sums", "The verdict sums job, on Saturdays", "verdict-sums"),
     ];
 
     public static ScheduleRead? Read(string dataRoot)

@@ -121,6 +121,18 @@ public sealed partial class SinglePageApp
             return region.ToString();
         }
 
+        // The rule's history above its running revision, each revision drawn once.
+        // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+        if (pickedRevision is null)
+        {
+            region.Append(Cards.Computed(
+                MarkRenderer.FamilyName(chosen.Family),
+                MarkRenderer.HistoryCard(page, chosen, drawnLink),
+                title: MarkRenderer.HistoryTitle(chosen),
+                stamp: Cards.Night(night),
+                region: "paper-history"));
+        }
+
         region.Append(Cards.Computed(
             MarkRenderer.FamilyName(chosen.Family),
             Invariant($"<p class=\"card-summary\" data-summary>The plan {Escaped(name.ToLowerInvariant())} follows, its trades and how it has done. Every price on this card comes from the plan below.</p>") + marks.RevisionCard(page, chosen, revision, drawnLink),
@@ -137,9 +149,15 @@ public sealed partial class SinglePageApp
                 stamp: Cards.Night(night),
                 region: "paper-scorecard"));
 
+            // The sums' three cards beside the record, none of them a check it has to pass.
+            // see: Beta and the same-sector comparison stand beside the four checks and decide nothing
+            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.AccountCard(page, chosen), title: MarkRenderer.AccountTitle, stamp: Cards.Night(night), region: "paper-sums-account"));
+            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.YearsCard(page, chosen), title: MarkRenderer.YearsTitle, stamp: Cards.Night(night), region: "paper-sums-years"));
+            region.Append(Cards.Computed(MarkRenderer.FamilyName(chosen.Family), MarkRenderer.SourcesCard(page, chosen), title: MarkRenderer.SourcesTitle, stamp: Cards.Night(night), region: "paper-sums-sources"));
+
             region.Append(Cards.Computed(
                 MarkRenderer.FamilyName(chosen.Family),
-                MarkRenderer.CardSummary(VariantsSaid(accounts, chosen, name)) + marks.VariantsOf(page, chosen, drawnLink) + MarkRenderer.EarlierRevisionsOf(page, chosen, drawnLink),
+                MarkRenderer.CardSummary(VariantsSaid(accounts, chosen, name)) + marks.VariantsOf(page, chosen, drawnLink),
                 title: "Variants of " + name.ToLowerInvariant(),
                 stamp: Cards.Night(night),
                 region: "paper-variants"));

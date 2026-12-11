@@ -195,9 +195,9 @@ public partial class ReadSurface
 
         var card = Blocks(run, "<section class=\"card proof-card\" id=\"scheduled-tasks\".*?</section>").Single();
 
-        Assert.Contains("data-tasks=\"13\"", card, StringComparison.Ordinal);
+        Assert.Contains("data-tasks=\"14\"", card, StringComparison.Ordinal);
         Assert.Contains("<caption>As read at 5:05 am ET</caption>", card, StringComparison.Ordinal);
-        Assert.Equal(13, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
+        Assert.Equal(14, System.Text.RegularExpressions.Regex.Matches(card, "<tr data-task=").Count);
         Assert.Equal("<tr data-task=\"EquityBrief picker\" data-state=\"on\" data-warns=\"false\"><td>The AI stock picker</td><td>On</td><td>2:05 am ET<br>", System.Text.RegularExpressions.Regex.Match(card, "<tr data-task=\"EquityBrief picker\".*?<br>").Value);
         Assert.Contains("<tr data-task=\"EquityBrief nightly\" data-state=\"on\" data-warns=\"false\"><td>The night</td><td>On</td><td>7:00 pm ET on 3 Dec<br><span class=\"muted\">ended well</span></td><td>7:00 pm ET</td></tr>", card, StringComparison.Ordinal);
         Assert.Contains("<tr data-task=\"EquityBrief backup\" data-state=\"off\" data-warns=\"true\"><td>The store's copy</td><td><b class=\"schedule-warns\">Switched off, found so at 3:11 pm ET on 2 Dec</b></td>", card, StringComparison.Ordinal);
@@ -240,7 +240,7 @@ public partial class ReadSurface
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
-        Assert.Equal(13 - 1 + 4 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
+        Assert.Equal(14 - 1 + 4 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
         Assert.Contains(rows, row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart);
         Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
 

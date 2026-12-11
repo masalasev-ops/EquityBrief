@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/RUNBOOK.md, docs/BUILD_PLAN.md - a rule's page draws the verdict sums' four cards, and the sums' task joins the Run page's table, at 25.10
+Authorised by: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw; Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+Was:
+> 15.21's table ending at its row "The drift's survivors line", and the paragraph after it opening "Each account takes one rule's trades on the index".
+> RUNBOOK's "The Run page draws the thirteen tasks the system needs from it", its table ending at `EquityBrief site sweep`, and under the verdict sums "The Run page's table of the tasks the system needs, above, does not list this one, so Home says nothing where it is off or missed its run; read it with".
+> BUILD_PLAN's 25.10 wording "Beside it, SPY, the S&P 500's fund, held over the same weeks." and "... over the days they were held; its trades ...", with no line on the word.
+Now: four rows for the history card and the three cards after the scorecard and a paragraph on the earlier revisions table's move and the sweep's assertions; fourteen tasks with `EquityBrief verdict sums` among them, and the sums' section saying the table lists it; 25.10's wording reading "bought and kept" and "owned", with a line saying why.
+Why: 25.10 draws the sums on each rule's page and carries 25.1's task into the table, as phase 25's plan sets it; "held" is a term the plain-words check refuses on a page.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the monthly run's passed changes summed beside today's rule, at 25.9
 Authorised by: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
 Was:

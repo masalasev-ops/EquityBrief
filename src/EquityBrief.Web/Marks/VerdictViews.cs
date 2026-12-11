@@ -1,0 +1,89 @@
+namespace EquityBrief.Web.Marks;
+
+// The halves and states the sums store a line under, as their rows spell them.
+public static class VerdictHalves
+{
+    public const string Long = "long";
+
+    public const string Recent = "recent";
+
+    public const string Live = "live";
+
+    public const string Walked = "walked";
+
+    public const string Rebuilding = "rebuilding";
+}
+
+// One half of a rule's record as the newest finished sums run stored it: `long`, `recent` or `live`, how it stood and why,
+// its record box's figure and its count, the account's trades, weeks, Sharpe ratio and worst fall beside its index's fund's,
+// and its beta, same-sector and picking lines; each none where the row holds none.
+public sealed record VerdictAccountView(
+    string Half,
+    string State,
+    string? Why,
+    DateOnly? First,
+    DateOnly? Last,
+    int Counted,
+    double? RecordEdge,
+    int Taken,
+    int NoCash,
+    int Weeks,
+    double? Sharpe,
+    double? Fall,
+    DateOnly? FallHigh,
+    DateOnly? FallLow,
+    DateOnly? FallBack,
+    int? FallWeeks,
+    string Fund,
+    double? FundSharpe,
+    double? FundFall,
+    int? FundFallWeeks,
+    double? Beta,
+    int? NoBeta,
+    double? AfterBeta,
+    int? SectorPicks,
+    int? SectorLone,
+    double? SectorEdge,
+    double? EveryEdge,
+    string? SectorWhy,
+    int? PickingPicks,
+    double? PickingShare);
+
+// One year of a half's record: its picks, their mean result less the benchmark, better, worse or even, and whether the half
+// holds the year whole.
+public sealed record VerdictYearView(string Half, int Year, int Picks, double? Edge, string? Call, bool Complete);
+
+// One side of a half's picks against its index's 200-day average on each pick's night, the series read and its picks' mean.
+public sealed record VerdictMarketView(string Half, string Side, string Series, int Picks, double? Edge);
+
+// One revision of a rule's history as the sums lined it.
+public sealed record VerdictRevisionView(
+    int Number,
+    DateOnly First,
+    DateOnly? Last,
+    string Changed,
+    string Why,
+    string? WhyFrom,
+    string? NextChanged,
+    int Trades,
+    int Closed,
+    double? Result,
+    double? Edge,
+    string Altered,
+    string AlteredWords);
+
+// A family's rows of one sums run on an index.
+public sealed record VerdictFamilyView(
+    IReadOnlyList<VerdictAccountView> Accounts,
+    IReadOnlyList<VerdictYearView> Years,
+    IReadOnlyList<VerdictMarketView> Markets,
+    IReadOnlyList<VerdictRevisionView> Revisions)
+{
+    public VerdictAccountView? Half(string half) => Accounts.FirstOrDefault(account => account.Half == half);
+}
+
+// The newest finished sums run's rows on an index, by family, and the day it was worked; none where no run has finished.
+public sealed record VerdictSumsView(string RunId, DateOnly WorkedOn, IReadOnlyDictionary<string, VerdictFamilyView> Families)
+{
+    public VerdictFamilyView? Of(string family) => Families.GetValueOrDefault(family);
+}

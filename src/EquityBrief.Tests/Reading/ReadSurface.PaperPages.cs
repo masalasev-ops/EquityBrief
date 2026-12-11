@@ -38,7 +38,10 @@ public partial class ReadSurface
         ("data-card=\"paper-revision\"", "rule/breakout"),
         ("data-card=\"paper-scorecard\"", "rule/breakout"),
         ("data-card=\"paper-variants\"", "rule/breakout"),
-        ("class=\"earlier-revisions\"", "rule/breakout"),
+        ("data-card=\"paper-history\"", "rule/breakout"),
+        ("data-card=\"paper-sums-account\"", "rule/breakout"),
+        ("data-card=\"paper-sums-years\"", "rule/breakout"),
+        ("data-card=\"paper-sums-sources\"", "rule/breakout"),
         ("data-card=\"paper-yours\"", "mine"),
     ];
 

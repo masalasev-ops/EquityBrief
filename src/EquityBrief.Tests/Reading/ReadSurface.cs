@@ -254,6 +254,9 @@ public partial class ReadSurface
             // From 24.57 Paper trading as four pages.
             .. PaperFourPageRows,
 
+            // A rule's page drawing the verdict sums' four cards.
+            .. VerdictPageRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

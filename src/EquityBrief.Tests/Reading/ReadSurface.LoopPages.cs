@@ -36,6 +36,18 @@ public partial class ReadSurface
             await Read(CasePage, "the case for promotion over the example account", example, "/screens/loop/case");
         }
 
+        // A rule's own page before any sums run and over a finished one, its four cards from the sums among them.
+        using (var before = await PaperVariantsStore())
+        {
+            await Read(PlainWords.PaperPage, "a rule's page before any sums run", before, RulePageRoute);
+        }
+
+        using (var sums = await PaperVariantsStore())
+        {
+            SumsRows(sums);
+            await Read(PlainWords.PaperPage, "a rule's page over a finished sums run", sums, RulePageRoute);
+        }
+
         using (var set = await PaperIndexStore())
         {
             await Read(

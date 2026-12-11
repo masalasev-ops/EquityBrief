@@ -218,7 +218,7 @@ The night keeps its own words on the run log. Every other job the scheduler star
 tools/schedule.ps1
 ```
 
-The Run page draws the thirteen tasks the system needs from it, each with whether it is on, its last run and what that came to, and its next. Home and the Run page open on a line the first morning one is switched off, is gone from the scheduler or did not start within two hours of its time, and where nothing scheduled has started for more than a day (see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run). The tasks, all in the `\EquityBrief\` folder:
+The Run page draws the fourteen tasks the system needs from it, each with whether it is on, its last run and what that came to, and its next. Home and the Run page open on a line the first morning one is switched off, is gone from the scheduler or did not start within two hours of its time, and where nothing scheduled has started for more than a day (see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run). The tasks, all in the `\EquityBrief\` folder:
 
 | Task | What it starts |
 |---|---|
@@ -235,6 +235,7 @@ The Run page draws the thirteen tasks the system needs from it, each with whethe
 | `EquityBrief research` | the Sunday research |
 | `EquityBrief monthly` | the monthly run, which works on a month's first Saturday alone |
 | `EquityBrief site sweep` | the Sunday sweep of the twenty nights |
+| `EquityBrief verdict sums` | the verdict sums, on Saturdays at 14:00 UTC |
 
 **To find when a task was switched off** read `data/schedule/changes`, a line each time a reading found a task on, off or gone where the reading before found it otherwise, so it names the hour and not the hand that did it. Windows keeps that only where its scheduler's history is turned on, once, from a PowerShell opened as an administrator:
 
@@ -1697,7 +1698,7 @@ Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict 
              -Trigger $trigger -Settings $settings
 ```
 
-The Run page's table of the tasks the system needs, above, does not list this one, so Home says nothing where it is off or missed its run; read it with `Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict sums'`. On macOS the job runs every hour and the script runs at 14 UTC on a Saturday alone:
+The Run page's table of the tasks the system needs, above, lists it, so until it is registered Home and the Run page say it is not in the scheduler, and after that where it is off or missed its run; read it by hand with `Get-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief verdict sums'`. On macOS the job runs every hour and the script runs at 14 UTC on a Saturday alone:
 
 ```xml
 <!-- ~/Library/LaunchAgents/dev.equitybrief.verdict-sums.plist -->
