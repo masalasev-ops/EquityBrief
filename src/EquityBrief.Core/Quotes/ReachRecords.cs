@@ -62,7 +62,7 @@ public static class ReachRecords
                 return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + Money(status), bought, false, otherwise);
             }
 
-            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : StillWaiting + Held(status);
+            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : status.Unbought ? status.Words : StillWaiting + Held(status);
 
             return new ReachRecord(
                 words,

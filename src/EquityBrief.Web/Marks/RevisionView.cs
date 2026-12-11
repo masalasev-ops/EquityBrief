@@ -10,6 +10,10 @@ public sealed record NameTradeView(string Family, string Revision, bool Waiting,
     // From the operator's correction of 2026-11-24 a waiting order's notes on how it takes profit, "2 times the risk: ..." or
     // "Take-profit added at the rules restart ...", which its card on Home no longer carries; none where its plan says none.
     public string? TakeProfitNote { get; init; }
+
+    // The state the night's record holds for it, which its row draws its words from and is marked with for the sweep.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public EquityBrief.Core.Paper.OrderStatus? Status { get; init; }
 }
 
 // A revision's plan in five plain rows, read from its registration.

@@ -187,7 +187,7 @@ public static class RevisionScreen
                 // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
                 var status = statuses?.OfFamily(account.Family, trade.Ticker, listed);
 
-                if (status is { Kind: OrderStatus.NotRecorded or OrderStatus.NotBought or OrderStatus.Waiting })
+                if (status is { Kind: OrderStatus.NotRecorded or OrderStatus.Waiting } or { Unbought: true })
                 {
                     continue;
                 }
@@ -258,7 +258,7 @@ public static class RevisionScreen
 
     static (DateOnly On, string Words)? Unbought(PlannedTradeRow row, DateOnly night, IReadOnlyList<DateOnly> sessions, OrderStatus? status) =>
         status is null ? LeftUnbought(row, night, sessions)
-        : status.Kind == OrderStatus.NotBought
+        : status.Unbought
             ? LeftUnbought(row, night, sessions) is { } planned ? planned : (status.On ?? night, row.Ticker + " not bought: " + status.Reason + ".")
             : null;
 
@@ -294,24 +294,26 @@ public static class RevisionScreen
         return null;
     }
 
-    // A stock's open trades and waiting orders under its index's rules' plans, every revision's, as the top of its page names
-    // them: the revision that placed each, its price, stop and one take-profit, its days left and where it stands tonight.
-    public static IReadOnlyList<NameTradeView> NameTrades(string ticker, IReadOnlyList<PlannedTradeRow> planned, IReadOnlyList<CandidateRow> register, bool large, string indexName, DateOnly night, decimal? close)
+    // A stock's open trades and waiting orders in every rule's and book's account on every index, as the top of its page names
+    // them, read off the night's record of every plan's state and nothing worked out again: the revision or the account that
+    // placed each, its price, stop and one take-profit as the record holds them, its days left and where it stands tonight. A
+    // plan's row is read only for its sale notes and its time limit.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public static IReadOnlyList<NameTradeView> NameTrades(string ticker, IReadOnlyList<OrderStatus> states, IReadOnlyList<PlannedTradeRow> planned, DateOnly night, decimal? close)
     {
         var rows = new List<NameTradeView>();
-        using var reading = PaperBooks.ReadingNight(night);
+        var plans = planned.Where(one => one.Ticker == ticker).GroupBy(one => (one.Family, one.Listed)).ToDictionary(group => group.Key, group => group.First());
 
-        foreach (var row in planned.Where(one => one.Live && one.Ticker == ticker && one.Listed <= night && !one.NotFilled && (one.Fill is null || one.EndedOn is null)).GroupBy(one => (one.Family, one.Listed)).Select(group => group.First()))
+        foreach (var state in states.Where(one => one.Ticker == ticker && one.Family is not null && (one.Kind is OrderStatus.Waiting or OrderStatus.Bought || one is { Kind: OrderStatus.NotRecorded, BoughtOn: not null })))
         {
-            var lineage = RuleRegister.Registrations(row.Family, large, indexName, register).Where(one => EquityBrief.Core.Candidates.FamilyRecords.IsLive(one.Candidate)).ToArray();
-            var revision = PaperBooks.RevisionViews(lineage).LastOrDefault(one => one.From <= row.Listed);
-            var waiting = row.Fill is null;
-            var stop = PlannedTrades.StopOf(row);
-            var take = PlannedTrades.TakeProfitOf(row);
-            var price = waiting ? PlannedTrades.Price(row) : row.Fill;
+            var row = plans.GetValueOrDefault((state.Family!, state.Listed));
+            var waiting = state.Kind == OrderStatus.Waiting;
+            var stop = state.Stop;
+            var take = state.TakeProfit;
+            var price = waiting ? state.Price : state.Paid;
             int? left = waiting
-                ? ExchangeClosures.SessionsUntil(night, PlannedTrades.LastDay(row.Listed, row.Order.Window))
-                : row.FilledOn is { } bought && EquityBrief.Core.Cards.PaperAccount.HeldDays(bought, night) is { } held ? Math.Max(0, row.Cap - held) : null;
+                ? state.LastDay is { } lastDay ? ExchangeClosures.SessionsUntil(night, lastDay) : null
+                : state.BoughtOn is { } bought && row is not null && EquityBrief.Core.Cards.PaperAccount.HeldDays(bought, night) is { } held ? Math.Max(0, row.Cap - held) : null;
             string Away(decimal? to, string what) =>
                 close is { } now && to is { } at && now > 0m ? FormattableString.Invariant($"{Math.Abs(Statistic.FromRatio((at / now) - 1m)) * 100:0.0}% {(at >= now ? "above" : "below")} the last close, {what}") : string.Empty;
             var standing = waiting
@@ -319,11 +321,15 @@ public static class RevisionScreen
                 : string.Join("; ", new[] { Away(stop, "its stop"), Away(take, "its take-profit") }.Where(part => part.Length > 0)) is { Length: > 0 } said ? Capitalise(said) + "." : "Held.";
 
             // From the operator's correction of 2026-11-24 a waiting order's sale notes, as its card on Home drew them before.
-            var notes = waiting && CardScreen.PlanOf(row.Order).Sale is { } sale
+            var notes = waiting && row is not null && CardScreen.PlanOf(row.Order).Sale is { } sale
                 ? string.Join(" ", MarkRenderer.PlanSaleLines(sale).Select(line => line.Note).Where(note => !string.IsNullOrWhiteSpace(note)))
                 : string.Empty;
 
-            rows.Add(new NameTradeView(row.Family, revision?.Tag ?? "before its rule was first registered", waiting, row.Listed, row.FilledOn, price, stop, take, left, close, standing) { TakeProfitNote = notes.Length > 0 ? notes : null });
+            rows.Add(new NameTradeView(state.Family!, state.Revision ?? OrderChanges.RuleOf(state.Who), waiting, state.Listed, state.BoughtOn, price, stop, take, left, close, standing)
+            {
+                TakeProfitNote = notes.Length > 0 ? notes : null,
+                Status = state,
+            });
         }
 
         return rows;

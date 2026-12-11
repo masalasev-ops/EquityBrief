@@ -186,6 +186,20 @@ public static partial class SiteSweep
             Enqueue(SiteCopy.Canonical(screen), string.Empty);
         }
 
+        // Every stock the record holds a plan or trade of on each index, its chart page drawn whether or not a list links it, a
+        // stock in no index among them.
+        // see: Every plan's state is stored by the night, and every page reads it from that record alone
+        foreach (var index in Universes.Offered)
+        {
+            if (await statuses(index.Code) is { } recorded)
+            {
+                foreach (var ticker in RecordedStocks([recorded]))
+                {
+                    Enqueue(SiteCopy.Canonical(SinglePageApp.ChartHref(ticker)), index.Name);
+                }
+            }
+        }
+
         var findings = new List<SiteSweepFinding>();
         var assertions = 0;
         var first = earliest.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -439,6 +453,32 @@ public static partial class SiteSweep
             }
 
             made += LoopSumsAssertions;
+        }
+
+        // A stock's chart page held to the record of every plan's state on all three indices: each plan inside its window drawn
+        // with the record's state and words, and no line saying it has none where the record holds one.
+        // see: Every plan's state is stored by the night, and every page reads it from that record alone
+        if (page.Newest && ChartTicker(page.Address) is { } charted)
+        {
+            var recorded = new List<OrderStatusBook>();
+
+            foreach (var each in Universes.Offered)
+            {
+                if (await statuses(each.Code) is { } own)
+                {
+                    recorded.Add(own);
+                }
+            }
+
+            if (recorded.Count > 0)
+            {
+                foreach (var line in PlansDrawn(charted, page.Html, new OrderStatusBook(recorded[0].Day, recorded.All(one => one.Recorded), [.. recorded.SelectMany(one => one.States)])))
+                {
+                    Say(SiteSweepResult.States, line);
+                }
+
+                made++;
+            }
         }
 
         if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)

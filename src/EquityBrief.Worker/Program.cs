@@ -359,7 +359,7 @@ static async Task<int> OrderChangesVerb(string[] args)
 
     if (!DateOnly.TryParseExact(VerbArguments.Value(args, "--night") ?? string.Empty, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
     {
-        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message, '--word --quiet' to write a night's lists again with no message, or '--missing' to write the newest night's where no run wrote them.");
+        Console.Error.WriteLine("order-changes: give '--night <yyyy-MM-dd>', with '--word' to write the lists and send the message, '--word --quiet' to write a night's lists again with no message, '--states' to write a night's plan states alone, or '--missing' to write the newest night's where no run wrote them.");
 
         return 2;
     }
@@ -372,6 +372,18 @@ static async Task<int> OrderChangesVerb(string[] args)
         var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
 
         await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, NtfyMessages.Live(null)).ReportAsync(night, Console.Out);
+
+        return 0;
+    }
+
+    // A night's plan states alone, for a night the record was not written for; its order changes are not written again.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    if (args.Contains("--states", StringComparer.Ordinal))
+    {
+        var configuration = Configuration();
+        var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+
+        await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, NtfyMessages.Live(null)).StatesAsync(night, Console.Out);
 
         return 0;
     }

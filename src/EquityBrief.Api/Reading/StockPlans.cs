@@ -28,15 +28,16 @@ public static class StockPlans
         string? chosen,
         Func<OrderStatus, string?> odds,
         string universeWord,
-        Func<string, string?>? named = null)
+        Func<string, string?>? named = null,
+        Func<OrderStatus, string>? wordOf = null)
     {
         var states = book.States.Where(state => state.Ticker == ticker).OrderByDescending(state => state.Listed).ThenBy(state => state.Who, StringComparer.Ordinal).ToArray();
-        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, universeWord, named)).ToList();
+        var plans = states.Select(state => Plan(state, states, close, metAgain, odds, wordOf?.Invoke(state) ?? universeWord, named)).ToList();
 
         // A night a rule met the stock again that no state stands for, its order of an earlier night or its trade still standing.
         foreach (var again in metAgain.Where(again => !states.Any(state => state.Family == again.Family && state.Listed == again.Night)))
         {
-            var standing = states.FirstOrDefault(state => state.Family == again.Family && state.Listed < again.Night && state.Kind != OrderStatus.NotBought);
+            var standing = states.FirstOrDefault(state => state.Family == again.Family && state.Listed < again.Night && !state.Unbought);
 
             plans.Add(new StockPlanView(OrderStatuses.PlanWord(SetupNames.ShortOf(again.Family), again.Night) + "-again", SetupNames.ShortOf(again.Family), OrderStatus.NotBought, again.Night)
             {
@@ -265,8 +266,9 @@ public static class StockPlans
             Result = result,
             Hue = hue,
             Flag = FlagOf(state, picker, own),
-            Until = state.Kind is OrderStatus.Sold or OrderStatus.NotBought ? state.On : null,
+            Until = state.Kind is OrderStatus.Sold || state.Unbought ? state.On : null,
             StatusKey = OrderStatuses.Key(state.Who, state.Ticker, state.Listed),
+            Words = state.Words,
         };
     }
 
@@ -311,10 +313,13 @@ public static class StockPlans
                     risked is { } each ? (each >= 0 ? "+$" : "-$") + Math.Abs(each).ToString("0.00", CultureInfo.InvariantCulture) + " per $1 risked" : Signed(made),
                     made >= 0 ? "gain" : "loss");
 
+            case OrderStatus.Expired or OrderStatus.Cancelled:
+                return (state.Words, "no trade", null);
+
             default:
                 if (state.RawReason == Core.Cards.PaperAccount.HeldAlready)
                 {
-                    var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && other.Kind != OrderStatus.NotBought);
+                    var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && !other.Unbought);
 
                     return (MetAgainWords(standing), standing is null or { Kind: OrderStatus.Sold } ? "no trade" : "open", null);
                 }

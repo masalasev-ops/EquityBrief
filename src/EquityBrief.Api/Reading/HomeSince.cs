@@ -29,6 +29,8 @@ public static class HomeSince
                 return PlannedTrades.BuysAtAPrice(row) ? "Still waiting for its price, until " + Day(status.LastDay ?? PlannedTrades.LastDay(row.Listed, row.Order.Window)) + "." : "Not bought yet.";
             case { Kind: OrderStatus.NotBought }:
                 return "Not bought: " + status.Reason + ".";
+            case { Kind: OrderStatus.Expired or OrderStatus.Cancelled }:
+                return status.Words + ".";
             case { Kind: OrderStatus.Bought, BoughtOn: { } bought, Paid: { } fill }:
                 var head = "Bought on " + Day(bought) + " at " + Price(fill);
 

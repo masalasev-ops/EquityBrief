@@ -235,6 +235,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `long_fill_hole` | SecondSourceFill | none | none |
 | `source_ask` | SecondSourceFill | none | none |
 | `order_change` | OrderChangesRun | none | none |
+| `plan_state` | OrderChangesRun | none | none |
 | `fill_check` | FillCheck | none | none |
 | `reach_check` | FillCheck | none | none |
 | `fill_odds` | FillOddsTest | none | none |
@@ -699,6 +700,48 @@ Grain: one row per run of the order changes, list and place, one line of a night
 Primary key: `run_id`, `list`, `place`. Indexed on `session_date`, `written_at`.
 
 **Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The read surface reads the newest run of the night Paper trading draws; no rule reads it (see: The order changes are drawn a tab an account with each order in a broker's words, and copied as a list for a broker).
+
+### plan_state
+Grain: one row per run, account settings, index and place, one plan's or trade's state on a night as the one function answers it, from migration 209 at 24.59 (see: Every plan's state is stored by the night, and every page reads it from that record alone).
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the run: the night's order changes, the run after the picks writing them again, or a run writing a night's states alone |
+| `session_date` | TEXT | the night |
+| `account_size` | TEXT | the account size the states were sized on, the invariant digits with no trailing zero |
+| `risk_percent` | TEXT | the per cent of the account a trade risks, the same |
+| `position_cap` | TEXT | the share of the account one stock may take, the same |
+| `index_code` | TEXT | the index |
+| `place` | INTEGER | its place in the one function's answer, from 0 |
+| `who` | TEXT | the account: a rule's or a book's by its setup and index, or one of the AI stock picker's |
+| `ticker` | TEXT | the stock |
+| `listed` | TEXT | the night that placed it |
+| `kind` | TEXT | `waiting`, `bought`, `not-bought`, `sold`, `expired` or `cancelled`, constrained in the table |
+| `family` | TEXT | the live rule's family, null for a picker account's |
+| `price` | TEXT | a waiting order's buy price, a ranged order's top; null where it buys at the next open |
+| `ranged` | INTEGER | 1 where it buys in a range |
+| `last_day` | TEXT | a waiting order's last session |
+| `on_day` | TEXT | the day it was bought, sold or ended unbought |
+| `bought_on` | TEXT | the session it was bought |
+| `paid` | TEXT | the price paid |
+| `shares` | INTEGER | the shares its account bought, or would buy where it waits |
+| `sold_at` | TEXT | the sale price |
+| `reason` | TEXT | why it sold, or why nothing was bought, in the words every page draws |
+| `raw_reason` | TEXT | that reason as the account's walk names it |
+| `untaken` | TEXT | why the account bought none of a trade its plan filled |
+| `bought_again` | INTEGER | 1 where it was bought while the account held the stock |
+| `revision` | TEXT | the revision of its rule that placed it, "Revision 7" |
+| `replaced` | INTEGER | 1 where a later revision replaced that one |
+| `close_stop` | TEXT | how far its stop sat under its buy where the gate would have refused it |
+| `stop` | TEXT | its stop: a plan's from its fill, a trailing trade's as its nights raised it |
+| `take_profit` | TEXT | the price it first takes profit at |
+| `money` | TEXT | its shares and money in its account's words |
+| `words` | TEXT | its state in the words every page draws |
+| `written_at` | TEXT | UTC instant it was written |
+
+Primary key: `run_id`, `account_size`, `risk_percent`, `position_cap`, `index_code`, `place`. Indexed on `session_date`, `index_code`, `run_id`.
+
+**Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The night writes it under the operator's account settings, and under the example account's the read-only copy draws where the two differ. The read surface's one read of every order's state reads the newest run of the newest night at or before its day under the settings it is asked for: the day's own night as stored, or while that night has not finished writing the newest night's with each order still waiting read as not recorded yet; a night before the record began, or settings no night stored, is worked by the one function as before. No rule reads it.
 
 ### fill_check
 Grain: one row per run of the 4:30 pm check and waiting order it read, from migration 178 at 24.47 (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols).

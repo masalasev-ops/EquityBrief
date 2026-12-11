@@ -647,31 +647,63 @@ app.MapGet("/screens/chart/{ticker}", async (string ticker, string? interval, st
     }
 
     // From 24.58 the stock's plans and trades in every account, off the one read of every order's state, with its rules' past orders
-    // beside a waiting one; and only where none is live the closest the stock came. The read-only copy draws none of it.
+    // beside a waiting one; and only where none is live the closest the stock came. Every index's accounts are read, so a plan
+    // or trade an account on an index the stock has left holds is drawn, and a stock in no index still draws its plans. The
+    // read-only copy draws none of it.
     // see: A stock has one page with every plan and trade of it in every account, and its own provisional plan stands only where none is live
-    if (!copying && night is { } plansOn && indexCode is { } plansCode && Universes.ByCode(plansCode) is { } plansIndex)
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    var plansBooks = new List<(string Code, UniverseChoice Index, EquityBrief.Core.Paper.OrderStatusBook Book)>();
+
+    if (!copying && night is { } booksOn)
     {
-        var statuses = await read.OrderStatusesAsync(plansCode, plansOn, StatusSettings());
+        foreach (var code in EquityBrief.Core.Paper.AccountOrderWork.Indices)
+        {
+            if (Universes.ByCode(code) is { } held
+                && await read.OrderStatusesAsync(code, booksOn, StatusSettings()) is var heldBook
+                && (code == indexCode || heldBook.States.Any(state => state.Ticker == ticker)))
+            {
+                plansBooks.Add((code, held, heldBook));
+            }
+        }
+    }
+
+    if (night is { } plansOn && (plansBooks.FirstOrDefault(one => one.Code == indexCode) is { Book: not null } home ? home : plansBooks.FirstOrDefault()) is { Book: not null } main)
+    {
+        var (plansCode, plansIndex) = (main.Code, main.Index);
+        var statuses = new EquityBrief.Core.Paper.OrderStatusBook(plansOn, plansBooks.All(one => one.Book.Recorded), [.. plansBooks.SelectMany(one => one.Book.States.Where(state => state.Ticker == ticker))]);
         decimal? closedAt = bars.Count > 0 ? bars[^1].Close : null;
-        var fillOdds = await read.FillOddsAsync(plansCode);
-        var waiting = PlanScreen.StillWaiting(await read.PlannedTradesAsync(plansCode, plansOn), plansOn, statuses)
-            .Where(order => order.Ticker == ticker)
-            .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds))
-            .ToArray();
-        var isLive = statuses.States.Any(state => state.Ticker == ticker && state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
-        var (versionNumbers, runningPrompt) = statuses.States.Any(state => state.Ticker == ticker && state.Family is null)
-            ? JudgeScreen.VersionNumbers(plansCode, await read.JudgeRunsAsync(), await read.JudgePicksAsync())
-            : (new Dictionary<string, int>(), null);
+        var waiting = new List<WaitingOrderView>();
+        var metAgain = new List<MetAgainNight>();
+        var named = new List<Func<string, string?>>();
+
+        foreach (var (code, heldIndex, book) in plansBooks)
+        {
+            var fillOdds = await read.FillOddsAsync(code);
+
+            waiting.AddRange(PlanScreen.StillWaiting(await read.PlannedTradesAsync(code, plansOn), plansOn, book)
+                .Where(order => order.Ticker == ticker)
+                .Select(order => PlanScreen.WithOdds(order with { LastClose = closedAt }, plansOn, fillOdds)));
+            metAgain.AddRange(await read.MetAgainNightsAsync(code, ticker, plansOn));
+
+            var (versionNumbers, runningPrompt) = book.States.Any(state => state.Ticker == ticker && state.Family is null)
+                ? JudgeScreen.VersionNumbers(code, await read.JudgeRunsAsync(), await read.JudgePicksAsync())
+                : (new Dictionary<string, int>(), null);
+
+            named.Add(who => StockPlans.AccountName(who, heldIndex.Name, versionNumbers, runningPrompt));
+        }
+
+        var isLive = statuses.States.Any(state => state.Kind is EquityBrief.Core.Paper.OrderStatus.Waiting or EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded);
         var stock = StockPlans.Of(
             ticker,
             statuses,
             closedAt,
-            await read.MetAgainNightsAsync(plansCode, ticker, plansOn),
+            metAgain,
             isLive ? null : await read.NearestSetupAsync(plansCode, ticker, plansOn),
             plan,
             state => waiting.FirstOrDefault(order => order.Family == state.Family && order.Listed == state.Listed)?.Odds is { } line ? MarkRenderer.OddsAfterTheDistance(line, true) : null,
             plansIndex.Word,
-            who => StockPlans.AccountName(who, plansIndex.Name, versionNumbers, runningPrompt));
+            who => named.Select(name => name(who)).FirstOrDefault(one => one is not null),
+            state => Universes.ByCode(state.Index)?.Word ?? plansIndex.Word);
 
         view = view with
         {
@@ -1105,13 +1137,28 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
             : null,
         tabs: tabs);
 
-    // The page opens on the stock's open trades and waiting orders, each named by the revision that placed it, above its
-    // opening lines; the read-only copy names none, and the stock's one page draws them in its plans and trades.
+    // The page opens on the stock's open trades and waiting orders in every rule's and book's account on every index, each named
+    // by the revision that placed it, above its opening lines, read off the night's record of every plan's state; the read-only
+    // copy names none, and the stock's one page draws them in its plans and trades.
     // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
-    if (tabs is null && !marks.Copying && !export && on is null && night is { } tradesOn && await read.IndexOfAsync(ticker, tradesOn) is { } tradesIndex)
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    if (tabs is null && !marks.Copying && !export && on is null && night is { } tradesOn)
     {
-        var tradesUniverse = Universes.ByCode(tradesIndex) ?? Universes.Large;
-        var card = MarkRenderer.NameTradesCard(ticker, RevisionScreen.NameTrades(ticker, await read.PlannedTradesAsync(tradesIndex, tradesOn), await read.RegisteredCandidatesAsync(), tradesUniverse == Universes.Large, tradesUniverse.Name, tradesOn, bars.Count > 0 ? bars[^1].Close : null));
+        var tradeStates = new List<EquityBrief.Core.Paper.OrderStatus>();
+        var tradePlans = new List<EquityBrief.Core.Paper.PlannedTradeRow>();
+
+        foreach (var code in EquityBrief.Core.Paper.AccountOrderWork.Indices)
+        {
+            var held = (await read.OrderStatusesAsync(code, tradesOn, statusSettings ?? EquityBrief.Core.Cards.AccountSettings.Example)).States.Where(state => state.Ticker == ticker).ToArray();
+
+            if (held.Length > 0)
+            {
+                tradeStates.AddRange(held);
+                tradePlans.AddRange((await read.PlannedTradesAsync(code, tradesOn)).Where(row => row.Ticker == ticker));
+            }
+        }
+
+        var card = MarkRenderer.NameTradesCard(ticker, RevisionScreen.NameTrades(ticker, tradeStates, tradePlans, tradesOn, bars.Count > 0 ? bars[^1].Close : null));
         var lead = region.IndexOf("<section class=\"lead\"", StringComparison.Ordinal);
 
         region = card.Length == 0 ? region : lead >= 0 ? region.Insert(lead, card) : card + region;
