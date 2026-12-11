@@ -229,7 +229,10 @@ public static class StockPlans
     static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named)
     {
         var own = named?.Invoke(state.Who);
-        var rule = own ?? OrderChanges.RuleOf(state.Who);
+        // A page holding the plans of more than one index names each rule's index, so two indexes' rules of one setup read apart.
+        // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+        var rule = own ?? OrderChanges.RuleOf(state.Who)
+            + (states.Select(one => one.Index).Distinct(StringComparer.Ordinal).Skip(1).Any() ? " on the " + (EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index) : string.Empty);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();

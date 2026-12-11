@@ -226,6 +226,30 @@ public partial class ReadSurface
         Assert.Equal(["WAIT"], PlanScreen.StillWaiting(rows, night, written).Select(order => order.Ticker));
     }
 
+    // PAYC as the S&P 600's pullback bought it on 1 Dec at $234.29 and the S&P 400's pullback placed an order for it on 2 Dec at
+    // $227.08: its page draws both live, the open trade and the waiting order, each card naming its own index, so the second
+    // never reads as a buy by the account holding the first. A page of one index names none.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void AStocksPageDrawsOneIndexsOpenTradeAndAnotherIndexsWaitingOrderEachNamingItsIndex()
+    {
+        var night = new DateOnly(2026, 12, 10);
+        var held = new OrderStatus(EquityBrief.Web.App.Universes.Small.Code, SetupNames.WhoOf("pullback", "S&P 600"), "PAYC", new DateOnly(2026, 11, 24), OrderStatus.Bought)
+        {
+            Family = "pullback", BoughtOn = new DateOnly(2026, 12, 1), Paid = 234.29m, On = new DateOnly(2026, 12, 1), Stop = 220m,
+        };
+        var waiting = new OrderStatus(EquityBrief.Web.App.Universes.Mid.Code, SetupNames.WhoOf("pullback", "S&P 400"), "PAYC", new DateOnly(2026, 12, 2), OrderStatus.Waiting)
+        {
+            Family = "pullback", Price = 227.08m, LastDay = new DateOnly(2026, 12, 31),
+        };
+        var page = StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held, waiting]), 248.35m, [], null, null, _ => null, "600");
+
+        Assert.Equal(
+            [("Bounce in an uptrend on the S&P 600", OrderStatus.Bought), ("Bounce in an uptrend on the S&P 400", OrderStatus.Waiting)],
+            page.Live.OrderBy(card => card.Kind == OrderStatus.Waiting).Select(card => (card.Rule, card.Kind)));
+        Assert.Equal("Bounce in an uptrend", Assert.Single(StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held]), 248.35m, [], null, null, _ => null, "600").Live).Rule);
+    }
+
     // The account's answer stands over the plan's: an order its plan filled that the account had no cash for is not bought on
     // every page, in no group of the day's buys and never bought on Paper trading, worked by hand over a constructed index.
     [Fact]

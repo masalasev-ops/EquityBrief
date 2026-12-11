@@ -13822,3 +13822,19 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: a stock's page holding more than one index's plans names each rule's index on its card   2026-12-11
+
+Found:      the sign-off review's C30: PAYC's page drew the S&P 600 pullback's open trade beside the S&P 400 pullback's
+            order of 2 Dec, both headed "Bounce in an uptrend", so the order read as a second buy by the account holding
+            the first; the store read of the operator's word found the two accounts apart, and 937's states draw both.
+Built:      a card headed with its rule's index where the page holds more than one index's plans; one index's page as
+            before. The decision.
+Tests:      1 new: PAYC's open trade on the S&P 600 and waiting order on the S&P 400 drawn live, each naming its index,
+            and a page of one index naming none. 4670 before, 4671 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The index named on a page of one
+            index as well: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
