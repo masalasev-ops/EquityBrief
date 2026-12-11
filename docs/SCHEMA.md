@@ -1468,6 +1468,9 @@ Grain: one row per sums run, index, family and half of a rule's record walked as
 | `sector_edge` | REAL | from 25.5 the mean result less the sector's mean over `sector_picks`, per $1 risked or a book's per $1 bought, a statistic; null where none is held or as `sector_picks` |
 | `every_edge` | REAL | from 25.5 the mean result less every member's mean under the same walk over the same picks, a book's less its benchmark, a statistic; null as `sector_edge` |
 | `sector_why` | TEXT | from 25.5 why the line holds no same-sector figure, the sector heavyweights' already being held against their own sector's largest stocks; null otherwise |
+| `picking_picks` | INTEGER | from 25.6 the closed picks read against the index's middle member over the days they were held; null for the live line and a row written before |
+| `picking_beat` | INTEGER | from 25.6 those that rose more than it, a pick level with it not; null as `picking_picks` |
+| `picking_share` | REAL | from 25.6 `picking_beat` over `picking_picks`, a statistic; null where none is read or as `picking_picks` |
 
 Primary key: `run_id`, `index_code`, `family`, `half`.
 
@@ -1502,6 +1505,9 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 | `sector_others` | INTEGER | from 25.5 the other members of its sector that held a result under the same plan that night; null where it is not closed or the row was written before |
 | `sector_mean` | REAL | from 25.5 their mean result, a result past 20 risks either way left out, or a book's holding their mean change in equal amounts over the same sessions, a statistic; null where none held one |
 | `every_mean` | REAL | from 25.5 every member's mean under the same walk, its own among them, which from 2019 is its benchmark, or a book's holding its benchmark, a statistic; null as `sector_others` |
+| `move` | REAL | from 25.6 its stock's close on the session it ended over its close on the night that listed it, less one, a statistic; null where it is not closed, its stock holds no close on either, or the row was written before |
+| `middle_move` | REAL | from 25.6 the median of every other member's same move over the same two closes, the mean of the two middle where they are even in number, a member holding no close on either left out, a statistic; null where `move` is or no other member holds one |
+| `beat` | INTEGER | from 25.6 1 where `move` is greater than `middle_move` and 0 where it is not, a pick level with it not beating it; null where `middle_move` is |
 
 Primary key: `run_id`, `index_code`, `family`, `half`, `ordinal`.
 

@@ -13011,3 +13011,41 @@ Carried:    the checks by hand against the store 25.5 names, a 2010 pick's secto
             25.1's to 25.4's proof runs and checks by hand, on the same word; the weekly task, registered by the operator
             after the merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase
             23's sign-off, owed and done later in a session of its own.
+
+### 25.6 - picking against trading   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.5; in progress, 25.6 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.7 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each closed pick's move, its close on the session it ended over its close on the night that listed it less
+              one, against the median of every other member's same move, read off the same members as the sector line,
+              the mean of the two middle where they are even in number and a member holding no close on either left out.
+            - A pick beating the middle only by rising more, a tie not; each half's count read, count that beat it and
+              share; the proof page's row and columns.
+            - Migration 206 adding the picking columns to `verdict_trade` and `verdict_account`; SCHEMA's columns;
+              ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: eight members at 100.00 to the night, seven closing
+            at 105, 103, 110, 95, 105, 105 and 106 five sessions on and one holding no close then; three picks against
+            six others each, the middle 0.05: one level with it not beating it, one beating it and one under it; the share
+            1 in 3; the median of three values the middle one and of four the mean of the two middle.
+Tests:      2 new: the worked picks, half and medians; and a run over the constructed store storing each closed pick's move,
+            the middle and the call, none on a pick that is not closed, its share the count that beat it over the count
+            read. The reader's block check and browser tests run over the documents as this entry leaves them. 4618
+            before, 4620 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `picking.json`'s
+            call on each pick. `VerdictSectors.Picking` counting a pick level with the middle as beating it: red, the pick
+            level with the middle read as beating it where it was worked as not. Restored byte for byte before anything was
+            committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4620 of 4620 tests ran with none failed, migrations 0 to
+            206 with none pending, schema version 206, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.6 names, one pick's move and the middle member's from bars by query,
+            on the operator's word with its command and hours; 25.1's to 25.5's proof runs and checks by hand, on the same
+            word; the weekly task, registered by the operator after the merge; the merge itself, on the operator's word;
+            phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

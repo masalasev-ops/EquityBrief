@@ -79,6 +79,13 @@ public sealed record VerdictLine(
 
     public VerdictSector? Sector { get; init; }
 
+    // Each row against the index's middle member over the days it was held, and the half's share that beat it; none for the
+    // live line.
+    // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+    public IReadOnlyList<VerdictPicking?> RowPicking { get; init; } = [];
+
+    public VerdictPickingLine? Picking { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -205,21 +212,21 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
             fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
             fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone,
-            no_sector, sector_edge, every_edge, sector_why)
+            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share)
         VALUES (
             $run_id, $index_code, $family, $half, $state, $why, $first_session, $last_session, $picks, $counted, $record_edge,
             $taken, $no_cash, $skipped, $no_trade, $weeks, $start_value, $end_value, $sharpe, $fall, $fall_high, $fall_low, $fall_back,
             $fall_weeks, $fund, $fund_end_value, $fund_sharpe, $fund_fall, $fund_fall_high, $fund_fall_low, $fund_fall_back,
             $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks, $sector_picks, $sector_lone,
-            $no_sector, $sector_edge, $every_edge, $sector_why);";
+            $no_sector, $sector_edge, $every_edge, $sector_why, $picking_picks, $picking_beat, $picking_share);";
 
     const string InsertTrade = @"
         INSERT INTO verdict_trade (
             run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
-            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean)
+            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean, move, middle_move, beat)
         VALUES (
             $run_id, $index_code, $family, $half, $ordinal, $ticker, $listed, $bought, $sold, $result, $benchmark, $edge, $buy, $stop, $sale,
-            $share_count, $taken, $why, $beta, $after_beta, $sector, $sector_others, $sector_mean, $every_mean);";
+            $share_count, $taken, $why, $beta, $after_beta, $sector, $sector_others, $sector_mean, $every_mean, $move, $middle_move, $beat);";
 
     const string InsertWeek = @"
         INSERT INTO verdict_week (run_id, index_code, family, half, line, session_date, value, result, bill)
@@ -345,7 +352,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             for (var at = first; at < lines.Count; at++)
             {
-                lines[at] = Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors);
+                lines[at] = Picking(Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors), recentSectors, longSectors);
             }
         }
 
@@ -475,6 +482,24 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         ];
 
         return line with { RowSectors = [.. rows.Select(row => row.Read)], Sector = VerdictSectors.Over(rows) };
+    }
+
+    // A half's line with each closed pick's move from its night's close to the close of the session it ended held against the
+    // middle of every other member's of its index over the same closes, read off the same members as the sector line.
+    public static VerdictLine Picking(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0
+            || (line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead) is not { } walk)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, VerdictPicking? Read)[] rows =
+        [
+            .. line.Rows.Select(row => (row.Pick, VerdictBetas.Closed(row.Pick) ? walk.Picking(row.Pick.Ticker, row.Pick.Listed, row.Pick.Sold!.Value) : null)),
+        ];
+
+        return line with { RowPicking = [.. rows.Select(row => row.Read)], Picking = VerdictSectors.PickingOver(rows) };
     }
 
     // A fund held from the close before the first session given, at a size: each session's value the size times its close over
@@ -808,6 +833,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ("$sector_picks", line.Sector is { Why: null } held ? held.Picks : null), ("$sector_lone", line.Sector is { Why: null } lone ? lone.Lone : null),
                     ("$no_sector", line.Sector is { Why: null } none ? none.NoSector : null), ("$sector_edge", line.Sector?.Edge),
                     ("$every_edge", line.Sector?.EveryEdge), ("$sector_why", line.Sector?.Why),
+                    ("$picking_picks", line.Picking?.Picks), ("$picking_beat", line.Picking?.Beat), ("$picking_share", line.Picking?.Share),
                 ]);
 
             if (line.Half != VerdictHalf.Live)
@@ -817,6 +843,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     var (pick, taken) = line.Rows[ordinal];
                     var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
                     var sector = ordinal < line.RowSectors.Count ? line.RowSectors[ordinal] : null;
+                    var picked = ordinal < line.RowPicking.Count ? line.RowPicking[ordinal] : null;
 
                     rows += await ExecuteAsync(
                         InsertTrade,
@@ -827,6 +854,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                             ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
                             ("$beta", beta), ("$after_beta", afterBeta),
                             ("$sector", sector?.Sector), ("$sector_others", sector?.Others), ("$sector_mean", sector?.SectorMean), ("$every_mean", sector?.EveryMean),
+                            ("$move", picked?.Move), ("$middle_move", picked?.Middle), ("$beat", picked?.Beat is { } beat ? (beat ? 1L : 0L) : null),
                         ]);
                 }
             }

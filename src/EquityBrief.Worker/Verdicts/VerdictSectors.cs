@@ -26,6 +26,13 @@ public sealed record VerdictSectorRead(string? Sector, int Others, double? Secto
 // over the same picks the mean result less every member's, so the two are read on the same picks.
 public sealed record VerdictSector(int Picks, int Lone, int NoSector, double? Edge, double? EveryEdge, string? Why = null);
 
+// A pick's close-to-close move from the night that listed it to the session it ended, the middle of every other member's move
+// over the same two closes, how many members that is, and whether the pick rose more, a tie not.
+public sealed record VerdictPicking(double Move, double? Middle, int Others, bool? Beat);
+
+// A half's picking line: its closed picks read against the middle member, those that beat it, and their share.
+public sealed record VerdictPickingLine(int Picks, int Beat, double? Share);
+
 // Each stock's sector on a session as the sector splits read it: its industry heading in its index's fund schedules at the
 // newest quarter end on or before the session, the first where the session is before every one, through the schedules' end,
 // read through the stated map; and its filed GICS sector after.
@@ -168,6 +175,85 @@ public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyL
     }
 
     int Index(DateOnly day) => Math.Max(-1, Array.BinarySearch(days, day));
+
+    // A pick against the middle member: its move and every other member's of the index on the night, each from that night's
+    // close to the close of the session the pick ended; none where the pick holds no close on either.
+    // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+    public VerdictPicking? Picking(string ticker, DateOnly listed, DateOnly ended)
+    {
+        var session = Index(listed);
+        var last = Index(ended);
+
+        if (session < 0 || last < session)
+        {
+            return null;
+        }
+
+        double? own = null;
+        var others = new List<double>();
+
+        foreach (var (name, bar) in membersOn(session))
+        {
+            if (Move(series[name], bar, last) is not { } move)
+            {
+                continue;
+            }
+
+            if (string.Equals(series[name].Name.Ticker, ticker, StringComparison.Ordinal))
+            {
+                own = move;
+            }
+            else
+            {
+                others.Add(move);
+            }
+        }
+
+        if (own is not { } held)
+        {
+            return null;
+        }
+
+        var middle = Median(others);
+
+        return new VerdictPicking(held, middle, others.Count, middle is { } line ? held > line : null);
+    }
+
+    static double? Move(SweepSeries one, int bar, int last)
+    {
+        if (IndexNightRead.BarOf(one, last) is not (>= 0 and var ended))
+        {
+            return null;
+        }
+
+        var from = Statistic.FromPrice(one.Bars[bar].Close);
+        var to = Statistic.FromPrice(one.Bars[ended].Close);
+
+        return from > 0 && double.IsFinite(to) ? (to / from) - 1 : null;
+    }
+
+    // The middle of a list, the mean of the two middle values where it holds an even count; none where it holds none.
+    public static double? Median(IReadOnlyList<double> values)
+    {
+        if (values.Count == 0)
+        {
+            return null;
+        }
+
+        var sorted = values.Order().ToArray();
+        var half = sorted.Length / 2;
+
+        return sorted.Length % 2 == 1 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+    }
+
+    // The half's picking line over its closed picks read against the middle member.
+    public static VerdictPickingLine PickingOver(IReadOnlyList<(VerdictPick Pick, VerdictPicking? Read)> picks)
+    {
+        var read = picks.Where(one => VerdictBetas.Closed(one.Pick) && one.Read is { Beat: not null }).ToArray();
+        var beat = read.Count(one => one.Read!.Beat == true);
+
+        return new VerdictPickingLine(read.Length, beat, read.Length > 0 ? 1.0 * beat / read.Length : null);
+    }
 
     // One member's result under the plan, in the risk the plan sets on it: none where it reads no typical move.
     double? Result(int name, int bar, VerdictPlace place)

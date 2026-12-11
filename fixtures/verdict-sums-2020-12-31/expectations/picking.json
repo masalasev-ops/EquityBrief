@@ -1,0 +1,21 @@
+{
+  "workedBy": "by hand in Python from the closes below, independently of the sums' code: each member's move its close on the session the pick ended over its close on the night less one; a pick's middle the median of every other member's move, the mean of the two middle moves where they are even in number, a member holding no close on either session left out; a pick beats it only by rising more, a pick level with it does not",
+  "constructed": {
+    "sessions": "the first 40 weekdays from 2020-01-06, every member at 100.00 to the night",
+    "night": 30,
+    "ended": 35,
+    "closes": { "AAA": "105.00", "BBB": "103.00", "CCC": "110.00", "DDD": "95.00", "EEE": "105.00", "FFF": "105.00", "HHH": "106.00" },
+    "endsBefore": { "GGG": 33 },
+    "picks": ["AAA", "CCC", "DDD"]
+  },
+  "rows": [
+    { "ticker": "AAA", "move": 0.050000000000000044, "middle": 0.050000000000000044, "others": 6, "beat": false },
+    { "ticker": "CCC", "move": 0.10000000000000009, "middle": 0.050000000000000044, "others": 6, "beat": true },
+    { "ticker": "DDD", "move": -0.050000000000000044, "middle": 0.050000000000000044, "others": 6, "beat": false }
+  ],
+  "half": { "picks": 3, "beat": 1, "share": 0.3333333333333333 },
+  "medians": [
+    { "values": [0.3, -0.1, 0.2], "middle": 0.2 },
+    { "values": [0.4, 0.1, -0.2, 0.3], "middle": 0.2 }
+  ]
+}

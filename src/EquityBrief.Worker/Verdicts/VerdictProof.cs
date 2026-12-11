@@ -136,6 +136,11 @@ public static class VerdictProof
                     Row(page, "Closed picks with no sector read, left out", Whole(sector.NoSector), string.Empty);
                 }
             }
+
+            if (line.Picking is { } picking)
+            {
+                Row(page, "Picking against trading", picking.Share is { } share ? FormattableString.Invariant($"{share * 100:0}% of its closed picks rose more than the index's middle stock over the days they were held, {picking.Beat} of {picking.Picks}") : "none", "a pick level with it does not beat it");
+            }
         }
         else
         {
@@ -183,13 +188,14 @@ public static class VerdictProof
         page.Append("<details><summary>").Append(Whole(line.Rows.Count)).Append(" picks, each with what the account did with it</summary>\n<div class=\"scroll\"><table>\n")
             .Append("<tr><th>#</th><th class=\"words\">Stock</th><th>Listed</th><th>Bought</th><th>Sold</th><th>")
             .Append(VerdictSums.IsBook(line.Family) ? "Result per $1 bought" : "Result per $1 risked").Append("</th><th>Benchmark</th>")
-            .Append("<th>Less the benchmark</th><th>Beta</th><th>After beta</th><th class=\"words\">Sector</th><th>Others in it</th><th>Their mean</th><th>Every member's</th><th>Buy</th><th>Stop</th><th>Sale</th><th>Shares</th><th class=\"words\">In the account</th><th class=\"words\">Why</th></tr>\n");
+            .Append("<th>Less the benchmark</th><th>Beta</th><th>After beta</th><th class=\"words\">Sector</th><th>Others in it</th><th>Their mean</th><th>Every member's</th><th>Its move</th><th>The middle member's</th><th>Beat it</th><th>Buy</th><th>Stop</th><th>Sale</th><th>Shares</th><th class=\"words\">In the account</th><th class=\"words\">Why</th></tr>\n");
 
         for (var at = 0; at < line.Rows.Count; at++)
         {
             var (pick, taken) = line.Rows[at];
             var (beta, afterBeta) = at < line.RowBetas.Count ? line.RowBetas[at] : (null, null);
             var sector = at < line.RowSectors.Count ? line.RowSectors[at] : null;
+            var picked = at < line.RowPicking.Count ? line.RowPicking[at] : null;
 
             page.Append("<tr><td>").Append(Whole(at + 1)).Append("</td><td class=\"words\">").Append(Html(pick.Ticker))
                 .Append("</td><td>").Append(Day(pick.Listed)).Append("</td><td>").Append(Day(pick.Bought)).Append("</td><td>").Append(Day(pick.Sold))
@@ -197,6 +203,8 @@ public static class VerdictProof
                 .Append("</td><td>").Append(Result(beta)).Append("</td><td>").Append(Result(afterBeta))
                 .Append("</td><td class=\"words\">").Append(Html(sector?.Sector ?? string.Empty)).Append("</td><td>").Append(sector is null ? string.Empty : Whole(sector.Others))
                 .Append("</td><td>").Append(Result(sector?.SectorMean)).Append("</td><td>").Append(Result(sector?.EveryMean))
+                .Append("</td><td>").Append(picked is null ? string.Empty : Share(picked.Move)).Append("</td><td>").Append(picked?.Middle is { } middle ? Share(middle) : string.Empty)
+                .Append("</td><td>").Append(picked?.Beat is { } beat ? (beat ? "yes" : "no") : string.Empty)
                 .Append("</td><td>").Append(Price(pick.Buy)).Append("</td><td>").Append(Price(pick.Stop)).Append("</td><td>").Append(Price(pick.Sale))
                 .Append("</td><td>").Append(Whole(taken?.Shares ?? 0)).Append("</td><td class=\"words\">").Append(Html(VerdictSums.TakenWords(pick, taken)))
                 .Append("</td><td class=\"words\">").Append(Html(pick.NoTrade ?? taken?.Skipped ?? string.Empty)).Append("</td></tr>\n");

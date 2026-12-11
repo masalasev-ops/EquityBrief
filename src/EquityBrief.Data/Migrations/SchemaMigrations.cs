@@ -826,7 +826,20 @@ public static class SchemaMigrations
         new Migration(203, "create verdict_year and verdict_market, each rule's record a year at a time and split by its index against its 200-day average", CreateVerdictSplits),
         new Migration(204, "add each pick's beta and result after beta to verdict_trade, and each half's to verdict_account; no row moves", AddVerdictBeta),
         new Migration(205, "add each pick's sector and its sector's mean to verdict_trade, and each half's same-sector line to verdict_account; no row moves", AddVerdictSector),
+        new Migration(206, "add each pick's move against the index's middle member to verdict_trade, and each half's share that beat it to verdict_account; no row moves", AddVerdictPicking),
     ];
+
+    // Each pick's move from its night's close to the close of the session it ended, the middle of every other member's over
+    // the same closes and whether it rose more, and each half's count read, count that beat it and share, null on every row
+    // written before.
+    // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+    const string AddVerdictPicking = @"
+        ALTER TABLE verdict_trade ADD COLUMN move REAL;
+        ALTER TABLE verdict_trade ADD COLUMN middle_move REAL;
+        ALTER TABLE verdict_trade ADD COLUMN beat INTEGER CHECK (beat IN (0, 1));
+        ALTER TABLE verdict_account ADD COLUMN picking_picks INTEGER CHECK (picking_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN picking_beat INTEGER CHECK (picking_beat >= 0);
+        ALTER TABLE verdict_account ADD COLUMN picking_share REAL;";
 
     // Each pick's sector on its night, how many other members of it held a result, their mean and every member's under the
     // same plan, and each half's same-sector line with its lone picks and those with no sector counted, or why it has none,

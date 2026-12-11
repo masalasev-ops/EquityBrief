@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html - each closed pick's move against the index's middle member, at 25.6
+Authorised by: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+Was:
+> The catalogue's Verdict sums row, its what-it-does cell with no clause on picking against trading.
+> 13.17's last paragraph: "... each half's years and its three sides, and each pick's sector and its sector's mean. Each table ..."
+> The stores table's Verdict accounts row ending "... and from 25.5 their mean result less their sector's mean and less every member's over the same picks, with how many were alone in their sector and how many had none read, or why it has no such line"; its Verdict trades row ending "... and from 25.5 its sector on its night, how many other members of it held a result, their mean and every member's under the same plan".
+Now:
+> The row saying it reads each closed pick's move against the median of every other member's, a tie not beating it, and each half's share; a new paragraph in 13.17 on picking against trading, and its last paragraph naming each pick's move; the two stores rows naming the move and the share from 25.6.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their picking columns, added rows alone.
+Why: 25.6 adds picking against trading as phase 25's plan sets it.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each closed pick held against its own sector, at 25.5
 Authorised by: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
 Was:
