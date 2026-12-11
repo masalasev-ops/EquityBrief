@@ -23,6 +23,32 @@ public class TrailingStops
     static decimal? Close(string ticker, DateOnly session) =>
         Array.IndexOf(Sessions, session) is var at and >= 0 ? Closes[at] : null;
 
+    // The same trade read after a later dividend lowered its first four stored closes to 0.99 of the prices they traded at: its
+    // stop is raised under the closes as they traded, 103 as above, where the stored closes would raise it only to 101.92. And
+    // after a 2 for 1 split between its third and fourth sessions, its closes stored on the new shares and its buy marked from
+    // 50, the stop is read on the trade's own shares at 103 again.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    [Fact]
+    public void ATrailingTradesStopIsRaisedUnderTheClosesAsTheyTradedSoALaterDividendLowersNone()
+    {
+        decimal[] stored = [99m, 102.96m, 106.92m, 101.97m, 101m];
+
+        decimal? Stored(string ticker, DateOnly session) => Array.IndexOf(Sessions, session) is var at and >= 0 ? stored[at] : null;
+
+        Assert.Equal(101.92m, PaperAccount.RaisedStop(Trade(), Sessions[4], Sessions, Stored));
+        Assert.Equal(103m, PaperAccount.RaisedStop(Trade(), Sessions[4], Sessions, Stored, Close));
+        Assert.Equal([new TrailStopRow("breakout", "TRL", Listed, Sessions[4], 95m, 103m)], TrailStops.Of("breakout", [Trade()], Sessions[4], Sessions, Stored, Close));
+
+        decimal[] split = [50m, 52m, 54m, 51.5m, 50.5m];
+        decimal[] splitTraded = [100m, 104m, 108m, 51.5m, 50.5m];
+
+        decimal? Split(string ticker, DateOnly session) => Array.IndexOf(Sessions, session) is var at and >= 0 ? split[at] : null;
+
+        decimal? SplitTraded(string ticker, DateOnly session) => Array.IndexOf(Sessions, session) is var at and >= 0 ? splitTraded[at] : null;
+
+        Assert.Equal(103m, PaperAccount.RaisedStop(Trade() with { MarkedFrom = 50m }, Sessions[4], Sessions, Split, SplitTraded));
+    }
+
     [Fact]
     public void ATrailingTradesStopRisesUnderEachCloseAndTheNightBeforeASaleIsTheOneReadAgainstIt()
     {

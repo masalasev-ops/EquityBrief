@@ -14178,3 +14178,21 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.47 - correction: a trailing trade's stop is raised under the closes as they traded, so a later dividend lowers none   2026-12-11
+
+Found:      the sign-off review's C9, latent: a trailing trade's stop, stored each night and drawn on Paper trading, was
+            raised under the closes as stored at the trade's own scale, so a dividend after a close lowered the stop that
+            close had raised, below the one the night's walk sells by. trail_stop holds no row yet.
+Built:      the stop is raised under each close as it traded, on the shares the trade is marked on, in the row the night
+            stores and on Paper trading's open trade; a split moves the close and the mark together. The walk itself is
+            untouched: no pinned source moves, so no replay is owed.
+Tests:      1 new: the trailing trade of the existing test after a later dividend lowered four stored closes, raised to 103
+            as it traded and not to 101.92, in the stored row as on the page; and after a 2 for 1 split, 103 on its own
+            shares. 4687 before, 4688 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: remove the one argument the fix threads into the stored row. The night's row
+            raised under the stored closes: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

@@ -73,7 +73,7 @@ public static class AccountOrderWork
 
         foreach (var account in accounts.Where(account => !account.Book && account.Family is not null))
         {
-            raised.AddRange(TrailStops.Of(account.Family!, account.Taken, night, calendar, worked.Close));
+            raised.AddRange(TrailStops.Of(account.Family!, account.Taken, night, calendar, worked.Close, worked.Traded));
         }
 
         var pickers = await PickerAccountsAsync(reads, index, name, night, settings);

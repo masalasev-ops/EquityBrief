@@ -26,6 +26,11 @@ public sealed record PaperWorked(
 {
     public decimal? Close(string ticker, DateOnly session) => Closes.TryGetValue((ticker, session), out var close) ? close : null;
 
+    // Each stock's close as it traded on each session, which a trailing trade's stop is raised under.
+    public IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal> TradedCloses { get; init; } = new Dictionary<(string, DateOnly), decimal>();
+
+    public decimal? Traded(string ticker, DateOnly session) => TradedCloses.TryGetValue((ticker, session), out var close) ? close : null;
+
     public decimal? Fund(DateOnly session) => FundCloses.TryGetValue(session, out var close) ? close : null;
 }
 
@@ -152,7 +157,7 @@ public static class PaperWork
 
         var views = PaperBooks.Views(sources, tests, years, settings, sessions, night, Close, Fund);
 
-        return new PaperWorked(read, sources, views, closes, fund, sessions, stocks);
+        return new PaperWorked(read, sources, views, closes, fund, sessions, stocks) { TradedCloses = traded };
     }
 
     // Each account's figures as the page's tiles and record draw them.

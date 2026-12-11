@@ -3353,7 +3353,8 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
             accounts.Combined,
             accounts.Books,
             await read.TrailStopsAsync(reading.Code),
-            walkedOn)
+            walkedOn,
+            accounts.Traded)
         : new PaperPageView([], [], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null);
 
     // From 24.47 the night's order changes on the three indices, as the night wrote them.
@@ -4147,6 +4148,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
     {
         Books = await BookLinesAsync(read, reading, night, sources, register, standings),
+        Traded = worked.Traded,
         Planned = planned,
         StillWaiting = stillWaiting,
         BoughtToday = boughtToday,

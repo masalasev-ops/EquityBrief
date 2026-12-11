@@ -139,9 +139,11 @@ public static partial class PaperAccount
 
     // A trailing trade's stop as a night raised it: its first stop raised under each close after its listing night to the night
     // by its trail, at the trade's own scale, and never lowered; its own stop for any other, and its first where the close it was
-    // marked from is not read.
+    // marked from is not read. Where the closes as traded are given, each close is read as it traded on the shares the trade is
+    // marked on, so a later dividend lowers no close it was raised under, as the night's walk reads it.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
-    public static decimal? RaisedStop(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close)
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public static decimal? RaisedStop(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?>? traded = null)
     {
         var then = trade.MarkedAt;
 
@@ -152,11 +154,29 @@ public static partial class PaperAccount
 
         var scale = trade.Buy / then;
 
-        return sessions
-            .Where(session => session > trade.ListedOn && session <= night)
-            .Select(session => close(trade.Ticker, session))
-            .OfType<decimal>()
-            .Aggregate(first, (floor, at) => Math.Max(floor, (at * scale) - trail));
+        return ClosesSinceListing(trade, sessions, close, traded)
+            .Where(one => one.Session > trade.ListedOn && one.Session <= night)
+            .Aggregate(first, (floor, at) => Math.Max(floor, (at.Close * scale) - trail));
+    }
+
+    // A trade's stock's closes from its listing night on, as stored; or, where the closes as traded are given, as they traded on
+    // the newest session's shares, the shares its mark is read on.
+    static IEnumerable<(DateOnly Session, decimal Close)> ClosesSinceListing(PaperTrade trade, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?>? traded)
+    {
+        (DateOnly Session, decimal Close, decimal? Traded)[] held = [.. sessions
+            .Where(session => session >= trade.ListedOn)
+            .Select(session => (Session: session, Close: close(trade.Ticker, session), Traded: traded?.Invoke(trade.Ticker, session)))
+            .Where(one => one.Close is > 0m)
+            .Select(one => (one.Session, one.Close!.Value, one.Traded))];
+
+        if (traded is null)
+        {
+            return held.Select(one => (one.Session, one.Close));
+        }
+
+        var multipliers = AsTraded.Multipliers([.. held.Select(one => (Statistic.FromPrice(one.Close), one.Traded is { } at ? Statistic.FromPrice(at) : 0))]);
+
+        return held.Select((one, at) => (one.Session, Statistic.ToPrice(Statistic.FromPrice(one.Close) * multipliers[at])));
     }
 
     // An open trade on the night, marked from its own buy, so a split moves nothing:
@@ -169,7 +189,7 @@ public static partial class PaperAccount
     // target or near its stop within one typical move of either at the trade's own scale, the nearer where both are and the
     // stop on a tie, and on track where neither is; and not read tonight where its close or its typical move is not.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null)
+    public static PaperPosition Position(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, double? typicalMove, string? holding = null, Func<string, DateOnly, decimal?>? traded = null)
     {
         var held = HeldDays(trade.Bought, night);
         var book = trade.Stop is null;
@@ -183,7 +203,7 @@ public static partial class PaperAccount
 
         var scale = trade.Buy / then;
         var price = now * scale;
-        var stop = RaisedStop(trade, night, sessions, close);
+        var stop = RaisedStop(trade, night, sessions, close, traded);
         var risks = PerDollar(trade.Buy, trade.Stop, price);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead
