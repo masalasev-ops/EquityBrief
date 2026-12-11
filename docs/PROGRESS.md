@@ -13763,3 +13763,21 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the AI stock picker's own line, "Not bought in your account: no cash at the open", which answer 13 does not
             name, stands.
+
+### 24.47 - correction: an order the night's walk fills on an earlier session counted filled by the night's order changes   2026-12-11
+
+Found:      the sign-off review's C27: the night of 10 Dec's walk filled SWK's order of 27 Nov on 9 Dec's bar, and the
+            night's order changes, counting a check's order filled only on the night, said "tonight's bars did not fill
+            it", which the account audit held to the walk's four reasons and breached, failing that night's check.
+Built:      the order changes count a check's order filled where its plan's fill is stored on or before the night, and
+            word a fill on an earlier session "the night's walk filled it on 9 Dec's bar at $106.40"; the account audit
+            reads only the lines closing with the words that say the bars did not act. The decision.
+Tests:      1 new: SWK filled on an earlier bar and WAIT never filled, both read by the check, worded and selected for
+            the audit. 4666 before, 4667 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides a line, broken in turn.
+            The order changes counting only a fill on the night again: red. The audit's selection taking every line:
+            red. Restored byte for byte. The keeper's call of that selection over the store is held by no test.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

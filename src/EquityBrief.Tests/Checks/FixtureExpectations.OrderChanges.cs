@@ -141,6 +141,32 @@ public partial class FixtureExpectations
         Assert.Equal("sells at the next open after a close below $47.00 or by its time limit, with no take-profit", OrderChanges.Exits(filled));
     }
 
+    // SWK's order of 27 Nov, which the night of 10 Dec's walk filled on 9 Dec's bar at $106.40, read by that day's 4:30 pm check at
+    // a low of $100.15: the night's order changes name the session the walk filled it and never say its bars did not fill it,
+    // so the account audit holds no such line to the walk's reasons; WAIT, never filled, is still named so and still held.
+    // see: An order a night's walk fills on an earlier session is counted filled by the night's order changes, which name that session
+    [Fact]
+    public void AnOrderTheNightsWalkFilledOnAnEarlierSessionIsCountedFilledAndNamesThatSession()
+    {
+        const string Who = "Bounce in an uptrend on the S&P 500";
+        var night = new DateOnly(2026, 12, 10);
+        var listed = new DateOnly(2026, 11, 27);
+        var order = new PlanOrder("the average within 3 sessions", PlanPoints.Average, 106.40, 10, PlanPoints.TypicalStop(2), 100, null, 7.5, null, [], null, null, 10);
+        PlannedTradeRow Row(string ticker, DateOnly? filledOn, decimal? fill) =>
+            new("the live " + Who, "GSPC", "pullback", ticker, listed, 1, 110m, 100m, null, null, 10, order, filledOn, fill, false, null, null, null);
+        var index = new IndexOrders("GSPC", "S&P 500", [Row("SWK", new DateOnly(2026, 12, 9), 106.40m), Row("WAIT", null, null)], [], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+        string[] differs = [.. OrderChanges.Of(night, new DateOnly(2026, 12, 9), [index], [new FillCheckRow("GSPC", Who, "SWK", listed, 106.40m, 100.15m), new FillCheckRow("GSPC", Who, "WAIT", listed, 106.40m, 100.15m)])
+            .Of(OrderChanges.Differs).Select(change => change.Words)];
+
+        Assert.Equal(
+            [
+                "SWK, Bounce in an uptrend on the S&P 500: the 4:30 pm check read its low at $100.15, at or under its buy at $106.40; the night's walk filled it on 9 Dec's bar at $106.40",
+                "WAIT, Bounce in an uptrend on the S&P 500: the 4:30 pm check read its low at $100.15, at or under its buy at $106.40, and tonight's bars did not fill it",
+            ],
+            differs);
+        Assert.Equal([false, true], differs.Select(OrderChanges.SaysTheBarsDidNotAct));
+    }
+
     // By hand: an order buying 2.87 typical days under the close waits 2.87 moves
     // under, read off its entry and never off a zone, as the S&P 500's breakout, drift and pullback buy; one typical day reads
     // 1; a zone's or the average's distance is read where the stock stands; and the next open, which waits for no level,
