@@ -15,6 +15,29 @@ namespace EquityBrief.Tests.Reading;
 // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
 public partial class ReadSurface
 {
+    // A learned score's change whose test counted no year says it was no real test, its readings blank, and that it is tested
+    // again after their refill; a change with no score that counted no year, and a learned score's that counted its years,
+    // are verdicts as before.
+    // see: A learned score's change whose test counted no year says it was no real test, its readings blank, and is tested again after their refill
+    [Fact]
+    public void ALearnedScoresChangeTestedOverNoYearSaysItWasNoRealTestItsReadingsBlank()
+    {
+        const string Scored = "{\"hooks\":{\"score_return_twelve_less_one\":0.4,\"score_strength_twelve_less_one\":0.3,\"score_floor\":0.5}}";
+        var blank = new LoopProposalRow("quality", "a learned score", "the change", "today", "points", 0, 19, null, false, false, 0, 0, null, false, null, 0, false, null, Scored);
+        var plain = blank with { Proposal = "a wider floor", Change = "{\"hooks\":{\"floor\":2}}" };
+        var counted = blank with { Proposal = "a learned score counted", Counted = 4, Better = 1 };
+        var table = WebUtility.HtmlDecode(new MarkRenderer().CheckUpMonthTable("2026-12", [blank, plain, counted], family => "#/loop"));
+
+        string Row(string proposal) => Regex.Match(table, $"<tr data-row-of=\"loop-month\" data-family=\"quality\" data-proposal=\"{Regex.Escape(proposal)}\".*?</tr>", RegexOptions.Singleline).Value;
+
+        Assert.Contains("data-verdict=\"not-tested\"", Row("a learned score"), StringComparison.Ordinal);
+        Assert.Contains($">{MarkRenderer.BlankReadingsWords}</b> <span class=\"row-note\">{MarkRenderer.BlankReadingsAgain}</span>", Row("a learned score"), StringComparison.Ordinal);
+        Assert.Equal("Not a real test: its readings were blank", MarkRenderer.BlankReadingsWords);
+        Assert.Contains(">Failed: 0 of 4 checks met</b>", Row("a wider floor"), StringComparison.Ordinal);
+        Assert.Contains(">Failed: 0 of 4 checks met</b>", Row("a learned score counted"), StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.BlankReadingsWords, Row("a wider floor"), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task TheMonthsChangesStandInOneTableNearestTheBarFirstBeneathTheChangesStillBeingJudged()
     {

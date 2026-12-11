@@ -14024,3 +14024,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: a learned score's change tested over no year says it was no real test, its readings blank   2026-12-11
+
+Found:      the sign-off review's question 7: the Improvement loop drew December's learned-score changes as tested and
+            failed, better in 0 of 0 years, though their readings were blank and their tests wait for the January run.
+            The operator's answer 7.
+Built:      a change that did not pass, counted no full year and weighs a learned score reads "Not a real test: its
+            readings were blank", with the line that it is tested again at the monthly run after its readings are
+            refilled. No stored row is rewritten. The decision.
+Tests:      1 new: a learned score's change counted over no year, a change with no score and a score's change counted
+            over four years, each drawn with its verdict. 4679 before, 4680 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one condition the correction adds, widened. A change read as no real
+            test whatever years it counted: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the refill of the two readings and the January run's tests over them, as the 24.59 ruling carries them.
