@@ -52,11 +52,12 @@ public sealed record JudgeNightOutcome(string Run, DateOnly Session, IReadOnlyLi
 // the best quarter of the marked rounded up and at most 5, "a fixed 5" taking the first 5 of the same ranking and asking
 // nothing of its own. A question the answer to which cannot be read is asked once more and then counted, never guessed.
 // Code works every price from the last close and the typical daily move. Each index's running version runs first, then
-// the rest in the order they were made, one past its index's running version only while the night can hold it; it takes
-// the drain's lock for each index's one write, and an index it cannot store before the next open is written as missed with
-// no pick and never filled in later.
+// the rest in the order they were made, each to its end; it takes the drain's lock for each index's one write, and an index
+// it cannot store by the deadline it is given is written as missed with no pick and never filled in later. Its own process
+// gives none, so its picks are for the first open after they are stored.
 // see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed
 // see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 public sealed partial class JudgePicker(
     IReadingModelFeed feed,
     LocalModelSettings settings,
@@ -235,7 +236,7 @@ public sealed partial class JudgePicker(
     public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, CancellationToken cancellation = default)
     {
         var (slots, queued) = await NightSlotsAsync(session, cancellation);
-        var night = await RunAsync(session, deadline, runId, slots, JudgeNight.HoldsUntil(session), cancellation);
+        var night = await RunAsync(session, deadline, runId, slots, cancellation);
 
         if (queued.Count == 0)
         {
@@ -256,7 +257,7 @@ public sealed partial class JudgePicker(
         return night with { Indices = written };
     }
 
-    public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, IReadOnlyList<JudgeSlot> slots, DateTimeOffset holdsUntil, CancellationToken cancellation = default)
+    public async Task<JudgeNightOutcome> RunAsync(DateOnly session, DateTimeOffset deadline, string runId, IReadOnlyList<JudgeSlot> slots, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
         var day = session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -303,7 +304,7 @@ public sealed partial class JudgePicker(
 
         if (asking.Count > 0)
         {
-            outcomes.AddRange(await AskAllAsync(connection, runId, day, seed, started, deadline, holdsUntil, asking, wait, cancellation));
+            outcomes.AddRange(await AskAllAsync(connection, runId, day, seed, started, deadline, asking, wait, cancellation));
         }
 
         var night = new JudgeNightOutcome(runId, session, [.. ordered.Select(slot => outcomes.Single(outcome => outcome.Run == RunOf(runId, slot)))]);
@@ -316,7 +317,7 @@ public sealed partial class JudgePicker(
     // The questions of every index the night asks, under one wait for the night's lock, one take of the local model's lock
     // and one load of the model, the indices in the night's order.
     async Task<IReadOnlyList<JudgeRunOutcome>> AskAllAsync(
-        SqliteConnection connection, string runId, string day, int seed, DateTimeOffset started, DateTimeOffset deadline, DateTimeOffset holdsUntil,
+        SqliteConnection connection, string runId, string day, int seed, DateTimeOffset started, DateTimeOffset deadline,
         IReadOnlyList<(JudgeSlot Slot, IReadOnlyList<Member> Members)> asking, Func<TimeSpan, CancellationToken, Task> wait, CancellationToken cancellation)
     {
         async Task<IReadOnlyList<JudgeRunOutcome>> Each(string outcome, string why, PinRead? pin)
@@ -375,12 +376,6 @@ public sealed partial class JudgePicker(
             foreach (var (slot, members) in asking)
             {
                 var run = RunOf(runId, slot);
-
-                if (!JudgeNight.MayStart(slot, clock.UtcNow, holdsUntil))
-                {
-                    outcomes.Add(await EndAsync(connection, run, slot, day, seed, clock.UtcNow, NotRun, FormattableString.Invariant($"the night could not hold it before {holdsUntil:HH:mm} UTC, when the off-peak run needs the model and the store"), pin, members.Count, 0, [], 0, [], cancellation));
-                    continue;
-                }
 
                 outcomes.Add(await IndexAsync(connection, run, slot, members, day, seed, deadline, pin, cancellation));
 
@@ -828,6 +823,7 @@ public sealed partial class JudgePicker(
             indices = night.Indices.Select(index => new { index = index.Index, outcome = index.Outcome, why = index.Why, screened = index.Screened, marked = index.Kept, asks = index.Asks, failed = index.AsksFailed, picks = index.Picks.Count, quarter = index.Picks.Count(pick => pick.InQuarter) }),
             prompt = JudgePrompt.Version,
             facts = JudgeFacts.Version,
+            night = night.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         });
 
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
@@ -841,8 +837,9 @@ public sealed partial class JudgePicker(
         await transaction.CommitAsync(cancellation);
     }
 
-    // The night's own row for its last step, saying whether it started the judge; the judge's calls sit on its own row.
-    public const string NightStage = "judge";
+    // The night's own row for its last step, saying whether it started the work after the night; the picker's calls sit on its
+    // own row, written when its own task starts it.
+    public const string NightStage = "after-night";
 
     public static async Task RecordTheNightAsync(string databaseFile, string runId, DateTimeOffset startedAt, DateTimeOffset endedAt, string said)
     {
@@ -859,6 +856,28 @@ public sealed partial class JudgePicker(
         command.Parameters.AddWithValue("$rows", 0);
         command.Parameters.AddWithValue("$calls", 0);
         command.Parameters.AddWithValue("$detail", said);
+
+        await command.ExecuteNonQueryAsync();
+    }
+
+    // The picker's one row for a morning it failed in before its picks' own row was written: the night and why, which the Run
+    // page and Plans say.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public static async Task RecordTheMorningAsync(string databaseFile, string runId, DateTimeOffset startedAt, DateTimeOffset endedAt, DateOnly night, string outcome, string why)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = AppendRun;
+        command.Parameters.AddWithValue("$run", runId);
+        command.Parameters.AddWithValue("$stage", Stage);
+        command.Parameters.AddWithValue("$started", Stamp(startedAt));
+        command.Parameters.AddWithValue("$ended", Stamp(endedAt));
+        command.Parameters.AddWithValue("$outcome", outcome);
+        command.Parameters.AddWithValue("$rows", 0);
+        command.Parameters.AddWithValue("$calls", 0);
+        command.Parameters.AddWithValue("$detail", JsonSerializer.Serialize(new { night = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), why }));
 
         await command.ExecuteNonQueryAsync();
     }

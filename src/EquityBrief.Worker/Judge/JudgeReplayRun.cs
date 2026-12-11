@@ -95,7 +95,7 @@ public static class JudgeReplayRun
 
         await new JudgeFactWriter(clock, databaseFile).WriteAsync(night, run, cancellation);
 
-        var outcome = await new JudgePicker(feed(), settings, clock, databaseFile, dataRoot).RunAsync(night, DateTimeOffset.MaxValue, run, [slot], DateTimeOffset.MaxValue, cancellation);
+        var outcome = await new JudgePicker(feed(), settings, clock, databaseFile, dataRoot).RunAsync(night, DateTimeOffset.MaxValue, run, [slot], cancellation);
 
         return JudgePicker.Words(outcome);
     }

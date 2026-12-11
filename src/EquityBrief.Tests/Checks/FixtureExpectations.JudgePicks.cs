@@ -25,8 +25,10 @@ public partial class FixtureExpectations
     internal const string JudgeStep =
         "From 24.4, start the AI stock picker, a process of its own that waits until the night has finished, writes the night's facts and picks up " +
         "to five for its own account under the local model's lock, from 24.24 within each index for that index's account, its calls on its own row and never the night's, and stores them before " +
-        "the next open or writes the night as missed; a night run again for an earlier session starts none (see: The AI stock picker picks straight " +
-        "after the night under the local model's lock, its picks stored before the next open or shown as missed).";
+        "the next open or writes the night as missed, from the 24.59 correction never stopped, its picks for the first open after it stored them; " +
+        "a night run again for an earlier session starts none (see: The AI stock picker picks straight " +
+        "after the night under the local model's lock, its picks stored before the next open or shown as missed) (see: The AI stock picker " +
+        "starts as the store's copy ends and is never stopped, its picks for the first open after it finishes).";
 
     // The rows of section 17 and 18 24.4 adds that this check reaches.
     internal static readonly string[] JudgePickClaims =
@@ -451,17 +453,77 @@ public partial class FixtureExpectations
     }
 
     [Fact]
-    public void TheNightStartsThePickerAndConstructsNoReaderOfItsTables()
+    public void TheNightStartsTheWorkAfterItAndNeitherThePickerNorAReaderOfItsTables()
     {
         var night = SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src/EquityBrief.Worker/Nightly.cs")));
 
-        Assert.Contains("StartTheJudge()", night, StringComparison.Ordinal);
+        // The picker is started by its own task as the store's copy ends and never by the night.
+        // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+        Assert.Contains("StartAfterTheNight()", night, StringComparison.Ordinal);
+        Assert.Equal(["after-night"], EquityBrief.Core.Research.WorkerDrainLauncher.AfterTheNight);
+        Assert.Contains(EquityBrief.Core.Configuration.ScheduledTasks.Needed, task => task is { Name: "EquityBrief picker", Job: "judge-pick" });
         Assert.DoesNotContain("new Judge.JudgePicker(", night, StringComparison.Ordinal);
         var named = new[] { "judge_pin", "judge_run", "judge_ask", "judge_pick", "judge_fact", "judge_naming" }
             .Where(table => night.Contains(table, StringComparison.Ordinal))
             .ToArray();
 
         Assert.True(named.Length == 0, $"The night names the judge's tables: {string.Join(", ", named)}.");
+    }
+
+    // The picker's process is never stopped or skipped: it gives neither the picker nor the partner a deadline, waits for the
+    // writers with no end of its own, holds no token that cancels it, and writes the order changes whatever its picks met.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    [Fact]
+    public void ThePickerIsNeverStoppedOrSkipped()
+    {
+        var program = SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src/EquityBrief.Worker/Program.cs")));
+        var picker = program[program.IndexOf("static async Task<int> JudgePickRun", StringComparison.Ordinal)..];
+
+        picker = picker[..picker.IndexOf("static async Task<int> JudgeFactsRun", StringComparison.Ordinal)];
+
+        Assert.Matches(@"new EquityBrief\.Worker\.Judge\.JudgePicker\([^;]*\.RunAsync\(session, DateTimeOffset\.MaxValue, ", picker);
+        Assert.Matches(@"new EquityBrief\.Worker\.Judge\.PartnerAccount\([^;]*\.RunAsync\(session, DateTimeOffset\.MaxValue, ", picker);
+        Assert.Matches(@"await RunningWork\.WaitForEveryWriterAsync\(store\.DataRoot, wait => Task\.Delay\(wait\), ", picker);
+        Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true, ", picker);
+        Assert.DoesNotContain("CancellationTokenSource", picker, StringComparison.Ordinal);
+        Assert.DoesNotContain("NextOpen(", picker, StringComparison.Ordinal);
+    }
+
+    // A night's picks are for that morning's open where the picker stored them before 9:30 am in New York, and for the next
+    // market day's from 9:30 on, by hand: Thursday 10 Dec's picks stored at 9:29 am on Friday, 14:29 UTC in winter, buy at Friday's
+    // open, and stored at 9:30 am buy at Monday's; Thursday 9 Jul's stored at 9:29 am on Friday, 13:29 UTC in summer, buy at
+    // Friday's, and at 9:30 am at Monday's; Wednesday 25 Nov's stored at 10 am on Thanksgiving, when the exchange is shut, buy at
+    // Friday's. Through the account: a pick stored before buys at the first session after its night, and one stored after at the
+    // session after that, each at that session's open.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    [Fact]
+    public void APickStoredBeforeNineThirtyIsForThatMorningsOpenAndOneStoredAfterForTheNextMarketDays()
+    {
+        var zone = SessionZones.ResolveSessionZone(SessionZones.UnitedStates);
+        var night = new DateOnly(2026, 12, 10);
+
+        Assert.Equal(new DateOnly(2026, 12, 11), PickerMorning.OpenFor(night, new DateTimeOffset(2026, 12, 11, 14, 29, 0, TimeSpan.Zero), zone));
+        Assert.Equal(new DateOnly(2026, 12, 14), PickerMorning.OpenFor(night, new DateTimeOffset(2026, 12, 11, 14, 30, 0, TimeSpan.Zero), zone));
+        Assert.Equal(new DateOnly(2026, 7, 10), PickerMorning.OpenFor(new DateOnly(2026, 7, 9), new DateTimeOffset(2026, 7, 10, 13, 29, 0, TimeSpan.Zero), zone));
+        Assert.Equal(new DateOnly(2026, 7, 13), PickerMorning.OpenFor(new DateOnly(2026, 7, 9), new DateTimeOffset(2026, 7, 10, 13, 30, 0, TimeSpan.Zero), zone));
+        Assert.Equal(new DateOnly(2026, 11, 27), PickerMorning.OpenFor(new DateOnly(2026, 11, 25), new DateTimeOffset(2026, 11, 26, 15, 0, 0, TimeSpan.Zero), zone));
+        Assert.Equal("The AI stock picker's picks of Thu 10 Dec are for the open of Fri 11 Dec.", PickerMorning.ForTheOpen(night, new DateOnly(2026, 12, 11)));
+        Assert.Equal("The AI stock picker's picks of Thu 10 Dec are for the open of Mon 14 Dec.", PickerMorning.ForTheOpen(night, new DateOnly(2026, 12, 14)));
+
+        // The night, Friday, Monday and Tuesday: opens of 101, 104 and 105 over a close of 100 and a typical move of 2.
+        var bars = new JudgeBars([night, new(2026, 12, 11), new(2026, 12, 14), new(2026, 12, 15)], [100, 101, 104, 105], [100, 102, 104, 106], [99, 100, 103, 104]);
+
+        JudgeBars Before() => PickerMorning.BuyingFrom(bars, PickerMorning.OpenFor(night, new DateTimeOffset(2026, 12, 11, 14, 29, 0, TimeSpan.Zero), zone));
+        JudgeBars After() => PickerMorning.BuyingFrom(bars, PickerMorning.OpenFor(night, new DateTimeOffset(2026, 12, 11, 14, 30, 0, TimeSpan.Zero), zone));
+
+        var early = JudgeAccounts.Trade("T000", 1, "1 week", JudgeMenu.Whole, 2, Before(), _ => null);
+        var late = JudgeAccounts.Trade("T000", 1, "1 week", JudgeMenu.Whole, 2, After(), _ => null);
+
+        Assert.Equal((new DateOnly(2026, 12, 11), 101m), (early!.Bought, early.Buy));
+        Assert.Equal((new DateOnly(2026, 12, 14), 104m), (late!.Bought, late.Buy));
+        Assert.Equal([night, new(2026, 12, 14), new(2026, 12, 15)], After().Sessions);
+        Assert.Equal(new DateOnly(2026, 12, 11), PickerAccounts.LastDay(night, false));
+        Assert.Equal(new DateOnly(2026, 12, 14), PickerAccounts.LastDay(night, false, new DateOnly(2026, 12, 14)));
     }
 
     // The shipped sources 24.4 writes outside their comments.

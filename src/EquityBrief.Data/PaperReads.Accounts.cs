@@ -14,7 +14,7 @@ namespace EquityBrief.Data;
 public sealed partial class PaperReads
 {
     const string PickerPicksRead = @"
-        SELECT p.session_date, p.rank, p.ticker, p.hold, p.take_profit, p.last_close, p.typical_move, n.prompt_version
+        SELECT p.session_date, p.rank, p.ticker, p.hold, p.take_profit, p.last_close, p.typical_move, n.prompt_version, r.ended_at
         FROM judge_pick p
         JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -23,7 +23,7 @@ public sealed partial class PaperReads
         ORDER BY p.session_date, p.rank;";
 
     const string PickerRankedRead = @"
-        SELECT p.session_date, p.rank, p.ticker, p.hold, p.take_profit, p.last_close, p.typical_move, n.prompt_version, p.in_quarter
+        SELECT p.session_date, p.rank, p.ticker, p.hold, p.take_profit, p.last_close, p.typical_move, n.prompt_version, p.in_quarter, r.ended_at
         FROM judge_pick p
         JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -32,7 +32,7 @@ public sealed partial class PaperReads
         ORDER BY p.session_date, p.rank;";
 
     static readonly string PartnerPicksRead = $@"
-        SELECT session_date, rank, ticker, '{PartnerPicks.Hold}', '{PartnerPicks.Shape}', last_close, typical_move, ''
+        SELECT session_date, rank, ticker, '{PartnerPicks.Hold}', '{PartnerPicks.Shape}', last_close, typical_move, '', written_at
         FROM partner_pick
         WHERE index_code = $index AND session_date >= $from AND session_date <= $night
         ORDER BY session_date, rank;";
@@ -87,11 +87,23 @@ public sealed partial class PaperReads
                 continue;
             }
 
-            picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7)));
+            picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7))
+            {
+                BuysFrom = BuysFrom(Day(rows.GetString(0)), rows, 8),
+            });
         }
 
         return picks;
     }
+
+    // The first open after a pick's run stored it, read off the instant stored in the column given, none where none is stored.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    static DateOnly? BuysFrom(DateOnly night, System.Data.Common.DbDataReader rows, int column) =>
+        rows.IsDBNull(column) || !DateTimeOffset.TryParse(rows.GetString(column), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var stored)
+            ? null
+            : PickerMorning.OpenFor(night, stored, NewYork);
+
+    static readonly TimeZoneInfo NewYork = Core.Time.SessionZones.ResolveSessionZone(Core.Time.SessionZones.UnitedStates);
 
     // Every pick the running standing's versions ranked on an index from a night to a night, whatever its prompt version and
     // whether or not it was in the best quarter, each marked so: what the picker page's earlier versions and its fixed 5 are
@@ -117,7 +129,10 @@ public sealed partial class PaperReads
                 continue;
             }
 
-            picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7), rows.GetInt64(8) == 1));
+            picks.Add(new StoredPick(Day(rows.GetString(0)), rows.GetInt32(1), rows.GetString(2), rows.GetString(3), rows.GetString(4), Money.FromStorage(rows.GetString(5)), rows.GetDouble(6), rows.IsDBNull(7) ? string.Empty : rows.GetString(7), rows.GetInt64(8) == 1)
+            {
+                BuysFrom = BuysFrom(Day(rows.GetString(0)), rows, 9),
+            });
         }
 
         return picks;

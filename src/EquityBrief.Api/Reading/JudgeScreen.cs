@@ -161,34 +161,39 @@ public static class JudgeScreen
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
         var walker = new PickerWalk(bars, roundTrip);
 
-        JudgeBars? BarsFrom(string ticker, DateOnly night) => walker.BarsFrom(ticker, night);
+        // Each pick bought from the first open after its run stored it, as the members it is read against that night are.
+        // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+        JudgeBars? BarsFrom(string ticker, DateOnly night, DateOnly? from = null) => walker.BarsFrom(ticker, night, from);
 
-        JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
-            walker.PlacedOf(ticker, night, hold, shape, place, typical);
+        JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null) =>
+            walker.PlacedOf(ticker, night, hold, shape, place, typical, from);
 
-        PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
-            walker.TradeOf(ticker, night, hold, shape, place, typical);
+        PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null) =>
+            walker.TradeOf(ticker, night, hold, shape, place, typical, from);
 
         // The picks of an account no trade came of, each an order its account waited on.
         // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
         PaperOrder[] Unbought(IEnumerable<JudgePickRow> those) =>
-            [.. those.Select(pick => PickerAccounts.Unbought(pick.Ticker, pick.Session, PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove))).OfType<PaperOrder>()];
+            [.. those.Select(pick => PickerAccounts.Unbought(pick.Ticker, pick.Session, PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom), pick.BuysFrom)).OfType<PaperOrder>()];
 
         // What a pick's account did with it: as its walk took it, or for a pick its range did not buy, the side it opened on
         // with the trade the open would have made.
         JudgeHeld? HeldFor(JudgePickRow pick, PaperTrade? trade, PaperWalk walk)
         {
-            if (PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove).NotBought is not { } side)
+            if (PlacedOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom).NotBought is not { } side)
             {
                 return HeldOf(trade, walk);
             }
 
-            var open = BarsFrom(pick.Ticker, pick.Session) is { } held
+            var open = BarsFrom(pick.Ticker, pick.Session, pick.BuysFrom) is { } held
                 ? JudgeAccounts.Trade(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.TypicalMove, held, buy => roundTrip(pick.Ticker, pick.Session, buy))
                 : null;
 
-            return new JudgeHeld(open?.Bought ?? OpenAfter(pick.Session), open?.Buy ?? pick.LastClose, open?.Stop, open?.Target, open?.Trail, open?.Ended, open?.Sale, open is null ? null : JudgeAccounts.ResultOf(open), NotBoughtWords(side));
+            return new JudgeHeld(open?.Bought ?? FirstOpen(pick.Session, pick.BuysFrom), open?.Buy ?? pick.LastClose, open?.Stop, open?.Target, open?.Trail, open?.Ended, open?.Sale, open is null ? null : JudgeAccounts.ResultOf(open), NotBoughtWords(side));
         }
+
+        // The first open the night's running picks buy from, which its random picks buy from as well.
+        DateOnly? NightFrom(DateOnly night) => live.Where(pick => pick.Session == night).Max(pick => pick.BuysFrom);
 
         double? Typical(string ticker, DateOnly night) => typicals.TryGetValue((ticker, night), out var move) ? move : null;
 
@@ -232,7 +237,7 @@ public static class JudgeScreen
         JudgeVersionView AccountOf(JudgePickRow[] picked, (string Key, DateOnly First, DateOnly Last) one, int number, bool fixedFive = false)
         {
             var its = picked.OrderBy(pick => pick.Session).ThenBy(pick => pick.Rank).ToArray();
-            var itsTrades = its.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)).ToArray();
+            var itsTrades = its.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom)).ToArray();
             var walk = PickerAccounts.Walk(settings, [.. itsTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= one.First)], Close, Unbought(its));
             var cards = its.Select((pick, at) => WithNow(Card(pick, its.Count(other => other.Session == pick.Session)) with { Night = pick.Session, Held = HeldFor(pick, itsTrades[at], walk) })).ToArray();
 
@@ -266,7 +271,7 @@ public static class JudgeScreen
 
         if (acrossPicks.Length > 0)
         {
-            var acrossTrades = acrossPicks.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove)).ToArray();
+            var acrossTrades = acrossPicks.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom)).ToArray();
             var acrossFirst = acrossPicks[0].Session;
             var acrossWalk = PickerAccounts.Walk(settings, [.. acrossTrades.OfType<PaperTrade>()], [.. allSessions.Where(session => session >= acrossFirst)], Close, Unbought(acrossPicks));
             var cards = acrossPicks.Select((pick, at) => WithNow(Card(pick, acrossPicks.Count(other => other.Session == pick.Session)) with { Night = pick.Session, Held = HeldFor(pick, acrossTrades[at], acrossWalk), Index = pick.Index })).ToArray();
@@ -283,7 +288,7 @@ public static class JudgeScreen
         // From 24.24 the record's version's variant "a fixed 5", every pick its second round ranked, in an account of its own.
         var fixedFive = numbered.Where(pair => pair.One.Key == version && version.Contains(KeyMark, StringComparison.Ordinal)).Select(pair => Apart(pair.One, pair.Number, fixedFive: true)).FirstOrDefault();
 
-        var judged = live.Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove))).ToArray();
+        var judged = live.Select(pick => (Pick: pick, Trade: TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom))).ToArray();
         var judgeWalk = PickerAccounts.Walk(settings, [.. judged.Select(one => one.Trade).OfType<PaperTrade>()], sessions, Close, Unbought(live));
 
         // The random accounts: the nights the judge picked on, as many members a night as it picked.
@@ -292,7 +297,7 @@ public static class JudgeScreen
             .. live.GroupBy(pick => pick.Session).OrderBy(group => group.Key)
                 .Select(group => (group.Key, group.Count(), members.TryGetValue(group.Key, out var offered) ? offered : (IReadOnlyList<string>)[])),
         ];
-        var drawn = JudgeAccounts.Draws(nights, (ticker, night, hold, shape, place) => TradeOf(ticker, night, hold, shape, place, Typical(ticker, night)), RandomSeed, draws);
+        var drawn = JudgeAccounts.Draws(nights, (ticker, night, hold, shape, place) => TradeOf(ticker, night, hold, shape, place, Typical(ticker, night), NightFrom(night)), RandomSeed, draws);
         var randomWalks = drawn.Select(draw => PickerAccounts.Walk(settings, draw, sessions, Close)).ToArray();
         var band = JudgeAccounts.Band(randomWalks);
         var randomResults = drawn.SelectMany(draw => draw).Select(JudgeAccounts.ResultOf).OfType<double>().ToArray();
@@ -310,14 +315,14 @@ public static class JudgeScreen
         {
             var result = one.Trade is { } trade ? JudgeAccounts.ResultOf(trade) : null;
             var offered = Compared(one.Pick.Session);
-            var over = result is null ? null : JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
+            var over = result is null ? null : JudgeAccounts.AgainstEveryMember(result, one.Pick.Hold, one.Pick.Shape, offered.Select(member => BarsFrom(member, one.Pick.Session, one.Pick.BuysFrom) is { } memberBars ? (memberBars, Typical(member, one.Pick.Session)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
 
             return (result, over);
         }).ToArray();
 
         (double? Result, double? OverSamePlan)[] replayedResults =
         [
-            .. replayed.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove) is { } trade ? JudgeAccounts.ResultOf(trade) : null)
+            .. replayed.Select(pick => TradeOf(pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove, pick.BuysFrom) is { } trade ? JudgeAccounts.ResultOf(trade) : null)
                 .Select(result => (result, default(double?))),
         ];
 
@@ -351,7 +356,8 @@ public static class JudgeScreen
                     pick => (pick.Ticker, pick.Session, pick.Hold, pick.Shape, pick.Rank, pick.TypicalMove),
                     Compared,
                     Typical,
-                    fundOf)
+                    fundOf,
+                    pick => pick.BuysFrom)
                 .Select(one => (one.Result, one.Random, one.Fund, one.Ended)),
         ];
 
@@ -528,7 +534,7 @@ public static class JudgeScreen
 
         if (partnerPicks.Length > 0)
         {
-            var placed = partnerPicks.Select(pick => BarsFrom(pick.Ticker, pick.Session) is { } held
+            var placed = partnerPicks.Select(pick => BarsFrom(pick.Ticker, pick.Session, pick.BuysFrom) is { } held
                 ? JudgeAccounts.Placed(pick.Ticker, pick.Rank, PartnerPicks.Hold, PartnerPicks.Shape, pick.TypicalMove, held, buy => roundTrip(pick.Ticker, pick.Session, buy), JudgeAccounts.WidthsOn(pick.Session), PartnerPicks.StopMoves)
                 : new JudgePlaced(null, null)).ToArray();
             var partnerFirst = partnerPicks[0].Session;
@@ -537,7 +543,7 @@ public static class JudgeScreen
                 [.. placed.Select(one => one.Trade).OfType<PaperTrade>()],
                 [.. allSessions.Where(session => session >= partnerFirst)],
                 Close,
-                [.. partnerPicks.Select((pick, at) => PickerAccounts.Unbought(pick.Ticker, pick.Session, placed[at])).OfType<PaperOrder>()]);
+                [.. partnerPicks.Select((pick, at) => PickerAccounts.Unbought(pick.Ticker, pick.Session, placed[at], pick.BuysFrom)).OfType<PaperOrder>()]);
             var partnerCards = partnerPicks.Select((pick, at) =>
             {
                 var risk = pick.TypicalMove is { } move ? Statistic.ToPrice(move * PartnerPicks.StopMoves) : 0m;
@@ -546,7 +552,7 @@ public static class JudgeScreen
                     Night = pick.Session,
                     Range = JudgeAccounts.RangeOf(pick.Session, pick.LastClose, pick.TypicalMove),
                     Held = placed[at].NotBought is { } side
-                        ? new JudgeHeld(OpenAfter(pick.Session), pick.LastClose, null, null, null, null, null, null, NotBoughtWords(side))
+                        ? new JudgeHeld(FirstOpen(pick.Session, pick.BuysFrom), pick.LastClose, null, null, null, null, null, null, NotBoughtWords(side))
                         : HeldOf(placed[at].Trade, partnerWalk),
                 };
 
@@ -599,7 +605,7 @@ public static class JudgeScreen
             replayed.Select(pick => pick.Session).Distinct().Count())
         {
             FirstNight = live.Length == 0 ? null : live.Min(pick => pick.Session),
-            FirstOpen = live.Length == 0 ? null : OpenAfter(live.Min(pick => pick.Session)),
+            FirstOpen = live.Length == 0 ? null : FirstOpen(live.Min(pick => pick.Session), live.Where(pick => pick.Session == live.Min(one => one.Session)).Max(pick => pick.BuysFrom)),
             Bought = judged.Any(one => one.Trade is not null),
             CountedFrom = earlier ? first : null,
             Earlier = apart,
@@ -773,4 +779,9 @@ public static class JudgeScreen
 
         return day;
     }
+
+    // The first open a pick buys from: the first after its run stored it, and never before the first after its night.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public static DateOnly FirstOpen(DateOnly night, DateOnly? buysFrom) =>
+        buysFrom is { } from && from > OpenAfter(night) ? from : OpenAfter(night);
 }

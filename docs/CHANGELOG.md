@@ -7,6 +7,49 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/RUNBOOK.md - the night's order changes written as it ends and its first pages drawn before the proof and the sweep, the AI stock picker moved to the morning as the store's copy ends and never stopped, and no page answering from a drawing of an earlier night, at the 24.59 correction
+On the operator's orders of 2026-12-10 (see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them) (see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes) (see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is).
+
+Was, in ARCHITECTURE's account of the drawings:
+> "a page drawn as it is asked for says the time alone, "Drawn at 9:07 am.""
+> "are drawn again once the night's order changes are written, after the AI stock picker, and after each fill check"
+Now:
+> "a page drawn as it is asked for says "Drawn just now."", followed by three sentences: each drawing names the newest night and none of an earlier night answers, the sweep failing one that does; the night's last step starts the work after the night, which writes the order changes and waits under the waiting folder for the surface to draw Home and Plans on each index and the Run page, for at most 15 minutes, before the proof and the sweep; and the picker, no part of the night, starts as the store's copy ends, is never stopped, and writes the order changes again
+> "are drawn again once the night's order changes are written, as the night ends and again after the AI stock picker's picks, and after each fill check"
+
+Was, in ARCHITECTURE's component table and its account of the reconciliation:
+> the order changes run's "each night in the AI stock picker's process once its picks are stored, whatever its steps before met, by the off-peak run"
+> the site sweep keeper's "each night in the AI stock picker's process once the picks proof is kept"
+> the picks proof keeper's "each night in the AI stock picker's process once it has written the night's order changes"
+> the judge picker's "from 24.4 after the night, as a process of its own the night starts, and by hand for a night named" and "waits for the night to let go of its lock and then for the local model's lock, each until the next open;"
+> "and each night it runs on the night's own copy once the AI stock picker's process has written the order changes."
+> the judge picker's "from 24.24 runs once for each index on that index's members alone, each running version first and a version past it only while the night can hold it, picking" and "it takes the drain's lock for each index's one write, and an index not stored before the next open is written as missed with no pick and never filled in later; its calls"
+> the partner account's "each night in the AI stock picker's own process straight after the picker, before the next open"
+Now each names the work after the night as the night ends, the picker's process writing the order changes again after its picks, the picker started by its own task at 2:05 am in New York, Tuesday to Saturday, starting as the store's copy ends once no run is writing, never stopped and no morning skipped, every version of each index run to its end, each run's picks and the partner's for the first open after it stored them, which Plans and the picker's pages say in one line, the Run page saying when the last paper version ended and the failure where it failed. The night's steps and the table of what fails each keep their text and add a clause saying that from this correction the picker is never stopped and its picks are for the first open after it stored them.
+
+Was, in ARCHITECTURE's limits table, the AI stock picker within each index:
+> "each index's running version runs first, and a version past it starts only before the off-peak run's first slot, 04:05 UTC on the morning after the night, one that cannot written "not run" for the night (see: The AI stock picker picks within each index, the best quarter of the stocks it marks and at most 5)"
+> "the off-peak run's labeller and drain need the model and the store"
+> "and a short night's order through recorded answers"
+Now:
+> "each index's running version runs first and every version past it after, each to its end, its picks for the first open after it stored them", citing the same decision and this correction's
+> "the off-peak run's labeller waits for the local model's lock the picker holds, so no version need be left out"
+> "and a night's order with every version run through recorded answers"
+
+Was, in RUNBOOK:
+> "The AI stock picker's process, which the night starts, runs the worker's `picks-proof` once it has written the night's order changes and then its `site-sweep`, each on that copy's surface,"
+> "and draws them again once the night's order changes are written, after the picker, and after each fill check,"
+> "The Run page draws the twelve tasks the system needs from it,"
+> "From 24.4 the night's last step starts the picker as a process of its own, `judge-pick`, and its row on the run log says so (see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed). The picker waits for the night to let go of its lock, writes the night's facts, and then waits for the local model's lock,"
+> "Each night's order changes are written by the AI stock picker's process once its picks are stored, so nothing is run by hand for them;"
+> "which the labeller and the local run's two slots take too, until 9:30 New York time on the next weekday at the latest."
+> "To run it by hand for a night named, while no other local process holds the model:"
+> "**The site sweep, from 24.56.** Once the AI stock picker's process has kept the night's picks proof it runs"
+> "straight after the picker, each night with no command of its own"
+> "A run that says it waits under `data/waiting/`, a fill check before its time, the twenty nights' sweep, a verb by hand giving way, or a drain waiting out a peak window with the off-peak run whose step it is, is named as waiting and not counted,"
+> "and stores each index's top 5 by the partner's newest fit before the next open or not at all; its run log row"
+Now each names the work after the night, `after-night`, as the night's last step; the task table holds thirteen, `EquityBrief picker` among them, with its registration at 2:05 am Tuesday to Saturday, written as 07:05 UTC on named days as the store's copy's is; the picker's section says it waits for every run writing and the store's copy with no end to its wait, states that it starts as the store's copy ends and runs to its end, never stopped or skipped, its picks for that morning's open where it finishes before 9:30 am ET and otherwise the next market day's, the line Plans and its pages draw, the paper versions run to their end, the Run page's line on when the last ended, the off-peak run's labeller waiting for it, and what the Run page and Plans say when it failed, and writes the order changes again after its picks; the partner runs each morning the picker runs, and where it stored its picks "before the next open or not at all" it stores them whenever it ends, never stopped, for the first open after; the merge guard names the work after the night waiting and the picker waiting for the runs writing; and the account of what waits for the night names the work after the night. The account of starting the surface keeps its text and adds three sentences after it, on a page of an earlier night drawn as it is opened, on the surface's file and the wait of the work after the night with what its log line means, and on the picker's order changes drawn as any run's.
+
 ### 2026-12-10 - docs/BUILD_PLAN.md - phase 24's sign-off session signs phase 24 alone, phase 23's sign-off done later in a session of its own, at the 24.0 planning amendment
 Was:
 > the finishing order: "On the operator's answer of 2026-12-09, kept word for word in `prompts/2026-12-09-24.60-signoff-and-fixed-5-answers.md`, that fresh session first signs phase 23 off, still owed, as a report of its own judged against phase 23's plan and the commit phase 23 ended on, with the table of the corrections to what replaced its code, and signs phase 24 off after it in the same session."

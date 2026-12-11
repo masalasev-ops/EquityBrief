@@ -199,7 +199,7 @@ public partial class FixtureExpectations
     }
 
     [Fact]
-    public async Task AShortNightRunsItsVersionsInTheStatedOrderAndWritesOneItCannotHoldNotRun()
+    public async Task ANightRunsItsVersionsInTheStatedOrderEachToItsEnd()
     {
         // The order, by hand: each index's running version first, the S&P 500's, 400's and 600's; then the one each most
         // recently replaced; then the rest in the order they were made.
@@ -213,22 +213,17 @@ public partial class FixtureExpectations
             ["GSPC running 0", "MID running 0", "SML running 0", "GSPC replaced 0", "GSPC paper 1", "SML paper 2"],
             Core.Judge.JudgeNight.Order(slots).Select(slot => $"{slot.Index} {JudgePicker.Standing(slot.Standing)} {slot.Made}"));
 
-        // A night past the off-peak run's first slot: the running version runs, and the paper version is written not run and
-        // asked nothing.
+        // A morning past the off-peak run's first slot, 04:05 UTC, where the paper version was once written not run: the running
+        // version runs first and the paper version after it, each to its end, and each is asked its own questions.
         using var store = WithinStore();
         var feed = new PickFeed(Targets(2));
-        var holds = Core.Judge.JudgeNight.HoldsUntil(IndexDay);
+        var morning = new DateTimeOffset(2026, 11, 20, 8, 35, 0, TimeSpan.Zero);
 
-        Assert.Equal(new DateTimeOffset(2026, 11, 20, 4, 5, 0, TimeSpan.Zero), holds);
+        var night = await IndexPicker(store, feed, morning).RunAsync(IndexDay, DateTimeOffset.MaxValue, "index-short", [new("GSPC", JudgeStanding.Paper, 1), new("GSPC", JudgeStanding.Running, 0)]);
 
-        var night = await IndexPicker(store, feed, holds).RunAsync(IndexDay, PickOpen, "index-short", [new("GSPC", JudgeStanding.Paper, 1), new("GSPC", JudgeStanding.Running, 0)], holds);
-
-        Assert.Equal(["index-short-500|picked|running", $"index-short-500-paper-1|{JudgePicker.NotRun}|paper"], night.Indices.Select(index => $"{index.Run}|{index.Outcome}|{FamilyRows(store, $"SELECT standing FROM judge_run WHERE run_id = '{index.Run}';").Single()}"));
-        Assert.Equal(4, feed.Requests);
-        Assert.Empty(FamilyRows(store, "SELECT run_id FROM judge_ask WHERE run_id = 'index-short-500-paper-1';"));
-        Assert.True(Core.Judge.JudgeNight.MayStart(new("GSPC", JudgeStanding.Paper, 1), holds.AddMinutes(-1), holds));
-        Assert.False(Core.Judge.JudgeNight.MayStart(new("GSPC", JudgeStanding.Paper, 1), holds, holds));
-        Assert.True(Core.Judge.JudgeNight.MayStart(new("GSPC", JudgeStanding.Running, 0), holds, holds));
+        Assert.Equal(["index-short-500|picked|running", "index-short-500-paper-1|picked|paper"], night.Indices.Select(index => $"{index.Run}|{index.Outcome}|{FamilyRows(store, $"SELECT standing FROM judge_run WHERE run_id = '{index.Run}';").Single()}"));
+        Assert.Equal(8, feed.Requests);
+        Assert.NotEmpty(FamilyRows(store, "SELECT run_id FROM judge_ask WHERE run_id = 'index-short-500-paper-1';"));
     }
 
     [Fact]
