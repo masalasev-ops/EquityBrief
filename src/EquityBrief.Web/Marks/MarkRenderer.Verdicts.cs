@@ -58,7 +58,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(NotWorkedOut)}</p>"));
         }
 
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-historydata-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\" data-revisions=\"{revisions.Length}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th><th>What the next revision changed</th><th class=\"r\">Trades</th><th class=\"r\">Result</th><th>Against the other stocks</th><th>Did the change alter a trade?</th><th></th></tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-history\" data-history data-family=\"{Escaped(head.Family)}\" data-sums-run=\"{Escaped(page.Sums?.RunId ?? "none")}\" data-revisions=\"{revisions.Length}\"><thead><tr><th>Revision</th><th>Ran</th><th>What changed going into it</th><th>Why</th><th>What the next revision changed</th><th class=\"r\">Trades</th><th class=\"r\">Result</th><th>Against the other stocks</th><th>Did the change alter a trade?</th><th></th></tr></thead><tbody>"));
 
         foreach (var revision in revisions)
         {
@@ -103,7 +103,7 @@ public sealed partial class MarkRenderer
 
         html.Append(CardSummary(AccountSummary(fund)));
         html.Append("<p class=\"sh-line\" data-dividends>Both without dividends.</p>");
-        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-account-carddata-family=\"{Escaped(head.Family)}\"><thead><tr><th></th>{string.Concat(Halves.Select(half => "<th>" + Escaped(half.Words) + "</th>"))}</tr></thead><tbody>"));
+        html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-account-card data-family=\"{Escaped(head.Family)}\"><thead><tr><th></th>{string.Concat(Halves.Select(half => "<th>" + Escaped(half.Words) + "</th>"))}</tr></thead><tbody>"));
 
         string Cells(Func<VerdictAccountView, string> cell) =>
             string.Concat(Halves.Select(half => sums.Half(half.Half) is { } account
@@ -166,7 +166,7 @@ public sealed partial class MarkRenderer
             VerdictYearView[] years = [.. sums.Years.Where(year => year.Half == half)];
             VerdictMarketView[] sides = [.. sums.Markets.Where(side => side.Half == half)];
 
-            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-yearsdata-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : "Trades closed")}</th><th>Against the other stocks, {Escaped(per)}</th><th>Better or worse</th></tr></thead><tbody>"));
+            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : "Trades closed")}</th><th>Against the other stocks, {Escaped(per)}</th><th>Better or worse</th></tr></thead><tbody>"));
 
             foreach (var year in years)
             {
@@ -181,7 +181,7 @@ public sealed partial class MarkRenderer
             {
                 var index = IndexOfSeries(sides[0].Series);
 
-                html.Append(FormattableString.Invariant($"<p class=\"sh-line\">Split by {Escaped(index)} against its 200-day average on the night of the pick:</p><div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-sidesdata-half=\"{half}\"><tbody>"));
+                html.Append(FormattableString.Invariant($"<p class=\"sh-line\">Split by {Escaped(index)} against its 200-day average on the night of the pick:</p><div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-sides data-half=\"{half}\"><tbody>"));
 
                 foreach (var side in sides)
                 {

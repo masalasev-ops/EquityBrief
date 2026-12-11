@@ -251,6 +251,7 @@ public partial class ReadSurface
             return page.Replace(from, to, StringComparison.Ordinal);
         }
 
+        Assert.Empty(Found(page));
         Assert.Equal(
             ["the rule's page draws no card \"" + MarkRenderer.YearsTitle + "\""],
             Found(Planted("data-card=\"paper-sums-years\"", "data-card=\"paper-other\"")));
