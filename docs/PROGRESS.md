@@ -14196,3 +14196,31 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.21 - correction: a plan trade's exit named by the close that fired it on the night it fired, and a picker's half sale named with its own session and price   2026-12-11
+
+Found:      the sign-off review's C18 and C21: a plan trade's exit was named from its sale price, so a stop sold at an
+            open above its stop read "ran out of time", and Tonight named the sale a session late, its fired night
+            unread; the picker's half sale was folded into one blended price no share traded at, named one way on its
+            account and another on its chart page.
+Built:      each plan trade's exit is named by the close that fired it, read from the closes as they traded on the
+            trade's own night's shares: under its stop, at or over its target, its last day, or its trailing stop, the
+            night it fired carried as the cell's fired night so Tonight names it that night and the open past it
+            changes nothing; the order lines and every card's state name the known exit before any price; a picker's
+            trade that sold half at its take-profit names that half's session and price and then the rest's, on its
+            account and its chart page; Reached today draws no close words for a trade already recorded as sold. The
+            picker's line before its first run says it starts as the store's copy ends. No pinned source moves: the
+            exit is read at read time, so no replay is owed.
+Tests:      2 new: a trade with its stop at $95 closing under it and sold at an open of $95.03 above it, named stopped
+            on the night it fired and after, Tonight naming it that night and not the next, a take-profit the same way,
+            and the order line naming its stop where the price alone reads a time limit; a picker's trade selling half
+            at its take-profit at $112.00, its session and price named on the order line and its account before the
+            rest, and Reached today's close words gone once it is recorded sold. 4688 before, 4690 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: undo each choice the fix adds, one at a time. The cell's state ignoring the
+            fired exit: red. The half's session left unset: red. Reached today's sold check removed: red. Each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    an S&P 400 or 600 trade outside the cells is still named from its price where its walk stored no exit.

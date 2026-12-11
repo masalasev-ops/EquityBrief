@@ -168,6 +168,40 @@ public static class PlannedTrades
         : row.Sale is { } sold && stop is { } floor && sold <= floor ? PickStates.Stopped
         : PickStates.Time;
 
+    // Where a filled plan trade's exit fired and what fired it, read as its walk reads it from its stock's closes as they traded
+    // on its night's shares: the session before its sale's, or the night's where the next open has yet to sell it; at its stop
+    // where that close stood under its stop, at its take-profit where it stood at or over it, on its time limit where it was the
+    // last session its plan held it, and where none of those, sold on its trailing stop if it trails and its take-profit
+    // otherwise. None where it is open and the night's close fired nothing, or that close is not read.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static (DateOnly On, string As)? Fired(PlannedTradeRow row, IReadOnlyList<(DateOnly Session, decimal Close)> closes, DateOnly asOf)
+    {
+        if (row.FilledOn is not { } filled)
+        {
+            return null;
+        }
+
+        (DateOnly Session, decimal Close)[] held = [.. closes.Where(one => one.Session >= filled && one.Session <= asOf).OrderBy(one => one.Session)];
+        var sold = row.EndedOn is { } end && end <= asOf ? end : (DateOnly?)null;
+        var at = sold is { } on ? Array.FindLastIndex(held, one => one.Session < on) : held.Length - 1;
+
+        if (at < 0 || (sold is null && held[at].Session != asOf))
+        {
+            return null;
+        }
+
+        var close = held[at].Close;
+        var stop = StopOf(row);
+        var fired = stop is { } floor && close < floor ? PickStates.Stopped
+            : TargetOf(row, stop) is { } target && close >= target ? PickStates.Target
+            : at + 1 >= row.Cap ? PickStates.Time
+            : sold is null ? null
+            : row.Trail is not null ? PickStates.Stopped
+            : PickStates.Target;
+
+        return fired is null ? null : (held[at].Session, fired);
+    }
+
     static decimal? TargetOf(PlannedTradeRow row, decimal? stop) =>
         (row.Fill is { } fill && stop is { } floor
             ? row.Order.SaleFrom(Statistic.FromPrice(fill), Statistic.FromPrice(floor)).Target
@@ -220,7 +254,7 @@ public static class PlannedTrades
             Buy = fill,
             Stop = stop,
             Target = TakeProfitOf(row),
-            Status = ended ? Ending(row, stop) : PickStates.Open,
+            Status = ended ? row.FiredAs ?? Ending(row, stop) : PickStates.Open,
             Result = ended ? row.Result : null,
             EndedOn = ended ? row.EndedOn : null,
             ReturnPct = ended && row.Sale is { } sale && fill > 0 ? Statistic.FromRatio((sale / fill) - 1m) * 100 : null,
@@ -229,8 +263,8 @@ public static class PlannedTrades
             Waiting = false,
             FilledOn = row.FilledOn,
             Past = null,
-            FiredAs = null,
-            FiredOn = null,
+            FiredAs = !ended && row.FiredOn == asOf ? row.FiredAs : null,
+            FiredOn = ended || row.FiredOn == asOf ? row.FiredOn : null,
             SoldOn = ended ? row.EndedOn : null,
             Sale = ended ? row.Sale : null,
             UnderPlan = true,

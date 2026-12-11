@@ -746,6 +746,9 @@ public static class JudgeScreen
         return new JudgeHeld(trade.Bought, trade.Buy, trade.Stop, trade.Target, trade.Trail, trade.Ended, trade.Sale, JudgeAccounts.ResultOf(trade), taken is null ? NotTaken : taken.Skipped)
         {
             EndedBy = trade.EndedBy,
+            HalfSoldOn = trade.HalfSoldOn,
+            HalfSale = trade.HalfSale,
+            RestSale = trade.RestSale,
             Shares = taken is { Skipped: null } ? taken.Shares : null,
             RoundTrip = trade.RoundTrip,
             OnItsOwn = PickerAccounts.OnItsOwn(trade),

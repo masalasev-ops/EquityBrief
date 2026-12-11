@@ -35,6 +35,13 @@ public sealed record PlannedTradeRow(
     public string? Why { get; init; }
 
     public DateOnly? WhyOn { get; init; }
+
+    // Once filled, the session whose close fired its exit and what fired, its stop, its take-profit or its time limit, read
+    // off its stock's closes as they traded; none while no close has fired it.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public DateOnly? FiredOn { get; init; }
+
+    public string? FiredAs { get; init; }
 }
 
 // One trade a list or a book kept, in the one shape every paper account reads: the account it belongs to, by the

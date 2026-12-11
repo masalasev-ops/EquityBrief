@@ -786,17 +786,34 @@ public static class OrderChanges
         return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
     }
 
-    // What a sold trade sold on, as its sale's line and its state name it.
+    // What a sold trade sold on, as its sale's line and its state name it: what its walk or the close that fired it says it
+    // sold on where that is known, since a stop or a take-profit sells at the next open, which can open past it; and read off
+    // its sale's price where nothing says. A trade that sold half at its take-profit names that part, its session and its
+    // price, and then the rest.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     public static string SoldWhy(PaperTrade trade, bool book, decimal? raised = null)
     {
         var sale = trade.Sale!.Value;
-
-        return PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal)
-            ? raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop"
-            : (trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
+        var trailing = raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop";
+        var known = book ? null : (trade.EndedBy, trade.Outcome) switch
+        {
+            (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
+            (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
+            (PlanPoints.Reached, _) or (_, PaperAccount.ReachedTarget) => "its take-profit",
+            (PlanPoints.Timed, _) or (_, PaperAccount.TimeLimit) => "its time limit",
+            _ => null,
+        };
+        var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
+            ? trailing
+            : known
+            ?? ((trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
-            : "its time limit";
+            : "its time limit");
+
+        return trade.HalfSoldOn is { } halfOn && trade.HalfSale is { } half
+            ? $"its take-profit for half, at ${Price(half)} on {Day(halfOn)}, and {why} for the rest" + (trade.RestSale is { } rest ? $", at ${Price(rest)}" : string.Empty)
+            : why;
     }
 
     public const string RulesHeading = "The rules' orders";

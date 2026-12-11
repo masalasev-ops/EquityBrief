@@ -62,6 +62,13 @@ public sealed record JudgeHeld(DateOnly Bought, decimal Paid, decimal? Stop, dec
     // How its walk ended, as the walk names it, none while it is open.
     public string? EndedBy { get; init; }
 
+    // Where it sold half at its take-profit: the session and the price, and the price the rest sold at; none where no half sold.
+    public DateOnly? HalfSoldOn { get; init; }
+
+    public decimal? HalfSale { get; init; }
+
+    public decimal? RestSale { get; init; }
+
     // The shares its account bought, none where it bought none; its round trip a share; and the pick measured on its own at
     // a tenth of the example account.
     // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
@@ -473,7 +480,7 @@ public sealed partial class SinglePageApp
         string.Create(CultureInfo.InvariantCulture, $"picked {picked} stock{(picked == 1 ? string.Empty : "s")} from all 1,500 on the night of {night:d MMM}, before it picked within each index. Bought at {(past ? "the next" : "today's")} open in its own paper account.");
 
     static string RunLine(JudgeView view) =>
-        view.Shown is null ? "<p class=\"empty\">The AI stock picker has not run yet. The night starts it after its last step.</p>"
+        view.Shown is null ? "<p class=\"empty\">The AI stock picker has not run yet. It starts as the store's copy ends.</p>"
         : view.Night is not { } night || view.Outcome is "picked" or "none" or null ? string.Empty
         : $"<p class=\"judge-run\" data-outcome=\"{Escaped(view.Outcome)}\">The picker's run for {night.ToString("d MMM yyyy", CultureInfo.InvariantCulture)} was {Escaped(view.Outcome)}{(string.IsNullOrEmpty(view.Why) ? string.Empty : ": " + Escaped(view.Why))}. A night it misses is never filled in later.</p>";
 

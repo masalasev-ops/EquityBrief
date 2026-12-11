@@ -153,6 +153,7 @@ public static class JudgeAccounts
         var stop = Statistic.ToPrice(fill - risk);
         var outcome = PlanPoints.Walk(bars.Closes, bars.Opens, at, fill, fill - risk, sale, held.Sessions);
         var ended = outcome is { } done && at + done.Sessions < bars.Sessions.Count ? bars.Sessions[at + done.Sessions] : (DateOnly?)null;
+        var halved = HalfOf(bars, at, fill - risk, sale, ended is null ? at + held.Sessions - 1 : at + outcome!.Sessions - 1);
 
         return new JudgePlaced(new PaperTrade(
             ticker,
@@ -166,7 +167,40 @@ public static class JudgeAccounts
             Listed: bars.Sessions[0],
             Target: sale.Target is { } whole ? Statistic.ToPrice(whole) : Statistic.ToPrice(sale.HalfAt!.Value),
             Trail: sale.Trail is { } trail ? Statistic.ToPrice(trail) : null,
-            Cap: held.Sessions) { EndedBy = ended is null ? null : outcome!.End }, null);
+            Cap: held.Sessions)
+        {
+            EndedBy = ended is null ? null : outcome!.End,
+            HalfSoldOn = halved is { } half ? bars.Sessions[half + 1] : null,
+            HalfSale = halved is { } sold ? Statistic.ToPrice(bars.Opens[sold + 1]) : null,
+            RestSale = halved is not null && ended is not null ? Statistic.ToPrice(bars.Opens[at + outcome!.Sessions]) : null,
+        }, null);
+    }
+
+    // Where a plan selling half at its take-profit sold its half, as its walk sells it: the first session from its fill to the
+    // last its walk read whose close stands at or over the half's price, once its take-profit counts, with no close under its
+    // stop before it; its half sold at the next open. None for any other plan, or where that open is not held.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static int? HalfOf(JudgeBars bars, int from, double stop, PlanSale sale, int through)
+    {
+        if (sale.HalfAt is not { } half)
+        {
+            return null;
+        }
+
+        for (var session = from; session <= through && session + 1 < bars.Closes.Length && session + 1 < bars.Opens.Length; session++)
+        {
+            if (bars.Closes[session] < stop)
+            {
+                return null;
+            }
+
+            if (bars.Closes[session] >= half && session >= sale.TakeProfitFromBar)
+            {
+                return session;
+            }
+        }
+
+        return null;
     }
 
     // The random accounts' trades: for each draw and each night the judge picked on, as many members as it picked, each

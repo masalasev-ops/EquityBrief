@@ -585,15 +585,24 @@ public sealed partial class SinglePageApp
     }
 
     // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing give-up price or
-    // at its time limit; none where the walk named none. A sale fills at the next open, so its price alone cannot say why.
-    public static string WhySold(JudgeHeld held) => held.EndedBy switch
+    // at its time limit; none where the walk named none. A sale fills at the next open, so its price alone cannot say why. A
+    // trade that sold half at its take-profit names that half, its session and its price, before the rest.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static string WhySold(JudgeHeld held)
     {
-        Core.Loop.PlanPoints.Stopped => "closed under its stop",
-        Core.Loop.PlanPoints.Reached => "reached its take-profit",
-        Core.Loop.PlanPoints.Trailed => "sold on its trailing give-up price",
-        Core.Loop.PlanPoints.Timed => "reached its time limit",
-        _ => "sold",
-    };
+        var why = held.EndedBy switch
+        {
+            Core.Loop.PlanPoints.Stopped => "closed under its stop",
+            Core.Loop.PlanPoints.Reached => "reached its take-profit",
+            Core.Loop.PlanPoints.Trailed => "sold on its trailing give-up price",
+            Core.Loop.PlanPoints.Timed => "reached its time limit",
+            _ => "sold",
+        };
+
+        return held.HalfSoldOn is { } on && held.HalfSale is { } half
+            ? $"sold half at its take-profit for {Dollars(half)} on {DayOf(on)}, and the rest {why}" + (held.RestSale is { } rest ? $" for {Dollars(rest)}" : string.Empty)
+            : why;
+    }
 
     static string ClosedTrades(JudgeVersionView version, JudgeTradesLink link, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {

@@ -53,6 +53,15 @@ public sealed record PaperTrade(
     // where the walk names none.
     public string? EndedBy { get; init; }
 
+    // A plan selling half at its take-profit: the session and the open its half sold at, and the open the rest sold at once
+    // its walk ended, each as it traded; none where no half sold.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public DateOnly? HalfSoldOn { get; init; }
+
+    public decimal? HalfSale { get; init; }
+
+    public decimal? RestSale { get; init; }
+
     // A plan's trade's typical daily move and the price its order buys at, which the gate on a stop too close to its buy reads;
     // none for a trade no plan placed.
     // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
