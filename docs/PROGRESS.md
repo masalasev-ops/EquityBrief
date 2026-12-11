@@ -14125,3 +14125,18 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: the Ledger page's removed family tabs held gone by a test   2026-12-11
+
+Found:      the sign-off review's C23(a): the Ledger page's family tabs, removed when it became one table, could be drawn
+            again with every test that draws the page green, probe (k).
+Built:      a test alone: the Ledger page, with and without a family chosen, draws no strip of tabs and no link choosing a
+            setup type alone.
+Tests:      1 widened. 4685 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's probe made again, a strip of links each choosing a setup type
+            drawn under the page's summary: survived the first form of the test, which read tab markup alone; red once the
+            test read every link choosing a setup type alone. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
