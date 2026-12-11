@@ -14107,3 +14107,21 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.60 - correction: the walk's RSI read, the range's carry-back and the fill check's used take-profit each held by a test   2026-12-11
+
+Found:      the sign-off review's C3, C4 and C23(b): three choices of the walk as traded passed every test that reached
+            them with the choice undone, mutations (h) and (i) and probe (l).
+Built:      tests alone, and two helpers they call: the range's carry-back to the stored scale, and the fill check's
+            choice for a picker's open trade, each moved out of its loop unchanged. No pinned source moves.
+Tests:      2 new and 1 widened: a plan selling on its RSI over an ex-dividend session, its two walks worked and its sale
+            where the stored closes say; a range's buy carried back with its ratio taken first, to the last digit; the
+            fill check watching the give-up price alone once a close reached the half's take-profit, and both prices
+            before. 4683 before, 4685 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's own three, each made again. (h) the RSI read over the closes as
+            traded: red. (i) the carry-back multiplied before dividing: red. (l) a used take-profit watched again: red.
+            Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

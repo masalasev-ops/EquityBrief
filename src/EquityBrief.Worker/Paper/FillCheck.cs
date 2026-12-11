@@ -131,9 +131,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
                     {
                         if (trade.Ended is null && order.Skipped is null)
                         {
-                            watched.AddRange(trade.Trail is { } giveUp && trade.Target is { } half && await ClosesAsync(databaseFile, trade.Ticker, trade.Bought, before, cancellation) is var closes && closes.Any(close => close >= half)
-                                ? GiveUpWatched(index.Index, who, trade, closes, giveUp)
-                                : TradeWatched(index.Index, who, trade, null));
+                            watched.AddRange(PickerTradeWatched(index.Index, who, trade, trade.Trail is not null && trade.Target is not null ? await ClosesAsync(databaseFile, trade.Ticker, trade.Bought, before, cancellation) : []));
                         }
 
                         continue;
@@ -153,6 +151,13 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         return watched;
     }
+
+    // A picker's open trade as the check watches it: where it sells half at its take-profit and a close as traded since its buy
+    // has reached it, the give-up price alone, its take-profit being used; otherwise its take-profit and its stop.
+    public static IEnumerable<Watched> PickerTradeWatched(string index, string who, Core.Cards.PaperTrade trade, IReadOnlyList<decimal> closes) =>
+        trade.Trail is { } giveUp && trade.Target is { } half && closes.Any(close => close >= half)
+            ? GiveUpWatched(index, who, trade, closes, giveUp)
+            : TradeWatched(index, who, trade, null);
 
     // A trade selling half at its take-profit whose close has reached it: its half sold at the next open, so no take-profit is
     // watched, and the rest is watched at the give-up price its walk sells it by, its distance under the highest close since the

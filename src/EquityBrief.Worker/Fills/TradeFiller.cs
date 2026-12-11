@@ -352,7 +352,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                     }
 
                     // The price as traded, carried on the stored bars' scale at the night, which the pricing below scales to the trade's.
-                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], walked.Fill.Value.Price * (bars.Closes[at] / traded.Closes[at]));
+                    ranged = (bars.Sessions[walked.Fill!.Value.Bar], CarriedToStored(walked.Fill.Value.Price, bars.Closes[at], traded.Closes[at]));
                 }
             }
 
@@ -410,6 +410,11 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
         return outcome;
     }
+
+    // A range's buy price as traded carried back to the stored bars' scale at its night: the price times the night's stored close
+    // over its close as traded, the ratio taken first, as the replay's figures were made.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public static double CarriedToStored(double price, double storedClose, double tradedClose) => price * (storedClose / tradedClose);
 
     // The step's row in words: the trades priced at the open, those holding no next session or no open on it, those whose
     // plan put up no risk, those waiting on their next session, those an earlier night priced in full, and from 21.14 those

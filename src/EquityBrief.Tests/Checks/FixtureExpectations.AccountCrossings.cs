@@ -119,6 +119,22 @@ public partial class FixtureExpectations
         var watched = Assert.Single(FillCheck.GiveUpWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 55.97m, 56.11m, 54.2m], 3m));
 
         Assert.Equal((ReachChecks.Stop, 53.11m), (watched.Kind, watched.Price));
+
+        // The check's choice for the trade: once a close reached its half's take-profit, the give-up price alone; before, its
+        // take-profit and its stop.
+        Assert.Equal([(ReachChecks.Stop, 53.11m)], FillCheck.PickerTradeWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 55.97m, 56.11m, 54.2m]).Select(one => (one.Kind, one.Price)));
+        Assert.Equal([(ReachChecks.TakeProfit, 55.16m), (ReachChecks.Stop, 40.59m)], FillCheck.PickerTradeWatched("SML", "the AI stock picker on the S&P 600", trade, [48.54m, 52m]).Select(one => (one.Kind, one.Price)));
+    }
+
+    // A book's range buy at $47.31 as traded, its night stored at $46.52 against $47.00 as traded, is carried back to the stored
+    // scale with the ratio taken first, $46.8268340425532, and never the product divided after, which differs in its last digit:
+    // the replay over two copies holds the fill step to the figure as it was made.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    [Fact]
+    public void ARangesBuyIsCarriedBackToTheStoredScaleWithItsRatioTakenFirst()
+    {
+        Assert.NotEqual(47.31 * (46.52 / 47.0), 47.31 * 46.52 / 47.0);
+        Assert.Equal(46.8268340425532, EquityBrief.Worker.Fills.TradeFiller.CarriedToStored(47.31, 46.52, 47.0));
     }
 
     // A book's range watched by the fill check is built from its night's close as it traded, as the fill step builds it: a night
