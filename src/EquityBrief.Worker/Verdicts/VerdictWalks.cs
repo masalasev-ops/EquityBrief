@@ -37,6 +37,9 @@ public sealed record VerdictPick(
     string? NoTrade = null,
     int? BookHoldings = null)
 {
+    // The plan it was bought on as the benchmark enters it on every member, none where its walk places it nowhere.
+    public VerdictPlace? Place { get; init; }
+
     // The trade the account walks, its costs inside its sale; none for a pick that is no trade of it.
     public PaperTrade? Trade(int place) =>
         NoTrade is not null || Bought is not { } bought || Buy is not { } buy ? null
@@ -215,11 +218,18 @@ public static class VerdictWalks
         var factor = setup.Entry > 0 ? shut[bar] / setup.Entry : 1;
         var risk = shut[bar] - (setup.Stop * factor);
         var ended = Math.Min(fill.Bar + pick.Sessions, one.Bars.Length - 1);
+        var typical = one.Atr[bar];
+        var dip = setup.Family == Core.Families.DipRule.Name;
+        double? target = dip ? null : setup.Target * factor;
+        double? trail = dip ? null : setup.Trail * factor;
 
         Hold(closes, one, fill.Bar, ended);
 
         return figures with
         {
+            Place = typical > 0 && risk > 0
+                ? new VerdictPlace(Array.BinarySearch(calendar, setup.Session), risk / typical, target is { } aim ? (aim - shut[bar]) / risk : null, trail is { } held ? held / typical : null, setup.Cap, plan)
+                : null,
             Bought = one.Bars[fill.Bar].Session,
             Sold = one.Bars[ended].Session,
             Buy = Price(fill.Price),
@@ -498,11 +508,15 @@ public static class VerdictWalks
 
         var (bought, fill, sold) = kept;
         var risk = listing.Entry - listing.Stop;
+        var typical = one.Atr[listing.Bar];
 
         Hold(closes, one, bought, sold);
 
         return figures with
         {
+            Place = typical > 0 && risk > 0
+                ? new VerdictPlace(listing.Session, risk / typical, listing.Trails || !double.IsFinite(listing.Target) ? null : (listing.Target - listing.Entry) / risk, listing.Trails ? listing.Trail / typical : null, listing.Cap, plan ?? Traded)
+                : null,
             Bought = one.Bars[bought].Session,
             Sold = one.Bars[sold].Session,
             Buy = Price(fill),

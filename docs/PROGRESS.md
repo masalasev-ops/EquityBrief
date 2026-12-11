@@ -12962,3 +12962,52 @@ Carried:    the checks by hand against the store 25.4 names, one S&P 500 Pullbac
             proof runs and checks by hand, on the same word; the weekly task, registered by the operator after the merge;
             the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's sign-off,
             owed and done later in a session of its own.
+
+### 25.5 - the same-sector comparison   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.4; in progress, 25.5 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.6 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each pick's sector on its night as the sector splits read it: its heading in its index's fund schedules
+              through the map to the schedules' end, its filed sector after, off `company` and `pulled_company`.
+            - The same plan walked on every member that night in a source of its own, as the benchmark walks every
+              member, each member's result kept with its sector: from 2019 over the plan test's members, every other
+              half over the long read's; the pick's sector's other members' mean, its own stock left out, and every
+              member's mean beside it. No line of `PlanPoints`, `PlanPointTest`, `RuleWalk` or `PlanTrades` changes.
+            - A book's holding against its sector's other members held in equal amounts over the same sessions; the
+              sector heavyweights' line saying they are held against their own sector already.
+            - Each half's mean result less the sector's mean and less every member's over the same picks, a pick alone
+              in its sector and one with no sector counted apart; the proof page's rows and columns.
+            - Migration 205 adding the sector columns to `verdict_trade` and `verdict_account`; SCHEMA's columns and
+              `long_holding`'s new reader; ARCHITECTURE's catalogue and matrix rows, stores rows and 13.17's paragraph;
+              the plan's reads naming `pulled_company`.
+Measured:   worked in Python outside the code, none frozen from a run: seven members flat for 31 sessions with a typical
+            move of 1.00, each sold by the plan's rules in words: results 1, 3, -3, 3, -2, 0.5 and 4; the Information
+            Technology pick against its two others' mean 0, the Health Care pick against its one other's -2, a Utilities
+            pick alone and a pick with no sector counted apart, every member's mean 0.9285714285714286, the half 3.0 over
+            2 against 1.0714285714285712; nine readings of a sector as it stood, Real Estate under Financials before its own, Media
+            under Consumer Discretionary before Communication Services, and a heading the map names nothing for.
+Tests:      2 new: the worked members, picks, half and sectors as they stood, with the heavyweights' words; and a run over
+            the constructed store whose every member's mean equals the record's benchmark for every closed pick to the
+            twelfth place, its line counting each closed pick once with no sector filed and then with every stock filed in
+            one sector, its figure the mean of its stored rows. The sums' sources list names the new source, and the check
+            holding who names the pulled tables lists the sums, reading the filed sectors alone. The reader's
+            block check and browser tests run over the documents as this entry leaves them. 4616 before, 4618 after, read
+            off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `sector.json`'s
+            sector mean of each pick. `VerdictSectors.Of` keeping the pick's own stock among its sector's others: red, 3
+            others where 2 were worked. Restored byte for byte before anything was committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4618 of 4618 tests ran with none failed, migrations 0 to
+            205 with none pending, schema version 205, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.5 names, a 2010 pick's sector off its fund's heading, a 2024 pick's off
+            `company` and its sector's count of members that night, on the operator's word with its command and hours;
+            25.1's to 25.4's proof runs and checks by hand, on the same word; the weekly task, registered by the operator
+            after the merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase
+            23's sign-off, owed and done later in a session of its own.

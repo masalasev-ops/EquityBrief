@@ -1507,7 +1507,7 @@ Decisions written here, each name with at most one comma:
 - A pick whose sector held no other member that night is counted apart.
 - A book's holdings against the same sector's stocks held in equal amounts over the same months. The sector heavyweights are already held against their own sector's largest stocks, and their line says so.
 
-**Reads** `long_holding`, `company` and `membership` through the map, and the members' bars. **Writes** sector columns on `verdict_trade` and `verdict_account`.
+**Reads** `long_holding`, `company`, `pulled_company` and `membership` through the map, as the sector splits read the filed sector, and the members' bars. **Writes** sector columns on `verdict_trade` and `verdict_account`.
 
 **Fixture adds** `sector.json`: two sectors, one night where a sector holds a single stock, the means by hand.
 

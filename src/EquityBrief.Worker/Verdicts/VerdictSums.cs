@@ -73,6 +73,12 @@ public sealed record VerdictLine(
 
     public VerdictBeta? Beta { get; init; }
 
+    // Each row against its sector's other members that night and the half's same-sector line; none for the live line.
+    // see: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+    public IReadOnlyList<VerdictSectorRead?> RowSectors { get; init; } = [];
+
+    public VerdictSector? Sector { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -118,6 +124,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.LongMarketBar, Touch.Read),
             new StoreTouch(Store.LoopRule, Touch.Read),
             new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.LongHolding, Touch.Read),
+            new StoreTouch(Store.Company, Touch.Read),
+            new StoreTouch(Store.PulledCompany, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.TreasuryYield]);
@@ -195,20 +204,22 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge,
             taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
             fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
-            fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks)
+            fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone,
+            no_sector, sector_edge, every_edge, sector_why)
         VALUES (
             $run_id, $index_code, $family, $half, $state, $why, $first_session, $last_session, $picks, $counted, $record_edge,
             $taken, $no_cash, $skipped, $no_trade, $weeks, $start_value, $end_value, $sharpe, $fall, $fall_high, $fall_low, $fall_back,
             $fall_weeks, $fund, $fund_end_value, $fund_sharpe, $fund_fall, $fund_fall_high, $fund_fall_low, $fund_fall_back,
-            $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks);";
+            $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks, $sector_picks, $sector_lone,
+            $no_sector, $sector_edge, $every_edge, $sector_why);";
 
     const string InsertTrade = @"
         INSERT INTO verdict_trade (
             run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
-            share_count, taken, why, beta, after_beta)
+            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean)
         VALUES (
             $run_id, $index_code, $family, $half, $ordinal, $ticker, $listed, $bought, $sold, $result, $benchmark, $edge, $buy, $stop, $sale,
-            $share_count, $taken, $why, $beta, $after_beta);";
+            $share_count, $taken, $why, $beta, $after_beta, $sector, $sector_others, $sector_mean, $every_mean);";
 
     const string InsertWeek = @"
         INSERT INTO verdict_week (run_id, index_code, family, half, line, session_date, value, result, bill)
@@ -292,11 +303,16 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 longRead = await VerdictWalks.LongReadAsync(clock, databaseFile, dataRoot, index, live, output, cancellation);
             }
 
+            var map = await SectorMapAsync(index, cancellation);
+            VerdictSectors? recentSectors = null;
+
             if (prices.Count > 0)
             {
                 await held.SafePointAsync(cancellation);
 
                 var walker = await PlanPointTest.WalkerAsync(databaseFile, index, Progress, cancellation);
+
+                recentSectors = VerdictSectors.OverWalker(walker.Walker.Stocks, walker.Calendar, map);
 
                 foreach (var family in prices)
                 {
@@ -325,9 +341,11 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
 
+            var longSectors = longRead is null ? null : VerdictSectors.OverRead(longRead.Read, map);
+
             for (var at = first; at < lines.Count; at++)
             {
-                lines[at] = Betas(Split(lines[at], series, indexCloses), readings, fund);
+                lines[at] = Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors);
             }
         }
 
@@ -421,6 +439,42 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         ];
 
         return line with { RowBetas = [.. rows.Select(row => (row.Beta, row.After))], Beta = VerdictBetas.Over(rows) };
+    }
+
+    // The words a sector heavyweight's same-sector line says in place of a figure.
+    public const string HeldAgainstItsSector = "its holdings are already held against their own sector's largest stocks";
+
+    // A half's line with each closed pick held against its sector's other members that night, a price family's from 2019 over
+    // the plan test's members and every other over the long read's, a book's holding over the same months; a sector
+    // heavyweight's saying it is already held against its sector.
+    public static VerdictLine Sectors(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0)
+        {
+            return line;
+        }
+
+        if (line.Family == HeavyweightRule.Name)
+        {
+            return line with { Sector = VerdictSectors.Over([], HeldAgainstItsSector) };
+        }
+
+        var walk = line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead;
+
+        if (walk is null)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, VerdictSectorRead? Read)[] rows =
+        [
+            .. line.Rows.Select(row => (row.Pick, !VerdictBetas.Closed(row.Pick) ? null
+                : row.Pick.BookHoldings is not null ? (row.Pick.Bought is { } bought ? walk.Holding(row.Pick.Ticker, bought, row.Pick.Sold!.Value) with { EveryMean = row.Pick.Benchmark } : null)
+                : row.Pick.Place is { } place ? walk.Of(row.Pick.Ticker, place)
+                : null)),
+        ];
+
+        return line with { RowSectors = [.. rows.Select(row => row.Read)], Sector = VerdictSectors.Over(rows) };
     }
 
     // A fund held from the close before the first session given, at a size: each session's value the size times its close over
@@ -653,6 +707,15 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         return closes;
     }
 
+    // An index's sectors as they stood, read once for every line of it.
+    async Task<VerdictSectorMap> SectorMapAsync(string index, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        return await VerdictSectorMap.ReadAsync(connection, index, cancellation);
+    }
+
     // Each night's beta reading for each stock asked, under the catalogue's version now; a night holding none, or read under
     // another version, left out.
     async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, CancellationToken cancellation)
@@ -742,6 +805,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ("$fund_fall_low", Text(fundFall?.Low)), ("$fund_fall_back", Text(fundFall?.Back)), ("$fund_fall_weeks", fundFall?.Weeks),
                     ("$worked_at", workedAt), ("$beta", line.Beta?.Beta), ("$beta_picks", line.Beta?.Picks), ("$no_beta", line.Beta?.NoReading),
                     ("$after_beta", line.Beta?.AfterBeta), ("$after_beta_picks", line.Beta?.AfterPicks),
+                    ("$sector_picks", line.Sector is { Why: null } held ? held.Picks : null), ("$sector_lone", line.Sector is { Why: null } lone ? lone.Lone : null),
+                    ("$no_sector", line.Sector is { Why: null } none ? none.NoSector : null), ("$sector_edge", line.Sector?.Edge),
+                    ("$every_edge", line.Sector?.EveryEdge), ("$sector_why", line.Sector?.Why),
                 ]);
 
             if (line.Half != VerdictHalf.Live)
@@ -750,6 +816,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 {
                     var (pick, taken) = line.Rows[ordinal];
                     var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
+                    var sector = ordinal < line.RowSectors.Count ? line.RowSectors[ordinal] : null;
 
                     rows += await ExecuteAsync(
                         InsertTrade,
@@ -759,6 +826,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                             ("$edge", pick.Edge), ("$buy", Stored(pick.Buy)), ("$stop", Stored(pick.Stop)), ("$sale", Stored(pick.Sale)),
                             ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
                             ("$beta", beta), ("$after_beta", afterBeta),
+                            ("$sector", sector?.Sector), ("$sector_others", sector?.Others), ("$sector_mean", sector?.SectorMean), ("$every_mean", sector?.EveryMean),
                         ]);
                 }
             }

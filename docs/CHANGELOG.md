@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each closed pick held against its own sector, at 25.5
+Authorised by: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+Was:
+> The catalogue's Verdict sums row, reads ending "... every member's readings on every session, run log, Treasury bills, Treasury yield feed"; its what-it-does cell with no clause on the sector.
+> The matrix's Verdict sums row with no read in the Fundamentals column.
+> 13.17's last paragraph: "... each line's weeks beside its fund's, and each half's years and its three sides. Each table ..."
+> The stores table's Verdict accounts row ending "... and from 25.4 its closed picks' mean beta and mean result after beta with how many hold a reading and how many none"; its Verdict trades row ending "... and from 25.4 its beta on its night and its result after beta".
+> SCHEMA's `long_holding` paragraph ending "... (see: The long history's spans of the S&P 400 and 600 are the nights' own from the first night that read each index)."
+> 25.5's reads: "**Reads** `long_holding`, `company` and `membership` through the map, and the members' bars."
+Now:
+> The row reading long holdings, companies and pulled companies and saying it holds each closed pick against its sector, a book's holding over the same sessions, lone picks and those with no sector counted, the heavyweights saying so; the matrix row reading the Fundamentals column; a new paragraph in 13.17 on the sector line, and its last paragraph naming each pick's sector; the two stores rows naming the sector from 25.5.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their sector columns, and `long_holding` read by the verdict sums with `company` and `pulled_company`.
+> 25.5's reads naming `pulled_company`, read with `company` as the sector splits read the filed sector.
+Why: 25.5 adds the same-sector comparison as phase 25's plan sets it, its filed sector read off both tables the sector splits read.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md - each closed pick's beta and its result after beta, at 25.4
 Authorised by: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
 Was:

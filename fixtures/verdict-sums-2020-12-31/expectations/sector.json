@@ -1,0 +1,45 @@
+{
+  "workedBy": "by hand in Python from the members' prices below, independently of the sums' code: every member flat at 100.00 for 31 sessions, its high 0.50 over and its low 0.50 under, so its typical daily move on the night is 1.00; the plan's stop one typical move under the night's close, its target two risks over it, bought at the next session's open and sold at the open after the first close under the stop or at or over the target, or after the fifth session's close; each member's result its sale less its fill over its risk; a pick's sector mean its sector's other members' results, the pick's own left out, and every member's mean the benchmark's own, the pick's among them; a pick whose sector held no other member, and one with no sector read, counted apart and left out of the line; and each sector as it stood from the funds' headings through the map to the schedules' end and the filed sector after",
+  "constructed": {
+    "sessions": "the first 40 weekdays from 2020-01-06, the night the 31st",
+    "night": 30,
+    "plan": { "stopMoves": 1.0, "reward": 2.0, "cap": 5, "combination": "next open, the rule's stop, the rule's sale" },
+    "members": [
+      { "ticker": "AAA", "filed": "Information Technology", "opens": ["100.00", "100.00", "100.00", "100.00", "100.00", "101.00"], "closes": ["100.20", "100.20", "100.20", "100.20", "100.20"] },
+      { "ticker": "BBB", "filed": "Information Technology", "opens": ["100.00", "103.00"], "closes": ["102.50"] },
+      { "ticker": "CCC", "filed": "Information Technology", "opens": ["100.50", "97.50"], "closes": ["98.00"] },
+      { "ticker": "DDD", "filed": "Health Care", "opens": ["99.50", "100.00", "102.50"], "closes": ["101.00", "102.00"] },
+      { "ticker": "EEE", "filed": "Health Care", "opens": ["100.00", "100.00", "98.00"], "closes": ["100.00", "98.50"] },
+      { "ticker": "FFF", "filed": "Utilities", "opens": ["100.00", "100.00", "100.00", "100.00", "100.00", "100.50"], "closes": ["100.10", "100.10", "100.10", "100.10", "100.10"] },
+      { "ticker": "GGG", "filed": null, "opens": ["100.00", "104.00"], "closes": ["103.00"] }
+    ],
+    "picks": ["AAA", "DDD", "FFF", "GGG"]
+  },
+  "members": { "AAA": 1.0, "BBB": 3.0, "CCC": -3.0, "DDD": 3.0, "EEE": -2.0, "FFF": 0.5, "GGG": 4.0 },
+  "rows": [
+    { "ticker": "AAA", "sector": "Information Technology", "others": 2, "sectorMean": 0.0, "everyMean": 0.9285714285714286 },
+    { "ticker": "DDD", "sector": "Health Care", "others": 1, "sectorMean": -2.0, "everyMean": 0.9285714285714286 },
+    { "ticker": "FFF", "sector": "Utilities", "others": 0, "sectorMean": null, "everyMean": 0.9285714285714286 },
+    { "ticker": "GGG", "sector": null, "others": 0, "sectorMean": null, "everyMean": 0.9285714285714286 }
+  ],
+  "half": { "picks": 2, "lone": 1, "noSector": 1, "edge": 3.0, "everyEdge": 1.0714285714285712 },
+  "asItStood": {
+    "headings": [
+      { "ticker": "HHH", "period": "2015-12-31", "heading": "Real Estate Investment Trusts (REITs)" },
+      { "ticker": "III", "period": "2017-12-29", "heading": "Media" },
+      { "ticker": "JJJ", "period": "2017-12-29", "heading": "Widgets" }
+    ],
+    "filed": { "III": "Communication Services", "HHH": "Real Estate" },
+    "on": [
+      { "ticker": "HHH", "day": "2015-06-30", "sector": "Financials" },
+      { "ticker": "HHH", "day": "2016-03-31", "sector": "Financials" },
+      { "ticker": "HHH", "day": "2016-12-30", "sector": "Real Estate" },
+      { "ticker": "III", "day": "2018-03-29", "sector": "Consumer Discretionary" },
+      { "ticker": "III", "day": "2018-09-27", "sector": "Communication Services" },
+      { "ticker": "III", "day": "2019-03-29", "sector": "Communication Services" },
+      { "ticker": "JJJ", "day": "2018-03-29", "sector": null },
+      { "ticker": "JJJ", "day": "2019-03-29", "sector": null },
+      { "ticker": "KKK", "day": "2018-03-29", "sector": null }
+    ]
+  }
+}

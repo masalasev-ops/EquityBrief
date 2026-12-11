@@ -825,7 +825,24 @@ public static class SchemaMigrations
         new Migration(202, "create treasury_bill, verdict_account, verdict_trade and verdict_week, the verdict sums' bills and each rule's account", CreateVerdictSums),
         new Migration(203, "create verdict_year and verdict_market, each rule's record a year at a time and split by its index against its 200-day average", CreateVerdictSplits),
         new Migration(204, "add each pick's beta and result after beta to verdict_trade, and each half's to verdict_account; no row moves", AddVerdictBeta),
+        new Migration(205, "add each pick's sector and its sector's mean to verdict_trade, and each half's same-sector line to verdict_account; no row moves", AddVerdictSector),
     ];
+
+    // Each pick's sector on its night, how many other members of it held a result, their mean and every member's under the
+    // same plan, and each half's same-sector line with its lone picks and those with no sector counted, or why it has none,
+    // null on every row written before.
+    // see: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+    const string AddVerdictSector = @"
+        ALTER TABLE verdict_trade ADD COLUMN sector TEXT;
+        ALTER TABLE verdict_trade ADD COLUMN sector_others INTEGER CHECK (sector_others >= 0);
+        ALTER TABLE verdict_trade ADD COLUMN sector_mean REAL;
+        ALTER TABLE verdict_trade ADD COLUMN every_mean REAL;
+        ALTER TABLE verdict_account ADD COLUMN sector_picks INTEGER CHECK (sector_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN sector_lone INTEGER CHECK (sector_lone >= 0);
+        ALTER TABLE verdict_account ADD COLUMN no_sector INTEGER CHECK (no_sector >= 0);
+        ALTER TABLE verdict_account ADD COLUMN sector_edge REAL;
+        ALTER TABLE verdict_account ADD COLUMN every_edge REAL;
+        ALTER TABLE verdict_account ADD COLUMN sector_why TEXT;";
 
     // Each pick's beta on its night and its result after beta, and each half's means over its closed picks with how many hold a
     // reading and how many hold none, null on every row written before.
