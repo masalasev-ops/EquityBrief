@@ -64,7 +64,7 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
                 continue;
             }
 
-            decimal? worth = last is { } on && close(trade.Ticker, on) is { } now && (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is { } then && then > 0m
+            decimal? worth = last is { } on && close(trade.Ticker, on) is { } now && trade.MarkedAt is var then && then > 0m
                 ? taken.Shares * trade.Buy * (now / then)
                 : null;
 

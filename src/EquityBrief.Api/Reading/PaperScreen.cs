@@ -401,7 +401,7 @@ public static class PaperScreen
         double? ReturnOf(PaperTrade trade) =>
             trade.Ended is { } ended && ended <= night
                 ? trade.Sale is { } sale && trade.Buy > 0m ? Statistic.FromRatio((sale / trade.Buy) - 1m) : null
-                : close(trade.Ticker, night) is { } now && (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is { } then && then > 0m ? Statistic.FromRatio((now / then) - 1m) : null;
+                : close(trade.Ticker, night) is { } now && trade.MarkedAt is var then && then > 0m ? Statistic.FromRatio((now / then) - 1m) : null;
 
         return new PaperCombinedView(
             walked.Walk,

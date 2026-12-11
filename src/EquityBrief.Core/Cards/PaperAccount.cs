@@ -6,12 +6,13 @@ namespace EquityBrief.Core.Cards;
 // holding, the session it ended on and its price or none while it is open, its round trip in dollars a share or none where
 // no cost could be read, its place among the session's buys, for a holding with no stop the most holdings its book can
 // hold, and from 19.10, for a trade a list or a book kept, the close its plan was set at, which it is sized from the night
-// before, and the price the bar store holds now for its buy, which an open position is marked from. Paper trading's page
+// before, and its buy on the shares the bar store holds now, set only where a split since its buy moved it. Paper trading's page
 // reads besides its target, the distance its stop trails where it trails, the sessions it is given, which end of its plan
 // its fill opened past, its edge over the same plan on every member or a holding's over its size cut as its fill stored
 // it, how a page list's trade ended or why a holding was sold, as stored, and the exit of the menu it is walked under by
 // its number, none for its rule's own, with its stop's distance in the night's typical moves, which a trail is counted in.
 // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
+// see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
 public sealed record PaperTrade(
     string Ticker,
     DateOnly Bought,
@@ -41,6 +42,12 @@ public sealed record PaperTrade(
     // binds, the close its plan was set at where it was set the night before.
     // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
     public decimal SizedAt => Bought >= PaperAccount.SizedAtTheBuyFrom ? Buy : Planned ?? Buy;
+
+    // The price every account marks the open trade from against the bar store's closes: its own buy, on the shares the store
+    // holds now where a split since moved them, so a close is read against what it paid and never against its buy session's
+    // open or close.
+    // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
+    public decimal MarkedAt => MarkedFrom ?? Buy;
 
     // From 24.49 how a walked plan ended, its stop, its take-profit, its trail or its time limit, as the walk names it, none
     // where the walk names none.
@@ -268,7 +275,7 @@ public static partial class PaperAccount
 
             foreach (var (trade, shares) in open)
             {
-                if (close(trade.Ticker, session) is { } now && (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is { } then && then > 0m)
+                if (close(trade.Ticker, session) is { } now && trade.MarkedAt is var then && then > 0m)
                 {
                     value += shares * trade.Buy * (now / then);
                 }

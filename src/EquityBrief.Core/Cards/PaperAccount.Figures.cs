@@ -143,7 +143,9 @@ public static partial class PaperAccount
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
     public static decimal? RaisedStop(PaperTrade trade, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close)
     {
-        if (trade.Trail is not { } trail || trade.Stop is not { } first || (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is not { } then || then <= 0m)
+        var then = trade.MarkedAt;
+
+        if (trade.Trail is not { } trail || trade.Stop is not { } first || then <= 0m)
         {
             return trade.Stop;
         }
@@ -172,8 +174,9 @@ public static partial class PaperAccount
         var held = HeldDays(trade.Bought, night);
         var book = trade.Stop is null;
         var shut = close(trade.Ticker, night);
+        var then = trade.MarkedAt;
 
-        if (shut is not { } now || (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is not { } then || then <= 0m)
+        if (shut is not { } now || then <= 0m)
         {
             return new PaperPosition(shut, null, trade.Stop, null, null, held, book ? holding ?? HeavyweightStandings.NotRead : HeavyweightStandings.NotRead);
         }
@@ -266,8 +269,10 @@ public static partial class PaperAccount
     // not end on that session, so the closes the store holds now do not reproduce its end.
     static string? Replayed(PaperTrade trade, int? held, IReadOnlyList<DateOnly>? sessions, Func<string, DateOnly, decimal?>? close)
     {
+        var then = trade.MarkedAt;
+
         if (sessions is null || close is null || trade.Stop is not { } stop || trade.Ended is not { } end || held is not > 0 || trade.Cap is not { } cap
-            || (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is not { } then || then <= 0m)
+            || then <= 0m)
         {
             return null;
         }

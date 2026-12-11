@@ -13696,3 +13696,26 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             57 checks run and passed.
 Carried:    phase 24's sign-off, owed to a fresh session after this pull request; phase 25's sign-off, owed to a fresh
             session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.53 - correction: every open trade marked from its own buy at the prices it traded   2026-12-11
+
+Found:      the sign-off review's C10 and C10b: the S&P 400's and 600's accounts marked an open trade from its buy
+            session's stored open, the AI stock picker's from its buy session's close, so a plan's buy under the open
+            drew COLM at $65.51, "Near its stop", where it closed at $69.79 against the $70.61 it paid.
+Built:      `PaperTrade.MarkedAt`, the one mark every account, statement, position, trailing stop and replayed ending
+            reads: the buy itself, or after a split the buy on the shares the store holds now, which `TradeMarks` sets in
+            the accounts' one work from the closes as stored and as traded; the fill read no longer reads the open. The
+            decision narrowing the entry clause of 19.10's.
+Tests:      2 new: a variant's trade filled at 96 on a day opening at 100 and closing at 98 stands at 98 over a
+            constructed store, a two for one split after a buy marks it at 48 and a dividend at none; an unmarked trade,
+            as the picker places them, read against its buy and never its buy session's close. 4662 before, 4664 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on, broken in turn. The fill read marking
+            from the stored open again: survived, equivalent, since the work sets every mark after the read; with the
+            mark also keeping what the read gave: red, the store test. The split basis always one: red, the store test's
+            split. The position's mark falling back to the buy session's close: red, both tests. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the stored basis, which counts a dividend paid while held, with the dividends' cash line after phase 24's
+            sign-off.

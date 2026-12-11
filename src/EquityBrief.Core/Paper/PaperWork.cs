@@ -144,6 +144,12 @@ public static class PaperWork
 
         decimal? Fund(DateOnly session) => fund.TryGetValue(session, out var close) ? close : null;
 
+        // Every trade marked from its own buy, on the shares the store holds now where a split since moved them.
+        // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
+        var traded = await reads.TradedClosesAsync(tickers, earliest);
+
+        sources = TradeMarks.Of(sources, sessions, Close, (ticker, session) => traded.TryGetValue((ticker, session), out var close) ? close : null);
+
         var views = PaperBooks.Views(sources, tests, years, settings, sessions, night, Close, Fund);
 
         return new PaperWorked(read, sources, views, closes, fund, sessions, stocks);
