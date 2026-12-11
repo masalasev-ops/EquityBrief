@@ -14245,3 +14245,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the review's "-0%" on the picker's fact sheet and "-0.000" on the Ledger, not found in any format the pages
             use; the Run page's compare chooser at 360 pixels wide; 24.41 recording no mutation and 24.1 no entry, which
             stand as the record holds them.
+
+### 24.59 - correction: the documents brought to the newest word on each buy, the picker's start and the accounts, held by a check   2026-12-11
+
+Found:      the sign-off review's D1 to D12 and two nits: ARCHITECTURE, the guide, SCHEMA and RUNBOOK still said every
+            trade buys at the next open at whatever price it opens; ARCHITECTURE and BUILD_PLAN still named Past
+            picks and still had the night start the picker; DECISIONS still put phase 24's worktree on the C drive;
+            RUNBOOK and the Run page said a night's picks are for that morning's open where none trades on a Saturday.
+Built:      each document says a trade buys where its plan places its order, a level, a range from its night's close or
+            the next open, read against the session's prices as they traded; the picker starts from its own task as
+            the store's copy ends and the night does not start it; the accounts and their trades stand where Past
+            picks did; the picker's times say before 9:30 am on a market day, on the Run page and in RUNBOOK alike. A
+            new decision narrows the worktree clause to the E drive, removed after its merge, quoting the operator's
+            order. D10's entry clause is narrowed by the decision of C10 earlier in this pull request. The prior text of
+            each spec edit stands in CHANGELOG. The night's step for the picker opens "From 24.4, the AI stock picker",
+            and the harness's key for it and the night's own checks read it so.
+Tests:      2 new, in a check of its own: no document states a phrase the newest word replaced, read per document; and
+            DECISIONS holds the narrowing decision of each clause the review found behind. 4690 before, 4692 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: put back one phrase the pass removed. ARCHITECTURE's card mock saying
+            "bought at the next trading day's open, at whatever price it opens" again: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    stored text naming a ruling's date stands as stored: the Loop page's word of 6 December and an acceptance's
+            date in a registration's evidence, each written by an earlier run into an append-only record.

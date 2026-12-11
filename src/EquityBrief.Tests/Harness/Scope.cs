@@ -10038,7 +10038,7 @@ internal static class Scope
         ["Count today"] = "5.5",
         ["Close the arithmetic"] = "5.5",
         // 24.4's step, the AI stock picker after the store's copy.
-        ["From 24.4, start the AI stock picker"] = "24.4",
+        ["From 24.4, the AI stock picker"] = "24.4",
         // 24.27's step, the queued survivors walked after the store's copy.
         ["From 24.27, walk each queued survivor"] = "24.27",
         // The 24.19 correction's step, the background variants waiting for a slot after the survivors'.

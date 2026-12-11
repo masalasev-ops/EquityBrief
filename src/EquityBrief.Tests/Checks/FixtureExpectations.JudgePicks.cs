@@ -23,7 +23,7 @@ public partial class FixtureExpectations
 {
     // The night's step that starts the judge, as section 14 states it.
     internal const string JudgeStep =
-        "From 24.4, start the AI stock picker, a process of its own that waits until the night has finished, writes the night's facts and picks up " +
+        "From 24.4, the AI stock picker, which the night does not start: from the 24.59 correction it starts from its own task as the store's copy ends, a process of its own that writes the night's facts and picks up " +
         "to five for its own account under the local model's lock, from 24.24 within each index for that index's account, its calls on its own row and never the night's, and stores them before " +
         "the next open or writes the night as missed, from the 24.59 correction never stopped, its picks for the first open after it stored them; " +
         "a night run again for an earlier session starts none (see: The AI stock picker picks straight " +
