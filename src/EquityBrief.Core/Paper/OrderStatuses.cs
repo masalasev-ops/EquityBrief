@@ -75,6 +75,10 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public string? Untaken { get; init; }
 
+    // The session a rule's order at a price reached its price where its account bought none of it, which every page names.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public DateOnly? ReachedOn { get; init; }
+
     // Whether it is a second trade of a stock its account held already.
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public bool BoughtAgain { get; init; }
@@ -135,6 +139,12 @@ public static class OrderStatuses
     public const string ExpiredLabel = "Expired";
 
     public const string CancelledLabel = "Cancelled";
+
+    // Why an account bought none of an order its free cash could not pay for, as every page says it.
+    public const string NoFreeCash = "no free cash in the account";
+
+    // How every page opens the line of an order that reached its price and was not bought.
+    public const string ReachedWords = "Reached its price on ";
 
     // What every page says of a second trade of a stock its account held already.
     public const string AgainWords = "Bought again while the account already held this stock";
@@ -205,7 +215,10 @@ public static class OrderStatuses
 
             if (walked is not null)
             {
-                states.Add(Levelled(Traded(state, walked, account!.Book, index, row.Family), row));
+                var traded = Levelled(Traded(state, walked, account!.Book, index, row.Family), row);
+
+                // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+                states.Add(traded is { Kind: OrderStatus.NotBought, Untaken: not null } && PlannedTrades.BuysAtAPrice(row) ? traded with { ReachedOn = walked.Trade.Bought } : traded);
             }
             else if (OrderChanges.NotPlacedWhy(index, row) is { } unplaced)
             {
@@ -404,7 +417,7 @@ public static class OrderStatuses
     // An account's reason in the words its state reads.
     public static string ReasonOf(string why) => why switch
     {
-        PaperAccount.UnderTheCash => "no cash at the open",
+        PaperAccount.UnderTheCash => NoFreeCash,
         PaperAccount.HeldAlready => "the account holds this stock already",
         OrderGates.OpenedUnder => "it opened at or under its stop",
         OrderGates.TooClose => "its stop was too close to its buy price, so it was not placed",
@@ -420,7 +433,7 @@ public static class OrderStatuses
             + (state.LastDay is { } last ? ", last day " + Day(last) : string.Empty),
         OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares),
         OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.Reason is { } why ? ", on " + why : string.Empty),
-        OrderStatus.NotBought => "Not bought: " + (state.Reason ?? "no reason recorded"),
+        OrderStatus.NotBought => (state.ReachedOn is { } reached ? ReachedWords + Day(reached) + ", not bought: " : "Not bought: ") + (state.Reason ?? "no reason recorded"),
         OrderStatus.Expired => "Expired: its price never traded by its last day" + (state.On is { } ended ? ", " + Day(ended) : string.Empty),
         OrderStatus.Cancelled => "Cancelled: " + (state.Reason is { } cancelled && PlanOrderWords.IsReplaced(cancelled) ? cancelled["cancelled: ".Length..] : state.Reason ?? "no reason recorded"),
         _ => "Not recorded yet: the night of " + Day(state.On!.Value) + " has not finished writing it",

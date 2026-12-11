@@ -56,7 +56,7 @@ public static class StockPlans
             live,
             every,
             live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
-            live.Length == 0 ? Closest(nearest) : null)
+            live.Length == 0 ? ReachedOf(states, nearest, named) ?? Closest(nearest) : null)
         {
             Sold = [.. Together(every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker), states)],
         };
@@ -196,6 +196,14 @@ public static class StockPlans
         return notes;
     }
 
+    // An order that reached its price and was not bought, placed after the closest night, names itself in that night's place:
+    // "Bounce in an uptrend's order of 24 Nov: Reached its price on 10 Dec, not bought: no free cash in the account."
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    static string? ReachedOf(IReadOnlyList<OrderStatus> states, NearestNight? nearest, Func<string, string?>? named) =>
+        states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: not null } && (nearest is null || state.Listed > nearest.Night)).MaxBy(state => state.Listed) is { } reached
+            ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
+            : null;
+
     // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
     public static string Closest(NearestNight? nearest)
     {
@@ -323,6 +331,11 @@ public static class StockPlans
                     var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && !other.Unbought);
 
                     return (MetAgainWords(standing), standing is null or { Kind: OrderStatus.Sold } ? "no trade" : "open", null);
+                }
+
+                if (state.ReachedOn is not null)
+                {
+                    return (state.Words, "no trade", null);
                 }
 
                 var reason = state.Reason ?? "no reason recorded";

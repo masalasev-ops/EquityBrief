@@ -242,15 +242,27 @@ public partial class ReadSurface
         var book = new OrderStatusBook(night, true, OrderStatuses.Of(index, night, true));
         var elv = book.OfFamily("pullback", "ELV", listed)!;
 
-        Assert.Equal((OrderStatus.NotBought, "no cash at the open"), (elv.Kind, elv.Reason));
+        // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+        const string Reached = "Reached its price on 1 Dec, not bought: no free cash in the account";
+
+        Assert.Equal((OrderStatus.NotBought, OrderStatuses.NoFreeCash, night, Reached), (elv.Kind, elv.Reason, elv.ReachedOn, elv.Words));
         Assert.Empty(PlanScreen.BoughtOn([row], night, book));
         Assert.Empty(PlanScreen.StillWaiting([row], night, book));
-        Assert.Equal("Not bought: no cash at the open", EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Buy, EquityBrief.Core.Quotes.ReachChecks.Reached, false, 375.74m, 374.62m, new TimeOnly(10, 0), elv).Words);
+        Assert.Equal(Reached, EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Buy, EquityBrief.Core.Quotes.ReachChecks.Reached, false, 375.74m, 374.62m, new TimeOnly(10, 0), elv).Words);
 
         var left = Assert.Single(RevisionScreen.LeftOf([row], night, [night], null, book));
 
         Assert.False(left.Bought);
-        Assert.Equal("ELV not bought: no cash at the open.", left.Words);
+        Assert.Equal("ELV: " + Reached + ".", left.Words);
+
+        // The stock's page names the order in place of the closest night before it, and its row says the same.
+        var near = new NearestNight("pullback", new DateOnly(2026, 11, 18), 1, "dip", null);
+        var page = StockPlans.Of("ELV", book, null, [], near, null, _ => null, "sp500");
+
+        Assert.Empty(page.Live);
+        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", page.Closest);
+        Assert.Equal(Reached, Assert.Single(page.Every).What);
+        Assert.Equal(StockPlans.Closest(near with { Night = listed }), StockPlans.Of("ELV", book, null, [], near with { Night = listed }, null, _ => null, "sp500").Closest);
 
         // The same order the night has not finished writing reads not recorded yet on Reached today, never not bought.
         var unwritten = new OrderStatusBook(night, false, OrderStatuses.Of(index, night, false));

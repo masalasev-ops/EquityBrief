@@ -115,6 +115,39 @@ public partial class ReadSurface
         Assert.Equal(["Paper trading's last 5 trading days name no move of it"], Found(null));
     }
 
+    // APD's pullback plan of 20 Nov filled on the night of 24 Nov at $301.41, and its account, its free cash gone to another
+    // buy, bought none of it. The night's check of the pages holds it to no bought-today row and finds nothing amiss with
+    // nothing drawn; with Plans drawing it waiting, the check names that and says what every account's record says.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    [Fact]
+    public void APlanFilledOnTheNightThatItsAccountDidNotBuyIsHeldToNotBoughtByTheNightsCheck()
+    {
+        const string Reached = "Reached its price on 24 Nov, not bought: no free cash in the account";
+        var listed = new DateOnly(2026, 11, 20);
+        PlannedTradeRow[] planned = [AgreeOrder("pullback", "APD", listed, 301.41, AgreeNight, 301.41m)];
+        static DateOnly? Running(string index, string owner, DateOnly on) => null;
+        var untaken = new OrderStatus("GSPC", SetupNames.WhoOf("pullback", "S&P 500"), "APD", listed, OrderStatus.NotBought)
+        {
+            Family = "pullback", Reason = OrderStatuses.NoFreeCash, RawReason = PaperAccount.UnderTheCash, On = AgreeNight, Untaken = PaperAccount.UnderTheCash, ReachedOn = AgreeNight,
+        };
+        var book = new OrderStatusBook(AgreeNight, true, [untaken]);
+        PicksProof.PickLine Line(string plans) =>
+            PicksProof.Check("GSPC", AgreeNight, new DateOnly(2026, 11, 16), planned, AgreeSessions, Running, new PicksProof.DrawnPages(string.Empty, plans, new Dictionary<DateOnly, string>(), new Dictionary<string, string>(), string.Empty), out _, out _, book)
+                .Single(line => line.Ticker == "APD");
+
+        Assert.Equal(Reached, untaken.Words);
+
+        var quiet = Line(string.Empty);
+
+        Assert.Equal("not bought: " + Reached, quiet.State);
+        Assert.Empty(quiet.Mismatches);
+
+        var waiting = Line(PlanRowMark(PicksProof.WaitingRow, "pullback", "APD", "2026-11-20"));
+
+        Assert.Equal(["drawn as waiting while the store says not bought: " + Reached], waiting.Mismatches);
+        Assert.Equal("APD: Plans shows it waiting to buy; every account's record says: " + Reached + ".", Assert.Single(PicksProof.PlainLines([waiting], [])).Words);
+    }
+
     // Over the family pages' store on the night of 2 Oct: the live pullback and breakout rules bought nine at the open in the
     // last five trading days, and the breakout sold B0 on 30 Sep at $53.00, bought on 25 Sep at $50.00. Worked by hand: Home
     // draws "In the last 5 trading days: 9 bought, 1 sold." and no list, and Paper trading's tab, across every rule, lists

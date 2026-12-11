@@ -170,13 +170,17 @@ public static partial class PicksProof
             var replaced = replacedOn(index, row.Owner, row.Listed);
             var running = replaced is null || replaced > night;
             var gone = RevisionScreen.LeftUnbought(row, night, sessions);
-            var state = row.Fill is not null
+            // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+            var status = accounts?.OfFamily(row.Family, row.Ticker, row.Listed);
+            var untaken = status is { Kind: OrderStatus.NotBought, Untaken: not null };
+            var state = untaken ? NotBoughtState + (status!.ReachedOn is null ? status.Reason : status.Words)
+                : row.Fill is not null
                 ? row.EndedOn is { } sold && sold <= night ? "sold " + Day(sold) : "open"
-                : gone is { } left ? "not bought: " + left.Words
+                : gone is { } left ? NotBoughtState + left.Words
                 : running ? "waiting" : "waiting, its revision replaced on " + Day(replaced!.Value);
             var paperRows = drawn.PaperWaiting.GetValueOrDefault(row.Family, string.Empty);
             // An order bought on the night stays on the waiting lists that night.
-            var boughtTonight = row.Fill is not null && row.FilledOn == night;
+            var boughtTonight = !untaken && row.Fill is not null && row.FilledOn == night;
             var onHome = homeWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? "waiting card"
                 : row.Listed == night && homeIdeas.Contains((row.Family, row.Ticker)) ? "idea" : "-";
             var onPlans = plansWaiting.Contains((row.Family, row.Ticker, Day(row.Listed))) ? WaitingRow : row.Listed == night && Placed(planRows, row.Family, row.Ticker, night) ? NewPlan : "-";
@@ -213,7 +217,6 @@ public static partial class PicksProof
                 }
 
                 // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
-                var untaken = accounts?.OfFamily(row.Family, row.Ticker, row.Listed) is { Kind: OrderStatus.NotBought, Untaken: not null };
                 var movedOn = untaken ? []
                     : row.Fill is not null
                     ? new[] { row.FilledOn, row.EndedOn }.Where(day => day is { } on && on >= fromRecent && on <= night).ToArray()
@@ -363,7 +366,8 @@ public static partial class PicksProof
 
         var newest = lines.MaxBy(line => line.Night)!;
 
-        parts.Add((Traded(newest) && !paperWrong ? "Paper trading shows it " : "the night's records say it is ") + StateWords(newest));
+        parts.Add(newest.State.StartsWith(NotBoughtState + OrderStatuses.ReachedWords, StringComparison.Ordinal) ? "every account's record says: " + StateWords(newest)
+            : (Traded(newest) && !paperWrong ? "Paper trading shows it " : "the night's records say it is ") + StateWords(newest));
 
         return string.Join("; ", parts.Distinct(StringComparer.Ordinal)) + ".";
     }
@@ -383,8 +387,11 @@ public static partial class PicksProof
         line.State == "open" ? (line.Fill is { } fill ? FormattableString.Invariant($"bought at ${fill:N2}") : "bought")
         : line.State.StartsWith("sold ", StringComparison.Ordinal) ? "sold on " + DateOnly.ParseExact(line.State[5..], "yyyy-MM-dd", CultureInfo.InvariantCulture).ToString("d MMM", CultureInfo.InvariantCulture)
         : line.State == "waiting" ? "waiting to buy"
-        : line.State.StartsWith("not bought", StringComparison.Ordinal) ? "not bought"
+        : line.State.StartsWith(NotBoughtState + OrderStatuses.ReachedWords, StringComparison.Ordinal) ? line.State[NotBoughtState.Length..]
+        : line.State.StartsWith(NotBoughtState, StringComparison.Ordinal) ? "not bought"
         : "waiting to buy, an order of a replaced revision";
+
+    const string NotBoughtState = "not bought: ";
 
     // The proof as the worker keeps it: its night, when it was worked, passed or failed, its count and each stock's line.
     public static PicksProofResult Result(DateOnly night, DateTimeOffset worked, IReadOnlyList<(string Index, IReadOnlyList<PickLine> Lines, IReadOnlyList<string> Extras, IReadOnlyList<PicksProofLine> Plain)> indexes)

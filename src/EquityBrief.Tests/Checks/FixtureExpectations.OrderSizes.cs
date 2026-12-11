@@ -77,7 +77,7 @@ public partial class FixtureExpectations
         var ended = Assert.Single(summary.Of(OrderChanges.Ended));
 
         Assert.Equal("IDXX, the AI stock picker on the S&P 500: Not bought in your account: no cash at the open", ended.Shown);
-        Assert.Equal("Not bought: no cash at the open", ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 730.11m, 729m, new TimeOnly(10, 0), book.Of(ended.Who, "IDXX", ChangePrevious)).Words);
+        Assert.Equal("Not bought: " + OrderStatuses.NoFreeCash, ReachRecords.Of(ReachChecks.Buy, ReachChecks.Reached, false, 730.11m, 729m, new TimeOnly(10, 0), book.Of(ended.Who, "IDXX", ChangePrevious)).Words);
 
         var sold = Assert.Single(summary.Of(OrderChanges.Sold));
 

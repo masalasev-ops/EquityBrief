@@ -188,6 +188,9 @@ public sealed partial class ReadApi
                 TakeProfit = Price(22),
                 Money = Text(23),
                 StoredWords = reader.GetString(24),
+                // The night's words name the session a rule's order reached its price unbought, which the record keeps no column for.
+                // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+                ReachedOn = reader.GetString(4) == OrderStatus.NotBought && !reader.IsDBNull(16) && reader.GetString(24).StartsWith(OrderStatuses.ReachedWords, StringComparison.Ordinal) ? On(9) : null,
             });
         }
 

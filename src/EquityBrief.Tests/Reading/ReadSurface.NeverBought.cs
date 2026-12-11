@@ -69,13 +69,13 @@ public partial class ReadSurface
         Assert.Equal([PickStatus.Open, PickStatus.Target, PickStatus.Stopped, PickStatus.NotBought, PickStatus.NotBought], taken.Select(cell => cell.Status));
         Assert.Equal((5, 1, 1, 1, 2, 3, 2), (summary.Listed, summary.Open, summary.Target, summary.Stopped, summary.Finished, summary.Bought, summary.NotBought));
         Assert.Equal((3, 2), (summary.Decided, summary.DecidedAtTarget));
-        Assert.All(taken.Where(cell => cell.NotTaken is not null), cell => Assert.Equal((null, null, null, "no cash at the open"), (cell.EndedOn, cell.Along, cell.Sessions, cell.NotTaken)));
+        Assert.All(taken.Where(cell => cell.NotTaken is not null), cell => Assert.Equal((null, null, null, OrderStatuses.NoFreeCash), (cell.EndedOn, cell.Along, cell.Sessions, cell.NotTaken)));
         Assert.Single(PicksScreen.Filtered(taken, PickStatus.Open));
 
         var table = WebUtility.HtmlDecode(new MarkRenderer().PicksTable(taken, named: true, UntakenNight));
         var row = Assert.Single(Blocks(table, "<tr data-ticker=\"CASHWON\".*?</tr>"));
 
-        Assert.Contains("<td class=\"status\">Not bought: no cash at the open</td>", row, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"status\">Not bought: " + OrderStatuses.NoFreeCash + "</td>", row, StringComparison.Ordinal);
         Assert.Contains("data-result=\"none\"", row, StringComparison.Ordinal);
         Assert.Contains("data-result=\"2\"", Assert.Single(Blocks(table, "<tr data-ticker=\"WON\".*?</tr>")), StringComparison.Ordinal);
     }

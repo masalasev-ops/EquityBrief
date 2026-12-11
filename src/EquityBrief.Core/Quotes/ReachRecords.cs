@@ -62,7 +62,8 @@ public static class ReachRecords
                 return new ReachRecord("Bought at $" + OrderChanges.Price(bought) + Money(status), bought, false, otherwise);
             }
 
-            var words = status.Kind == OrderStatus.NotBought ? NotBoughtWords(status.Reason) : status.Unbought ? status.Words : StillWaiting + Held(status);
+            // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+            var words = status is { Kind: OrderStatus.NotBought, ReachedOn: null } ? NotBoughtWords(status.Reason) : status.Unbought ? status.Words : StillWaiting + Held(status);
 
             return new ReachRecord(
                 words,

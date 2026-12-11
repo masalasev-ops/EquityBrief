@@ -13739,3 +13739,27 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: a plan's fill its account did not take read as reached and not bought on every page and by the night's check   2026-12-11
+
+Found:      the sign-off review's C28 and the operator's answer 13: the night's check of the pages held APD, PFE and MTD,
+            filled on 10 Dec by their plan with no free cash in the account, to Tonight's "Bought today", and failed the
+            night falsely; APD's page said "No plan or trade on any account" and named 18 Nov as its closest night.
+Built:      the one function's state carries the session such an order reached its price, its words reading "Reached
+            its price on 10 Dec, not bought: no free cash in the account", drawn by Reached today, Plans' notes, the
+            stock's page in the closest night's place and its row; the plan-state record's read takes that session from
+            the words it stores; the night's check reads each plan's state from the accounts' one read, holds such a plan
+            to no bought-today row, and says the same words where a page draws it otherwise. The decision.
+Tests:      1 new: APD filled on the night with no cash, through the night's check, quiet with nothing drawn and naming
+            Plans' waiting row with the record's words; ELV's test extended to the stock's page and the closest night,
+            the record's test to a stored reached row; four assertions moved to the new reason. 4665 before, 4666 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. The night's check holding every fill on the night to bought today again: red, the new test. The one
+            function setting no reached session: red, ELV's test. The record's read taking none: red, the record's test.
+            Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the AI stock picker's own line, "Not bought in your account: no cash at the open", which answer 13 does not
+            name, stands.
