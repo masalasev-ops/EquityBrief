@@ -194,7 +194,15 @@ public sealed partial class PaperReads
             list.Add((Day(rows.GetString(1)), Statistic.FromPrice(Money.FromStorage(rows.GetString(2))), Statistic.FromPrice(Money.FromStorage(rows.GetString(3))), Statistic.FromPrice(Money.FromStorage(rows.GetString(4))), rows.IsDBNull(5) ? 0 : Statistic.FromPrice(Money.FromStorage(rows.GetString(5)))));
         }
 
-        return bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<PickerBar>)[.. AsTraded.Rows(pair.Value).Select(row => new PickerBar(row.Session, row.Open, row.Close, row.Low))], StringComparer.Ordinal);
+        return bars.ToDictionary(pair => pair.Key, pair => PickerBars(pair.Value), StringComparer.Ordinal);
+    }
+
+    // A stock's day bars at the prices they traded at on the shares of the newest, each with the splits after it.
+    public static IReadOnlyList<PickerBar> PickerBars(IReadOnlyList<(DateOnly Session, double Open, double Close, double Low, double RawClose)> stored)
+    {
+        var splits = AsTraded.SplitsAfter([.. stored.Select(row => (row.Close, row.RawClose))]);
+
+        return [.. AsTraded.Rows(stored).Select((row, at) => new PickerBar(row.Session, row.Open, row.Close, row.Low, splits[at]))];
     }
 
     // Each stock's round trip on each session from a night, in per cent of its price, as the member readings store it.

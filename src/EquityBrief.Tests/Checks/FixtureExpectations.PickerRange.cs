@@ -60,4 +60,42 @@ public partial class FixtureExpectations
 
         Assert.Equal((RangeNight.AddDays(1), 103m, (string?)null), (open.Trade!.Bought, open.Trade.Buy, open.NotBought));
     }
+
+    // A pick whose stock split 2 for 1 after its night, worked by hand: its bars are drawn on the newest shares, half the prices
+    // above, and its typical move of 2, read on the night's shares, is carried onto them as 1. The range is 48 to 50.5, the order
+    // at 50.5 fills on the second session, its stop 49.5 and its target 52.5, and it sells at the open of 53.5: the same trade
+    // as the pick above and back at half its prices, 3 risks. Carried as 2 its range would be 46 to 51 and it would fill at 51.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    [Fact]
+    public void APickWhoseStockSplitAfterItsNightIsPlacedWithItsRangeRiskAndStopOnTheSharesItFillsOn()
+    {
+        var widths = JudgeAccounts.Widths;
+        var split = RangeBars([50, 51.5, 51, 52, 53.5], [50, 51.5, 51, 53, 53.5], [50, 51, 50.4, 51.5, 53.5]) with { Splits = 0.5 };
+        var placed = JudgeAccounts.Placed("BBB", 1, "1 week", JudgeMenu.Whole, 2.0, split, _ => null, widths);
+
+        Assert.Equal((RangeNight.AddDays(2), 50.5m, 49.5m, 52.5m, RangeNight.AddDays(4), 53.5m), (placed.Trade!.Bought, placed.Trade.Buy, placed.Trade.Stop!.Value, placed.Trade.Target!.Value, placed.Trade.Ended!.Value, placed.Trade.Sale!.Value));
+        Assert.Equal(3.0, JudgeAccounts.ResultOf(placed.Trade));
+
+        // The same plan bought on a member that split is read in its own risk on the same shares: its result against the pick's
+        // is the same as before the split.
+        var unsplit = RangeBars([100, 103, 102, 104, 107], [100, 103, 102, 106, 107], [100, 102, 100.8, 103, 107]);
+
+        Assert.Equal(JudgeAccounts.AgainstEveryMember(0, "1 week", JudgeMenu.Whole, [(unsplit, 2.0)]), JudgeAccounts.AgainstEveryMember(0, "1 week", JudgeMenu.Whole, [(split, 2.0)]));
+
+        // The picker's bars as the store reads them: the night stored at 50 after the split and traded at 100 carries a split of
+        // a half after it, and each later session none; drawn at 50 on the newest shares.
+        var bars = EquityBrief.Data.PaperReads.PickerBars([(RangeNight, 50, 50, 50, 100), (RangeNight.AddDays(1), 51.5, 51.5, 51, 51.5), (RangeNight.AddDays(2), 51, 51, 50.4, 51)]);
+
+        Assert.Equal([0.5, 1, 1], bars.Select(bar => bar.Splits));
+        Assert.Equal([50.0, 51.5, 51], bars.Select(bar => bar.Close));
+
+        // The picker page's walk carries the same splits onto the bars it places a pick over.
+        var walk = new PickerWalk(
+            new Dictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> { ["BBB"] = [.. bars.Select(bar => (bar.Session, bar.Open, bar.Close, bar.Low))] },
+            (_, _, _) => null,
+            new Dictionary<string, IReadOnlyList<double>> { ["BBB"] = [.. bars.Select(bar => bar.Splits)] });
+
+        Assert.Equal(0.5, walk.BarsFrom("BBB", RangeNight)!.Splits);
+        Assert.Equal(1, walk.BarsFrom("BBB", RangeNight.AddDays(1))!.Splits);
+    }
 }

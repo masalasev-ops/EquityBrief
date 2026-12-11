@@ -3991,7 +3991,14 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLoc
     var newest = await read.NewestNightAsync();
     DateOnly[] nights = [.. runs.Select(run => run.Session).Distinct()];
     var first = nights.DefaultIfEmpty(newest ?? DateOnly.MinValue).Min();
-    var bars = nights.Length == 0 ? new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>() : await read.JudgeBarsAsync(first);
+    IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars = new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>();
+    IReadOnlyDictionary<string, IReadOnlyList<double>> splits = new Dictionary<string, IReadOnlyList<double>>();
+
+    if (nights.Length > 0)
+    {
+        (bars, splits) = await read.JudgeBarsAndSplitsAsync(first);
+    }
+
     var typicals = await read.JudgeTypicalsAsync(nights);
     var members = await read.JudgeMembersAsync(nights);
     var table = await read.DrawsAsync(nights);
@@ -4025,7 +4032,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLoc
     decimal? RoundTrip(string ticker, DateOnly night, decimal buy) =>
         costs.TryGetValue((ticker, night), out var percent) ? EquityBrief.Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null;
 
-    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table);
+    var view = JudgeScreen.Build(within.Code, runs, picks, bars, typicals, members, rules, ruleTrades, funds, settings, RoundTrip, drawnNight: drawnNight, own: await read.PickerVersionsAsync(), partner: await read.PartnerPicksAsync(), table: table, splits: splits);
 
     // The page's three index tiles: the chosen index's from its own view, and each other index's account worked the same
     // way with no random account, rule or fund, which its tile does not draw.
@@ -4046,7 +4053,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLoc
 
         return view with
         {
-            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown).Tiles[0])],
+            Tiles = [.. Universes.Offered.Select(universe => JudgeScreen.Build(universe.Code, runsThen, picksThen, barsThen, typicals, members, [], [], [], settings, RoundTrip, draws: 0, drawnNight: shown, splits: splits).Tiles[0])],
             RecordTile = view.Tiles[0],
         };
     }
@@ -4055,7 +4062,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLoc
     {
         Tiles = [.. Universes.Offered.Select(universe => universe == within
             ? view.Tiles[0]
-            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0).Tiles[0])],
+            : JudgeScreen.Build(universe.Code, runs, picks, bars, typicals, members, [], [], [], settings, RoundTrip, draws: 0, splits: splits).Tiles[0])],
     };
 }
 

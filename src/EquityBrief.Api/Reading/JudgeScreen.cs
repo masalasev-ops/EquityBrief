@@ -88,7 +88,8 @@ public static class JudgeScreen
         DateOnly? drawnNight = null,
         PickerVersionsRead? own = null,
         IReadOnlyList<PartnerPickRow>? partner = null,
-        IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>? table = null)
+        IReadOnlyDictionary<(string Index, DateOnly Night), IReadOnlyList<string>>? table = null,
+        IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null)
     {
         own ??= PickerVersionsRead.None;
         var everyPick = picks;
@@ -159,7 +160,7 @@ public static class JudgeScreen
         // random picks of those nights as well, so the two are bought the same way; a pick its range did not buy keeps the
         // trade the open would have made, which its card reads its result from. The AI judge's review walks them the same way.
         // see: Every picker version buys within the approved range from the night of 2026-11-24, the picks of earlier nights bought at the open as they were
-        var walker = new PickerWalk(bars, roundTrip);
+        var walker = new PickerWalk(bars, roundTrip, splits);
 
         // Each pick bought from the first open after its run stored it, as the members it is read against that night are.
         // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes

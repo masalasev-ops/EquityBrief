@@ -183,11 +183,19 @@ public static class AccountOrderWork
 
         foreach (var pick in kept)
         {
-            var range = JudgeAccounts.RangeOf(pick.Night, pick.Close, pick.Typical);
-            var distance = partner ? PartnerPicks.StopMoves * pick.Typical : JudgeAccounts.RiskOf(pick.Hold, pick.Typical);
+            var picked = bars.TryGetValue(pick.Ticker, out var rows) ? rows.ToList().FindIndex(row => row.Session == pick.Night) : -1;
+
+            // The pick's close and typical move are read on its night's shares, and its bars on the newest's: a split since the
+            // night carries the two onto the bars' shares, so the range, the risk and the stop stand on the shares it fills on.
+            // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+            var splits = picked < 0 ? 1 : rows![picked].Splits;
+            var close = splits == 1 ? pick.Close : Statistic.ToPrice(Statistic.FromPrice(pick.Close) * splits);
+            var typical = pick.Typical * splits;
+            var range = JudgeAccounts.RangeOf(pick.Night, close, typical);
+            var distance = partner ? PartnerPicks.StopMoves * typical : JudgeAccounts.RiskOf(pick.Hold, typical);
             decimal? stop = range is { } at && distance is { } away ? Statistic.ToPrice(at.Ceiling - away) : null;
 
-            if (!bars.TryGetValue(pick.Ticker, out var rows) || rows.ToList().FindIndex(row => row.Session == pick.Night) is var from && from < 0)
+            if (picked < 0)
             {
                 orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, null, null, null) { Stop = stop, BuysFrom = pick.BuysFrom });
 
@@ -196,8 +204,8 @@ public static class AccountOrderWork
 
             // Bought from the first open after its run stored it.
             // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-            var after = rows.Skip(from).ToArray();
-            var held = PickerMorning.BuyingFrom(new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]), pick.BuysFrom);
+            var after = rows!.Skip(picked).ToArray();
+            var held = PickerMorning.BuyingFrom(new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]) { Splits = splits }, pick.BuysFrom);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
 
             orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop, BuysFrom = pick.BuysFrom });

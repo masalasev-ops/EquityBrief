@@ -75,5 +75,6 @@ public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string 
     public DateOnly? BuysFrom { get; init; }
 }
 
-// One day bar a picker account is walked over: its session and its open, close and low as statistics.
-public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low);
+// One day bar a picker account is walked over: its session and its open, close and low as statistics, and the ratio of every
+// split after it, which carries a price on its shares onto the shares the bars are drawn on.
+public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low, double Splits = 1);

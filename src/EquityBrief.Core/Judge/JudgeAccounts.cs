@@ -6,7 +6,15 @@ namespace EquityBrief.Core.Judge;
 
 // One member's sessions from a night on, the night first: each session's date, open and close, as statistics, and its low,
 // which an order at a range's ceiling fills by, none where it was not read.
-public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens, double[] Closes, double[]? Lows = null);
+public sealed record JudgeBars(IReadOnlyList<DateOnly> Sessions, double[] Opens, double[] Closes, double[]? Lows = null)
+{
+    // What carries a price on the night's shares onto the shares the bars are drawn on: the ratio of every split after the
+    // night, one where none came.
+    public double Splits { get; init; } = 1;
+
+    // A move read on the night's shares, as a pick's typical daily move is, on the shares the bars are drawn on.
+    public double? OnTheseShares(double? move) => move is { } value && Splits != 1 ? value * Splits : move;
+}
 
 // A pick as its account places it: the trade where it was bought, and where its range did not buy it, the side of the range
 // it opened on and the session that decided it; neither while it waits for its open or its order.
@@ -92,9 +100,12 @@ public static class JudgeAccounts
     // and typical move set, an open inside it buying at the open, one above it an order at the ceiling for the order's
     // sessions, one under the floor nothing, the stop and take-profit from the price paid and the walk from the session it
     // filled; a pick its range did not buy names its side, and one whose open or order is still to come is neither.
-    // A stop in typical daily moves stated apart takes the place of the hold's own.
+    // A stop in typical daily moves stated apart takes the place of the hold's own. The typical move, read on the night's
+    // shares, is carried onto the bars' shares, so a split after the night moves the range, the risk and the stop together.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
     public static JudgePlaced Placed(string ticker, int place, string hold, string shape, double? typicalMove, JudgeBars bars, Func<decimal, decimal?> roundTripAt, RangeWidths? widths = null, double? stopMoves = null)
     {
+        typicalMove = bars.OnTheseShares(typicalMove);
         double? stated = null;
 
         if (stopMoves is { } moves && typicalMove is > 0)
@@ -251,7 +262,7 @@ public static class JudgeAccounts
             return null;
         }
 
-        var results = members.Select(member => RiskOf(hold, member.TypicalMove) is { } risk
+        var results = members.Select(member => RiskOf(hold, member.Bars.OnTheseShares(member.TypicalMove)) is { } risk
             ? PlanPoints.MemberResult(member.Bars.Closes, member.Bars.Opens, 0, risk, fill => fill - risk, fill => SaleOf(hold, shape, fill, risk), held.Sessions)
             : null);
 

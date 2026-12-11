@@ -358,7 +358,8 @@ public sealed class JudgeReviewDesk(
             // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
             var walker = new PickerWalk(
                 bars.ToDictionary(pair => pair.Key, pair => Core.Prices.AsTraded.Rows(pair.Value), StringComparer.Ordinal),
-                (ticker, night, buy) => costs.TryGetValue((ticker, night), out var percent) ? Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null);
+                (ticker, night, buy) => costs.TryGetValue((ticker, night), out var percent) ? Core.Cards.PaperAccount.RoundTripOf(buy, null, null, null, percent, true, null) : null,
+                bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)Core.Prices.AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal));
 
             IReadOnlyList<PickerClosedPick<ReviewPick>> ClosedOf(IEnumerable<ReviewPick> those) => walker.Closed(
                 those,

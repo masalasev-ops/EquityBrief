@@ -14,14 +14,16 @@ public sealed record PickerClosedPick<T>(T Pick, double Result, double? Random, 
 // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 public sealed class PickerWalk(
     IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars,
-    Func<string, DateOnly, decimal, decimal?> roundTrip)
+    Func<string, DateOnly, decimal, decimal?> roundTrip,
+    IReadOnlyDictionary<string, IReadOnlyList<double>>? splits = null)
 {
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), JudgePlaced> placed = [];
 
     readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), double?> overs = [];
 
-    // A stock's sessions from a night on, those before the first open given left out, none where the store holds no bar of it
-    // that night.
+    // A stock's sessions from a night on, those before the first open given left out, with the splits after the night where
+    // they are given; none where the store holds no bar of it that night.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
     public JudgeBars? BarsFrom(string ticker, DateOnly night, DateOnly? from = null)
     {
         if (!bars.TryGetValue(ticker, out var rows))
@@ -40,7 +42,7 @@ public sealed class PickerWalk(
             }
         }
 
-        return at < 0 ? null : PickerMorning.BuyingFrom(new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]), from);
+        return at < 0 ? null : PickerMorning.BuyingFrom(new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]) { Splits = splits is not null && splits.TryGetValue(ticker, out var after) && at < after.Count ? after[at] : 1 }, from);
     }
 
     public JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null)

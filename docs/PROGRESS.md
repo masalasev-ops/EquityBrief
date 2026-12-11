@@ -14140,3 +14140,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.60 - correction: a pick whose stock split after its night is placed with its range, risk and stop on the shares it fills on   2026-12-11
+
+Found:      the sign-off review's C1, latent: after a split between a pick's night and the newest night, the picker's walk
+            read its bars on the newest shares and its typical move on the night's, so its fill, range and stop stood on
+            the new shares and its risk on the old. No picker pick since 1 Oct has split.
+Built:      each picker bar carries the ratio of every split after it, and a pick's typical move and close are carried
+            by it onto the shares its bars are drawn on, in the account read every page reads, in the picker page's own
+            walk and in the AI judge's review, and the same plan bought on every member is read so. No pinned source
+            moves.
+Tests:      1 new: a pick whose stock split 2 for 1 after its night placed by hand at half the prices of the same pick
+            unsplit, 3 risks either way, the member comparison the same, and the store's bars and the page's walk
+            carrying the split. 4685 before, 4686 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: remove the one line the fix adds to the placement. The typical move left on
+            the night's shares: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

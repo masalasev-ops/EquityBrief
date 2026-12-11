@@ -78,7 +78,7 @@ public static class PickerMorning
             [.. kept.Select(at => bars.Sessions[at])],
             [.. kept.Select(at => bars.Opens[at])],
             [.. kept.Select(at => bars.Closes[at])],
-            bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null);
+            bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null) { Splits = bars.Splits };
     }
 
     public static string Stamp(DateOnly night) => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

@@ -391,7 +391,11 @@ public sealed partial class ReadApi
 
     // Every member's sessions from a day on, each session's open, close and low as statistics at the prices they traded at,
     // oldest first.
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>>> JudgeBarsAsync(DateOnly from)
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>>> JudgeBarsAsync(DateOnly from) =>
+        (await JudgeBarsAndSplitsAsync(from)).Bars;
+
+    // The same, with each session's splits after it, which carry a price on its shares onto the shares the bars are drawn on.
+    public async Task<(IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> Bars, IReadOnlyDictionary<string, IReadOnlyList<double>> Splits)> JudgeBarsAndSplitsAsync(DateOnly from)
     {
         var bars = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double Low, double RawClose)>>(StringComparer.Ordinal);
 
@@ -416,7 +420,9 @@ public sealed partial class ReadApi
         }
 
         // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
-        return bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal);
+        return (
+            bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal),
+            bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal));
     }
 
     // Each member's typical daily move on each night named.
