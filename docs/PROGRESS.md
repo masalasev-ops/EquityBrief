@@ -13475,3 +13475,71 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    done condition 3 over the copy on C:, on the operator's word: the loop under 3 seconds; registering the weekly
             task; the carried items of 25.11; phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done
             later in a session of its own.
+
+### 25.13 - both gates, the screenshots and the phase report   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, the pull requests of 25.7 to
+            25.11, 25.12 on the branch `phase-25-12-loop`, and 25.13 on the branch `phase-25-13-report` in the worktree
+            `EquityBrief-phase-25`, cut from 25.12's commit; next, phase 25's sign-off, owed to a fresh session.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      the phase report below, and the check-off of section 6's eight items and the order's eleven rules. No code and
+            no assertion: the stage reads back what 25.1 to 25.12 built.
+Read back:  each document's pages holding phase 25's text, opened through the reader at its own address and, where the
+            reader draws a long table a row at a time, at the row holding the text, at 1440 and a true 390 in both
+            palettes, each screenshot read: in `ARCHITECTURE.html` the component catalogue's Verdict sums row, 13.17, 15.20's
+            "Beside the four checks", 15.21's "How a rule reached its revision", 15.26's "Where each account's result came
+            from", 16's Verdict trades, 17's "The live line's wait", 18's year of bills the Treasury refuses and 20's phase 25
+            row; in `HOW_IT_WORKS.html` section 10's "Telling skill from risk, one sector and a few good years", section 11's
+            "Followed as an account, year by year, and where its result came from" and section 12's passages on the picker's
+            card and on the loop's table. 52 screenshots; the read found no fault. The page stages' own screenshots over
+            constructed stores stand in 25.10, 25.11 and 25.12.
+Section 6:  the roadmap's eight items, each built and where:
+            1. Each rule's history first: 25.7 lines each revision with what changed going into it, why, its trades and
+               whether the change altered one; 25.10 draws it at the top of each rule's page.
+            2. Sharpe and the worst drop: 25.1 and 25.2 walk each live rule as an account over both halves beside SPY, with
+               the live line's weeks to go; 25.10 draws them.
+            3. Year by year, and rising against falling markets: 25.3; drawn at 25.10.
+            4. How jumpy its picks are: 25.4; drawn at 25.10.
+            5. A same-sector comparison: 25.5; drawn at 25.10.
+            6. Picking against trading: 25.6; drawn at 25.10.
+            7. The same for the AI stock picker: 25.8; drawn under each account's statement at 25.11.
+            8. The loop shows them: 25.9; drawn beneath the four checks at 25.12.
+Rules:      the order's eleven rules, each as it stands:
+            1. A worktree and branches of their own, never the night's checkout; the sums built before any page, and the
+               pages after 24.59 and 24.60 merged: held.
+            2. Nothing merges before phase 24's sign-off: moved by the operator's ruling of 2026-12-11 (see: Each stage of
+               phase 25 merges to main once both gates are green, ahead of phase 24's sign-off which stays owed); each stage
+               merges by a pull request of its own once both gates are green over its tree.
+            3. Read-only on stored history: held; no stage writes a rule, pick, revision, pin or live trade, and 25.1, 25.4,
+               25.5 and 25.7 each assert their sources are none of the pinned ones.
+            4. The sums as a job of their own, every figure stored and the pages reading it ready-made: held at 25.1, and
+               25.10 to 25.12 read the stored rows and work nothing.
+            5. The first stage ending with one rule on one index drawn somewhere openable: 25.1's proof page.
+            6. Each stage's figures in the fixture, and each figure checked by hand against the store named: 25.1 to 25.9
+               each add expectations worked by hand; the checks by hand of 25.1 to 25.6 run on the operator's word in the
+               proof run still going as this entry is written; those of 25.7 to 25.12 wait for the operator's word.
+            7. Sharpe against Treasury bills: held at 25.1.
+            8. The long halves reading "Being rebuilt" until each index's rebuild: held at 25.2, drawn so at 25.10.
+            9. Beta and the same-sector comparison beside the four checks and never checks: held; 25.12 asserts no check's
+               verdict, gate or count moves with them.
+            10. Every figure in plain words with its comparison named, each new page and section in the sweep and held to
+                3 seconds: the plain-words check reads the rule's page and the loop over a sums run; the picker's trades
+                page is not among the pages it reads, and its card's four lines are worded by the same methods it reads on
+                the rule's page; the sweep holds each new card and table to its rows; the 3 seconds wait for the copy.
+            11. The last stage's gates and screenshots: both gates below; the document screenshots above; the pages over the
+                copy wait for it.
+Tests:      none new. 4657 before and after, read off the suite's own list.
+Mutated:    none: the stage adds no assertion.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4657 of 4657 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    done conditions 2, 5 and 6, each over the copy on C: and on the operator's word: the screenshots of each rule's
+            page, the picker's accounts and the loop over the copy, a sweep over it with nothing else running, clean and
+            every page under 3 seconds, and the copy removed with the space it freed stated; the carried items of 25.10 to
+            25.12; the checks by hand of 25.1 to 25.6, read off the proof run once it ends; registering the weekly task;
+            the sums job's first run on the store, on the operator's word; phase 25's sign-off, owed to a fresh session;
+            phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
