@@ -13781,3 +13781,24 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: a publish after a check draws only into a whole copy its own check passed, the take-profit heading worded as the copy words it   2026-12-11
+
+Found:      the sign-off review's C13: the night's copy was refused on 8, 9 and 10 Dec for the take-profit heading's "at
+            or above", and each fill check's publish, asking only that a whole copy existed, uploaded it hours later.
+Built:      each whole publish writes beside the copy whether its own check passed, refused from its start until the
+            check reads it; a publish after a check draws into a whole copy only where that says passed, else writes
+            the whole copy again; the copy words the heading "Takes profit after a close at this price or higher". The
+            new write stated to the store-never-deleted list. The decision.
+Tests:      2 new: a held trade's table on a stock's page through the copy's words, its heading passing the method
+            check where the app's is refused; a publish after a check over a refused copy writing the whole copy and
+            uploading nothing, drawing Reached today alone once a whole copy passed, and a whole publish failing part way
+            held as no copy. 4667 before, 4669 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides, broken in turn. The
+            held test ignoring the check file: red. The copy's words leaving the heading: red. The whole publish not
+            marking itself refused at its start: survived, since no test failed a publish after a passed one; that step
+            added to the publish test, then red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    stopping the fill checks' publish until this merges is the operator's, answer 12.

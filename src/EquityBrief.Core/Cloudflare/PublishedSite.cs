@@ -25,6 +25,14 @@ public static class PublishedSite
 
     public const string ReportFile = "site-report.txt";
 
+    // Beside the copy: what the check of the whole copy last written said of it, Passed or Refused.
+    // see: A publish after a check draws into a whole copy only where that copy's own check passed, and a heading is worded as the copy words it
+    public const string CheckFile = "site-check.txt";
+
+    public const string Passed = "passed";
+
+    public const string Refused = "refused";
+
     // The file in the copy the host reads its headers from, which is sent beside the deployment rather than as a page.
     public const string HeadersFile = "_headers";
 
