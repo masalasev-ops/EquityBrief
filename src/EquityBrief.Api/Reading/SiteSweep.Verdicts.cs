@@ -115,7 +115,7 @@ public static partial class SiteSweep
     }
 
     // The assertions the picker's trades page makes of its account's card.
-    public const int PickerSumsAssertions = 2;
+    public const int PickerSumsAssertions = 3;
 
     // The picker's trades page, and not its page of nights.
     public static bool IsPickerTradesPage(string html) =>
