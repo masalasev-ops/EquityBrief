@@ -1,0 +1,8 @@
+# The operator's order of 2026-12-11, word for word in prompts/2026-12-11-24.59-one-stored-record-per-plan-order.md: one
+# stored record per plan a rule or the picker makes, written by the night, and every page reading a plan's state from it
+# alone. Each night from the merge writes the record as its order changes are written; this writes the newest stored night's
+# states alone, so the pages read the record before the next night writes it. Its order changes are not written again. Run
+# from main after the merge of the pull request and once the night of 11 Dec has finished, never before it, while no night, off-peak run, local run, ledger build, monthly run, picker,
+# sweep or fill check is writing. No migration beyond the merge's own, no request and no model call.
+# see: Every plan's state is stored by the night, and every page reads it from that record alone
+order-changes --night 2026-12-11 --states

@@ -44,7 +44,7 @@ public partial class ReadSurface
             ["SML"] = ChartBook("SML", held),
         };
 
-        string Html(string who) => $"<article class=\"sk-plan\" data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(who, "LFST", listed))}\"><p>Bought 1 Dec</p><p>714 shares, $10,000, risking $980</p></article>";
+        string Html(string who) => $"<article class=\"sk-plan\" data-state=\"bought\" data-key=\"{System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(who, "LFST", listed))}\"><p>Bought 1 Dec</p><p class=\"sk-words\" data-words>{System.Net.WebUtility.HtmlEncode(held.Words)}</p><p>714 shares, $10,000, risking $980</p></article>";
 
         SiteSweep.Drawn Page(string address, string who) => new(address, "S&P 500", string.Empty, 200, Html(who), TimeSpan.FromMilliseconds(10), true);
 

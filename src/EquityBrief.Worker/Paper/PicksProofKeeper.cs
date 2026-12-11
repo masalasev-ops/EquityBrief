@@ -195,7 +195,7 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
         Stores:
         [
             new StoreTouch(Store.Listing, Touch.Read),
-            .. OrderChangesRun.Access.Stores.Where(touch => touch.Store is not (Store.RunLog or Store.Listing or Store.PicksProof)).Select(touch => touch with { Touch = Touch.Read }),
+            .. OrderChangesRun.Access.Stores.Where(touch => touch.Store is not (Store.RunLog or Store.Listing or Store.PicksProof or Store.PlanState)).Select(touch => touch with { Touch = Touch.Read }),
             new StoreTouch(Store.PicksProof, Touch.Read | Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],

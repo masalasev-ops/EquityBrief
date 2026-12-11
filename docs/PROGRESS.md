@@ -13622,3 +13622,50 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 3072643
 Carried:    each result of the runs above, stated in an entry of its own; registering the weekly task, the operator's;
             phase 25's sign-off, owed to a fresh session; phase 24's sign-off, owed to a fresh session; phase 23's
             sign-off, owed and done later in a session of its own.
+
+### 24.59 - correction: every plan's state stored by the night and read by every page from that record alone   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.13, 25.4's correction and 25.13's
+            ruling; in progress, this correction on the branch `phase-24-59-plan-state-record`; next, the corrections
+            phase 24's sign-off review names, with each fill check reading at once among them.
+Ordered:    the operator's order of 2026-12-11, kept word for word in the prompts folder: one stored record per plan a
+            rule or the picker makes, written by the night, every page, card, list, banner and the public copy reading a
+            plan's state from it alone; the sweep holding every stock page on the three indexes to it each night (see:
+            Every plan's state is stored by the night, and every page reads it from that record alone).
+Found:      read-only over the pages of 10 Dec before building: the research page worked its trades from plan rows, 46
+            drawn that no account holds and 84 held that it left off; a stock's page read its plans under the index it
+            was opened on alone, leaving 9 plans on 4 stocks off and every plan of ROKU, AES and DD; a trade bought by a
+            plan's fill drew its listing's stop on 5 and its listing's take-profit on 9, MTN's stop above its buy; 74
+            plans filled and not bought drawn as bought on the lists. FAST and EVRG drew the plan's walk where the account
+            had sold otherwise; the record follows the account.
+Built:      `plan_state`, migration 209, insert-only by triggers, written by `OrderChangesRun` as it finishes, the night's
+            run and the quiet run after the picker, under the operator's settings and the example settings where they
+            differ, and by `order-changes --night <d> --states` for a stored night; two kinds more, expired and cancelled,
+            each with its words; a trade bought by a plan's fill carries its plan's stop and take-profit. Readers moved
+            onto the record: the one statuses read every page draws from, the record of the night first and that night's
+            record carried forward for a day its night has not finished; a stock's page, its plans on all three indexes
+            with the record's words under each card; the research page's trades card, read from the states and never
+            from plan rows; the revisions lists and the not-taken rows, a plan filled and not bought read off its state;
+            the plans reached page and Home's since line, expired and cancelled in the record's words; the plan screen's
+            price and stop. The sweep enqueues each stock in the record's chart page on the three indexes and fails the
+            night naming the stock, the plan and both sets of words where a page draws a plan otherwise or says it has
+            none. The decision, SCHEMA's `plan_state`, the order changes run's row, the sweep's row, 15.22's row, the
+            guide's paragraph, and the remedy writing the newest stored night's states.
+Tests:      4 new: a plan's state expired, cancelled or bought at its plan's own levels; the night storing every state,
+            the record refusing an update and a delete, and a planted row read by the statuses and drawn on the stock's
+            page; a day whose night has not finished reading the newest record; the sweep naming each plan drawn
+            otherwise. 4658 before, 4662 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each new path the tests reach broken in turn. The statuses read never taking
+            the record: red, 5 states where the planted one was the one. The sweep comparing no words: red, the ELV line
+            expected and none named. The plan's levels never applied to a trade its fill bought: red, MTN's stop 149.0639
+            where 130 was worked. Restored byte for byte before anything was committed.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4662 of 4662 tests ran with none failed, migrations 0 to
+            209 with none pending, schema version 209, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the remedy writing the newest stored night's states, run from main after the merge once the night of 11 Dec
+            has finished; a dividend and a part sale drawn on a plan's state, not built, owed with the dividends' cash
+            line after phase 24's sign-off; phase 25's sign-off, owed to a fresh session; phase 24's sign-off, owed to a
+            fresh session; phase 23's sign-off, owed and done later in a session of its own.

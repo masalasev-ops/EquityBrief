@@ -4729,7 +4729,17 @@ An entry names one or the other and never neither. A change that alters what the
 
 ## Entries
 
-### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - a pick's beta read off a history row of the readings version before, at 25.4's correction
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - every plan's state stored by the night and read by every page from that record, at 24.59's correction
+Authorised by: Every plan's state is stored by the night, and every page reads it from that record alone
+Was:
+> The order changes run's row: writes "order changes, trailing stops, run log", its account ending at the picker accounts walked as their page walks them.
+> The site sweep keeper's row ending at "... the read surface draws the banner Home and the Run page open on from the newest row (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules)".
+> The stock's page's "Its plans and trades now" row ending at "... its own provisional plan stands only where none is live)".
+> Paper trading's revisions paragraph: "... and a stock's own page opens on its open trades and waiting orders, each with its revision, its price, stop, take-profit, days left and where it stands, its fresh plan below titled "If you were starting tonight"."
+> SCHEMA's ownership table with no `plan_state` row, and no `plan_state` section.
+Now: the order changes run writes "plan states" as well, storing every plan's and trade's state one row a plan under the operator's settings and the example account's, expired and cancelled each a state of its own and a plan's trade at its plan's levels, with `--states` writing a night's states alone; the sweep draws the chart page of every stock the record holds and finds each plan inside its window drawn otherwise or missing and each "no plan" line where the record holds one; the stock's page reads all three indices' accounts, draws a stock in no index and draws each card's state in the record's words; the stock's own page's trades and orders are every rule's and book's on all three indices as the record holds them; SCHEMA declares `plan_state`, written by OrderChangesRun alone, inserts alone.
+Why: the operator's order of 2026-12-11 to fix the class of pages working out a plan's state each for itself, after a read-only comparison of the night of 10 Dec found the stock's research page, its chart page and the one read's levels each disagreeing with the accounts.
+
 Authorised by: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's
 Was:
 > 13.17's "as every member's readings on every session hold it under the catalogue's version now, the night's own rows copied there by each night: the slope ...".

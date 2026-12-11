@@ -38,6 +38,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             new StoreTouch(Store.ReachCheck, Touch.Read),
             new StoreTouch(Store.OrderChange, Touch.Read | Touch.Insert),
             new StoreTouch(Store.TrailStop, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.PlanState, Touch.Insert),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.PhoneMessages]);
@@ -54,8 +55,127 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         var (indices, raisedTonight) = await IndicesAsync(night, cancellation);
         var summary = OrderChanges.Of(night, previous, indices, await ChecksAsync(night, cancellation), await ReachedAsync(night, cancellation));
 
-        return await FinishAsync(summary, night, quiet ? [] : raisedTonight, started, word, output, cancellation, quiet);
+        return await FinishAsync(summary, night, indices, quiet ? [] : raisedTonight, started, word, output, cancellation, quiet);
     }
+
+    // The stage a run writing a night's plan states alone logs under.
+    public const string StatesStage = "plan-states";
+
+    // A night's plan states alone written again, for a night the record was not written for: each index's accounts worked as
+    // the night works them and stored, its order changes untouched.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public async Task<int> StatesAsync(DateOnly night, TextWriter output, CancellationToken cancellation = default)
+    {
+        var started = clock.UtcNow;
+
+        // A night whose bars are not stored has nothing to work, and states written ahead of it would be read as its own.
+        if (!(await SessionsAsync(night, cancellation)).Contains(night))
+        {
+            output.WriteLine(FormattableString.Invariant($"{StatesStage}: no bars are stored for {night:yyyy-MM-dd}, so nothing was written"));
+
+            return 0;
+        }
+
+        var runId = FormattableString.Invariant($"{StatesStage}-{night:yyyyMMdd}-{started:yyyyMMddTHHmmssZ}");
+        var (indices, _) = await IndicesAsync(night, cancellation);
+        var rows = await WriteStatesAsync(runId, night, indices, started, cancellation);
+        var detail = FormattableString.Invariant($"{rows} plan state(s) on {night:yyyy-MM-dd}");
+
+        await LogAsync(runId, started, rows, detail, cancellation, StatesStage);
+        output.WriteLine($"{StatesStage}: {detail}");
+
+        return rows;
+    }
+
+    // Every plan's and trade's state on each index as the one function answers it on the night, stored in its order under the
+    // settings it was worked on: the operator's, and the example account's the read-only copy draws where they differ. Returns
+    // the rows written.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    async Task<int> WriteStatesAsync(string runId, DateOnly night, IReadOnlyList<IndexOrders> indices, DateTimeOffset at, CancellationToken cancellation)
+    {
+        var own = PaperFiguresRun.SettingsOf(dataRoot);
+        var rows = await WriteStatesAsync(runId, night, own, indices, at, cancellation);
+
+        if (own != AccountSettings.Example)
+        {
+            var (example, _) = await AccountOrderWork.IndicesAsync(new PaperReads(databaseFile), night, AccountSettings.Example);
+
+            rows += await WriteStatesAsync(runId, night, AccountSettings.Example, example, at, cancellation);
+        }
+
+        return rows;
+    }
+
+    async Task<int> WriteStatesAsync(string runId, DateOnly night, AccountSettings settings, IReadOnlyList<IndexOrders> indices, DateTimeOffset at, CancellationToken cancellation)
+    {
+        await using var connection = await OpenAsync(cancellation);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+        var rows = 0;
+
+        foreach (var index in indices)
+        {
+            var states = OrderStatuses.Of(index, night, recorded: true);
+
+            for (var place = 0; place < states.Count; place++)
+            {
+                var state = states[place];
+                await using var insert = connection.CreateCommand();
+
+                insert.Transaction = transaction;
+                insert.CommandText = InsertState;
+                insert.Parameters.AddWithValue("$run_id", runId);
+                insert.Parameters.AddWithValue("$session", Text(night));
+                insert.Parameters.AddWithValue("$size", PlanStateSettings.Text(settings.Size));
+                insert.Parameters.AddWithValue("$risk", PlanStateSettings.Text(settings.RiskPercent));
+                insert.Parameters.AddWithValue("$cap", PlanStateSettings.Text(settings.PositionCap));
+                insert.Parameters.AddWithValue("$index", index.Index);
+                insert.Parameters.AddWithValue("$place", place);
+                insert.Parameters.AddWithValue("$who", state.Who);
+                insert.Parameters.AddWithValue("$ticker", state.Ticker);
+                insert.Parameters.AddWithValue("$listed", Text(state.Listed));
+                insert.Parameters.AddWithValue("$kind", state.Kind);
+                insert.Parameters.AddWithValue("$family", (object?)state.Family ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$price", Stored(state.Price));
+                insert.Parameters.AddWithValue("$ranged", state.Ranged ? 1 : 0);
+                insert.Parameters.AddWithValue("$last_day", Stored(state.LastDay));
+                insert.Parameters.AddWithValue("$on_day", Stored(state.On));
+                insert.Parameters.AddWithValue("$bought_on", Stored(state.BoughtOn));
+                insert.Parameters.AddWithValue("$paid", Stored(state.Paid));
+                insert.Parameters.AddWithValue("$shares", (object?)state.Shares ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$sold_at", Stored(state.SoldAt));
+                insert.Parameters.AddWithValue("$reason", (object?)state.Reason ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$raw_reason", (object?)state.RawReason ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$untaken", (object?)state.Untaken ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$bought_again", state.BoughtAgain ? 1 : 0);
+                insert.Parameters.AddWithValue("$revision", (object?)state.Revision ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$replaced", state.Replaced ? 1 : 0);
+                insert.Parameters.AddWithValue("$close_stop", Stored(state.CloseStop));
+                insert.Parameters.AddWithValue("$stop", Stored(state.Stop));
+                insert.Parameters.AddWithValue("$take_profit", Stored(state.TakeProfit));
+                insert.Parameters.AddWithValue("$money", (object?)state.Money ?? DBNull.Value);
+                insert.Parameters.AddWithValue("$words", state.Words);
+                insert.Parameters.AddWithValue("$at", Instant(at));
+                await insert.ExecuteNonQueryAsync(cancellation);
+                rows++;
+            }
+        }
+
+        await transaction.CommitAsync(cancellation);
+
+        return rows;
+    }
+
+    static object Stored(decimal? price) => price is { } value ? Money.ToStorage(value) : DBNull.Value;
+
+    static object Stored(DateOnly? day) => day is { } value ? Text(value) : DBNull.Value;
+
+    const string InsertState = @"
+        INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, price, ranged,
+                                last_day, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, untaken, bought_again, revision, replaced, close_stop,
+                                stop, take_profit, money, words, written_at)
+        VALUES ($run_id, $session, $size, $risk, $cap, $index, $place, $who, $ticker, $listed, $kind, $family, $price, $ranged,
+                $last_day, $on_day, $bought_on, $paid, $shares, $sold_at, $reason, $raw_reason, $untaken, $bought_again, $revision, $replaced, $close_stop,
+                $stop, $take_profit, $money, $words, $at);";
 
     // Each index's orders on a night as the paper accounts hold them: the live rules' orders at a price, each live account's
     // trades and the stocks it kept, the picker's picks and the trailing stops; with each open trailing trade's stop as the
@@ -64,7 +184,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
     public Task<(IReadOnlyList<IndexOrders> Indices, IReadOnlyList<(string Index, TrailStopRow Row)> Raised)> IndicesAsync(DateOnly night, CancellationToken cancellation = default) =>
         AccountOrderWork.IndicesAsync(new PaperReads(databaseFile), night, PaperFiguresRun.SettingsOf(dataRoot));
 
-    async Task<OrderSummary> FinishAsync(OrderSummary summary, DateOnly night, IReadOnlyList<(string Index, TrailStopRow Row)> raisedTonight, DateTimeOffset started, bool word, TextWriter output, CancellationToken cancellation, bool quiet = false)
+    async Task<OrderSummary> FinishAsync(OrderSummary summary, DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<(string Index, TrailStopRow Row)> raisedTonight, DateTimeOffset started, bool word, TextWriter output, CancellationToken cancellation, bool quiet = false)
     {
         foreach (var (account, lists) in OrderChanges.Sections(summary))
         {
@@ -92,6 +212,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
         await WriteAsync(runId, summary, started, cancellation);
         await WriteRaisedAsync(runId, night, raisedTonight, started, cancellation);
+        await WriteStatesAsync(runId, night, indices, started, cancellation);
 
         var sent = quiet ? "written again" : await PhoneMessages.SendAsync(phone, FormattableString.Invariant($"{Title}, {OrderChanges.Day(night)}"), OrderChanges.Message(summary), cancellation);
         var detail = FormattableString.Invariant($"{summary.Changes.Count} change(s) on {night:yyyy-MM-dd}, {string.Join(", ", OrderChanges.Lists.Select(list => $"{summary.Of(list.List).Count} {list.List}"))}{PhoneMessages.After(sent)}");
@@ -276,7 +397,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         await transaction.CommitAsync(cancellation);
     }
 
-    async Task LogAsync(string runId, DateTimeOffset started, int rows, string detail, CancellationToken cancellation)
+    async Task LogAsync(string runId, DateTimeOffset started, int rows, string detail, CancellationToken cancellation, string stage = Stage)
     {
         await using var connection = await OpenAsync(cancellation);
         await using var insert = connection.CreateCommand();
@@ -285,11 +406,11 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
             VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, $requests, '0', $detail);";
         insert.Parameters.AddWithValue("$run_id", runId);
-        insert.Parameters.AddWithValue("$stage", Stage);
+        insert.Parameters.AddWithValue("$stage", stage);
         insert.Parameters.AddWithValue("$started_at", Instant(started));
         insert.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
         insert.Parameters.AddWithValue("$rows", rows);
-        insert.Parameters.AddWithValue("$requests", phone.CanSend ? 1 : 0);
+        insert.Parameters.AddWithValue("$requests", stage == Stage && phone.CanSend ? 1 : 0);
         insert.Parameters.AddWithValue("$detail", detail);
         await insert.ExecuteNonQueryAsync(cancellation);
     }

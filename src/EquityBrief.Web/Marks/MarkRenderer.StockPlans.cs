@@ -54,6 +54,10 @@ public sealed record StockPlanView(string Key, string Rule, string Kind, DateOnl
     // The key the picks proof and the sweep read its state by, as every page marks an order's or a trade's element.
     public string StatusKey { get; init; } = string.Empty;
 
+    // Its state in the words the night's record stores for it, which its card draws and the sweep holds to the record.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public string Words { get; init; } = string.Empty;
+
     // The lines its card adds beneath its state: a replaced revision's trade running to its own exit, a second trade bought
     // while the account held the stock, and a stop closer than the gate allows on an order placed before it.
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
@@ -136,7 +140,9 @@ public sealed partial class MarkRenderer
         html.Append(pressable
             ? Formatted($"<article class=\"sk-plan{(on ? " on" : string.Empty)}{family}\" data-plan-set=\"{Escaped(plan.Key)}\" role=\"button\" tabindex=\"0\" aria-pressed=\"{(on ? "true" : "false")}\"{marks}>")
             : Formatted($"<article class=\"sk-plan{family}\"{marks}>"));
-        html.Append(Formatted($"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\" data-placed>{Escaped(plan.Placed)}</p><dl>"));
+        html.Append(Formatted($"<p class=\"sk-state\" data-kind=\"{Escaped(plan.Kind)}\">{Escaped(plan.State)}</p><h3>{Escaped(plan.Rule)}</h3><p class=\"sk-placed\" data-placed>{Escaped(plan.Placed)}</p>"));
+        html.Append(plan.Words.Length > 0 ? Formatted($"<p class=\"sk-words\" data-words>{Escaped(plan.Words)}</p>") : string.Empty);
+        html.Append("<dl>");
         html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
         html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
         html.Append(Formatted($"<dt>{StockCardExits}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));

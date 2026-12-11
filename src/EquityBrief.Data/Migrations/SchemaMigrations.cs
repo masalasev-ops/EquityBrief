@@ -829,7 +829,57 @@ public static class SchemaMigrations
         new Migration(206, "add each pick's move against the index's middle member to verdict_trade, and each half's share that beat it to verdict_account; no row moves", AddVerdictPicking),
         new Migration(207, "create verdict_revision, each live rule's revisions with what changed going into each and why, its trades and whether the change altered one", CreateVerdictRevision),
         new Migration(208, "rebuild verdict_trade so a live account's picks stand beside each half's, the AI stock picker's accounts' among them; every row copied across", VerdictTradeTakesLivePicks),
+        new Migration(209, "create plan_state, every plan's and trade's state as the night's order changes worked it, one row a plan, read by every page", CreatePlanState),
     ];
+
+    // Every plan's and trade's state on each index as the night's order changes worked it, sized on the account settings it was
+    // worked on: one row a plan in the order the one function answered them, each with its state, its levels, its account, its
+    // revision and the words every page draws. A run after the picks writes the night again under a run of its own; a reader
+    // reads the newest run of the newest night at or before its day. Inserts alone.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    const string CreatePlanState = @"
+        CREATE TABLE plan_state (
+            run_id        TEXT NOT NULL,
+            session_date  TEXT NOT NULL,
+            account_size  TEXT NOT NULL,
+            risk_percent  TEXT NOT NULL,
+            position_cap  TEXT NOT NULL,
+            index_code    TEXT NOT NULL,
+            place         INTEGER NOT NULL,
+            who           TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            listed        TEXT NOT NULL,
+            kind          TEXT NOT NULL CHECK (kind IN ('waiting', 'bought', 'not-bought', 'sold', 'expired', 'cancelled')),
+            family        TEXT,
+            price         TEXT,
+            ranged        INTEGER NOT NULL CHECK (ranged IN (0, 1)),
+            last_day      TEXT,
+            on_day        TEXT,
+            bought_on     TEXT,
+            paid          TEXT,
+            shares        INTEGER,
+            sold_at       TEXT,
+            reason        TEXT,
+            raw_reason    TEXT,
+            untaken       TEXT,
+            bought_again  INTEGER NOT NULL CHECK (bought_again IN (0, 1)),
+            revision      TEXT,
+            replaced      INTEGER NOT NULL CHECK (replaced IN (0, 1)),
+            close_stop    TEXT,
+            stop          TEXT,
+            take_profit   TEXT,
+            money         TEXT,
+            words         TEXT NOT NULL,
+            written_at    TEXT NOT NULL,
+            PRIMARY KEY (run_id, account_size, risk_percent, position_cap, index_code, place)
+        ) STRICT;
+
+        CREATE INDEX plan_state_by_session ON plan_state (session_date, index_code, run_id);
+
+        CREATE TRIGGER plan_state_takes_inserts_alone_on_change BEFORE UPDATE ON plan_state
+        BEGIN SELECT RAISE(ABORT, 'plan_state takes inserts alone.'); END;
+        CREATE TRIGGER plan_state_takes_inserts_alone_on_removal BEFORE DELETE ON plan_state
+        BEGIN SELECT RAISE(ABORT, 'plan_state takes inserts alone.'); END;";
 
     // A live account's picks stand beside each half's: the AI stock picker's accounts walk their picks as their page walks
     // them, so verdict_trade takes the live line's rows as well. SQLite changes a check only by a rebuild, so the table is

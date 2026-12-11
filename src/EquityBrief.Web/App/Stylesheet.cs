@@ -1655,7 +1655,7 @@ th.tipped:hover .head-tip,th.tipped:focus-within .head-tip{display:block}
 .sk-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
 .sk-plan{background:var(--plot);border:1px solid var(--hair);border-left:5px solid var(--hair-2);border-radius:8px;padding:12px 14px;cursor:pointer;min-width:0}
 .sk-plan.on{outline:2px solid var(--ink);outline-offset:-1px}
-.sk-plan h3{margin:6px 0 2px;font:600 16px var(--sans)} .sk-plan p{margin:0} .sk-placed,.sk-odds{font-size:13px;color:var(--ink-2)}
+.sk-plan h3{margin:6px 0 2px;font:600 16px var(--sans)} .sk-plan p{margin:0} .sk-placed,.sk-odds,.sk-words{font-size:13px;color:var(--ink-2)}
 .sk-plan p.sk-note{margin-top:6px;font-size:13px;color:var(--ink);border-left:2px solid var(--hair-2);padding-left:8px}
 .sk-sold-h{margin:16px 0 8px;font:600 14px var(--sans);color:var(--ink-2)}
 .sk-state{display:inline-block;font:600 12px var(--sans);border:1px solid var(--hair-2);border-radius:6px;padding:2px 8px}

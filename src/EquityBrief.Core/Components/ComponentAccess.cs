@@ -317,6 +317,8 @@ public enum Store
     VerdictMarket,
     // Each live rule's revisions with what changed going into each and why, as the newest sums run worked them.
     VerdictRevision,
+    // Every plan's and trade's state on each index as the night's order changes worked it, one row a plan.
+    PlanState,
     RunLog,
 }
 

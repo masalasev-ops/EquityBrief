@@ -110,11 +110,13 @@ public static class PlanScreen
             }),
     ];
 
-    // From the operator's answers of 2026-11-16 the stop and the sale its card draws, as a pick's card works them.
+    // From the operator's answers of 2026-11-16 the stop and the sale its card draws, as a pick's card works them; its price, its
+    // last day and a bought trade's stop the night's record holds for it.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
     static WaitingOrderView Viewed(PlannedTradeRow row, OrderStatus? status) =>
-        new(row.Family, row.Ticker, row.Listed, Price(row), LastDay(row.Listed, row.Order.Window))
+        new(row.Family, row.Ticker, row.Listed, status?.Price ?? Price(row), status?.LastDay ?? LastDay(row.Listed, row.Order.Window))
         {
-            Stop = CardScreen.PlanOf(row.Order).Stop,
+            Stop = status is { Kind: OrderStatus.Bought or OrderStatus.Sold, Stop: { } held } ? held : CardScreen.PlanOf(row.Order).Stop,
             Sale = CardScreen.PlanOf(row.Order).Sale,
             Typical = row.Order.TypicalDay,
             Status = status,

@@ -94,7 +94,7 @@ public sealed partial class MarkRenderer
 
             foreach (var trade in rows)
             {
-                html.Append(FormattableString.Invariant($"<tr class=\"not-taken\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatus.NotBought, trade.Status)} data-row-of=\"{counted}\">"));
+                html.Append(FormattableString.Invariant($"<tr class=\"not-taken\" data-ticker=\"{Escaped(trade.Ticker)}\" data-family=\"{Escaped(trade.Family)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\"{App.SinglePageApp.StateMarks(trade.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatus.NotRecorded : EquityBrief.Core.Paper.OrderStatuses.Unbought(trade.Status), trade.Status)} data-row-of=\"{counted}\">"));
                 html.Append(StockTd(trade.Ticker, trade.Company));
                 html.Append(FormattableString.Invariant($"<td>{Escaped(FamilyName(trade.Family))}{(trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version.ToLowerInvariant())}</span>") : string.Empty)}</td>"));
                 html.Append(FormattableString.Invariant($"<td>{trade.Listed:d MMM}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}</tr>"));

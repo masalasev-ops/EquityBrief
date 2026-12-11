@@ -24,7 +24,26 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
 
     public const string NotRecorded = "not-recorded";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Waiting, Bought, NotBought, Sold, NotRecorded];
+    // A plan whose window passed with its price never traded.
+    public const string Expired = "expired";
+
+    // A plan its rule's revision stopped before it filled, a later revision replacing that one.
+    public const string Cancelled = "cancelled";
+
+    public static IReadOnlyList<string> Kinds { get; } = [Waiting, Bought, NotBought, Sold, Expired, Cancelled, NotRecorded];
+
+    // The kinds the night's record stores; not recorded yet is only ever read off a record of an earlier night.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public static IReadOnlyList<string> StoredKinds { get; } = [Waiting, Bought, NotBought, Sold, Expired, Cancelled];
+
+    // Whether it ended with nothing bought: not bought for a reason, expired or cancelled.
+    public bool Unbought => Kind is NotBought or Expired or Cancelled;
+
+    // The kind an order nothing bought ended as, from the reason its account or its plan gives.
+    public static string UnboughtKind(string? why) =>
+        PlanOrderWords.IsReplaced(why) ? Cancelled
+        : string.Equals(why, PlanOrderWords.NotFilled, StringComparison.Ordinal) ? Expired
+        : NotBought;
 
     // The live rule's family for a rule's or a book's account, none for an AI stock picker account's.
     public string? Family { get; init; }
@@ -85,7 +104,12 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // night recorded as bought never.
     public bool StillToBuy => Kind == Waiting || (Kind == NotRecorded && BoughtOn is null);
 
-    public string Words => OrderStatuses.Words(this);
+    // The words the night's record stored for it, which every page draws rather than working them again; none for a state the
+    // one function answers here.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public string? StoredWords { get; init; }
+
+    public string Words => StoredWords ?? OrderStatuses.Words(this);
 
     public string Label => OrderStatuses.Label(Kind);
 }
@@ -107,6 +131,10 @@ public static class OrderStatuses
     public const string SoldLabel = "Sold";
 
     public const string NotRecordedLabel = "Not recorded yet";
+
+    public const string ExpiredLabel = "Expired";
+
+    public const string CancelledLabel = "Cancelled";
 
     // What every page says of a second trade of a stock its account held already.
     public const string AgainWords = "Bought again while the account already held this stock";
@@ -142,8 +170,15 @@ public static class OrderStatuses
         OrderStatus.Bought => BoughtLabel,
         OrderStatus.NotBought => NotBoughtLabel,
         OrderStatus.Sold => SoldLabel,
+        OrderStatus.Expired => ExpiredLabel,
+        OrderStatus.Cancelled => CancelledLabel,
         _ => NotRecordedLabel,
     };
+
+    // The state an element draws a stock nothing bought as: the state's own where it expired or was cancelled, not bought
+    // otherwise.
+    public static string Unbought(OrderStatus? status) =>
+        status is { Kind: OrderStatus.Expired or OrderStatus.Cancelled } ? status.Kind : OrderStatus.NotBought;
 
     // Whether the night of a day has finished writing its records, from the first and newest nights the order changes wrote:
     // a day before the first was written before the order changes existed, and a store that never wrote them has no night
@@ -157,6 +192,9 @@ public static class OrderStatuses
         var buying = PlannedTrades.LiveBuying(index.Planned).Where(row => row.Listed <= day).ToArray();
         var planned = buying.Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
 
+        // Every rule's plan its fill bought, an earlier revision's as well, by its family, stock and night.
+        var filledPlans = index.Planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+
         // Each live rule's order at a price: the account's walk where it holds the trade, else its plan's own fate.
         foreach (var row in buying)
         {
@@ -167,7 +205,7 @@ public static class OrderStatuses
 
             if (walked is not null)
             {
-                states.Add(Traded(state, walked, account!.Book, index, row.Family));
+                states.Add(Levelled(Traded(state, walked, account!.Book, index, row.Family), row));
             }
             else if (OrderChanges.NotPlacedWhy(index, row) is { } unplaced)
             {
@@ -181,7 +219,9 @@ public static class OrderStatuses
             }
             else if (row.NotFilled)
             {
-                states.Add(state with { Kind = OrderStatus.NotBought, Reason = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), RawReason = row.Why ?? PlanOrderWords.NotFilledOf(row.Order), On = row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window) });
+                var why = row.Why ?? PlanOrderWords.NotFilledOf(row.Order);
+
+                states.Add(state with { Kind = OrderStatus.UnboughtKind(why), Reason = why, RawReason = why, On = row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window) });
             }
             else
             {
@@ -204,7 +244,9 @@ public static class OrderStatuses
 
             foreach (var walked in account.Walked.Concat(account.EarlierWalked.Where(one => !own.Contains((one.Trade.Ticker, one.Trade.ListedOn)))).Where(one => one.Trade.ListedOn <= day && !planned.Contains((account.Family ?? string.Empty, one.Trade.Ticker, one.Trade.ListedOn))))
             {
-                states.Add(Traded(new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting) { Family = account.Family }, walked, account.Book, index, account.Family));
+                var traded = Traded(new OrderStatus(index.Index, account.Who, walked.Trade.Ticker, walked.Trade.ListedOn, OrderStatus.Waiting) { Family = account.Family }, walked, account.Book, index, account.Family);
+
+                states.Add(!account.Book && filledPlans.TryGetValue((account.Family ?? string.Empty, walked.Trade.Ticker, walked.Trade.ListedOn), out var plan) ? Levelled(traded, plan) : traded);
             }
 
             foreach (var (ticker, listed, why) in account.Unfilled.Where(one => one.Listed <= day && !planned.Contains((account.Family ?? string.Empty, one.Ticker, one.Listed))))
@@ -225,7 +267,7 @@ public static class OrderStatuses
                         range is { } ceiling ? Statistic.ToPrice(ceiling.Ceiling) : index.Closes.TryGetValue(ticker, out var closed) ? closed : null,
                         null,
                         account.Taken.Select(trade => trade.BookHoldings).FirstOrDefault(held => held is not null) ?? (account.Book ? PaperBooks.BookHoldings : null))
-                    : state with { Kind = OrderStatus.NotBought, Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, 1) });
+                    : state with { Kind = OrderStatus.UnboughtKind(why), Reason = ReasonOf(why), RawReason = why, On = PlanOrderWords.LastDay(listed, 1) });
             }
         }
 
@@ -275,6 +317,11 @@ public static class OrderStatuses
 
         return recorded ? marked : [.. marked.Select(state => Unrecorded(state, day))];
     }
+
+    // The states a night's record stored, read on a later day whose night has not finished writing: each as that night leaves
+    // it, waiting on it where it waits.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    public static IReadOnlyList<OrderStatus> Unwritten(IReadOnlyList<OrderStatus> stored, DateOnly day) => [.. stored.Select(state => Unrecorded(state, day))];
 
     // A state with the revision of its rule that listed it and whether a later one replaced it.
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
@@ -337,6 +384,15 @@ public static class OrderStatuses
         return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
     }
 
+    // A rule's trade its plan's fill bought, with the stop its plan placed from that fill and the price its plan first takes
+    // profit at, as its walk sells it, in place of the levels its listing stored; a trailing rule's keeps the stop its nights
+    // raised.
+    // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    static OrderStatus Levelled(OrderStatus state, PlannedTradeRow row) =>
+        state.Kind is OrderStatus.Bought or OrderStatus.Sold && row.Fill is not null && Families.SetupFamilies.Named(row.Family) is not { Trails: true }
+            ? state with { Stop = PlannedTrades.StopOf(row), TakeProfit = PlannedTrades.TakeProfitOf(row) }
+            : state;
+
     // How far a trade's stop sat under its buy where the gate refusing a stop under half a typical day would have refused its
     // order, on a trade listed before that gate began. A plan places its stop from the fill, so the distance the gate reads is
     // the buy's to the stop and never the order's price to it.
@@ -365,6 +421,8 @@ public static class OrderStatuses
         OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares),
         OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.Reason is { } why ? ", on " + why : string.Empty),
         OrderStatus.NotBought => "Not bought: " + (state.Reason ?? "no reason recorded"),
+        OrderStatus.Expired => "Expired: its price never traded by its last day" + (state.On is { } ended ? ", " + Day(ended) : string.Empty),
+        OrderStatus.Cancelled => "Cancelled: " + (state.Reason is { } cancelled && PlanOrderWords.IsReplaced(cancelled) ? cancelled["cancelled: ".Length..] : state.Reason ?? "no reason recorded"),
         _ => "Not recorded yet: the night of " + Day(state.On!.Value) + " has not finished writing it",
     };
 
@@ -374,6 +432,14 @@ public static class OrderStatuses
     static string Dollars(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 
     static string Day(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);
+}
+
+// The account settings a night's stored plan states were worked on, each figure as the record stores and matches it: the
+// invariant digits with no trailing zero, so one setting saved as 1 and as 1.0 is the same.
+// see: Every plan's state is stored by the night, and every page reads it from that record alone
+public static class PlanStateSettings
+{
+    public static string Text(decimal figure) => figure.ToString("0.############################", CultureInfo.InvariantCulture);
 }
 
 // One index's states as of a day, looked up by who placed it, its stock and its night, or for a live rule by its family.
