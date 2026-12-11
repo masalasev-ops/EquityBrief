@@ -1,0 +1,78 @@
+{
+  "derivation": "Worked by hand. The constructed book's revisions follow the rule that a registration stating other settings starts the next revision from its first session, one stating the same settings continues the one it stands in, and each change in its code the code list names starts one from the session it first ran: 2026-10-05 and 2026-10-20 state the same settings, 2026-11-02 others, and the books' two changes in code ran from 2026-11-16 and 2026-12-01, each revision running to the session before the next one's first. The constructed price rule's walked changes are counted off each setup's two answers, bought under the plan before and under its own: walked is the count bought under its own, differing the count bought under its own and not the one before, and missed the count bought under the one before and not its own. The store's revisions are each live rule's on the three indexes, read off the register as it stood on 2026-12-11 by the same rule, one line a revision by its evaluator and first session.",
+  "book": {
+    "evaluator": "heavyweight",
+    "registrations": [
+      {"id": 1, "at": "2026-10-05T12:00:00Z", "parameters": {"fundReturn": 1, "highBeta": 1, "largest": 10, "leaders": 2, "lookBack": 251, "soldOnLeading": 1, "soldUnderAverage": 0, "weekly": 0}},
+      {"id": 2, "at": "2026-10-20T12:00:00Z", "parameters": {"fundReturn": 1, "highBeta": 1, "largest": 10, "leaders": 2, "lookBack": 251, "soldOnLeading": 1, "soldUnderAverage": 0, "weekly": 0}},
+      {"id": 3, "at": "2026-11-02T12:00:00Z", "parameters": {"fundReturn": 1, "highBeta": 1, "largest": 10, "leaders": 1, "lookBack": 251, "soldOnLeading": 1, "soldUnderAverage": 0, "weekly": 0}}
+    ],
+    "reasons": ["2026-10-05", "2026-11-16", "2026-12-01"],
+    "lines": [
+      {"number": 1, "from": "2026-10-05", "until": "2026-10-30", "changed": "Its first settings", "why": "line", "altered": "first", "words": "Its first revision"},
+      {"number": 2, "from": "2026-11-02", "until": "2026-11-13", "changed": "settings", "why": "No reason recorded", "altered": "not walked", "words": "Not walked: a book is not walked again under an earlier revision's settings"},
+      {"number": 3, "from": "2026-11-16", "until": "2026-11-30", "changed": "A change in how it trades: Gains a stop and a take-profit of its own, the exit its long test chose, beside how it sold before", "why": "line", "altered": "code", "words": "A change in code, which by its own entry changes what the rule's trades do"},
+      {"number": 4, "from": "2026-12-01", "until": null, "changed": "A change in how it trades: Buys in a range from its night's close: at the open inside it, at its ceiling within 2 sessions where it opens above, and nothing under its floor", "why": "line", "altered": "code", "words": "A change in code, which by its own entry changes what the rule's trades do"}
+    ]
+  },
+  "walked": [
+    {
+      "case": "a change to the plan alone that altered trades",
+      "before": 1,
+      "bought": [[true, true], [false, true], [true, false], [true, true], [false, false]],
+      "altered": "differs",
+      "walked": 3,
+      "differing": 1,
+      "words": "Yes: 1 of its 3 trades are ones revision 1 would not have bought, and revision 1 would have bought 1 it did not"
+    },
+    {
+      "case": "a change to the plan alone that altered none",
+      "before": 2,
+      "bought": [[true, true], [false, false], [true, true]],
+      "altered": "same",
+      "walked": 2,
+      "differing": 0,
+      "words": "No: revision 2 would have bought the same 2 trades on the same days"
+    },
+    {
+      "case": "one trade bought under its own plan alone",
+      "before": 3,
+      "bought": [[false, true]],
+      "altered": "differs",
+      "walked": 1,
+      "differing": 1,
+      "words": "Yes: 1 of its 1 trade is one revision 3 would not have bought"
+    }
+  ],
+  "unwalked": [
+    {"case": "a book", "book": true, "before": {"plan_entry": 2}, "now": {"plan_entry": 5}, "walkable": true, "words": "Not walked: a book is not walked again under an earlier revision's settings"},
+    {"case": "a change in which stocks it lists", "book": false, "before": {"volumeMultiple": 1.5}, "now": {"volumeMultiple": 2}, "walkable": true, "words": "Not walked: the change is in which stocks the rule lists, and the walk reads the stocks the rule lists at its settings today"},
+    {"case": "a key added at nought beside a plan change", "book": false, "before": {"plan_entry": 2}, "now": {"plan_entry": 5, "vixLookbackSessions": 0}, "walkable": true, "words": "Not walked: the change is in which stocks the rule lists, and the walk reads the stocks the rule lists at its settings today"},
+    {"case": "a plan change no walk reads", "book": false, "before": {"plan_entry": 2}, "now": {"plan_entry": 5}, "walkable": false, "words": "Not walked: no walk of its plan reads its index"},
+    {"case": "a plan change a walk reads", "book": false, "before": {"plan_entry": 2}, "now": {"plan_entry": 5}, "walkable": true, "words": null}
+  ],
+  "store": {
+    "breakout": ["2026-10-02", "2026-10-05", "2026-11-10", "2026-11-16"],
+    "breakout-400": ["2026-10-20", "2026-11-10", "2026-11-16"],
+    "breakout-600": ["2026-10-20", "2026-11-10", "2026-11-16"],
+    "dip-400": ["2026-10-26", "2026-10-30", "2026-11-10", "2026-11-16"],
+    "dip-500": ["2026-10-26", "2026-10-30", "2026-11-10", "2026-11-16"],
+    "dip-600": ["2026-10-26", "2026-10-30", "2026-11-10", "2026-11-16"],
+    "drift": ["2026-10-02", "2026-10-05", "2026-11-10", "2026-11-16"],
+    "drift-400": ["2026-10-20", "2026-10-21", "2026-11-10", "2026-11-16"],
+    "drift-600": ["2026-10-20", "2026-11-16"],
+    "heavyweight": ["2026-10-05", "2026-11-16", "2026-12-01"],
+    "heavyweight-400": ["2026-10-20", "2026-11-16", "2026-12-01"],
+    "heavyweight-600": ["2026-10-20", "2026-11-16", "2026-12-01"],
+    "improving-400": ["2026-10-29", "2026-11-02", "2026-11-16", "2026-12-01"],
+    "improving-500": ["2026-10-29", "2026-11-16", "2026-12-01"],
+    "improving-600": ["2026-10-29", "2026-11-02", "2026-11-16", "2026-12-01"],
+    "pullback-400": ["2026-10-20", "2026-11-10", "2026-11-16"],
+    "pullback-600": ["2026-10-20", "2026-11-10", "2026-11-16"],
+    "quality-400": ["2026-10-26", "2026-11-16", "2026-12-01"],
+    "quality-500": ["2026-10-26", "2026-11-10", "2026-11-16", "2026-12-01"],
+    "quality-600": ["2026-10-26", "2026-11-16", "2026-12-01"],
+    "swing-filter": ["2026-09-25", "2026-09-28", "2026-09-30", "2026-10-02", "2026-10-05", "2026-10-30", "2026-11-16"]
+  },
+  "revisions": 75
+}

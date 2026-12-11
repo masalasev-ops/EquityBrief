@@ -315,6 +315,8 @@ public enum Store
     // Each rule's record a year at a time and split by its index against its 200-day average, as the newest sums run worked it.
     VerdictYear,
     VerdictMarket,
+    // Each live rule's revisions with what changed going into each and why, as the newest sums run worked them.
+    VerdictRevision,
     RunLog,
 }
 

@@ -827,7 +827,43 @@ public static class SchemaMigrations
         new Migration(204, "add each pick's beta and result after beta to verdict_trade, and each half's to verdict_account; no row moves", AddVerdictBeta),
         new Migration(205, "add each pick's sector and its sector's mean to verdict_trade, and each half's same-sector line to verdict_account; no row moves", AddVerdictSector),
         new Migration(206, "add each pick's move against the index's middle member to verdict_trade, and each half's share that beat it to verdict_account; no row moves", AddVerdictPicking),
+        new Migration(207, "create verdict_revision, each live rule's revisions with what changed going into each and why, its trades and whether the change altered one", CreateVerdictRevision),
     ];
+
+    // Each live rule's revisions on its index under the sums run that wrote them: the sessions each ran, what changed going into
+    // it and why with where the reason came from, what the next changed, its trades and their result, and whether the change
+    // altered a trade, read by walking the revision before over its nights. No row is updated or deleted, the triggers refusing
+    // both.
+    // see: A revision changed no trade where the revision before it lists the same trades over its sessions
+    // see: A revision's reason is a committed line citing the decision, entry or approval it came from
+    const string CreateVerdictRevision = @"
+        CREATE TABLE verdict_revision (
+            run_id         TEXT NOT NULL,
+            index_code     TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family         TEXT NOT NULL,
+            number         INTEGER NOT NULL CHECK (number > 0),
+            first_session  TEXT NOT NULL,
+            last_session   TEXT,
+            changed        TEXT NOT NULL,
+            why            TEXT NOT NULL,
+            why_from       TEXT,
+            next_changed   TEXT,
+            trades         INTEGER NOT NULL CHECK (trades >= 0),
+            closed         INTEGER NOT NULL CHECK (closed >= 0),
+            result         REAL,
+            edge           REAL,
+            altered        TEXT NOT NULL CHECK (altered IN ('first', 'code', 'same', 'differs', 'not walked')),
+            walked         INTEGER CHECK (walked >= 0),
+            differing      INTEGER CHECK (differing >= 0),
+            altered_words  TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, family, number)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_revision_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_revision
+        BEGIN SELECT RAISE(ABORT, 'verdict_revision takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_revision_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_revision
+        BEGIN SELECT RAISE(ABORT, 'verdict_revision takes inserts alone.'); END;";
 
     // Each pick's move from its night's close to the close of the session it ended, the middle of every other member's over
     // the same closes and whether it rose more, and each half's count read, count that beat it and share, null on every row

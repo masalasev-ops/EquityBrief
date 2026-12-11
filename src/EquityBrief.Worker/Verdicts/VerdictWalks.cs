@@ -115,7 +115,7 @@ public static class VerdictWalks
     }
 
     // The plan the test reads a family against where its live rule states none: the next open, the rule's stop and its sale.
-    static PlanCombination Traded => PlanPoints.Combinations.First(one => one.Entry == PlanPoints.NextOpen && one.Stop == PlanPoints.RuleStop && one.Exit == PlanPoints.RuleSale);
+    public static PlanCombination Traded => PlanPoints.Combinations.First(one => one.Entry == PlanPoints.NextOpen && one.Stop == PlanPoints.RuleStop && one.Exit == PlanPoints.RuleSale);
 
     // The half from 2019: every setup of the family on the index walked under the live rule's plan by the test's own walker,
     // each pick it offers kept, and each it does not listed with why.
@@ -536,6 +536,15 @@ public static class VerdictWalks
 
     // A price of the walk as the account holds it; none for one no price can be.
     static decimal? Price(double price) => double.IsFinite(price) ? Statistic.ToPrice(price) : null;
+
+    // The same setups read over a connection of their own.
+    public static async Task<List<PlanPointTest.FlaggedSetup>> SetupsAsync(string databaseFile, string index, string family, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        return await SetupsAsync(connection, index, family, cancellation);
+    }
 
     static async Task<List<PlanPointTest.FlaggedSetup>> SetupsAsync(SqliteConnection connection, string index, string family, CancellationToken cancellation)
     {
