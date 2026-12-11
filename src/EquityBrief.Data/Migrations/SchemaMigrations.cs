@@ -822,7 +822,201 @@ public static class SchemaMigrations
         new Migration(199, "create indicator_by_name and member_reading_by_session, which the pages alone read", CreatePageReadIndexes),
         new Migration(200, "create indicator_valued, news_article_by_session, source_document_by_fetched, long_filing_by_filed and ladder_by_state, which the pages alone read", CreateFirstDrawingIndexes),
         new Migration(201, "drop the index indicator_valued, which the night's indicator step wrote again on every row it rewrites; no table and no row moves", DropIndicatorValued),
+        new Migration(202, "create treasury_bill, verdict_account, verdict_trade and verdict_week, the verdict sums' bills and each rule's account", CreateVerdictSums),
+        new Migration(203, "create verdict_year and verdict_market, each rule's record a year at a time and split by its index against its 200-day average", CreateVerdictSplits),
+        new Migration(204, "add each pick's beta and result after beta to verdict_trade, and each half's to verdict_account; no row moves", AddVerdictBeta),
+        new Migration(205, "add each pick's sector and its sector's mean to verdict_trade, and each half's same-sector line to verdict_account; no row moves", AddVerdictSector),
+        new Migration(206, "add each pick's move against the index's middle member to verdict_trade, and each half's share that beat it to verdict_account; no row moves", AddVerdictPicking),
     ];
+
+    // Each pick's move from its night's close to the close of the session it ended, the middle of every other member's over
+    // the same closes and whether it rose more, and each half's count read, count that beat it and share, null on every row
+    // written before.
+    // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+    const string AddVerdictPicking = @"
+        ALTER TABLE verdict_trade ADD COLUMN move REAL;
+        ALTER TABLE verdict_trade ADD COLUMN middle_move REAL;
+        ALTER TABLE verdict_trade ADD COLUMN beat INTEGER CHECK (beat IN (0, 1));
+        ALTER TABLE verdict_account ADD COLUMN picking_picks INTEGER CHECK (picking_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN picking_beat INTEGER CHECK (picking_beat >= 0);
+        ALTER TABLE verdict_account ADD COLUMN picking_share REAL;";
+
+    // Each pick's sector on its night, how many other members of it held a result, their mean and every member's under the
+    // same plan, and each half's same-sector line with its lone picks and those with no sector counted, or why it has none,
+    // null on every row written before.
+    // see: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+    const string AddVerdictSector = @"
+        ALTER TABLE verdict_trade ADD COLUMN sector TEXT;
+        ALTER TABLE verdict_trade ADD COLUMN sector_others INTEGER CHECK (sector_others >= 0);
+        ALTER TABLE verdict_trade ADD COLUMN sector_mean REAL;
+        ALTER TABLE verdict_trade ADD COLUMN every_mean REAL;
+        ALTER TABLE verdict_account ADD COLUMN sector_picks INTEGER CHECK (sector_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN sector_lone INTEGER CHECK (sector_lone >= 0);
+        ALTER TABLE verdict_account ADD COLUMN no_sector INTEGER CHECK (no_sector >= 0);
+        ALTER TABLE verdict_account ADD COLUMN sector_edge REAL;
+        ALTER TABLE verdict_account ADD COLUMN every_edge REAL;
+        ALTER TABLE verdict_account ADD COLUMN sector_why TEXT;";
+
+    // Each pick's beta on its night and its result after beta, and each half's means over its closed picks with how many hold a
+    // reading and how many hold none, null on every row written before.
+    // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+    const string AddVerdictBeta = @"
+        ALTER TABLE verdict_trade ADD COLUMN beta REAL;
+        ALTER TABLE verdict_trade ADD COLUMN after_beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN beta_picks INTEGER CHECK (beta_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN no_beta INTEGER CHECK (no_beta >= 0);
+        ALTER TABLE verdict_account ADD COLUMN after_beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN after_beta_picks INTEGER CHECK (after_beta_picks >= 0);";
+
+    // Each half's record a year at a time and split by its index against its 200-day average on each pick's night, every row
+    // standing under the sums run that wrote it. No row is updated or deleted, each table's triggers refusing both.
+    // see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+    const string CreateVerdictSplits = @"
+        CREATE TABLE verdict_year (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            year        INTEGER NOT NULL,
+            picks       INTEGER NOT NULL CHECK (picks > 0),
+            edge        REAL,
+            call        TEXT CHECK (call IN ('better', 'worse', 'even')),
+            complete    INTEGER NOT NULL CHECK (complete IN (0, 1)),
+            PRIMARY KEY (run_id, index_code, family, half, year)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_year_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_year
+        BEGIN SELECT RAISE(ABORT, 'verdict_year takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_year_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_year
+        BEGIN SELECT RAISE(ABORT, 'verdict_year takes inserts alone.'); END;
+
+        CREATE TABLE verdict_market (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            side        TEXT NOT NULL CHECK (side IN ('above', 'below', 'no average')),
+            series      TEXT NOT NULL,
+            picks       INTEGER NOT NULL CHECK (picks >= 0),
+            edge        REAL,
+            PRIMARY KEY (run_id, index_code, family, half, side)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_market_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_market
+        BEGIN SELECT RAISE(ABORT, 'verdict_market takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_market_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_market
+        BEGIN SELECT RAISE(ABORT, 'verdict_market takes inserts alone.'); END;";
+
+    // The verdict sums: each session's 3-month Treasury bill, and each run's figures, picks and weeks for each rule's half or live
+    // account, every row standing under the run that wrote it. No row is updated or deleted, each table's triggers refusing both.
+    // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+    // see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
+    const string CreateVerdictSums = @"
+        CREATE TABLE treasury_bill (
+            session_date  TEXT NOT NULL,
+            three_month   REAL NOT NULL,
+            run_id        TEXT NOT NULL,
+            PRIMARY KEY (session_date)
+        ) STRICT;
+
+        CREATE TRIGGER treasury_bill_takes_inserts_alone_on_change BEFORE UPDATE ON treasury_bill
+        BEGIN SELECT RAISE(ABORT, 'treasury_bill takes inserts alone.'); END;
+
+        CREATE TRIGGER treasury_bill_takes_inserts_alone_on_delete BEFORE DELETE ON treasury_bill
+        BEGIN SELECT RAISE(ABORT, 'treasury_bill takes inserts alone.'); END;
+
+        CREATE TABLE verdict_account (
+            run_id           TEXT NOT NULL,
+            index_code       TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family           TEXT NOT NULL,
+            half             TEXT NOT NULL CHECK (half IN ('long', 'recent', 'live')),
+            state            TEXT NOT NULL CHECK (state IN ('walked', 'rebuilding', 'not walked')),
+            why              TEXT,
+            first_session    TEXT,
+            last_session     TEXT,
+            picks            INTEGER NOT NULL CHECK (picks >= 0),
+            counted          INTEGER NOT NULL CHECK (counted >= 0),
+            record_edge      REAL,
+            taken            INTEGER NOT NULL CHECK (taken >= 0),
+            no_cash          INTEGER NOT NULL CHECK (no_cash >= 0),
+            skipped          INTEGER NOT NULL CHECK (skipped >= 0),
+            no_trade         INTEGER NOT NULL CHECK (no_trade >= 0),
+            weeks            INTEGER NOT NULL CHECK (weeks >= 0),
+            start_value      TEXT NOT NULL,
+            end_value        TEXT,
+            sharpe           REAL,
+            fall             REAL,
+            fall_high        TEXT,
+            fall_low         TEXT,
+            fall_back        TEXT,
+            fall_weeks       INTEGER,
+            fund             TEXT NOT NULL,
+            fund_end_value   TEXT,
+            fund_sharpe      REAL,
+            fund_fall        REAL,
+            fund_fall_high   TEXT,
+            fund_fall_low    TEXT,
+            fund_fall_back   TEXT,
+            fund_fall_weeks  INTEGER,
+            worked_at        TEXT NOT NULL,
+            PRIMARY KEY (run_id, index_code, family, half)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_account_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_account
+        BEGIN SELECT RAISE(ABORT, 'verdict_account takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_account_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_account
+        BEGIN SELECT RAISE(ABORT, 'verdict_account takes inserts alone.'); END;
+
+        CREATE TABLE verdict_trade (
+            run_id      TEXT NOT NULL,
+            index_code  TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family      TEXT NOT NULL,
+            half        TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            ordinal     INTEGER NOT NULL CHECK (ordinal >= 0),
+            ticker      TEXT NOT NULL,
+            listed      TEXT NOT NULL,
+            bought      TEXT,
+            sold        TEXT,
+            result      REAL,
+            benchmark   REAL,
+            edge        REAL,
+            buy         TEXT,
+            stop        TEXT,
+            sale        TEXT,
+            share_count INTEGER NOT NULL CHECK (share_count >= 0),
+            taken       TEXT NOT NULL CHECK (taken IN ('taken', 'no cash', 'skipped', 'no trade')),
+            why         TEXT,
+            PRIMARY KEY (run_id, index_code, family, half, ordinal)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_trade_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_trade
+        BEGIN SELECT RAISE(ABORT, 'verdict_trade takes inserts alone.'); END;
+
+        CREATE TABLE verdict_week (
+            run_id        TEXT NOT NULL,
+            index_code    TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family        TEXT NOT NULL,
+            half          TEXT NOT NULL CHECK (half IN ('long', 'recent', 'live')),
+            line          TEXT NOT NULL CHECK (line IN ('account', 'fund')),
+            session_date  TEXT NOT NULL,
+            value         TEXT NOT NULL,
+            result        REAL NOT NULL,
+            bill          REAL,
+            PRIMARY KEY (run_id, index_code, family, half, line, session_date)
+        ) STRICT;
+
+        CREATE TRIGGER verdict_week_takes_inserts_alone_on_change BEFORE UPDATE ON verdict_week
+        BEGIN SELECT RAISE(ABORT, 'verdict_week takes inserts alone.'); END;
+
+        CREATE TRIGGER verdict_week_takes_inserts_alone_on_delete BEFORE DELETE ON verdict_week
+        BEGIN SELECT RAISE(ABORT, 'verdict_week takes inserts alone.'); END;";
 
     // The index of the nights holding a 200-day average names the value in its condition, and the night's indicator step writes
     // every stock's whole stored series again each night, so every row it rewrote took the index's entry out and put it back,

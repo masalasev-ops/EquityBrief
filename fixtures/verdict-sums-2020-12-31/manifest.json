@@ -1,0 +1,14 @@
+{
+  "fixture": "verdict-sums-2020-12-31",
+  "capturedFor": "2020-12-31",
+  "noCredentials": true,
+  "constructed": "the twelve stocks of three sectors, their sessions and closes, the picks and SPY's closes are constructed and stated whole in expectations/account.json, the three indexes' rules in expectations/rules.json and the index series crossing its average in expectations/years.json; the Treasury's year of par yields alone is captured",
+  "inputs": [
+    {
+      "file": "treasury-2020.csv",
+      "endpoint": "the Treasury's daily par yield curve, home.treasury.gov",
+      "query": "/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2020/all?type=daily_treasury_yield_curve&field_tdr_date_value=2020&page&_format=csv",
+      "fetchedAt": "2026-12-10T20:45:42Z"
+    }
+  ]
+}

@@ -40,4 +40,13 @@ public static class WorkerConfiguration
 
     public static IConfiguration Build() =>
         Build(AppContext.BaseDirectory, Environment.GetEnvironmentVariable(NightBuild.SecretsFileVariable));
+
+    // The configuration of a verb that asks for nothing needing a key: the settings file beside the build and the environment,
+    // and no secrets file, neither beside the build nor named by the environment a script that started it handed on.
+    public static IConfiguration WithoutSecrets(string baseDirectory) =>
+        new ConfigurationBuilder()
+            .SetBasePath(baseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .AddEnvironmentVariables()
+            .Build();
 }

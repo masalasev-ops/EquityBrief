@@ -40,9 +40,11 @@ public static class HandRuns
     }
 
     // Before a verb begins. A run among those waited for marks itself as the scheduler's, so what it starts never waits for it.
+    // The verdict sums wait by themselves for these and the monthly run, whoever started them, so they wait for nothing here.
+    // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
     public static async Task BeforeAsync(string dataRoot, string verb, TextWriter output, Func<TimeSpan, CancellationToken, Task>? wait = null, Marks? marks = null, CancellationToken cancellation = default)
     {
-        if (verb == "migrate" || RunningWork.IsAsk(verb))
+        if (verb == "migrate" || verb == Verdicts.VerdictWait.Verb || RunningWork.IsAsk(verb))
         {
             return;
         }

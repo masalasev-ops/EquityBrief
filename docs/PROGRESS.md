@@ -12767,3 +12767,385 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over fa0b195
             the correction entry above states them; this correction is documents alone and its tree ran the filtered
             list of the checks reading the record, 180 of 180.
 Carried:    the picker's task registered from main after this merge, as the runbook states it.
+
+### 25.0 planning - phase 25 planned: making the verdicts harder to fool, the sums first and the pages after, ahead of phase 24's sign-off   2026-12-10
+
+Not a checkpoint entry. It lands 25.0, the pass that plans phase 25, and builds none of it.
+Queue:      done, phase 24's stages to 24.60 with their corrections and 24.44's report; in progress, this pass, ahead of
+            24.44's sign-off, on the branch `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.1 to
+            25.13 in order on that branch, merging as one pull request after phase 24's sign-off.
+Ruled:      the operator's order of 2026-12-08, their answers on its four forks that night, their changes of 2026-12-09
+            from stage 24.60 and their corrections that evening, and their ruling of 2026-12-10, each word for word in
+            `prompts/2026-12-08-25.0-phase-25-plan-order.md`: phase 25 planned and built ahead of phase 24's sign-off,
+            which stays owed and comes before any of it merges (see: Phase 25 is planned and built before phase 24's
+            sign-off, which stays owed and comes before any of it merges).
+Planned:    `BUILD_PLAN.md`'s phase 25 section, 25.0 to 25.13; section 20's row; thirteen decisions.
+Measured:   read-only on the code and corpus at adbf59c8, 2638ecb1 and d4d4308b, with no store read, no provider call and
+            no model call. The Treasury's 3-month par yield stands in `treasury_yield.three_month` from 21.13 only and for
+            no year before 2026, so the bills take a table of their own from the Treasury's free yearly files and no paid
+            source is needed. Migration 201 is main's newest, and phase 25's take the numbers after main's newest at the
+            rebase. Claims 1,868 on main.
+Opened:     no operating row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd9, the code main carries at d4d4308b, as
+            24.60's correction entry above states them; this pass is documents alone and its tree ran the filtered list
+            of the checks reading the documents, 207 of 207, the reader's block check and browser tests among them.
+Carried:    phase 24's sign-off, owed to a fresh session, discharged by no checkpoint of phase 25 and before which nothing
+            of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.1 - the sums job, Treasury bills and one rule's account   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 24.44's report and 25.0; in progress, 25.1 on the
+            branch `phase-25-verdicts` in the worktree `EquityBrief-phase-25`, ahead of 24.44's sign-off; next, 25.2 to
+            25.9 on that branch, the rebase onto main, then 25.10 to 25.13, merging as one pull request after phase 24's
+            sign-off.
+Ordered:    the operator's word of 2026-12-10 to build ahead of phase 24's sign-off: "i know phase 24 has not been signed
+            off but i need this to start" (see: Phase 25 is planned and built before phase 24's sign-off, which stays owed
+            and comes before any of it merges).
+Built:      - The worker verb `verdict-sums`, catalogue component "Verdict sums", with `tools/verdict-sums` and
+              `tools/verdict-sums.ps1` through `run-bash.ps1`: a clean copy of main's commit built as the night builds
+              one, `nights/` kept as the five scripts building one keep it, `--check` and `--proof` passed through.
+            - Its wait, before it begins and at each safe point between two lines, for the night, the AI stock picker,
+              the picks proof, the site sweep, a fill check and the monthly run, whoever started them: its marker under
+              `waiting/` while it waits and under `running/` once the wait ends; a run under way stopping at its next
+              safe point; a second sums run ending at once and naming the first; the merge guard leaving a waiting sums
+              run out and naming it.
+            - `tools/monthly` starting `tools/verdict-sums` as a process of its own once the monthly run has ended, and
+              leaving with the monthly run's own code; `tools/monthly.ps1` unchanged, handing it every step.
+            - The bills: the Treasury's daily par yield curve asked a year a request from 2005 to the newest year, read
+              by the night's `TreasuryYields.Parse` unchanged, its 3-month column kept a session a row; a year refused
+              or unreadable named on the run log, the run partial and every other year kept.
+            - The S&P 500's Pullback listed from the two walks its record box reads, the plan's test from 2019 and the
+              per-rule walk over the long history to 2018, each half walked through `PaperAccount.Walk` on the example
+              account at 1% risked and a tenth in one stock: each week's value, the Sharpe ratio above the week's bill,
+              the worst fall with its high, low and weeks back, and SPY over the same sessions. The long half stands as
+              being rebuilt until the record box's rebuild condition holds. The live line from the rule's account as
+              Accounts walks it, its two figures once section 17's row "The live line's wait", 26, stands.
+            - `--proof`: the store read-only, the Treasury asked, no row written, and the page
+              `<data root>/verdict-sums/<run>.html`, a new file each run.
+            - Migration 202: `treasury_bill`, `verdict_trade`, `verdict_account` and `verdict_week`, an update and a
+              delete on each refused; SCHEMA's four tables and their writer; ARCHITECTURE's 13.17, the catalogue's and
+              matrix's rows, the four stores, section 17's row and section 18's; RUNBOOK's section with the weekly
+              task's command; CLAUDE.md's layout line.
+            - No page's output changed: the read surface counts the sums' run log stage among the quiet ones, and the
+              long ledger's rebuild day moves into the core, the record box reading it there. Two loop sources widened
+              with no caller's walk changed: the per-rule test's heavyweights' lay may be none, read only where a book
+              is walked, and the large index's pullback walk may be asked for the live rule alone. Neither is a pinned
+              source.
+            - The sums worker reading the settings file beside its build and the environment alone, and no secrets file,
+              so the key `tools/monthly` hands its own worker is never read by the sums run it starts. The sums ask for
+              nothing needing a key.
+Measured:   the account, its weeks, Sharpe ratio, worst fall and live line worked outside the code from 13.17's rules,
+            Python's decimals for the money and its floats for the ratios, over twelve constructed stocks of three
+            sectors and SPY, none frozen from a run: $106,225.15 at the year's end, Sharpe 0.697 against SPY's 0.688, the
+            worst fall 15.0% from 12 Feb to 23 Mar, back on 14 Jul after 16 weeks. The bills read by eye off the
+            Treasury's 2020 file, captured on 2026-12-10 at 20:45:42Z, 251 sessions holding a 3-month yield. Over a
+            constructed store of eight stocks and twelve setups, the walk's mean over every pick equals the record box's
+            figure for the rule to the cent and to 12 places, 11 picks counted and one on the history's last session
+            not yet traded.
+Amended:    this checkpoint amends its own done condition: (5)'s `ci-parity`, which reads `tools/ci.*` alone, is replaced
+            by each Windows script of the two pairs handing every step to its bash script, asserted off each script; and
+            its fixture's text reads one half over the sessions of 2020, with ten trades taken, one skipped for want of
+            cash and one making no trade, in place of 2017 to 2020 across the halves' boundary with eight trades, the
+            long half walked over a constructed rebuild being 25.2's second done condition. 25.10 carries the Run
+            page's row of the sums' weekly task, which 25.1, touching no page, does not draw. Each prior text is in the
+            changelog.
+Tests:      13 new: the account by hand, the bills, a run's rows with its partial runs and its proof page, the walk
+            against the record box, the waits for each of the six, a stop at a safe point with the merge guard, a second
+            run ending, the monthly scripts, the sums worker reading no secrets file whoever started it, the pinned
+            sources, the weeks' arithmetic, the sums script's clean copy, and phase 25's rows reached once. Checks gain
+            only what the new script, tables, rows and walk need, no assertion removed or loosened: the scripts keeping
+            `nights/`, five to six; the scheduled jobs' scripts read whole before they run, 17 to 18;
+            `store-never-deleted`'s sites, the sums script's two; the four stores in the component vocabulary;
+            `pinned-constants`' row of the live line's wait, 26; `price-storage-form`'s crossings, the walk's
+            `VerdictWalks.Price`; the long prices' readers, the sums; the long ledger's readers, the sums' long walk; and
+            the claims, 1868 to 1876, phase 24's rows counted beside the eight after it. The reader's block check and
+            browser tests run over the documents as this entry leaves them. 4594 before, 4607 after, read off the suite's
+            own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file. `account.json`
+            is first by name, and its first figure is its first pick's shares, ENG1's 250, the count and the ticker
+            before it naming the population. `VerdictSums.Account` left on the example account's own cap of a fifth:
+            red at the account test, 500 where 250 was worked. Restored before anything was committed.
+Claims:     1876, eight new: the catalogue's and matrix's rows of the verdict sums, its four stores, section 17's row of
+            the live line's wait and section 18's row of a year of bills the Treasury refuses.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4607 of 4607 tests ran with none failed, migrations 0 to
+            202 with none pending, schema version 202, against `data-ci` and never `data`; the phase report 69 tables, 1876
+            claims, 1876 passing, none out of scope and none unexamined, 1891 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    (9)'s proof run over the operator's store, on their word with its command and hours, every table's row count
+            read before and after; the checks by hand against the store 25.1 names, on the same word; the weekly task,
+            registered by the operator after the merge; phase 24's sign-off, owed to a fresh session, before which
+            nothing of phase 25 merges; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.2 - every live rule on every index   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 and 25.1; in progress, 25.2 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.3 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - The sums widened to every live rule on the three indexes: each price family whose live rule the test of
+              the buy and sell points reads, from `PlanPointTest.LivePlans`, and each live book, the first of its family,
+              read off the standing register once a run.
+            - Per index, read once: the plan test's walker for every price family's half from 2019; the long read and
+              the per-rule inputs, through the method the monthly run's per-rule test now calls, with the index's live
+              rules alone standing, for every half to 2018 and every book; and the paper accounts for every live line.
+            - A price family's half to 2018 from its live rule's long walk. A walk keeping each trade's night and result
+              but not the session it sold on, the S&P 400's and 600's own reads among them, is stored as not walked,
+              the record box's figure kept beside why.
+            - A book walked as its account holds it: its holdings from its own walk at the exit it trades over the long
+              history, its lays read as the books' own long test reads them, each bought at its first session's close
+              with no stop and sized as an equal share of its book, one still held kept open; from 2019 its record
+              box's points a month from the year it is judged from, and to 2018 its points a month from its first test
+              year, being rebuilt until its index's long ledger is, and a book whose history holds no year before 2019
+              saying so. The book's record in points a month worked by one method, which the books' own long test and
+              the sums both call.
+            - The proof page naming a book's figure in points a month and its results per $1 bought, and a half not
+              walked with the record box's figure it keeps.
+            - SCHEMA's `verdict_account` and `verdict_trade` naming a book's months, points a month and holdings;
+              ARCHITECTURE's 13.17 naming every live rule and the books.
+Measured:   worked outside the code from 13.17's rules with Python's decimals for the money and its floats for the means,
+            none frozen from a run: the six live rules of a constructed register of the three indexes; S&P 400 Quality
+            at a fair price's book over a constructed tape, from 2019 two holdings, $100,490.00 at the end, +0.50 points a
+            month over 2 months, and to 2018 one holding, $101,000.00, +1.50 points over 2 months, or being rebuilt with
+            none walked; the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk, 36 units
+            from 2016 to 2018 with one past 20 risks left out, 0.0444 per $1 risked, the record box reading the same
+            figure off a constructed store only once a rebuild row and a later long run stand; the live line at 25 weeks
+            drawing nothing and at 26 drawing both figures.
+Amended:    this checkpoint amends its own done condition's fixture: `rules.json` is built over a constructed register,
+            a constructed book tape and a constructed long read, the record box's long figure read off a constructed
+            store, in place of one constructed store of three indexes, which no test in the suite yet lays over the
+            long history. The prior text is in the changelog.
+Tests:      4 new: the live rules on each index, a book's two halves, a price family's long half with the record box
+            and the rebuild, and the live line's wait. The 25.1 store gains its live swing filter's registration, the
+            clock it is read at moving into the exchange's closure table's years; the pinned sources' list gains the
+            books' long test. The reader's block check and browser tests run over the documents as this entry leaves
+            them. 4607 before, 4611 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `rules.json`'s
+            live price families on the S&P 500. `VerdictSums.Rules` left listing every price family whether a live rule
+            stands or not: red, ["pullback", "breakout", "drift", "dip"] where ["pullback"] was worked. Restored before
+            anything was committed.
+Claims:     1876, none new: the stage adds no catalogue row, store, constant or failure row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4611 of 4611 tests ran with none failed, migrations 0 to
+            202 with none pending, schema version 202, against `data-ci` and never `data`; the phase report 69 tables, 1876
+            claims, 1876 passing, none out of scope and none unexamined, 1891 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    (5) the rows a full run writes and (6) the proof run over the operator's store listing every live rule, on
+            their word with its command and hours; the checks by hand against the store 25.2 names, on the same word;
+            25.1's proof run and checks by hand, on the same word; the weekly task, registered by the operator after the
+            merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.
+
+### 25.3 - year by year, and rising against falling markets   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.2; in progress, 25.3 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.4 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each half's record a year at a time over what its figure is over: a price family's picks by the night
+              that listed them, a pick with no result counted as nothing, a book's months by the session each opened on
+              in percentage points; each year's count, mean, call of better, worse or even, and whether the half holds it
+              whole; the count of better complete years.
+            - Each half split by its index against the mean of its 200 closes ending on each pick's night, summed back
+              from the night as the breakout's switch sums them, above only where strictly greater, a night with no close
+              or fewer than 200 left out and counted. The S&P 500 read on its own closes and the S&P 400 and 600 on
+              IJH's and IJR's, the store holding neither index's own.
+            - `verdict_year` and `verdict_market`, migration 203, stored in the run's one transaction; the proof page
+              drawing both under each half.
+            - SCHEMA's two tables; ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: an index series over every weekday of 2019 to
+            mid-2021 crossing its average twice, one session without a close; ten nights, two with no average, five above
+            and three below; 2019 better over 3, 2020 even over 5, 2021 worse over 2 and not whole, better in 1 of 2
+            complete years and 1 of 3 for a long half; the sides +0.1625, -0.25 and +0.375.
+Amended:    this checkpoint amends its own done condition: (2) sums the two sides with the nights holding no average,
+            since (3) leaves those nights out of both. The plan's split and reads name the S&P 400's and 600's funds.
+            The prior text is in the changelog.
+Tests:      3 new: the worked nights and years, every half's years and sides summing to its count and figure over a
+            price family's long half and a book's two halves, and a run storing them with the pre-200th nights counted.
+            25.1's run test counts the two tables in its rows written, refusals and proof. The reader's block check and
+            browser tests run over the documents as this entry leaves them. 4611 before, 4614 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `years.json`'s
+            side of each night. `VerdictSplits.SideOf` returning below where the close is above and above where it is
+            not: red, "2019-11-15 below" where "2019-11-15 above" was worked. Restored byte for byte before anything was
+            committed.
+Claims:     1878, two new: the stores Verdict years and Verdict markets.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4614 of 4614 tests ran with none failed, migrations 0 to
+            203 with none pending, schema version 203, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.3 names, the S&P 500 Pullback's 2022 row and one night's side, on the
+            operator's word with its command and hours; 25.1's and 25.2's proof runs and checks by hand, on the same word;
+            the weekly task, registered by the operator after the merge; the merge itself, on the operator's word; phase
+            24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.4 - how jumpy the picks are (beta)   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.3; in progress, 25.4 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.5 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each closed pick's beta: the ledger's beta reading for its stock on the night that listed it, read off
+              `session_reading` under the catalogue's version now, where each night copies its own rows; a row under
+              another version counts as none.
+            - Each closed pick's result after beta: its result less its beta times its result less its edge over its
+              index's fund, the fund line's edge from the night's close to the close of the session it sold on, the last
+              close on or before each, in its risk, a book's holding in the dollar it bought.
+            - Each half's mean beta and mean result after beta, and its closed picks holding no reading counted apart
+              and left out of both; the proof page's account rows and picks columns.
+            - Migration 204 adding the beta columns to `verdict_trade` and `verdict_account`; SCHEMA's columns and
+              `session_reading`'s new reader; ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: SPY's closes over 2020 drawn between four anchors
+            with one session missing; six constructed picks, four closed holding a reading, a book's holding among them,
+            one closed holding none, one no trade; a sale on the missing session read at the close before; each pick's
+            result after beta, and the half's mean beta 1.1 and mean after beta 0.5502979628165275 over 4, 1 holding
+            none. The run test's readings, 1.25 and 0.75 and one under an earlier version read as none, worked the same.
+Tests:      2 new: the worked picks and half, and a run reading each closed pick's beta off constructed readings with the
+            one holding none counted. The price form check lists the beta line's one crossing beside the walk's, and the
+            check holding who reads every member's readings lists the sums, reading alone. The reader's block check and browser tests run over the documents as this entry leaves them. 4614 before, 4616
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `beta.json`'s
+            result after beta of each pick. `VerdictBetas.AfterBeta` adding its beta times the fund's move where it takes
+            it away: red, 0.236469808054 where 2.7635301919463604 was worked, and the run's mean 1.494970270427 where
+            1.3963133207327687 was. Restored byte for byte before anything was committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4616 of 4616 tests ran with none failed, migrations 0 to
+            204 with none pending, schema version 204, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.4 names, one S&P 500 Pullback pick's beta against its reading and its
+            result after beta from SPY's two closes, on the operator's word with its command and hours; 25.1's to 25.3's
+            proof runs and checks by hand, on the same word; the weekly task, registered by the operator after the merge;
+            the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's sign-off,
+            owed and done later in a session of its own.
+
+### 25.5 - the same-sector comparison   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.4; in progress, 25.5 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.6 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each pick's sector on its night as the sector splits read it: its heading in its index's fund schedules
+              through the map to the schedules' end, its filed sector after, off `company` and `pulled_company`.
+            - The same plan walked on every member that night in a source of its own, as the benchmark walks every
+              member, each member's result kept with its sector: from 2019 over the plan test's members, every other
+              half over the long read's; the pick's sector's other members' mean, its own stock left out, and every
+              member's mean beside it. No line of `PlanPoints`, `PlanPointTest`, `RuleWalk` or `PlanTrades` changes.
+            - A book's holding against its sector's other members held in equal amounts over the same sessions; the
+              sector heavyweights' line saying they are held against their own sector already.
+            - Each half's mean result less the sector's mean and less every member's over the same picks, a pick alone
+              in its sector and one with no sector counted apart; the proof page's rows and columns.
+            - Migration 205 adding the sector columns to `verdict_trade` and `verdict_account`; SCHEMA's columns and
+              `long_holding`'s new reader; ARCHITECTURE's catalogue and matrix rows, stores rows and 13.17's paragraph;
+              the plan's reads naming `pulled_company`.
+Measured:   worked in Python outside the code, none frozen from a run: seven members flat for 31 sessions with a typical
+            move of 1.00, each sold by the plan's rules in words: results 1, 3, -3, 3, -2, 0.5 and 4; the Information
+            Technology pick against its two others' mean 0, the Health Care pick against its one other's -2, a Utilities
+            pick alone and a pick with no sector counted apart, every member's mean 0.9285714285714286, the half 3.0 over
+            2 against 1.0714285714285712; nine readings of a sector as it stood, Real Estate under Financials before its own, Media
+            under Consumer Discretionary before Communication Services, and a heading the map names nothing for.
+Tests:      2 new: the worked members, picks, half and sectors as they stood, with the heavyweights' words; and a run over
+            the constructed store whose every member's mean equals the record's benchmark for every closed pick to the
+            twelfth place, its line counting each closed pick once with no sector filed and then with every stock filed in
+            one sector, its figure the mean of its stored rows. The sums' sources list names the new source, and the check
+            holding who names the pulled tables lists the sums, reading the filed sectors alone. The reader's
+            block check and browser tests run over the documents as this entry leaves them. 4616 before, 4618 after, read
+            off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `sector.json`'s
+            sector mean of each pick. `VerdictSectors.Of` keeping the pick's own stock among its sector's others: red, 3
+            others where 2 were worked. Restored byte for byte before anything was committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4618 of 4618 tests ran with none failed, migrations 0 to
+            205 with none pending, schema version 205, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.5 names, a 2010 pick's sector off its fund's heading, a 2024 pick's off
+            `company` and its sector's count of members that night, on the operator's word with its command and hours;
+            25.1's to 25.4's proof runs and checks by hand, on the same word; the weekly task, registered by the operator
+            after the merge; the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase
+            23's sign-off, owed and done later in a session of its own.
+
+### 25.6 - picking against trading   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.5; in progress, 25.6 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.7 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each closed pick's move, its close on the session it ended over its close on the night that listed it less
+              one, against the median of every other member's same move, read off the same members as the sector line,
+              the mean of the two middle where they are even in number and a member holding no close on either left out.
+            - A pick beating the middle only by rising more, a tie not; each half's count read, count that beat it and
+              share; the proof page's row and columns.
+            - Migration 206 adding the picking columns to `verdict_trade` and `verdict_account`; SCHEMA's columns;
+              ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: eight members at 100.00 to the night, seven closing
+            at 105, 103, 110, 95, 105, 105 and 106 five sessions on and one holding no close then; three picks against
+            six others each, the middle 0.05: one level with it not beating it, one beating it and one under it; the share
+            1 in 3; the median of three values the middle one and of four the mean of the two middle.
+Tests:      2 new: the worked picks, half and medians; and a run over the constructed store storing each closed pick's move,
+            the middle and the call, none on a pick that is not closed, its share the count that beat it over the count
+            read. The reader's block check and browser tests run over the documents as this entry leaves them. 4618
+            before, 4620 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `picking.json`'s
+            call on each pick. `VerdictSectors.Picking` counting a pick level with the middle as beating it: red, the pick
+            level with the middle read as beating it where it was worked as not. Restored byte for byte before anything was
+            committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4620 of 4620 tests ran with none failed, migrations 0 to
+            206 with none pending, schema version 206, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.6 names, one pick's move and the middle member's from bars by query,
+            on the operator's word with its command and hours; 25.1's to 25.5's proof runs and checks by hand, on the same
+            word; the weekly task, registered by the operator after the merge; the merge itself, on the operator's word;
+            phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.6 ruling - each stage merged to main as it is done, main merged in, and the store read for the proofs and the reasons   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, this ruling, main merged
+            in, and 25.0 to 25.6 to main as one pull request; next, 25.7 to 25.13, each on a branch of its own cut from
+            main in the worktree `EquityBrief-phase-25` and merged by a pull request of its own once both gates are green.
+Ordered:    the operator's words of 2026-12-11, word for word in `prompts/2026-12-11-25.6-merge-each-stage.md`: "This is
+            why i think you need to create PRs and merge as you get every stage done. There will be corrections and
+            whatever else. Once you are done fixing and are at a proper mergeable state please merge and then continue
+            with next stages"; their answers on the store's register, the sums' waits, SPY and the proof runs; and "no
+            sums dont need to wait." (see: Each stage of phase 25 merges to main once both gates are green, ahead of phase
+            24's sign-off which stays owed)
+Built:      - `main` at fcaa1cf0 merged into the branch, the work after the night and the picker's own task with it: the
+              records' entries kept whole, main's before the branch's; `RunningWork`'s waiting runs holding both sides'.
+            - The decision superseding the one that held every merge until phase 24's sign-off, the earlier one moved
+              whole to the superseded decisions' archive; the plan's text, its changelog entry, and the account card's
+              line "Both without dividends." beneath its summary. The sums' waits are as 25.1 built them.
+Store:      read-only, on the operator's word, each command named here before it runs, nothing running under the data
+            root's `running/` at its start. The register: `python -I register_read.py <data root> register.json`, a
+            script kept outside the repository opening the store with `mode=ro`, reading `candidate_register` whole and
+            `loop_decision`, `loop_applied` and `provisional_setting`, refusing while `running/` names a run, its start
+            and length stated in 25.7's entry. The proof runs of 25.1 to 25.6, one run: with `EquityBrief__DataRoot` at
+            the checkout's `data`, `dotnet src/EquityBrief.Worker/bin/Debug/net10.0/EquityBrief.Worker.dll verdict-sums
+            --proof` from this tree's Debug build, the store's every row count read before and after by `python -I
+            store_counts.py <data root> <file>`, outside the repository and opening the store with `mode=ro`. The checks
+            by hand each stage names, by `python -I proof_checks.py <data root> <proof page>`, outside the repository and
+            opening the store with `mode=ro`, its queries and results stated in 25.7's entry.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4631 of 4631 tests ran with none failed, migrations 0 to
+            206 with none pending, schema version 206, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the weekly task, registered by the operator once 25.1 has merged; phase 24's sign-off, owed to a fresh session;
+            phase 23's sign-off, owed and done later in a session of its own.

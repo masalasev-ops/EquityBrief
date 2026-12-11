@@ -297,8 +297,10 @@ public partial class FixtureExpectations
     // widths test, the desks and the tester's run reading it alone, and only the read surface reads its years; and no source
     // the build lives in is one a rule's version pins. The recipe desk works its recipes through the panel a night whose
     // standing rules name a recipe in what they also require reads for the sessions before it, the one night that reads the
-    // table, so the file naming it is that panel's.
+    // table, so the file naming it is that panel's. The verdict sums read each closed pick's beta off it, a job of their own
+    // outside the nights.
     // see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings
+    // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
     [Fact]
     public void NoNightPageOrRuleReadsEveryMembersReadingsOnEverySessionAndNoRulesVersionMoves()
     {
@@ -309,11 +311,11 @@ public partial class FixtureExpectations
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeNight.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs"], naming);
+        Assert.Equal(["BookTestRun.cs", "IdeaTestRun.cs", "JudgePicker.Cases.cs", "JudgeReviewDesk.cs", "PartnerAccount.cs", "PartnerDesk.cs", "PickerRuleDesk.cs", "PlanOddsDesk.cs", "RangeWidthTest.cs", "RecipeNight.cs", "ReviewerDesk.cs", "SchemaMigrations.cs", "SetupLedger.cs", "VerdictSums.cs"], naming);
 
         var components = Harness.ShippedComponents.All();
 
-        Assert.Equal(["BookTestRun", "JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["BookTestRun", "JudgePicker", "JudgeReviewDesk", "PartnerAccount", "PartnerDesk", "PickerLessonDesk", "PickerRuleDesk", "PlanOddsDesk", "RecipeDesk", "Researcher", "ReviewerDesk", "SetupLedger", "VerdictSums"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReading)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.JudgeReviewDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.Researcher.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Judge.PickerLessonDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
@@ -326,6 +328,7 @@ public partial class FixtureExpectations
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RangeWidthTest.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.RecipeDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(Core.Components.Touch.Read, Worker.Loop.PartnerDesk.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
+        Assert.Equal(Core.Components.Touch.Read, Worker.Verdicts.VerdictSums.Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReading).Touch);
         Assert.Equal(["ReadApi", "SetupLedger"], components.Where(component => component.Access.Stores.Any(touch => touch.Store == Core.Components.Store.SessionReadingYear)).Select(component => component.Name).Order(StringComparer.Ordinal));
         Assert.Equal(Core.Components.Touch.Read, components.Single(component => component.Name == "ReadApi").Access.Stores.Single(touch => touch.Store == Core.Components.Store.SessionReadingYear).Touch);
 

@@ -847,14 +847,151 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             return await BooksAsync(index, read, history, longHistory, through, standingRules, cancellation, print);
         }
 
-        // From 23.7 the long test walks the families its record reaches alone: the dip's and the sweeps' own reads of the
-        // standing pull's market series, and the ranking off the standing ledger is read on the standing years alone, each of
-        // those rules kept with the reason; from the 24.19 correction of 2026-11-27 the like setups are matched over the long
-        // ledger and the standing one. On the operator's order of 2026-11-27 the books are laid over
-        // the long history, Quality at a fair price's and the Fundamentals family's facts read from the long facts beside the
-        // standing ones, as the books' own long test lays them.
-        // see: The monthly run's last step judges every registered rule over the long history from each family's own first test year, capped at three hours
-        // see: The monthly run's long test lays the books over the long history with the long facts, as the books' own long test lays them
+        var standingOnly = longHistory is not null;
+        var (ruleInputs, releaseCutoff) = await RuleInputsAsync(index, read, history, longHistory, through, inputs, market, filter, pullbacks, standingRules, cancellation);
+        var newest = await NewestCutoffAsync(cancellation);
+        IReadOnlyList<RuleUnderTest> rules;
+        IReadOnlyList<RuleTested> tested;
+
+        if (standingOnly)
+        {
+            // From the 24.19 correction of 2026-11-27 the long test walks and judges a family at a time, in its order, and
+            // reads its cap before each, a family it does not reach kept line by line with why.
+            // see: The long test reads its cap before each family and keeps every verdict judged before it, each line it did not reach named and walked first the month after
+            var parts = RuleTests.Parts(ruleInputs);
+
+            (rules, tested) = RuleTests.WalkInOrder(
+                parts,
+                LongTest.FamilyOrder([.. parts.Select(part => part.Family).Where(family => resume is null || resume.Families.Contains(family))], first ?? [], family => HoldsVariant(standingRules, index, family)),
+                () => deadline is not { } cap || clock.UtcNow < cap,
+                part => [.. RuleTests.WalkPart(ruleInputs, part).Select(StandingAlone)],
+                walked => RuleTests.JudgeLong(read, walked, newest, draws),
+                family => RuleTests.NotReachedOf(standingRules, index, family));
+        }
+        else
+        {
+            rules = RuleTests.Walk(ruleInputs);
+            tested = RuleTests.Judge(read, rules, newest);
+        }
+        var runId = FormattableString.Invariant($"{RulesVerb}-{(standingOnly ? LongTest.Long + "-" : string.Empty)}{index}-{started:yyyyMMddTHHmmssZ}");
+
+        if (!print)
+        {
+            await WriteRulesAsync(runId, runMonth, index, through, started, read.Folds.Count, tested, read.Calendar, read.Opens, cancellation, standingOnly ? LongTest.Long : LongTest.Standing, standingOnly ? resume?.RunId : null);
+        }
+
+        foreach (var one in tested)
+        {
+            output.WriteLine(RuleLine(one, standingOnly));
+        }
+
+        // From 21.1 each tone variant's figures on each side of the local model's cutoff's year beside its opposite's, which
+        // is walked unregistered and written nowhere.
+        foreach (var one in tested.Where(one => one.Rule.Tone is not null))
+        {
+            output.WriteLine(RuleTests.ToneLine(one.Rule, read.Calendar));
+        }
+
+        // From 21.7 each live or provisional swing rule's order by the expected value of the setups like each listing,
+        // walked unregistered beside it where its family on the index registers none, over the test years.
+        // see: An order by the expected value of the setups like each pick is registered where its family has room and its step can hand the figure, and walked unregistered elsewhere
+        bool InTestYears(int entry) => read.Folds.Any(fold => read.Calendar[entry] >= fold.TestFrom && read.Calendar[entry] <= fold.TestThrough);
+
+        foreach (var one in tested.Where(one => one.Rule.Expected is not null))
+        {
+            output.WriteLine(RuleTests.ExpectedLine(one.Rule, InTestYears));
+        }
+
+        // From 21.8 each live or provisional rule's family's ranking variant, walked unregistered beside it where its family
+        // on the index registers none.
+        // see: A family's ranking variant orders by the learned score where its audit's top fifth stands above the bottom and otherwise by the expected value, and is built nowhere neither orders
+        foreach (var one in tested.Where(one => one.Rule.RankingWords is not null))
+        {
+            output.WriteLine(RuleTests.RankingLine(one.Rule, InTestYears));
+        }
+
+        // From 21.9 each live or provisional breakout's and drift's graded exposure, walked unregistered beside it where its
+        // family on the index registers none.
+        // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
+        foreach (var one in tested.Where(one => one.Rule.Exposure is not null))
+        {
+            output.WriteLine(RuleTests.ExposureLine(one.Rule, InTestYears));
+        }
+
+        // From 21.18 each live rule the standing target reaches with no rule of its family at it, walked under it beside its
+        // own, unregistered and written nowhere.
+        // see: The target as a sell order standing from the buy is an exit of the menu, and its variant registers where its family has room
+        foreach (var one in tested.Where(one => one.Rule.StandingTarget is not null))
+        {
+            output.WriteLine(RuleTests.StandingLine(one.Rule, InTestYears));
+        }
+
+        // From 23.10's second part each walk beside a live rule its family has no room or no word to register, unregistered
+        // and written nowhere: the S&P 500 pullback's today's plan, graded exposure, standing target, two widenings and
+        // tight-stop skip among them.
+        // see: The S&P 500's swing filter reads the hooks its night keeps a pick under, and its heavyweight book a book's
+        foreach (var line in tested.SelectMany(one => RuleTests.BesideLines(one.Rule, InTestYears)))
+        {
+            output.WriteLine(line);
+        }
+
+        // On the operator's ruling of 2026-11-14, item 4, each live book's stop and take-profit chosen on the test years from its
+        // family's first test year on the index to the year before 2019 and judged from 2019 beside its own, printed alone.
+        foreach (var one in tested.Where(one => one.Rule.BookBeside is { Count: > 0 }))
+        {
+            output.WriteLine(RuleTests.BookChoiceLine(one.Rule, read.Index, read.Calendar, InTestYears));
+        }
+
+        // From 21.14, on the operator's ruling of 2026-10-30, each graded exposure, a rule's own or the one walked beside a
+        // live rule, walked again with the VIX's direction reversed, unregistered and written nowhere, for their word.
+        // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
+        var reversed = deadline is { } reversedCap && clock.UtcNow >= reversedCap
+            ? new Dictionary<(string Family, string Rule), IReadOnlyList<(int Entry, double? Edge)>>()
+            : RuleTests.Reversed(ruleInputs, rules);
+
+        foreach (var one in tested.Where(one => reversed.ContainsKey((one.Rule.Family, one.Rule.Rule))))
+        {
+            output.WriteLine(RuleTests.ReverseLine(one.Rule, reversed[(one.Rule.Family, one.Rule.Rule)], InTestYears));
+        }
+
+        // From 21.14 each Fundamentals rule requiring a flag first, on each side of the local model's cutoff's year beside
+        // the same settings without it, for the operator's ruling on every rule reading a release reading.
+        foreach (var one in tested.Where(one => one.Rule.Unflagged is not null))
+        {
+            output.WriteLine(RuleTests.FlagLine(one.Rule, read.Calendar, releaseCutoff));
+        }
+
+        output.WriteLine(print
+            ? FormattableString.Invariant($"{RulesVerb}: {RulesDetail(tested, index, runMonth, through, read.Folds.Count)}, printed and not written")
+            : FormattableString.Invariant($"{RulesVerb}: run {runId}, {RulesDetail(tested, index, runMonth, through, read.Folds.Count)}"));
+
+        return 0;
+    }
+
+    // The inputs the per-rule test walks each family of an index with, as a run of the rules lays them out, and the local model's
+    // cutoff the release readings it read state, none where it read none. The verdict sums walk each live rule over the same.
+    // From 23.7 the long test walks the families its record reaches alone: the dip's and the sweeps' own reads of the
+    // standing pull's market series, and the ranking off the standing ledger is read on the standing years alone, each of
+    // those rules kept with the reason; from the 24.19 correction of 2026-11-27 the like setups are matched over the long
+    // ledger and the standing one. On the operator's order of 2026-11-27 the books are laid over
+    // the long history, Quality at a fair price's and the Fundamentals family's facts read from the long facts beside the
+    // standing ones, as the books' own long test lays them.
+    // see: The monthly run's last step judges every registered rule over the long history from each family's own first test year, capped at three hours
+    // see: The monthly run's long test lays the books over the long history with the long facts, as the books' own long test lays them
+    internal async Task<(RuleTestInputs Inputs, DateOnly? ReleaseCutoff)> RuleInputsAsync(
+        string index,
+        LoopRead read,
+        SweepHistory history,
+        History.LongHistoryReader? longHistory,
+        DateOnly through,
+        SweepHistoryInputs inputs,
+        IReadOnlyList<SweepMarketSeries> market,
+        (string, FilterSettings, LargePullback)? filter,
+        IdeaReplay? pullbacks,
+        IReadOnlyList<Core.Candidates.RegisterRow> standingRules,
+        CancellationToken cancellation)
+    {
+        var large = index == LargeIndex;
         var standingOnly = longHistory is not null;
         Func<IEnumerable<string>, Task<IReadOnlyDictionary<string, IReadOnlyList<Core.Ledger.FiledFactRow>>>>? factsOf = longHistory is null
             ? null
@@ -988,123 +1125,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             Revenues: index is EquityBrief.Worker.Indices.IndexFamilies.LargeIndex or Core.Providers.FundHoldings.MidCapIndex
                 ? await PlanPointTest.QuarterRevenuesAsync(databaseFile, [.. read.Series.Select(one => one.Name.Ticker)], cancellation)
                 : null);
-        var newest = await NewestCutoffAsync(cancellation);
-        IReadOnlyList<RuleUnderTest> rules;
-        IReadOnlyList<RuleTested> tested;
 
-        if (standingOnly)
-        {
-            // From the 24.19 correction of 2026-11-27 the long test walks and judges a family at a time, in its order, and
-            // reads its cap before each, a family it does not reach kept line by line with why.
-            // see: The long test reads its cap before each family and keeps every verdict judged before it, each line it did not reach named and walked first the month after
-            var parts = RuleTests.Parts(ruleInputs);
-
-            (rules, tested) = RuleTests.WalkInOrder(
-                parts,
-                LongTest.FamilyOrder([.. parts.Select(part => part.Family).Where(family => resume is null || resume.Families.Contains(family))], first ?? [], family => HoldsVariant(standingRules, index, family)),
-                () => deadline is not { } cap || clock.UtcNow < cap,
-                part => [.. RuleTests.WalkPart(ruleInputs, part).Select(StandingAlone)],
-                walked => RuleTests.JudgeLong(read, walked, newest, draws),
-                family => RuleTests.NotReachedOf(standingRules, index, family));
-        }
-        else
-        {
-            rules = RuleTests.Walk(ruleInputs);
-            tested = RuleTests.Judge(read, rules, newest);
-        }
-        var runId = FormattableString.Invariant($"{RulesVerb}-{(standingOnly ? LongTest.Long + "-" : string.Empty)}{index}-{started:yyyyMMddTHHmmssZ}");
-
-        if (!print)
-        {
-            await WriteRulesAsync(runId, runMonth, index, through, started, read.Folds.Count, tested, read.Calendar, read.Opens, cancellation, standingOnly ? LongTest.Long : LongTest.Standing, standingOnly ? resume?.RunId : null);
-        }
-
-        foreach (var one in tested)
-        {
-            output.WriteLine(RuleLine(one, standingOnly));
-        }
-
-        // From 21.1 each tone variant's figures on each side of the local model's cutoff's year beside its opposite's, which
-        // is walked unregistered and written nowhere.
-        foreach (var one in tested.Where(one => one.Rule.Tone is not null))
-        {
-            output.WriteLine(RuleTests.ToneLine(one.Rule, read.Calendar));
-        }
-
-        // From 21.7 each live or provisional swing rule's order by the expected value of the setups like each listing,
-        // walked unregistered beside it where its family on the index registers none, over the test years.
-        // see: An order by the expected value of the setups like each pick is registered where its family has room and its step can hand the figure, and walked unregistered elsewhere
-        bool InTestYears(int entry) => read.Folds.Any(fold => read.Calendar[entry] >= fold.TestFrom && read.Calendar[entry] <= fold.TestThrough);
-
-        foreach (var one in tested.Where(one => one.Rule.Expected is not null))
-        {
-            output.WriteLine(RuleTests.ExpectedLine(one.Rule, InTestYears));
-        }
-
-        // From 21.8 each live or provisional rule's family's ranking variant, walked unregistered beside it where its family
-        // on the index registers none.
-        // see: A family's ranking variant orders by the learned score where its audit's top fifth stands above the bottom and otherwise by the expected value, and is built nowhere neither orders
-        foreach (var one in tested.Where(one => one.Rule.RankingWords is not null))
-        {
-            output.WriteLine(RuleTests.RankingLine(one.Rule, InTestYears));
-        }
-
-        // From 21.9 each live or provisional breakout's and drift's graded exposure, walked unregistered beside it where its
-        // family on the index registers none.
-        // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
-        foreach (var one in tested.Where(one => one.Rule.Exposure is not null))
-        {
-            output.WriteLine(RuleTests.ExposureLine(one.Rule, InTestYears));
-        }
-
-        // From 21.18 each live rule the standing target reaches with no rule of its family at it, walked under it beside its
-        // own, unregistered and written nowhere.
-        // see: The target as a sell order standing from the buy is an exit of the menu, and its variant registers where its family has room
-        foreach (var one in tested.Where(one => one.Rule.StandingTarget is not null))
-        {
-            output.WriteLine(RuleTests.StandingLine(one.Rule, InTestYears));
-        }
-
-        // From 23.10's second part each walk beside a live rule its family has no room or no word to register, unregistered
-        // and written nowhere: the S&P 500 pullback's today's plan, graded exposure, standing target, two widenings and
-        // tight-stop skip among them.
-        // see: The S&P 500's swing filter reads the hooks its night keeps a pick under, and its heavyweight book a book's
-        foreach (var line in tested.SelectMany(one => RuleTests.BesideLines(one.Rule, InTestYears)))
-        {
-            output.WriteLine(line);
-        }
-
-        // On the operator's ruling of 2026-11-14, item 4, each live book's stop and take-profit chosen on the test years from its
-        // family's first test year on the index to the year before 2019 and judged from 2019 beside its own, printed alone.
-        foreach (var one in tested.Where(one => one.Rule.BookBeside is { Count: > 0 }))
-        {
-            output.WriteLine(RuleTests.BookChoiceLine(one.Rule, read.Index, read.Calendar, InTestYears));
-        }
-
-        // From 21.14, on the operator's ruling of 2026-10-30, each graded exposure, a rule's own or the one walked beside a
-        // live rule, walked again with the VIX's direction reversed, unregistered and written nowhere, for their word.
-        // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
-        var reversed = deadline is { } reversedCap && clock.UtcNow >= reversedCap
-            ? new Dictionary<(string Family, string Rule), IReadOnlyList<(int Entry, double? Edge)>>()
-            : RuleTests.Reversed(ruleInputs, rules);
-
-        foreach (var one in tested.Where(one => reversed.ContainsKey((one.Rule.Family, one.Rule.Rule))))
-        {
-            output.WriteLine(RuleTests.ReverseLine(one.Rule, reversed[(one.Rule.Family, one.Rule.Rule)], InTestYears));
-        }
-
-        // From 21.14 each Fundamentals rule requiring a flag first, on each side of the local model's cutoff's year beside
-        // the same settings without it, for the operator's ruling on every rule reading a release reading.
-        foreach (var one in tested.Where(one => one.Rule.Unflagged is not null))
-        {
-            output.WriteLine(RuleTests.FlagLine(one.Rule, read.Calendar, releaseCutoff));
-        }
-
-        output.WriteLine(print
-            ? FormattableString.Invariant($"{RulesVerb}: {RulesDetail(tested, index, runMonth, through, read.Folds.Count)}, printed and not written")
-            : FormattableString.Invariant($"{RulesVerb}: run {runId}, {RulesDetail(tested, index, runMonth, through, read.Folds.Count)}"));
-
-        return 0;
+        return (ruleInputs, releaseCutoff);
     }
 
     // From 20.8 the release readings the drift's tone variant is walked over, each stock of the history's under every
@@ -1361,7 +1383,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     // The newest shape proposal written for a version and not yet decided, with its levers.
     const string NewestShape = "SELECT id, levers FROM shape_proposal WHERE version = $version AND decision IS NULL ORDER BY id DESC LIMIT 1;";
 
-    static async Task<(string Version, FilterSettings Settings)?> OpenVersionAsync(string databaseFile, CancellationToken cancellation)
+    internal static async Task<(string Version, FilterSettings Settings)?> OpenVersionAsync(string databaseFile, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);

@@ -183,8 +183,8 @@ public sealed record RuleTested(RuleUnderTest Rule, string Against, LoopEvidence
 }
 
 // What the per-rule test walks an index's rules over: the history as it stood, the register's rules standing when the
-// run began, the setting an approval stored for each family, the market series, the heavyweights' history laid out, the
-// ledger's readings, the stored trees, the S&P 500's open filter version with its history, the progress line, the
+// run began, the setting an approval stored for each family, the market series, the heavyweights' history laid out, none
+// for a walk of no book, the ledger's readings, the stored trees, the S&P 500's open filter version with its history, the progress line, the
 // pullback's candidates where they were read already, from 20.8 the release readings the drift's tone variant reads, from
 // 22.11 Quality at a fair price's history laid out where a freeze stands on the index, from 22.3 the short-term dip's
 // history as its sweep reads it where a freeze stands on the index, and from 21.1 the sweeps' own readings of the index's
@@ -194,7 +194,7 @@ public sealed record RuleTestInputs(
     IReadOnlyList<RegisterRow> Standing,
     IReadOnlyDictionary<string, LoopChange> Approved,
     IReadOnlyList<SweepMarketSeries> Market,
-    HeavyweightLay Lay,
+    HeavyweightLay? Lay,
     LoopReadings Readings,
     Func<long, TreeModel?> Trees,
     (string Version, FilterSettings Settings, LargePullback History)? Filter,
@@ -876,7 +876,8 @@ public static class RuleTests
     // filed before each session. A version reading a business's reported quarters, the analysts' estimates or sector
     // leadership is kept with the reading it lacks, which the history holds no reading of.
     // see: The seventh swing family candidate leaves off a member whose business the SEC's facts as first filed read deteriorating through the ledger's catalogue, and the nine are registered again at 21.4 with the eight unchanged versions keeping their records
-    public static IEnumerable<RuleUnderTest> LargePullbacks(RuleTestInputs inputs)
+    // Asked for none of the walks beside it, the live rule is walked alone, as the verdict sums list its trades.
+    public static IEnumerable<RuleUnderTest> LargePullbacks(RuleTestInputs inputs, bool beside = true)
     {
         var filedStates = inputs.FiledStateOf;
 
@@ -921,7 +922,7 @@ public static class RuleTests
 
             yield return new RuleUnderTest(SetupFamilies.Pullback, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, walk.Cap, Units(own))
             {
-                Beside = live ? PullbackBeside(inputs, filter, settings, p, approved, standing) : null,
+                Beside = live && beside ? PullbackBeside(inputs, filter, settings, p, approved, standing) : null,
             };
         }
     }
@@ -929,7 +930,7 @@ public static class RuleTests
     // From 23.10's second part the hooks a swing filter rule is walked at: those an approval stored for the live rule, with the
     // plan the rule's own registration states on top of them, as the night keeps its picks under it.
     // see: The S&P 500's swing filter reads the hooks its night keeps a pick under, and its heavyweight book a book's
-    static LoopChange? OwnHooksOn(LoopChange? approved, IReadOnlyDictionary<string, double> p)
+    internal static LoopChange? OwnHooksOn(LoopChange? approved, IReadOnlyDictionary<string, double> p)
     {
         var own = p.Where(pair => RuleHooks.IsHook(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
@@ -2194,17 +2195,20 @@ public static class RuleTests
         var read = inputs.Read;
         var large = read.Index == WalkForwardTester.LargeIndex;
 
+        // Read only where a book is walked, so a walk handed none and walking no book runs as it did.
+        HeavyweightLay Lay() => inputs.Lay ?? throw new InvalidOperationException("The sector heavyweights are walked over the heavyweights' lay, and the run was handed none.");
+
         if (large)
         {
             foreach (var row in LiveFirst(inputs.Standing.Where(row => CandidateEvaluators.Find(row.Evaluator) is SectorHeavyweightCandidate)))
             {
                 var setting = SettingOf(CandidateEvaluator.Read(row.Parameters));
                 var exit = Core.Loop.BookExits.Of(HeavyweightRule.Name, WalkForwardTester.LargeIndex);
-                var book = inputs.Lay.BookOf(setting, row.Rule, (exit.Moves, exit.Multiple), exit.Half, exit.Placing);
+                var book = Lay().BookOf(setting, row.Rule, (exit.Moves, exit.Multiple), exit.Half, exit.Placing);
 
                 yield return new RuleUnderTest(HeavyweightRule.Name, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Points, BookMonths.LongestMonth, Months: book.Months)
                 {
-                    BookBeside = FamilyRecords.IsLive(row.Candidate) ? BookStops.Beside((stops, half, placing) => inputs.Lay.BookOf(setting, row.Rule, stops, half, placing).Months) : null,
+                    BookBeside = FamilyRecords.IsLive(row.Candidate) ? BookStops.Beside((stops, half, placing) => Lay().BookOf(setting, row.Rule, stops, half, placing).Months) : null,
                 };
             }
 
@@ -2215,7 +2219,7 @@ public static class RuleTests
 
         if (!rows.Any(row => FamilyRecords.IsLive(row.Candidate)))
         {
-            var provisional = inputs.Lay.Book(HeavyweightSix.DesignA[0], designA: true);
+            var provisional = Lay().Book(HeavyweightSix.DesignA[0], designA: true);
 
             yield return new RuleUnderTest(HeavyweightRule.Name, RuleRows.ProvisionalRule, Provisional, RuleReplay.HeavyweightWords(IndexHeavyweights.Provisional), LoopProcedures.Points, BookMonths.LongestMonth, Months: provisional.Months);
         }
@@ -2234,10 +2238,10 @@ public static class RuleTests
             }
 
             yield return six is null
-                ? BookOffTheSix(inputs.Lay, row, p, designA)
-                : new RuleUnderTest(HeavyweightRule.Name, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Points, BookMonths.LongestMonth, Months: inputs.Lay.Book(six, designA, (BookExitOf(inputs.Read.Index).Moves, BookExitOf(inputs.Read.Index).Multiple), BookExitOf(inputs.Read.Index).Half, BookExitOf(inputs.Read.Index).Placing).Months)
+                ? BookOffTheSix(Lay(), row, p, designA)
+                : new RuleUnderTest(HeavyweightRule.Name, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Points, BookMonths.LongestMonth, Months: Lay().Book(six, designA, (BookExitOf(inputs.Read.Index).Moves, BookExitOf(inputs.Read.Index).Multiple), BookExitOf(inputs.Read.Index).Half, BookExitOf(inputs.Read.Index).Placing).Months)
                 {
-                    BookBeside = FamilyRecords.IsLive(row.Candidate) ? BookStops.Beside((stops, half, placing) => inputs.Lay.Book(six, designA, stops, half, placing).Months) : null,
+                    BookBeside = FamilyRecords.IsLive(row.Candidate) ? BookStops.Beside((stops, half, placing) => Lay().Book(six, designA, stops, half, placing).Months) : null,
                 };
         }
     }

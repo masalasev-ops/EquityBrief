@@ -268,9 +268,9 @@ public class StoreNeverDeleted
 
         // The store `tools/ci.*` created and drops is `data-ci`, never the data root. The night's script
         // removes its own refusal note and a partial or stale build copy under the data root's folder of
-        // nights; the ledger's build script, the local run's script, the monthly run's script and the off-peak run's
-        // script each remove a partial or stale copy of their commit in the same folder; tools/nights-keep, which the
-        // five call, removes every folder there but the three it keeps, and refuses any folder not named nights; the
+        // nights; the ledger's build script, the local run's script, the monthly run's script, the off-peak run's script
+        // and the verdict sums' script each remove a partial or stale copy of their commit in the same folder; tools/nights-keep,
+        // which the six call, removes every folder there but the three it keeps, and refuses any folder not named nights; the
         // phase report removes its own artifacts, the suite's result and its stamp among them only where it runs the
         // suite itself; and from the replay fix the replay's script removes its two copies whole, made by the worker in a
         // folder outside the data root that held no copy before; and from the 24.57 correction of 2026-12-04 the script the
@@ -298,6 +298,8 @@ public class StoreNeverDeleted
                 "scheduled: rm -f \"$logs\"/*.clean.log",
                 "scheduled: find \"$logs\" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +",
                 "scheduled: mv \"$log\" \"$logs/$started.clean.log\"",
+                "verdict-sums: rm -rf \"$copy\" \"$copy.partial\"",
+                "verdict-sums: mv \"$copy.partial\" \"$copy\"",
                 "verify-phase: rm -f artifacts/phase-report.html artifacts/phase-report.json",
                 "verify-phase: rm -f artifacts/suite.trx artifacts/suite.commit artifacts/phase-report.html artifacts/phase-report.json",
             ],
@@ -307,7 +309,7 @@ public class StoreNeverDeleted
 
         // The night's copies are folders named for a commit under the data root's `nights`, so the folder
         // it clears is never the data root: the two lines that say so are read off the script.
-        foreach (var script in new[] { "nightly", "ledger-build", "localrun" })
+        foreach (var script in new[] { "nightly", "ledger-build", "localrun", "verdict-sums" })
         {
             var text = File.ReadAllText(Repository.Tool(script));
 

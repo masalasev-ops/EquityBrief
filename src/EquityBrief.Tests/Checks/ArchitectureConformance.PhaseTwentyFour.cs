@@ -87,6 +87,10 @@ public partial class ArchitectureConformance
         ("24.59", [.. Reading.ReadSurface.PastPicksMovedRows, .. Reading.ReadSurface.PagesMadePlainRows], [.. Reading.ReadSurface.RetiredPastPicksRows]),
     ];
 
+    // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
+    // and their years and markets.
+    internal static string[] AfterPhaseTwentyFour => [.. FixtureExpectations.VerdictSumsRows, .. FixtureExpectations.VerdictSplitsRows];
+
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
     // none as counted. 24.2, none of two: its refusal landed as clauses of two rows that stood. 24.3, nine of six: each
     // component's catalogue and matrix rows and each store a row of its own, section 17's settings two rows, and section 1's
@@ -314,14 +318,15 @@ public partial class ArchitectureConformance
 
         Assert.InRange(actual, low, high);
 
-        // Every row the phase added reached once and passing, and the report holding them over what stood before it, none
-        // out of scope and none unexamined.
+        // Every row the phase added reached once and passing, and the report holding them over what stood before it and the rows
+        // the document gained after it, none out of scope and none unexamined.
         var rows = landed.SelectMany(part => part.Added).ToArray();
         var report = Report();
+        var total = actual + AfterPhaseTwentyFour.Length;
 
         Assert.Equal(rows.Length, rows.Distinct(StringComparer.Ordinal).Count());
         Assert.All(rows, key => Assert.Equal(Verdict.Pass, Assert.Single(report.Claims, claim => CheckReach.Key(claim.Table, claim.Subject) == key).Verdict));
-        Assert.Equal((actual, 0, 0, actual), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
+        Assert.Equal((total, 0, 0, total), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
         // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict.

@@ -1,0 +1,933 @@
+using System.Globalization;
+using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Components;
+using EquityBrief.Core.Families;
+using EquityBrief.Core.History;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Prices;
+using EquityBrief.Core.Providers;
+using EquityBrief.Core.Time;
+using EquityBrief.Core.Verdicts;
+using EquityBrief.Data;
+using EquityBrief.Worker.Loop;
+using EquityBrief.Worker.Paper;
+using EquityBrief.Worker.Sweep;
+using Microsoft.Data.Sqlite;
+
+namespace EquityBrief.Worker.Verdicts;
+
+// One line of a rule's sums: a half of its record or its live account, how it stood and why where it was not walked, each
+// pick with what the account did with it, the half's record box figure and how many picks it is over, the account's walk
+// from its size with its figures, and its index's fund held over the same sessions from the close before them with its own.
+// see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
+public sealed record VerdictLine(
+    string Index,
+    string Family,
+    string Half,
+    string State,
+    string? Why,
+    IReadOnlyList<(VerdictPick Pick, PaperTaken? Taken)> Rows,
+    double? RecordEdge,
+    int Counted,
+    decimal Start,
+    PaperWalk? Walk,
+    VerdictFigures Account,
+    string Fund,
+    IReadOnlyList<(DateOnly Session, decimal Value)> FundValues,
+    VerdictFigures FundFigures)
+{
+    public const string Walked = "walked";
+
+    public const string Rebuilding = "rebuilding";
+
+    public const string NotWalked = "not walked";
+
+    // The trades the account took, those it had no cash for, those it skipped for another reason, and the picks that were no
+    // trade of it.
+    public int Taken => Walk?.Taken ?? 0;
+
+    public int NoCash => Walk?.Trades.Count(one => one.Skipped == PaperAccount.UnderTheCash) ?? 0;
+
+    public int Skipped => Walk?.Trades.Count(one => one.Skipped is { } why && why != PaperAccount.UnderTheCash) ?? 0;
+
+    public int NoTrade => Rows.Count(row => row.Pick.NoTrade is not null);
+
+    // The picks the line lists: a half's every pick, and the live account's every trade.
+    public int Picks => Half == VerdictHalf.Live ? Walk?.Trades.Count ?? 0 : Rows.Count;
+
+    // What the half's mean is over, its record a year at a time, and its record split by its index against its 200-day
+    // average on each pick's night, the series read named; none for the live line.
+    // see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+    public IReadOnlyList<(DateOnly Listed, double? Edge)> Units { get; init; } = [];
+
+    public IReadOnlyList<VerdictYear> Years { get; init; } = [];
+
+    public IReadOnlyList<VerdictSide> Sides { get; init; } = [];
+
+    public string? SidesSeries { get; init; }
+
+    // Each row's beta on its night and its result after beta, and the half's beta over its closed picks; none for the live line.
+    // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+    public IReadOnlyList<(double? Beta, double? After)> RowBetas { get; init; } = [];
+
+    public VerdictBeta? Beta { get; init; }
+
+    // Each row against its sector's other members that night and the half's same-sector line; none for the live line.
+    // see: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+    public IReadOnlyList<VerdictSectorRead?> RowSectors { get; init; } = [];
+
+    public VerdictSector? Sector { get; init; }
+
+    // Each row against the index's middle member over the days it was held, and the half's share that beat it; none for the
+    // live line.
+    // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+    public IReadOnlyList<VerdictPicking?> RowPicking { get; init; } = [];
+
+    public VerdictPickingLine? Picking { get; init; }
+
+    public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
+        new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
+}
+
+// The bills a run read: every session's 3-month yield it works the weeks with, those new to the store, its requests to the
+// Treasury, and what the Treasury refused where it refused a year.
+public sealed record VerdictBills(
+    IReadOnlyList<(DateOnly Session, double ThreeMonth)> All,
+    IReadOnlyList<(DateOnly Session, double ThreeMonth)> Fresh,
+    int Requests,
+    string? Refused);
+
+// What a sums run worked: its id, when it started, the newest session the store held, each line and the bills.
+public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly Through, IReadOnlyList<VerdictLine> Lines, VerdictBills Bills);
+
+// The verdict sums, a job of its own outside the night. It waits for the night, the AI stock picker, the picks proof, the site
+// sweep, a fill check and the monthly run, whoever started them, before it begins and at each safe point between two lines;
+// reads each session's Treasury bill, one request a year; walks the S&P 500's pullback over the long test's years to 2018
+// where its index's long ledger has been rebuilt, over the plan's test from 2019, and as its live account, each as one account
+// beside its index's fund over the same sessions; and stores every figure in one transaction with its row on the run log. The
+// proof mode reads the store and the Treasury, writes no row, and writes the page under the data root that lists each figure
+// with what it was worked from.
+// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
+// see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild
+public sealed class VerdictSums(IClock clock, string databaseFile, string dataRoot, ITreasuryYieldFeed feed) : IComponent
+{
+    public static ComponentAccess Access => new(
+        Stores:
+        [
+            new StoreTouch(Store.TreasuryBill, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.VerdictTrade, Touch.Insert),
+            new StoreTouch(Store.VerdictAccount, Touch.Insert),
+            new StoreTouch(Store.VerdictWeek, Touch.Insert),
+            new StoreTouch(Store.VerdictYear, Touch.Insert),
+            new StoreTouch(Store.VerdictMarket, Touch.Insert),
+            new StoreTouch(Store.CandidateRegister, Touch.Read),
+            new StoreTouch(Store.Setup, Touch.Read),
+            new StoreTouch(Store.LongSetup, Touch.Read),
+            new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.LongBar, Touch.Read),
+            new StoreTouch(Store.MarketBar, Touch.Read),
+            new StoreTouch(Store.LongMarketBar, Touch.Read),
+            new StoreTouch(Store.LoopRule, Touch.Read),
+            new StoreTouch(Store.SessionReading, Touch.Read),
+            new StoreTouch(Store.LongHolding, Touch.Read),
+            new StoreTouch(Store.Company, Touch.Read),
+            new StoreTouch(Store.PulledCompany, Touch.Read),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
+        ],
+        Feeds: [Feed.TreasuryYield]);
+
+    public const string Stage = VerdictWait.Verb;
+
+    // The folder under the data root the proof pages are written in, a new file each run and none removed.
+    public const string ProofFolder = "verdict-sums";
+
+    // The live rules the sums walk on an index: each price family whose live rule states the plan the test of the buy and sell
+    // points walks, in that test's order, and each live book, the first of its family where more than one stands.
+    public static (IReadOnlyList<string> Prices, IReadOnlyList<(string Family, string Rule)> Books) Rules(IReadOnlyList<RegisterRow> standing, DateTimeOffset at, string index)
+    {
+        var plans = PlanPointTest.LivePlans(standing, at, index);
+        var books = new List<(string Family, string Rule)>();
+
+        foreach (var row in standing.Where(row => FamilyRecords.IsLive(row.Candidate)).OrderBy(row => row.Id))
+        {
+            var family = CandidateEvaluators.Find(row.Evaluator) switch
+            {
+                SectorHeavyweightCandidate when index == WalkForwardTester.LargeIndex => HeavyweightRule.Name,
+                IndexHeavyweightCandidate held when held.Index == index && !FamilyRecords.IsBackground(row.Candidate) => HeavyweightRule.Name,
+                QualityCandidate held when held.Index == index => QualityRule.Name,
+                ImprovingCandidate held when held.Index == index => ImprovingRule.Name,
+                _ => null,
+            };
+
+            if (family is not null && books.All(book => book.Family != family))
+            {
+                books.Add((family, row.Candidate));
+            }
+        }
+
+        return ([.. Core.Loop.PlanPoints.Families.Where(plans.ContainsKey)], books);
+    }
+
+    // Whether a family's record is a book's, read in points a month over its months rather than per $1 risked over its picks.
+    public static bool IsBook(string family) => family is HeavyweightRule.Name or QualityRule.Name or ImprovingRule.Name;
+
+    // The account each half is walked on: the example account Paper trading sizes on, whatever account the operator has saved,
+    // at most a tenth of it in one stock.
+    public static AccountSettings Account => AccountSettings.Example with { PositionCap = PaperAccount.AccountCap };
+
+    // The first year a bill is asked for, the long ledger's first.
+    public static int FirstBillYear => LongLedger.From.Year;
+
+    const string HeldBills = "SELECT session_date, three_month FROM treasury_bill ORDER BY session_date;";
+
+    // An index's long half is walked once a build of its long ledger on or after the day the corrections to the long history's
+    // reader landed has been followed by a per-rule test over the long history of the rule's family, read as the record box
+    // reads it.
+    const string Rebuilt = @"
+        SELECT EXISTS (
+            SELECT 1 FROM loop_rule l
+            WHERE l.history = 'long' AND l.standing = 'live' AND l.index_code = $index AND l.family = $family
+            AND substr(l.run_id, length(l.run_id) - 15) > (
+                SELECT MIN(substr(b.run_id, length(b.run_id) - 15)) FROM run_log b
+                WHERE b.stage = 'ledger-build-long' AND b.outcome = 'ok' AND b.run_id LIKE 'ledger-build-long-' || $index || '-%'
+                AND b.started_at >= $rebuilt_on));";
+
+    // A market series' closes over a span, the stored daily closes first and their long history for a session they do not hold.
+    const string FundCloses = @"
+        SELECT session_date, close FROM market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to
+        UNION ALL
+        SELECT session_date, close FROM long_market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to
+        AND session_date NOT IN (SELECT session_date FROM market_bar WHERE series = $series AND session_date >= $from AND session_date <= $to)
+        ORDER BY session_date;";
+
+    const string InsertBill = @"
+        INSERT INTO treasury_bill (session_date, three_month, run_id) VALUES ($session_date, $three_month, $run_id)
+        ON CONFLICT (session_date) DO NOTHING;";
+
+    const string InsertAccount = @"
+        INSERT INTO verdict_account (
+            run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge,
+            taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
+            fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
+            fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone,
+            no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share)
+        VALUES (
+            $run_id, $index_code, $family, $half, $state, $why, $first_session, $last_session, $picks, $counted, $record_edge,
+            $taken, $no_cash, $skipped, $no_trade, $weeks, $start_value, $end_value, $sharpe, $fall, $fall_high, $fall_low, $fall_back,
+            $fall_weeks, $fund, $fund_end_value, $fund_sharpe, $fund_fall, $fund_fall_high, $fund_fall_low, $fund_fall_back,
+            $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks, $sector_picks, $sector_lone,
+            $no_sector, $sector_edge, $every_edge, $sector_why, $picking_picks, $picking_beat, $picking_share);";
+
+    const string InsertTrade = @"
+        INSERT INTO verdict_trade (
+            run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
+            share_count, taken, why, beta, after_beta, sector, sector_others, sector_mean, every_mean, move, middle_move, beat)
+        VALUES (
+            $run_id, $index_code, $family, $half, $ordinal, $ticker, $listed, $bought, $sold, $result, $benchmark, $edge, $buy, $stop, $sale,
+            $share_count, $taken, $why, $beta, $after_beta, $sector, $sector_others, $sector_mean, $every_mean, $move, $middle_move, $beat);";
+
+    const string InsertWeek = @"
+        INSERT INTO verdict_week (run_id, index_code, family, half, line, session_date, value, result, bill)
+        VALUES ($run_id, $index_code, $family, $half, $line, $session_date, $value, $result, $bill);";
+
+    const string InsertYear = @"
+        INSERT INTO verdict_year (run_id, index_code, family, half, year, picks, edge, call, complete)
+        VALUES ($run_id, $index_code, $family, $half, $year, $picks, $edge, $call, $complete);";
+
+    const string InsertMarket = @"
+        INSERT INTO verdict_market (run_id, index_code, family, half, side, series, picks, edge)
+        VALUES ($run_id, $index_code, $family, $half, $side, $series, $picks, $edge);";
+
+    const string AppendRun = @"
+        INSERT INTO run_log (
+            run_id, stage, started_at, ended_at, outcome,
+            rows_written, model_calls, network_requests, spend, detail)
+        VALUES (
+            $run_id, $stage, $started_at, $ended_at, $outcome,
+            $rows_written, 0, $network_requests, '0', $detail);";
+
+    // A run: none where another sums run waits or runs; otherwise, once none of the runs it waits for is going, each line worked
+    // and stored, or in the proof mode written to the proof page alone.
+    public async Task<int> RunAsync(bool proof, TextWriter output, Func<TimeSpan, CancellationToken, Task>? wait = null, CancellationToken cancellation = default)
+    {
+        using var held = await VerdictWait.BeginAsync(dataRoot, output, wait, cancellation);
+
+        if (held is null)
+        {
+            return 0;
+        }
+
+        var started = clock.UtcNow;
+        var runId = FormattableString.Invariant($"{Stage}-{started:yyyyMMddTHHmmssZ}");
+        var through = await new SweepHistory(databaseFile).NewestSessionAsync(cancellation);
+        var bills = await BillsAsync(proof, through, cancellation);
+
+        void Progress(string line) => output.WriteLine(line);
+
+        if (bills.Refused is { } refused)
+        {
+            Progress($"{Stage}: the Treasury refused a year, so a week with no bill draws no Sharpe ratio: {refused}");
+        }
+
+        var lines = new List<VerdictLine>();
+        IReadOnlyList<RegisterRow> standing;
+
+        await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
+        {
+            await connection.OpenAsync(cancellation);
+            standing = ShadowColumn.StandingAt(await PlanPointTest.RegisterRowsAsync(connection, null, cancellation), started);
+        }
+
+        foreach (var index in WalkForwardTester.Indices)
+        {
+            var (prices, books) = Rules(standing, started, index);
+
+            if (prices.Count == 0 && books.Count == 0)
+            {
+                continue;
+            }
+
+            await held.SafePointAsync(cancellation);
+
+            var fund = await ClosesAsync(PaperBooks.Fund(index), LongLedger.From.AddDays(-14), cancellation);
+            var series = VerdictSplits.SeriesOf(index);
+            var indexCloses = await ClosesAsync(series, DateOnly.MinValue, cancellation);
+            var first = lines.Count;
+            var rebuilt = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+            foreach (var family in prices.Concat(books.Select(book => book.Family)))
+            {
+                rebuilt[family] = await RebuiltAsync(index, family, cancellation);
+            }
+
+            var live = standing.Where(row => FamilyRecords.IsLive(row.Candidate)).ToArray();
+            VerdictWalks.LongRead? longRead = null;
+
+            if (books.Count > 0 || prices.Any(family => rebuilt[family]))
+            {
+                longRead = await VerdictWalks.LongReadAsync(clock, databaseFile, dataRoot, index, live, output, cancellation);
+            }
+
+            var map = await SectorMapAsync(index, cancellation);
+            VerdictSectors? recentSectors = null;
+
+            if (prices.Count > 0)
+            {
+                await held.SafePointAsync(cancellation);
+
+                var walker = await PlanPointTest.WalkerAsync(databaseFile, index, Progress, cancellation);
+
+                recentSectors = VerdictSectors.OverWalker(walker.Walker.Stocks, walker.Calendar, map);
+
+                foreach (var family in prices)
+                {
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(LongLine(index, family, rebuilt[family], longRead, fund, bills.All, Progress));
+
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(Line(index, family, await VerdictWalks.RecentAsync(walker, databaseFile, index, family, started, Progress, cancellation), fund, bills.All));
+                }
+            }
+
+            if (books.Count > 0)
+            {
+                await held.SafePointAsync(cancellation);
+                lines.AddRange(await BookLinesAsync(index, books, longRead, rebuilt, live, fund, bills.All, output, cancellation));
+            }
+
+            await held.SafePointAsync(cancellation);
+
+            var worked = await PaperWork.WorkAsync(new PaperReads(databaseFile), index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, through, PaperFiguresRun.SettingsOf(dataRoot));
+
+            foreach (var family in prices.Concat(books.Select(book => book.Family)))
+            {
+                lines.Add(LiveLine(index, family, worked, bills.All));
+            }
+
+            var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
+
+            var longSectors = longRead is null ? null : VerdictSectors.OverRead(longRead.Read, map);
+
+            for (var at = first; at < lines.Count; at++)
+            {
+                lines[at] = Picking(Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors), recentSectors, longSectors);
+            }
+        }
+
+        var run = new VerdictRun(runId, started, through, lines, bills);
+
+        await held.SafePointAsync(cancellation);
+
+        if (proof)
+        {
+            Progress($"{Stage}: the proof page is written at {VerdictProof.Write(dataRoot, run)}; no row of the store was written");
+
+            return 0;
+        }
+
+        var rows = await StoreAsync(run, cancellation);
+
+        Progress(FormattableString.Invariant($"{Stage}: {rows} row(s) written under {runId}"));
+
+        return 0;
+    }
+
+    // A half worked as an account on the example account from its first session, each pick with what the account did with it,
+    // and its index's fund held over the same sessions.
+    public static VerdictLine Line(string index, string family, VerdictHalf half, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
+    {
+        if (half.Why is { } why)
+        {
+            return VerdictLine.Unwalked(index, family, half.Half, why == VerdictWalks.Rebuilding ? VerdictLine.Rebuilding : VerdictLine.NotWalked, why, Account.Size)
+                with { RecordEdge = half.Edge, Counted = half.Counted, Units = half.Units, Years = VerdictSplits.Years(half) };
+        }
+
+        var trades = half.Picks.Select(pick => pick.Trade(1)).ToArray();
+        var walk = PaperAccount.Walk(
+            Account,
+            [.. trades.OfType<PaperTrade>()],
+            half.Sessions,
+            (ticker, session) => half.Closes.TryGetValue((ticker, session), out var close) ? close : null,
+            oneHoldingFrom: DateOnly.MinValue);
+        var taken = new Dictionary<PaperTrade, PaperTaken>(ReferenceEqualityComparer.Instance);
+
+        foreach (var one in walk.Trades)
+        {
+            taken[one.Trade] = one;
+        }
+
+        var fundValues = FundValues(half.Sessions, fund, Account.Size);
+
+        return new VerdictLine(
+            index,
+            family,
+            half.Half,
+            VerdictLine.Walked,
+            null,
+            [.. half.Picks.Select((pick, at) => (pick, trades[at] is { } trade && taken.TryGetValue(trade, out var took) ? took : null))],
+            half.Edge,
+            half.Counted,
+            Account.Size,
+            walk,
+            VerdictArithmetic.Of(walk.Values, Account.Size, bills),
+            PaperBooks.Fund(index),
+            fundValues,
+            VerdictArithmetic.Of(fundValues, Account.Size, bills))
+        {
+            Units = half.Units,
+            Years = VerdictSplits.Years(half),
+        };
+    }
+
+    // A half's line with its picks split by its index against its 200-day average on each pick's night, over the closes of
+    // the series its index is read against.
+    public static VerdictLine Split(VerdictLine line, string series, IReadOnlyList<(DateOnly Session, decimal Close)> closes) =>
+        line.Half == VerdictHalf.Live || line.Units.Count == 0 ? line : line with { Sides = VerdictSplits.Sides(line.Units, closes), SidesSeries = series };
+
+    // A half's line with each closed pick's beta read off the readings held for its night and its result after beta over its
+    // index's fund, and the half's beta over them.
+    public static VerdictLine Betas(VerdictLine line, IReadOnlyDictionary<(DateOnly Night, string Ticker), double> readings, IReadOnlyList<(DateOnly Session, decimal Close)> fund)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, double? Beta, double? After)[] rows =
+        [
+            .. line.Rows.Select(row =>
+            {
+                double? beta = VerdictBetas.Closed(row.Pick) && readings.TryGetValue((row.Pick.Listed, row.Pick.Ticker), out var held) ? held : null;
+
+                return (row.Pick, beta, beta is { } one ? VerdictBetas.AfterBeta(row.Pick, one, fund) : null);
+            }),
+        ];
+
+        return line with { RowBetas = [.. rows.Select(row => (row.Beta, row.After))], Beta = VerdictBetas.Over(rows) };
+    }
+
+    // The words a sector heavyweight's same-sector line says in place of a figure.
+    public const string HeldAgainstItsSector = "its holdings are already held against their own sector's largest stocks";
+
+    // A half's line with each closed pick held against its sector's other members that night, a price family's from 2019 over
+    // the plan test's members and every other over the long read's, a book's holding over the same months; a sector
+    // heavyweight's saying it is already held against its sector.
+    public static VerdictLine Sectors(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0)
+        {
+            return line;
+        }
+
+        if (line.Family == HeavyweightRule.Name)
+        {
+            return line with { Sector = VerdictSectors.Over([], HeldAgainstItsSector) };
+        }
+
+        var walk = line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead;
+
+        if (walk is null)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, VerdictSectorRead? Read)[] rows =
+        [
+            .. line.Rows.Select(row => (row.Pick, !VerdictBetas.Closed(row.Pick) ? null
+                : row.Pick.BookHoldings is not null ? (row.Pick.Bought is { } bought ? walk.Holding(row.Pick.Ticker, bought, row.Pick.Sold!.Value) with { EveryMean = row.Pick.Benchmark } : null)
+                : row.Pick.Place is { } place ? walk.Of(row.Pick.Ticker, place)
+                : null)),
+        ];
+
+        return line with { RowSectors = [.. rows.Select(row => row.Read)], Sector = VerdictSectors.Over(rows) };
+    }
+
+    // A half's line with each closed pick's move from its night's close to the close of the session it ended held against the
+    // middle of every other member's of its index over the same closes, read off the same members as the sector line.
+    public static VerdictLine Picking(VerdictLine line, VerdictSectors? recent, VerdictSectors? longRead)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0
+            || (line.Half == VerdictHalf.Recent && !IsBook(line.Family) ? recent : longRead) is not { } walk)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, VerdictPicking? Read)[] rows =
+        [
+            .. line.Rows.Select(row => (row.Pick, VerdictBetas.Closed(row.Pick) ? walk.Picking(row.Pick.Ticker, row.Pick.Listed, row.Pick.Sold!.Value) : null)),
+        ];
+
+        return line with { RowPicking = [.. rows.Select(row => row.Read)], Picking = VerdictSectors.PickingOver(rows) };
+    }
+
+    // A fund held from the close before the first session given, at a size: each session's value the size times its close over
+    // that close, a session it holds no close for standing at the session before; none where it holds no close by the first.
+    public static IReadOnlyList<(DateOnly Session, decimal Value)> FundValues(IReadOnlyList<DateOnly> sessions, IReadOnlyList<(DateOnly Session, decimal Close)> fund, decimal size)
+    {
+        if (sessions.Count == 0)
+        {
+            return [];
+        }
+
+        var closes = new Dictionary<DateOnly, decimal>();
+
+        foreach (var (session, close) in fund)
+        {
+            closes[session] = close;
+        }
+
+        var before = fund.LastOrDefault(one => one.Session < sessions[0] && one.Close > 0m);
+        var from = before.Close > 0m ? before.Close : closes.GetValueOrDefault(sessions[0]);
+
+        if (from <= 0m)
+        {
+            return [];
+        }
+
+        var values = new List<(DateOnly Session, decimal Value)>();
+        var value = size;
+
+        foreach (var session in sessions)
+        {
+            if (closes.TryGetValue(session, out var close) && close > 0m)
+            {
+                value = size * close / from;
+            }
+
+            values.Add((session, value));
+        }
+
+        return values;
+    }
+
+    // The bills the sums read: in a proof run every year from the long ledger's first to the newest session's asked of the
+    // Treasury, and otherwise the bills stored, with each year that holds none and each from the newest stored one's on asked,
+    // so a year read in part is read again; each session's 3-month yield to the newest session where the Treasury published one.
+    async Task<VerdictBills> BillsAsync(bool proof, DateOnly through, CancellationToken cancellation)
+    {
+        IReadOnlyList<(DateOnly Session, double ThreeMonth)> held = proof ? [] : await HeldBillsAsync(cancellation);
+        var heldSessions = held.Select(bill => bill.Session).ToHashSet();
+        var before = feed.Requests;
+        var read = new List<(DateOnly Session, double ThreeMonth)>();
+        string? refused = null;
+
+        foreach (var year in Enumerable.Range(FirstBillYear, Math.Max(0, through.Year - FirstBillYear + 1)))
+        {
+            if (held.Count > 0 && held.Any(bill => bill.Session.Year == year) && year < held[^1].Session.Year)
+            {
+                continue;
+            }
+
+            try
+            {
+                read.AddRange((await feed.YearAsync(year, cancellation))
+                    .Where(yield => yield.ThreeMonth is not null && yield.Session <= through && !heldSessions.Contains(yield.Session))
+                    .Select(yield => (yield.Session, yield.ThreeMonth!.Value)));
+            }
+            catch (Exception failure) when (failure is ProviderRefusal or FormatException || (failure is OperationCanceledException && !cancellation.IsCancellationRequested))
+            {
+                refused ??= FormattableString.Invariant($"{year}: ") + (failure is OperationCanceledException ? "the Treasury did not answer in time on any try" : failure.Message);
+            }
+        }
+
+        (DateOnly Session, double ThreeMonth)[] fresh = [.. read.DistinctBy(bill => bill.Session).OrderBy(bill => bill.Session)];
+
+        return new VerdictBills([.. held.Concat(fresh).OrderBy(bill => bill.Session)], fresh, feed.Requests - before, refused);
+    }
+
+    async Task<IReadOnlyList<(DateOnly Session, double ThreeMonth)>> HeldBillsAsync(CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = HeldBills;
+
+        var bills = new List<(DateOnly Session, double ThreeMonth)>();
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            bills.Add((Day(reader.GetString(0)), reader.GetDouble(1)));
+        }
+
+        return bills;
+    }
+
+    // A price family's long half where its index's long ledger has been rebuilt; otherwise the half being rebuilt, none of its
+    // trades walked.
+    static VerdictLine LongLine(string index, string family, bool rebuilt, VerdictWalks.LongRead? longRead, IReadOnlyList<(DateOnly Session, decimal Close)> fund, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills, Action<string> progress)
+    {
+        if (!rebuilt)
+        {
+            progress($"{Stage}: the {family} on {index} is not walked over the long history, which is being rebuilt");
+
+            return VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.Rebuilding, VerdictWalks.Rebuilding, Account.Size);
+        }
+
+        return Line(index, family, longRead is null ? VerdictHalf.Unwalked(VerdictHalf.Long, NoLongRead) : VerdictWalks.LongHalf(longRead, family, progress), fund, bills);
+    }
+
+    public const string NoLongRead = "the store holds no member of the index over the long history, or its history ends before the first test year";
+
+    // Each live book's two halves, walked over the long read at the exit it trades, its lays read as the books' own long test
+    // reads them.
+    async Task<IReadOnlyList<VerdictLine>> BookLinesAsync(
+        string index,
+        IReadOnlyList<(string Family, string Rule)> books,
+        VerdictWalks.LongRead? longRead,
+        IReadOnlyDictionary<string, bool> rebuilt,
+        IReadOnlyList<RegisterRow> live,
+        IReadOnlyList<(DateOnly Session, decimal Close)> fund,
+        IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
+        TextWriter output,
+        CancellationToken cancellation)
+    {
+        if (longRead is null)
+        {
+            return [.. books.SelectMany(book => new[] { VerdictHalf.Long, VerdictHalf.Recent }.Select(half => VerdictLine.Unwalked(index, book.Family, half, VerdictLine.NotWalked, NoLongRead, Account.Size)))];
+        }
+
+        var lay = await VerdictWalks.BookLayAsync(longRead, output, cancellation);
+        var walks = BookRisk.LiveBooks(live, index, lay, longRead.Inputs.Quality, longRead.Inputs.Improving).ToArray();
+        var lines = new List<VerdictLine>();
+
+        foreach (var (family, rule) in books)
+        {
+            var walk = walks.FirstOrDefault(one => one.Rule == rule);
+
+            if (walk.Tape is null || walk.Book is null)
+            {
+                const string Off = "off its design's six settings, so the books' own test walks it at no stop and take-profit and its record box reads no figure at its exit";
+                var why = walk.Rule is null ? "its lay was not read: no fact or release the book reads is held" : Off;
+
+                lines.Add(VerdictLine.Unwalked(index, family, VerdictHalf.Long, VerdictLine.NotWalked, why, Account.Size));
+                lines.Add(VerdictLine.Unwalked(index, family, VerdictHalf.Recent, VerdictLine.NotWalked, why, Account.Size));
+
+                continue;
+            }
+
+            var exit = Core.Loop.BookExits.Of(family, index);
+            var holdings = family == QualityRule.Name && live.FirstOrDefault(row => row.Candidate == rule) is { } row
+                ? QualityCandidate.SettingsOf(CandidateEvaluator.Read(row.Parameters)).Holdings
+                : PaperBooks.BookHoldings;
+            var (recent, longHalf) = VerdictWalks.BookHalves(longRead.Read, family, walk.Tape, walk.Book((exit.Moves, exit.Multiple), exit.Half, exit.Placing), holdings, rebuilt[family], output.WriteLine);
+
+            lines.Add(Line(index, family, longHalf, fund, bills));
+            lines.Add(Line(index, family, recent, fund, bills));
+        }
+
+        return lines;
+    }
+
+    public async Task<bool> RebuiltAsync(string index, string family, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = Rebuilt;
+        command.Parameters.AddWithValue("$index", index);
+        command.Parameters.AddWithValue("$family", family);
+        command.Parameters.AddWithValue("$rebuilt_on", LongLedger.RebuiltOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) == 1;
+    }
+
+    // The rule's live account as Accounts walks it, from its first session, on the account the operator saved or the example
+    // one, with the figures once its weeks reach the live line's wait.
+    VerdictLine LiveLine(string index, string family, PaperWorked worked, IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills)
+    {
+        var settings = PaperFiguresRun.SettingsOf(dataRoot);
+
+        if (worked.Views.FirstOrDefault(view => view.Family == family && view.Standing == PaperAccountView.Live) is not { Walk: { } walk })
+        {
+            return VerdictLine.Unwalked(index, family, VerdictHalf.Live, VerdictLine.NotWalked, "no live account of the rule has begun", settings.Size);
+        }
+
+        var fund = FundValues([.. walk.Values.Select(one => one.Session)], [.. worked.FundCloses.OrderBy(one => one.Key).Select(one => (one.Key, one.Value))], settings.Size);
+
+        return new VerdictLine(
+            index,
+            family,
+            VerdictHalf.Live,
+            VerdictLine.Walked,
+            null,
+            [],
+            null,
+            0,
+            settings.Size,
+            walk,
+            VerdictArithmetic.Of(walk.Values, settings.Size, bills, VerdictArithmetic.LiveLineWait),
+            PaperBooks.Fund(index),
+            fund,
+            VerdictArithmetic.Of(fund, settings.Size, bills, VerdictArithmetic.LiveLineWait));
+    }
+
+    // A market series' closes from the session given to the newest: an index's fund's from just before the first session the
+    // sums read, and the series an index's 200-day average is read on from its first.
+    async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> ClosesAsync(string series, DateOnly from, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = FundCloses;
+        command.Parameters.AddWithValue("$series", series);
+        command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$to", "9999-12-31");
+
+        var closes = new List<(DateOnly Session, decimal Close)>();
+
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+        while (await reader.ReadAsync(cancellation))
+        {
+            closes.Add((Day(reader.GetString(0)), Money.FromStorage(reader.GetString(1))));
+        }
+
+        return closes;
+    }
+
+    // An index's sectors as they stood, read once for every line of it.
+    async Task<VerdictSectorMap> SectorMapAsync(string index, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        return await VerdictSectorMap.ReadAsync(connection, index, cancellation);
+    }
+
+    // Each night's beta reading for each stock asked, under the catalogue's version now; a night holding none, or read under
+    // another version, left out.
+    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, CancellationToken cancellation)
+    {
+        var betas = new Dictionary<(DateOnly Night, string Ticker), double>();
+
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = SessionBeta;
+
+        var indexCode = command.Parameters.AddWithValue("$index", index);
+        var session = command.Parameters.Add("$session", SqliteType.Text);
+        var ticker = command.Parameters.Add("$ticker", SqliteType.Text);
+
+        foreach (var key in asked.Distinct())
+        {
+            session.Value = Text(key.Night);
+            ticker.Value = key.Ticker;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            if (await reader.ReadAsync(cancellation) && VerdictBetas.Of(reader.GetString(0), reader.GetString(1)) is { } beta)
+            {
+                betas[key] = beta;
+            }
+        }
+
+        return betas;
+    }
+
+    const string SessionBeta = "SELECT readings, pin FROM session_reading WHERE index_code = $index AND session_date = $session AND ticker = $ticker;";
+
+    // Every line of the run in one transaction with its row on the run log: the bills new to the store, each line's account, and
+    // each half's picks and each line's weeks for the newest run alone.
+    async Task<int> StoreAsync(VerdictRun run, CancellationToken cancellation)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+
+        var rows = 0;
+        var workedAt = Instant(clock.UtcNow);
+
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        async Task<int> ExecuteAsync(string statement, params (string Name, object? Value)[] parameters)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.Transaction = transaction;
+            command.CommandText = statement;
+
+            foreach (var (name, value) in parameters)
+            {
+                command.Parameters.AddWithValue(name, value ?? DBNull.Value);
+            }
+
+            return await command.ExecuteNonQueryAsync(cancellation);
+        }
+
+        foreach (var (session, threeMonth) in run.Bills.Fresh)
+        {
+            rows += await ExecuteAsync(InsertBill, ("$session_date", Text(session)), ("$three_month", threeMonth), ("$run_id", run.RunId));
+        }
+
+        foreach (var line in run.Lines)
+        {
+            var keys = new (string, object?)[] { ("$index_code", line.Index), ("$family", line.Family), ("$half", line.Half) };
+            var values = line.Walk?.Values ?? [];
+            var (fall, fundFall) = (line.Account.Fall, line.FundFigures.Fall);
+
+            rows += await ExecuteAsync(
+                InsertAccount,
+                [
+                    ("$run_id", run.RunId), .. keys, ("$state", line.State), ("$why", line.Why),
+                    ("$first_session", values.Count > 0 ? Text(values[0].Session) : null),
+                    ("$last_session", values.Count > 0 ? Text(values[^1].Session) : null),
+                    ("$picks", line.Picks), ("$counted", line.Counted), ("$record_edge", line.RecordEdge),
+                    ("$taken", line.Taken), ("$no_cash", line.NoCash), ("$skipped", line.Skipped), ("$no_trade", line.NoTrade),
+                    ("$weeks", line.Account.Weeks.Count), ("$start_value", Money.ToStorage(line.Start)),
+                    ("$end_value", values.Count > 0 ? Money.ToStorage(Value(values[^1].Value)) : null),
+                    ("$sharpe", line.Account.Sharpe), ("$fall", fall?.Fall), ("$fall_high", Text(fall?.High)), ("$fall_low", Text(fall?.Low)),
+                    ("$fall_back", Text(fall?.Back)), ("$fall_weeks", fall?.Weeks), ("$fund", line.Fund),
+                    ("$fund_end_value", line.FundValues.Count > 0 ? Money.ToStorage(Value(line.FundValues[^1].Value)) : null),
+                    ("$fund_sharpe", line.FundFigures.Sharpe), ("$fund_fall", fundFall?.Fall), ("$fund_fall_high", Text(fundFall?.High)),
+                    ("$fund_fall_low", Text(fundFall?.Low)), ("$fund_fall_back", Text(fundFall?.Back)), ("$fund_fall_weeks", fundFall?.Weeks),
+                    ("$worked_at", workedAt), ("$beta", line.Beta?.Beta), ("$beta_picks", line.Beta?.Picks), ("$no_beta", line.Beta?.NoReading),
+                    ("$after_beta", line.Beta?.AfterBeta), ("$after_beta_picks", line.Beta?.AfterPicks),
+                    ("$sector_picks", line.Sector is { Why: null } held ? held.Picks : null), ("$sector_lone", line.Sector is { Why: null } lone ? lone.Lone : null),
+                    ("$no_sector", line.Sector is { Why: null } none ? none.NoSector : null), ("$sector_edge", line.Sector?.Edge),
+                    ("$every_edge", line.Sector?.EveryEdge), ("$sector_why", line.Sector?.Why),
+                    ("$picking_picks", line.Picking?.Picks), ("$picking_beat", line.Picking?.Beat), ("$picking_share", line.Picking?.Share),
+                ]);
+
+            if (line.Half != VerdictHalf.Live)
+            {
+                for (var ordinal = 0; ordinal < line.Rows.Count; ordinal++)
+                {
+                    var (pick, taken) = line.Rows[ordinal];
+                    var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
+                    var sector = ordinal < line.RowSectors.Count ? line.RowSectors[ordinal] : null;
+                    var picked = ordinal < line.RowPicking.Count ? line.RowPicking[ordinal] : null;
+
+                    rows += await ExecuteAsync(
+                        InsertTrade,
+                        [
+                            ("$run_id", run.RunId), .. keys, ("$ordinal", ordinal), ("$ticker", pick.Ticker), ("$listed", Text(pick.Listed)),
+                            ("$bought", Text(pick.Bought)), ("$sold", Text(pick.Sold)), ("$result", pick.Result), ("$benchmark", pick.Benchmark),
+                            ("$edge", pick.Edge), ("$buy", Stored(pick.Buy)), ("$stop", Stored(pick.Stop)), ("$sale", Stored(pick.Sale)),
+                            ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
+                            ("$beta", beta), ("$after_beta", afterBeta),
+                            ("$sector", sector?.Sector), ("$sector_others", sector?.Others), ("$sector_mean", sector?.SectorMean), ("$every_mean", sector?.EveryMean),
+                            ("$move", picked?.Move), ("$middle_move", picked?.Middle), ("$beat", picked?.Beat is { } beat ? (beat ? 1L : 0L) : null),
+                        ]);
+                }
+            }
+
+            foreach (var (name, weeks) in new[] { ("account", line.Account.Weeks), ("fund", line.FundFigures.Weeks) })
+            {
+                foreach (var week in weeks)
+                {
+                    rows += await ExecuteAsync(
+                        InsertWeek,
+                        [
+                            ("$run_id", run.RunId), .. keys, ("$line", name), ("$session_date", Text(week.Session)),
+                            ("$value", Money.ToStorage(Value(week.Value))), ("$result", week.Result), ("$bill", week.Bill),
+                        ]);
+                }
+            }
+
+            foreach (var year in line.Years)
+            {
+                rows += await ExecuteAsync(
+                    InsertYear,
+                    [
+                        ("$run_id", run.RunId), .. keys, ("$year", year.Year), ("$picks", year.Picks), ("$edge", year.Edge),
+                        ("$call", year.Call), ("$complete", year.Complete ? 1L : 0L),
+                    ]);
+            }
+
+            foreach (var side in line.Sides)
+            {
+                rows += await ExecuteAsync(
+                    InsertMarket,
+                    [("$run_id", run.RunId), .. keys, ("$side", side.Side), ("$series", line.SidesSeries), ("$picks", side.Picks), ("$edge", side.Edge)]);
+            }
+        }
+
+        await ExecuteAsync(
+            AppendRun,
+            ("$run_id", run.RunId), ("$stage", Stage), ("$started_at", Instant(run.Started)), ("$ended_at", Instant(clock.UtcNow)),
+            ("$outcome", run.Bills.Refused is null ? "ok" : "partial"), ("$rows_written", rows), ("$network_requests", run.Bills.Requests),
+            ("$detail", Detail(run)));
+
+        await transaction.CommitAsync(cancellation);
+
+        return rows;
+    }
+
+    // What the run page reads of a run: each line's state, its picks and what its account took, its weeks and the bills.
+    public static string Detail(VerdictRun run) =>
+        string.Join(
+            "; ",
+            run.Lines.Select(line => line.State != VerdictLine.Walked
+                ? FormattableString.Invariant($"{line.Index} {line.Family} {line.Half}: {line.State}")
+                : FormattableString.Invariant($"{line.Index} {line.Family} {line.Half}: {line.Picks} pick(s), {line.Taken} taken, {line.NoCash} with no cash, {line.Account.Weeks.Count} week(s)"))
+                .Append(FormattableString.Invariant($"{run.Bills.Fresh.Count} bill(s) new from {run.Bills.Requests} request(s) to the Treasury"))
+                .Append(run.Bills.Refused is { } refused ? "the Treasury refused " + refused : "the Treasury answered every year asked"));
+
+    // How a pick stood in the account: taken, skipped for want of cash, skipped for another reason, or no trade of it.
+    public static string TakenWords(VerdictPick pick, PaperTaken? taken) =>
+        pick.NoTrade is not null || taken is null ? "no trade"
+        : taken.Skipped is null ? "taken"
+        : taken.Skipped == PaperAccount.UnderTheCash ? "no cash"
+        : "skipped";
+
+    // An account's value as stored, to the hundredth of a cent.
+    public static decimal Value(decimal value) => PriceForm.Round(value);
+
+    static string? Stored(decimal? price) => price is { } value ? Money.ToStorage(value) : null;
+
+    static string? Text(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    static string Instant(DateTimeOffset at) => at.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+
+    static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

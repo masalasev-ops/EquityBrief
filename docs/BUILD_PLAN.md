@@ -1343,3 +1343,302 @@ On the operator's answer of 2026-12-07 in place of item 4 of their addendum, kep
 
 **Done when** the walk selling at the take-profit during the day is worked by hand over constructed bars for a day whose high reaches the take-profit, a day opening past it, a day whose range holds both the stop and the take-profit and a stop reached on a close; each running rule's long-test result stands in the entry beside its close-based result on every index, read off the store by a query the entry names; every variant is registered, each in its own slot with no other retired, and its first paper night is read back; a replay over two copies of the store shows every live rule's trades and every book's holdings unchanged; the standing entry, the loop's rows and the promote control are read back over a constructed store at 1440 and a true 390 in both palettes, the control refused before the run that enables it; and one mutation of each rule the stage adds is shown red, the rule stated before the run.
 
+## Phase 25: making the verdicts harder to fool
+
+**Visible output at 25.1.** The S&P 500's Pullback rule walked as an account over 2005 to 2018 and over 2019 on, with its Sharpe ratio against Treasury bills, its worst fall from a high and the weeks it took to recover, each beside SPY's over the same weeks, drawn on a plain proof page the sums job writes as a file under the data root. The operator opens it in a browser. It reads the store read-only and writes no row of it.
+
+**What this phase is for.** Section 6 of the roadmap of 2026-12-04 and the operator's order of 2026-12-08, kept word for word in `prompts/2026-12-08-25.0-phase-25-plan-order.md` with their answers, changes, corrections and ruling since, the order's eleven rules restated here so the corpus holds them:
+
+1. Its own worktree and branch from main, never the night's checkout. The sums and their stored figures come first and touch no page. The page sections come only after the last pull request of 24.59 has merged to main, the branch then rebased onto main and the sections built on 24.59's layout.
+2. Nothing merges until phase 24 is signed off, because a merge changes the build and restarts the three clean nights the sign-off waits on.
+3. Read-only on stored history: no rule, pick, revision, pin or live trade changes.
+4. The sums run as their own job, never alongside the night, the picker, the fill checks, the sweep or the monthly run. Each figure is worked out once and stored, and the pages read it ready-made.
+5. The first stage ends with one rule's figures on one index drawn somewhere the operator can open.
+6. Each stage adds its expected figures to the frozen fixture, and names each figure checked by hand against the store and how.
+7. Sharpe uses Treasury bills as the risk-free rate.
+8. The 2005 to 2018 halves say "Being rebuilt" until each index's long ledger rebuild is done.
+9. Beta and the same-sector comparison are shown beside the four checks and are not checks a change must pass.
+10. Every figure in plain words with its comparison named; each new page and section in the sweep, held to 3 seconds.
+11. The last stage: `tools/ci.ps1` and `tools/verify-phase.ps1` green on the branch, and screenshots at 1440 and a true 390 in both palettes of each rule's page, the picker's accounts and the loop.
+
+The operator's changes of 2026-12-09, from phase 24's stage 24.60, kept word for word with the order:
+1. The rebase waits for 24.60a to 24.60d to merge as well as 24.59. At the rebase, this section goes into the live `BUILD_PLAN.md` only, never an archive, and each of the branch's PROGRESS, CHANGELOG and DECISIONS entries goes into the live file under 24.60's lifecycle. A decision it supersedes moves to `docs/archive/DECISIONS-previously-decided.md`.
+2. Every addition to `ARCHITECTURE.html` and `HOW_IT_WORKS.html` goes above the reader's two blocks at the end of each file and never edits them. Each stage that touches either document runs the reader's browser test and its block check, and both are in that stage's done conditions.
+3. 25.13's screenshots add each document's pages for the new sections, at 1440 and a true 390 in both palettes, as the reader draws them.
+
+The operator's ruling of 2026-12-10, kept word for word with the order: "i know phase 24 has not been signed off but i need this to start". Phase 25 is planned and built now, ahead of phase 24's sign-off, which stays owed to a fresh session and is discharged by no checkpoint of phase 25. Phase 23's sign-off stays owed as well, done later in a session of its own as phase 24's finishing order has it.
+
+The operator's ruling of 2026-12-11, kept word for word in `prompts/2026-12-11-25.6-merge-each-stage.md`: "This is why i think you need to create PRs and merge as you get every stage done. There will be corrections and whatever else. Once you are done fixing and are at a proper mergeable state please merge and then continue with next stages". It sets rule 2 aside: 25.0 to 25.6 merge as one pull request with `main` merged into them, and each stage after by a pull request of its own once both gates are green over its exact tree, phase 24's sign-off still owed (see: Each stage of phase 25 merges to main once both gates are green, ahead of phase 24's sign-off which stays owed).
+
+The operator's answers of 2026-12-11, kept word for word in the same file:
+- The store's register is read once, read-only, for 25.7's reasons, the run's start and length stated.
+- "The sums does not need to wait for off peak, i have rescheduled it for 5 am, the local model's runs and the store's copy too: yes", and then: "no sums dont need to wait." The sums wait for what 25.1 built and for nothing more.
+- "SPY on price alone: yes, the same as the rules' results, which count traded prices without dividends. The account card says so in one line: "Both without dividends.""
+- The proof runs and checks by hand for 25.1 to 25.6 run on the store read-only, each command named in its entry before it runs.
+
+**What the planning pass found.** Read-only on 2026-12-08 at adbf59c8, on 2026-12-09 at 2638ecb1 and on 2026-12-10 at d4d4308b.
+- **The rule page** (`#/paper/rule/<family>`, `SinglePageApp.Revisions.cs` `RulePart`) draws the rules as links, the running revision's card, "How it has done" (the scorecard's two halves, the three indexes together, the long history; `MarkRenderer.Revisions.cs` `HowItHasDone`), the variants, and a folded "Earlier revisions" table: revision, ran, what the next revision changed, trades, result. 24.59, merged, makes every count say which revisions it covers and names the revision on every trade a replaced revision bought.
+- **The picker's accounts** (`#/picker/trades`) are, since 24.59 merged, a statement per account (started with, closed result, open result, account now, cash, in open trades, return, random picks), each pick's named facts in full.
+- **The loop** (`#/loop`) opens, since 24.59 merged, on "Still being judged" cards, each with its year-by-year record and four checks, then the month's changes as one table nearest the bar first. The four checks are 15.20's "What a change must pass": the bar; better in three of five complete test years with the latest better; the total less the rule's above nothing with the five largest left out of each side; the count.
+- **What `main` holds**, at d4d4308b, with 24.59 done and 24.60a to 24.60d merged. The Ledger page opens on one table, a setup type a row with its verdict (#914). The pages' first reads come off indexes of their own, migrations 199 and 200 (#911), and migration 201 drops the one the night rewrote on every row (#912). Neither touches the three page groups. Migration 201 is `main`'s newest, so phase 25's migrations take the numbers after `main`'s newest at the rebase. Phase 24's finishing order runs on after its sign-off with the take-profit stage, 24.61, which draws a variant beside each running revision on the Improvement loop, and then 24.45; the page stages are built on whatever of them `main` holds at the rebase.
+- **24.60.** 24.60a to 24.60d have merged. `docs/archive/` holds the earlier parts of PROGRESS, CHANGELOG, BUILD_PLAN's finished phases, DECISIONS' Previously decided and the checks roster's history, each read with its live file as one record; a decision superseded from now on moves to `docs/archive/DECISIONS-previously-decided.md`. 24.60d, merged in PR 920 with its corrections after it, inlines the documents' reader in `ARCHITECTURE.html` and `HOW_IT_WORKS.html` as two blocks, one style and one script, each marked with an id, just before `</body>`. Its source is `tools/docs-reader/`, written in by `tools/docs-reader-apply`. A check holds each document's two blocks to that source byte for byte, `EachDocumentsReaderIsItsSourceByteForByte`, and the browser tests open both documents through the reader, `EachDocumentReadsASectionAtATimeFindsEverySectionAndOpensEveryLinksTarget` and `EachDocumentWithItsScriptsBlockedReadsAsItIsWritten`: the sidebar, search, every "#id" link, "Whole page", no console error, and each document read with scripts blocked.
+- **#919**, merged: a run waiting for its time or for another run holds nothing back until ten minutes before its own work begins (see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins).
+- **The rule generator.** Phase 23's section and two decisions name a rule generator as phase 25. The roadmap of 2026-12-04 records it folded into phase 24, the AI stock picker writing, testing and using rules of its own at 24.26 to 24.33, with phase 25 the checks that make the verdicts harder to fool and the old phase 26 keeping its number. Those passages stand as written.
+- **Revisions** come from `RuleRevisions.Of` (a run of registrations stating the same settings) and `CodeRevisions.All` (a change in code, with one sentence of what it changed). No table stores why a revision was made.
+- **The figure the phase tests** is the record box's: the plan's test of its buy and sell points from 2019 (`PlanPointTest`) and the per-rule test over the long history to 2018 (`WalkForwardTester.Long`, `loop_rule` rows of `history = long`). `loop_rule_unit` keeps each unit's day and edge but not its stock or its exit day, so the sums walk the trades again through the same code, unchanged.
+- **"Being rebuilt"** is already drawn by the record box (`MarkRenderer.SetupRecord.cs`), read by `ReadApi.SetupRecords.cs`: an index's long box reads a figure only after a `ledger-build-long-<index>` run on or after `SetupLongRecord.LongRebuiltOn` and a newer per-rule long run (see: A price family's record box draws the long test's years to 2018 beside its record from 2019, the long box saying it is being rebuilt until the long ledger is).
+- **The account walk** exists: `PaperAccount.Walk` gives the account's value at each session's close, each session's return, the trades taken and skipped for want of cash, and its worst drop; `PickerAccounts.Walk` does the same for the picker. `AccountSettings.Example` is the account Paper trading sizes on until the operator saves their own: $100,000, risking 1% a trade.
+- **Beta** is a ledger reading on every session from 2005 (`LedgerReadings` "beta": the slope of a member's daily returns over the year before on its index's own series), held in `session_reading`.
+- **Sectors as they stood** are read by `Core/History/SectorMap.cs` (see: The sector splits read a sector as it stood off the funds' industry headings through a stated map, and the filed GICS sector after the schedules end) (see: A company's sector on a session is the GICS sector the provider files, with the fourteen moves of 2023-03-17 read by date).
+- **The 200-day line** is the breakout's market switch: the index's close above the average of its 200 closes ending on the night (see: The breakout and the earnings drift each register a variant listing only on nights its market switch is open, each family registered again whole and its records replayed).
+- **Each index's fund** is `FundLine.Funds`: SPY, IJH and IJR. `FundLine.Edge` already states a result less its fund's move over the same sessions in the result's risk (see: Every result over the long history is judged against the benchmark as ruled, with its index's own fund held over the same sessions as a second line).
+- **Treasury bills.** The night's Treasury reader keeps the 3-month par yield in `treasury_yield.three_month` from 21.13 only. Sessions kept before it carry none, nothing updates a row, and no year before 2026 is held. The same free, keyless Treasury answer the night already asks holds the 3-month column back to 1990, one request a year. No paid source is needed and none is planned.
+- **Waiting.** `HandRuns` makes a run started by hand wait for the night, the picker, the proof, the sweep and a fill check. It does not wait for the monthly run, and a scheduled run does not wait at all. The sums job must wait for all six whoever starts it.
+- **Pins.** The walks the sums need sit in pinned sources. Calling them changes no pin; editing one moves every rule's pin. `FixtureExpectations.PromotionCase.cs` already asserts that a stage's sources are none of the pinned ones, and each sums stage carries the same assertion.
+- **Migrations before the merge.** Migrations reach the store only in the merge step, so before the merge the branch can never write a table to the operator's store. The proof mode therefore reads the store read-only and writes a file. Pages reading the stored sums can only be seen over a copy before the merge.
+
+**What is the operator's.** Every run over the store or a copy of it, named with its command before it starts. Registering the sums job's weekly task once 25.1 has merged. No spend.
+
+**The operator's answers of 2026-12-08 on the plan's forks**, kept word for word with the order:
+- The sums run weekly in a window outside the night, the picker, the fill checks, the sweep and the monthly run, and once more after each monthly run finishes.
+- Each revision's reason is a committed line beside `CodeRevisions`, written at 25.7 for every existing revision of every live rule on all three indexes from DECISIONS, PROGRESS or the loop's approvals, each citing where it came from, so the sweep's first run finds no "No reason recorded".
+- A revision changed no trade where the revision before it, walked over the same nights the revision ran, lists the same trades.
+- The page stages are drawn over one copy of the store on C:, its size and C:'s free space stated before it is made, the branch's migration applied to the copy alone, removed after 25.13 with the space it freed stated.
+
+**How it is built.** One branch, `phase-25-verdicts`, in its own worktree beside the checkout in the same parent folder, `E:\Stock Analysis  Tool Ideas\EquityBrief-phase-25`, with two spaces between "Analysis" and "Tool" as on disk, cut from `main` at d4d4308b. Each stage is one commit meeting CLAUDE.md's nine conditions on its own, its PROGRESS entry written before its verifying run, both gates green over its tree. From the operator's ruling of 2026-12-11 the stages go to `main` by pull request as they are done: 25.0 to 25.6 together, then each stage on a branch of its own cut from `main` in the same worktree.
+
+- **Main merged in.** `main` is merged into the branch, never rebased onto, before each pull request, its migrations already numbered after `main`'s newest since 24.59 and 24.60a to 24.60d had all merged when the branch was cut.
+- **The records.** This section stands in the live `BUILD_PLAN.md` alone, never in an archive. Each of the branch's PROGRESS, CHANGELOG and DECISIONS entries is placed in the live file, after `main`'s newest, as 24.60's lifecycle has it, and no archive gains or loses an entry. A decision phase 25 supersedes moves whole, its reasoning kept, to `docs/archive/DECISIONS-previously-decided.md`; none is superseded as planned. `RecordAppendOnly` and `decision-resolves` pass across each live file and its archives.
+- **The two documents.** Every addition to `ARCHITECTURE.html` and `HOW_IT_WORKS.html` stands above the reader's two blocks and never edits them. "The reader's two checks" below means the reader's browser tests and the check holding each document's two reader blocks to `tools/docs-reader/`. Each stage that touches either document runs both and has them passing in its done conditions.
+- **The pull requests.** Each merges with both gates green over its exact tree, by `tools/merge`, which applies the migrations it carries. No stage edits a source a rule's pin covers. A stage that finds it cannot get a figure without doing so stops and brings it to the operator as a pin move, replayed before any merge (see: A pull request that moves a rule's pin is never merged before its replay passes). **Items that would move a pin:** none as planned. The three at risk, each built so it moves none and asserted so: 25.1 and 25.2, whose trade lists come from the plan's test and the per-rule walk; 25.5, whose same-sector mean groups the per-member results that `PlanPoints.BenchmarkOf` averages; and 25.7, which walks an earlier revision's settings through the evaluators. Each does its work in new sources of its own and edits none of these.
+
+**The claims phase 25 adds** at each stage: the component's catalogue and matrix rows, its stores, section 17's constants, section 18's rows and, at the page stages, section 15's rows. Each count is read off the phase report and stated in the stage's entry before its verifying run.
+
+### 25.0 Planning
+Writes this section; ARCHITECTURE section 20's row for the phase; the decisions the stages cite and the one recording the operator's ruling of 2026-12-10, listed below; and the order's eleven rules, its changes and the ruling above. The order, the answers, the changes, the corrections and the ruling are kept word for word in `prompts/2026-12-08-25.0-phase-25-plan-order.md`.
+
+Where each document gains phase 25's text, all of it above the reader's two blocks: in `ARCHITECTURE.html`, a new subsection 13.17 "The verdict sums" after 13.16, the last of section 13, so no heading renumbers; the component catalogue's row; rows in 15.20, 15.21, 15.26, 16, 17, 18 and 20. In `HOW_IT_WORKS.html`, a new unnumbered subsection "Telling skill from risk, one sector and a few good years" at the end of section 10, and passages in 11 "Paper trading" and 12 "The screens". This pass writes section 20's row; the sums stages write 13.17 and the catalogue, 16, 17 and 18 rows; the page stages write the section 15 rows and the guide's passages.
+
+At 25.1 section 17 gains the row "The live line's wait", its value 26, its unit an account's weeks of results before its Sharpe ratio and worst fall are drawn, held by the sums job's own constant. That row is the one place the corpus states the figure, and every done condition below quotes it by its name and value.
+
+Decisions written here, each name with at most one comma:
+- The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+- Treasury bills are the three-month par yield the Treasury publishes, read a year a request into a table of their own
+- Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
+- Sharpe is read off an account's weekly results above the week's Treasury bill
+- A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+- The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+- Picking against trading counts the picks that rose more than the index's middle stock over the days held
+- Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+- A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild
+- Beta and the same-sector comparison stand beside the four checks and decide nothing
+- A revision changed no trade where the revision before it lists the same trades over its sessions
+- A revision's reason is a committed line citing the decision, entry or approval it came from
+- Phase 25 is planned and built before phase 24's sign-off, which stays owed and comes before any of it merges
+
+**Done when** every decision the stages cite resolves; no done condition below waits on the calendar or names a span of weeks or sessions; section 20 carries one row for every phase this plan holds; the stage texts are checked against the harness's written subjects before the filtered run; the reader's two checks pass over `ARCHITECTURE.html`; and the checks reading the documents pass over the tree carrying the entry, a documents-only change, with `tools/ci.ps1` green over `main` as its newest entry records. Committed as `Phase 25 / 25.0 - planning: making the verdicts harder to fool` on the operator's ruling of 2026-12-10, its PROGRESS entry `### 25.0 planning - ...` opening "Not a checkpoint entry" and carrying phase 24's sign-off as owed.
+
+### 25.1 The sums job, Treasury bills and one rule's account
+**Builds.** The worker verb `verdict-sums` (catalogue component "Verdict sums") with `tools/verdict-sums` and `tools/verdict-sums.ps1`.
+- **Waiting.** It waits before it begins, and at each safe point between two rules, for the night, the picker, the proof, the sweep, a fill check and the monthly run, whoever started it. A run under way stops at its next safe point when one of them appears. A second sums run started while one waits or runs ends at once, naming it. While it waits it says so under the data root's `waiting/` folder and names nothing under `running/`, naming itself there only as its wait ends, since the end of a wait for another run cannot be known before it comes; the merge script's guard leaves it out as it leaves every waiting run (see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins).
+- **When it runs.** RUNBOOK holds the command that registers its own weekly task, on Saturdays at 14:00 UTC, when none of the six is scheduled. On a month's first Saturday the monthly run is going at that hour, and the task waits for it. `tools/monthly` and `tools/monthly.ps1`, once the monthly run has ended, start `tools/verdict-sums` as a process of its own, which waits as any sums run does. The operator registers the task after the phase merges.
+- **The bills step.** It reads the Treasury's daily par yield curve, one request a year from 2005 to the newest year, and keeps the 3-month column a session a row, parsing each year's file as the night parses it, with no line of the night's own code changed.
+- **The trades.** For one live rule, the S&P 500's Pullback, it lists every pick from the same two walks that give its record box its figures: the plan's test from 2019 and the per-rule walk over the long history to 2018. Each pick carries its stock, the night that listed it, its buy and sale sessions, its result per $1 risked and its benchmark.
+- **The account.** Each half is walked through `PaperAccount.Walk` on `AccountSettings.Example`, whatever account the operator has saved: 1% risked a trade, at most `PaperAccount.AccountCap` in one stock, and no buy without the cash.
+- **The figures.** Each week's value at its last session's close. The Sharpe ratio: the mean weekly result above that week's bill, over its standard deviation, times the square root of 52. The worst fall from a high, read on each session's close, with the day of the high, the day of the low and the weeks from the low back to the high, or "not back yet" with the weeks so far. SPY held over the same sessions, worked the same way.
+- **The live line.** The rule's account as Accounts walks it, from its first session: the weeks of results it holds, and the same figures once those weeks reach section 17's row "The live line's wait", 26, which this stage adds with the job's constant holding it.
+- **The proof mode.** `--proof` reads the store read-only, asks the Treasury for the years it needs, writes no row, and writes the proof page `<data root>/verdict-sums/<run>.html`, a new file each run, none removed. The page lists each figure with what it was worked from: the weeks' values, the bills used, the picks taken and skipped.
+
+**Reads.** `candidate_register`; the ledger's setups and the long ledger's setups through the two walks; the bars and the long history's bars for each held stock's closes; SPY's stored daily closes and their long history; `run_log` for the rebuild condition; the Treasury's yearly file.
+
+**Writes.** `treasury_bill`; `verdict_trade` (a pick a row); `verdict_account` (a rule, half and run a row); `verdict_week` (a week a row, values as TEXT and returns as REAL); run log rows. All append only, rows standing under their run, the pages reading the newest finished run. The migration takes the number after `main`'s newest.
+
+**Fixture adds** `fixtures/verdict-sums-<its last session>/`, constructed and declared so in its manifest, with one Treasury year file captured with its endpoint and instant. Expectations, worked by hand and stated as worked by hand: `bills.json` (three sessions' 3-month yields read off the captured file); `account.json` (a 12-stock, 3-sector constructed index over the sessions of 2020, one half of a record, its twelve picks walked as one account: ten trades taken, one skipped for want of cash and one that made no trade, each week's value, the Sharpe ratio, the worst fall with its high, low and weeks back, the live line a week short of its wait and at it, and SPY's same figures). Each half is walked by the same account code over its own picks; the long half walked over a constructed rebuild is 25.2's second done condition, and the store a run walks, its picks taken from the two walks, is constructed beside the fixture by the stage's tests.
+
+**Done when** (1) over the fixture, every figure in `bills.json` and `account.json` equals the job's; (2) the walk's mean result less benchmark over every pick equals the record box's figure for the rule over the constructed store, to the cent; (3) a run started while a constructed marker of each of the six is held waits, a run under way stops at its next safe point when one appears, and a second sums run started while one waits ends at once; (4) a sums run waiting on a constructed marker stands under `waiting/` and names nothing under `running/`, the merge script's guard leaves it out, saying so, and it names itself under `running/` once the marker is gone, each asserted over the constructed folders; (5) both monthly scripts start the sums script after the monthly run has ended, asserted off each script, and `tools/verdict-sums.ps1` and `tools/monthly.ps1` each hand every step to their bash script through `tools/run-bash.ps1`, so the two scripts of each pair run the same steps, asserted off each script, since `ci-parity` reads `tools/ci.*` alone; (6) the stage's sources are none of the pinned ones, asserted as `FixtureExpectations.PromotionCase.cs` asserts it; (7) every new table is declared in SCHEMA with its writer and section 17's row "The live line's wait", 26, is held by the job's constant, with `writer-ownership`, `store-never-deleted`, `clock-usage` and `pinned-constants` passing; (8) the reader's two checks pass over `ARCHITECTURE.html`; (9) the proof mode over the operator's store, on their word, writes the proof page for the S&P 500's Pullback, and every table's row count is the same before and after; and (10) one mutation, chosen before the run by the rule "the first assertion of the stage's first expectations file", is shown red.
+
+**The operator can open** the proof page for the S&P 500's Pullback.
+
+**Checked by hand against the store, read-only, each query named in the entry:** the 2019-on Sharpe ratio, worked in a spreadsheet from the proof page's weekly values and bills and from the same weeks read by query off the bars; the worst fall's high and low read off those weeks; three bill values against the Treasury's published table (2008, 2015, 2023); and the mean over every pick through the record box's newest session against the Pullback card's record box.
+
+### 25.2 Every live rule on every index
+**Builds.** The sums widened to every live rule on the three indexes, the swing families and the books. A book is walked as its account holds it, its figures in points a month as its record box reads them. The long half is walked only for an index whose long ledger rebuild condition holds, read as the record box reads it. Otherwise the half is stored as being rebuilt and not walked. A book whose history holds no year before 2019 stores that, in the record box's words. The live line covers each rule's account. The proof page lists every rule.
+
+**Reads and writes** as 25.1.
+
+**Fixture adds** `rules.json`, figures by hand: a constructed register of the three indexes, one price rule and one book each; a book's holdings and months over a constructed tape, its half to 2018 with its index's long ledger rebuilt and not, and the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk over a constructed long read, its record box's figure read off a constructed store once a rebuild row and a later long run stand; and the live line's weeks either side of its wait.
+
+**Done when** (1) every figure in `rules.json` equals the job's; (2) the index with no rebuild stores its long half as being rebuilt and walks no trade of it, and with a constructed rebuild row and a later run it walks it; (3) each live rule's mean over every pick equals its record box's figure over the constructed store; (4) the live line's count of results equals the count worked by hand from the account's first session, and the figures appear once that count reaches section 17's row "The live line's wait", 26; (5) the row count a full run writes is stated in the entry; (6) the proof mode over the store, on the operator's word, lists every live rule on the three indexes; (7) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (8) one mutation by the same rule is shown red.
+
+**The operator can open** the proof page with every live rule.
+
+**Checked by hand against the store:** the S&P 400's Quality at a fair price worst fall, re-read from its weekly values; one rule's weeks since its first session, counted by query; SPY's 2019-on Sharpe ratio, from its weekly closes by query.
+
+### 25.3 Year by year, and rising against falling markets
+**Builds.** For each rule and half:
+- Each year's closed picks, their mean result less benchmark, and better, worse or even.
+- "Better in x of y complete years."
+- Each pick split by whether its index closed above or below the average of its 200 closes ending on the pick's night, read from the index's stored daily closes and their long history as the breakout's switch reads it, the S&P 400 and 600 on their funds' closes, IJH's and IJR's, since the store holds neither index's own.
+
+**Reads** the run's own picks, and the S&P 500's and the two funds' stored daily closes and their long history. **Writes** `verdict_year` and `verdict_market`, in a migration of the stage's own, numbered after 25.1's.
+
+**Fixture adds** `years.json`: an index series built to cross its average twice, each pick's side and each year's row by hand.
+
+**Done when** (1) every figure in `years.json` equals the job's; (2) the year rows sum to the half's picks and total, and the two sides with the nights holding no average sum to the same; (3) a night with fewer than 200 closes before it is left out and counted; (4) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (5) one mutation is shown red.
+
+**The operator can open** the proof page with years and markets added.
+
+**Checked by hand against the store:** the S&P 500's Pullback 2022 row, recomputed by query from `verdict_trade`'s inputs; the above or below call for one pick's night, from 200 closes read by query.
+
+### 25.4 How jumpy the picks are (beta)
+**Builds.**
+- Each pick's beta: its ledger reading on its night, from `session_reading` or the night's own readings.
+- Each rule and half's average beta.
+- Each pick's result after beta: its result less its beta times its fund's move over its days, stated in its risk the way `FundLine.Edge` states it. The mean sits beside the record's figure.
+- Picks holding no beta reading are left out of both lines and counted.
+
+**Reads** `session_reading` and the night's readings for beta, and each fund's closes. **Writes** beta columns on `verdict_trade` and `verdict_account`.
+
+**Fixture adds** `beta.json`: each pick's beta and adjusted result by hand.
+
+**Done when** (1) every figure in `beta.json` equals the job's; (2) a pick with no reading is counted apart; (3) the stage's sources are none of the pinned ones; (4) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (5) one mutation is shown red.
+
+**The operator can open** the proof page with beta.
+
+**Checked by hand against the store:** one S&P 500 Pullback pick's beta against its `session_reading` row; its adjusted result from SPY's two closes by query.
+
+### 25.5 The same-sector comparison
+**Builds.**
+- Each pick's sector on its night, through `SectorMap` as the sector splits read it.
+- The same plan bought on the index's other stocks of that sector that night and sold the same way: their mean, the pick's own stock left out, walked in a source of its own as the benchmark walks every member.
+- The pick's result less that mean, and its mean for each rule and half.
+- A pick whose sector held no other member that night is counted apart.
+- A book's holdings against the same sector's stocks held in equal amounts over the same months. The sector heavyweights are already held against their own sector's largest stocks, and their line says so.
+
+**Reads** `long_holding`, `company`, `pulled_company` and `membership` through the map, as the sector splits read the filed sector, and the members' bars. **Writes** sector columns on `verdict_trade` and `verdict_account`.
+
+**Fixture adds** `sector.json`: two sectors, one night where a sector holds a single stock, the means by hand.
+
+**Done when** (1) every figure in `sector.json` equals the job's; (2) the lone-stock pick is counted apart; (3) the stage's sources are none of the pinned ones, and no line of `PlanPoints`, `PlanPointTest` or `RuleWalk` changes; (4) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (5) one mutation is shown red.
+
+**The operator can open** the proof page with the same-sector line.
+
+**Checked by hand against the store:** a 2010 pick's sector, read off its fund's heading through the map by query; a 2024 pick's, off `company`; the count of its sector's members that night by query against the stored count.
+
+### 25.6 Picking against trading
+**Builds.** Each pick's close-to-close move from the night that listed it to the session it ended, against the middle (median) of every other member's move over the same two closes. A pick equal to it counts as not beating it. Each rule and half's share that beat it, stored beside the account's result.
+
+**Reads** the members' bars and the long history's bars. **Writes** picking columns on `verdict_trade` and `verdict_account`.
+
+**Fixture adds** `picking.json`.
+
+**Done when** (1) every figure in `picking.json` equals the job's; (2) a tie counts as not beating; (3) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (4) one mutation is shown red.
+
+**The operator can open** the proof page with picking against trading.
+
+**Checked by hand against the store:** one pick's move and the middle member's move, from bars by query.
+
+### 25.7 Each rule's history
+**Builds.** For each live rule on each index, a line for each revision from `RuleRevisions.Of` over the register and `CodeRevisions`:
+- its number and the sessions it ran;
+- what changed going into it: the settings in words as "Earlier revisions" draws them now, or the code change's sentence;
+- what the next revision changed, as that table draws it now;
+- why: its line in a committed list kept beside `CodeRevisions`, keyed by the rule's evaluator and the revision's first session. Each line is one plain sentence and cites where it came from: a decision by its name, a PROGRESS entry by its heading, or a loop approval by its month, index and change. The list holds a line for every existing revision of every live rule on all three indexes, written from DECISIONS, PROGRESS and the loop's approvals. A revision with no line reads "No reason recorded", and the sweep fails on it;
+- the trades it bought and closed, their mean result per $1 risked as the earlier revisions table draws it, and their mean result less benchmark, as Accounts holds them;
+- whether the change altered a trade: the revision before it is walked over the same nights the revision ran, through the evaluators unchanged, and its listed trades are compared with the revision's own, stock by stock and night by night. A code change's revision, which the code before it cannot walk, reads "A change in code, which by its own entry changes what the rule's trades do", citing its `CodeRevisions` line.
+
+**Reads** `candidate_register`, the paper trades as Accounts reads them, and the ledger for the comparison walk. **Writes** `verdict_revision`.
+
+**Fixture adds** `revisions.json`: a constructed register with a settings change that alters trades, one that alters none, and a code change, each line by hand, and a revision with no reason line.
+
+**Done when** (1) every line in `revisions.json` equals the job's; (2) each revision's trade count and result equal what the rule page's earlier revisions table reads over the same constructed store; (3) the constructed revision with no reason line reads "No reason recorded", and the sweep fails on it over the constructed store; (4) the reasons list covers every revision of every live rule on the three indexes, read off the store's register by a query on the operator's word and listed in the entry, revision by revision against its line; (5) every cited decision name resolves under `decision-resolves`, every cited PROGRESS heading is found in the record, and every cited loop approval is found by its month, index and change in the store's approvals by the same query; (6) the stage's sources are none of the pinned ones; (7) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (8) one mutation is shown red.
+
+**The operator can open** the proof page with each rule's revision lines, every one carrying its reason.
+
+**Checked by hand against the store:** one rule's revisions listed by a query on `candidate_register` parameters, each first session and trade count against its line; one "changed no trade" line checked by listing both walks' trades; three reasons read against their cited sources.
+
+### 25.8 The AI stock picker's accounts
+**Builds.** For each picker account on each index (its versions, its fixed 5, the trained partner and version 1), from `PickerAccounts.Walk` and the picker's comparison of the same plan on every stock:
+- beta and the result after beta;
+- the same-sector comparison;
+- picking against trading;
+- the weeks of results and, once those weeks reach section 17's row "The live line's wait", 26, the Sharpe ratio and the worst fall beside SPY's.
+
+**Reads** the picker's picks and accounts as its page walks them, and `session_reading`. **Writes** rows of `verdict_trade`, `verdict_account` and `verdict_week` under the picker's accounts.
+
+**Fixture adds** `picker.json`.
+
+**Done when** (1) every figure in `picker.json` equals the job's; (2) an account whose weeks are short of section 17's row "The live line's wait", 26, stores its weeks and no Sharpe ratio; (3) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (4) one mutation is shown red.
+
+**The operator can open** the proof page with the picker's accounts.
+
+**Checked by hand against the store:** the S&P 500 picker account's first session and weeks by query; one pick's beta.
+
+### 25.9 The loop's changes
+**Builds.** For each change a monthly run passed that runs on paper as a variant (those the "Still being judged" cards and the month's passed cards draw): the variant walked over the same test years as its four checks, as the per-rule test walks a variant, and today's rule beside it. For each: beta and the result after beta, the same-sector comparison, and the Sharpe ratio and worst fall as an account.
+
+**Reads** the loop's passed changes and their registered variants, and `loop_rule`. **Writes** rows of the same tables under each change.
+
+**Fixture adds** `loop.json`: one passed change and its rule.
+
+**Done when** (1) every figure in `loop.json` equals the job's; (2) the change's count over the test years equals its `loop_rule` variant row's units over the constructed store; (3) the reader's two checks pass over `ARCHITECTURE.html`, as at 25.1; and (4) one mutation is shown red.
+
+**The operator can open** the proof page with each change beside today's rule.
+
+**Checked by hand against the store:** one change's trades over the test years against its card's count, by query on `loop_rule`.
+
+**Before the page stages.** The copy for the page stages is made, on the operator's word: C:'s free space and the store's size are stated before it is made; it is made from the store at one moment with nothing writing. `main`'s Release surface then draws every rule's page on the three indexes over it, and the "Earlier revisions" tables' rows and links are saved for 25.10. Only then is the sums job's full run made over the copy, any migration the page stages' branch carries applied to the copy alone. It stays until 25.13.
+
+### 25.10 The rule pages
+**Builds.** On each rule's page on every index, reading the newest finished sums run's rows and working nothing:
+- the history card at the top, above the revision card. The folded "Earlier revisions" table moves into it with every column, row and "Open its trades" link it has now, so each revision is drawn once, and the running revision's row is added above them;
+- three cards in "How it has done", after the scorecard;
+- the sweep's new assertions;
+- the plain-words check over the new words;
+- the guide's matching passage in `HOW_IT_WORKS.html`;
+- carried from 25.1, which touches no page: the Run page's table of the tasks the system needs gains the sums' weekly task, `EquityBrief verdict sums`, so the Run page and Home say where it is off or has missed its run, as they say it of every task in the table.
+
+**On-screen wording.** x marks a figure. A book reads "percentage points a month" where a swing rule reads "per $1 risked".
+- **Card, at the top: "How Pullback reached revision x".** Summary: "One line for each revision, newest first: when it ran, what changed going into it and why, what it bought, and how those trades did against buying the index's other stocks the same way on the same days." Columns, the table's five and its link as they stand now with four added: Revision | Ran | What changed going into it | Why | What the next revision changed | Trades | Result | Against the other stocks | Did the change alter a trade? | (Open its trades). The five kept columns read exactly as they read now: the revision's name; its sessions, as `RevisionView.Ran` words them; the next revision's change, or "-" for the running one; its trade count; and its result per $1 risked, or "none closed". The added cells read: the change in words, "A change in how it trades: <sentence>" or "Its first settings"; the reason, with "From: <decision name, entry heading or approval>" beneath it; "$x.xx more per $1 risked than the index's other stocks bought the same way, over x closed" or "None closed yet"; and "Yes: x of its x trades are ones revision x would not have bought", "No: revision x would have bought the same x trades on the same days", "A change in code, which by its own entry changes what the rule's trades do" or "Its first revision". The link reads "Open its trades" as now, the running revision's row opening its trades in the lists beneath. Foot: "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. A trade an earlier revision bought stays with that revision and sells by its plan."
+- **Card: "If you had followed it as an account".** Summary: "Every trade the rule would have bought, walked as one account: 1% of the account risked a trade, at most 10% of it in one stock, and no buy without the cash for it. Beside it, SPY, the S&P 500's fund, held over the same weeks." Beneath it, one line: "Both without dividends." Columns: blank | "2005 to 2018, the long test" | "2019 to now". Rows: "Sharpe ratio against Treasury bills": "x.xx (SPY: x.xx)"; "Worst fall from a high": "-x.x%, from its high on x Mmm yyyy to its low on x Mmm yyyy (SPY: -x.x%)"; "Back to that high": "x weeks after the low (SPY: x weeks)" or "Not back yet, x weeks after the low"; "Trades it took": "x, and x it had no cash for". Every cell of a half not yet rebuilt reads "Being rebuilt". Lines: "The Sharpe ratio is what the account made a year above Treasury bills, divided by how much its weekly results swung. A higher figure means more gain for the same bumpiness." Then "Since it started running on x Mmm yyyy: x weeks of results. A Sharpe ratio and a worst fall need x weeks, so they show here in x more weeks.", the need read off section 17's row "The live line's wait", or once they stand, "Since it started running on x Mmm yyyy, over x weeks: Sharpe ratio x.xx (SPY: x.xx); worst fall -x.x% (SPY: -x.x%)." Stamp: "Worked out on x Mmm yyyy from the store as it stood that day."
+- **Card: "Year by year, and in rising and falling markets".** Summary: "Each year's closed trades against buying the index's other stocks the same way on the same days, per $1 risked, so a few great years cannot hide many poor ones." Columns: Year | Trades closed | Against the other stocks, per $1 risked | Better or worse. Row: "2022 | x | $x.xx less | Worse". Line: "Better in x of x complete years." Split, headed "Split by the S&P 500 against its 200-day average on the night of the pick": "The S&P 500 above its 200-day average | x trades | $x.xx more per $1 risked"; "Below it | x trades | $x.xx less per $1 risked". Foot: "The 200-day average is the average of the index's last 200 closes on the night the rule picked the stock." A half not yet rebuilt reads "Being rebuilt".
+- **Card: "Where its result came from".** Summary: "Three ways a record can look like skill when it is not, each worked on the same closed trades as the record above. They are shown beside the rule's record and are not checks it has to pass." Rows, each half a column:
+  - "How jumpy its picks are (beta)": "x.xx: its picks moved x.xx times as much as the S&P 500 on average. The index itself is 1."
+  - "After allowing for that": "$x.xx more per $1 risked than SPY made over the same days at that jumpiness, against $x.xx more than the index's other stocks bought the same way."
+  - "Against the same sector": "$x.xx more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $x.xx more than every other stock."
+  - "Picking against trading": "x% of its picks rose more than the S&P 500's middle stock over the days they were held; its trades made $x.xx more per $1 risked than the other stocks bought the same way."
+
+  Foot: "Where its picks beat the middle stock but its trades fall behind, the buying and selling lost what the choosing found; where its picks trail the middle stock, the choosing is what failed." Counted lines where they apply: "x picks hold no beta reading and are left out of the beta lines." "x picks were the only stock of their sector that night and are left out of the same-sector line." The sector heavyweights' same-sector row: "Its holdings are already compared with their own sector's largest stocks, so this is its record above."
+- **Before any sums run** each card reads: "Not worked out yet. These figures are worked out by a job of their own outside the night, and its first run fills them in."
+
+**Done when** (1) each card is read back from a constructed store at 1440 and a true 390 in both palettes; (2) over the copy, every row and every "Open its trades" link the "Earlier revisions" table draws today, on every rule's page on the three indexes, is read back in the history card with the same five cells and a link opening the same page, against the rows and links `main`'s surface drew over the copy before the branch's migrations, saved before the page stages; (3) no "No reason recorded" appears on any rule's page over the copy, the sweep's first run included; (4) the sweep is shown to find a planted fault of each new kind: a card missing; a long half reading "Being rebuilt" where the rebuild condition holds, or a figure where it does not; a figure differing from its stored row; a live line whose count of results and count still to go do not add to section 17's row "The live line's wait", 26; year rows not summing to the half; a revision reading "No reason recorded"; (5) every rule page on the three indexes answers under 3 seconds in a sweep over the copy, with nothing else running; (6) the plain-words check passes over the new words; (7) the reader's two checks pass over `ARCHITECTURE.html` and `HOW_IT_WORKS.html`, and the reader's two blocks in each are byte for byte as `main` holds them; (8) the Run page's table of the tasks lists `EquityBrief verdict sums`, and the task off and the task past its run are each read back on the Run page and on Home as the table's other tasks are; and (9) one mutation of each new sweep assertion, chosen by rule before the run, is shown red.
+
+**The operator can open** each rule's page over the copy.
+
+**Checked by hand against the store:** the S&P 500's Pullback page over the copy, each figure against its stored row by query.
+
+### 25.11 The picker's accounts
+**Builds.** Under each account's statement on `#/picker/trades`, on each index, one card, reading stored rows only, with the sweep's assertions and the guide's passage.
+
+**On-screen wording.** Title: "The AI stock picker, version x: where its result came from". Summary: "The same measures each rule's page draws, worked on this account's closed trades since its first night, x Mmm yyyy, so the picker is judged on the same footing as the rules." Rows, as the rule page words them, against SPY and the index's other stocks: "How jumpy its picks are (beta)"; "After allowing for that"; "Against the same sector"; "Picking against trading". Line: "A Sharpe ratio and a worst fall need x weeks of results; this account has x, so they show in x more weeks.", the need read off section 17's row "The live line's wait". Once they stand: "Over its x weeks: Sharpe ratio x.xx against Treasury bills (SPY: x.xx); worst fall -x.x% (SPY: -x.x%)." Foot: "Shown beside the account's statement. They are not part of the picker's record."
+
+**Done when** (1) the card is read back from a constructed store for each of the four kinds of account at 1440 and a true 390 in both palettes; (2) the sweep finds a planted wrong live line and a figure differing from its row; (3) the page answers under 3 seconds over the copy; (4) the reader's two checks pass over `ARCHITECTURE.html` and `HOW_IT_WORKS.html`, as at 25.10; and (5) one mutation is shown red.
+
+**The operator can open** the picker's trades page over the copy.
+
+### 25.12 The loop
+**Builds.** Beneath the four checks on each "Still being judged" card and on each passed change's card of the month, one table, reading stored rows only, with the sweep's assertions and the guide's passage.
+
+**On-screen wording.** Heading: "Beside the four checks: not checks a change has to pass". Columns: blank | "This change" | "Today's rule". Rows: "How jumpy its picks are (beta)": x.xx | x.xx; "Result per $1 risked after allowing for that": "$x.xx more" | "$x.xx more"; "Against the same sector, per $1 risked": "$x.xx more" | "$x.xx more"; "Followed as an account: Sharpe ratio against Treasury bills": x.xx | x.xx; "Worst fall from a high": "-x.x%" | "-x.x%". Foot: "Each figure is over the same test years as the four checks, x to x, with the change walked as it runs on paper now and today's rule beside it."
+
+**Done when** (1) the table is read back from a constructed month at 1440 and a true 390 in both palettes; (2) the sweep finds a planted figure differing from its row; (3) the loop answers under 3 seconds over the copy; (4) no check's verdict, gate or count reads any of the new figures, asserted over the constructed month; (5) the reader's two checks pass over `ARCHITECTURE.html` and `HOW_IT_WORKS.html`, as at 25.10; and (6) one mutation is shown red.
+
+**The operator can open** the Improvement loop over the copy.
+
+### 25.13 Both gates, the screenshots and the phase report
+**Builds.** The phase report entry, and a check-off of section 6's eight items and the order's eleven rules, item by item.
+
+**Done when** (1) `tools/ci.ps1` and `tools/verify-phase.ps1` are green over the branch's tree, every test and claim passing and none unexamined, both stated in the entry; (2) screenshots at 1440 and a true 390 in both palettes are taken over the copy of each rule's page on each index, the picker's accounts on each index, and the Improvement loop; (3) screenshots at 1440 and a true 390 in both palettes are taken of each document's pages holding phase 25's sections as the reader draws them: in `ARCHITECTURE.html`, the component catalogue, 13.17 "The verdict sums", 15.20, 15.21, 15.26, 16, 17, 18 and 20; in `HOW_IT_WORKS.html`, section 10's "Telling skill from risk, one sector and a few good years" and the passages in 11 and 12, each opened through the reader's sidebar, and a page split at its h3 headings taken at the part holding the new text; (4) the reader's two checks pass over both documents on the branch's tree; (5) a sweep over the copy with nothing else running is clean, every page under 3 seconds; and (6) the copy is removed and the space it freed is stated.
+
+**After it:** its pull request is opened and merges with both gates green over its tree, the merge applying any migration it carries. The sums job's first run on the store follows, on the operator's word. Phase 25's sign-off is a fresh session's.
+

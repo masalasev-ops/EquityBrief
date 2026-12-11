@@ -1234,6 +1234,7 @@ public class PinnedConstants
             new("The long tables' budget", "25", Worker.Ledger.SetupLedger.CheckPerYear, "SetupLedger.CheckPerYear"),
             new("The long tables' budget", "2", (decimal)Core.History.LongLedger.OlderJumpsTimes, "LongLedger.OlderJumpsTimes"),
             new("The long tables' budget", "20", (decimal)Core.History.LongLedger.OutlyingRisks, "LongLedger.OutlyingRisks"),
+            new("The live line's wait", "26", Core.Verdicts.VerdictArithmetic.LiveLineWait, "VerdictArithmetic.LiveLineWait"),
         ];
     }
 

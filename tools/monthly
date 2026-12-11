@@ -12,7 +12,7 @@
 # check, the SEC's facts asked whole, each index's tester run and the month's
 # report, waiting for the night and for the store's copy and holding the drain's
 # lock while a step runs, and run again goes on from the first step no try of the
-# month held.
+# month held. Once it has ended, tools/verdict-sums starts as a process of its own.
 #
 #   tools/monthly                     the month of today's session
 #   tools/monthly --month <yyyy-MM>   name the month
@@ -119,5 +119,13 @@ echo "monthly: $note"
 export EquityBrief__DataRoot="$data"
 export EquityBrief__SecretsFile="$secrets"
 
-exec dotnet "$built" loop-month "${pass[@]}"
+ended=0
+dotnet "$built" loop-month "${pass[@]}" || ended=$?
+
+# Once the monthly run has ended, the verdict sums start as a process of their own, kept as any scheduled job's run is, which
+# waits as any sums run does; the monthly run ends with what its worker ended with.
+# see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+EquityBrief__DataRoot="$data" bash "$root/tools/scheduled" verdict-sums > /dev/null 2>&1 < /dev/null &
+
+exit "$ended"
 }

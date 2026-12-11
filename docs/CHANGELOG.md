@@ -7,6 +7,107 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/BUILD_PLAN.md - phase 25's stages merged to main as each is done, and the answers on the store's reading, the sums' waits and SPY, at the 25.6 ruling
+Authorised by: Each stage of phase 25 merges to main once both gates are green, ahead of phase 24's sign-off which stays owed
+Was:
+> "and nothing of phase 25 merges before it, as rule 2 has it (see: Phase 25 is planned and built before phase 24's sign-off, which stays owed and comes before any of it merges)"
+> "Registering the sums job's weekly task once the phase has merged. The merge, after phase 24's sign-off. No spend."
+> "The branch stays local until the rebase; if it has been pushed by then, the rebased branch goes up under a new name, since force-push is refused."
+> "- **The rebase.** 24.59 and 24.60a to 24.60d had all merged when the branch was cut, so it holds 24.59's layout and the documents' reader from its first commit. Before the page stages it is rebased onto `main`'s newest, its migrations numbered after `main`'s newest."
+> "- **The records at the rebase.**"
+> "- **The pull request.** After 25.13 one pull request carries every stage. It merges after phase 24's sign-off with both gates green over its exact tree, and the merge applies its migration."
+> "**The rebase.** Before the page stages the branch is rebased onto `main`'s newest, its migrations numbered after `main`'s newest, this section kept in the live `BUILD_PLAN.md` and each of the branch's PROGRESS, CHANGELOG and DECISIONS entries placed in the live file after `main`'s newest, and both gates run again. Then the copy for the page stages is made"
+> "Only then are the branch's migrations applied to the copy alone and the sums job's full run made over it."
+> "The migration takes the number after `main`'s newest at the rebase." and "numbered after 25.1's at the rebase."
+> "saved at the rebase"
+> "**After it:** the pull request is opened. It merges after phase 24's sign-off. The merge applies the migration."
+Now: the operator's ruling of 2026-12-11 and their answers of that night stated beneath the ruling of 2026-12-10, setting rule 2 aside, citing the decision that supersedes; the stages merged by pull request as they are done, 25.0 to 25.6 together and each later stage on its own branch, `main` merged in before each and never rebased onto; the copy before the page stages made and read as before, the sums' full run over it; the weekly task registered once 25.1 has merged; the account card's line "Both without dividends." beneath its summary.
+Why: the operator's word of 2026-12-11, word for word in `prompts/2026-12-11-25.6-merge-each-stage.md`, that each stage goes to main as it is done so corrections land once.
+
+### 2026-12-10 - docs/ARCHITECTURE.html - each closed pick's move against the index's middle member, at 25.6
+Authorised by: Picking against trading counts the picks that rose more than the index's middle stock over the days held
+Was:
+> The catalogue's Verdict sums row, its what-it-does cell with no clause on picking against trading.
+> 13.17's last paragraph: "... each half's years and its three sides, and each pick's sector and its sector's mean. Each table ..."
+> The stores table's Verdict accounts row ending "... and from 25.5 their mean result less their sector's mean and less every member's over the same picks, with how many were alone in their sector and how many had none read, or why it has no such line"; its Verdict trades row ending "... and from 25.5 its sector on its night, how many other members of it held a result, their mean and every member's under the same plan".
+Now:
+> The row saying it reads each closed pick's move against the median of every other member's, a tie not beating it, and each half's share; a new paragraph in 13.17 on picking against trading, and its last paragraph naming each pick's move; the two stores rows naming the move and the share from 25.6.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their picking columns, added rows alone.
+Why: 25.6 adds picking against trading as phase 25's plan sets it.
+
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each closed pick held against its own sector, at 25.5
+Authorised by: The same-sector comparison buys the same plan on the index's other stocks of the pick's sector that night
+Was:
+> The catalogue's Verdict sums row, reads ending "... every member's readings on every session, run log, Treasury bills, Treasury yield feed"; its what-it-does cell with no clause on the sector.
+> The matrix's Verdict sums row with no read in the Fundamentals column.
+> 13.17's last paragraph: "... each line's weeks beside its fund's, and each half's years and its three sides. Each table ..."
+> The stores table's Verdict accounts row ending "... and from 25.4 its closed picks' mean beta and mean result after beta with how many hold a reading and how many none"; its Verdict trades row ending "... and from 25.4 its beta on its night and its result after beta".
+> SCHEMA's `long_holding` paragraph ending "... (see: The long history's spans of the S&P 400 and 600 are the nights' own from the first night that read each index)."
+> 25.5's reads: "**Reads** `long_holding`, `company` and `membership` through the map, and the members' bars."
+Now:
+> The row reading long holdings, companies and pulled companies and saying it holds each closed pick against its sector, a book's holding over the same sessions, lone picks and those with no sector counted, the heavyweights saying so; the matrix row reading the Fundamentals column; a new paragraph in 13.17 on the sector line, and its last paragraph naming each pick's sector; the two stores rows naming the sector from 25.5.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their sector columns, and `long_holding` read by the verdict sums with `company` and `pulled_company`.
+> 25.5's reads naming `pulled_company`, read with `company` as the sector splits read the filed sector.
+Why: 25.5 adds the same-sector comparison as phase 25's plan sets it, its filed sector read off both tables the sector splits read.
+
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md - each closed pick's beta and its result after beta, at 25.4
+Authorised by: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+Was:
+> The catalogue's Verdict sums row, reads ending "... long market bars, rule tests, run log, Treasury bills, Treasury yield feed"; its what-it-does cell with no clause on beta.
+> 13.17's paragraph on the split ending "... so each is read on its fund's, IJH's and IJR's, the stored daily closes first and their long history for a session they do not hold."
+> The stores table's Verdict accounts row ending "... and its index's fund's same figures over the same sessions"; its Verdict trades row ending "... and whether it was taken, had no cash, was skipped or was no trade of the account, with why".
+> SCHEMA's `session_reading` paragraph ending "... (see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings)."
+Now:
+> The row reading every member's readings on every session and saying it reads each closed pick's beta and works its result after beta, one holding none counted; 13.17's paragraph naming the ledger as reading each index so, and a new paragraph on beta; the two stores rows naming beta from 25.4.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their beta columns, and `session_reading` read by the verdict sums for each closed pick's beta.
+Why: 25.4 adds how jumpy each rule's picks are and its result after allowing for it, as phase 25's plan sets it.
+
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each rule's record a year at a time and split by its index against its 200-day average, the S&P 400 and 600 read on their funds, at 25.3
+Authorised by: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
+Was:
+> The catalogue's Verdict sums row, writes: "Treasury bills, verdict trades, verdict accounts, verdict weeks, run log"; its what-it-does cell with no clause on the years and the split.
+> 13.17's last paragraph: "... each half's picks with what the account did with each, and each line's weeks beside its fund's. Each table takes inserts alone, ..."
+> SCHEMA's writer table ending its verdict rows at `verdict_week`.
+> 25.3's split: "... read from the index's stored daily closes and their long history as the breakout's switch reads it." Its reads: "the run's own picks, and the index's stored daily closes and their long history."
+> 25.3's done condition (2): "the year rows sum to the half's picks and total, and the two sides sum to the same"
+Now:
+> The row writing verdict years and verdict markets, and saying it splits each half's record a year at a time and by its index against its 200-day average, the S&amp;P 400 and 600 on their funds' closes; the stores table's rows of the two; 13.17's new paragraph on the years and the split, and its last paragraph naming each half's years and its three sides.
+> SCHEMA's writer table and the sections of `verdict_year` and `verdict_market`.
+> 25.3's split and reads naming the S&P 400's and 600's funds, IJH's and IJR's, the store holding neither index's own closes; done condition (2) summing the two sides with the nights holding no average.
+Why: the store holds the S&P 500's closes and the two funds' but no closes of the S&P 400 or 600 themselves, so the plan's "its index" reads the fund for those two; and a night holding no average is left out of both sides and counted, by done condition (3), so the two sides alone sum to the half only with it.
+
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the verdict sums walk every live rule on the three indexes, a book as its account holds it, and 25.2's fixture as built, at 25.2
+Authorised by: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
+Was:
+> 25.2's fixture: "**Fixture adds** `rules.json`: a constructed store of three indexes, one swing rule and one book each, one index with no rebuild, figures by hand."
+> 13.17's paragraph on a rule's picks, ending "... (see: A half of the long history reads being rebuilt until a sums run follows its index's long ledger rebuild). The first run walks the S&amp;P 500's pullback."
+> `verdict_account`'s `counted`: "the picks its record box's figure is over"
+> `verdict_account`'s `record_edge`: "the record box's figure for the half, a pick's result less its benchmark per $1 risked over the picks counted, a statistic, null where none is counted"
+> `verdict_trade`'s `result`: "its result per $1 risked after costs, a statistic, as its walk gives it"; `benchmark`: "its benchmark per $1 risked, the index's other stocks bought the same way on the same days, a statistic"; `stop`: "the stop its risk is counted to, a price"; `sale`: "the price the account sold it at, its buy moved by its result in that risk, a price"
+> `verdict_trade`'s paragraph ending "... so a half's mean edge over its picks is the record box's figure; triggers refuse an update and a delete."
+Now:
+> 25.2's fixture: a constructed register of the three indexes; a book's halves over a constructed tape, rebuilt and not, and the S&P 500's heavyweights holding no year before 2019; the S&P 400 drift's long walk with its record box's figure read off a constructed store after a rebuild row and a later long run; the live line's weeks either side of its wait
+> 13.17's paragraph: a run walks every live rule on the three indexes, each price family the test of the buy and sell points reads and each live book; a long walk keeping no session a trade sold on stored as not walked with its record box's figure; a book's holdings from its own walk at its exit, bought at a close with no stop, sized as an equal share of its book, its figure in points a month; a book holding no year before 2019 storing that; the live line each rule's own account
+> `counted` and `record_edge` naming a book's months and points a month, and `record_edge` kept on a long half not walked; `result`, `benchmark`, `stop` and `sale` naming a book's holding per $1 bought, with no stop and no sale while held; the paragraph naming where a book's holdings come from
+Why: 25.2 widens the sums from the S&P 500's pullback to every live rule on the three indexes, the books among them, as phase 25's plan sets it.
+
+### 2026-12-10 - docs/RUNBOOK.md, docs/BUILD_PLAN.md, CLAUDE.md - the verdict sums' scripts among those keeping the night's copies, and the plan's text of 25.1's fixture, its fifth done condition and the Run page's row it carries to 25.10, at 25.1
+Authorised by: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+Was:
+> `RUNBOOK.md`'s night built from a clean copy, ending "... `tools/localrun`, `tools/monthly`, `tools/offpeak` and `tools/ledger-build` keep the folder the same way. ..."
+> `RUNBOOK.md`'s What each script under tools/ does: "nights-keep    sourced by the five scripts that build a copy of main's commit, before"
+> 25.1's fixture: "`account.json` (a 12-stock, 3-sector constructed index over 2017 to 2020 crossing the halves' boundary, eight trades, one skipped for want of cash, each week's value, the Sharpe ratio, the worst fall with its high, low and weeks back, and SPY's same figures)."
+> 25.1's fifth done condition: "(5) both monthly scripts start the sums script after the monthly run has ended, asserted off each script, and `ci-parity` holds the two sums scripts to the same steps;"
+> 25.10's Builds ending "- the guide's matching passage in `HOW_IT_WORKS.html`." and its done conditions ending "...; and (8) one mutation of each new sweep assertion, chosen by rule before the run, is shown red."
+Now:
+> the night's paragraph: "`tools/localrun`, `tools/monthly`, `tools/offpeak`, `tools/ledger-build` and `tools/verdict-sums` keep the folder the same way."
+> "nights-keep    sourced by the six scripts that build a copy of main's commit, before", the block adding `verdict-sums  verdict-sums.ps1` above it, and the runbook adding "The verdict sums" with the command registering its weekly task
+> 25.1's fixture: one half over the sessions of 2020, its twelve picks walked as one account, ten taken, one skipped for want of cash and one that made no trade, the live line a week short of its wait and at it, the long half walked over a constructed rebuild left to 25.2's second done condition
+> the fifth done condition: `tools/verdict-sums.ps1` and `tools/monthly.ps1` each handing every step to their bash script through `tools/run-bash.ps1`, asserted off each script, since `ci-parity` reads `tools/ci.*` alone
+> 25.10 gaining the Run page's row of the sums' weekly task, `EquityBrief verdict sums`, and an eighth done condition reading it back on the Run page and on Home, the mutation's condition renumbered (9)
+> `CLAUDE.md`'s layout adding "verdict-sums  verdict-sums.ps1   the verdict sums, on Saturdays and after each monthly run"
+Why: 25.1 builds `tools/verdict-sums`, which keeps the copies of main's commit under the data root's `nights/` as the five scripts building one already do. The account worked by hand walks one half, the long half waiting on its index's rebuild as 25.2 tests it. `ci-parity` reads `tools/ci.*` alone, so each Windows script is held to its bash script by handing it every step. The Run page's table of tasks does not list the sums' task, and 25.1 touches no page under the first of the operator's rules of 2026-12-08, so the row is carried to the first stage drawing pages.
+
 ### 2026-12-11 - docs/RUNBOOK.md - the AI stock picker's task registered with no limit on how long it runs, at the 24.59 correction
 The defect it repairs: the picker's registration kept an eight-hour limit, under which Windows' scheduler would stop a picker started at 2:05 am at 10:05 am, against the picker never being stopped (see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes).
 

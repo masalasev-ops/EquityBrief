@@ -1,0 +1,39 @@
+{
+  "workedBy": "by hand in Python from the picks and the fund's anchors below, independently of the sums' code: each fund close the straight line between two anchors by session to the cent, half up, none on the missing session, a sale on it read at the close before; a closed pick's result after beta its result less its beta times its fund's move from its night's close to its sale's close times its buy over its risk, a book's holding in the dollar it bought; a pick that is no trade, or holds no reading, left out of both lines and the one holding none counted",
+  "constructed": {
+    "fund": {
+      "series": "SPY",
+      "sessions": "every weekday from 2020-02-03 to 2020-08-31",
+      "anchors": [
+        ["2020-02-03", "300.00"],
+        ["2020-03-23", "250.00"],
+        ["2020-06-30", "320.00"],
+        ["2020-08-31", "330.00"]
+      ],
+      "missing": "2020-06-12"
+    },
+    "picks": [
+      { "ticker": "AAA", "listed": "2020-03-02", "sold": "2020-03-16", "result": 1.5, "buy": "50.00", "stop": "47.50", "reading": 1.2 },
+      { "ticker": "BBB", "listed": "2020-04-01", "sold": "2020-04-20", "result": -1.0, "buy": "20.00", "stop": "19.00", "reading": 0.8 },
+      { "ticker": "CCC", "listed": "2020-05-04", "sold": "2020-05-18", "result": 0.5, "buy": "30.00", "stop": "28.50", "reading": null },
+      { "ticker": "DDD", "listed": "2020-06-01", "sold": "2020-06-12", "result": 2.0, "buy": "80.00", "stop": "76.00", "reading": 1.5 },
+      { "ticker": "EEE", "listed": "2020-06-15", "sold": null, "result": null, "buy": null, "stop": null, "reading": 1.1, "noTrade": "its fill could not be read again from its stock's prices" },
+      { "ticker": "FFF", "listed": "2020-07-01", "sold": "2020-07-31", "result": 0.04, "buy": "100.00", "stop": null, "reading": 0.9, "bookHoldings": 10 }
+    ]
+  },
+  "fundCloses": [
+    { "ticker": "AAA", "from": "271.43", "to": "257.14" },
+    { "ticker": "BBB", "from": "256.90", "to": "269.72" },
+    { "ticker": "DDD", "from": "299.30", "to": "307.18" },
+    { "ticker": "FFF", "from": "320.23", "to": "325.23" }
+  ],
+  "rows": [
+    { "ticker": "AAA", "beta": 1.2, "afterBeta": 2.7635301919463604 },
+    { "ticker": "BBB", "beta": 0.8, "afterBeta": -1.7984429739198156 },
+    { "ticker": "CCC", "beta": null, "afterBeta": null },
+    { "ticker": "DDD", "beta": 1.5, "afterBeta": 1.210157033077182 },
+    { "ticker": "EEE", "beta": null, "afterBeta": null },
+    { "ticker": "FFF", "beta": 0.9, "afterBeta": 0.025947600162383254 }
+  ],
+  "half": { "picks": 4, "noReading": 1, "beta": 1.1, "afterPicks": 4, "afterBeta": 0.5502979628165275 }
+}

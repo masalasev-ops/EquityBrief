@@ -5720,6 +5720,47 @@ internal static class Scope
             Verdict.Pass,
             "over constructed states in each way a plan ends every row worked by hand, the night, who, what happened and what it came to, the newest five shown and the rest folded",
             ByReadSurface),
+        // The verdict sums, a job of their own outside the night: the component, its stores, section 17's row and section 18's.
+        [CheckReach.Key(CatalogueTable, "Verdict sums")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the bills, the register, the setups, the bars, the market series, the per-rule test's rows and the run log it reads, the bills, the sums and the run log it writes and the one feed it asks, each reconciled against the row; over a constructed store a run stores each bill once and every line under its run and a proof run writes its page and no row; and a run waits for each run it waits for, stops at a safe point when one appears and ends at once beside another sums run",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Verdict sums")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Treasury bills")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store each session's bill stored by the run that first read it and by none after it",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict trades")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store each pick of a walked half stored under its run and none of a half not walked",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict accounts")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store each line stored under its run with its state, the half from 2019 holding the walk's own count and mean over its picks",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict weeks")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store each week of a walked half's account and of its fund stored under its run",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict years")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, each year of a constructed half worked by hand, and over a constructed store each walked half's years stored under its run summing to its account row's count and figure",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Verdict markets")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, each night of an index series crossing its average twice worked by hand, and over a constructed store each walked half's three sides stored under its run, a night before the index's 200th close counted apart",
+            ByMigration),
+        [CheckReach.Key(LimitsTable, "The live line's wait")] = new Scoped(
+            Verdict.Pass,
+            "an account's figures over a constructed year held back a week short of the wait and drawn at it, worked by hand, and the figure read off the document against its constant",
+            ByExpectations),
+        [CheckReach.Key(FailureTable, "The Treasury refuses a year of bills to the verdict sums, or answers it in a form that cannot be read")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store a year the Treasury refuses and a year it answers unreadably each named on the run's line and in its log, the run kept as partial with every bill it holds, and the next run asking the year again",
+            ByExpectations),
         // The 24.47 correction of 2026-11-28's merge guard.
         [CheckReach.Key(CatalogueTable, "Merge guard")] = new Scoped(
             Verdict.Pass,

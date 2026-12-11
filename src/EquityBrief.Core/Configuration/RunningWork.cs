@@ -18,8 +18,9 @@ public sealed class RunningWork : IDisposable
     static readonly string[] Asks = ["quote", "analysts", "analyst-ratings", "idea-box", "writers"];
 
     // The runs that work through the night at their own pace and wait out the peak hours, which a redraw does not wait for. The
-    // off-peak run writes nothing itself: each of its steps names its own.
-    static readonly string[] Background = ["drain", "label-news", "off-peak"];
+    // off-peak run writes nothing itself: each of its steps names its own. The verdict sums write tables of their own that no
+    // drawing reads before their run has finished.
+    static readonly string[] Background = ["drain", "label-news", "off-peak", "verdict-sums"];
 
     // Where a run waiting for its time or for another run says so, holding nothing back: no redraw, no run started by hand and,
     // but for a merge carrying a migration, no merge waits on a file there.
@@ -36,7 +37,7 @@ public sealed class RunningWork : IDisposable
     // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
     // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
-    static readonly string[] WaitFirst = ["fill-check", "site-sweep", Picker, AfterNight];
+    static readonly string[] WaitFirst = ["fill-check", "site-sweep", "verdict-sums", Picker, AfterNight];
 
     // Where the operator's surface says it serves, under a file of its own held for as long as it does, and when its newest
     // drawing of the night's first pages began, written into that file.
