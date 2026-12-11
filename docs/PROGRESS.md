@@ -14041,3 +14041,27 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    the refill of the two readings and the January run's tests over them, as the 24.59 ruling carries them.
+
+### 24.60 - correction: each rule registered again under an acceptance says whether a trade of its own changed   2026-12-11
+
+Found:      the sign-off review's question 8: all 169 registrations of 10 Dec carry one evidence ending "accepted under
+            'walk-as-traded'", the 164 the replay reproduced among them. The operator's answer 8.
+Built:      under an acceptance each retirement carries its own words read off the replay's record, "No trade changed"
+            or its accepted trade by stock and night. The register is append-only, so the 169 rows of 10 Dec stand as
+            written. Their split, read off `data/replays/20261210T141017Z-4ee7458fe608-1f4ea735e48e.txt`:
+            - 164 rules: No trade changed.
+            - The live drift rule on the S&P 500: FERG of 10 Nov 2026.
+            - The background S&P 400 pullback rule: VOYA of 23 Nov 2026.
+            - The live S&P 400 drift rule: AGCO of 3 Nov 2026.
+            - The live S&P 600 drift rule: ATEN of 10 Nov 2026.
+            - The live swing filter, version 5: SWK of 27 Nov 2026, bought 9 Dec 2026.
+            The decision.
+Tests:      the acceptance test widened: each retirement's own words, one naming SWK's accepted fill and one naming no
+            trade, and a rule the record reproduces saying no trade changed. 4680 before and after, read off the suite's
+            own list.
+Mutated:    the rule, stated before the run: the one line reading a trade off the record, broken. A row with a stock read
+            as naming none: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
