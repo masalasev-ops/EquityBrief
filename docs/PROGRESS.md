@@ -13876,3 +13876,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the merge step builds the worker in Release, so every scheduled worker verb runs the merged code   2026-12-11
+
+Found:      the sign-off review's C26: `tools/scheduled` runs a worker verb from the Release build with no build of its
+            own and nothing rebuilt it after a merge, so the fill checks of 10 Dec ran the build of 9 Dec.
+Built:      `tools/merge` builds the worker in Release from the merged main once it has migrated, a failed build ending
+            it with an error naming the command to run. RUNBOOK says so in three places, the prior text in CHANGELOG.
+            The decision. Building main's worker in Release now was the operator's answer 11, outside this pull request;
+            the checkout's build is dated 11 Dec at 3:09 pm.
+Tests:      1 new: the merge step's Release build follows its migrations, is the build `tools/scheduled` runs, and
+            ends the step with an error where it fails. 4672 before, 4673 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The build made in Debug: red.
+            Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

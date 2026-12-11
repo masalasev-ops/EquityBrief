@@ -4757,3 +4757,12 @@ Was:
 Now: CLAUDE.md keeps every schedule in UTC but the fill checks', whose triggers are set in New York time; RUNBOOK registers the three starts at 10:00, 15:00 and 16:30 New York time, each run reading at once as the newest check its start passed and never waiting, named under `running/` from its start with a run id of its own start's; ARCHITECTURE's row adds the same, each citing the decision.
 Why: the operator's order and answer 10 of 2026-12-11: a start one or two seconds past its minute waited for the next check, so the morning run read 3 pm, and two runs read one check under one run id.
 
+### 2026-12-11 - docs/RUNBOOK.md - the merge step builds the worker in Release, at 24.56's correction
+Authorised by: The merge step builds the worker in Release, so every scheduled worker verb runs the merged code
+Was:
+> What each script under tools/ does: "merge  merge.ps1   merge a pull request, fast-forward main and apply the migrations it carries in the same step".
+> `tools/scheduled`: "... a verb of the worker run from the checkout's own Release build, which is how `fill-check` is started. Nothing else under the data root is removed by it."
+> Merging a pull request, its last paragraph ending at "... A remedy the change owes is run after it, and the read surface is started again from the merged `main` (see: A merge carrying a migration applies it in the merge step, and every page over a store behind says it needs migrating)."
+Now: each says `tools/merge` builds the worker in Release from the merged `main` once it has migrated, the build every scheduled worker verb runs, a failed build ending it with an error naming the command to run, citing the decision.
+Why: the first review of phase 24's sign-off, item C26: nothing rebuilt the worker's Release build after a merge, so the fill checks of 10 Dec ran the build of 9 Dec, from before the walk compared orders with the prices as they traded.
+

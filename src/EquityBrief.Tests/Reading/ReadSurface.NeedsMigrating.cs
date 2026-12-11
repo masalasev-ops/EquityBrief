@@ -42,4 +42,20 @@ public partial class ReadSurface
         Assert.Equal(steps.Order(), steps);
         Assert.Contains("run-bash.ps1') 'merge' @args", File.ReadAllText(Path.Combine(Repository.Root, "tools", "merge.ps1")), StringComparison.Ordinal);
     }
+
+    // A scheduled worker verb runs the worker's Release build with no build of its own, so the merge step builds that same build
+    // from the merged main once it has migrated, and a build that fails ends the merge step with an error naming what to run.
+    // see: The merge step builds the worker in Release, so every scheduled worker verb runs the merged code
+    [Fact]
+    public void TheMergeStepBuildsTheWorkerInReleaseThatEveryScheduledWorkerVerbRuns()
+    {
+        var merge = File.ReadAllText(Path.Combine(Repository.Root, "tools", "merge"));
+        var scheduled = File.ReadAllText(Path.Combine(Repository.Root, "tools", "scheduled"));
+        const string Build = "if ! dotnet build src/EquityBrief.Worker -c Release";
+
+        Assert.Contains("dotnet run --no-build --project src/EquityBrief.Worker -c Release -- \"$job\"", scheduled, StringComparison.Ordinal);
+        Assert.True(merge.IndexOf(Build, StringComparison.Ordinal) > merge.IndexOf("-- migrate", StringComparison.Ordinal), "the worker's Release build follows the migrations");
+        Assert.DoesNotContain("exec dotnet run", merge, StringComparison.Ordinal);
+        Assert.Contains("exit 4", merge[merge.IndexOf(Build, StringComparison.Ordinal)..], StringComparison.Ordinal);
+    }
 }
