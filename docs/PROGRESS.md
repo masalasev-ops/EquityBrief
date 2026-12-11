@@ -12754,3 +12754,16 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the picker's task registered from main after the merge, as the runbook states it.
+
+### 24.59 - correction: the AI stock picker's task registered with no limit on how long it runs   2026-12-11
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.60 with their corrections and 24.44's report; in progress, this correction;
+            next, the picker's task registered, then 24.44's sign-off by a fresh session after three nights in a row of
+            clean sweeps on the current build, the take-profit stage and 24.45.
+Found:      before registering it, the runbook's registration of `EquityBrief picker` kept an eight-hour limit, so Windows'
+            scheduler would stop a picker started at 2:05 am at 10:05 am, against the picker never being stopped.
+Built:      the registration with no limit, written as zero and shown as `PT0S`, and the changelog's entry.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over fa0b195e, the code main carries at 7fb84a30, as
+            the correction entry above states them; this correction is documents alone and its tree ran the filtered
+            list of the checks reading the record, 180 of 180.
+Carried:    the picker's task registered from main after this merge, as the runbook states it.

@@ -1862,9 +1862,11 @@ $at      = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Tuesday, Wednesday, Thur
 $at.StartBoundary = '2026-12-12T07:05:00Z'
 $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
              -DontStopIfGoingOnBatteries -AllowStartIfOnBatteries `
-             -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+             -ExecutionTimeLimit ([TimeSpan]::Zero)
 Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief picker' -Action $action -Trigger $at -Settings $settings
 ```
+
+Its task has no limit on how long it runs, written as zero, which Windows' scheduler reads as none and shows as `PT0S`, since the picker is never stopped; a limit would stop it at that hour whatever it had left to write.
 
 Once its wait has ended it writes the night's facts, and then waits for the local model's lock, which the labeller and the local run's two slots take too, with no end to its wait. It starts only under a passed naming test of the field list's version, so a night after the field list changes picks nothing until the test is run again and passes.
 
