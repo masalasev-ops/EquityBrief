@@ -13838,3 +13838,23 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: each fill check reads at once as the newest check its start has passed, its triggers in New York time   2026-12-11
+
+Found:      the operator's fill-check order of 2026-12-11 and the sign-off review's C25 and C14, with answer 10: a run
+            waited for the first check not yet passed and counted one a second ago as passed, so the scheduler's start a
+            second past 10:00 waited for 3 pm, and on 10 Dec two runs read the 3 pm check under one run id.
+Built:      a run reads at once whatever second it starts, as the newest check its start has passed or the first where
+            none has, named under `running/` from its start with a run id of its own start's; no wait is left in the
+            fill check. RUNBOOK registers the three triggers at 10:00, 15:00 and 16:30 New York time, CLAUDE.md names
+            the fill checks as the one schedule in local time, ARCHITECTURE's row says so, the prior text in CHANGELOG.
+            The decision.
+Tests:      the schedule test rewritten to the order: every minute of a winter and a summer day started a second or two
+            past it reads at once as the newest check passed, the three starts read as their own checks, and the runbook
+            registers them in New York time. 4671 before, 4671 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line deciding the check, broken. A start a few seconds past its
+            minute read as the check before: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the three tasks re-registered in New York time on the machine, the operator's word.

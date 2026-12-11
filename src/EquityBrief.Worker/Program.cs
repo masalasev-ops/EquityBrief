@@ -411,19 +411,19 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
     }
 }
 
-// The session's checks, a process of its own outside the night: a run waits for the first of the day's checks at 10 am, 3 pm
-// and 4:30 pm in New York not yet passed, or reads as the 4:30 pm check where all have, so it reads at those times and none
-// other; it reads every waiting order and open trade from the provider's live quote a page of symbols a request, and with
-// '--word' writes them, sends the messages and publishes the read-only copy's Reached today again where a copy is held;
-// '--now' reads at once, by hand, as the newest check passed.
+// The session's checks, a process of its own outside the night: a run reads at once when it starts, whatever second, as the
+// newest of the day's checks at 10 am, 3 pm and 4:30 pm in New York its start has passed, and never waits for a later one; it
+// reads every waiting order and open trade from the provider's live quote a page of symbols a request, and with '--word'
+// writes them, sends the messages and publishes the read-only copy's Reached today again where a copy is held. '--now', the
+// same, is still taken.
 // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+// see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one
 static async Task<int> FillCheckVerb(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     EquityBrief.Core.Time.IClock clock = SystemClock.ForUnitedStatesSessions();
     var word = args.Contains("--word", StringComparer.Ordinal);
-    var now = args.Contains("--now", StringComparer.Ordinal);
 
     if (EquityBrief.Core.Quotes.ReachChecks.CheckFor(clock.UtcNow, clock.SessionZone) is not { } check)
     {
@@ -432,36 +432,9 @@ static async Task<int> FillCheckVerb(string[] args)
         return 0;
     }
 
-    var slot = now ? EquityBrief.Core.Quotes.ReachChecks.Passed(clock.UtcNow, clock.SessionZone) : check.Slot;
+    var slot = check.Slot;
 
-    // Waiting for its check's time it says only that it waits, and names itself as running ten minutes before the check reads,
-    // or at once where less is left, until it has read, written and published.
-    // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
-    RunningWork? reading = null;
-
-    if (word && !now && check.ReadsAt > clock.UtcNow)
-    {
-        Console.WriteLine(FormattableString.Invariant($"fill-check: waiting until {check.ReadsAt:yyyy-MM-ddTHH:mm}Z, the {EquityBrief.Core.Quotes.ReachChecks.Words(check.Slot)} check in New York"));
-
-        using (RunningWork.Waiting(store.DataRoot, args[0]))
-        {
-            var named = RunningWork.NamedFrom(check.ReadsAt, clock.UtcNow);
-
-            if (named > clock.UtcNow)
-            {
-                await Task.Delay(named - clock.UtcNow);
-            }
-
-            reading = RunningWork.Begin(store.DataRoot, args[0], waited: true);
-        }
-
-        if (check.ReadsAt > clock.UtcNow)
-        {
-            await Task.Delay(check.ReadsAt - clock.UtcNow);
-        }
-    }
-
-    using var held = reading ?? RunningWork.Begin(store.DataRoot, args[0], waited: true);
+    using var held = RunningWork.Begin(store.DataRoot, args[0], waited: true);
 
     var watched = await EquityBrief.Worker.Paper.FillCheck.WatchedAsync(clock, store.DatabaseFile, store.DataRoot, check.Day);
     var feed = EodhdDayLowFeed.Live(configuration[EodhdBulkPriceFeed.BaseAddressKey], new ProviderCredentials(configuration[ProviderCredentials.ApiKeyName] ?? string.Empty));
