@@ -40,14 +40,17 @@ public class PriceStorageForm
         Assert.True(money.Count >= 8, $"SCHEMA declares {money.Count} money columns, expected at least 8.");
 
         var columns = SchemaMigrations.All
-            .SelectMany(migration => ColumnDeclarations.In(migration.Sql)
-                .Select(column => (Migration: migration.Name, Column: column)))
+            .SelectMany(migration => ColumnDeclarations.ByTable(migration.Sql)
+                .Select(column => (Migration: migration.Name, column.Table, column.Column)))
             .ToArray();
 
         // Two scopes. The declarations read is context; the money columns among
         // them carry the property, and that number rises as the tables holding
-        // prices are built.
-        var declared = columns.Where(entry => money.Contains(entry.Column.Name, StringComparer.Ordinal)).ToArray();
+        // prices are built. Each is held by its table as well as its name, so a
+        // column that holds money in one table does not make another table's
+        // column of the same name one.
+        var pairs = StoreSchema.DeclaredMoney(Corpus.Read("docs/SCHEMA.md")).Select(entry => (entry.Table, entry.Column.Name)).ToHashSet();
+        var declared = columns.Where(entry => pairs.Contains((entry.Table, entry.Column.Name))).ToArray();
 
         Assert.True(columns.Length >= 10, $"Read {columns.Length} column declarations, expected at least 10.");
         Assert.True(declared.Length >= 5, $"Read {declared.Length} money columns in migrations, expected at least 5.");
@@ -99,6 +102,15 @@ public class PriceStorageForm
 
         Assert.Contains(new StoreColumn("spend", "REAL"), columns);
         Assert.Contains(new StoreColumn("ticker", "TEXT"), columns);
+
+        // Each held by its table: a table made under another name and renamed is
+        // read under its new name, and a column added to a table is read too.
+        var byTable = ColumnDeclarations.ByTable(
+            "CREATE TABLE t_rebuilt (\n  ticker TEXT,\n  spend REAL CHECK (spend >= 0)\n) STRICT;\nALTER TABLE t_rebuilt RENAME TO t;\nALTER TABLE u ADD COLUMN sale REAL;");
+
+        Assert.Contains(("t", new StoreColumn("spend", "REAL")), byTable);
+        Assert.Contains(("u", new StoreColumn("sale", "REAL")), byTable);
+        Assert.Equal(3, byTable.Count);
     }
 
     // Every method in the shipped source whose signature crosses between the two
