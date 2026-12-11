@@ -6,8 +6,8 @@ namespace EquityBrief.Web.App;
 
 // A change that passed an earlier month's run and still runs on paper as a variant of today's rule: its proposal and its test
 // years as that run stored them, the month of that run, the operator's word on it where one was given, and what it has done
-// on paper since it started.
-public sealed record StillJudged(LoopProposalRow Proposal, IReadOnlyList<LoopTestRow> Years, string Month, LoopDecisionRow? Word, PaperSince? Since);
+// on paper since it started, and the run that passed it.
+public sealed record StillJudged(LoopProposalRow Proposal, IReadOnlyList<LoopTestRow> Years, string Month, LoopDecisionRow? Word, PaperSince? Since, string? Run = null);
 
 // "Still being judged" at the top of the Improvement loop: each change of an earlier month still running as a variant, with
 // its year by year record and four checks as the month it passed drew them, the month it passed and since it started on
@@ -17,7 +17,7 @@ public sealed partial class SinglePageApp
 {
     public const string StillJudgedTitle = "Still being judged";
 
-    public string StillJudgedCard(MarkRenderer marks, UniverseChoice reading, IReadOnlyList<StillJudged> still, DateOnly? night)
+    public string StillJudgedCard(MarkRenderer marks, UniverseChoice reading, IReadOnlyList<StillJudged> still, DateOnly? night, bool sumsRead = false, VerdictSumsView? sums = null)
     {
         var html = new StringBuilder();
 
@@ -32,6 +32,7 @@ public sealed partial class SinglePageApp
             html.Append(marks.CheckUpChangeBlock(new CheckUpChange(one.Proposal, one.Years, string.Empty, one.Word, null, false)
             {
                 Paper = SinceOnPaper(marks, reading, one.Since),
+                Sums = sumsRead && one.Run is { } run ? MarkRenderer.LoopSumsTable(sums, one.Proposal.Family, run, one.Proposal.Proposal) : string.Empty,
             }));
             html.Append("</div>");
         }

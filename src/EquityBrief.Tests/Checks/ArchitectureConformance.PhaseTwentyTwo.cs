@@ -346,6 +346,7 @@ public partial class ArchitectureConformance
         .. FixtureExpectations.VerdictRevisionRows,
         .. Reading.ReadSurface.VerdictPageRows,
         .. Reading.ReadSurface.PickerSumsRows,
+        .. Reading.ReadSurface.LoopSumsRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

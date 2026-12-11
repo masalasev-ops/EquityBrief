@@ -260,6 +260,9 @@ public partial class ReadSurface
             // The picker's accounts each drawing its card off the verdict sums.
             .. PickerSumsRows,
 
+            // The Improvement loop's table beside each passed change's four checks, off the verdict sums.
+            .. LoopSumsRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

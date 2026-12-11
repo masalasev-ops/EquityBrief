@@ -476,9 +476,9 @@ public partial class ArchitectureConformance
         // the verdict sums' catalogue and matrix rows, their four stores, section 17's row of the live line's wait and
         // section 18's row of a year of bills the Treasury refuses, and 1878 with the stores of each rule's years and markets,
         // and 1879 with the store of each rule's revisions, and 1883 with a rule's page's four cards off the verdict sums, and
-        // 1884 with the picker's accounts' card.
+        // 1884 with the picker's accounts' card, and 1885 with the loop's table beside the four checks.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1884),
+            (789, 853, 6, 4, 855, 876, 1885),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

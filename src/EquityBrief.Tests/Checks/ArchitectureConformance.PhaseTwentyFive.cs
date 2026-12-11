@@ -21,6 +21,7 @@ public partial class ArchitectureConformance
         ("25.7", [.. FixtureExpectations.VerdictRevisionRows], []),
         ("25.10", [.. Reading.ReadSurface.VerdictPageRows], []),
         ("25.11", [.. Reading.ReadSurface.PickerSumsRows], []),
+        ("25.12", [.. Reading.ReadSurface.LoopSumsRows], []),
     ];
 
     [Fact]
