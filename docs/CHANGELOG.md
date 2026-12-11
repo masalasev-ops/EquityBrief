@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md - each closed pick's beta and its result after beta, at 25.4
+Authorised by: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+Was:
+> The catalogue's Verdict sums row, reads ending "... long market bars, rule tests, run log, Treasury bills, Treasury yield feed"; its what-it-does cell with no clause on beta.
+> 13.17's paragraph on the split ending "... so each is read on its fund's, IJH's and IJR's, the stored daily closes first and their long history for a session they do not hold."
+> The stores table's Verdict accounts row ending "... and its index's fund's same figures over the same sessions"; its Verdict trades row ending "... and whether it was taken, had no cash, was skipped or was no trade of the account, with why".
+> SCHEMA's `session_reading` paragraph ending "... (see: A rule's also-requires reads a recipe by its number, worked on the night from the sessions before it and the night's own readings)."
+Now:
+> The row reading every member's readings on every session and saying it reads each closed pick's beta and works its result after beta, one holding none counted; 13.17's paragraph naming the ledger as reading each index so, and a new paragraph on beta; the two stores rows naming beta from 25.4.
+> SCHEMA's `verdict_trade` and `verdict_account` gaining their beta columns, and `session_reading` read by the verdict sums for each closed pick's beta.
+Why: 25.4 adds how jumpy each rule's picks are and its result after allowing for it, as phase 25's plan sets it.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - each rule's record a year at a time and split by its index against its 200-day average, the S&P 400 and 600 read on their funds, at 25.3
 Authorised by: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night
 Was:

@@ -1,0 +1,86 @@
+using EquityBrief.Core.Ledger;
+using EquityBrief.Core.Loop;
+using EquityBrief.Core.Prices;
+
+namespace EquityBrief.Worker.Verdicts;
+
+// A half's beta: its closed picks holding a beta reading on their nights, those holding none, which are left out of both
+// lines, the mean of the readings, and the mean result after beta over the picks whose fund move is held.
+public sealed record VerdictBeta(int Picks, int NoReading, double? Beta, int AfterPicks, double? AfterBeta);
+
+// How jumpy a rule's picks are: each closed pick's beta its ledger reading on the night that listed it, and its result after
+// beta its result less its beta times its index's fund's move from that night's close to the close of the session it sold
+// on, stated in its risk as the fund line states a result's edge over the fund, a book's holding in the dollar it bought.
+// see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+public static class VerdictBetas
+{
+    public static int Place { get; } = LedgerReadings.IndexOf("beta");
+
+    // A pick the half closed: one the account could walk, with its result and the session it sold on.
+    public static bool Closed(VerdictPick pick) =>
+        pick.NoTrade is null && pick.Result is not null && pick.Sold is not null && pick.Buy is { } buy && buy > 0m
+        && (pick.BookHoldings is not null || (pick.Stop is { } stop && stop < buy));
+
+    // The beta a stored list of readings holds, none where the list was read under another catalogue or holds none.
+    public static double? Of(string readings, string pin)
+    {
+        if (pin != LedgerReadings.Version)
+        {
+            return null;
+        }
+
+        var values = System.Text.Json.JsonSerializer.Deserialize<double?[]>(readings) ?? [];
+
+        return Place < values.Length && values[Place] is { } beta && double.IsFinite(beta) ? beta : null;
+    }
+
+    // A closed pick's result after beta, none where the fund holds no close on or before either session.
+    public static double? AfterBeta(VerdictPick pick, double beta, IReadOnlyList<(DateOnly Session, decimal Close)> fund)
+    {
+        if (!Closed(pick) || CloseOn(fund, pick.Listed) is not { } from || CloseOn(fund, pick.Sold!.Value) is not { } to || from <= 0m)
+        {
+            return null;
+        }
+
+        var result = pick.Result!.Value;
+        var price = Statistic.FromPrice(pick.Buy!.Value);
+        var risk = pick.BookHoldings is not null ? price : price - Statistic.FromPrice(pick.Stop!.Value);
+
+        return FundLine.Edge(result, price, risk, Statistic.FromPrice(from), Statistic.FromPrice(to)) is { } overFund
+            ? result - (beta * (result - overFund))
+            : null;
+    }
+
+    // The fund's close on a session, or on the last session before it that it holds one on.
+    static decimal? CloseOn(IReadOnlyList<(DateOnly Session, decimal Close)> fund, DateOnly session)
+    {
+        decimal? held = null;
+
+        foreach (var (day, close) in fund)
+        {
+            if (day > session)
+            {
+                break;
+            }
+
+            held = close;
+        }
+
+        return held;
+    }
+
+    // The half's beta over its closed picks, each with its reading and its result after beta.
+    public static VerdictBeta Over(IReadOnlyList<(VerdictPick Pick, double? Beta, double? After)> picks)
+    {
+        var closed = picks.Where(one => Closed(one.Pick)).ToArray();
+        var read = closed.Where(one => one.Beta is not null).ToArray();
+        var after = read.Where(one => one.After is not null).ToArray();
+
+        return new VerdictBeta(
+            read.Length,
+            closed.Length - read.Length,
+            read.Length > 0 ? read.Average(one => one.Beta!.Value) : null,
+            after.Length,
+            after.Length > 0 ? after.Average(one => one.After!.Value) : null);
+    }
+}

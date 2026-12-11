@@ -12919,3 +12919,46 @@ Carried:    the checks by hand against the store 25.3 names, the S&P 500 Pullbac
             operator's word with its command and hours; 25.1's and 25.2's proof runs and checks by hand, on the same word;
             the weekly task, registered by the operator after the merge; the merge itself, on the operator's word; phase
             24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.4 - how jumpy the picks are (beta)   2026-12-10
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.3; in progress, 25.4 on the branch
+            `phase-25-verdicts` in the worktree `EquityBrief-phase-25`; next, 25.5 to 25.9 on that branch, main merged
+            into it as each correction from phase 24's review lands, then 25.10 to 25.13, the branch merging when the
+            operator says.
+Ordered:    the operator's word of 2026-12-10: "Actually continue building on the local branch the entire phase. I will
+            tell you when to merge to main".
+Built:      - Each closed pick's beta: the ledger's beta reading for its stock on the night that listed it, read off
+              `session_reading` under the catalogue's version now, where each night copies its own rows; a row under
+              another version counts as none.
+            - Each closed pick's result after beta: its result less its beta times its result less its edge over its
+              index's fund, the fund line's edge from the night's close to the close of the session it sold on, the last
+              close on or before each, in its risk, a book's holding in the dollar it bought.
+            - Each half's mean beta and mean result after beta, and its closed picks holding no reading counted apart
+              and left out of both; the proof page's account rows and picks columns.
+            - Migration 204 adding the beta columns to `verdict_trade` and `verdict_account`; SCHEMA's columns and
+              `session_reading`'s new reader; ARCHITECTURE's catalogue row, stores rows and 13.17's paragraph.
+Measured:   worked in Python outside the code, none frozen from a run: SPY's closes over 2020 drawn between four anchors
+            with one session missing; six constructed picks, four closed holding a reading, a book's holding among them,
+            one closed holding none, one no trade; a sale on the missing session read at the close before; each pick's
+            result after beta, and the half's mean beta 1.1 and mean after beta 0.5502979628165275 over 4, 1 holding
+            none. The run test's readings, 1.25 and 0.75 and one under an earlier version read as none, worked the same.
+Tests:      2 new: the worked picks and half, and a run reading each closed pick's beta off constructed readings with the
+            one holding none counted. The price form check lists the beta line's one crossing beside the walk's, and the
+            check holding who reads every member's readings lists the sums, reading alone. The reader's block check and browser tests run over the documents as this entry leaves them. 4614 before, 4616
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `beta.json`'s
+            result after beta of each pick. `VerdictBetas.AfterBeta` adding its beta times the fund's move where it takes
+            it away: red, 0.236469808054 where 2.7635301919463604 was worked, and the run's mean 1.494970270427 where
+            1.3963133207327687 was. Restored byte for byte before anything was committed.
+Claims:     1878, none new: the stage adds columns to two stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4616 of 4616 tests ran with none failed, migrations 0 to
+            204 with none pending, schema version 204, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.4 names, one S&P 500 Pullback pick's beta against its reading and its
+            result after beta from SPY's two closes, on the operator's word with its command and hours; 25.1's to 25.3's
+            proof runs and checks by hand, on the same word; the weekly task, registered by the operator after the merge;
+            the merge itself, on the operator's word; phase 24's sign-off, owed to a fresh session; phase 23's sign-off,
+            owed and done later in a session of its own.

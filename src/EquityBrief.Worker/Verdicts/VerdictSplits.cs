@@ -1,6 +1,4 @@
-using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
-using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Sweep;
 
 namespace EquityBrief.Worker.Verdicts;
@@ -34,9 +32,9 @@ public static class VerdictSplits
     // The closes the average is over, the breakout's market switch's own.
     public const int Closes = SweepIdeas.SlowAverage;
 
-    // The series an index is read against: the S&P 500's own closes, and for the S&P 400 and 600, whose own closes the store
-    // does not hold, their funds'.
-    public static string SeriesOf(string index) => index == WalkForwardTester.LargeIndex ? PlanPointTest.Market : FundLine.FundOf(index)!;
+    // The series an index is read against, as the ledger reads each index: the S&P 500's own closes, and for the S&P 400 and
+    // 600, whose own closes the store does not hold, their funds'.
+    public static string SeriesOf(string index) => Ledger.LedgerMarket.IndexSeriesOf(index);
 
     // Each year a pick or month the half's mean is over falls in, in order: its count, its mean, its call, and whether the half
     // holds the year whole, every year of the long test's and each year before the newest year of a half from 2019.

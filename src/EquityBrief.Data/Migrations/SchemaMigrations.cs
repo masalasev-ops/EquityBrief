@@ -824,7 +824,20 @@ public static class SchemaMigrations
         new Migration(201, "drop the index indicator_valued, which the night's indicator step wrote again on every row it rewrites; no table and no row moves", DropIndicatorValued),
         new Migration(202, "create treasury_bill, verdict_account, verdict_trade and verdict_week, the verdict sums' bills and each rule's account", CreateVerdictSums),
         new Migration(203, "create verdict_year and verdict_market, each rule's record a year at a time and split by its index against its 200-day average", CreateVerdictSplits),
+        new Migration(204, "add each pick's beta and result after beta to verdict_trade, and each half's to verdict_account; no row moves", AddVerdictBeta),
     ];
+
+    // Each pick's beta on its night and its result after beta, and each half's means over its closed picks with how many hold a
+    // reading and how many hold none, null on every row written before.
+    // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+    const string AddVerdictBeta = @"
+        ALTER TABLE verdict_trade ADD COLUMN beta REAL;
+        ALTER TABLE verdict_trade ADD COLUMN after_beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN beta_picks INTEGER CHECK (beta_picks >= 0);
+        ALTER TABLE verdict_account ADD COLUMN no_beta INTEGER CHECK (no_beta >= 0);
+        ALTER TABLE verdict_account ADD COLUMN after_beta REAL;
+        ALTER TABLE verdict_account ADD COLUMN after_beta_picks INTEGER CHECK (after_beta_picks >= 0);";
 
     // Each half's record a year at a time and split by its index against its 200-day average on each pick's night, every row
     // standing under the sums run that wrote it. No row is updated or deleted, each table's triggers refusing both.

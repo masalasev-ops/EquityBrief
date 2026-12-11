@@ -67,6 +67,12 @@ public sealed record VerdictLine(
 
     public string? SidesSeries { get; init; }
 
+    // Each row's beta on its night and its result after beta, and the half's beta over its closed picks; none for the live line.
+    // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+    public IReadOnlyList<(double? Beta, double? After)> RowBetas { get; init; } = [];
+
+    public VerdictBeta? Beta { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -111,6 +117,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.LongMarketBar, Touch.Read),
             new StoreTouch(Store.LoopRule, Touch.Read),
+            new StoreTouch(Store.SessionReading, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.TreasuryYield]);
@@ -188,20 +195,20 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge,
             taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back,
             fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back,
-            fund_fall_weeks, worked_at)
+            fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks)
         VALUES (
             $run_id, $index_code, $family, $half, $state, $why, $first_session, $last_session, $picks, $counted, $record_edge,
             $taken, $no_cash, $skipped, $no_trade, $weeks, $start_value, $end_value, $sharpe, $fall, $fall_high, $fall_low, $fall_back,
             $fall_weeks, $fund, $fund_end_value, $fund_sharpe, $fund_fall, $fund_fall_high, $fund_fall_low, $fund_fall_back,
-            $fund_fall_weeks, $worked_at);";
+            $fund_fall_weeks, $worked_at, $beta, $beta_picks, $no_beta, $after_beta, $after_beta_picks);";
 
     const string InsertTrade = @"
         INSERT INTO verdict_trade (
             run_id, index_code, family, half, ordinal, ticker, listed, bought, sold, result, benchmark, edge, buy, stop, sale,
-            share_count, taken, why)
+            share_count, taken, why, beta, after_beta)
         VALUES (
             $run_id, $index_code, $family, $half, $ordinal, $ticker, $listed, $bought, $sold, $result, $benchmark, $edge, $buy, $stop, $sale,
-            $share_count, $taken, $why);";
+            $share_count, $taken, $why, $beta, $after_beta);";
 
     const string InsertWeek = @"
         INSERT INTO verdict_week (run_id, index_code, family, half, line, session_date, value, result, bill)
@@ -316,9 +323,11 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 lines.Add(LiveLine(index, family, worked, bills.All));
             }
 
+            var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
+
             for (var at = first; at < lines.Count; at++)
             {
-                lines[at] = Split(lines[at], series, indexCloses);
+                lines[at] = Betas(Split(lines[at], series, indexCloses), readings, fund);
             }
         }
 
@@ -391,6 +400,28 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     // the series its index is read against.
     public static VerdictLine Split(VerdictLine line, string series, IReadOnlyList<(DateOnly Session, decimal Close)> closes) =>
         line.Half == VerdictHalf.Live || line.Units.Count == 0 ? line : line with { Sides = VerdictSplits.Sides(line.Units, closes), SidesSeries = series };
+
+    // A half's line with each closed pick's beta read off the readings held for its night and its result after beta over its
+    // index's fund, and the half's beta over them.
+    public static VerdictLine Betas(VerdictLine line, IReadOnlyDictionary<(DateOnly Night, string Ticker), double> readings, IReadOnlyList<(DateOnly Session, decimal Close)> fund)
+    {
+        if (line.Half == VerdictHalf.Live || line.Rows.Count == 0)
+        {
+            return line;
+        }
+
+        (VerdictPick Pick, double? Beta, double? After)[] rows =
+        [
+            .. line.Rows.Select(row =>
+            {
+                double? beta = VerdictBetas.Closed(row.Pick) && readings.TryGetValue((row.Pick.Listed, row.Pick.Ticker), out var held) ? held : null;
+
+                return (row.Pick, beta, beta is { } one ? VerdictBetas.AfterBeta(row.Pick, one, fund) : null);
+            }),
+        ];
+
+        return line with { RowBetas = [.. rows.Select(row => (row.Beta, row.After))], Beta = VerdictBetas.Over(rows) };
+    }
 
     // A fund held from the close before the first session given, at a size: each session's value the size times its close over
     // that close, a session it holds no close for standing at the session before; none where it holds no close by the first.
@@ -622,6 +653,40 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         return closes;
     }
 
+    // Each night's beta reading for each stock asked, under the catalogue's version now; a night holding none, or read under
+    // another version, left out.
+    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, CancellationToken cancellation)
+    {
+        var betas = new Dictionary<(DateOnly Night, string Ticker), double>();
+
+        await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = SessionBeta;
+
+        var indexCode = command.Parameters.AddWithValue("$index", index);
+        var session = command.Parameters.Add("$session", SqliteType.Text);
+        var ticker = command.Parameters.Add("$ticker", SqliteType.Text);
+
+        foreach (var key in asked.Distinct())
+        {
+            session.Value = Text(key.Night);
+            ticker.Value = key.Ticker;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            if (await reader.ReadAsync(cancellation) && VerdictBetas.Of(reader.GetString(0), reader.GetString(1)) is { } beta)
+            {
+                betas[key] = beta;
+            }
+        }
+
+        return betas;
+    }
+
+    const string SessionBeta = "SELECT readings, pin FROM session_reading WHERE index_code = $index AND session_date = $session AND ticker = $ticker;";
+
     // Every line of the run in one transaction with its row on the run log: the bills new to the store, each line's account, and
     // each half's picks and each line's weeks for the newest run alone.
     async Task<int> StoreAsync(VerdictRun run, CancellationToken cancellation)
@@ -675,7 +740,8 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ("$fund_end_value", line.FundValues.Count > 0 ? Money.ToStorage(Value(line.FundValues[^1].Value)) : null),
                     ("$fund_sharpe", line.FundFigures.Sharpe), ("$fund_fall", fundFall?.Fall), ("$fund_fall_high", Text(fundFall?.High)),
                     ("$fund_fall_low", Text(fundFall?.Low)), ("$fund_fall_back", Text(fundFall?.Back)), ("$fund_fall_weeks", fundFall?.Weeks),
-                    ("$worked_at", workedAt),
+                    ("$worked_at", workedAt), ("$beta", line.Beta?.Beta), ("$beta_picks", line.Beta?.Picks), ("$no_beta", line.Beta?.NoReading),
+                    ("$after_beta", line.Beta?.AfterBeta), ("$after_beta_picks", line.Beta?.AfterPicks),
                 ]);
 
             if (line.Half != VerdictHalf.Live)
@@ -683,6 +749,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 for (var ordinal = 0; ordinal < line.Rows.Count; ordinal++)
                 {
                     var (pick, taken) = line.Rows[ordinal];
+                    var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
 
                     rows += await ExecuteAsync(
                         InsertTrade,
@@ -691,6 +758,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                             ("$bought", Text(pick.Bought)), ("$sold", Text(pick.Sold)), ("$result", pick.Result), ("$benchmark", pick.Benchmark),
                             ("$edge", pick.Edge), ("$buy", Stored(pick.Buy)), ("$stop", Stored(pick.Stop)), ("$sale", Stored(pick.Sale)),
                             ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
+                            ("$beta", beta), ("$after_beta", afterBeta),
                         ]);
                 }
             }
