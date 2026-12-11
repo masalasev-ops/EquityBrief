@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the AI stock picker's accounts summed as the rules' are, at 25.8
+Authorised by: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector
+Was:
+> The catalogue's Verdict sums row with no clause on the picker's accounts; 13.17's last paragraph ending "... each pick's move against the middle member's, and each live rule's revisions. Each table ..."; the stores table's Verdict trades row ending "... the middle member's and whether it rose more".
+> SCHEMA's `verdict_trade` grain "one row per sums run, index, family, half and pick the half lists, from 25.1.", its `family` "the rule's family" and `half` "`long` or `recent`"; `verdict_account`'s and `verdict_week`'s `family` "the rule's family", `verdict_account`'s grain ending "... as Accounts walks it, from 25.1." and its `record_edge` ending "... whose walk keeps no session a trade sold on |".
+> BUILD_PLAN's 25.8: "For each picker account on each index (its versions, its fixed 5, the trained partner and version 1), from `PickerAccounts.Walk` and the picker's comparison of the same plan on every stock:" and "... the Sharpe ratio and the worst fall beside SPY's."
+Now: the row summing each picker account and a new 13.17 paragraph on them; the last paragraph and the stores row naming them; SCHEMA's three tables keying the picker's accounts, `verdict_trade` taking a live half and saying migration 208 rebuilt it with every row copied across; 25.8 naming the accounts summed, each beside its index's fund, version 1 not summed, and the rebuild.
+Why: 25.8 sums the picker's accounts as phase 25's plan sets it; version 1 picked across the three indexes and belongs to no index the tables key on.
+
 ### 2026-12-11 - docs/BUILD_PLAN.md - 25.7's walk narrowed to a change of the plan alone, and the sweep's half of its third done condition at 25.10
 Authorised by: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked
 Was:

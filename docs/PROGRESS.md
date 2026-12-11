@@ -13224,3 +13224,50 @@ Carried:    the checks by hand against the store 25.7 names, the trade counts of
             walk of a change in which stocks the rule lists, and of a book's, left for the operator to order; the proof
             run of 25.1 to 25.6 under way on the store, read-only, its results in the next entry; the weekly task; phase
             24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.8 - the AI stock picker's accounts   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, 25.7's pull request and
+            25.8 on the branch `phase-25-8-picker` in the worktree `EquityBrief-phase-25`, cut from 25.7's commit and taking
+            main once 25.7 merges; next, 25.9, then 25.10 to 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - `VerdictPicker`: each picker account on each index, its running version's, each paper version's, each
+              earlier prompt version's, its fixed 5 and the trained partner's, as a live line, every pick with what the
+              account did with it; each closed pick measured on its own against the same plan bought at the next open on
+              every other member that night and on its sector's other members, the partner's at its own stop; its beta and
+              result after beta; its move against the middle member; the weeks beside its index's fund, a Sharpe ratio and
+              worst fall only once they reach the live line's wait.
+            - `AccountOrderWork`: the picker's account functions take a first night in place of the window and hand each
+              account walked, with its picks, orders and walk, to a list given; the night calls them as before.
+            - `VerdictSectors.MembersOn`; the proof page's picker rows; the store writing a live line's picks.
+            - Migration 208 rebuilding `verdict_trade` to take a live half, every row copied across before the old table is
+              dropped and its two triggers made again; `store-never-deleted`'s list of rebuilds; SCHEMA's three tables;
+              ARCHITECTURE's catalogue row, 13.17's paragraph and stores row; the decision.
+Amended:    25.8 amends its own text, in these words. It named version 1 among the accounts; version 1 picked across the
+            three indexes and belongs to no index the tables key on, so it is not summed (see: The AI stock picker's
+            accounts are summed as their page walks them, each pick against the same plan on every member and its sector).
+            It named SPY beside each account; each stands beside its own index's fund, SPY's on the S&P 500, as each rule's
+            live line does.
+Measured:   worked by hand, none frozen from a run: four members risking 1 each, bought at 10, ending at the target at
+            12.4 and 12.2, at the stop at 8.6 and on the time limit at 10, so 2.4, -1.4, 2.2 and 0, every member's mean 0.8
+            and Energy's 0.5; PCK making 2, so 1.2 and 1.5 against them, its beta 1.5 and SPY's 2% over its days making its
+            result after beta 1.25; SOLO the only stock of its sector, making -1; NOB not bought; one of two beating the
+            middle member; three weeks and no Sharpe ratio; the partner's 2 typical moves making M1's 1.2.
+Tests:      4 new: the account's picks against every member and their sector, their betas and moves; its line and weeks;
+            the same plan on the members equal to the picker page's own comparison, and the partner's stop; the rebuilt
+            table keeping a row written before it, taking a live pick and refusing a change. `store-never-deleted`'s list
+            of rebuilds gains `verdict_trade`. 4637 before, 4641 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `picker.json`'s
+            count of the account's picks. `VerdictPicker.Line` passing over a pick no trade came of: red, 2 picks where 3 were
+            worked. Restored before anything was committed.
+Claims:     1879, none new: the stage adds rows to stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4641 of 4641 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1879
+            claims, 1879 passing, none out of scope and none unexamined, 1894 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the check by hand against the store 25.8 names, the S&P 500 picker account's first session and weeks by query and
+            one pick's beta, read off a proof run of this stage's build on the operator's word with its command and hours;
+            version 1's account, on the operator's word; the carried items of 25.7; the weekly task; phase 24's sign-off,
+            owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

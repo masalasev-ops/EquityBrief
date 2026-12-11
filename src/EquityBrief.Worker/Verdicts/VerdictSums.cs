@@ -375,6 +375,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             {
                 lines[at] = Picking(Sectors(Betas(Split(lines[at], series, indexCloses), readings, fund), recentSectors, longSectors), recentSectors, longSectors);
             }
+
+            await held.SafePointAsync(cancellation);
+            lines.AddRange(await PickerLinesAsync(index, through, settings, recentSectors, fund, bills.All, cancellation));
         }
 
         var run = new VerdictRun(runId, started, through, lines, bills) { Revisions = revisions };
@@ -728,6 +731,63 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             VerdictArithmetic.Of(fund, settings.Size, bills, VerdictArithmetic.LiveLineWait));
     }
 
+    // The AI stock picker's accounts on the index, each walked as the night works it from its first pick, its running version's,
+    // each paper version's, the trained partner's, each earlier prompt version's and the fixed 5, each pick read against every
+    // member of the index on its night as the sector walk holds them.
+    async Task<IReadOnlyList<VerdictLine>> PickerLinesAsync(
+        string index,
+        DateOnly through,
+        AccountSettings settings,
+        VerdictSectors? sectors,
+        IReadOnlyList<(DateOnly Session, decimal Close)> fund,
+        IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
+        CancellationToken cancellation)
+    {
+        var reads = new PaperReads(databaseFile);
+        var name = OwnStepCandidate.NameOf(index);
+        var walked = new List<PickerWalked>();
+
+        await AccountOrderWork.PickerAccountsAsync(reads, index, name, through, settings, DateOnly.MinValue, walked);
+        await AccountOrderWork.PageAccountsAsync(reads, index, name, through, settings, DateOnly.MinValue, walked);
+
+        if (walked.Count == 0)
+        {
+            return [];
+        }
+
+        DateOnly[] nights = [.. walked.SelectMany(account => account.Picks.Select(pick => pick.Night)).Distinct().Order()];
+        var members = nights.ToDictionary(night => night, night => sectors?.MembersOn(night) ?? []);
+        string[] tickers = [.. members.Values.SelectMany(on => on.Select(member => member.Ticker)).Concat(walked.SelectMany(account => account.Picks.Select(pick => pick.Ticker))).Distinct(StringComparer.Ordinal)];
+        var bars = await reads.PickerBarsAsync(tickers, nights[0], through);
+        var walker = new Core.Judge.PickerWalk(
+            bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>)[.. pair.Value.Select(bar => (bar.Session, bar.Open, bar.Close, bar.Low))], StringComparer.Ordinal),
+            (_, _, _) => null);
+        var typicals = new Dictionary<DateOnly, IReadOnlyDictionary<string, double>>();
+
+        foreach (var night in nights)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            typicals[night] = await reads.TypicalMovesAsync(night);
+        }
+
+        var readings = await BetasAsync(index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), cancellation);
+
+        return
+        [
+            .. walked.Select(account => VerdictPicker.Line(
+                index,
+                account,
+                settings,
+                night => members.GetValueOrDefault(night, []),
+                walker.BarsFrom,
+                (ticker, night) => typicals.TryGetValue(night, out var moves) && moves.TryGetValue(ticker, out var move) ? move : null,
+                (ticker, listed, ended) => sectors?.Picking(ticker, listed, ended),
+                readings,
+                fund,
+                bills)),
+        ];
+    }
+
     // A market series' closes from the session given to the newest: an index's fund's from just before the first session the
     // sums read, and the series an index's 200-day average is read on from its first.
     async Task<IReadOnlyList<(DateOnly Session, decimal Close)>> ClosesAsync(string series, DateOnly from, CancellationToken cancellation)
@@ -857,27 +917,24 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ("$picking_picks", line.Picking?.Picks), ("$picking_beat", line.Picking?.Beat), ("$picking_share", line.Picking?.Share),
                 ]);
 
-            if (line.Half != VerdictHalf.Live)
+            for (var ordinal = 0; ordinal < line.Rows.Count; ordinal++)
             {
-                for (var ordinal = 0; ordinal < line.Rows.Count; ordinal++)
-                {
-                    var (pick, taken) = line.Rows[ordinal];
-                    var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
-                    var sector = ordinal < line.RowSectors.Count ? line.RowSectors[ordinal] : null;
-                    var picked = ordinal < line.RowPicking.Count ? line.RowPicking[ordinal] : null;
+                var (pick, taken) = line.Rows[ordinal];
+                var (beta, afterBeta) = ordinal < line.RowBetas.Count ? line.RowBetas[ordinal] : (null, null);
+                var sector = ordinal < line.RowSectors.Count ? line.RowSectors[ordinal] : null;
+                var picked = ordinal < line.RowPicking.Count ? line.RowPicking[ordinal] : null;
 
-                    rows += await ExecuteAsync(
-                        InsertTrade,
-                        [
-                            ("$run_id", run.RunId), .. keys, ("$ordinal", ordinal), ("$ticker", pick.Ticker), ("$listed", Text(pick.Listed)),
-                            ("$bought", Text(pick.Bought)), ("$sold", Text(pick.Sold)), ("$result", pick.Result), ("$benchmark", pick.Benchmark),
-                            ("$edge", pick.Edge), ("$buy", Stored(pick.Buy)), ("$stop", Stored(pick.Stop)), ("$sale", Stored(pick.Sale)),
-                            ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
-                            ("$beta", beta), ("$after_beta", afterBeta),
-                            ("$sector", sector?.Sector), ("$sector_others", sector?.Others), ("$sector_mean", sector?.SectorMean), ("$every_mean", sector?.EveryMean),
-                            ("$move", picked?.Move), ("$middle_move", picked?.Middle), ("$beat", picked?.Beat is { } beat ? (beat ? 1L : 0L) : null),
-                        ]);
-                }
+                rows += await ExecuteAsync(
+                    InsertTrade,
+                    [
+                        ("$run_id", run.RunId), .. keys, ("$ordinal", ordinal), ("$ticker", pick.Ticker), ("$listed", Text(pick.Listed)),
+                        ("$bought", Text(pick.Bought)), ("$sold", Text(pick.Sold)), ("$result", pick.Result), ("$benchmark", pick.Benchmark),
+                        ("$edge", pick.Edge), ("$buy", Stored(pick.Buy)), ("$stop", Stored(pick.Stop)), ("$sale", Stored(pick.Sale)),
+                        ("$share_count", taken?.Shares ?? 0L), ("$taken", TakenWords(pick, taken)), ("$why", pick.NoTrade ?? taken?.Skipped),
+                        ("$beta", beta), ("$after_beta", afterBeta),
+                        ("$sector", sector?.Sector), ("$sector_others", sector?.Others), ("$sector_mean", sector?.SectorMean), ("$every_mean", sector?.EveryMean),
+                        ("$move", picked?.Move), ("$middle_move", picked?.Middle), ("$beat", picked?.Beat is { } beat ? (beat ? 1L : 0L) : null),
+                    ]);
             }
 
             foreach (var (name, weeks) in new[] { ("account", line.Account.Weeks), ("fund", line.FundFigures.Weeks) })

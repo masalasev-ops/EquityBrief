@@ -176,6 +176,12 @@ public sealed class VerdictSectors(IReadOnlyList<SweepSeries> series, IReadOnlyL
 
     int Index(DateOnly day) => Math.Max(-1, Array.BinarySearch(days, day));
 
+    // The members on a night, each with its sector as it stood that night; none on a night the calendar does not hold.
+    public IReadOnlyList<(string Ticker, string? Sector)> MembersOn(DateOnly night) =>
+        Index(night) is >= 0 and var session
+            ? [.. membersOn(session).Select(member => (series[member.Name].Name.Ticker, map.On(series[member.Name].Name.Ticker, night)))]
+            : [];
+
     // A pick against the middle member: its move and every other member's of the index on the night, each from that night's
     // close to the close of the session the pick ended; none where the pick holds no close on either.
     // see: Picking against trading counts the picks that rose more than the index's middle stock over the days held

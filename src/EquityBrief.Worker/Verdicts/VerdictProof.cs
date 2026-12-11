@@ -134,14 +134,16 @@ public static class VerdictProof
         Row(page, "Worst fall from a high", Fall(line.Account.Fall), Fall(line.FundFigures.Fall));
         Row(page, "Back to that high", Back(line.Account.Fall), Back(line.FundFigures.Fall));
 
-        if (line.Half != VerdictHalf.Live)
+        var picker = VerdictPicker.IsPicker(line.Family);
+
+        if (line.Half != VerdictHalf.Live || picker)
         {
             Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
             Row(page, "Picks skipped for another reason", Whole(line.Skipped), string.Empty);
             Row(page, "Picks that were no trade of the account", Whole(line.NoTrade), string.Empty);
             Row(
                 page,
-                "The record box's figure",
+                picker ? "Its closed picks, each measured on its own" : "The record box's figure",
                 Record(line),
                 string.Empty);
 
@@ -173,9 +175,14 @@ public static class VerdictProof
                 Row(page, "Picking against trading", picking.Share is { } share ? FormattableString.Invariant($"{share * 100:0}% of its closed picks rose more than the index's middle stock over the days they were held, {picking.Beat} of {picking.Picks}") : "none", "a pick level with it does not beat it");
             }
         }
-        else
+
+        if (line.Half == VerdictHalf.Live)
         {
-            Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
+            if (!picker)
+            {
+                Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
+            }
+
             Row(page, "Its weeks before a Sharpe ratio and a worst fall are drawn", Whole(VerdictArithmetic.LiveLineWait), string.Empty);
         }
 

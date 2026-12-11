@@ -1558,11 +1558,13 @@ Decisions written here, each name with at most one comma:
 **Checked by hand against the store:** one rule's revisions listed by a query on `candidate_register` parameters, each first session and trade count against its line; one "changed no trade" line checked by listing both walks' trades; three reasons read against their cited sources.
 
 ### 25.8 The AI stock picker's accounts
-**Builds.** For each picker account on each index (its versions, its fixed 5, the trained partner and version 1), from `PickerAccounts.Walk` and the picker's comparison of the same plan on every stock:
+**Builds.** For each picker account on each index (its running version, its paper versions, its earlier prompt versions, its fixed 5 and the trained partner), from `PickerAccounts.Walk` as the night's order work walks it and the picker's comparison of the same plan on every stock:
 - beta and the result after beta;
 - the same-sector comparison;
 - picking against trading;
-- the weeks of results and, once those weeks reach section 17's row "The live line's wait", 26, the Sharpe ratio and the worst fall beside SPY's.
+- the weeks of results and, once those weeks reach section 17's row "The live line's wait", 26, the Sharpe ratio and the worst fall beside its index's fund's, SPY's on the S&P 500.
+
+Version 1, which picked across the three indexes, belongs to no index and is not summed (see: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector). The picks stand in `verdict_trade` as a live line's, in a migration rebuilding the table with every row copied across.
 
 **Reads** the picker's picks and accounts as its page walks them, and `session_reading`. **Writes** rows of `verdict_trade`, `verdict_account` and `verdict_week` under the picker's accounts.
 

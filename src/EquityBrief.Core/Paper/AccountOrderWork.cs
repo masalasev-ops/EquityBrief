@@ -89,16 +89,18 @@ public static class AccountOrderWork
     // The picker's accounts on the index, each its own: its running version's under "the AI stock picker", each paper
     // version's under its own name and the trained partner's, each walked as its page walks it; an account with no pick none.
     // see: The order changes and Reached today draw each account in a section of its own, the rules first
-    public static async Task<IReadOnlyList<PickerAccountOrders>> PickerAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings)
+    // From a night given in place of the window, every pick from it is read; and each account walked is handed to the list given
+    // with its picks, its orders and its walk.
+    public static async Task<IReadOnlyList<PickerAccountOrders>> PickerAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null, ICollection<PickerWalked>? walked = null)
     {
         var accounts = new List<PickerAccountOrders>();
-        var (running, worth) = await PickerWalkedAsync(reads, index, night, settings: settings);
+        var (running, worth) = await PickerWalkedAsync(reads, index, night, settings: settings, from: from, key: PickerWalked.Running, walked: walked);
 
         accounts.Add(new PickerAccountOrders(OrderChanges.Picker + " on the " + name, running, settings, worth));
 
-        foreach (var number in await reads.PaperVersionsAsync(index, night.AddDays(-PickerDays), night))
+        foreach (var number in await reads.PaperVersionsAsync(index, from ?? night.AddDays(-PickerDays), night))
         {
-            var (orders, paperWorth) = await PickerWalkedAsync(reads, index, night, suffix: Suffix(number), settings: settings);
+            var (orders, paperWorth) = await PickerWalkedAsync(reads, index, night, suffix: Suffix(number), settings: settings, from: from, key: PickerWalked.PaperKey(number), walked: walked);
 
             if (orders.Count > 0)
             {
@@ -106,7 +108,7 @@ public static class AccountOrderWork
             }
         }
 
-        var (partner, partnerWorth) = await PickerWalkedAsync(reads, index, night, partner: true, settings: settings);
+        var (partner, partnerWorth) = await PickerWalkedAsync(reads, index, night, partner: true, settings: settings, from: from, key: PickerWalked.PartnerKey, walked: walked);
 
         if (partner.Count > 0)
         {
@@ -123,9 +125,9 @@ public static class AccountOrderWork
     // in its range with its round trip read off the member readings' cost; and where settings are given the account walked as
     // its page walks it, each pick's shares or why it bought none, with the account's worth after its last session.
     // see: Every AI stock picker account is walked at a tenth of the account in one stock and holds no stock twice, and every pick is also measured on its own
-    public static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> PickerWalkedAsync(IPaperReads reads, string index, DateOnly night, bool partner = false, string? suffix = null, AccountSettings? settings = null, Action<PaperWalk, PaperWalk>? walks = null)
+    public static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> PickerWalkedAsync(IPaperReads reads, string index, DateOnly night, bool partner = false, string? suffix = null, AccountSettings? settings = null, Action<PaperWalk, PaperWalk>? walks = null, DateOnly? from = null, string? key = null, ICollection<PickerWalked>? walked = null)
     {
-        var picks = await reads.PickerPicksAsync(index, night.AddDays(-PickerDays), night, suffix, partner);
+        var picks = await reads.PickerPicksAsync(index, from ?? night.AddDays(-PickerDays), night, suffix, partner);
 
         if (picks.Count == 0)
         {
@@ -134,16 +136,16 @@ public static class AccountOrderWork
 
         var live = picks.OrderByDescending(pick => pick.Night).First().Key;
 
-        return await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks);
+        return await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == live)], night, partner, settings, walks, key, walked);
     }
 
     // From 24.54 the picker page's own accounts on the index: each earlier prompt version of its running standing, its picks in
     // the best quarter, and the newest version's fixed 5, every pick its second round ranked; each worked by the function the
     // running version's account is, under the settings it is sized on.
     // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
-    public static async Task<IReadOnlyList<PickerAccountOrders>> PageAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings)
+    public static async Task<IReadOnlyList<PickerAccountOrders>> PageAccountsAsync(IPaperReads reads, string index, string name, DateOnly night, AccountSettings settings, DateOnly? from = null, ICollection<PickerWalked>? walked = null)
     {
-        var picks = await reads.PickerRankedPicksAsync(index, night.AddDays(-PickerDays), night);
+        var picks = await reads.PickerRankedPicksAsync(index, from ?? night.AddDays(-PickerDays), night);
 
         if (picks.Count == 0)
         {
@@ -152,15 +154,16 @@ public static class AccountOrderWork
 
         var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
         var accounts = new List<PickerAccountOrders>();
+        var number = 0;
 
         foreach (var earlier in picks.Where(pick => pick.Key != newest && pick.InQuarter).GroupBy(pick => pick.Key, StringComparer.Ordinal).OrderBy(group => group.Min(pick => pick.Night)))
         {
-            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null);
+            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null, PickerWalked.EarlierKey(++number), walked);
 
             accounts.Add(new PickerAccountOrders(OrderChanges.EarlierWho(earlier.Key, name), orders, settings, worth));
         }
 
-        var (five, fiveWorth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null);
+        var (five, fiveWorth) = await WalkedAsync(reads, [.. picks.Where(pick => pick.Key == newest)], night, false, settings, null, PickerWalked.FixedFive, walked);
 
         accounts.Add(new PickerAccountOrders(OrderChanges.FixedFiveWho(newest, name), five, settings, fiveWorth));
 
@@ -168,7 +171,7 @@ public static class AccountOrderWork
     }
 
     // One picker account's picks placed and walked.
-    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks)
+    static async Task<(IReadOnlyList<PickerOrder> Orders, decimal? Worth)> WalkedAsync(IPaperReads reads, IReadOnlyList<StoredPick> kept, DateOnly night, bool partner, AccountSettings? settings, Action<PaperWalk, PaperWalk>? walks, string? key = null, ICollection<PickerWalked>? walked = null)
     {
         string[] tickers = [.. kept.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal)];
         var bars = await reads.PickerBarsAsync(tickers, kept.Min(pick => pick.Night), night);
@@ -223,6 +226,24 @@ public static class AccountOrderWork
 
         walks?.Invoke(walk, PickerAccounts.Before(settings, trades, sessions, Close));
 
-        return ([.. orders.Select(Walked)], walk.Cash + walk.Invested);
+        IReadOnlyList<PickerOrder> placedOrders = [.. orders.Select(Walked)];
+
+        walked?.Add(new PickerWalked(key ?? PickerWalked.Running, kept, placedOrders, walk, partner));
+
+        return (placedOrders, walk.Cash + walk.Invested);
     }
+}
+
+// One AI stock picker account as the night works it: its key, its picks, each pick's order in the same order, and its walk.
+public sealed record PickerWalked(string Key, IReadOnlyList<StoredPick> Picks, IReadOnlyList<PickerOrder> Orders, PaperWalk Walk, bool Partner)
+{
+    public const string Running = "picker";
+
+    public const string PartnerKey = "picker partner";
+
+    public const string FixedFive = "picker fixed 5";
+
+    public static string PaperKey(int number) => FormattableString.Invariant($"picker paper {number}");
+
+    public static string EarlierKey(int number) => FormattableString.Invariant($"picker earlier {number}");
 }
