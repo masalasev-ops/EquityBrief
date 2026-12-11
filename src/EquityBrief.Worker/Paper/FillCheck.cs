@@ -104,7 +104,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             {
                 foreach (var trade in account.Taken.Where(trade => trade.Ended is null && trade.FiredOn is null))
                 {
-                    watched.AddRange(TradeWatched(index.Index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day)));
+                    var sinceListed = await StoredClosesAsync(databaseFile, trade.Ticker, trade.Listed ?? trade.Bought, before, cancellation);
+
+                    watched.AddRange(RuleTradeWatched(index.Index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day), sinceListed));
                 }
 
                 // A live book's buy in its range still waiting: its order at the ceiling, its floor read on the first session.
@@ -115,7 +117,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
                     if (at < BuyRanges.OrderSessions && listed < day && await NightOfAsync(databaseFile, ticker, listed, cancellation) is { } kept && BookRanges.Of(kept.Close, kept.Move) is { } range)
                     {
-                        watched.Add(new Watched(index.Index, ReachChecks.Buy, account.Who, ticker, listed, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null));
+                        var order = new Watched(index.Index, ReachChecks.Buy, account.Who, ticker, listed, null, Core.Prices.Statistic.ToPrice(range.Ceiling), at == 0 && range.Floor is { } floor ? Core.Prices.Statistic.ToPrice(floor) : null);
+
+                        watched.AddRange(OnNewestShares([order], SplitsSince(await StoredClosesAsync(databaseFile, ticker, listed, before, cancellation))));
                     }
                 }
             }
@@ -170,9 +174,38 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         yield return new Watched(index, ReachChecks.Stop, who, trade.Ticker, trade.Listed ?? trade.Bought, trade.Bought, Math.Max(standing, highest - giveUp));
     }
 
+    // A live rule's open trade as the check watches it: its take-profit and its stop, or the stop the nights raised it to, each
+    // set on its night's shares and carried onto the newest night's by every split since, as the live quote is read on them.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    public static IEnumerable<Watched> RuleTradeWatched(string index, string who, Core.Cards.PaperTrade trade, decimal? raised, IReadOnlyList<(double Close, double RawClose)> sinceListed) =>
+        OnNewestShares(TradeWatched(index, who, trade, raised), SplitsSince(sinceListed));
+
+    // What carries a price on the first session's shares onto the last's: the ratio of every split after the first.
+    public static double SplitsSince(IReadOnlyList<(double Close, double RawClose)> closes) =>
+        closes.Count == 0 ? 1 : Core.Prices.AsTraded.SplitsAfter(closes)[0];
+
+    // Each level watched, and its floor, carried onto the newest shares; as set where no split came.
+    public static IEnumerable<Watched> OnNewestShares(IEnumerable<Watched> watched, double splits) =>
+        splits == 1
+            ? watched
+            : watched.Select(one => one with
+            {
+                Price = Core.Prices.Statistic.ToPrice(Core.Prices.Statistic.FromPrice(one.Price) * splits),
+                Floor = one.Floor is { } floor ? Core.Prices.Statistic.ToPrice(Core.Prices.Statistic.FromPrice(floor) * splits) : null,
+            });
+
     // A stock's closes as they traded from a session through a session, on the shares of the last, oldest first.
     // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
     static async Task<IReadOnlyList<decimal>> ClosesAsync(string databaseFile, string ticker, DateOnly from, DateOnly through, CancellationToken cancellation)
+    {
+        var rows = await StoredClosesAsync(databaseFile, ticker, from, through, cancellation);
+        var multipliers = Core.Prices.AsTraded.Multipliers(rows);
+
+        return [.. rows.Select((row, at) => Core.Prices.Statistic.ToPrice(row.Close * multipliers[at]))];
+    }
+
+    // A stock's closes as stored and as traded from a session through a session, oldest first.
+    static async Task<IReadOnlyList<(double Close, double RawClose)>> StoredClosesAsync(string databaseFile, string ticker, DateOnly from, DateOnly through, CancellationToken cancellation)
     {
         var rows = new List<(double Close, double RawClose)>();
 
@@ -192,9 +225,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             rows.Add((Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(0))), reader.IsDBNull(1) ? 0 : Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(1)))));
         }
 
-        var multipliers = Core.Prices.AsTraded.Multipliers(rows);
-
-        return [.. rows.Select((row, at) => Core.Prices.Statistic.ToPrice(row.Close * multipliers[at]))];
+        return rows;
     }
 
     static IEnumerable<Watched> TradeWatched(string index, string who, Core.Cards.PaperTrade trade, decimal? raised)

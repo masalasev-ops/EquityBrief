@@ -149,6 +149,29 @@ public partial class FixtureExpectations
         Assert.Equal(EquityBrief.Core.Loop.BookRanges.Of(102, 2), EquityBrief.Core.Loop.BookRanges.Of(EquityBrief.Core.Prices.Statistic.FromPrice(FillCheck.ClosedAsTraded(100m, 102m)), 2));
     }
 
+    // A live rule's trade listed on a night at a take-profit of $110 and a stop of $95, its stock split 2 for 1 two sessions
+    // later: the stored closes since the night read 50, 51 and 52 and the closes as traded 100, 51 and 52. The live quote is read
+    // on the newest shares, so the check watches its take-profit at $55 and its stop at $47.50; a dividend since the night, the
+    // closes as traded 101, 51 and 52, moves neither, and a waiting order's ceiling and floor follow the split as its levels do.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    [Fact]
+    public void TheFillCheckWatchesALiveTradeOnTheNewestSharesASplitSinceItsNightMovingItsLevels()
+    {
+        var listed = new DateOnly(2026, 11, 23);
+        var trade = new PaperTrade("SPL", listed.AddDays(1), 100m, 95m, null, null, null, 1, Listed: listed, Target: 110m);
+        (double, double)[] split = [(50, 100), (51, 51), (52, 52)];
+        (double, double)[] dividend = [(100, 101), (101, 101), (102, 102)];
+
+        Assert.Equal(0.5, FillCheck.SplitsSince(split));
+        Assert.Equal([(ReachChecks.TakeProfit, 55m), (ReachChecks.Stop, 47.5m)], FillCheck.RuleTradeWatched("GSPC", Crossing, trade, null, split).Select(one => (one.Kind, one.Price)));
+        Assert.Equal([(ReachChecks.TakeProfit, 110m), (ReachChecks.Stop, 95m)], FillCheck.RuleTradeWatched("GSPC", Crossing, trade, null, dividend).Select(one => (one.Kind, one.Price)));
+        Assert.Equal([(ReachChecks.Stop, 48m)], FillCheck.RuleTradeWatched("GSPC", Crossing, trade with { Target = null }, 96m, split).Select(one => (one.Kind, one.Price)));
+
+        var order = new Watched("GSPC", ReachChecks.Buy, Crossing, "SPL", listed, null, 101m, 96m);
+
+        Assert.Equal((50.5m, (decimal?)48m), FillCheck.OnNewestShares([order], FillCheck.SplitsSince(split)).Select(one => (one.Price, one.Floor)).Single());
+    }
+
     [Fact]
     public void TheWalkAsTradedAcceptanceHoldsEachRuleItsReplayShowedDifferingToItsTablesAndNoOtherRule()
     {

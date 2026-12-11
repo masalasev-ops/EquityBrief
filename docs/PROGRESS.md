@@ -14159,3 +14159,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.60 - correction: the fill check watches a live trade on the newest shares, a split since its night moving its levels   2026-12-11
+
+Found:      the sign-off review's C2, latent: the fill check read its closes on the newest shares and compared the live
+            quote, read on them too, with levels set on a trade's own night's shares, so a split since the night would
+            have left its take-profit and stop at the old prices.
+Built:      every live rule's open trade, the stop the nights raised it to and every waiting order of a live book is
+            watched at its level carried onto the newest night's shares by the splits since its night; a dividend moves
+            none. A picker's trade already stands on the newest shares from the account read. No pinned source moves.
+Tests:      1 new: a trade listed at a take-profit of $110 and a stop of $95, its stock split 2 for 1, watched at $55 and
+            $47.50; across a dividend at $110 and $95; a raised stop and a waiting order's ceiling and floor halved with
+            it. 4686 before, 4687 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: undo the one choice the fix adds, the carry onto the newest shares. The
+            levels watched as set whatever the splits: red. A first form, comparing the ratio with itself, did not compile
+            and is not counted. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
