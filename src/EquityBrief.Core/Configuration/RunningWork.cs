@@ -31,9 +31,29 @@ public sealed class RunningWork : IDisposable
     public static readonly TimeSpan Ahead = TimeSpan.FromMinutes(10);
 
     // The runs that wait for their time or for other runs before they read or write anything, which name themselves only once
-    // the wait ends or is within ten minutes of ending, so a wait holds back no other run.
+    // the wait ends or is within ten minutes of ending, so a wait holds back no other run. The work after the night waits for the
+    // night and, its order changes written, for the operator's surface to draw the night's first pages; the AI stock picker waits
+    // for every run writing to end.
     // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
-    static readonly string[] WaitFirst = ["fill-check", "site-sweep", "verdict-sums"];
+    // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    static readonly string[] WaitFirst = ["fill-check", "site-sweep", "verdict-sums", Picker, AfterNight];
+
+    // Where the operator's surface says it serves, under a file of its own held for as long as it does, and when its newest
+    // drawing of the night's first pages began, written into that file.
+    public const string SurfaceFolderName = "surface";
+
+    // The verb the AI stock picker runs under.
+    public const string Picker = "judge-pick";
+
+    // The verb the night starts as its last step: the night's order changes, then the proof and the sweep.
+    public const string AfterNight = "after-night";
+
+    // The longest the work after the night waits for the surface to draw the night's first pages; past it the work goes on and
+    // says so, and a page drawn before the night is still drawn as it is asked for rather than answered from that drawing.
+    public static readonly TimeSpan SurfaceWait = TimeSpan.FromMinutes(15);
+
+    const string Instant = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'";
 
     readonly FileStream held;
 
@@ -49,10 +69,13 @@ public sealed class RunningWork : IDisposable
     // A run waiting for its time or for another run, said under the waiting folder until it is disposed or the process ends.
     public static RunningWork? Waiting(string dataRoot, string verb) => Hold(dataRoot, WaitingFolderName, verb);
 
+    // The operator's surface, said under the surface folder for as long as it serves, its file open to be read beside it.
+    public static RunningWork? Serving(string dataRoot) => Hold(dataRoot, SurfaceFolderName, "surface", FileShare.Read);
+
     // When a run waiting by the clock for its work names itself as running: ten minutes before, or at once where less is left.
     public static DateTimeOffset NamedFrom(DateTimeOffset work, DateTimeOffset now) => work - Ahead > now ? work - Ahead : now;
 
-    static RunningWork? Hold(string dataRoot, string folderName, string verb)
+    static RunningWork? Hold(string dataRoot, string folderName, string verb, FileShare share = FileShare.None)
     {
         if (verb.Length == 0 || !Directory.Exists(dataRoot))
         {
@@ -66,13 +89,108 @@ public sealed class RunningWork : IDisposable
 
             Directory.CreateDirectory(folder);
 
-            return new RunningWork(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose));
+            return new RunningWork(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, share, 4096, FileOptions.DeleteOnClose));
         }
         catch (Exception refused) when (refused is IOException or UnauthorizedAccessException)
         {
             return null;
         }
     }
+
+    // Said by the surface once it has drawn the night's first pages: the instant their drawing began, in place of the one before.
+    public void Drew(DateTimeOffset began)
+    {
+        var said = System.Text.Encoding.UTF8.GetBytes(began.UtcDateTime.ToString(Instant, CultureInfo.InvariantCulture));
+
+        held.Position = 0;
+        held.SetLength(0);
+        held.Write(said);
+        held.Flush(true);
+    }
+
+    // Each surface serving now and when its newest drawing of the night's first pages began, none where it has drawn none yet.
+    public static IReadOnlyList<DateTimeOffset?> Surfaces(string dataRoot)
+    {
+        var folder = Path.Combine(dataRoot, SurfaceFolderName);
+
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        var surfaces = new List<DateTimeOffset?>();
+
+        foreach (var file in Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal))
+        {
+            if (!IsHeld(file))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var reading = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var text = new StreamReader(reading);
+
+                surfaces.Add(DateTimeOffset.TryParseExact(text.ReadToEnd().Trim(), Instant, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var began) ? began : null);
+            }
+            catch (Exception gone) when (gone is IOException or UnauthorizedAccessException)
+            {
+                // A surface ending as it is read serves nothing.
+            }
+        }
+
+        return surfaces;
+    }
+
+    // Whether the work after the night waits on the surface now: it says it waits and nothing the redraw waits for is going.
+    public static bool WaitsOnTheSurface(string dataRoot) =>
+        !DelaysTheRedraw(dataRoot) && Waits(dataRoot).Any(run => run.Verb == AfterNight);
+
+    // The wait for every surface serving to have begun a drawing of the night's first pages at or after the store's last write
+    // as the wait begins: none serving, or each having drawn since, ends it at once, and past the bound it ends unmet, answering
+    // false.
+    public static async Task<bool> WaitForTheSurfaceAsync(string dataRoot, DateTimeOffset since, Func<DateTimeOffset> now, Func<TimeSpan, Task> delay, TimeSpan poll)
+    {
+        var until = now() + SurfaceWait;
+
+        while (!Surfaces(dataRoot).All(drew => drew >= since))
+        {
+            if (now() >= until)
+            {
+                return false;
+            }
+
+            await delay(poll);
+        }
+
+        return true;
+    }
+
+    // The verb the store's copy runs under, which the picker starts after even where the copy still waits to begin.
+    public const string StoreCopy = "backup";
+
+    // The picker's wait for every run writing to end, the night's lock among them, a store's copy waiting to begin and any run
+    // but the waiting process's own: none going ends it at once. It has no end of its own, since the picker is never skipped.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public static async Task WaitForEveryWriterAsync(string dataRoot, Func<TimeSpan, Task> delay, TimeSpan poll)
+    {
+        while (Writing(dataRoot).Count > 0 || Waits(dataRoot).Any(run => run.Verb == StoreCopy))
+        {
+            await delay(poll);
+        }
+    }
+
+    // The runs writing now in the words a page names them by, the night first, the waiting process's own left out.
+    public static IReadOnlyList<string> Writing(string dataRoot) =>
+    [
+        .. NightLock.Holder(dataRoot) is not null ? [NamedOnAPage[0].Words] : Array.Empty<string>(),
+        .. Held(dataRoot).Where(run => run.Process != Environment.ProcessId).Select(run => WordsFor(run.Verb)).Distinct(StringComparer.Ordinal),
+    ];
+
+    // When the store was last written, which a drawing of the night's first pages has to have begun at or after.
+    public static DateTimeOffset LastWritten(string databaseFile) =>
+        File.Exists(databaseFile) ? new DateTimeOffset(File.GetLastWriteTimeUtc(databaseFile), TimeSpan.Zero) : DateTimeOffset.MinValue;
 
     // Every run held now, its verb and its process, in their order.
     public static IReadOnlyList<(string Verb, int Process)> Held(string dataRoot) => HeldIn(dataRoot, FolderName);
@@ -113,6 +231,7 @@ public sealed class RunningWork : IDisposable
     static readonly (string Verb, string Words)[] NamedOnAPage =
     [
         ("nightly", "the night"),
+        ("after-night", "the order changes, proof and sweep after the night"),
         ("judge-pick", "the AI stock picker"),
         ("picks-proof", "the picks proof"),
         ("site-sweep", "the site sweep"),

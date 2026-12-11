@@ -544,8 +544,6 @@ public class PinnedConstants
             new("The AI stock picker within each index", "5", Core.Judge.JudgePrompt.MostPicks, "JudgePrompt.MostPicks, the cap"),
             new("The AI stock picker within each index", "5", Core.Judge.JudgePrompt.MostPicks, "JudgePrompt.MostPicks, the name a fixed 5"),
             new("The AI stock picker within each index", "5", Core.Judge.JudgePrompt.MostPicks, "JudgePrompt.MostPicks, the first 5 it takes"),
-            new("The AI stock picker within each index", "04", Core.Judge.JudgeNight.HoldsUntilHourUtc, "JudgeNight.HoldsUntilHourUtc"),
-            new("The AI stock picker within each index", "05", Core.Judge.JudgeNight.HoldsUntilMinuteUtc, "JudgeNight.HoldsUntilMinuteUtc"),
             new("The idea grammar and the one tester", "24.26", null, Checkpoint, () => Landed("24.26")),
             new("The idea grammar and the one tester", "3", Core.Loop.IdeaGrammar.MostConditions, "IdeaGrammar.MostConditions"),
             new("The idea grammar and the one tester", "2018", Core.Loop.IdeaTester.EarlyThrough, "IdeaTester.EarlyThrough"),

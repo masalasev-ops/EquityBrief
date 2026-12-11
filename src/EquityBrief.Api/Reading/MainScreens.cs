@@ -17,6 +17,15 @@ public static class MainScreens
     // How long the store is left unwritten before the screens are drawn again, so a run still writing is never read behind.
     public static readonly TimeSpan Settled = TimeSpan.FromMinutes(2);
 
+    // The night's first pages: Home and Plans on each index and the Run page, drawn at once while the work after the night waits
+    // on them, its order changes written, before the proof and the sweep.
+    // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+    public static IReadOnlyList<string> FirstPages { get; } =
+    [
+        .. Universes.Offered.SelectMany(index => new[] { SiteSweep.OnIndex(SinglePageApp.HomeRoute, index), SiteSweep.OnIndex(SinglePageApp.TonightRoute, index) }),
+        SiteCopy.Canonical(SinglePageApp.RunRoute),
+    ];
+
     // How often the surface asks whether anything the pages draw was written.
     public static readonly TimeSpan Asked = TimeSpan.FromSeconds(30);
 
@@ -49,9 +58,12 @@ public static class MainScreens
     // The screens drawn once, and again each time a run or a press has written since and the store has been left alone for as
     // long as it settles in, until the surface stops. None is drawn while a run is going, the first drawing as the surface starts
     // among them, and a redraw a run begins beneath stops, answering that it did not finish, and is taken up once the run has
-    // ended and the store has settled.
+    // ended and the store has settled. Where the work after the night waits on the night's first pages they are drawn at once,
+    // before anything else, and the rest wait as ever. The picker's order changes, written again after its picks, are drawn as
+    // any run's are once the store has settled.
     // see: The main screens are drawn again only once the night's last writer has finished and never while a night or the picker or a fill check or a sweep runs
-    public static async Task KeepDrawnAsync(Func<bool> running, Func<TimeSpan> unwritten, Func<Task<(string? Work, int Presses)>> newest, Func<Task<bool>> redraw, Func<CancellationToken, Task> wait, CancellationToken stopping)
+    // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+    public static async Task KeepDrawnAsync(Func<bool> running, Func<TimeSpan> unwritten, Func<Task<(string? Work, int Presses)>> newest, Func<Task<bool>> redraw, Func<CancellationToken, Task> wait, CancellationToken stopping, Func<bool>? waitedOn = null, Func<Task>? drawFirst = null)
     {
         (string? Work, int Presses)? drawn = null;
         var begun = false;
@@ -60,7 +72,11 @@ public static class MainScreens
         {
             try
             {
-                if (running())
+                if (drawFirst is not null && waitedOn?.Invoke() == true)
+                {
+                    await drawFirst();
+                }
+                else if (running())
                 {
                     begun = true;
                 }

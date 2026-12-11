@@ -388,15 +388,23 @@ public partial class FixtureExpectations
 
         Assert.Null(await OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile));
 
+        // A night's order changes written once are written again after the picks quietly, and a night none were written for in full.
+        Assert.True(await OrderChangesRun.WrittenAsync(store.DatabaseFile, new DateOnly(2026, 11, 27)));
+        Assert.False(await OrderChangesRun.WrittenAsync(store.DatabaseFile, new DateOnly(2026, 11, 26)));
+
         var program = SourceStatements.WithoutComments(File.ReadAllText(Path.Combine(Repository.Root, "src/EquityBrief.Worker/Program.cs")));
+        var after = program[program.IndexOf("static async Task<int> AfterNightRun", StringComparison.Ordinal)..];
         var picker = program[program.IndexOf("static async Task<int> JudgePickRun", StringComparison.Ordinal)..];
 
+        after = after[..after.IndexOf("static async Task<DateOnly?> NightNamedOrNewestAsync", StringComparison.Ordinal)];
         picker = picker[..picker.IndexOf("static async Task<int> JudgeFactsRun", StringComparison.Ordinal)];
 
-        // What follows the picks, whatever they met: the order changes, and from 24.56 the pages' proof and the site sweep once they
-        // are written.
-        Assert.Matches(@"finally\s*\{\s*await AfterThePicks\(session\);\s*\}", picker);
-        Assert.Matches(@"static async Task AfterThePicks\(DateOnly session\)\s*\{\s*await OrderChangesAfter\(session, word: true\);\s*await PicksProofVerb\(\[\]\);\s*await SiteSweepVerb\(\[\]\);\s*\}", program);
+        // After the night, the order changes, then the wait for the surface's drawing, then the proof and the sweep; the picker
+        // writes them again whatever its picks met, and runs neither the proof nor the sweep.
+        Assert.Matches(@"written = await OrderChangesAfter\(session, word: true\);[\s\S]*WaitForTheSurfaceAsync[\s\S]*await PicksProofVerb\(\[\]\);\s*await SiteSweepVerb\(\[\]\);", after);
+        Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true, quiet: await EquityBrief\.Worker\.Paper\.OrderChangesRun\.WrittenAsync\(store\.DatabaseFile, session\)\);\s*\}", picker);
+        Assert.DoesNotContain("PicksProofVerb", picker, StringComparison.Ordinal);
+        Assert.DoesNotContain("SiteSweepVerb", picker, StringComparison.Ordinal);
         Assert.Equal("order-changes --missing", string.Join(' ', EquityBrief.Core.Research.OffPeakSteps.All[0].Arguments));
     }
 }

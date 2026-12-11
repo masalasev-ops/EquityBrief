@@ -187,16 +187,18 @@ public static class AccountOrderWork
 
             if (!bars.TryGetValue(pick.Ticker, out var rows) || rows.ToList().FindIndex(row => row.Session == pick.Night) is var from && from < 0)
             {
-                orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, null, null, null) { Stop = stop });
+                orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, null, null, null) { Stop = stop, BuysFrom = pick.BuysFrom });
 
                 continue;
             }
 
+            // Bought from the first open after its run stored it.
+            // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
             var after = rows.Skip(from).ToArray();
-            var held = new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]);
+            var held = PickerMorning.BuyingFrom(new JudgeBars([.. after.Select(row => row.Session)], [.. after.Select(row => row.Open)], [.. after.Select(row => row.Close)], [.. after.Select(row => row.Low)]), pick.BuysFrom);
             var placed = JudgeAccounts.Placed(pick.Ticker, pick.Rank, pick.Hold, pick.Shape, pick.Typical, held, buy => RoundTrip(pick.Ticker, pick.Night, buy), JudgeAccounts.WidthsOn(pick.Night), partner ? PartnerPicks.StopMoves : null);
 
-            orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop });
+            orders.Add(new PickerOrder(pick.Ticker, pick.Night, range, placed.Trade, placed.NotBought, placed.DecidedOn) { Stop = placed.Trade?.Stop ?? stop, BuysFrom = pick.BuysFrom });
         }
 
         if (settings is null)

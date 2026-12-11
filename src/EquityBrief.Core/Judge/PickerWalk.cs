@@ -8,18 +8,21 @@ public sealed record PickerClosedPick<T>(T Pick, double Result, double? Random, 
 // pick placed from the session after its night within its range from the range's first night, at the open before it, its round
 // trip read off the member readings' cost; the same plan bought on every member of its index that night; and each closed pick
 // read against random picks and the fund, in the order it closed. A pick its account could not fund keeps its result, since
-// the trade is walked whatever the cash.
+// the trade is walked whatever the cash. A pick whose run stored it after the open following its night buys from the first open
+// after, as the members it is read against do; one given no first open buys at the open after its night.
 // see: Each picker version's picks are bought and walked in an account of its own, and the record counts the newest version's
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 public sealed class PickerWalk(
     IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> bars,
     Func<string, DateOnly, decimal, decimal?> roundTrip)
 {
-    readonly Dictionary<(string, DateOnly, string, string, int), JudgePlaced> placed = [];
+    readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), JudgePlaced> placed = [];
 
-    readonly Dictionary<(string, DateOnly, string, string, int), double?> overs = [];
+    readonly Dictionary<(string, DateOnly, string, string, int, DateOnly?), double?> overs = [];
 
-    // A stock's sessions from a night on, none where the store holds no bar of it that night.
-    public JudgeBars? BarsFrom(string ticker, DateOnly night)
+    // A stock's sessions from a night on, those before the first open given left out, none where the store holds no bar of it
+    // that night.
+    public JudgeBars? BarsFrom(string ticker, DateOnly night, DateOnly? from = null)
     {
         if (!bars.TryGetValue(ticker, out var rows))
         {
@@ -37,32 +40,32 @@ public sealed class PickerWalk(
             }
         }
 
-        return at < 0 ? null : new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]);
+        return at < 0 ? null : PickerMorning.BuyingFrom(new JudgeBars([.. rows.Skip(at).Select(row => row.Session)], [.. rows.Skip(at).Select(row => row.Open)], [.. rows.Skip(at).Select(row => row.Close)], [.. rows.Skip(at).Select(row => row.Low)]), from);
     }
 
-    public JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical)
+    public JudgePlaced PlacedOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null)
     {
-        if (!placed.TryGetValue((ticker, night, hold, shape, place), out var one))
+        if (!placed.TryGetValue((ticker, night, hold, shape, place, from), out var one))
         {
-            one = BarsFrom(ticker, night) is { } held
+            one = BarsFrom(ticker, night, from) is { } held
                 ? JudgeAccounts.Placed(ticker, place, hold, shape, typical, held, buy => roundTrip(ticker, night, buy), JudgeAccounts.WidthsOn(night))
                 : new JudgePlaced(null, null);
-            placed[(ticker, night, hold, shape, place)] = one;
+            placed[(ticker, night, hold, shape, place, from)] = one;
         }
 
         return one;
     }
 
-    public Cards.PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical) =>
-        PlacedOf(ticker, night, hold, shape, place, typical).Trade;
+    public Cards.PaperTrade? TradeOf(string ticker, DateOnly night, string hold, string shape, int place, double? typical, DateOnly? from = null) =>
+        PlacedOf(ticker, night, hold, shape, place, typical, from).Trade;
 
     // The pick's result less the same plan bought on every member offered that night, none without a result.
-    public double? OverOf(string ticker, DateOnly night, string hold, string shape, int place, double result, IEnumerable<string> offered, Func<string, DateOnly, double?> typical)
+    public double? OverOf(string ticker, DateOnly night, string hold, string shape, int place, double result, IEnumerable<string> offered, Func<string, DateOnly, double?> typical, DateOnly? from = null)
     {
-        if (!overs.TryGetValue((ticker, night, hold, shape, place), out var over))
+        if (!overs.TryGetValue((ticker, night, hold, shape, place, from), out var over))
         {
-            over = JudgeAccounts.AgainstEveryMember(result, hold, shape, offered.Select(member => BarsFrom(member, night) is { } memberBars ? (memberBars, typical(member, night)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
-            overs[(ticker, night, hold, shape, place)] = over;
+            over = JudgeAccounts.AgainstEveryMember(result, hold, shape, offered.Select(member => BarsFrom(member, night, from) is { } memberBars ? (memberBars, typical(member, night)) : ((JudgeBars, double?)?)null).OfType<(JudgeBars, double?)>());
+            overs[(ticker, night, hold, shape, place, from)] = over;
         }
 
         return over;
@@ -75,17 +78,18 @@ public sealed class PickerWalk(
         Func<T, (string Ticker, DateOnly Night, string Hold, string Shape, int Place, double? Typical)> key,
         Func<DateOnly, IEnumerable<string>> offered,
         Func<string, DateOnly, double?> typical,
-        Func<DateOnly, decimal?> fund) =>
+        Func<DateOnly, decimal?> fund,
+        Func<T, DateOnly?>? from = null) =>
     [
         .. picks
-            .Select(pick => (Pick: pick, Key: key(pick)))
-            .Select(one => (one.Pick, one.Key, Trade: TradeOf(one.Key.Ticker, one.Key.Night, one.Key.Hold, one.Key.Shape, one.Key.Place, one.Key.Typical)))
+            .Select(pick => (Pick: pick, Key: key(pick), From: from?.Invoke(pick)))
+            .Select(one => (one.Pick, one.Key, one.From, Trade: TradeOf(one.Key.Ticker, one.Key.Night, one.Key.Hold, one.Key.Shape, one.Key.Place, one.Key.Typical, one.From)))
             .Where(one => one.Trade is { Ended: not null } && JudgeAccounts.ResultOf(one.Trade) is not null)
             .Select(one =>
             {
                 var trade = one.Trade!;
                 var result = JudgeAccounts.ResultOf(trade)!.Value;
-                var over = OverOf(one.Key.Ticker, one.Key.Night, one.Key.Hold, one.Key.Shape, one.Key.Place, result, offered(one.Key.Night), typical);
+                var over = OverOf(one.Key.Ticker, one.Key.Night, one.Key.Hold, one.Key.Shape, one.Key.Place, result, offered(one.Key.Night), typical, one.From);
 
                 return new PickerClosedPick<T>(one.Pick, result, over is { } edge ? result - edge : null, PickerVersions.FundResult(trade.Buy, trade.Stop, fund(one.Key.Night), fund(trade.Ended!.Value)), trade.Ended!.Value);
             })

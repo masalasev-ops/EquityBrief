@@ -64,6 +64,9 @@ public sealed record JudgePickRow(
 
     // How its plan tends to end, none on a pick whose cases' ends were not stored.
     public EquityBrief.Web.Marks.PlanOddsView? Odds { get; init; }
+
+    // The first open after its run stored it, which it buys from.
+    public DateOnly? BuysFrom { get; init; }
 }
 
 // The AI stock picker's page reads its runs, its picks and the members' sessions from its first night, all from the store opened
@@ -88,7 +91,7 @@ public sealed partial class ReadApi
                json_extract(f.fields, '$.sector'),
                json_extract(f.fields, '$.size'),
                p.run_id, p.fields, n.prompt_version, f.fields, r.index_code, p.in_quarter,
-               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped, c.end_median, c.end_low, c.end_high
+               c.cases, c.reached, c.mean, c.matched_on, c.plan, c.took, c.timed, c.stopped, c.end_median, c.end_low, c.end_high, r.ended_at
         FROM judge_pick p
         LEFT JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_pin n ON n.id = r.pin_id
@@ -179,6 +182,87 @@ public sealed partial class ReadApi
         return rows;
     }
 
+    // The picker's newest run log row: its night, its outcome and why, its own words or else the first an index's run gave, none
+    // where it wrote none naming a night.
+    const string NewestPickerRow = @"
+        SELECT outcome, json_extract(detail, '$.night'),
+               COALESCE(json_extract(detail, '$.why'), (SELECT json_extract(value, '$.why') FROM json_each(detail, '$.indices') WHERE json_extract(value, '$.why') IS NOT NULL LIMIT 1))
+        FROM run_log WHERE stage = 'judge-pick' AND json_valid(detail) ORDER BY rowid DESC LIMIT 1;";
+
+    // The newest night an index's running version stored picks for and when it stored them.
+    const string NewestPickedOn = @"
+        SELECT session_date, ended_at FROM judge_run
+        WHERE index_code = $index AND (standing IS NULL OR standing = 'running') AND outcome = 'picked' AND run_id NOT LIKE 'judge-replay-%'
+        ORDER BY session_date DESC, ended_at DESC LIMIT 1;";
+
+    // When the newest night's last paper version ended, any version that ran on paper that night.
+    const string PaperEndedOn = @"
+        SELECT MAX(ended_at) FROM judge_run
+        WHERE session_date = $night AND standing = 'paper' AND outcome <> 'not run' AND run_id NOT LIKE 'judge-replay-%';";
+
+    public async Task<(DateOnly Night, string Outcome, string Why)?> NewestPickerMorningAsync()
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = NewestPickerRow;
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        return await reader.ReadAsync() && !reader.IsDBNull(1)
+            ? (Day(reader.GetString(1)), reader.GetString(0), reader.IsDBNull(2) ? string.Empty : reader.GetString(2))
+            : null;
+    }
+
+    // Why the AI stock picker failed the morning after the newest night: its newest run log row's words where that row is of the
+    // newest night and says it failed or was refused, none otherwise.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public async Task<string?> PickerFailedAsync() =>
+        await NewestNightAsync() is { } night && await NewestPickerMorningAsync() is { } row && row.Night == night && row.Outcome is "failed" or "refused"
+            ? row.Why.Length > 0 ? row.Why : "it failed and said no more"
+            : null;
+
+    // The newest night's picks of an index's running version and the open they are for, none where the newest night holds none.
+    public async Task<(DateOnly Night, DateOnly Open)?> PickerOpenAsync(string index)
+    {
+        if (await NewestNightAsync() is not { } newest)
+        {
+            return null;
+        }
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = NewestPickedOn;
+        command.Parameters.AddWithValue("$index", index);
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        return await reader.ReadAsync() && Day(reader.GetString(0)) == newest && BuysFrom(newest, reader.IsDBNull(1) ? null : reader.GetString(1)) is { } open
+            ? (newest, open)
+            : null;
+    }
+
+    // When the newest night's last paper version ended, none where none ran on paper that night.
+    public async Task<(DateOnly Night, DateTimeOffset Ended)?> PaperEndedAsync()
+    {
+        if (await NewestNightAsync() is not { } night)
+        {
+            return null;
+        }
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = PaperEndedOn;
+        command.Parameters.AddWithValue("$night", Stamp(night));
+
+        return await command.ExecuteScalarAsync() is string ended
+            && DateTimeOffset.TryParse(ended, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)
+            ? (night, at)
+            : null;
+    }
+
     public async Task<IReadOnlyList<JudgePickRow>> JudgePicksAsync()
     {
         var rows = new List<JudgePickRow>();
@@ -227,11 +311,21 @@ public sealed partial class ReadApi
                     null),
                 Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28),
                     reader.IsDBNull(29) || reader.IsDBNull(30) || reader.IsDBNull(31) ? null : (reader.GetDouble(29), reader.GetDouble(30), reader.GetDouble(31))),
+                BuysFrom = BuysFrom(Day(reader.GetString(0)), reader.IsDBNull(32) ? null : reader.GetString(32)),
             });
         }
 
         return await WithPickerReviewsAsync(rows);
     }
+
+    // The first open after a run stored its picks, read off the instant it stored them, none where none is stored.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    static DateOnly? BuysFrom(DateOnly night, string? stored) =>
+        stored is not null && DateTimeOffset.TryParse(stored, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var at)
+            ? Core.Judge.PickerMorning.OpenFor(night, at, PickerZone)
+            : null;
+
+    static readonly TimeZoneInfo PickerZone = Core.Time.SessionZones.ResolveSessionZone(Core.Time.SessionZones.UnitedStates);
 
     // A pick's plan odds: its hold's stop in typical moves, its first take-profit at the menu's multiple of that risk and its
     // sessions, and how the past cases its process kept ended under it; on a pick whose cases' ends are not stored, the plan alone

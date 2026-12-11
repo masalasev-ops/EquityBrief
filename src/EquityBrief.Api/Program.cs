@@ -257,7 +257,10 @@ var pages = new PageCache(
     // Set by the suite alone, which holds the surface to no wait at all, as a busy disk does.
     double.TryParse(builder.Configuration["EquityBrief:Pages:WaitSeconds"], NumberStyles.Float, CultureInfo.InvariantCulture, out var waits) ? TimeSpan.FromSeconds(waits) : null,
     // The sweep holds a run of its own and times every page, so it names none.
-    sweeping ? null : () => EquityBrief.Core.Configuration.RunningWork.TheRedrawWaitsFor(app.Services.GetRequiredService<StoreLocation>().DataRoot));
+    sweeping ? null : () => EquityBrief.Core.Configuration.RunningWork.TheRedrawWaitsFor(app.Services.GetRequiredService<StoreLocation>().DataRoot),
+    // The newest night each drawing names, and no drawing of an earlier one answers.
+    // see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
+    () => app.Services.GetRequiredService<ReadApi>().RunNightAsync());
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -334,14 +337,14 @@ app.Use(async (context, next) =>
 
 // Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
 // The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
-// menu opens are kept, since every plan of the newest night reads them.
-async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, bool newestAlone = false)
+// menu opens are kept, since every plan of the newest night reads them. Where only some are named, those alone are drawn.
+async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, bool newestAlone = false, IReadOnlyList<string>? only = null)
 {
     var took = new List<(string Address, TimeSpan Took)>();
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
     IReadOnlySet<string>? newest = null;
-    IReadOnlyList<DateOnly> nights = await read.NightsAsync();
+    IReadOnlyList<DateOnly> nights = only is null ? await read.NightsAsync() : [];
 
     if (newestAlone && nights.Count > 0)
     {
@@ -357,7 +360,7 @@ async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)>
         }
     }
 
-    var finished = await MainScreens.EachAsync(MainScreens.Addresses(nights, stocks), running, async address =>
+    var finished = await MainScreens.EachAsync(only ?? MainScreens.Addresses(nights, stocks), running, async address =>
     {
         if (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal))
         {
@@ -406,14 +409,28 @@ async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)>
 using var readingTheStore = proving || sweeping ? EquityBrief.Core.Configuration.RunningWork.Begin(app.Services.GetRequiredService<StoreLocation>().DataRoot, args[0], waited: true) : null;
 
 // The main screens drawn as the operator's surface starts, and again once a night's order changes, a fill check or a press has
-// written and the store has been left alone for two minutes, never while a run is going.
+// written and the store has been left alone for two minutes, never while a run is going. Where the work after the night waits on
+// it, its order changes written, the night's Home, Plans and Run are drawn at once and the surface says so under its own file,
+// which it holds for as long as it serves.
+// see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
 if (answering && !sweeping)
 {
     app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
     {
         var clock = app.Services.GetRequiredService<IClock>();
         var location = app.Services.GetRequiredService<StoreLocation>();
+        using var serving = EquityBrief.Core.Configuration.RunningWork.Serving(location.DataRoot);
+        var firstDrawn = DateTimeOffset.MinValue;
         bool Running() => EquityBrief.Core.Configuration.RunningWork.DelaysTheRedraw(location.DataRoot);
+
+        async Task DrawFirstAsync()
+        {
+            var written = EquityBrief.Core.Configuration.RunningWork.LastWritten(location.DatabaseFile);
+
+            await RedrawMainScreensAsync(Running, only: MainScreens.FirstPages);
+            firstDrawn = written;
+            serving?.Drew(written);
+        }
 
         await MainScreens.KeepDrawnAsync(
             Running,
@@ -421,7 +438,9 @@ if (answering && !sweeping)
             async () => (await app.Services.GetRequiredService<ReadApi>().NewestWorkAsync(), pages.Presses),
             async () => (await RedrawMainScreensAsync(Running)).Finished,
             stopping => Task.Delay(MainScreens.Asked, stopping),
-            app.Lifetime.ApplicationStopping);
+            app.Lifetime.ApplicationStopping,
+            () => EquityBrief.Core.Configuration.RunningWork.WaitsOnTheSurface(location.DataRoot) && firstDrawn < EquityBrief.Core.Configuration.RunningWork.LastWritten(location.DatabaseFile),
+            DrawFirstAsync);
     }));
 }
 
@@ -2116,8 +2135,15 @@ app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest reques
     var screen = await TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, false);
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
 
+    // On the newest night, the morning the picker failed for it, the failure in place of its count; and once it has stored the
+    // night's picks on the index, the open they are for.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    var newest = night is not { Length: > 0 };
+    var failed = !newest || copying ? null : await read.PickerFailedAsync();
+    var open = newest ? await PickerOpenLineAsync(read, within) : string.Empty;
+
     return screen is Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn
-        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code), within)), drawn.ContentType)
+        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, (failed is { } why ? SinglePageApp.PickerNotRunLine(why, within) : SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code), within)) + open), drawn.ContentType)
         : screen;
 });
 
@@ -4555,9 +4581,16 @@ app.MapGet("/screens/judge/{night?}", async (string? night, HttpRequest request,
     var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var selector = await read.NewestNightAsync() is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.PickerTabRoute) : string.Empty;
     DateOnly? chosen = DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+    var open = chosen is null ? await PickerOpenLineAsync(read, within) : string.Empty;
 
-    return Results.Content(page.JudgeRegion(await JudgeViewAsync(read, store, within, drawnNight: chosen, tiles: true), selector), "text/html; charset=utf-8");
+    return Results.Content(page.JudgeRegion(await JudgeViewAsync(read, store, within, drawnNight: chosen, tiles: true), selector + open), "text/html; charset=utf-8");
 });
+
+// The line Plans and the picker's pages draw once the picker has stored the newest night's picks on the index: the open they
+// are for, none before then.
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+async Task<string> PickerOpenLineAsync(ReadApi read, UniverseChoice within) =>
+    await read.PickerOpenAsync(within.Code) is { } open ? SinglePageApp.PickerOpenLine(open.Night, open.Open) : string.Empty;
 
 // The AI stock picker's trades under its own menu: the account chosen, the trained partner's among them, its statement and
 // chart, its open, waiting and closed trades beside the partner's, every list a page of ten rows; and its past nights on a
@@ -4592,7 +4625,7 @@ async Task<IResult> JudgeTradesAsync(HttpRequest request, ReadApi read, SinglePa
         Untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(within.Code, await read.ToldAsync(within.Code), clock.SessionZone),
     };
 
-    return Results.Content(page.JudgeTradesRegion(view, link, selector), "text/html; charset=utf-8");
+    return Results.Content(page.JudgeTradesRegion(view, link, selector + await PickerOpenLineAsync(read, within)), "text/html; charset=utf-8");
 }
 
 // What the AI stock picker learns, on the index chosen: how the parts connect, how the trained partner's newest fit held up on
@@ -5531,7 +5564,17 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
     var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince);
     var first = MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.FirstNeedingALook(board));
 
-    var marked = string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))
+    // On the Run page, the morning the picker failed for the newest night, the failure; and when that night's last paper version
+    // ended.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    var pickerNotRun = run && await read.PickerFailedAsync() is { } why
+        ? MarkRenderer.PickerNotRunBanner(EquityBrief.Core.Judge.PickerMorning.Line(why.TrimEnd('.')) + ".")
+        : string.Empty;
+    var paperEnded = run && await read.PaperEndedAsync() is { } paper
+        ? MarkRenderer.PaperVersionEnded(EquityBrief.Core.Judge.PickerMorning.PaperEnded(paper.Night, paper.Ended, clock.SessionZone))
+        : string.Empty;
+
+    var marked = pickerNotRun + paperEnded + string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))
         + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind == MorningNotices.StoreNotCopied ? null : SinglePageApp.QueueRoute)))
         + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKey));
 
@@ -5724,7 +5767,9 @@ if (copyServer is not null && sweeping)
             SitePresses.Of(swept),
             copyServer.PressAsync,
             SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())),
-            lastJobEnded);
+            lastJobEnded,
+            // The newest night as each drawing names it, which every page answered from a drawing is held to.
+            await read.RunNightAsync());
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
         var drawnTimes = SiteSweep.DrawnTimes(main);

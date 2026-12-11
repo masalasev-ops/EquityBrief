@@ -84,6 +84,15 @@ public sealed partial class SinglePageApp
     public static string PickerTonightLine(int picked, UniverseChoice reading) =>
         string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{picked}\">The AI stock picker picked {(picked == 0 ? "none" : picked.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
 
+    // Tonight's line in its place the morning the picker failed for the newest night: the failure.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public static string PickerNotRunLine(string reason, UniverseChoice reading) =>
+        $"<p class=\"picker-line\" data-picker-line=\"not-run\">{Escaped(PickerMorning.Line(reason.TrimEnd('.')))}. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>";
+
+    // The one line Plans and the picker's pages draw once the newest night's picks are stored: the open they are for.
+    public static string PickerOpenLine(DateOnly night, DateOnly open) =>
+        string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-open=\"{open:yyyy-MM-dd}\">{Escaped(PickerMorning.ForTheOpen(night, open))}</p>");
+
     // Paper trading's one line: where the picker's trades are.
     public static string PickerPaperLine(UniverseChoice reading) =>
         $"<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"{PickerTradesRoute}{IndexQuery(reading)}\">its own page</a>.</p>";

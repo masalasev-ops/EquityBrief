@@ -199,8 +199,8 @@ public partial class ReadSurface
                 Assert.Contains("Nothing was started. The night is running.", beside.Said, StringComparison.Ordinal);
             }
 
-            // Beside the AI stock picker after a night, as on a Friday evening, when no peak window follows.
-            using (RunningWork.Begin(store.Root, "judge-pick"))
+            // Beside the AI stock picker once its wait has ended and it picks, as it holds its file.
+            using (RunningWork.Begin(store.Root, "judge-pick", waited: true))
             {
                 var picking = await Pressed(client);
 

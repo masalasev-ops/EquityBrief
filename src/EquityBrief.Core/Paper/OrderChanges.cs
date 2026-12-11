@@ -64,6 +64,9 @@ public sealed record PickerOrder(string Ticker, DateOnly Night, BuyRange? Range,
     public string? Skipped { get; init; }
 
     public decimal? Stop { get; init; }
+
+    // The first open after its run stored it, which it buys from, none where it buys at the open after its night.
+    public DateOnly? BuysFrom { get; init; }
 }
 
 // One of the picker's accounts on an index: who it is, its orders, and the settings and worth a new order is sized on. The
@@ -565,7 +568,7 @@ public static class OrderChanges
     // waited on it whatever came of it after.
     // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
     public static DateOnly DecidedOn(PickerOrder order) =>
-        order.Trade?.Bought ?? order.NotBoughtOn ?? Judge.PickerAccounts.LastDay(order.Night, order.Range is not null);
+        order.Trade?.Bought ?? order.NotBoughtOn ?? Judge.PickerAccounts.LastDay(order.Night, order.Range is not null, order.BuysFrom);
 
     public static DateOnly DecidedOn(PlannedTradeRow row) =>
         row.FilledOn ?? (row.NotFilled ? row.WhyOn : null) ?? PlannedTrades.LastDay(row.Listed, row.Order.Window);

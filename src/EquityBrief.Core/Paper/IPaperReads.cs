@@ -64,8 +64,13 @@ public interface IPaperReads
 }
 
 // One pick of an AI stock picker account as stored: its night, rank, stock, hold, take-profit shape, the close it was picked
-// at, the stock's typical daily move, the prompt version it was made under and whether it was in the best quarter.
-public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key, bool InQuarter = true);
+// at, the stock's typical daily move, the prompt version it was made under and whether it was in the best quarter; and the
+// first open after its run stored it, which it buys from, none where it buys at the open after its night.
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string Hold, string Shape, decimal Close, double Typical, string Key, bool InQuarter = true)
+{
+    public DateOnly? BuysFrom { get; init; }
+}
 
 // One day bar a picker account is walked over: its session and its open, close and low as statistics.
 public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low);

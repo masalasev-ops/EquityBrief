@@ -5,8 +5,11 @@ using EquityBrief.Web.App;
 namespace EquityBrief.Api.Reading;
 
 // One of the trained partner's picks as stored: its night and index, its place by the partner's score, the stock, its score,
-// the night's close and its typical daily move.
-public sealed record PartnerPickRow(DateOnly Session, string Index, int Rank, string Ticker, double Score, decimal LastClose, double? TypicalMove);
+// the night's close and its typical daily move; and the first open after it was stored, which it buys from.
+public sealed record PartnerPickRow(DateOnly Session, string Index, int Rank, string Ticker, double Score, decimal LastClose, double? TypicalMove)
+{
+    public DateOnly? BuysFrom { get; init; }
+}
 
 // What the AI stock picker learns on an index, read off the store: the trained partner's newest fit over the 2 weeks after,
 // its check, each reading's share of its trees' decisions worked from the stored trees, and its grids; the newest fit read
@@ -15,7 +18,7 @@ public sealed record PartnerPickRow(DateOnly Session, string Index, int Rank, st
 // see: The trained partner learns the 2 weeks after each session and is judged against a thousand shuffled scorings of the years it never saw
 public sealed partial class ReadApi
 {
-    const string PartnerPicksRead = "SELECT session_date, index_code, rank, ticker, score, last_close, typical_move FROM partner_pick ORDER BY session_date, index_code, rank;";
+    const string PartnerPicksRead = "SELECT session_date, index_code, rank, ticker, score, last_close, typical_move, written_at FROM partner_pick ORDER BY session_date, index_code, rank;";
 
     // Every night's picks of the trained partner's account, on every index.
     public async Task<IReadOnlyList<PartnerPickRow>> PartnerPicksAsync()
@@ -31,14 +34,19 @@ public sealed partial class ReadApi
 
         while (await reader.ReadAsync())
         {
+            var night = DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
             rows.Add(new PartnerPickRow(
-                DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                night,
                 reader.GetString(1),
                 reader.GetInt32(2),
                 reader.GetString(3),
                 reader.GetDouble(4),
                 EquityBrief.Data.Money.FromStorage(reader.GetString(5)),
-                reader.IsDBNull(6) ? null : reader.GetDouble(6)));
+                reader.IsDBNull(6) ? null : reader.GetDouble(6))
+            {
+                BuysFrom = BuysFrom(night, reader.IsDBNull(7) ? null : reader.GetString(7)),
+            });
         }
 
         return rows;

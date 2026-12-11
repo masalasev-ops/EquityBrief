@@ -252,13 +252,14 @@ public partial class FixtureExpectations
         Console.WriteLine(said.Split('\n').Last(line => line.StartsWith(SiteSweep.Verb + ": 2026-10-05", StringComparison.Ordinal)));
     }
 
-    // The AI stock picker's process as the night starts it, from a copy of the worker alone under the data root, which holds no
-    // read surface beside it: the surface is the one in the newest night's copy, found by the commit the night's script wrote,
-    // and the process proves the pages and sweeps them on it once it has written the night's order changes, even where the local
-    // model is refused. The night of 3 Dec 2026 proved them before the order changes and would have swept nothing.
+    // The work after the night as the night starts it, from a copy of the worker alone under the data root, which holds no read
+    // surface beside it: the surface is the one in the newest night's copy, found by the commit the night's script wrote, and the
+    // process proves the pages and sweeps them on it once it has written the night's order changes, with no surface serving to
+    // wait for. The night of 3 Dec 2026 proved them before the order changes and would have swept nothing.
     // see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
+    // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
     [Fact]
-    public void ThePickersProcessProvesThePagesAndSweepsThemOnTheNightsSurfaceOnceTheOrderChangesAreWritten()
+    public void TheWorkAfterTheNightProvesThePagesAndSweepsThemOnTheNightsSurfaceOnceTheOrderChangesAreWritten()
     {
         using var store = Reading.ReadSurface.SweptNight();
         var dotnet = Shell.Locate("dotnet");
@@ -289,11 +290,10 @@ public partial class FixtureExpectations
 
         store.Execute("INSERT INTO ledger_reading (index_code, session_date, ticker, readings, pin) VALUES ('GSPC', '2026-10-05', 'ZZZ', '{}', 'constructed');");
 
-        // A setting the local lane no longer reads, so the model is refused before anything asks it.
+        // No phone message is sent.
         var environment = store.WorkerEnvironment();
 
         environment[NtfyTopic.SettingName.Replace(":", "__", StringComparison.Ordinal)] = string.Empty;
-        environment[LocalModelSettings.Section.Replace(":", "__", StringComparison.Ordinal) + "__BaseAddress"] = "http://127.0.0.1:9/";
 
         // What names itself under the data root while the process goes, read as the operator's surface reads it before a redraw.
         using var ended = new CancellationTokenSource();
@@ -313,16 +313,16 @@ public partial class FixtureExpectations
 
         watching.Start();
 
-        var ran = Shell.Run(dotnet!, [Path.Combine(picker, "EquityBrief.Worker.dll"), "judge-pick", "--session", "2026-10-05"], store.Root, environment);
+        var ran = Shell.Run(dotnet!, [Path.Combine(picker, "EquityBrief.Worker.dll"), "after-night", "--session", "2026-10-05"], store.Root, environment);
         var said = ran.StandardOutput + ran.StandardError;
 
         ended.Cancel();
         watching.Join();
 
-        Assert.True(ran.ExitCode == 1 && said.Contains("the lane no longer reads it", StringComparison.Ordinal), said[Math.Max(0, said.Length - 6000)..]);
+        Assert.True(ran.ExitCode == 0, said[Math.Max(0, said.Length - 6000)..]);
 
-        // The picker's own run and the surface's proof and sweep beneath it, each held while it went and none after.
-        Assert.Equal(["judge-pick", "picks-proof", "site-sweep"], named.Order(StringComparer.Ordinal));
+        // The work after the night and the surface's proof and sweep beneath it, each held while it went and none after.
+        Assert.Equal(["after-night", "picks-proof", "site-sweep"], named.Order(StringComparer.Ordinal));
         Assert.True(delayed, "a run went that a redraw would not have waited for");
         Assert.Empty(EquityBrief.Core.Configuration.RunningWork.Held(store.Root));
 

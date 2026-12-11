@@ -87,7 +87,7 @@ public sealed class JudgeReviewDesk(
     }
 
     const string Picks = @"
-        SELECT p.ticker, p.session_date, p.hold, p.take_profit, p.rank, p.typical_move, p.fields, f.fields, r.run_id, r.standing
+        SELECT p.ticker, p.session_date, p.hold, p.take_profit, p.rank, p.typical_move, p.fields, f.fields, r.run_id, r.standing, r.ended_at
         FROM judge_pick p JOIN judge_run r ON r.run_id = p.run_id
         LEFT JOIN judge_fact f ON f.ticker = p.ticker AND f.session_date = p.session_date AND f.version = r.fact_version AND f.index_code = p.index_code
         WHERE r.index_code = $index AND p.in_quarter = 1 AND r.run_id NOT LIKE 'judge-replay-%'
@@ -264,7 +264,12 @@ public sealed class JudgeReviewDesk(
                 row.IsDBNull(5) ? null : row.GetDouble(5),
                 row.IsDBNull(6) ? [] : row.GetString(6).Split(',', StringSplitOptions.RemoveEmptyEntries),
                 row.IsDBNull(7) ? new Dictionary<string, int>(StringComparer.Ordinal) : TenthsOf(row.GetString(7)),
-                made), inRecord));
+                made)
+            {
+                BuysFrom = row.IsDBNull(10) || !DateTimeOffset.TryParse(row.GetString(10), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var stored)
+                    ? null
+                    : Core.Judge.PickerMorning.OpenFor(night, stored, clock.SessionZone),
+            }, inRecord));
         }
 
         var running = picks.Where(one => one.Running).Select(one => one.Pick).ToArray();
@@ -360,7 +365,8 @@ public sealed class JudgeReviewDesk(
                 pick => (pick.Ticker, pick.Night, pick.Hold, pick.Shape, pick.Rank, pick.Typical),
                 night => PickerReviewed.Compared(table.TryGetValue(night, out var held) ? held : null, members.TryGetValue(night, out var offered) ? offered : [], index, night),
                 (ticker, night) => typicals.TryGetValue((ticker, night), out var move) ? move : null,
-                session => fund.TryGetValue(session, out var close) ? close : null);
+                session => fund.TryGetValue(session, out var close) ? close : null,
+                pick => pick.BuysFrom);
 
             var closed = ClosedOf(running);
 

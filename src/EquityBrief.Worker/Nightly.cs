@@ -1037,18 +1037,18 @@ public static class Nightly
             new("waiting-variants", async () =>
                 await new EquityBrief.Worker.Loop.WaitingVariants(clock, store.DatabaseFile).NightAsync(runId, night.Token),
                 [EquityBrief.Worker.Loop.WaitingVariants.Stage]),
-            // Section 14's last step, after the waiting variants' row. The night starts the AI stock picker: one process of its own, which
-            // waits until the night has finished, writes the night's facts and picks under the local model's lock, its
-            // calls on its own row and never the night's. A night run again for an earlier session starts none, since a
-            // night the judge missed is never filled in later.
-            // see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed
-            new("judge", async () =>
+            // Section 14's last step, after the waiting variants' row. The night starts the work after it: one process of its own,
+            // which waits until the night has finished, writes the night's order changes, waits for the operator's surface to draw
+            // Home, Plans and Run, and runs the proof and the sweep. The AI stock picker is no part of the night: its own task
+            // starts it as the store's copy ends. A night run again for an earlier session starts none.
+            // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+            new("after-night", async () =>
             {
                 var started = clock.UtcNow;
                 var said = !askForTheFirstName
-                    ? "no picker was started, since this night was run again for an earlier session"
-                    : launcher?.StartTheJudge().Line
-                        ?? "No picker was started, since this night was handed nothing to start one with.";
+                    ? "nothing was started after the night, since this night was run again for an earlier session"
+                    : launcher?.StartAfterTheNight().Line
+                        ?? "Nothing was started after the night, since this night was handed nothing to start it with.";
 
                 await Judge.JudgePicker.RecordTheNightAsync(store.DatabaseFile, runId, started, clock.UtcNow, said);
 
