@@ -3314,6 +3314,9 @@ app.MapGet(SinglePageApp.PaperServerPattern, async (string? part, string? ruled,
         drawn = drawn with { OrderChanges = await read.OrderChangesAsync(changedOn) };
     }
 
+    // The newest finished run of the verdict sums on the index, which each rule's page draws its four cards from.
+    drawn = drawn with { Sums = await read.VerdictSumsAsync(reading.Code) };
+
     // Each buy no night's order changes told the operator to place before the open it was bought at, marked so.
     // see: A buy no night's order changes listed before the open it was bought at is marked so on Paper trading
     var untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(reading.Code, await read.ToldAsync(reading.Code), clock.SessionZone);
@@ -5769,7 +5772,8 @@ if (copyServer is not null && sweeping)
             SiteSweep.StopFor(app.Services.GetRequiredService<StoreLocation>().DataRoot, clock, EquityBrief.Core.Time.NightTime.Usual(await read.NightRunIdsAsync())),
             lastJobEnded,
             // The newest night as each drawing names it, which every page answered from a drawing is held to.
-            await read.RunNightAsync());
+            await read.RunNightAsync(),
+            read.VerdictSumsAsync);
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
         var drawnTimes = SiteSweep.DrawnTimes(main);

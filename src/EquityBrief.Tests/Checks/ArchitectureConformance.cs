@@ -1518,8 +1518,9 @@ public partial class ArchitectureConformance
         // 383 with Paper trading's four pages. 387 with a plan's place in its list and a stock's one page.
         // 389 with the stocks about to report and the reports' words. 390 with the queue page's off-peak run. 391 with what a run
         // overnight did not do. 381 with Past picks' rows taken out and Paper trading's row of its old address added. 387 with the
-        // Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts.
-        Assert.Equal(387,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts. 391 with a rule's page's
+        // four cards off the verdict sums.
+        Assert.Equal(391,screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1723,8 +1724,8 @@ public partial class ArchitectureConformance
         // 785 with Paper trading's four pages. 789 with a plan's place in its list and a stock's one page.
         // 791 with the stocks about to report and the reports' words. 792 with the queue page's off-peak run. 793 with what a run
         // overnight did not do. 751 with Past picks' rows taken out. 757 with the Run page's board, the Loop page's three parts, a
-        // stock's tabs and the History page's parts.
-        Assert.Equal(757,inDocument.Length);
+        // stock's tabs and the History page's parts. 761 with a rule's page's four cards off the verdict sums.
+        Assert.Equal(761,inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

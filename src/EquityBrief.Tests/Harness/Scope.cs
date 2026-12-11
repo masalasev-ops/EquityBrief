@@ -5690,6 +5690,23 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed store and a machine's scheduler worked by hand the board read back at the top of the Run page: the rows needing a look first, every card and the night's own page beneath a row and nothing outside the board, the night's task in the night's row, the night's row open where the address names the night, and Home's scheduled banners opening the first row needing a look and the proof's and sweep's banners their own rows",
             ByReadSurface),
+        // A rule's page drawing the verdict sums' four cards off the newest finished run, each held by the sweep.
+        [CheckReach.Key("15.21 Paper trading", "How a rule reached its revision")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store and a constructed sums run each revision read back on the rule's page with its reason and where it came from, its result against the other stocks and whether its change altered a trade, the earlier revisions table's cells and links among them, the page before any run saying none is worked out yet, and the sweep finding a planted revision reading that no reason was recorded and a planted result differing from its stored row",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "If you had followed it as an account")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed sums run the card read back with the long half being rebuilt in each cell, the half from 2019 as its row gives it beside the index's fund, and the live line's weeks and weeks to go adding to the wait; and the sweep finding a planted card missing, a planted figure where the half is being rebuilt, a planted being rebuilt where it was walked, a planted figure differing from its row and a planted live line that does not add up",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "Year by year, and in rising and falling markets")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed sums run the years read back with the year still running marked so far and the complete years better counted by hand, the split by the 200-day average summing to the years, and the sweep finding a planted year row that does not sum to the split or the stored years",
+            ByReadSurface),
+        [CheckReach.Key("15.21 Paper trading", "Where its result came from")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed sums run beta, the result after it, the same-sector line and picking against trading read back as the rows give them, the picks alone in their sector counted apart, and every card of the rule's page over the run and before any run read in the reader's words by the plain-words check",
+            ByReadSurface),
         // Past picks gone, its address opening Accounts.
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = new Scoped(
             Verdict.Pass,
@@ -8780,6 +8797,10 @@ internal static class Scope
         [CheckReach.Key("15.24 Home", "What a run overnight did not do")] = "24.56",
         [CheckReach.Key("15.21 Paper trading", "Four pages and their addresses")] = "24.57",
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = "24.59",
+        [CheckReach.Key("15.21 Paper trading", "How a rule reached its revision")] = "25.10",
+        [CheckReach.Key("15.21 Paper trading", "If you had followed it as an account")] = "25.10",
+        [CheckReach.Key("15.21 Paper trading", "Year by year, and in rising and falling markets")] = "25.10",
+        [CheckReach.Key("15.21 Paper trading", "Where its result came from")] = "25.10",
         [CheckReach.Key("15.10 Run", "Is everything running")] = "24.59",
         [CheckReach.Key(LoopPage, "Still being judged")] = "24.59",
         [CheckReach.Key(LoopPage, "The month's changes")] = "24.59",

@@ -1544,6 +1544,28 @@ td.not-measured::before{content:"";display:inline-block;width:22px;height:10px;m
 .verdicts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);margin:0}
 .verdicts div{padding:12px 16px 12px 0;border-bottom:1px solid var(--hair)}
 .verdicts dt{font:600 15px var(--serif)} .verdicts dd{margin:2px 0 0}
+/* the rule page's cards off the verdict sums: on a narrow screen each row stacks, each cell under its column's name */
+.list-table.sums-tbl{min-width:0}
+.list-table.sums-tbl td{height:auto;padding-block:8px}
+@media (max-width:700px){
+ .list-table.sums-tbl th,.list-table.sums-tbl td{white-space:normal}
+ .list-table.sums-halves,.list-table.sums-halves tbody,.list-table.sums-history,.list-table.sums-history tbody{display:block}
+ .list-table.sums-halves thead,.list-table.sums-history thead{display:none}
+ .list-table.sums-halves tr,.list-table.sums-history tr{display:block;padding:10px 0;border-bottom:1px solid var(--hair)}
+ .list-table.sums-halves td,.list-table.sums-history td{display:block;border:0;padding:3px 0;text-align:left}
+ .list-table.sums-halves td:first-child,.list-table.sums-history td:first-child{font-weight:600}
+ .list-table.sums-tbl td::before{display:block;font:600 10.5px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+ .list-table.sums-halves td[data-half='long']::before{content:'2005 to 2018, the long test'}
+ .list-table.sums-halves td[data-half='recent']::before{content:'2019 to now'}
+ .list-table.sums-history td:nth-child(2)::before{content:'Ran'}
+ .list-table.sums-history td:nth-child(3)::before{content:'What changed going into it'}
+ .list-table.sums-history td:nth-child(4)::before{content:'Why'}
+ .list-table.sums-history td:nth-child(5)::before{content:'What the next revision changed'}
+ .list-table.sums-history td:nth-child(6)::before{content:'Trades'}
+ .list-table.sums-history td:nth-child(7)::before{content:'Result'}
+ .list-table.sums-history td:nth-child(8)::before{content:'Against the other stocks'}
+ .list-table.sums-history td:nth-child(9)::before{content:'Did the change alter a trade?'}
+}
 .verdicts .v{font:600 30px var(--serif);font-variant-numeric:tabular-nums;display:block}
 .verdicts .x{font-size:12.5px;color:var(--soft);display:block;margin-top:2px}
 

@@ -475,9 +475,9 @@ public partial class ArchitectureConformance
         // three parts, a stock's tabs and the History page's parts, and 1868 with the Ledger page's verdict, and 1876 with
         // the verdict sums' catalogue and matrix rows, their four stores, section 17's row of the live line's wait and
         // section 18's row of a year of bills the Treasury refuses, and 1878 with the stores of each rule's years and markets,
-        // and 1879 with the store of each rule's revisions.
+        // and 1879 with the store of each rule's revisions, and 1883 with a rule's page's four cards off the verdict sums.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1879),
+            (789, 853, 6, 4, 855, 876, 1883),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

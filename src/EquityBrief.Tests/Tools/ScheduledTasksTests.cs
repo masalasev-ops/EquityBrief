@@ -33,6 +33,7 @@ public class ScheduledTasksTests
         "task\tEquityBrief publish\ton\t2026-12-04T06:50:00Z\t1\tweekly|2026-10-29T05:50:00Z|126",
         "task\tEquityBrief research\ton\t-\t267011\tweekly|2026-12-06T13:00:00Z|1",
         "task\tEquityBrief site sweep\ton\t-\t267011\tweekly|2026-12-06T23:00:00Z|1",
+        "task\tEquityBrief verdict sums\ton\t-\t267011\tweekly|2026-11-28T14:00:00Z|64",
     ];
 
     internal static readonly string[] Changes =
@@ -92,6 +93,7 @@ public class ScheduledTasksTests
             ("EquityBrief research", "on", null, null, "2026-12-06T13:00:00Z", null),
             ("EquityBrief monthly", "on", null, "2026-11-28T12:00:00Z", "2026-12-05T12:00:00Z", null),
             ("EquityBrief site sweep", "on", null, null, "2026-12-06T23:00:00Z", null),
+            ("EquityBrief verdict sums", "on", null, null, "2026-12-05T14:00:00Z", null),
         ];
 
         static string? Said(DateTimeOffset? at) => at?.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
@@ -248,13 +250,13 @@ public class ScheduledTasksTests
         Assert.Equal(new string('x', ScheduledTasks.SaidLength) + "...", Row(ScheduledTasks.Rows(ScheduledTasks.Read(wide.Path)!, now, NewYork), "EquityBrief publish").Said);
     }
 
-    // The thirteen tasks are the ones the runbook registers, each with the job it is started with.
+    // The fourteen tasks are the ones the runbook registers, each with the job it is started with.
     [Fact]
     public void EveryTaskTheRunbookRegistersIsOneTheSystemNeeds()
     {
         var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
 
-        Assert.Equal(13, ScheduledTasks.Needed.Count);
+        Assert.Equal(14, ScheduledTasks.Needed.Count);
 
         foreach (var task in ScheduledTasks.Needed)
         {

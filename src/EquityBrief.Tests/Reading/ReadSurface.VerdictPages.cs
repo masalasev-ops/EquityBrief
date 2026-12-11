@@ -1,0 +1,291 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Candidates;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Web.Marks;
+
+namespace EquityBrief.Tests.Reading;
+
+// A rule's own page draws the newest finished sums run's rows on four cards, works none of them, and says before any run
+// that none is worked out yet; the sweep holds each card to its stored row and finds each planted fault of its kinds.
+// see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
+// see: Beta and the same-sector comparison stand beside the four checks and decide nothing
+public partial class ReadSurface
+{
+    internal static string[] VerdictPageRows =>
+    [
+        CheckReach.Key("15.21 Paper trading", "How a rule reached its revision"),
+        CheckReach.Key("15.21 Paper trading", "If you had followed it as an account"),
+        CheckReach.Key("15.21 Paper trading", "Year by year, and in rising and falling markets"),
+        CheckReach.Key("15.21 Paper trading", "Where its result came from"),
+    ];
+
+    const string SumsRun = "verdict-sums-20261205T140000Z";
+
+    const string RulePageRoute = "/screens/paper/rule/breakout";
+
+    const string FirstWhy = "Its first settings came from the long test of its rule.";
+
+    const string SecondWhy = "Its market switch reads the index against its 200-day average.";
+
+    // A finished sums run on the S&P 500 for the breakout: its long half being rebuilt; its half from 2019 walked, with its
+    // fall back to its high, three years and two sides of the 200-day average; its live line ten weeks in; and its first two
+    // revisions, each with its reason.
+    internal static void SumsRows(TemporaryStore store, string run = SumsRun, string started = "2026-12-05T14:00:00Z")
+    {
+        store.Execute(
+            "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES " +
+            $"('{run}', 'verdict-sums', '{started}', '{started}', 'ok', 12, 0, 0, '0', NULL);");
+
+        const string Columns = "run_id, index_code, family, half, state, why, first_session, last_session, picks, counted, record_edge, taken, no_cash, skipped, no_trade, weeks, start_value, end_value, sharpe, fall, fall_high, fall_low, fall_back, fall_weeks, fund, fund_end_value, fund_sharpe, fund_fall, fund_fall_high, fund_fall_low, fund_fall_back, fund_fall_weeks, worked_at, beta, beta_picks, no_beta, after_beta, after_beta_picks, sector_picks, sector_lone, no_sector, sector_edge, every_edge, sector_why, picking_picks, picking_beat, picking_share";
+
+        store.Execute(
+            $"INSERT INTO verdict_account ({Columns}) VALUES " +
+            $"('{run}', 'GSPC', 'breakout', 'long', 'rebuilding', 'the long ledger is being rebuilt', NULL, NULL, 0, 0, NULL, 0, 0, 0, 0, 0, '100000', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 'walked', NULL, '2019-01-02', '2026-12-04', 6, 6, 0.25, 40, 2, 0, 0, 413, '100000', '131000', 1.2345, 0.123, '2023-03-01', '2023-06-01', '2023-09-01', 13, 'SPY', '180000', 0.8, 0.05, '2023-02-01', '2023-03-01', '2023-04-03', 4, '{started}', 1.3, 6, 1, 0.1, 5, 6, 1, 0, 0.2, 0.3, NULL, 6, 4, 0.6667), " +
+            $"('{run}', 'GSPC', 'breakout', 'live', 'walked', NULL, '2026-09-28', '2026-12-04', 2, 2, NULL, 2, 0, 0, 0, 10, '100000', '100500', NULL, NULL, NULL, NULL, NULL, NULL, 'SPY', '101000', NULL, NULL, NULL, NULL, NULL, NULL, '{started}', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);");
+        store.Execute(
+            "INSERT INTO verdict_year (run_id, index_code, family, half, year, picks, edge, call, complete) VALUES " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 2023, 3, 0.5, 'better', 1), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 2024, 2, -0.25, 'worse', 1), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 2026, 1, 0.1, 'better', 0);");
+        store.Execute(
+            "INSERT INTO verdict_market (run_id, index_code, family, half, side, series, picks, edge) VALUES " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 'above', 'GSPC', 4, 0.4), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 'below', 'GSPC', 2, -0.05), " +
+            $"('{run}', 'GSPC', 'breakout', 'recent', 'no average', 'GSPC', 0, NULL);");
+        store.Execute(
+            "INSERT INTO verdict_revision (run_id, index_code, family, number, first_session, last_session, changed, why, why_from, next_changed, trades, closed, result, edge, altered, walked, differing, altered_words) VALUES " +
+            $"('{run}', 'GSPC', 'breakout', 1, '2026-01-02', '2026-09-25', 'Its first settings', '{FirstWhy}', 'the entry \"18.3 - the breakout\"', NULL, 3, 2, 0.5, 0.125, 'first', NULL, NULL, 'Its first revision'), " +
+            $"('{run}', 'GSPC', 'breakout', 2, '2026-09-28', NULL, 'Its market switch', '{SecondWhy}', 'the decision \"The breakout and the earnings drift each register a variant listing only on nights its market switch is open, each family registered again whole and its records replayed\"', NULL, 2, 1, 1.0, -0.375, 'differs', 3, 1, 'Yes: 1 of its 3 trades are ones revision 1 would not have bought');");
+    }
+
+    static async Task<string> RulePageOver(TemporaryStore store)
+    {
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        return await client.GetStringAsync(RulePageRoute);
+    }
+
+    static Task<VerdictSumsView?> StoredSums(TemporaryStore store) => Api(store).VerdictSumsAsync("GSPC");
+
+    // The four cards over the stored rows: the long half being rebuilt in each card that draws it, the half from 2019 as its
+    // rows give it beside SPY, the live line ten weeks in with sixteen to go, the years with one of two complete years
+    // better, the sides summing to the years, and each revision with its reason and where it came from.
+    [Fact]
+    public async Task ARulesPageDrawsItsFourCardsFromTheNewestSumsRunsRows()
+    {
+        using var store = await PaperVariantsStore();
+
+        SumsRows(store);
+
+        var page = await RulePageOver(store);
+        var words = WebUtility.HtmlDecode(page);
+
+        foreach (var (card, _) in SiteSweep.SumsCards)
+        {
+            Assert.Contains("data-card=\"" + card + "\"", page, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("<td data-half=\"long\" data-state=\"rebuilding\">Being rebuilt</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", page, StringComparison.Ordinal);
+        Assert.Contains("-12.3%, from its high on 1 Mar 2023 to its low on 1 Jun 2023 (SPY: -5.0%)", words, StringComparison.Ordinal);
+        Assert.Contains("13 weeks after the low (SPY: 4 weeks)", words, StringComparison.Ordinal);
+        Assert.Contains("40, and 2 it had no cash for", words, StringComparison.Ordinal);
+        Assert.Contains("Both without dividends.", words, StringComparison.Ordinal);
+        Assert.Contains("Since it started running on 28 Sep 2026: 10 weeks of results. A Sharpe ratio and a worst fall need 26 weeks, so they show here in 16 more weeks.", words, StringComparison.Ordinal);
+        Assert.Contains("Better in 1 of 2 complete years.", words, StringComparison.Ordinal);
+        Assert.Contains("<tr data-year=\"2026\"><td>2026, so far</td>", page, StringComparison.Ordinal);
+        Assert.Contains("$0.40 more per $1 risked", words, StringComparison.Ordinal);
+        Assert.Contains("1.30: its picks moved 1.30 times as much as the S&P 500 on average. The index itself is 1.", words, StringComparison.Ordinal);
+        Assert.Contains("$0.10 more per $1 risked than SPY made over the same days at that jumpiness, against $0.25 more than the index's other stocks bought the same way.", words, StringComparison.Ordinal);
+        Assert.Contains("$0.20 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $0.30 more than every other stock.", words, StringComparison.Ordinal);
+        Assert.Contains("<td data-edge=\"0.125\">$0.13 more per $1 risked than the index's other stocks bought the same way, over 2 closed</td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
+        Assert.Contains("67% of its picks rose more than the S&P 500's middle stock over the days they were owned", words, StringComparison.Ordinal);
+        Assert.Contains("2019 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
+        Assert.Contains(MarkRenderer.SourcesFoot, words, StringComparison.Ordinal);
+        Assert.Contains("Worked out on 5 Dec 2026 from the store as it stood that day.", words, StringComparison.Ordinal);
+        Assert.Contains(FirstWhy, words, StringComparison.Ordinal);
+        Assert.Contains("From: the entry \"18.3 - the breakout\"", words, StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.NotWorkedOut, words, StringComparison.Ordinal);
+        Assert.DoesNotContain(RevisionReasons.NoReason, words, StringComparison.Ordinal);
+        Assert.Empty(SiteSweep.SumsFaults(page, await StoredSums(store)));
+    }
+
+    // A rule of two revisions, its first closed one trade at two risks: the history card draws each row the earlier revisions
+    // table drew, its five cells and its link the same, the running revision's row above it, and the four cells the stored
+    // row gives beside them; the variants' card no longer holds the table.
+    [Fact]
+    public void TheHistoryCardDrawsEveryRowAndLinkTheEarlierRevisionsTableDrew()
+    {
+        var night = new DateOnly(2026, 12, 2);
+        var improving = new PaperAccountView("list-improving", "improving", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16))
+        {
+            Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "Its stop sits two typical moves under")],
+        };
+        var closed = new PaperBoughtView("list-improving", "improving", "C01", null, new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 6), 10m, 9m, 12m, false, 63, new DateOnly(2026, 10, 20), null, new PaperEnded(12m, 2, 0.2, "took profit", 5, null), [], null, "Revision 1") { Shares = 10 };
+        var stored = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
+        {
+            ["improving"] = new([], [], [],
+            [
+                new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, "the entry \"21.5 - improving businesses\"", "Its stop sits two typical moves under", 1, 1, 2, 0.5, "first", "Its first revision"),
+                new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, 0, 0, null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days"),
+            ]),
+        });
+        var page = new PaperPageView([improving], [], [], [], new PaperNotBought([]), [], null)
+        {
+            EarlierTraded = new Dictionary<string, IReadOnlyList<PaperBoughtView>>(StringComparer.Ordinal) { ["list-improving"] = [closed] },
+            Sums = stored,
+        };
+        var link = new PaperLink("500", Rule: "improving");
+        var old = MarkRenderer.EarlierRevisionsOf(page, improving, link);
+        var history = MarkRenderer.HistoryCard(page, improving, link);
+        var oldRow = Regex.Match(old, "<tr data-revision=\"1\"><td>(?<name>[^<]*)</td><td>(?<ran>[^<]*)</td><td>(?<next>[^<]*)</td><td class=\"r num\">(?<trades>[^<]*)</td><td class=\"r num\">(?<result>[^<]*)</td><td><a href=\"(?<href>[^\"]*)\">Open its trades</a></td></tr>");
+        var newRow = Regex.Match(history, "<tr data-revision=\"1\" data-running=\"no\" data-why=\"[^\"]*\"><td>(?<name>[^<]*)</td><td>(?<ran>[^<]*)</td><td>[^<]*</td><td>.*?</td><td>(?<next>[^<]*)</td><td class=\"r num\">(?<trades>[^<]*)</td><td class=\"r num\">(?<result>[^<]*)</td><td data-edge=\"0.5\">.*?</td><td data-altered=\"first\">.*?</td><td><a href=\"(?<href>[^\"]*)\">Open its trades</a></td></tr>");
+
+        Assert.True(oldRow.Success && newRow.Success);
+        Assert.All(new[] { "name", "ran", "next", "trades", "result", "href" }, cell => Assert.Equal(oldRow.Groups[cell].Value, newRow.Groups[cell].Value));
+        Assert.Equal("1", newRow.Groups["trades"].Value);
+        Assert.StartsWith("<tr data-revision=\"2\" data-running=\"yes\"", Regex.Match(history, "<tr data-revision=.*?</tr>").Value, StringComparison.Ordinal);
+        Assert.Contains("No: revision 1 would have bought the same 0 trades on the same days", history, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(history, ">Open its trades</a>").Count);
+
+        var drawn = WebUtility.HtmlDecode(new EquityBrief.Web.App.SinglePageApp().PaperRegion(new MarkRenderer(), EquityBrief.Web.App.Universes.Large, night, page, link, "improving", "improving", (100_000m, 1m, 10m), 10m, part: EquityBrief.Web.App.SinglePageApp.RulePartName));
+
+        Assert.DoesNotContain("class=\"earlier-revisions\"", drawn, StringComparison.Ordinal);
+        Assert.True(drawn.IndexOf("data-card=\"paper-history\"", StringComparison.Ordinal) < drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal));
+    }
+
+    // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
+    // two hours after its 9 am start on Saturday 5 December, each said on the Run page and on Home.
+    // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
+    [Fact]
+    public async Task TheSumsTaskIsSaidOffAndPastItsRunOnTheRunPageAndHome()
+    {
+        using var store = SweptNight();
+
+        async Task<(string Home, string Run)> Pages(string now)
+        {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt(now), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
+
+            return (WebUtility.HtmlDecode(await client.GetStringAsync("/screens/home")), WebUtility.HtmlDecode(await client.GetStringAsync("/screens/run")));
+        }
+
+        string[] Tasks(string state) =>
+        [
+            .. Tools.ScheduledTasksTests.Tasks.Where(line => !line.Contains("verdict sums", StringComparison.Ordinal)),
+            $"task\tEquityBrief verdict sums\t{state}\t2026-11-28T14:00:02Z\t0\tweekly|2026-11-28T14:00:00Z|64",
+        ];
+
+        Tools.ScheduledTasksTests.Written(store.Root, Tasks("off"), [.. Tools.ScheduledTasksTests.Changes, "2026-12-04T09:00:00Z\tEquityBrief verdict sums\toff"], Tools.ScheduledTasksTests.Starts);
+
+        var (home, run) = await Pages("2026-12-04T13:00:00Z");
+
+        Assert.Contains("<tr data-task=\"EquityBrief verdict sums\" data-state=\"off\" data-warns=\"true\"><td>The verdict sums job, on Saturdays</td><td><b class=\"schedule-warns\">Switched off, found so at 4:00 am ET</b>", run, StringComparison.Ordinal);
+        Assert.All(new[] { home, run }, page => Assert.Contains("data-morning=\"task-off\"><p><b>The verdict sums job is switched off.</b>", page, StringComparison.Ordinal));
+
+        Tools.ScheduledTasksTests.Written(store.Root, Tasks("on"), Tools.ScheduledTasksTests.Changes, Tools.ScheduledTasksTests.Starts);
+
+        (home, run) = await Pages("2026-12-05T16:30:00Z");
+
+        Assert.Contains("<b class=\"schedule-warns\">On, but did not start at 9:00 am ET on Sat 5 Dec</b>", Regex.Match(run, "<tr data-task=\"EquityBrief verdict sums\".*?</tr>").Value, StringComparison.Ordinal);
+        Assert.All(new[] { home, run }, page => Assert.Contains("data-morning=\"task-missed\"><p><b>The verdict sums job missed its run.</b>", page, StringComparison.Ordinal));
+    }
+
+    // Before any sums run each card says no figure is worked out yet, the four still drawn and the sweep finding nothing.
+    [Fact]
+    public async Task ARulesPageBeforeAnySumsRunSaysNoneIsWorkedOutYet()
+    {
+        using var store = await PaperVariantsStore();
+
+        var page = await RulePageOver(store);
+
+        foreach (var (card, _) in SiteSweep.SumsCards)
+        {
+            Assert.Contains("data-card=\"" + card + "\"", page, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(4, WebUtility.HtmlDecode(page).Split(MarkRenderer.NotWorkedOut).Length - 1);
+        Assert.Null(await StoredSums(store));
+        Assert.Empty(SiteSweep.SumsFaults(page, null));
+    }
+
+    // A run that failed is never read: the page draws the newest run that finished.
+    [Fact]
+    public async Task ARulesPageReadsTheNewestFinishedSumsRunAlone()
+    {
+        using var store = await PaperVariantsStore();
+
+        SumsRows(store);
+        store.Execute(
+            "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES " +
+            "('verdict-sums-20261206T140000Z', 'verdict-sums', '2026-12-06T14:00:00Z', '2026-12-06T14:00:01Z', 'failed', 0, 0, 0, '0', NULL);");
+
+        Assert.Equal(SumsRun, (await StoredSums(store))!.RunId);
+        Assert.Contains("data-sums-run=\"" + SumsRun + "\"", await RulePageOver(store), StringComparison.Ordinal);
+    }
+
+    // Each fault of the sweep's new kinds planted in a rule's page drawn over the stored rows, and each found in its words.
+    [Fact]
+    public async Task TheSweepFindsEachPlantedFaultOnARulesPage()
+    {
+        using var store = await PaperVariantsStore();
+
+        SumsRows(store);
+
+        var page = await RulePageOver(store);
+        var stored = await StoredSums(store);
+
+        IReadOnlyList<string> Found(string planted) => [.. SiteSweep.SumsFaults(planted, stored).Select(fault => fault.Words)];
+
+        string Planted(string from, string to)
+        {
+            Assert.Contains(from, page, StringComparison.Ordinal);
+
+            return page.Replace(from, to, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(Found(page));
+        Assert.Equal(
+            ["the rule's page draws no card \"" + MarkRenderer.YearsTitle + "\""],
+            Found(Planted("data-card=\"paper-sums-years\"", "data-card=\"paper-other\"")));
+        Assert.Equal(
+            ["\"2005 to 2018, the long test\" draws a figure where its index's long ledger is being rebuilt"],
+            Found(Planted("<td data-half=\"long\" data-state=\"rebuilding\">Being rebuilt</td><td data-half=\"recent\" data-state=\"walked\">1.23", "<td data-half=\"long\" data-state=\"rebuilding\">0.90 (SPY: 0.80)</td><td data-half=\"recent\" data-state=\"walked\">1.23")));
+        Assert.Equal(
+            ["\"2019 to now\" reads being rebuilt where the newest sums run walked it"],
+            Found(Planted("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", "<td data-half=\"recent\" data-state=\"walked\">Being rebuilt</td>")));
+        Assert.Equal(
+            ["\"2019 to now\" draws \"1.24 (SPY: 0.80)\" where its stored row gives \"1.23 (\""],
+            Found(Planted("<td data-half=\"recent\" data-state=\"walked\">1.23 (SPY: 0.80)</td>", "<td data-half=\"recent\" data-state=\"walked\">1.24 (SPY: 0.80)</td>")));
+        Assert.Equal(
+            ["its live line draws 10 weeks of results and 15 still to go, which do not add to the 26 weeks a Sharpe ratio waits for"],
+            Found(Planted("data-live-to-go=\"16\"", "data-live-to-go=\"15\"")));
+        Assert.Equal(
+            ["its live line draws 11 weeks of results where its stored row holds 10"],
+            Found(Planted("data-live-weeks=\"10\" data-live-to-go=\"16\"", "data-live-weeks=\"11\" data-live-to-go=\"15\"")));
+        Assert.Equal(
+            [
+                "\"2019 to now\" draws year rows summing to 7 and a split by the 200-day average summing to 6",
+                "\"2019 to now\" draws year rows summing to 7 where its stored years sum to 6",
+            ],
+            Found(Planted("<td>2024</td><td class=\"r num\">2</td>", "<td>2024</td><td class=\"r num\">3</td>")));
+        Assert.Equal(
+            ["revision 1 reads \"" + RevisionReasons.NoReason + "\""],
+            Found(Planted("data-why=\"" + FirstWhy + "\"", "data-why=\"" + RevisionReasons.NoReason + "\"")));
+        Assert.Equal(
+            ["revision 1 draws its result against the other stocks as 0.25 where its stored row holds 0.125"],
+            Found(Planted("data-edge=\"0.125\"", "data-edge=\"0.25\"")));
+
+        var drawn = new SiteSweep.Drawn(RulePageRoute, "S&P 500", string.Empty, 200, Planted("data-live-to-go=\"16\"", "data-live-to-go=\"15\""), TimeSpan.FromSeconds(1), false);
+        var (found, _) = await SiteSweep.CheckAsync(drawn, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal), _ => Task.FromResult<OrderStatusBook?>(null), sums: _ => Task.FromResult(stored));
+
+        Assert.Single(found, finding => finding.Kind == SiteSweepResult.Counts && finding.Words.StartsWith("its live line", StringComparison.Ordinal));
+    }
+}

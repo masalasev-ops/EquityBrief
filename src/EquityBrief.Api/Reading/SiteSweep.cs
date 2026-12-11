@@ -145,7 +145,8 @@ public static partial class SiteSweep
         Func<SitePress, Task<(int Status, string Body)>>? press = null,
         Func<string?>? stopFor = null,
         DateTimeOffset? lastJobEnded = null,
-        DateOnly? newestNight = null)
+        DateOnly? newestNight = null,
+        Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -239,7 +240,7 @@ public static partial class SiteSweep
             drawn[address] = page;
             order.Add(page);
 
-            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false);
+            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums);
 
             Found(onPage);
             assertions += made;
@@ -363,7 +364,7 @@ public static partial class SiteSweep
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.
-    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true)
+    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null)
     {
         var found = new List<SiteSweepFinding>();
         var made = 2;
@@ -409,6 +410,16 @@ public static partial class SiteSweep
         }
 
         made++;
+
+        if (IsRulePage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } ruled)
+        {
+            foreach (var (kind, words) in SumsFaults(page.Html, sums is null ? null : await sums(ruled.Code)))
+            {
+                Say(kind, words);
+            }
+
+            made += SumsAssertions;
+        }
 
         if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
