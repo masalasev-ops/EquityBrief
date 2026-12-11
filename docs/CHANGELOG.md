@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/RUNBOOK.md - the AI stock picker's task registered with no limit on how long it runs, at the 24.59 correction
+The defect it repairs: the picker's registration kept an eight-hour limit, under which Windows' scheduler would stop a picker started at 2:05 am at 10:05 am, against the picker never being stopped (see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes).
+
+Was, in RUNBOOK's registration of `EquityBrief picker`:
+> "-ExecutionTimeLimit (New-TimeSpan -Hours 8)"
+Now:
+> "-ExecutionTimeLimit ([TimeSpan]::Zero)", followed by one sentence saying the task has no limit, shown as `PT0S`, since the picker is never stopped.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html, docs/RUNBOOK.md - the night's order changes written as it ends and its first pages drawn before the proof and the sweep, the AI stock picker moved to the morning as the store's copy ends and never stopped, and no page answering from a drawing of an earlier night, at the 24.59 correction
 On the operator's orders of 2026-12-10 (see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them) (see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes) (see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is).
 
