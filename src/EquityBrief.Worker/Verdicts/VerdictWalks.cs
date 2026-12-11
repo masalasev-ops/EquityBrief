@@ -344,12 +344,51 @@ public static class VerdictWalks
         var first = LongTest.FirstTestYear(family, index);
         LoopFold[] folds = [.. read.Folds.Where(fold => fold.Year >= first)];
         bool Counts(DateOnly listed) => listed <= LongLedger.Through && folds.Any(fold => LoopFolds.Tests(fold, listed));
-        (DateOnly Listed, double? Edge)[] units = [.. RuleTests.Counted(live).Trades!.Where(unit => unit.Edge is not null && Counts(read.Calendar[unit.Entry])).Select(unit => (read.Calendar[unit.Entry], unit.Edge))];
-        double?[] counted = [.. units.Select(unit => unit.Edge)];
+        var half = Walked(read, RuleTests.Counted(live), live, row, approved, VerdictHalf.Long, Counts, [.. read.Calendar.Where(session => session.Year >= first && session <= LongLedger.Through)], outlying: true);
 
-        if (live.Trades is not RuleTests.WalkedUnits walked)
+        progress(FormattableString.Invariant($"{VerdictWait.Verb}: {half.Picks.Count} trade(s) of the long test's {family} on {index} from {first} to {LongLedger.Through.Year}, {half.Counted} with a result"));
+
+        return half;
+    }
+
+    public const string NoSaleSession = "its long test's walk keeps each trade's night and result but not the session it sold on, so its trades cannot be walked as an account; the record box's figure is kept";
+
+    // A rule of the per-rule test walked over the standing history's test years as the per-rule test counts it: each trade
+    // with a result in a test year, from the year it is judged from where it reads a release reading, none set apart for its
+    // size, so its count is its verdict's units.
+    public static VerdictHalf StandingHalf(LoopRead read, RuleUnderTest rule, RegisterRow row, IReadOnlyDictionary<string, LoopChange> approved, int? judgedFrom)
+    {
+        if (rule.Why is { } why || rule.Trades is null)
         {
-            return VerdictHalf.Unwalked(VerdictHalf.Long, NoSaleSession) with { Edge = MeanEdge(counted), Counted = counted.Length, Units = units };
+            return VerdictHalf.Unwalked(VerdictHalf.Recent, rule.Why ?? "the per-rule test's walk of it hands no trade");
+        }
+
+        bool Counts(DateOnly listed) => (judgedFrom is not { } year || listed.Year >= year) && read.Folds.Any(fold => LoopFolds.Tests(fold, listed));
+        var from = read.Folds.Count == 0 ? DateOnly.MaxValue : new DateOnly(Math.Max(read.Folds.Min(fold => fold.Year), judgedFrom ?? int.MinValue), 1, 1);
+
+        return Walked(read, rule, rule, row, approved, VerdictHalf.Recent, Counts, [.. read.Calendar.Where(session => session >= from)], outlying: false);
+    }
+
+    // A rule's trades in the sessions counted, each read again as its walk read it, its units its counted trades' results less
+    // their benchmark; a walk keeping no session a trade sold on keeps its figure unwalked.
+    static VerdictHalf Walked(
+        LoopRead read,
+        RuleUnderTest counted,
+        RuleUnderTest rule,
+        RegisterRow row,
+        IReadOnlyDictionary<string, LoopChange> approved,
+        string half,
+        Func<DateOnly, bool> counts,
+        IReadOnlyList<DateOnly> sessions,
+        bool outlying)
+    {
+        var family = rule.Family;
+        (DateOnly Listed, double? Edge)[] units = [.. counted.Trades!.Where(unit => unit.Edge is not null && counts(read.Calendar[unit.Entry])).Select(unit => (read.Calendar[unit.Entry], unit.Edge))];
+        double?[] edges = [.. units.Select(unit => unit.Edge)];
+
+        if (rule.Trades is not RuleTests.WalkedUnits walked)
+        {
+            return VerdictHalf.Unwalked(half, NoSaleSession) with { Edge = MeanEdge(edges), Counted = edges.Length, Units = units };
         }
 
         var parameters = CandidateEvaluator.Read(row.Parameters);
@@ -364,24 +403,14 @@ public static class VerdictWalks
         {
             var listed = read.Calendar[trade.Entry];
 
-            if (Counts(listed))
+            if (counts(listed))
             {
-                picks.Add(LongPick(read, trade, listed, plan, family, prices, closes));
+                picks.Add(LongPick(read, trade, listed, plan, family, prices, closes, outlying));
             }
         }
 
-        progress(FormattableString.Invariant($"{VerdictWait.Verb}: {picks.Count} trade(s) of the long test's {family} on {index} from {first} to {LongLedger.Through.Year}, {counted.Length} with a result"));
-
-        return new VerdictHalf(
-            VerdictHalf.Long,
-            picks,
-            MeanEdge(counted),
-            counted.Length,
-            [.. read.Calendar.Where(session => session.Year >= first && session <= LongLedger.Through)],
-            closes) { Units = units };
+        return new VerdictHalf(half, picks, MeanEdge(edges), edges.Length, sessions, closes) { Units = units };
     }
-
-    public const string NoSaleSession = "its long test's walk keeps each trade's night and result but not the session it sold on, so its trades cannot be walked as an account; the record box's figure is kept";
 
     // A live book's two halves, its holdings walked at the exit it trades as its record box reads it: from 2019, its holdings
     // bought from then and the record box's points a month from the year it is judged from; and to 2018, where its family's
@@ -463,11 +492,11 @@ public static class VerdictWalks
     // A trade of the long walk: its figures as the walk worked them, a result past 20 risks either way none; its fill read
     // again as the walk read it, under the plan the rule stands at where it stands at one and at the next open otherwise; its
     // sale the session its walk ended on; and the risk its result is in, its listing's close less its stop.
-    static VerdictPick LongPick(LoopRead read, ExitProcedures.Walked trade, DateOnly listed, PlanCombination? plan, string family, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes)
+    static VerdictPick LongPick(LoopRead read, ExitProcedures.Walked trade, DateOnly listed, PlanCombination? plan, string family, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes, bool setsApart = true)
     {
         var listing = trade.Trade.Listing;
         var one = read.Series[listing.Name];
-        var outlying = LongLedger.Outlying(trade.Edge);
+        var outlying = setsApart && LongLedger.Outlying(trade.Edge);
         double? benchmark = double.IsNaN(trade.Trade.Benchmark) ? null : trade.Trade.Benchmark;
         var figures = new VerdictPick(one.Name.Ticker, listed, null, null, trade.Trade.Result, benchmark, outlying ? null : trade.Edge, null, null, null);
 

@@ -378,6 +378,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             await held.SafePointAsync(cancellation);
             lines.AddRange(await PickerLinesAsync(index, through, settings, recentSectors, fund, bills.All, cancellation));
+
+            await held.SafePointAsync(cancellation);
+            lines.AddRange(await ChangeLinesAsync(index, standing, map, series, indexCloses, fund, bills.All, output, cancellation));
         }
 
         var run = new VerdictRun(runId, started, through, lines, bills) { Revisions = revisions };
@@ -786,6 +789,80 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 fund,
                 bills)),
         ];
+    }
+
+    // The changes the monthly run passed that run on paper as a variant on the index, each walked over the per-rule test's
+    // test years as the per-rule test walks it with today's rule of its family beside it; none where the index holds none.
+    async Task<IReadOnlyList<VerdictLine>> ChangeLinesAsync(
+        string index,
+        IReadOnlyList<RegisterRow> standing,
+        VerdictSectorMap map,
+        string series,
+        IReadOnlyList<(DateOnly Session, decimal Close)> indexCloses,
+        IReadOnlyList<(DateOnly Session, decimal Close)> fund,
+        IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
+        TextWriter output,
+        CancellationToken cancellation)
+    {
+        var passes = await new PaperReads(databaseFile).LoopPassesAsync(index);
+
+        if (passes.Count == 0)
+        {
+            return [];
+        }
+
+        var history = new SweepHistory(databaseFile);
+        var through = await history.NewestSessionAsync(cancellation);
+        var large = index == WalkForwardTester.LargeIndex;
+        var inputs = large
+            ? await history.ReadAsync(through, output.WriteLine, cancellation)
+            : await history.ReadAsync(through, output.WriteLine, cancellation, index: index, asItStood: true);
+
+        if (inputs.Names.Count == 0)
+        {
+            return [];
+        }
+
+        var read = await WalkForwardTester.ReadAsync(index, history, through, inputs, cancellation);
+
+        if (read.Folds.Count == 0)
+        {
+            return [];
+        }
+
+        var market = await history.MarketAsync(through, cancellation);
+        (string, Core.Filter.FilterSettings, LargePullback)? filter = null;
+        IdeaReplay? pullbacks = null;
+
+        if (large && await WalkForwardTester.OpenVersionAsync(databaseFile, cancellation) is { } open)
+        {
+            var (replay, candidates) = WalkForwardTester.PullbackCandidates(read, market, output.WriteLine);
+
+            filter = (open.Version, open.Settings, new LargePullback(replay.Series, candidates));
+            pullbacks = replay;
+        }
+
+        var tester = new WalkForwardTester(clock, databaseFile, dataRoot, output);
+        var (ruleInputs, _) = await tester.RuleInputsAsync(index, read, history, null, through, inputs, market, filter, pullbacks, standing, cancellation);
+        HashSet<string> families = [.. passes.Select(pass => pass.Family)];
+        RuleUnderTest[] walked = [.. RuleTests.Parts(ruleInputs).Where(part => families.Contains(part.Family)).SelectMany(part => RuleTests.WalkPart(ruleInputs, part.Walk))];
+        var newest = await VerdictLoop.NewestCutoffAsync(databaseFile, cancellation);
+        var lines = new List<VerdictLine>();
+
+        foreach (var change in VerdictLoop.Changes(walked, standing, passes))
+        {
+            var (own, today) = VerdictLoop.Halves(read, change, ruleInputs.Approved, newest);
+
+            lines.Add(Line(index, VerdictLoop.Key(change.Pass), own, fund, bills));
+            lines.Add(Line(index, VerdictLoop.TodayKey(change.Pass), today, fund, bills));
+        }
+
+        output.WriteLine(FormattableString.Invariant($"{Stage}: {lines.Count / 2} change(s) the monthly run passed on {index} walked over the per-rule test's test years"));
+
+        var sectors = VerdictSectors.OverRead(read, map);
+        var readings = await BetasAsync(index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
+
+        return [.. lines.Select(line => Picking(Sectors(Betas(Split(line, series, indexCloses), readings, fund), sectors, sectors), sectors, sectors))];
     }
 
     // A market series' closes from the session given to the newest: an index's fund's from just before the first session the

@@ -1577,7 +1577,7 @@ Version 1, which picked across the three indexes, belongs to no index and is not
 **Checked by hand against the store:** the S&P 500 picker account's first session and weeks by query; one pick's beta.
 
 ### 25.9 The loop's changes
-**Builds.** For each change a monthly run passed that runs on paper as a variant (those the "Still being judged" cards and the month's passed cards draw): the variant walked over the same test years as its four checks, as the per-rule test walks a variant, and today's rule beside it. For each: beta and the result after beta, the same-sector comparison, and the Sharpe ratio and worst fall as an account.
+**Builds.** For each change a monthly run passed that runs on paper as a variant (those the "Still being judged" cards and the month's passed cards draw): the variant walked over the same test years as its four checks, as the per-rule test walks a variant, and today's rule beside it. For each: beta and the result after beta, the same-sector comparison, and the Sharpe ratio and worst fall as an account. The test years are the per-rule test's over the standing history, the years its row for the variant counts its units over; each change and today's rule beside it stand in the half from 2019 under keys of their own naming the change's run and proposal. A book's change is stored as not walked, since its family's walk keeps its months and no holding (see: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years).
 
 **Reads** the loop's passed changes and their registered variants, and `loop_rule`. **Writes** rows of the same tables under each change.
 
