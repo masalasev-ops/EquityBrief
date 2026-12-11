@@ -74,6 +74,25 @@ public partial class ReadSurface
     }
 
     [Fact]
+    public void ATradesResultPerDollarRiskedIsReadInItsOwnPlansRiskOnEveryPath()
+    {
+        // WST: its plan bought at 365.00 with its stop placed from that fill at 362.68 and sold at 362.71, three cents over the
+        // stop, its stored result -1.00 in the risk its listing's close put up. Every path reads -2.29 / 2.32 per $1 risked:
+        // the ended trade, the accounts' one work, a page list's row and the chart card's own function.
+        var sold = new PaperTrade("WST", new DateOnly(2026, 11, 24), 365.00m, 362.68m, new DateOnly(2026, 12, 9), 362.71m, 0m, 1, Planned: 380m, Listed: new DateOnly(2026, 11, 21), Target: 390m, Cap: 63);
+        var own = Statistic.FromRatio(-2.29m / 2.32m);
+
+        Assert.Equal(own, PaperAccount.Ended(sold, -1.00).Risks!.Value, 12);
+        Assert.Equal(own, TradeMarks.Resulted(sold, -1.00)!.Value, 12);
+        Assert.Equal(own, PaperAccount.PerDollar(365.00m, 362.68m, 362.71m)!.Value, 12);
+
+        // Open at 370 the same trade reads 5 / 2.32 so far; a holding keeps its stored figure and a stop over its buy reads none.
+        Assert.Equal(Statistic.FromRatio(5m / 2.32m), PaperAccount.Position(sold with { Ended = null, Sale = null }, new DateOnly(2026, 12, 9), [new DateOnly(2026, 12, 9)], (_, _) => 370m, 2).Risks!.Value, 12);
+        Assert.Equal(0.04, TradeMarks.Resulted(sold with { Stop = null }, 0.04));
+        Assert.Null(PaperAccount.PerDollar(365m, 366m, 370m));
+    }
+
+    [Fact]
     public void ATradeNoFillStepMarkedIsReadAgainstItsBuyAndNeverItsBuySessionsClose()
     {
         // The AI stock picker's OKTA: bought on its session at 211.42 inside its range, that session closing at 205, 28 shares;

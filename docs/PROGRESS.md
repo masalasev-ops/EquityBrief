@@ -13719,3 +13719,23 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the stored basis, which counts a dividend paid while held, with the dividends' cash line after phase 24's
             sign-off.
+
+### 24.58 - correction: a trade's result per $1 risked read in its own plan's risk on every page   2026-12-11
+
+Found:      the sign-off review's C19: Accounts, a rule's page and Picked before drew a closed trade's stored result in
+            its listing's risk, the chart card and Every time it qualified worked it from its own buy and stop, and So
+            far from the plan's close, so WST read -1.00 on two pages and -4.82 on three.
+Built:      `PaperAccount.PerDollar`, the one figure: the move from the buy over the buy less the stop, read by an open
+            trade's position, a sold trade's ending, the accounts' one work for every account's sold trades, the chart
+            card's states and the lists' table; a holding keeps its stored figure and the stored result stays what the
+            tests read. The decision.
+Tests:      1 new: WST's stop sale read -2.29 / 2.32 on the ended trade, the accounts' work and the function, open at 370
+            reading 5 / 2.32, a holding keeping its figure; and one assertion moved to the answer, a fill at 101 reading
+            16 / 11 at 117. 4664 before, 4665 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on, broken in turn. The ended trade keeping
+            the stored result: red. The accounts' work keeping it: red. So far read from the plan's close again: red, both
+            tests. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

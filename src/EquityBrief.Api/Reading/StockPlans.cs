@@ -306,7 +306,8 @@ public static class StockPlans
 
             case OrderStatus.Sold:
                 var made = state.Paid is { } paid && paid > 0m ? Statistic.FromRatio((state.SoldAt!.Value / paid) - 1m) : 0;
-                double? risked = state.Paid is { } bought && state.Stop is { } stop && bought > stop ? Statistic.FromRatio((state.SoldAt!.Value - bought) / (bought - stop)) : null;
+                // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+                var risked = Core.Cards.PaperAccount.PerDollar(state.Paid, state.Stop, state.SoldAt);
 
                 return (
                     $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " on " + why : string.Empty)}",

@@ -159,9 +159,9 @@ public static partial class PaperAccount
             .Aggregate(first, (floor, at) => Math.Max(floor, (at * scale) - trail));
     }
 
-    // An open trade on the night, marked by the ratio of its stock's closes as the walk marks it, so a split moves nothing:
+    // An open trade on the night, marked from its own buy, so a split moves nothing:
     // its stop tonight the plan's, a trailing plan's raised to the highest close since its listing night less the distance
-    // it trails and never lowered; its result so far in the risk its plan's close put up and as a fraction of its buy; the
+    // it trails and never lowered; its result so far per $1 its own plan risked and as a fraction of its buy; the
     // trading days it has been held, its buy's own session the first, as the walk counts its time limit from its fill, so an
     // order that waited counts none of the days it waited; and its standing. A holding's is the words handed in. A trade whose fill opened past
     // its stop or its target says so; one whose close tonight stands under its stop, the buy's own session's close among them,
@@ -184,8 +184,7 @@ public static partial class PaperAccount
         var scale = trade.Buy / then;
         var price = now * scale;
         var stop = RaisedStop(trade, night, sessions, close);
-        var planned = trade.Planned ?? trade.Buy;
-        double? risks = trade.Stop is { } level && planned > level ? Statistic.FromRatio((price - trade.Buy) / (planned - level)) : null;
+        var risks = PerDollar(trade.Buy, trade.Stop, price);
         var standing = book
             ? holding ?? HeavyweightStandings.NotRead
             : trade.Past == FillPast.Stop ? OpenedUnderStop
@@ -195,6 +194,12 @@ public static partial class PaperAccount
 
         return new PaperPosition(now, price, stop, risks, Statistic.FromRatio((now / then) - 1m), held, standing);
     }
+
+    // A trade's result per $1 risked at a price, the one figure every page draws for it open or sold: its move from its buy over
+    // the risk its own plan put up, its buy less its stop; none for a holding or a stop at or over its buy.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public static double? PerDollar(decimal? buy, decimal? stop, decimal? at) =>
+        buy is { } paid && stop is { } level && at is { } price && paid > level ? Statistic.FromRatio((price - paid) / (paid - level)) : null;
 
     // The trading days a trade bought on a session has been held by the night, that session the first, as the walk counts
     // its time limit from its fill; none where the calendar does not reach the span or the night comes before the buy.
@@ -244,7 +249,8 @@ public static partial class PaperAccount
         double? fraction = trade.Sale is { } sale && trade.Buy > 0m ? Statistic.FromRatio((sale / trade.Buy) - 1m) : book ? result : null;
         var ending = Ending(trade, held, Replayed(trade, held, sessions, close), raised);
 
-        return new PaperEnded(trade.Sale, book ? null : result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null);
+        // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+        return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null);
     }
 
     // Whether a trailing trade sold on its trailing stop: above its first stop, or under a stop a night stored above its first.

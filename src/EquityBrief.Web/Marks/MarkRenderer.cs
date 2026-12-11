@@ -7554,7 +7554,7 @@ public sealed partial class MarkRenderer : IComponent
             table.Append(Invariant, $"<td class=\"r num\" data-sessions=\"{(row.Sessions is { } counted ? counted.ToString(Invariant) : "none")}\">{(row.Sessions is { } sessions ? sessions.ToString(Invariant) : "<span class=\"degraded\">not counted</span>")}</td>");
             table.Append(row.Status == PickStatus.Open
                 ? "<td class=\"r res open\" data-result=\"open\">open</td>"
-                : row.NotTaken is null && row.Result is { } result
+                : row.NotTaken is null && (EquityBrief.Core.Cards.PaperAccount.PerDollar(row.Buy, row.Stop, row.Sale) ?? row.Result) is { } result
                     ? Formatted($"<td class=\"r res {Hue(result)}\" data-result=\"{result.ToString("R", Invariant)}\">{Unsigned(result, 2).ToString("+0.00;-0.00;0.00", Invariant)} &#215;</td>")
                     : "<td class=\"r res\" data-result=\"none\"><span class=\"degraded\">none</span></td>");
             table.Append("</tr>");

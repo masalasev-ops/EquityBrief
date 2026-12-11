@@ -39,14 +39,20 @@ public static class TradeMarks
         return trade with { MarkedFrom = basis == 1.0 ? null : Statistic.ToPrice(Statistic.FromPrice(trade.Buy) * basis) };
     }
 
-    // Each account's trades, its earlier revisions' and those carried by a swap, marked so.
+    // A sold trade's result per $1 risked as every page reads it, in its own plan's risk where it has a stop under its buy, and
+    // a holding's as stored.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public static double? Resulted(PaperTrade trade, double? stored) =>
+        trade.Stop is null ? stored : PaperAccount.PerDollar(trade.Buy, trade.Stop, trade.Sale) ?? stored;
+
+    // Each account's trades, its earlier revisions' and those carried by a swap, marked so, each sold one's result read so.
     public static IReadOnlyList<PaperAccountSource> Of(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?> traded) =>
     [
         .. sources.Select(account => account with
         {
-            Trades = [.. account.Trades.Select(one => (Marked(one.Trade, sessions, close, traded), one.Result))],
-            Earlier = account.Earlier is null ? null : [.. account.Earlier.Select(one => (Marked(one.Trade, sessions, close, traded), one.Result, one.Version))],
-            Same = [.. account.Same.Select(one => (Marked(one.Trade, sessions, close, traded), one.Result))],
+            Trades = [.. account.Trades.Select(one => (Marked(one.Trade, sessions, close, traded), Resulted(one.Trade, one.Result)))],
+            Earlier = account.Earlier is null ? null : [.. account.Earlier.Select(one => (Marked(one.Trade, sessions, close, traded), Resulted(one.Trade, one.Result), one.Version))],
+            Same = [.. account.Same.Select(one => (Marked(one.Trade, sessions, close, traded), Resulted(one.Trade, one.Result)))],
         }),
     ];
 }
