@@ -13971,3 +13971,19 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: an earlier night's last step written as "judge" read after the close on its Run page   2026-12-11
+
+Found:      the sign-off review's C31: the night's last step was renamed from "judge" to "after-night", so every night
+            before it read its last row as arithmetic on its Run page, its time to close, its deadline line and After
+            the close one step short.
+Built:      the Run page and the arithmetic's span read a row under a step's old name as its name now, "judge" as
+            "after-night"; no stored row is rewritten. The decision.
+Tests:      1 new: the night of 10 Sep with a last row under "judge" ending at 00:50 UTC still closes its arithmetic in
+            630 seconds and counts two steps after the close. 4675 before, 4676 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The old name read as written:
+            red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

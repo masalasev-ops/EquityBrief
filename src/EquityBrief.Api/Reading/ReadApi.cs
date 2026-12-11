@@ -2375,7 +2375,7 @@ public sealed partial class ReadApi : IComponent
         // minutes.
         // see: A night that stops before its close is tried again from the step that stopped, three more times fifteen minutes apart, each try under a deadline of its own
         var afterTheClose = RunScreen.StepGroups[^1].Stages;
-        var stages = rows.Where(row => row.RunId == run && !afterTheClose.Contains(row.Stage)).ToArray();
+        var stages = rows.Select(RunScreen.Current).Where(row => row.RunId == run && !afterTheClose.Contains(row.Stage)).ToArray();
 
         if (stages.Length == 0)
         {

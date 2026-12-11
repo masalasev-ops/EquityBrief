@@ -1102,6 +1102,13 @@ public static class RunScreen
         ("After the close", ["quarters", "filings", "fundamental-scores-again", "quality", "improving", "book-cards", "treasury", QueueStage, "report", "label-news", "backup", "survivors", "waiting-variants", "after-night"]),
     ];
 
+    // A step a night wrote under a name it has since given up, read under its name now: the night's last step was written as
+    // "judge" before it was "after-night", so an earlier night's row of it is after the close and never arithmetic.
+    // see: A night's step renamed is read under its name now on every earlier night's page
+    public static IReadOnlyDictionary<string, string> Renamed { get; } = new Dictionary<string, string>(StringComparer.Ordinal) { ["judge"] = "after-night" };
+
+    public static RunStageRow Current(RunStageRow row) => Renamed.TryGetValue(row.Stage, out var now) ? row with { Stage = now } : row;
+
     // The words a night's stop is written with, beside `ok`. The read surface holds no reference to the
     // worker, so they are stated here and `nightly-run` asserts they are the night close's own.
     public static IReadOnlyList<string> StopOutcomes { get; } = ["failed", "stopped", "refused"];
@@ -1144,6 +1151,7 @@ public static class RunScreen
     public static NightView Night(IReadOnlyList<RunStageRow> log, DateOnly session, DateTimeOffset now, TimeSpan deadline, string? heldBy = null, string? refusal = null)
     {
         var runs = log
+            .Select(Current)
             .Where(row => row.RunId.StartsWith(NightPrefix, StringComparison.Ordinal) && !row.RunId.Contains(QueuePass, StringComparison.Ordinal))
             .GroupBy(row => FirstTry(row.RunId), StringComparer.Ordinal)
             .OrderBy(run => RunInstant(run.Key) ?? run.Min(row => row.StartedAt))
