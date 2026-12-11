@@ -13576,3 +13576,49 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the sums job's first run on the store, on the operator's word, now reading each closed pick's beta; the checks
             by hand of 25.1 to 25.12; registering the weekly task; phase 25's sign-off, owed to a fresh session; phase 24's
             sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.13 ruling - the sums' first run on the store, the checks by hand, and the pages read over the store itself with no copy   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.13 and 25.4's correction; in progress,
+            this ruling, the sums' first run on the store and the checks by hand; next, phase 25's sign-off, owed to a
+            fresh session.
+Ordered:    the operator's words of 2026-12-11: "Yes, merge PR 935 with tools/merge.ps1 935 while no writer runs. No copy
+            of the store: phase 25 is merged and the store migrated, so check the pages on 5152 over the store itself,
+            after the first sums run. The checks by hand for 25.1 to 25.12 and the first sums run on the store: yes,
+            read-only where they read, each at a time no writer is running, each command named in its entry before it
+            runs. I will register the weekly task myself from RUNBOOK."
+Ruled:      no copy of the store is made on C:. 25.10's to 25.13's done conditions that read "over the copy" are read
+            over the operator's store on the surface at localhost:5152, built from main's Release, once the sums' first
+            run has stored its rows; the copy's removal and the space it freed fall away with it.
+Store:      each command below named before it runs, each started only with nothing named under the data root's
+            `running/`, none while the night runs, the night's start read off the machine's scheduler:
+            - The sums' first run, the one command here that writes: `tools/verdict-sums.ps1` from the checkout on main
+              at 0655730a, which builds a clean copy of main's commit under the data root's `nights/` and runs its
+              worker's `verdict-sums`, asking the Treasury for each year's par yields from 2005, one request a year, and
+              storing `treasury_bill`, `verdict_trade`, `verdict_account`, `verdict_week`, `verdict_year`,
+              `verdict_market` and `verdict_revision` with its run log row in one transaction at its end. It waits by
+              itself for the night, the AI stock picker, the picks proof, the site sweep, a fill check and the monthly
+              run, before it begins and at each safe point. Where it has not ended by 5:50 pm Eastern it is stopped
+              before the night by its process id, writing nothing, and the operator is told.
+            - The checks by hand of 25.1 to 25.12, read-only after that run: `python -I sums_checks.py <data root>`, a
+              script kept outside the repository opening the store with `mode=ro`, refusing while `running/` names a
+              run, reading the stored rows of the sums' newest finished run beside the bars, the market series, the
+              ledger's readings, the register and the paper trades each check names.
+            - The three bills against the Treasury's own table: `curl` of the Treasury's daily par yield curve for 2008,
+              2015 and 2023 at the address `TreasuryParYieldFeed` asks, free and keyless, read beside `treasury_bill`.
+            - The surface at localhost:5152 built again from main: its process tree stopped, then `dotnet build
+              src/EquityBrief.Api -c Release`, then `dotnet run --no-build --project src/EquityBrief.Api -c Release --
+              --EquityBrief:Pages:WarmOnStart=true` started detached.
+            - The pages over the store: each rule's page on the three indexes, the AI stock picker's accounts on each
+              index and the Improvement loop, each page's time read by `curl`, and screenshots at 1440 and a true 390
+              in both palettes by headless Chrome through its DevTools device metrics.
+            - The sweep: `dotnet run --no-build --project src/EquityBrief.Api -c Release -- site-sweep`, the surface's
+              verb alone, which sweeps and keeps its file and stores nothing, with nothing else running.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 30726430, the code main carries at 0655730a, as
+            25.4's correction entry above states them; this ruling is documents alone and its tree ran the filtered list
+            of the checks reading the record, 194 of 194.
+Carried:    each result of the runs above, stated in an entry of its own; registering the weekly task, the operator's;
+            phase 25's sign-off, owed to a fresh session; phase 24's sign-off, owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.
