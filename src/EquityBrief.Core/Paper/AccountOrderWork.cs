@@ -154,11 +154,10 @@ public static class AccountOrderWork
 
         var newest = picks.OrderByDescending(pick => pick.Night).First().Key;
         var accounts = new List<PickerAccountOrders>();
-        var number = 0;
 
         foreach (var earlier in picks.Where(pick => pick.Key != newest && pick.InQuarter).GroupBy(pick => pick.Key, StringComparer.Ordinal).OrderBy(group => group.Min(pick => pick.Night)))
         {
-            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null, PickerWalked.EarlierKey(++number), walked);
+            var (orders, worth) = await WalkedAsync(reads, [.. earlier], night, false, settings, null, PickerWalked.EarlierKey(earlier.Key), walked);
 
             accounts.Add(new PickerAccountOrders(OrderChanges.EarlierWho(earlier.Key, name), orders, settings, worth));
         }
@@ -245,5 +244,6 @@ public sealed record PickerWalked(string Key, IReadOnlyList<StoredPick> Picks, I
 
     public static string PaperKey(int number) => FormattableString.Invariant($"picker paper {number}");
 
-    public static string EarlierKey(int number) => FormattableString.Invariant($"picker earlier {number}");
+    // An earlier prompt version's account by its prompt, the key the page names its version by.
+    public static string EarlierKey(string prompt) => "picker earlier " + prompt;
 }

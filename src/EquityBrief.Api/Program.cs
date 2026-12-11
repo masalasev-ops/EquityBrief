@@ -4628,7 +4628,7 @@ async Task<IResult> JudgeTradesAsync(HttpRequest request, ReadApi read, SinglePa
         Untold = EquityBrief.Core.Paper.OrderChanges.UntoldOn(within.Code, await read.ToldAsync(within.Code), clock.SessionZone),
     };
 
-    return Results.Content(page.JudgeTradesRegion(view, link, selector + await PickerOpenLineAsync(read, within)), "text/html; charset=utf-8");
+    return Results.Content(page.JudgeTradesRegion(view, link, selector + await PickerOpenLineAsync(read, within), byNight ? null : await read.VerdictSumsAsync(within.Code)), "text/html; charset=utf-8");
 }
 
 // What the AI stock picker learns, on the index chosen: how the parts connect, how the trained partner's newest fit held up on

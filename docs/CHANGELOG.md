@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - the AI stock picker's chosen account draws its card off the verdict sums, at 25.11
+Authorised by: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector
+Was:
+> 15.26's table ending at its row "A version made from its lessons".
+> SCHEMA's `verdict_account` `family` reading "... `picker earlier` and its number for an earlier prompt version's and `picker fixed 5`; ...".
+Now: a row for the card beneath the chosen account's statement; an earlier prompt version's family naming its prompt from 25.11 and its number before.
+Why: 25.11 draws the picker's accounts' card as phase 25's plan sets it, and the page names an earlier version by its prompt, so a count of versions could tie one version's figures to another's name where the prompt ties each to its own.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html, docs/RUNBOOK.md, docs/BUILD_PLAN.md - a rule's page draws the verdict sums' four cards, and the sums' task joins the Run page's table, at 25.10
 Authorised by: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw; Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
 Was:

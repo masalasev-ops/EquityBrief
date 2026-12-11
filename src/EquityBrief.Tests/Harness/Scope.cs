@@ -5707,6 +5707,11 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed sums run beta, the result after it, the same-sector line and picking against trading read back as the rows give them, the picks alone in their sector counted apart, and every card of the rule's page over the run and before any run read in the reader's words by the plain-words check",
             ByReadSurface),
+        // The picker's chosen account drawing its card off the verdict sums, held by the sweep.
+        [CheckReach.Key("15.26 The AI stock picker", "Where each account's result came from")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store and a constructed sums run the card read back beneath the statement for the running version, an earlier version keyed by its prompt, the fixed 5 and the trained partner as their rows give them, the running version's weeks to go and the earlier version's Sharpe ratio and worst fall past the wait, version 1 across all 1,500 stocks saying the sums do not walk it, the page before any run saying none is worked out yet, and the sweep finding a planted figure differing from its row, a planted live line that does not add up and a planted card missing",
+            ByReadSurface),
         // Past picks gone, its address opening Accounts.
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = new Scoped(
             Verdict.Pass,
@@ -8801,6 +8806,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "If you had followed it as an account")] = "25.10",
         [CheckReach.Key("15.21 Paper trading", "Year by year, and in rising and falling markets")] = "25.10",
         [CheckReach.Key("15.21 Paper trading", "Where its result came from")] = "25.10",
+        [CheckReach.Key("15.26 The AI stock picker", "Where each account's result came from")] = "25.11",
         [CheckReach.Key("15.10 Run", "Is everything running")] = "24.59",
         [CheckReach.Key(LoopPage, "Still being judged")] = "24.59",
         [CheckReach.Key(LoopPage, "The month's changes")] = "24.59",

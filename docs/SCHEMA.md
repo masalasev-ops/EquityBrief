@@ -1484,7 +1484,7 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 |---|---|---|
 | `run_id` | TEXT | the sums run that listed it |
 | `index_code` | TEXT | `GSPC`, `MID` or `SML` |
-| `family` | TEXT | the rule's family, or from 25.8 the AI stock picker's account: `picker` for its running version's, `picker paper` and its number for a paper version's, `picker partner` for the trained partner's, `picker earlier` and its number for an earlier prompt version's and `picker fixed 5`; or from 25.9 a change the monthly run passed, `change` with its family, its run and its proposal, and today's rule beside it, the same with `today` after it |
+| `family` | TEXT | the rule's family, or from 25.8 the AI stock picker's account: `picker` for its running version's, `picker paper` and its number for a paper version's, `picker partner` for the trained partner's, `picker earlier` and its prompt for an earlier prompt version's, its prompt from 25.11 and its number before, and `picker fixed 5`; or from 25.9 a change the monthly run passed, `change` with its family, its run and its proposal, and today's rule beside it, the same with `today` after it |
 | `half` | TEXT | `long` or `recent`, and from 25.8 `live` for a picker account's picks; a change and today's rule beside it `recent`, over the per-rule test's test years |
 | `ordinal` | INTEGER | its place in the half's list, from 0, as its walk lists the picks |
 | `ticker` | TEXT | the stock |
