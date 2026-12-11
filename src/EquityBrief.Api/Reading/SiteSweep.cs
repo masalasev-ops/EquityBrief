@@ -431,6 +431,16 @@ public static partial class SiteSweep
             made += PickerSumsAssertions;
         }
 
+        if (IsLoopSumsPage(page.Html) && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } looped)
+        {
+            foreach (var (kind, words) in LoopSumsFaults(page.Html, sums is null ? null : await sums(looped.Code)))
+            {
+                Say(kind, words);
+            }
+
+            made += LoopSumsAssertions;
+        }
+
         if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
             // A stock's one page draws its plans and trades in every account on every index, whichever index it was opened

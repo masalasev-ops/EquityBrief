@@ -9,6 +9,9 @@ public sealed record CheckUpChange(LoopProposalRow Proposal, IReadOnlyList<LoopT
 {
     // What it has done on paper since it started, drawn beneath its years; nothing where the page read no account.
     public string Paper { get; init; } = string.Empty;
+
+    // The verdict sums' table beside its four checks, drawn beneath them; nothing where the page read no sums.
+    public string Sums { get; init; } = string.Empty;
 }
 
 // The page's opening: how many changes each state holds, read off the run and the words given on it.
@@ -115,6 +118,7 @@ public sealed partial class MarkRenderer
         html.Append("</div><div class=\"cu-checks\"><h4>The four checks every change must pass</h4>");
         html.Append(CheckUpChecks(proposal));
         html.Append("</div></div>");
+        html.Append(change.Sums);
         html.Append(change.Paper);
 
         if (change.Pooled is { Passed: false } pooled)

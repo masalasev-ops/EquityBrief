@@ -5074,13 +5074,15 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
                         ? new PaperSince(shownCase, variant, today, fundCloses, EquityBrief.Core.Paper.PaperBooks.Fund(reading.Code), read.FrozenUntil())
                         : null;
 
-                    still!.Add(new StillJudged(passed, years, past.Month, decisions.FirstOrDefault(one => one.Run == past.RunId && one.Family == passed.Family && one.Proposal == passed.Proposal), since));
+                    still!.Add(new StillJudged(passed, years, past.Month, decisions.FirstOrDefault(one => one.Run == past.RunId && one.Family == passed.Family && one.Proposal == passed.Proposal), since, past.RunId));
                 }
             }
         }
     }
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still) + (loopPart is null ? page.SurvivorsRegion(reading, survivors) : longTests), "text/html; charset=utf-8");
+    var sums = run is null || loopPart is not null ? null : await read.VerdictSumsAsync(reading.Code);
+
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && loopPart is null, sums) + (loopPart is null ? page.SurvivorsRegion(reading, survivors) : longTests), "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.

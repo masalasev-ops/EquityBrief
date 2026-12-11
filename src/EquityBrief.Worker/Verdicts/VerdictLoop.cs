@@ -1,5 +1,6 @@
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Verdicts;
 using EquityBrief.Data;
 using EquityBrief.Worker.Loop;
 using EquityBrief.Worker.Sweep;
@@ -13,9 +14,9 @@ namespace EquityBrief.Worker.Verdicts;
 // see: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
 public static class VerdictLoop
 {
-    public const string Prefix = "change ";
+    public const string Prefix = VerdictChangeKeys.Prefix;
 
-    public const string TodaySuffix = " today";
+    public const string TodaySuffix = VerdictChangeKeys.TodaySuffix;
 
     public const string NoToday = "no live or provisional rule of its family stands on the index";
 
@@ -26,9 +27,9 @@ public static class VerdictLoop
     public sealed record Change(LoopPass Pass, RuleUnderTest Variant, RegisterRow Row, RuleUnderTest? Today, RegisterRow? TodayRow);
 
     // The key a change's line is stored under, and today's rule's beside it.
-    public static string Key(LoopPass pass) => Prefix + pass.Family + " " + pass.Run + " " + pass.Proposal;
+    public static string Key(LoopPass pass) => VerdictChangeKeys.Of(pass.Family, pass.Run, pass.Proposal);
 
-    public static string TodayKey(LoopPass pass) => Key(pass) + TodaySuffix;
+    public static string TodayKey(LoopPass pass) => VerdictChangeKeys.TodayOf(pass.Family, pass.Run, pass.Proposal);
 
     public static bool IsChange(string family) => family.StartsWith(Prefix, StringComparison.Ordinal);
 

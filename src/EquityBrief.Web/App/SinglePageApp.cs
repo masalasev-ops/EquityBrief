@@ -4304,7 +4304,9 @@ public sealed partial class SinglePageApp : IComponent
         string? part = null,
         IReadOnlyList<EquityBrief.Core.Loop.MonthlyRunState>? monthlyRuns = null,
         IReadOnlyDictionary<string, PaperSince>? paper = null,
-        IReadOnlyList<StillJudged>? still = null)
+        IReadOnlyList<StillJudged>? still = null,
+        bool sumsRead = false,
+        VerdictSumsView? sums = null)
     {
         static string Named(string word) => word switch
         {
@@ -4425,6 +4427,7 @@ public sealed partial class SinglePageApp : IComponent
                 changes.Append(marks.CheckUpChangeBlock(new CheckUpChange(put, [.. tests.Where(test => test.Family == family && test.Proposal == put.Proposal)], presses, word, row.Pooled, replaced)
                 {
                     Paper = paper is null ? string.Empty : SinceOnPaper(marks, reading, paper.GetValueOrDefault(PaperSinceKey(family, put.Proposal))),
+                    Sums = sumsRead ? MarkRenderer.LoopSumsTable(sums, family, run.RunId, put.Proposal) : string.Empty,
                 }));
             }
 
@@ -4513,7 +4516,7 @@ public sealed partial class SinglePageApp : IComponent
             // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
             if (still is not null)
             {
-                region.Append(StillJudgedCard(marks, reading, still, night));
+                region.Append(StillJudgedCard(marks, reading, still, night, sumsRead, sums));
             }
 
             if (changes.Length > 0)

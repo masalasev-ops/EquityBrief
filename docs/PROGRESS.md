@@ -13433,3 +13433,45 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    done condition 3 over the copy on C:, on the operator's word: the picker's trades page under 3 seconds;
             registering the weekly task; the carried items of 25.10; phase 24's sign-off, owed to a fresh session; phase
             23's sign-off, owed and done later in a session of its own.
+
+### 25.12 - the loop   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, the pull requests of 25.7 to
+            25.10, 25.11 on the branch `phase-25-11-picker-page`, and 25.12 on the branch `phase-25-12-loop` in the worktree
+            `EquityBrief-phase-25`, cut from 25.11's commit; next, 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - Beneath the four checks on each card of a change still being judged and of a change put this month, one table
+              off the newest finished sums run, working nothing: the change as it runs on paper and today's rule beside it,
+              a row each for beta, the result after beta, the same-sector line, the Sharpe ratio against Treasury bills and
+              the worst fall; a side the sums do not walk reading "Not walked" with its reason beneath; a change holding no
+              line in the run saying so; before any sums run, that none is worked out yet; the test years the figures cover
+              in the foot.
+            - The key a change's line is stored under, kept once in the core, so the sums and the page name it alike.
+            - The sweep's assertion on a page drawing the table: each row's figure for the change and for today's rule
+              against its stored row.
+            - ARCHITECTURE 15.20's row "Beside the four checks"; HOW_IT_WORKS section 12's passage on the loop; the
+              plain-words check over the loop's page before any sums run and over a finished one.
+Measured:   worked by hand, none frozen from a run: a constructed sums run over the S&P 400's October pass on the pullback,
+            the change at beta 1.30, $0.40 after beta, $0.20 against its sector, a Sharpe ratio of 1.10 and a worst fall of
+            8.0%, today's rule at 1.10, $0.25, $0.10, 0.90 and 12.0%, over 2019 to 2025; the same run with every figure
+            doubled draws the change's beta 2.60 and today's 2.20 and leaves every check, verdict, gate and count on the page
+            unchanged.
+Read back:  the change put this month with its table at 1440 and a true 390 in both palettes over the constructed month, each
+            screenshot read; the page's shell draws no screen over a store holding no index member, so each shot is the
+            loop's own page inside the app's stylesheet, as the read surface serves it. The read found no fault.
+Tests:      4 new: a passed change drawing its table beside its four checks from the newest sums run's rows; a table before
+            any sums run, without a line, and with a side not walked; no check's verdict, gate or count moving with the
+            table's figures; the sweep finding a planted figure on either side. 4653 before, 4657 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: the new sweep assertion made never to hold, the planted faults' test run against
+            it. Red: 0 faults where 1 was planted. Restored before anything was committed.
+Claims:     1885, 1 new: 15.20's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4657 of 4657 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    done condition 3 over the copy on C:, on the operator's word: the loop under 3 seconds; registering the weekly
+            task; the carried items of 25.11; phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done
+            later in a session of its own.

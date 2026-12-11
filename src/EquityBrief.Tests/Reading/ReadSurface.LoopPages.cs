@@ -94,6 +94,17 @@ public partial class ReadSurface
                 ]);
         }
 
+        // A change put this month with its table beside the four checks, before any sums run and over a finished one.
+        using (var before = LoopSumsStore(run: false))
+        {
+            await Read(PlainWords.LoopPage, "a change put this month before any sums run", before, "/screens/loop?universe=400");
+        }
+
+        using (var sums = LoopSumsStore())
+        {
+            await Read(PlainWords.LoopPage, "a change put this month over a finished sums run", sums, "/screens/loop?universe=400");
+        }
+
         using (var empty = new TemporaryStore().Migrated())
         {
             await Read(PlainWords.LedgerPage, "an index holding no setup", empty, "/screens/ledger");

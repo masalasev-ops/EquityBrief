@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/ARCHITECTURE.html - the Improvement loop draws the verdict sums' table beside each passed change's four checks, at 25.12
+Authorised by: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
+Was:
+> 15.20's row "Still being judged" followed by its row "The month's changes".
+Now: a row "Beside the four checks" between them, for the table beneath the four checks on each card of a change still being judged and of a change put this month.
+Why: 25.12 draws the loop's changes beside today's rule as phase 25's plan sets it, and states that no check reads the table's figures.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - the AI stock picker's chosen account draws its card off the verdict sums, at 25.11
 Authorised by: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector
 Was:
