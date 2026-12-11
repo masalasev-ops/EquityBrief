@@ -121,6 +121,18 @@ public partial class FixtureExpectations
         Assert.Equal((ReachChecks.Stop, 53.11m), (watched.Kind, watched.Price));
     }
 
+    // A book's range watched by the fill check is built from its night's close as it traded, as the fill step builds it: a night
+    // stored at $100 after a later dividend, traded at $102, gives the range the fill step gives from $102.
+    // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
+    [Fact]
+    public void TheFillChecksRangeIsBuiltFromItsNightsCloseAsItTraded()
+    {
+        Assert.Equal(102m, FillCheck.ClosedAsTraded(100m, 102m));
+        Assert.Equal(100m, FillCheck.ClosedAsTraded(100m, null));
+        Assert.Equal(100m, FillCheck.ClosedAsTraded(100m, 0m));
+        Assert.Equal(EquityBrief.Core.Loop.BookRanges.Of(102, 2), EquityBrief.Core.Loop.BookRanges.Of(EquityBrief.Core.Prices.Statistic.FromPrice(FillCheck.ClosedAsTraded(100m, 102m)), 2));
+    }
+
     [Fact]
     public void TheWalkAsTradedAcceptanceHoldsEachRuleItsReplayShowedDifferingToItsTablesAndNoOtherRule()
     {

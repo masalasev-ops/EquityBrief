@@ -14088,3 +14088,22 @@ Carried:    the monthly run of 2027-01-02 in place of December's remaining steps
             nearest support's strength (`band_strength`), owed in the AI stock picker's facts with the next change that
             moves the ledger's pins; upgrades less downgrades (`rating_actions_net`), owed there with the same change;
             a cluster of insider buyers (`insider_cluster_buyers`), owed there with the same change.
+
+### 24.60 - correction: the broker line, Reached today's past days and the fill check's range read prices as they traded   2026-12-11
+
+Found:      the sign-off review's C7, C8 and C11: three readers still compared an order's level with the stored,
+            dividend-adjusted bars; and C16: the decision behind them quoted the operator's order of 9 Dec in words no
+            file holds, leaving out the sentence that makes the three owed.
+Built:      the broker line on a held trade reads each session's high and close from its buy as they traded; Reached
+            today reads a past day's bar as it traded that day; the fill check builds a book's range from its night's
+            close as it traded, as the fill step does. The decision, quoting item 1 as written. No pinned source moves.
+Tests:      3 new: a take-profit reached only as the session traded, a past day lowered by a later dividend read inside
+            its range, and the fill check's range from its night's close as traded. 4680 before, 4683 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: each reader's conversion, broken one at a time. The broker line on the
+            stored bars: red. The past day's bar as stored: red. The range from the stored close: red. Each restored byte
+            for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

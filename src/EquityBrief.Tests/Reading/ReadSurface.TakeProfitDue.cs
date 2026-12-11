@@ -73,6 +73,27 @@ public partial class ReadSurface
         Assert.Equal(("MO", bought, 79.81m), held.Single().Key);
     }
 
+    // A dividend after the sessions read lowers their stored prices, and the take-profit is read against the prices as they
+    // traded: 30 Nov's stored high of $79.50 traded at $80.31 over its $80 take-profit, its close at $79.30 under it.
+    // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
+    [Fact]
+    public async Task ATakeProfitHeldOnIsReadAgainstThePricesAsTheyTradedAndNotAsALaterDividendLowersThem()
+    {
+        using var store = new TemporaryStore().Migrated();
+
+        foreach (var (day, high, close, raw) in new[] { ("2026-11-27", "78.50", "78.00", "78.80"), ("2026-11-30", "79.50", "78.50", "79.30"), ("2026-12-01", "79.00", "78.00", "78.00") })
+        {
+            store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('WDV', '{day}', '{close}', '{high}', '{close}', '{close}', 1000, 'bulk', '2026-12-03T21:10:00Z', '{raw}');");
+        }
+
+        var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2026, 12, 3, 2, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates));
+        var bought = new DateOnly(2026, 11, 27);
+        var held = await read.TakeProfitsHeldOnAsync([("WDV", bought, 80m), ("WDV", bought, 80.40m)]);
+
+        Assert.Equal(new DateOnly(2026, 11, 30), Assert.Single(held).Value);
+        Assert.Equal(("WDV", bought, 80m), held.Single().Key);
+    }
+
     // Home's line stands from two weeks before the run, links to the case's entry and goes once the operator has decided.
     [Fact]
     public void HomeNamesTheDecisionFromTwoWeeksBeforeTheRunUntilItIsDecided()

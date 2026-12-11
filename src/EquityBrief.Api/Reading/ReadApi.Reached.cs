@@ -180,14 +180,25 @@ public sealed partial class ReadApi
             {
                 await using var dayBars = connection.CreateCommand();
 
-                dayBars.CommandText = "SELECT ticker, open, low, high, close FROM bar WHERE session_date = $day;";
+                dayBars.CommandText = "SELECT ticker, open, low, high, close, raw_close FROM bar WHERE session_date = $day;";
                 dayBars.Parameters.AddWithValue("$day", Stamp(day));
 
                 await using var read = await dayBars.ExecuteReaderAsync();
 
+                // The day's prices as they traded that day, the stored bar times its close as traded over its close as stored,
+                // so a dividend after the day moves none of them.
+                // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
                 while (await read.ReadAsync())
                 {
-                    dayBar[read.GetString(0)] = (EquityBrief.Data.Money.FromStorage(read.GetString(1)), EquityBrief.Data.Money.FromStorage(read.GetString(2)), EquityBrief.Data.Money.FromStorage(read.GetString(3)), EquityBrief.Data.Money.FromStorage(read.GetString(4)));
+                    var close = EquityBrief.Data.Money.FromStorage(read.GetString(4));
+                    var raw = read.IsDBNull(5) ? 0m : EquityBrief.Data.Money.FromStorage(read.GetString(5));
+                    var traded = raw > 0 && close > 0 ? raw / close : 1m;
+
+                    dayBar[read.GetString(0)] = (
+                        Math.Round(EquityBrief.Data.Money.FromStorage(read.GetString(1)) * traded, 4),
+                        Math.Round(EquityBrief.Data.Money.FromStorage(read.GetString(2)) * traded, 4),
+                        Math.Round(EquityBrief.Data.Money.FromStorage(read.GetString(3)) * traded, 4),
+                        raw > 0 && close > 0 ? raw : close);
                 }
             }
         }
@@ -365,9 +376,11 @@ public sealed partial class ReadApi
         return moves;
     }
 
-    // For each open trade, the newest session from its buy whose stored bar's high reached its take-profit while the close
-    // stood under it, so its account held on; a trade with none left out.
+    // For each open trade, the newest session from its buy whose high as traded reached its take-profit while the close as
+    // traded stood under it, so its account held on; a trade with none left out. The stored bars are brought to the prices they
+    // traded at on the shares of the buy, so a later dividend moves no session past the level and a split moves it exactly.
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
     public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>> TakeProfitsHeldOnAsync(IEnumerable<(string Ticker, DateOnly Bought, decimal Target)> trades)
     {
         var held = new Dictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>();
@@ -384,19 +397,26 @@ public sealed partial class ReadApi
         {
             await using var command = connection.CreateCommand();
 
-            command.CommandText = "SELECT session_date, high, close FROM bar WHERE ticker = $ticker AND session_date >= $bought;";
+            command.CommandText = "SELECT session_date, high, close, raw_close FROM bar WHERE ticker = $ticker AND session_date >= $bought ORDER BY session_date;";
             command.Parameters.AddWithValue("$ticker", trade.Ticker);
             command.Parameters.AddWithValue("$bought", Stamp(trade.Bought));
 
-            var bars = new List<(DateOnly Session, decimal High, decimal Close)>();
+            var stored = new List<(DateOnly Session, double High, double Close, double RawClose)>();
 
             await using (var reader = await command.ExecuteReaderAsync())
             {
                 while (await reader.ReadAsync())
                 {
-                    bars.Add((DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture), EquityBrief.Data.Money.FromStorage(reader.GetString(1)), EquityBrief.Data.Money.FromStorage(reader.GetString(2))));
+                    stored.Add((
+                        DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        EquityBrief.Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(1))),
+                        EquityBrief.Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(2))),
+                        reader.IsDBNull(3) ? 0 : EquityBrief.Core.Prices.Statistic.FromPrice(EquityBrief.Data.Money.FromStorage(reader.GetString(3)))));
                 }
             }
+
+            var multipliers = EquityBrief.Core.Prices.AsTraded.Multipliers([.. stored.Select(one => (one.Close, one.RawClose))], on: 0);
+            var bars = stored.Select((one, at) => (one.Session, EquityBrief.Core.Prices.Statistic.ToPrice(one.High * multipliers[at]), EquityBrief.Core.Prices.Statistic.ToPrice(one.Close * multipliers[at])));
 
             if (EquityBrief.Core.Paper.TakeProfitDue.NewestReached(bars, trade.Bought, trade.Target) is { } day)
             {

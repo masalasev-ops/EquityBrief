@@ -310,7 +310,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         return await select.ExecuteScalarAsync(cancellation) is string newest ? DateOnly.ParseExact(newest, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
     }
 
-    // A stock's close and typical daily move on a night as the fill step reads them, none where either is not stored.
+    // A stock's close as it traded that night and its typical daily move, as the fill step reads them, none where either is not
+    // stored: the close as traded where one is stored, so a later dividend moves neither end of the range.
+    // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
     static async Task<(double Close, double Move)?> NightOfAsync(string databaseFile, string ticker, DateOnly night, CancellationToken cancellation)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
@@ -318,7 +320,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
         await using var select = connection.CreateCommand();
 
         select.CommandText = @"
-            SELECT b.close, i.value FROM bar b
+            SELECT b.close, i.value, b.raw_close FROM bar b
             JOIN indicator i ON i.ticker = b.ticker AND i.session_date = b.session_date AND i.name = $name
             WHERE b.ticker = $ticker AND b.session_date = $night AND i.value > 0;";
         select.Parameters.AddWithValue("$name", Core.Indicators.IndicatorSeries.Atr14);
@@ -327,8 +329,16 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         await using var rows = await select.ExecuteReaderAsync(cancellation);
 
-        return await rows.ReadAsync(cancellation) ? (Core.Prices.Statistic.FromPrice(Money.FromStorage(rows.GetString(0))), rows.GetDouble(1)) : null;
+        if (!await rows.ReadAsync(cancellation))
+        {
+            return null;
+        }
+
+        return (Core.Prices.Statistic.FromPrice(ClosedAsTraded(Money.FromStorage(rows.GetString(0)), rows.IsDBNull(2) ? null : Money.FromStorage(rows.GetString(2)))), rows.GetDouble(1));
     }
+
+    // A night's close as it traded that night, the stored close where no close as traded is stored.
+    public static decimal ClosedAsTraded(decimal stored, decimal? traded) => traded is > 0 ? traded.Value : stored;
 
     // The stored sessions from a fortnight before a night on, which count the sessions a ranged order has stood.
     static async Task<IReadOnlyList<DateOnly>> SessionsAfterAsync(string databaseFile, DateOnly night, CancellationToken cancellation)
