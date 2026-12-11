@@ -13955,3 +13955,19 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: the account walk's split test and the crossings list follow the mark from the buy and the result per $1 risked   2026-12-11
+
+Found:      a whole run of the suite over this branch: two tests the filtered runs of two corrections above did not
+            reach. The account walk's split test still planted an open trade with no mark, its closes stored after a
+            two-for-one split, where every account now marks it from its buy on the shares the store holds now; and the
+            check holding every crossing between prices and statistics to a stated list did not list the one result
+            per $1 risked.
+Built:      the split test plants the trade's buy on today's shares, 10 over 2, 5, and its figures stand as worked; the
+            crossings list names `PaperAccount.PerDollar` with what crosses through it. No shipped code changes.
+Tests:      none new. 4675 before, 4675 after, read off the suite's own list.
+Mutated:    none: no shipped line changes, and each test was red before the repair, as the run found it.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

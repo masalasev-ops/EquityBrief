@@ -276,6 +276,11 @@ public class PriceStorageForm
         // closes on the night that listed it and the session it sold on in, its result after beta out, through
         // `Statistic.FromPrice` and the fund line's edge. It is the one crossing of the beta line.
         // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
+        //
+        // `PaperAccount.PerDollar` joined it with the one figure a trade's result per $1 risked is drawn in: a trade's buy, its
+        // stop and a price in, that price's gain over the risk from its buy to its stop out, through `Statistic.FromRatio`. It
+        // is the one result per $1 risked every page reads.
+        // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
         Assert.Equal(
             [
                 "Distances.cs: InTypicalDays",
@@ -290,6 +295,7 @@ public class PriceStorageForm
                 "OneValue.cs: Multiple",
                 "OneValue.cs: Yield",
                 "OrderChanges.cs: MovesAbove",
+                "PaperAccount.Figures.cs: PerDollar",
                 "PaperAccount.cs: RoundTripOf",
                 "PaperAccount.cs: SaleOf",
                 "Percents.cs: FromFraction",
