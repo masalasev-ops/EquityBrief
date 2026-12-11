@@ -899,8 +899,8 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         return await VerdictSectorMap.ReadAsync(connection, index, cancellation);
     }
 
-    // Each night's beta reading for each stock asked, under the catalogue's version now; a night holding none, or read under
-    // another version, left out.
+    // Each night's beta reading for each stock asked, under the catalogue's version now or a history row under a version
+    // before it whose beta reads the same; a night holding none, or read under another version, left out.
     async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, CancellationToken cancellation)
     {
         var betas = new Dictionary<(DateOnly Night, string Ticker), double>();
@@ -922,7 +922,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             await using var reader = await command.ExecuteReaderAsync(cancellation);
 
-            if (await reader.ReadAsync(cancellation) && VerdictBetas.Of(reader.GetString(0), reader.GetString(1)) is { } beta)
+            if (await reader.ReadAsync(cancellation) && VerdictBetas.Of(reader.GetString(0), reader.GetString(1), reader.GetString(2)) is { } beta)
             {
                 betas[key] = beta;
             }
@@ -931,7 +931,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         return betas;
     }
 
-    const string SessionBeta = "SELECT readings, pin FROM session_reading WHERE index_code = $index AND session_date = $session AND ticker = $ticker;";
+    const string SessionBeta = "SELECT readings, pin, source FROM session_reading WHERE index_code = $index AND session_date = $session AND ticker = $ticker;";
 
     // Every line of the run in one transaction with its row on the run log: the bills new to the store, each line's account, and
     // each half's picks and each line's weeks for the newest run alone.

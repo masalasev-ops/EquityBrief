@@ -1500,7 +1500,7 @@ Grain: one row per sums run, index, family, half and pick the half lists, from 2
 | `share_count` | INTEGER | the shares the account bought, 0 where it bought none |
 | `taken` | TEXT | `taken`, `no cash`, `skipped` or `no trade` |
 | `why` | TEXT | why it was skipped or made no trade, null where it was taken |
-| `beta` | REAL | from 25.4 its beta, the ledger reading `session_reading` holds for its stock on the night that listed it under the catalogue's version now, a statistic; null where it is not closed, holds none, or the row was written before |
+| `beta` | REAL | from 25.4 its beta, the ledger reading `session_reading` holds for its stock on the night that listed it under the catalogue's version now, or on a `build` row under a version before it whose history beta reads the same (see: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's), a statistic; null where it is not closed, holds none, or the row was written before |
 | `after_beta` | REAL | from 25.4 its result less its beta times its index's fund's move from that night's close to the close of the session it sold on, in its risk as its result is, a statistic; null where `beta` is or the fund holds no close by either session |
 | `sector` | TEXT | from 25.5 its stock's sector on the night that listed it, as the sector splits read it; null where it is not closed, none is read, or the row was written before |
 | `sector_others` | INTEGER | from 25.5 the other members of its sector that held a result under the same plan that night; null where it is not closed or the row was written before |
