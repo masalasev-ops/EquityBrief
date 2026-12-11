@@ -13358,7 +13358,9 @@ Read back:  each of the four cards at 1440 and a true 390 in both palettes over 
             them; the counted lines read "1 picks"; and the page's reader words turned the foot's "trail" into "rising
             stop", so the foot now reads "rose less than". The first run of the gates found a fourth, made with the
             first's mending: each of the four tables' marks ran into the next, so the sweep read no family off a clean page;
-            the planted faults' test now opens on the clean page finding none.
+            the planted faults' test now opens on the clean page finding none. The second run found a fifth: the newest
+            sums run was read off the run log by its start instant, which the run-log read check refuses outside its two
+            named reads, so it now reads the newest finished row by the order the rows were written.
 Tests:      6 new: a rule's page drawing its four cards from the newest sums run's rows; the history card drawing every
             row and link the earlier revisions table drew with its five cells; the sums task off and past its run on the
             Run page and Home; a rule's page before any sums run; the newest finished sums run read alone; the sweep
