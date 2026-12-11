@@ -110,6 +110,33 @@ public class ScheduledTasksTests
         Assert.Equal("2027-03-16T04:05:00Z", Said(Row(spring, "EquityBrief offpeak").Next));
     }
 
+    // The morning fill check's trigger moved from 9:00 to 10:00 am in New York between 9 and 10 Dec: read at 8 am on 10 Dec, its
+    // start at 9:00:01 am on 9 Dec is its run that day and no missed one; with no start that morning, its run is still missed.
+    // see: A scheduled task whose trigger moved later reads its start earlier that day as its run, and never as a missed one
+    [Fact]
+    public void ATaskWhoseTriggerMovedLaterReadsItsStartEarlierThatDayAsItsRun()
+    {
+        string[] tasks =
+        [
+            "read\t2026-12-10T13:00:00Z\twindows",
+            "task\tEquityBrief fill check morning\ton\t2026-12-09T14:00:01Z\t0\tweekly|2026-12-01T10:00:00-05:00|62",
+            "task\tEquityBrief fill check afternoon\ton\t2026-12-09T19:00:01Z\t0\tweekly|2026-12-01T19:00:00Z|62",
+            "task\tEquityBrief fill check\ton\t2026-12-09T21:30:01Z\t0\tweekly|2026-11-30T21:30:00Z|62",
+        ];
+        string[] starts = ["2026-12-08T21:30:01Z\tfill-check --word", "2026-12-09T14:00:01Z\tfill-check --word", "2026-12-09T19:00:01Z\tfill-check --word", "2026-12-09T21:30:01Z\tfill-check --word"];
+        static DateTimeOffset? Missed(string[] tasks, string[] starts)
+        {
+            using var root = new TemporaryDirectory();
+
+            Written(root.Path, tasks, [], starts);
+
+            return Row(ScheduledTasks.Rows(ScheduledTasks.Read(root.Path)!, At("2026-12-10T13:00:00Z"), NewYork), "EquityBrief fill check morning").Missed;
+        }
+
+        Assert.Null(Missed(tasks, starts));
+        Assert.Equal(At("2026-12-09T15:00:00Z"), Missed(tasks, [.. starts.Where(one => !one.StartsWith("2026-12-09T14", StringComparison.Ordinal))]));
+    }
+
     // A run is late two hours after it was due and is said for a day; a start by the task sharing its job is not its own.
     [Fact]
     public void ATaskThatDidNotStartIsSaidFromTwoHoursAfterItsTimeForADay()

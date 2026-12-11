@@ -13858,3 +13858,21 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    the three tasks re-registered in New York time on the machine, the operator's word.
+
+### 24.56 - correction: a scheduled task whose trigger moved later reads its earlier start that day as its run   2026-12-11
+
+Found:      the sign-off review's C15: Home and Run on 10 Dec said the morning fill check missed its 10:00 am run on 9
+            Dec, when it started at 9:00 am that day; its trigger had moved to 10:00 since, and the trigger read today
+            was applied to the days before it.
+Built:      a time due is no missed run where its job started earlier that same day and no task sharing the job was due
+            earlier that day; a later time due the same day still needs a start of its own. The decision.
+Tests:      1 new: the morning task's 9:00 am start on 9 Dec read as its run under a 10:00 am trigger, and the same day
+            with no morning start still missed at 10:00 am. 4671 before, 4672 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each clause the correction adds, broken. The earlier start required to
+            come after the time due: red. The other tasks' earlier times due ignored, so the afternoon read the
+            morning's start as its own: red, four tests. A first form dropping the excuse whole did not compile and
+            was not counted. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
