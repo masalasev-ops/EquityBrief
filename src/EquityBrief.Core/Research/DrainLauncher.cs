@@ -186,7 +186,7 @@ public sealed class WorkerDrainLauncher(
         Launch(LabelTheNews, "The labeller has started on tonight's list as a process of its own.", "tonight's news waits for the label-news verb run by hand");
 
     public DrainStart StartAfterTheNight() =>
-        Launch(AfterTheNight, "The order changes, proof and sweep after the night have started as a process of its own, and wait until the night has finished; the AI stock picker picks at 6 am ET from its own task.", "the night's order changes wait for the after-night verb run by hand");
+        Launch(AfterTheNight, "The order changes, proof and sweep after the night have started as a process of its own, and wait until the night has finished; the AI stock picker starts from its own task as the store's copy ends.", "the night's order changes wait for the after-night verb run by hand");
 
     public DrainStart StartTheQuote(string ticker, DateTimeOffset askedAt) =>
         Launch(AskTheQuote(ticker, askedAt), "The quote has been asked as a process of its own.", "the page keeps the last stored price");

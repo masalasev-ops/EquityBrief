@@ -1040,9 +1040,9 @@ public static class Nightly
             // Section 14's last step, after the waiting variants' row. The night starts the work after it: one process of its own,
             // which waits until the night has finished, writes the night's order changes, waits for the operator's surface to draw
             // Home, Plans and Run, and runs the proof and the sweep. The AI stock picker is no part of the night: its own task
-            // starts it at 6 am ET. A night run again for an earlier session starts none.
+            // starts it as the store's copy ends. A night run again for an earlier session starts none.
             // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
-            new(Judge.JudgePicker.NightStage, async () =>
+            new("after-night", async () =>
             {
                 var started = clock.UtcNow;
                 var said = !askForTheFirstName
