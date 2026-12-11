@@ -834,7 +834,7 @@ public static class SchemaMigrations
     // A live account's picks stand beside each half's: the AI stock picker's accounts walk their picks as their page walks
     // them, so verdict_trade takes the live line's rows as well. SQLite changes a check only by a rebuild, so the table is
     // made again with every row copied across before the old one is dropped, and its two triggers made again on it.
-    // see: The AI stock picker's accounts are summed as each rule's account is, against the same plan on every member and its sector
+    // see: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector
     const string VerdictTradeTakesLivePicks = @"
         CREATE TABLE verdict_trade_rebuilt (
             run_id        TEXT NOT NULL,
