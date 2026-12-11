@@ -12,7 +12,7 @@ public sealed partial class ReadApi
     const string NewestSumsRun = @"
         SELECT run_id, started_at FROM run_log
         WHERE stage = 'verdict-sums' AND outcome IN ('ok', 'partial')
-        ORDER BY started_at DESC, run_id DESC LIMIT 1;";
+        ORDER BY rowid DESC LIMIT 1;";
 
     const string SumsAccounts = @"
         SELECT family, half, state, why, first_session, last_session, counted, record_edge, taken, no_cash, weeks, sharpe,

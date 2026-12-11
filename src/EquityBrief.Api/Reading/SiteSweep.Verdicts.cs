@@ -114,6 +114,72 @@ public static partial class SiteSweep
         }
     }
 
+    // The assertions the picker's trades page makes of its account's card.
+    public const int PickerSumsAssertions = 2;
+
+    // The picker's trades page, and not its page of nights.
+    public static bool IsPickerTradesPage(string html) =>
+        html.Contains("<section class=\"judge-trades\"", StringComparison.Ordinal) && !html.Contains("data-page=\"nights\"", StringComparison.Ordinal);
+
+    // The chosen account's card against the newest finished sums run's row of it: drawn beneath a statement, each figure as its
+    // row stores it, and its live line's weeks and weeks to go adding to the wait and its weeks as the row holds them.
+    public static IEnumerable<(string Kind, string Words)> PickerSumsFaults(string html, VerdictSumsView? stored)
+    {
+        if (!IsPickerTradesPage(html))
+        {
+            yield break;
+        }
+
+        if (PickerCardMark().Match(html) is not { Success: true } card)
+        {
+            if (html.Contains("data-region=\"picker-statement\"", StringComparison.Ordinal))
+            {
+                yield return (SiteSweepResult.States, "the picker's trades page draws no card \"" + MarkRenderer.PickerSumsTitle("its account") + "\"");
+            }
+
+            yield break;
+        }
+
+        var drawn = card.Groups["card"].Value;
+        var account = stored?.Of(WebUtility.HtmlDecode(card.Groups["family"].Value))?.Half(VerdictHalves.Live);
+
+        foreach (Match row in PickerRowMark().Matches(drawn))
+        {
+            var figure = row.Groups["row"].Value switch
+            {
+                "beta" => account?.Beta,
+                "after" => account?.AfterBeta,
+                "sector" => account?.SectorEdge,
+                "picking" => account?.PickingShare,
+                _ => null,
+            };
+            var expected = figure is { } value ? value.ToString("R", CultureInfo.InvariantCulture) : "none";
+
+            if (account is not null && row.Groups["figure"].Value != expected)
+            {
+                yield return (SiteSweepResult.Money, string.Create(CultureInfo.InvariantCulture, $"the picker's card draws its {row.Groups["row"].Value} line as {row.Groups["figure"].Value} where its stored row holds {expected}"));
+            }
+        }
+
+        if (LiveMark().Match(drawn) is { Success: true } live)
+        {
+            var weeks = int.Parse(live.Groups["weeks"].Value, CultureInfo.InvariantCulture);
+            var toGo = int.Parse(live.Groups["togo"].Value, CultureInfo.InvariantCulture);
+            var wait = VerdictArithmetic.LiveLineWait;
+
+            if ((weeks < wait ? weeks + toGo != wait : toGo != 0) || (account is not null && account.Weeks != weeks))
+            {
+                yield return (SiteSweepResult.Counts, string.Create(CultureInfo.InvariantCulture, $"the picker's card draws {weeks} weeks of results and {toGo} still to go where the {wait} weeks a Sharpe ratio waits for and its stored row's {account?.Weeks.ToString(CultureInfo.InvariantCulture) ?? "none"} do not agree"));
+            }
+        }
+    }
+
+    [GeneratedRegex("<section class=\"card\" data-card=\"picker-sums\" data-region=\"picker-sums\" data-family=\"(?<family>[^\"]*)\"(?<card>.*?)</section>", RegexOptions.Singleline)]
+    private static partial Regex PickerCardMark();
+
+    [GeneratedRegex("<tr data-row=\"(?<row>[a-z]+)\" data-figure=\"(?<figure>[^\"]*)\">")]
+    private static partial Regex PickerRowMark();
+
     // One half's cell of the account card against its stored row: drawn where none is stored, its state, "Being rebuilt"
     // read against the rebuild its row records, and a walked half's figure against its row's.
     static (string Kind, string Words)? HalfFault(string row, string half, string state, string text, VerdictFamilyView? sums)

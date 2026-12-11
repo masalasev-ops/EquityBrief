@@ -139,7 +139,7 @@ public sealed partial class SinglePageApp
 
         if (view.FixedFive is { } five)
         {
-            accounts.Add(new TradesAccount("fixed-five", "A fixed 5, its variant", five, false, false));
+            accounts.Add(new TradesAccount(FixedFiveKey, "A fixed 5, its variant", five, false, false));
         }
 
         if (view.Partner is { } partner)
@@ -155,7 +155,19 @@ public sealed partial class SinglePageApp
         return accounts;
     }
 
-    public string JudgeTradesRegion(JudgeView view, JudgeTradesLink link, string selector = "")
+    // The family the verdict sums walk an account under: the record's version's, the trained partner's and the fixed 5's by
+    // their own keys, an earlier version's by its prompt; none for one they do not walk.
+    public static string? SumsFamily(TradesAccount account) =>
+        account.Across ? null
+        : account.Record ? Core.Paper.PickerWalked.Running
+        : account.Key == PartnerKey ? Core.Paper.PickerWalked.PartnerKey
+        : account.Key == FixedFiveKey ? Core.Paper.PickerWalked.FixedFive
+        : account.Version.Prompt is { } prompt ? Core.Paper.PickerWalked.EarlierKey(prompt)
+        : null;
+
+    public const string FixedFiveKey = "fixed-five";
+
+    public string JudgeTradesRegion(JudgeView view, JudgeTradesLink link, string selector = "", Marks.VerdictSumsView? sums = null)
     {
         var chosen = Universes.ByCode(view.Index) ?? Universes.Large;
         var accounts = TradesAccounts(view);
@@ -204,6 +216,7 @@ public sealed partial class SinglePageApp
         }
 
         html.Append(PickerStatement(view, accounts, account, link));
+        html.Append(MarkRenderer.PickerSumsCard(sums, SumsFamily(account), account.Record || account.Key.StartsWith("version-", StringComparison.Ordinal) || account.Across ? string.Create(CultureInfo.InvariantCulture, $"The AI stock picker, version {account.Version.Number}") : account.Words, account.Version.First));
         html.Append(VersusLine(view, account));
         html.Append(CorrectedLine(view, account));
         html.Append(TradesChart(view, account));

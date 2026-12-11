@@ -257,6 +257,9 @@ public partial class ReadSurface
             // A rule's page drawing the verdict sums' four cards.
             .. VerdictPageRows,
 
+            // The picker's accounts each drawing its card off the verdict sums.
+            .. PickerSumsRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

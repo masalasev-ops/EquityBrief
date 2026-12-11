@@ -11,7 +11,7 @@ public partial class ArchitectureConformance
     // planning; the verdict sums' component, their stores, section 17's row of the live line's wait and section 18's row of
     // a year of bills the Treasury refuses; none at 25.2, which widened what stood; the stores of each rule's years and
     // markets; none at 25.4 to 25.6, which added columns to stores that stood; the store of each rule's revisions; none at 25.8
-    // and 25.9, which added rows to stores that stood; and the rule page's four cards.
+    // and 25.9, which added rows to stores that stood; the rule page's four cards; and the picker's accounts' card.
     static (string Checkpoint, string[] Added, string[] Taken)[] PhaseTwentyFiveLanded =>
     [
         ("25.0", [], []),
@@ -20,6 +20,7 @@ public partial class ArchitectureConformance
         ("25.3", [.. FixtureExpectations.VerdictSplitsRows], []),
         ("25.7", [.. FixtureExpectations.VerdictRevisionRows], []),
         ("25.10", [.. Reading.ReadSurface.VerdictPageRows], []),
+        ("25.11", [.. Reading.ReadSurface.PickerSumsRows], []),
     ];
 
     [Fact]

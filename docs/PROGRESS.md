@@ -13356,7 +13356,9 @@ Read back:  each of the four cards at 1440 and a true 390 in both palettes over 
             and the account card over one holding none, each screenshot read. The first read found three faults, each
             mended before this entry: at 390 the tables ran past the screen's edge, the list table's least width holding
             them; the counted lines read "1 picks"; and the page's reader words turned the foot's "trail" into "rising
-            stop", so the foot now reads "rose less than".
+            stop", so the foot now reads "rose less than". The first run of the gates found a fourth, made with the
+            first's mending: each of the four tables' marks ran into the next, so the sweep read no family off a clean page;
+            the planted faults' test now opens on the clean page finding none.
 Tests:      6 new: a rule's page drawing its four cards from the newest sums run's rows; the history card drawing every
             row and link the earlier revisions table drew with its five cells; the sums task off and past its run on the
             Run page and Home; a rule's page before any sums run; the newest finished sums run read alone; the sweep
@@ -13380,3 +13382,52 @@ Carried:    done conditions 2, 3 and 5 over the copy on C:, on the operator's wo
             Pullback page over the copy against its stored rows; registering the weekly task, which the Run page and Home
             say is missing until it is; the carried items of 25.9; phase 24's sign-off, owed to a fresh session; phase 23's
             sign-off, owed and done later in a session of its own.
+
+### 25.11 - the picker's accounts   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, the pull requests of 25.7,
+            25.8 and 25.9, 25.10 on the branch `phase-25-10-rule-pages`, and 25.11 on the branch `phase-25-11-picker-page`
+            in the worktree `EquityBrief-phase-25`, cut from 25.10's commit with 25.10's corrections merged in; next, 25.12
+            and 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - Under each account's statement on the picker's trades page, one card titled with the account's name and
+              "where its result came from", reading the newest finished sums run's live row for that account and working
+              nothing: beta, the result after beta, the same-sector line and picking against trading, each in the rule
+              page's words; the live line's weeks and weeks to go, or once they stand the Sharpe ratio and worst fall beside
+              SPY's; the counted lines; the foot. Before any sums run it says none is worked out yet, and on version 1
+              across every stock, which the sums do not walk, it says so and draws no date.
+            - An earlier prompt version's account is keyed in the sums by its prompt, the key the page names its version
+              by, where it was keyed by its place in the list; SCHEMA's `verdict_account` row says so.
+            - The rule page's four lines of "Where its result came from" worded by one method each, which the picker's
+              card calls, so the two pages cannot word them apart.
+            - The sweep's three assertions on a picker trades page: the card drawn where the statement is; each row's
+              figure against its stored row; the live line's weeks and weeks to go adding to the live line's wait, and its
+              weeks against its row.
+            - ARCHITECTURE 15.26's row "Where each account's result came from"; HOW_IT_WORKS section 12's passage.
+Measured:   worked by hand, none frozen from a run: a constructed sums run over the picker's accounts. The running version:
+            beta 1.50, a result after beta of $1.25 against the record's $1.20, the sector line $1.50 against every stock's
+            $1.20, 50% of picks above the middle stock, 3 weeks of 26 so 23 to go, one pick without a beta reading and one
+            alone in its sector. Version 2, keyed by its prompt: 30 weeks, a Sharpe ratio of 0.90 against SPY's 0.70 and a
+            worst fall of 4.0% against SPY's 3.0%. The fixed 5: no beta, 2 picks without a reading. The trained partner: a
+            result after beta of $0.50 less. Version 1 across every stock: not walked.
+Read back:  the card for the running version, version 2, the fixed 5, the trained partner and version 1 across every
+            stock, at 1440 and a true 390 in both palettes over a constructed store holding that sums run, each screenshot
+            read. The read found one fault, mended before this entry: the card for version 1 across every stock said the
+            measures were not worked out for it and then dated when they were worked out, so it now draws no date.
+Tests:      3 new: each picker account drawing its card from the newest sums run's row; a picker account's card before
+            any sums run; the sweep finding each planted fault on a picker account's card. 4650 before, 4653 after, read
+            off the suite's own list.
+Mutated:    the rule, stated before the run: each new sweep assertion made never to hold, one at a time, the planted
+            faults' test run against each. All three red: the card missing, 0 faults where 1 was planted; a figure against
+            its row, faults found on the clean page; the live line's weeks, faults found on the clean page. Each restored
+            before anything was committed.
+Claims:     1884, 1 new: 15.26's row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4653 of 4653 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1884
+            claims, 1884 passing, none out of scope and none unexamined, 1899 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    done condition 3 over the copy on C:, on the operator's word: the picker's trades page under 3 seconds;
+            registering the weekly task; the carried items of 25.10; phase 24's sign-off, owed to a fresh session; phase
+            23's sign-off, owed and done later in a session of its own.
