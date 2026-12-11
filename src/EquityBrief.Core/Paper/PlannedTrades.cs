@@ -1,3 +1,4 @@
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
 
@@ -48,25 +49,38 @@ public static class PlannedTrades
     }
 
     // Each rule's trades kept under a plan with the stop the plan placed from the fill and the one exit its walk sells by, every
-    // rule's, a variant's as its rule's, in place of the stop and target its listing stored.
+    // rule's, a variant's as its rule's, and each earlier revision's by the plan that revision placed, in place of the stop and
+    // target its listing stored.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
     static IEnumerable<PaperAccountSource> Exited(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<PlannedTradeRow> planned)
     {
         var filled = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Owner, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+        var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+
+        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row) =>
+            trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? trade.Planned };
+
+        PlannedTradeRow? EarlierPlan(PaperAccountSource account, PaperTrade trade, string version) =>
+            filled.TryGetValue((version, trade.Ticker, trade.ListedOn), out var own) ? own
+            : byFamily.TryGetValue((account.Family, trade.Ticker, trade.ListedOn), out var family) ? family
+            : null;
 
         foreach (var account in sources)
         {
-            yield return account.Listed is { } owner && account.Trades.Any(one => filled.ContainsKey((owner, one.Trade.Ticker, one.Trade.ListedOn)))
+            var mapped = account.Listed is { } owner && account.Trades.Any(one => filled.ContainsKey((owner, one.Trade.Ticker, one.Trade.ListedOn)))
                 ? account with
                 {
-                    Trades =
-                    [
-                        .. account.Trades.Select(one => filled.TryGetValue((owner, one.Trade.Ticker, one.Trade.ListedOn), out var row)
-                            ? (one.Trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : one.Trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? one.Trade.Planned }, one.Result)
-                            : one),
-                    ],
+                    Trades = [.. account.Trades.Select(one => filled.TryGetValue((owner, one.Trade.Ticker, one.Trade.ListedOn), out var row) ? (Planned(one.Trade, row), one.Result) : one)],
                 }
                 : account;
+
+            yield return account.Listed is not null && !account.Book && mapped.Earlier is { Count: > 0 } earlier && earlier.Any(one => EarlierPlan(account, one.Trade, one.Version) is not null)
+                ? mapped with
+                {
+                    Earlier = [.. earlier.Select(one => EarlierPlan(account, one.Trade, one.Version) is { } row ? (Planned(one.Trade, row), one.Result, one.Version) : one)],
+                }
+                : mapped;
         }
     }
 

@@ -13802,3 +13802,23 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    stopping the fill checks' publish until this merges is the operator's, answer 12.
+
+### 24.21 - correction: an earlier revision's plan trade sells by the stop its plan placed from its fill on every page   2026-12-11
+
+Found:      the sign-off review's C29: MTN, bought by the S&P 400 pullback's revision 2 at $145.00, drew its listing's
+            stored stop of $149.06 on Accounts, its chart and its trade box, where its walk holds it on $127.25, the stop
+            its plan placed from the fill; the plan's exits were put on an account's own trades and never its earlier
+            revisions'.
+Built:      the plan's stop, take-profit and exit put on each earlier revision's trade as on the running revision's,
+            matched by its revision's own plan and else by its family's plan for that stock and night; its walk sizes
+            and draws from them.
+Tests:      1 new: MTN worked by hand, its earlier revision's trade and that revision's walk both on $127.25. 4669
+            before, 4670 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides, broken in turn. The
+            earlier trades passed through as stored: red. The family's plan left unmatched: red, the revision's name
+            never being its plan's owner. A first form of the first that did not compile was not counted. Restored byte
+            for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
