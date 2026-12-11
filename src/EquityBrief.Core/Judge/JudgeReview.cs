@@ -11,7 +11,12 @@ namespace EquityBrief.Core.Judge;
 
 // One of the picker's picks as the review reads it: its stock, night and plan, the facts it named as deciding it, each placed
 // fact's tenth among its index's stocks that night, and the version of the index that made it.
-public sealed record ReviewPick(string Ticker, DateOnly Night, string Hold, string Shape, int Rank, double? Typical, IReadOnlyList<string> Named, IReadOnlyDictionary<string, int> Tenths, int Made);
+public sealed record ReviewPick(string Ticker, DateOnly Night, string Hold, string Shape, int Rank, double? Typical, IReadOnlyList<string> Named, IReadOnlyDictionary<string, int> Tenths, int Made)
+{
+    // The first open after its run stored it, which it buys from.
+    // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+    public DateOnly? BuysFrom { get; init; }
+}
 
 // A reading that went with the picker's losers more than its winners: the middle tenth among its losers and among its
 // winners, and the closed picks holding it.

@@ -135,6 +135,7 @@ return (args.Length > 0 ? args[0] : string.Empty) switch
     "judge-facts" => await JudgeFactsRun(args),
     "judge-naming" => await JudgeNamingRun(args),
     "judge-pick" => await JudgePickRun(args),
+    "after-night" => await AfterNightRun(args),
     "judge-replay" => await JudgeReplayVerb(args),
     "split-causes" => await SplitCausesVerb(args),
     "long-history-lists" => await LongHistoryListsVerb(args),
@@ -183,7 +184,7 @@ static string? DataRootNow(string[] args)
 // This run's own file under the data root.
 static RunningWork? RunningNow(string[] args) => DataRootNow(args) is { } root ? RunningWork.Begin(root, args[0]) : null;
 
-// The night's picks proof, run by the AI stock picker's process once its order changes are written and by hand: the read surface
+// The night's picks proof, run by the work after the night once its order changes are written and by hand: the read surface
 // works it over the store this worker writes and keeps its result, which is then stored as the night's row, and where it did not
 // pass one phone message sent where a topic is saved; '--keep' stores what the surface kept alone. Until the order changes are
 // written every order the day bought or sold reads as not recorded yet, so a proof worked before them proves nothing.
@@ -266,7 +267,7 @@ static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.I
     return from;
 }
 
-// The night's site sweep, run by the AI stock picker's process once its order changes are written and by hand: the read surface
+// The night's site sweep, run by the work after the night once its order changes are written and by hand: the read surface
 // sweeps every screen of the store this worker writes and keeps its result, which is then stored as the night's row, and where
 // it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept alone. The night's sweep
 // draws the newest night's views alone; with '--nights', the job of its own on Sunday, each of the twenty nights before it as well.
@@ -295,7 +296,7 @@ static async Task<int> SiteSweepVerb(string[] args)
         }
     }
 
-    // Run from the picker's process it is named by the picker's own file.
+    // Run from the work after the night it is named by that work's own file.
     using var sweeping = args.Length > 0 ? RunningWork.Begin(store.DataRoot, args[0], waited: true) : null;
 
     var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
@@ -377,7 +378,7 @@ static async Task<int> OrderChangesVerb(string[] args)
     return await OrderChangesAfter(night, args.Contains("--word", StringComparer.Ordinal), args.Contains("--quiet", StringComparer.Ordinal));
 }
 
-static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet = false)
+static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet = false, CancellationToken cancellation = default)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
@@ -385,7 +386,7 @@ static async Task<int> OrderChangesAfter(DateOnly night, bool word, bool quiet =
     try
     {
         await new EquityBrief.Worker.Paper.OrderChangesRun(SystemClock.ForUnitedStatesSessions(), store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.OrderChangesRun.Stage))
-            .RunAsync(night, word, Console.Out, quiet: quiet);
+            .RunAsync(night, word, Console.Out, cancellation, quiet: quiet);
 
         return 0;
     }
@@ -1202,49 +1203,123 @@ static async Task<int> JudgeReplayVerb(string[] args)
     return 0;
 }
 
-// The AI stock picker's picks of a night, the process the night starts after its last step, or by hand for a night named: it
-// waits for the night to let go of its lock, writes the night's facts under the field list's version, and picks under the
-// local model's lock, stored before the next open or written as missed.
+// The work after the night, the process the night starts as its last step, or by hand: it waits for the night to let go of its
+// lock, writes the night's order changes for every live rule, book and account, waits for the operator's surface to draw the
+// night's Home, Plans and Run, and then runs the proof of the pages against the accounts and the sweep of every screen. While it
+// waits it says so and holds nothing back; while it writes, proves and sweeps it names itself as running.
+// see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+static async Task<int> AfterNightRun(string[] args)
+{
+    var configuration = Configuration();
+    var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
+    var clock = SystemClock.ForUnitedStatesSessions();
+
+    using (RunningWork.Waiting(store.DataRoot, RunningWork.AfterNight))
+    {
+        while (NightLock.Holder(store.DataRoot) is not null)
+        {
+            await Task.Delay(EquityBrief.Worker.Local.LocalRun.Poll);
+        }
+    }
+
+    if (await NightNamedOrNewestAsync(args, store, RunningWork.AfterNight) is not { } session)
+    {
+        return 2;
+    }
+
+    int written;
+
+    using (RunningWork.Begin(store.DataRoot, RunningWork.AfterNight, waited: true))
+    {
+        written = await OrderChangesAfter(session, word: true);
+    }
+
+    using (RunningWork.Waiting(store.DataRoot, RunningWork.AfterNight))
+    {
+        if (!await RunningWork.WaitForTheSurfaceAsync(store.DataRoot, RunningWork.LastWritten(store.DatabaseFile), () => clock.UtcNow, wait => Task.Delay(wait), TimeSpan.FromSeconds(5)))
+        {
+            Console.Error.WriteLine(FormattableString.Invariant($"{RunningWork.AfterNight}: the read surface had not drawn Home, Plans and Run after the order changes within {RunningWork.SurfaceWait.TotalMinutes:0} minutes, so the proof and the sweep went on; a page drawn before is drawn as it is opened"));
+        }
+    }
+
+    using (RunningWork.Begin(store.DataRoot, RunningWork.AfterNight, waited: true))
+    {
+        await PicksProofVerb([]);
+        await SiteSweepVerb([]);
+    }
+
+    return written;
+}
+
+// The night a verb works on: the one '--session' names, or the newest the ledger read; none, with why printed, where the name is
+// not a night or the ledger holds none.
+static async Task<DateOnly?> NightNamedOrNewestAsync(string[] args, StoreLocation store, string verb)
+{
+    if (VerbArguments.Value(args, "--session") is { } named)
+    {
+        if (DateOnly.TryParseExact(named, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var night))
+        {
+            return night;
+        }
+
+        Console.Error.WriteLine($"{verb}: '--session' takes a night as yyyy-MM-dd; without it the newest night the ledger read is worked on.");
+
+        return null;
+    }
+
+    await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(EquityBrief.Worker.Judge.JudgeFactReader.ReadOnly(store.DatabaseFile));
+    await connection.OpenAsync();
+    await using var command = connection.CreateCommand();
+
+    command.CommandText = "SELECT MAX(session_date) FROM ledger_reading;";
+
+    if (await command.ExecuteScalarAsync() is not string newest)
+    {
+        Console.Error.WriteLine($"{verb}: the ledger holds no night's readings, so there is nothing to work on.");
+
+        return null;
+    }
+
+    return DateOnly.ParseExact(newest, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+}
+
+// The AI stock picker's picks of a night, the process its own task starts as the store's copy ends, or by hand for a night
+// named: it waits until no run is writing, the night's lock and a store's copy waiting to begin among them, holding nothing back
+// while it waits; then it writes the night's facts under the field list's version, picks under the local model's lock, every
+// version to its end, and writes the night's order changes again so its picks and the partner's are among them. It is never
+// stopped or skipped, and each version's picks are for the first open after it stored them. A run that fails before its picks'
+// own row is written writes one saying why. Nothing waits for it but the redraw of the pages, which follows it, and the off-peak
+// run's local-model labelling, which waits for the local model's lock it holds.
+// see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
 // see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed
 static async Task<int> JudgePickRun(string[] args)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
-    DateOnly session;
+    var started = clock.UtcNow;
 
-    // The night lets go of its lock before anything of it is read.
-    while (NightLock.Holder(store.DataRoot) is not null)
+    if (await NightNamedOrNewestAsync(args, store, RunningWork.Picker) is not { } session)
     {
-        await Task.Delay(EquityBrief.Worker.Local.LocalRun.Poll);
+        return VerbArguments.Value(args, "--session") is null ? 1 : 2;
     }
 
-    if (VerbArguments.Value(args, "--session") is { } named)
+    async Task<int> Failed(string why)
     {
-        if (!DateOnly.TryParseExact(named, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out session))
-        {
-            Console.Error.WriteLine("judge-pick: '--session' takes a night as yyyy-MM-dd; without it the newest night the ledger read is picked for.");
+        Console.Error.WriteLine(FormattableString.Invariant($"judge-pick: the picker failed for the night of {session:yyyy-MM-dd}: {why}"));
 
-            return 2;
-        }
+        await EquityBrief.Worker.Judge.JudgePicker.RecordTheMorningAsync(store.DatabaseFile, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgePicker.Stage}-{started:yyyyMMddTHHmmssZ}"), started, clock.UtcNow, session, EquityBrief.Worker.Judge.JudgePicker.Failed, why);
+
+        return 1;
     }
-    else
+
+    using (RunningWork.Waiting(store.DataRoot, RunningWork.Picker))
     {
-        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(EquityBrief.Worker.Judge.JudgeFactReader.ReadOnly(store.DatabaseFile));
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = "SELECT MAX(session_date) FROM ledger_reading;";
-
-        if (await command.ExecuteScalarAsync() is not string newest)
-        {
-            Console.Error.WriteLine("judge-pick: the ledger holds no night's readings, so there is nothing to pick from.");
-
-            return 1;
-        }
-
-        session = DateOnly.ParseExact(newest, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await RunningWork.WaitForEveryWriterAsync(store.DataRoot, wait => Task.Delay(wait), EquityBrief.Worker.Local.LocalRun.Poll);
     }
+
+    // Held to the process's end, as every run's own file is.
+    using var picking = RunningWork.Begin(store.DataRoot, RunningWork.Picker, waited: true);
 
     LocalModelSettings local;
 
@@ -1254,53 +1329,54 @@ static async Task<int> JudgePickRun(string[] args)
     }
     catch (InvalidOperationException refusal)
     {
-        Console.Error.WriteLine("judge-pick: " + refusal.Message);
-        await AfterThePicks(session);
-
-        return 1;
+        return await Failed(refusal.Message);
     }
 
-    // The night's order changes are written once the picks are stored, so the picker's are among them, and are written even
-    // where the facts, the picker or the partner fail, since the rules' and the books' orders do not wait on either.
-    // see: Each night ends with the order changes for every live rule, book and the AI stock picker, on Paper trading and in one phone message
+    int code;
+    var logged = false;
+
+    // The night's order changes, written after the night, are written again once the picks are stored, so the picker's are among
+    // them; quietly where the night's were written, with no message and no trailing stop stored again, and in full where they were
+    // not. The rules' and the books' orders never wait on the picker. No deadline is given the picker or the partner: each stores
+    // its picks whenever it ends, and the accounts buy them at the first open after.
     try
     {
-        var written = await new EquityBrief.Worker.Judge.JudgeFactWriter(clock, store.DatabaseFile)
-            .WriteAsync(session, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgeFactWriter.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-        Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {written} member(s) of {session:yyyy-MM-dd} written under field list {EquityBrief.Core.Judge.JudgeFacts.Version}"));
-
-        var outcome = await new EquityBrief.Worker.Judge.JudgePicker(LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot)
-            .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgePicker.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-        Console.Out.WriteLine("judge-pick: " + EquityBrief.Worker.Judge.JudgePicker.Words(outcome));
-
-        foreach (var pick in outcome.Picks)
+        try
         {
-            Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {pick.Rank}. {pick.Ticker} on {pick.Index}, {pick.Hold}, {pick.Shape}: {pick.Reason}"));
+            var written = await new EquityBrief.Worker.Judge.JudgeFactWriter(clock, store.DatabaseFile)
+                .WriteAsync(session, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgeFactWriter.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
+            Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {written} member(s) of {session:yyyy-MM-dd} written under field list {EquityBrief.Core.Judge.JudgeFacts.Version}"));
+
+            var outcome = await new EquityBrief.Worker.Judge.JudgePicker(LmStudioReadingFeed.Live(local), local, clock, store.DatabaseFile, store.DataRoot)
+                .RunAsync(session, DateTimeOffset.MaxValue, FormattableString.Invariant($"{EquityBrief.Worker.Judge.JudgePicker.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
+            logged = true;
+            Console.Out.WriteLine("judge-pick: " + EquityBrief.Worker.Judge.JudgePicker.Words(outcome));
+
+            foreach (var pick in outcome.Picks)
+            {
+                Console.Out.WriteLine(FormattableString.Invariant($"judge-pick: {pick.Rank}. {pick.Ticker} on {pick.Index}, {pick.Hold}, {pick.Shape}: {pick.Reason}"));
+            }
+
+            // The trained partner's account, after the picker: each index's top 5 by the partner's score, for the first open after.
+            // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
+            await new EquityBrief.Worker.Judge.PartnerAccount(clock, store.DatabaseFile, store.DataRoot, Console.Out)
+                .RunAsync(session, DateTimeOffset.MaxValue, FormattableString.Invariant($"{EquityBrief.Worker.Judge.PartnerAccount.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
+
+            code = outcome.Outcome is EquityBrief.Worker.Judge.JudgePicker.Picked or EquityBrief.Worker.Judge.JudgePicker.NonePicked ? 0 : 1;
         }
-
-        // The trained partner's account, after the picker: each index's top 5 by the partner's score, stored before the next open.
-        // see: The trained partner trades its top 5 a night in an account of its own and places no rules' trade
-        await new EquityBrief.Worker.Judge.PartnerAccount(clock, store.DatabaseFile, store.DataRoot, Console.Out)
-            .RunAsync(session, EquityBrief.Worker.Judge.JudgePicker.NextOpen(session, clock.SessionZone), FormattableString.Invariant($"{EquityBrief.Worker.Judge.PartnerAccount.Stage}-{clock.UtcNow:yyyyMMddTHHmmssZ}"));
-
-        return outcome.Outcome is EquityBrief.Worker.Judge.JudgePicker.Picked or EquityBrief.Worker.Judge.JudgePicker.NonePicked ? 0 : 1;
+        finally
+        {
+            await OrderChangesAfter(session, word: true, quiet: await EquityBrief.Worker.Paper.OrderChangesRun.WrittenAsync(store.DatabaseFile, session));
+        }
     }
-    finally
+    catch (Exception crash) when (!logged && crash is not OperationCanceledException)
     {
-        await AfterThePicks(session);
+        return await Failed(crash.Message);
     }
-}
 
-// What follows the picks, whatever they met: the night's order changes, then the proof of the pages against the accounts and then
-// the sweep of every screen, once the night, the picker and its order changes have all written.
-// see: The picks proof and the site sweep run from the picker's process once the order changes are written, on the read surface of the newest night's copy
-static async Task AfterThePicks(DateOnly session)
-{
-    await OrderChangesAfter(session, word: true);
-    await PicksProofVerb([]);
-    await SiteSweepVerb([]);
+    return code;
 }
 
 // The AI stock picker's facts of a stored night: with '--write' the night's rows written under the field list's version, a night
@@ -2597,8 +2673,11 @@ static int NoVerb()
         "with '--ticker <ticker>' or each field's count held, writing nothing, and with '--write' stores the night's, " +
         "'judge-naming --session <yyyy-MM-dd> --seed <n> --until yyyy-MM-ddTHH:mmZ' asks the local model to name the companies " +
         "behind a seeded sample of that night's stored facts, on the operator's word, " +
-        "'judge-pick' is the AI stock picker's process the night starts after its last step, which writes the newest night's facts and " +
-        "picks up to five under the local model's lock, stored before the next open or written as missed, or with '--session <yyyy-MM-dd>' a night named, " +
+        "'after-night' is the process the night starts as its last step, which writes the newest night's order changes, waits for the read surface " +
+        "to draw Home, Plans and Run, and runs the picks proof and the site sweep, or with '--session <yyyy-MM-dd>' a night named, " +
+        "'judge-pick' is the AI stock picker's process its own task starts as the store's copy ends, which waits until no run is writing, " +
+        "writes the newest night's facts, picks up to five under the local model's lock, every version to its end, and writes the night's order changes again, never stopped, " +
+        "or with '--session <yyyy-MM-dd>' a night named, " +
         "'judge-replay' prints the AI stock picker's replay of the nights after the model's cutoff, their count, the minutes a night and the hours in all, " +
         "writing nothing, and with '--go --until yyyy-MM-ddTHH:mmZ' on the operator's word replays them until that instant, yielding the model to any other local writer, " +
         "'split-causes' counts by cause every step and entry the split rule sets aside over the long history and the store's year, and with '--list' prints each, writing nothing, " +
@@ -2620,12 +2699,12 @@ static int NoVerb()
         "'picker-past-cases' prints each index's picker version it would make from the past cases, and with '--word' makes it on paper, " +
         "'picker-lessons' asks the local model for each index's lessons from the picker's closed picks as the monthly run does, each written month making the index's version from them on paper, and with '--measure' asks constructed months once and writes nothing, " +
         "'long-fill' prints the holes inside each code's own prices on the three indices and what it would ask, and with '--word' asks Yahoo, then Tiingo for them and keeps a source's sessions only where its closes hold one ratio to the store's on each side, with '--again <codes>' those codes alone, their open holes asked once more, and with '--settle --unasked' the check's differences off their own prices listed and, with '--word', marked unreliable asking no source, " +
-        "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the AI stock picker's process does after its picks, or with '--word --quiet' writes a night's lists again and sends nothing, " +
+        "'order-changes --night <yyyy-MM-dd>' prints the night's order changes on the three indices, and with '--word' writes them and sends one phone message, as the work after the night does, or with '--word --quiet' writes a night's lists again and sends nothing, " +
         "'fill-check' prints the waiting orders the 4:30 pm check would read, and with '--word' waits until half past four in New York, or with '--now' reads at once, asks each one's day low a page of symbols a request and sends one phone message, " +
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
-        "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
+        "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the work after the night does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
-        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the AI stock picker's process does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
+        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the work after the night does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +
         "'night-note --session <yyyy-MM-dd> --words <the line>' writes a line the operator asked for under a stored night, which the Run page draws beneath its headline, " +

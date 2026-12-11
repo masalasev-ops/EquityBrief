@@ -325,6 +325,19 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         return rows;
     }
 
+    // Whether a run has written the night's order changes already, so a run after the picks writes them again quietly.
+    public static async Task<bool> WrittenAsync(string databaseFile, DateOnly night, CancellationToken cancellation = default)
+    {
+        await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
+        await connection.OpenAsync(cancellation);
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT EXISTS (SELECT 1 FROM order_change WHERE session_date = $night);";
+        select.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        return await select.ExecuteScalarAsync(cancellation) is long written && written == 1;
+    }
+
     // The newest stored night where no run wrote its order changes, none where one did.
     public static async Task<DateOnly?> NewestUnwrittenAsync(string databaseFile, CancellationToken cancellation = default)
     {

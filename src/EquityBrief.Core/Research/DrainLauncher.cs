@@ -35,11 +35,11 @@ public interface IDrainLauncher
     DrainStart StartTheLabeller() =>
         new(false, "The labeller was not started, because this surface holds no way to start the worker.");
 
-    // The AI stock picker, which the night starts after its last step as a process of its own, waiting until the night has
-    // finished.
-    // see: The AI stock picker picks straight after the night under the local model's lock, its picks stored before the next open or shown as missed
-    DrainStart StartTheJudge() =>
-        new(false, "The AI stock picker was not started, because this surface holds no way to start the worker.");
+    // The work after the night, which the night starts as its last step as a process of its own, waiting until the night has
+    // finished: the night's order changes, then the proof and the sweep.
+    // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
+    DrainStart StartAfterTheNight() =>
+        new(false, "The order changes, proof and sweep after the night were not started, because this surface holds no way to start the worker.");
 
     // The quote job for one name's delayed quote, which a name page's press starts as a process of its own once its
     // request is written, handed the name and the instant the page asked.
@@ -120,6 +120,9 @@ public sealed class WorkerDrainLauncher(
     // The verb that runs the AI stock picker over the newest night.
     public static readonly IReadOnlyList<string> RunTheJudge = ["judge-pick"];
 
+    // The verb that writes the night's order changes and then runs the proof and the sweep.
+    public static readonly IReadOnlyList<string> AfterTheNight = [RunningWork.AfterNight];
+
     // The verb that asks one name's delayed quote, and its two flags.
     public const string QuoteVerb = "quote";
 
@@ -182,8 +185,8 @@ public sealed class WorkerDrainLauncher(
     public DrainStart StartTheLabeller() =>
         Launch(LabelTheNews, "The labeller has started on tonight's list as a process of its own.", "tonight's news waits for the label-news verb run by hand");
 
-    public DrainStart StartTheJudge() =>
-        Launch(RunTheJudge, "The AI stock picker has started as a process of its own, and waits until the night has finished.", "the picker's night waits for the judge-pick verb run by hand");
+    public DrainStart StartAfterTheNight() =>
+        Launch(AfterTheNight, "The order changes, proof and sweep after the night have started as a process of its own, and wait until the night has finished; the AI stock picker picks at 6 am ET from its own task.", "the night's order changes wait for the after-night verb run by hand");
 
     public DrainStart StartTheQuote(string ticker, DateTimeOffset askedAt) =>
         Launch(AskTheQuote(ticker, askedAt), "The quote has been asked as a process of its own.", "the page keeps the last stored price");

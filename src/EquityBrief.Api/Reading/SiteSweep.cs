@@ -65,6 +65,28 @@ public static partial class SiteSweep
             ? new SiteSweepFinding(NameOf(page.Address), page.Index, page.Filter, SiteSweepResult.Stale, "it answered with a drawing made before the last job finished, so it may show figures that have changed since")
             : null;
 
+    // A page answering from a drawing that names another night than the newest the store holds, or names none, where it was not
+    // drawn for the ask.
+    // see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
+    public static SiteSweepFinding? NightBehind(Drawn page, DateOnly newest)
+    {
+        var night = newest.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        if (DrawnNightMark().Match(page.Html) is not { Success: true } mark || mark.Groups["stands"].Value == "now" || mark.Groups["night"].Value == night)
+        {
+            return null;
+        }
+
+        return new SiteSweepFinding(
+            NameOf(page.Address),
+            page.Index,
+            page.Filter,
+            SiteSweepResult.Stale,
+            mark.Groups["night"].Success
+                ? "it answered with a drawing of the night of " + mark.Groups["night"].Value + ", not the newest night of " + night
+                : "it answered with a drawing that names no night, so it may be of a night before the newest");
+    }
+
     // The trading days before the newest that the sweep draws of each view of an earlier night, Reached today's picker's days
     // and Home's, Plans', the Run page's and the picker's nights alike.
     public const int ReachedDays = 20;
@@ -122,7 +144,8 @@ public static partial class SiteSweep
         IReadOnlyList<SitePress>? presses = null,
         Func<SitePress, Task<(int Status, string Body)>>? press = null,
         Func<string?>? stopFor = null,
-        DateTimeOffset? lastJobEnded = null)
+        DateTimeOffset? lastJobEnded = null,
+        DateOnly? newestNight = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -227,6 +250,12 @@ public static partial class SiteSweep
                 assertions++;
             }
 
+            if (newestNight is { } night)
+            {
+                Found(NightBehind(page, night) is { } behind ? [behind] : []);
+                assertions++;
+            }
+
             if (order.Count % 100 == 0)
             {
                 say($"{order.Count} pages drawn, {queue.Count} waiting, {findings.Count} found");
@@ -303,8 +332,8 @@ public static partial class SiteSweep
     public static readonly TimeSpan DueBefore = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan DueAfter = TimeSpan.FromMinutes(15);
 
-    // Why the sweep stops before its next page, or none: a night holding its lock, which a night gives up before the AI stock
-    // picker asks anything and so before the sweep the picker's process runs, or a weekday's night due to start, from ten minutes before the newest nights' usual start to fifteen after.
+    // Why the sweep stops before its next page, or none: a night holding its lock, which a night gives up before the work after
+    // it writes anything and so before the sweep that work runs, or a weekday's night due to start, from ten minutes before the newest nights' usual start to fifteen after.
     // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
     public static Func<string?> StopFor(string dataRoot, IClock clock, TimeOnly? usual) => () =>
     {
@@ -902,6 +931,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("<p class=\"page-earlier[^\"]*\" data-drawn-at=\"(?<at>[^\"]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex DrawnAtMark();
+
+    [GeneratedRegex("<p class=\"page-earlier[^\"]*\" data-drawn-at=\"[^\"]+\" data-stands=\"(?<stands>[^\"]+)\"(?: data-night=\"(?<night>[^\"]+)\")?>", RegexOptions.CultureInvariant)]
+    private static partial Regex DrawnNightMark();
 
     // Text a page quotes as its source wrote it, left to its source's own punctuation: a results release's guidance passage and
     // its opening, a quotation, and the sweep's own findings of every kind, each quoting what a page drew.

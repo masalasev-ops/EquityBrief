@@ -12703,3 +12703,54 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 5c290fd
             24.60's correction entry above states them; this amendment is documents alone and its tree ran the filtered
             list of the checks reading the record, 207 of 207.
 Carried:    phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.59 - correction: the night's order changes and first pages as it ends, the AI stock picker after the store's copy and never stopped, and no page from an earlier night   2026-12-10
+
+Queue:      done, 24.0 to 24.43, 24.46 to 24.60 with their corrections and 24.44's report; in progress, this correction;
+            next, the picker's task registered after the merge, then 24.44's sign-off by a fresh session after three
+            nights in a row of clean sweeps on the current build, the take-profit stage and 24.45.
+Ordered:    the operator's orders of 2026-12-10, word for word in `prompts/2026-12-10-24.59-pages-after-the-night-order.md`,
+            `prompts/2026-12-10-24.59-picker-at-3am-order.md` and `prompts/2026-12-10-24.59-picker-after-backup-never-stopped.md`.
+Found:      Home, Plans and Run showed the night before until near 11:20 pm on 10 Dec: the picker's process held its file
+            under `running/` from the night's end, and the order changes, the proof and the sweep ran under it after its
+            picks, so no redraw could start until the sweep ended.
+Built:      - `after-night`, the night's last step in the picker's place: it writes the order changes for every live
+              rule, book and account, waits under `waiting/` for the operator's surface to draw Home and Plans on each
+              index and the Run page, at most 15 minutes, then runs the proof and the sweep.
+            - The surface's own file under `surface/`, and its drawing of the first pages at once while the work after
+              the night waits on it.
+            - Each drawing naming the newest night; a screen whose drawing names an earlier night drawn for the ask and
+              saying "Drawn just now."; the sweep failing a page answered from an earlier night's drawing.
+            - The picker's own task, `EquityBrief picker`, at 2:05 am Tuesday to Saturday, written as 07:05 UTC on named
+              days as the store's copy's is; it waits with no end while any run writes or the store's copy waits, then
+              picks every version of each index to its end and the partner after, with no deadline, and writes the
+              order changes again. The 04:05 UTC bound on paper versions removed.
+            - Each run's picks, and the partner's, for the first open after that run stored them, read off its own end
+              through the exchange's calendar; every account, order and review walk buying from that open.
+            - Plans, the picker's picks and its trades saying "The AI stock picker's picks of <night> are for the open of
+              <date>."; the Run page saying when the night's last paper version ended and the picker's times; the line
+              saying it did not run drawn only where it failed, with the failure.
+            - Three decisions, the runbook's picker section and task table, the architecture's rows, the changelog's
+              entry. The task table holds thirteen.
+Measured:   the picker's own time on the ten weekday nights from 27 Nov to 10 Dec, facts to the partner's end, read
+            off the run log opened read-only: 1:16, 1:37, 1:11, 1:14, 1:26, 2:28, 1:23, 2:28, 2:01 and 0:14, newest first.
+            Started at 3:35 am, six end by 5:05 am and four between 5:12 and 6:03 am, the labeller waiting for those
+            four; all long before 9:30 am.
+Tests:      the first pages' seven, the picker's wait for every writer and a waiting store copy, the picker never
+            stopped or skipped, a pick stored at 9:29 am for that morning's open and at 9:30 am for the next market
+            day's over a holiday and both seasons, the pages' open line, failure line and paper versions' end, and a
+            night's versions each run to its end; the scheduled tasks' tests holding the picker's task. 4594 before,
+            4605 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on. m1, `BuyingFrom` keeping every
+            session: red, the late pick bought 11 Dec at $101 rather than 14 Dec at $104. m2, the open's test `<` for
+            `<=`: red at the open test and the pages' line, a pick stored at 9:30 am given that morning's open. m3, the
+            picker's wait not counting a waiting store copy: red, no look where 4 were due. m4, the picker given the next
+            open as its deadline: red at the never-stopped test. m5, the paper versions' end read over every version:
+            red, the line naming the running version's end. Each restored before anything was committed.
+Claims:     1868, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4605 of 4605 tests ran with none failed, migrations 0 to
+            201 with none pending, schema version 201, against `data-ci` and never `data`; the phase report 69 tables, 1868
+            claims, 1868 passing, none out of scope and none unexamined, 1883 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the picker's task registered from main after the merge, as the runbook states it.

@@ -61,10 +61,94 @@ public partial class ReadSurface
             "<p class=\"page-earlier\" data-drawn-at=\"2026-12-01T02:28:00Z\" data-stands=\"false\">Drawn at 9:28 pm on 30 Nov. Something has changed since, and a newer page is being drawn now; open this page again to see it.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at.AddDays(-1)), Earlier: true, Stands: false)));
 
-        // One drawn as it was asked for says when, and nothing more.
-        Assert.Matches(
-            "^<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"now\">Drawn at 9:28.pm\\.</p>$",
+        // One drawn as it was asked for says so, and nothing more; a drawing naming its night carries it.
+        Assert.Equal(
+            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"now\">Drawn just now.</p>",
             cache.DrawnLine(new PageCache.Answered(Drawn("x", at), Earlier: false, Stands: false)));
+        Assert.Equal(
+            "<p class=\"page-earlier stands\" data-drawn-at=\"2026-12-02T02:28:00Z\" data-stands=\"true\" data-night=\"2026-12-01\">Drawn at 9:28 pm. Nothing has changed since.</p>",
+            cache.DrawnLine(new PageCache.Answered(Drawn("x", at) with { Night = new DateOnly(2026, 12, 1) }, Earlier: true, Stands: true)));
+    }
+
+    // Once no night holds its lock, a kept drawing naming another night than the newest
+    // is never the answer, however long the page takes to draw for the ask, and the page says it was drawn just now; while a night
+    // holds its lock the kept drawing still answers, its night not yet finished; a drawing begun while a night holds its lock names
+    // no night, so it answers for none once the night has ended; and the newest night is read only where the drawing does not stand.
+    // see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
+    [Fact]
+    public async Task APageIsNeverAnsweredFromADrawingOfAnEarlierNightThanTheNewest()
+    {
+        var at = new DateTimeOffset(2026, 12, 11, 0, 20, 0, TimeSpan.Zero);
+        var clock = FixedClock.At(at, SessionZones.UnitedStates);
+        using var root = new TemporaryDirectory();
+        var written = "a";
+        DateOnly? newest = new DateOnly(2026, 12, 9);
+        var asked = 0;
+        var cache = new PageCache(
+            clock,
+            clock.SessionZone,
+            () => written,
+            TimeSpan.Zero,
+            () => RunningWork.TheRedrawWaitsFor(root.Path),
+            () => { asked++; return Task.FromResult(newest); });
+        var drawings = 0;
+
+        async Task<PageCache.Drawing> Draw()
+        {
+            drawings++;
+            var body = "drawing " + drawings;
+            await Task.Delay(50);
+
+            return Drawn(body, at);
+        }
+
+        var first = await cache.AnswerAsync("/screens/home", Draw);
+
+        Assert.Equal(("drawing 1", false, false), Said(first));
+        Assert.Equal(new DateOnly(2026, 12, 9), first.Answer.Night);
+        Assert.Contains("data-night=\"2026-12-09\"", cache.DrawnLine(first), StringComparison.Ordinal);
+
+        // Nothing written since: the drawing stands and no night is read.
+        var reads = asked;
+
+        Assert.Equal(("drawing 1", true, true), Said(await cache.AnswerAsync("/screens/home", Draw)));
+        Assert.Equal(reads, asked);
+
+        // Written since, the same night newest, no wait at all: the kept drawing answers while the new one is drawn behind it.
+        written = "b";
+        Assert.Equal(("drawing 1", true, false), Said(await cache.AnswerAsync("/screens/home", Draw)));
+        await Task.Delay(200);
+
+        // The night of 10 Dec writing: the kept drawing of 9 Dec answers, the night not yet finished, and a page never drawn is
+        // drawn naming no night.
+        using (NightLock.Take(root.Path, "night-20261211T000000Z"))
+        {
+            written = "c";
+            newest = new DateOnly(2026, 12, 10);
+
+            var during = await cache.AnswerAsync("/screens/home", Draw);
+
+            Assert.True(during.Earlier);
+            Assert.Equal(new DateOnly(2026, 12, 9), during.Answer.Night);
+
+            var never = await cache.AnswerAsync("/screens/run", Draw);
+
+            Assert.False(never.Earlier);
+            Assert.Null(never.Answer.Night);
+        }
+
+        // The night ended: no drawing of 9 Dec answers, nor the one drawn while the night wrote; each page is drawn for the ask,
+        // with no wait at all, and says it was drawn just now.
+        written = "d";
+
+        foreach (var screen in new[] { "/screens/home", "/screens/run" })
+        {
+            var after = await cache.AnswerAsync(screen, Draw);
+
+            Assert.False(after.Earlier, screen);
+            Assert.Equal(new DateOnly(2026, 12, 10), after.Answer.Night);
+            Assert.Matches("data-stands=\"now\" data-night=\"2026-12-10\">Drawn just now\\.</p>$", cache.DrawnLine(after));
+        }
     }
 
     // While the night writes, a page written over since answers with its kept drawing and none is drawn behind it, and its line
@@ -114,7 +198,7 @@ public partial class ReadSurface
             }
         }
 
-        using (RunningWork.Begin(root.Path, "judge-pick"))
+        using (RunningWork.Begin(root.Path, "judge-pick", waited: true))
         {
             var slow = await cache.AnswerAsync("/screens/home", () => Draw(TimeSpan.FromMilliseconds(800)), TimeSpan.FromMilliseconds(50));
 
@@ -472,7 +556,7 @@ public partial class ReadSurface
         using var store = SweptNight();
         var evening = new DateTimeOffset(2026, 10, 6, 3, 0, 0, TimeSpan.Zero);
         var clock = FixedClock.At(evening, SessionZones.UnitedStates);
-        var picker = RunningWork.Begin(store.Root, "judge-pick")!;
+        var picker = RunningWork.Begin(store.Root, "judge-pick", waited: true)!;
 
         using var factory = new Host(store.Root, clock);
         using var host = factory.WithWebHostBuilder(builder => builder.UseSetting("EquityBrief:Pages:WarmOnStart", "true"));

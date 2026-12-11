@@ -26,6 +26,9 @@ public sealed partial class MarkRenderer
 
         html.Append("<p class=\"card-summary\">Every job the computer's scheduler has to start for the system to work, as the scheduler was read when the newest job started. Home says so when one is off, missing or did not start within two hours of its time.</p>");
 
+        // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
+        html.Append(Formatted($"<p class=\"card-summary\" data-picker-times>{Escaped(Core.Judge.PickerMorning.Times)}</p>"));
+
         if (readAt is null)
         {
             return html.Append("<p class=\"degraded\" data-schedule=\"unread\">The scheduler has not been read yet. It is read as the next scheduled job starts.</p></div></section>").ToString();

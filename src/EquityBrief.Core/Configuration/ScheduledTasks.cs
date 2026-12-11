@@ -78,6 +78,7 @@ public static class ScheduledTasks
         new("EquityBrief offpeak", "The off-peak run, which writes the reports", "offpeak"),
         new("EquityBrief publish", "The public copy's upload", "publish-site --upload"),
         new("EquityBrief backup", "The store's copy", "backup"),
+        new("EquityBrief picker", "The AI stock picker", "judge-pick"),
         new("EquityBrief fill check morning", "The morning's fill check", "fill-check --word"),
         new("EquityBrief fill check afternoon", "The afternoon's fill check", "fill-check --word"),
         new("EquityBrief fill check", "The fill check after the close", "fill-check --word"),

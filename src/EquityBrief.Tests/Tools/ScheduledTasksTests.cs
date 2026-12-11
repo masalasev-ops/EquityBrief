@@ -29,6 +29,7 @@ public class ScheduledTasksTests
         "task\tEquityBrief monthly\ton\t2026-11-28T12:00:00Z\t0\tweekly|2026-11-07T12:00:00Z|64",
         "task\tEquityBrief nightly\ton\t2026-12-04T00:00:02Z\t0\tweekly|2026-09-14T23:00:00Z|62",
         "task\tEquityBrief offpeak\ton\t2026-12-04T10:05:01Z\t267009\tdaily|2026-10-14T04:05:00Z|0;daily|2026-10-14T10:05:00Z|0",
+        "task\tEquityBrief picker\ton\t2026-12-04T07:05:01Z\t0\tweekly|2026-11-24T07:05:00Z|124",
         "task\tEquityBrief publish\ton\t2026-12-04T06:50:00Z\t1\tweekly|2026-10-29T05:50:00Z|126",
         "task\tEquityBrief research\ton\t-\t267011\tweekly|2026-12-06T13:00:00Z|1",
         "task\tEquityBrief site sweep\ton\t-\t267011\tweekly|2026-12-06T23:00:00Z|1",
@@ -49,6 +50,7 @@ public class ScheduledTasksTests
         "2026-12-04T00:00:02Z\tnightly",
         "2026-12-04T04:05:01Z\toffpeak",
         "2026-12-04T06:50:00Z\tpublish-site --upload",
+        "2026-12-04T07:05:01Z\tjudge-pick",
         "2026-12-04T10:05:01Z\toffpeak",
     ];
 
@@ -81,6 +83,7 @@ public class ScheduledTasksTests
             ("EquityBrief offpeak", "on", null, "2026-12-04T10:05:01Z", "2026-12-05T04:05:00Z", null),
             ("EquityBrief publish", "on", null, "2026-12-04T06:50:00Z", "2026-12-05T06:50:00Z", null),
             ("EquityBrief backup", "off", "2026-12-02T20:11:00Z", "2026-11-21T07:00:01Z", null, null),
+            ("EquityBrief picker", "on", null, "2026-12-04T07:05:01Z", "2026-12-05T07:05:00Z", null),
             ("EquityBrief fill check morning", "on", null, "2026-12-03T14:00:01Z", "2026-12-04T14:00:00Z", null),
             ("EquityBrief fill check afternoon", "on", null, "2026-12-02T19:00:01Z", "2026-12-04T19:00:00Z", "2026-12-03T19:00:00Z"),
             ("EquityBrief fill check", "on", null, "2026-12-03T21:30:01Z", "2026-12-04T21:30:00Z", null),
@@ -245,13 +248,13 @@ public class ScheduledTasksTests
         Assert.Equal(new string('x', ScheduledTasks.SaidLength) + "...", Row(ScheduledTasks.Rows(ScheduledTasks.Read(wide.Path)!, now, NewYork), "EquityBrief publish").Said);
     }
 
-    // The twelve tasks are the ones the runbook registers, each with the job it is started with.
+    // The thirteen tasks are the ones the runbook registers, each with the job it is started with.
     [Fact]
     public void EveryTaskTheRunbookRegistersIsOneTheSystemNeeds()
     {
         var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
 
-        Assert.Equal(12, ScheduledTasks.Needed.Count);
+        Assert.Equal(13, ScheduledTasks.Needed.Count);
 
         foreach (var task in ScheduledTasks.Needed)
         {

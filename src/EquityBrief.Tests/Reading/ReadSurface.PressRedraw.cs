@@ -185,12 +185,11 @@ public partial class ReadSurface
             leaves.Ask = null;
             Assert.True(status is HttpStatusCode.OK or HttpStatusCode.Accepted, $"{route} answered {status}: {said}");
 
-            var there = TimeZoneInfo.ConvertTime(clock.UtcNow, clock.SessionZone);
-
             Assert.StartsWith(
-                $"<p class=\"page-earlier stands\" data-drawn-at=\"{clock.UtcNow.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}\" data-stands=\"now\">Drawn at {there.ToString("h:mm", CultureInfo.InvariantCulture)}",
+                $"<p class=\"page-earlier stands\" data-drawn-at=\"{clock.UtcNow.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}\" data-stands=\"now\"",
                 after,
                 StringComparison.Ordinal);
+            Assert.Contains("\">Drawn just now.</p>", after[..after.IndexOf("</p>", StringComparison.Ordinal)] + "</p>", StringComparison.Ordinal);
 
             return (WebUtility.HtmlDecode(before), WebUtility.HtmlDecode(after));
         }

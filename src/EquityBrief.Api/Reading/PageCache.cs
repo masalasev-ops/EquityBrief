@@ -15,7 +15,10 @@ namespace EquityBrief.Api.Reading;
 // While the night writes, a kept drawing answers at once and none is drawn behind it.
 // see: A press has its page drawn afresh before the page shows again, and every page says when it was drawn
 // see: A page waiting for a newer drawing names the run it waits for, and none is drawn behind a kept page while the night writes
-public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null, TimeSpan? waits = null, Func<(string Words, bool Night)?>? going = null)
+// Each drawing names the newest night as its drawing began, and once no night holds its lock a drawing naming another night than
+// the newest is never the answer: the page is drawn for the ask however long that takes, and says it was drawn just now.
+// see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
+public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? standing = null, TimeSpan? waits = null, Func<(string Words, bool Night)?>? going = null, Func<Task<DateOnly?>>? newest = null)
 {
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(2.5);
 
@@ -35,8 +38,9 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
     int presses;
 
     // One screen as drawn: its status, its type, its body, when it was drawn and what it was drawn from, as `standing` named
-    // the store, the files beside it and the day before its drawing began.
-    public sealed record Drawing(int Status, string? ContentType, byte[] Body, DateTimeOffset DrawnAt, string? Standing = null);
+    // the store, the files beside it and the day before its drawing began, and the newest night then, none where a night held its
+    // lock or no night was read.
+    public sealed record Drawing(int Status, string? ContentType, byte[] Body, DateTimeOffset DrawnAt, string? Standing = null, DateOnly? Night = null);
 
     // A screen's answer: its drawing; whether it was drawn before it was asked for; whether nothing has been written since; and
     // where something has, the run its newer drawing waits for, none where none is going.
@@ -68,6 +72,11 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         if (run is { Night: true } && drawings.GetValueOrDefault(key) is { } before)
         {
             return new Answered(before, true, false, run);
+        }
+
+        if (newest is not null && drawings.GetValueOrDefault(key) is { } earlier && earlier.Night != await newest())
+        {
+            return new Answered(await Running(key, draw, limited: false) ?? await draw(), false, false);
         }
 
         var running = Running(key, draw, limited: true);
@@ -131,7 +140,8 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         try
         {
             var from = standing?.Invoke();
-            var fresh = await draw() with { Standing = from };
+            var night = newest is null || going?.Invoke() is { Night: true } ? null : await newest();
+            var fresh = await draw() with { Standing = from, Night = night };
 
             if (fresh.Status == 200 && pressed == Presses)
             {
@@ -158,8 +168,8 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
 
     public DateTimeOffset Now => clock.UtcNow;
 
-    // The line a screen answers with: when it was drawn, in New York's time, its day named where it is not today; and where its
-    // drawing was made before it was asked for, whether anything has been written since.
+    // The line a screen answers with: drawn just now where it was drawn for the ask, and otherwise when it was drawn, in New York's
+    // time, its day named where it is not today, and whether anything has been written since; and the night its drawing names.
     public string DrawnLine(Answered answered)
     {
         var drawnAt = answered.Answer.DrawnAt;
@@ -168,8 +178,10 @@ public sealed class PageCache(IClock clock, TimeZoneInfo zone, Func<string?>? st
         var day = there.Date == now.Date ? string.Empty : " on " + there.ToString("d MMM", CultureInfo.InvariantCulture);
         var time = there.ToString("h:mm tt", CultureInfo.InvariantCulture).ToLowerInvariant().Replace(" ", " ", StringComparison.Ordinal);
 
-        return "<p class=\"page-earlier" + (!answered.Earlier || answered.Stands ? " stands" : string.Empty) + "\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\" data-stands=\"" + (!answered.Earlier ? "now" : answered.Stands ? "true" : "false") + "\">"
-            + "Drawn at " + time + day
+        var named = answered.Answer.Night is { } of ? " data-night=\"" + of.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\"" : string.Empty;
+
+        return "<p class=\"page-earlier" + (!answered.Earlier || answered.Stands ? " stands" : string.Empty) + "\" data-drawn-at=\"" + drawnAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) + "\" data-stands=\"" + (!answered.Earlier ? "now" : answered.Stands ? "true" : "false") + "\"" + named + ">"
+            + (!answered.Earlier ? "Drawn just now" : "Drawn at " + time + day)
             + (!answered.Earlier ? ".</p>"
                 : answered.Stands ? ". Nothing has changed since.</p>"
                 : answered.Going is { Night: true } night ? ". Something has changed since. A newer page will be drawn after " + night.Words + " finishes.</p>"

@@ -17,8 +17,9 @@ public static class HandRuns
     public static readonly TimeSpan Poll = TimeSpan.FromSeconds(15);
 
     // The runs waited for, which wait for none of the others themselves, and the merge's own migrations, which the merge script
-    // applies only once nothing runs. What a page asks for by itself ends in seconds and waits for nothing.
-    static readonly string[] WaitedFor = ["nightly", "judge-pick", "picks-proof", "site-sweep", "fill-check"];
+    // applies only once nothing runs. What a page asks for by itself ends in seconds and waits for nothing. The work after the
+    // night carries the night's order changes, the proof and the sweep.
+    static readonly string[] WaitedFor = ["nightly", "judge-pick", "picks-proof", "site-sweep", "fill-check", RunningWork.AfterNight];
 
     // Where a run's marks are read and its own is set, the process's environment wherever none is handed in.
     public sealed record Marks(Func<string, string?> Read, Action<string, string> Set);
