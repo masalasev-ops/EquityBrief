@@ -83,7 +83,9 @@ public sealed partial class MarkRenderer
 
                 foreach (var finding in group.Findings)
                 {
-                    html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\">{Escaped(SiteSweepResult.Line(finding))}</li>"));
+                    var open = SiteSweepResult.AddressOf(finding.Page) is { } address ? Formatted($" <a href=\"{Escaped(address)}\">Open the page</a>") : string.Empty;
+
+                    html.Append(Formatted($"<li data-kind=\"{Escaped(finding.Kind)}\" data-index=\"{Escaped(finding.Index)}\">{Escaped(SiteSweepResult.Line(finding))}{open}</li>"));
                 }
 
                 html.Append("</ol></details>");

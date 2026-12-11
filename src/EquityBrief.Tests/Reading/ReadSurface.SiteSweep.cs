@@ -1,7 +1,10 @@
+using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -253,6 +256,37 @@ public partial class ReadSurface
         Assert.Single(SiteSweep.Leftovers("<a href=\"#/name/MA\">If You Invested $1000 in MasterCard a Decade Ago</a>"));
         Assert.Single(SiteSweep.Leftovers("<a href=\"https://example.com/a\">A title</a> <td>$1400.94</td> <a href=\"https://example.com/b\">Another</a>"));
         Assert.Empty(SiteSweep.Leftovers("<script>let x = null; undefined;</script><style>.a{}</style><td>$12.50</td>"));
+    }
+
+    // Each page and view the sweep found is named in the page's words with its address as the line's link, every page's time
+    // names the page it drew, and the sweep fails a page drawing an address, a key with its value or a route's blank as text.
+    // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
+    [Fact]
+    public void TheRunPageNamesEachSweptViewAndRouteInWordsAndTheSweepFailsAnAddressDrawnAsText()
+    {
+        var finding = new SiteSweepFinding(SiteSweep.NameOf("#/paper/rule/drift/revision-1?page=2&tab=not-placed&universe=600"), "S&P 600", "account=fixed-five, nights=2, page=2, tab=not-placed, day=2026-12-09", SiteSweepResult.Slow, "it took 4.0 seconds");
+
+        Assert.Equal("Paper trading, a rule, S&P 600, the fixed five account, nights 2, page 2, the not placed tab, the night of 9 Dec 2026: it took 4.0 seconds", SiteSweepResult.Line(finding));
+
+        var card = MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 12, 10), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, 10, 10, [finding])]);
+        var line = Regex.Match(card, "<li data-kind=\"time\"[^>]*>(?<line>.*?)</li>", RegexOptions.Singleline).Groups["line"].Value;
+
+        Assert.Contains("<a href=\"#/paper/rule/drift/revision-1?page=2&amp;tab=not-placed&amp;universe=600\">Open the page</a>", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("#/", SiteSweep.Visible(line), StringComparison.Ordinal);
+        Assert.DoesNotContain("=", SiteSweep.Visible(line), StringComparison.Ordinal);
+
+        Assert.Equal("Run", SinglePageApp.RouteName("/screens/run/{night?}"));
+        Assert.Equal("Paper trading", SinglePageApp.RouteName(SinglePageApp.PaperServerPattern));
+        Assert.Equal("A stock's chart, weekly", SinglePageApp.RouteName("/screens/chart/{ticker} weekly"));
+        Assert.Equal("Quotes for its ticker", SinglePageApp.RouteName(SinglePageApp.QuoteRoute + "{ticker}"));
+        Assert.Equal("Taken exit for its ticker for its taken at", SinglePageApp.RouteName(SinglePageApp.ExitPostRoute + "{ticker}/{takenAt}"));
+
+        foreach (var text in new[] { "Paper trading (#/paper/rule/drift/revision-1)", "the view page=2, tab=not-placed", "/screens/run/{night?}" })
+        {
+            Assert.NotEmpty(SiteSweep.Leftovers("<td>" + text + "</td>"));
+        }
+
+        Assert.Empty(SiteSweep.Leftovers("<td>A stock's chart, weekly; 2 + 2 = 4; see https://example.com/a?x=1&amp;y=2 and Open the page</td>"));
     }
 
     // A release's guidance passage and the sweep's own findings quote what their source wrote, and are read for no token; the

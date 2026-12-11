@@ -14007,3 +14007,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the Run page names each swept page, view and route in plain words, and the sweep fails an address drawn as text   2026-12-11
+
+Found:      the sign-off review's C20: the Run page drew each sweep finding's view as its address keys, each finding's
+            raw address, and Every page's time as route templates; the sweep's word check caught none of them.
+Built:      each finding's line names its page and its view in the page's words, its address drawn as the line's link;
+            Every page's time names each page, and a request drawing no page by its address in words; the sweep's word
+            check fails an address beginning "#/", a key joined to its value and a route's blank. The decision.
+Tests:      1 new: a finding under an account, a night and a page number, drawn in words with its link, five routes
+            named, and the three planted texts found. The route-times test extended. 4678 before, 4679 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: each new part's one line, broken one at a time. The view drawn as its raw
+            keys: red. The address check matching no address: red. Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

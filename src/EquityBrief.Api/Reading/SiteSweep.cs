@@ -913,6 +913,11 @@ public static partial class SiteSweep
         // A name the code keeps a setting or a reading under, its words joined by underscores, and not a piece of an address.
         // see: A page names every setting and reading in plain words, and the sweep fails a page drawing a name joined by underscores
         (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w/@\-=]|\.[a-z])", RegexOptions.CultureInvariant), "a name the code keeps, not a word"),
+        // An address, a key with its value or a route's blank drawn as text, where a page names a view or a page in its words.
+        // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
+        (new Regex(@"#/", RegexOptions.CultureInvariant), "an address, not the page's name"),
+        (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9-]*=[A-Za-z0-9][\w-]*", RegexOptions.CultureInvariant), "a key and its value from an address, not words"),
+        (new Regex(@"\{[a-z][A-Za-z0-9]*\??(?::[a-z]+)?\}", RegexOptions.CultureInvariant), "a route's blank, not the page's name"),
     ];
 
     // The text a reader sees: no style, no script, no tag, entities read.

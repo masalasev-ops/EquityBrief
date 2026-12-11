@@ -166,11 +166,51 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
             .Where(group => group.Findings.Count > 0),
     ];
 
+    // A finding as one line in page words: the page's name without its address, the index, the view it was drawn under in the
+    // page's own words, and what disagreed. The address stays on the finding, and the Run page draws it as the line's link.
+    // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
     public static string Line(SiteSweepFinding finding) =>
-        finding.Page
+        NameOf(finding.Page)
         + (finding.Index.Length > 0 ? ", " + finding.Index : string.Empty)
-        + (finding.Filter.Length > 0 ? ", " + finding.Filter : string.Empty)
+        + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
         + ": " + finding.Words;
+
+    // The page a finding names, without the address after it.
+    public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;
+
+    // The address a finding's page carries after its name, to open it from the Run page.
+    public static string? AddressOf(string page)
+    {
+        var cut = page.LastIndexOf(" (", StringComparison.Ordinal);
+
+        if (cut < 0 || !page.EndsWith(')'))
+        {
+            return null;
+        }
+
+        var address = page[(cut + 2)..^1];
+
+        return address.StartsWith("#/", StringComparison.Ordinal) || address.StartsWith('/') ? address : null;
+    }
+
+    // The tab, account, page or other view a page was drawn under, each part of its address said as the page says it.
+    public static string ViewOf(string filter) =>
+        filter.Length == 0
+            ? string.Empty
+            : string.Join(", ", filter.Split(", ").Select(pair => pair.Split('=', 2) is [var key, var value] ? ViewPart(key, value) : Spoken(pair)));
+
+    static string ViewPart(string key, string value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on)
+            ? "the night of " + on.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+            : key switch
+            {
+                "page" => "page " + value,
+                "tab" => "the " + Spoken(value) + " tab",
+                "account" => "the " + Spoken(value) + " account",
+                _ => Spoken(key) + " " + Spoken(value),
+            };
+
+    static string Spoken(string word) => word.Replace('-', ' ').Replace('_', ' ');
 
     // The phone message: the banner's words as plain lines.
     public string Message() =>

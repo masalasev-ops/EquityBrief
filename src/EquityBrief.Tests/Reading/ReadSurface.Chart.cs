@@ -790,6 +790,9 @@ public partial class ReadSurface
 
         Assert.Matches("<tr data-route=\"/screens/chart/\\{ticker\\} monthly\" data-requests=\"1\" data-median=\"[0-9.]+\" data-slowest=\"[0-9.]+\">", table);
         Assert.Matches("<tr data-route=\"/screens/tonight/\\{night\\?\\}\" data-requests=\"1\"", table);
+        Assert.Contains("<td>A stock's chart, monthly</td>", table, StringComparison.Ordinal);
+        Assert.Contains("<td>Plans</td>", table, StringComparison.Ordinal);
+        Assert.DoesNotContain("{", SiteSweep.Visible(table), StringComparison.Ordinal);
         Assert.Contains("Every page's time", run, StringComparison.Ordinal);
 
         // The times are the app's since it started, which the card says in the reader's own time.
