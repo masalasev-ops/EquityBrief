@@ -230,6 +230,7 @@ public sealed partial class MarkRenderer
         var open = trades.Count(trade => trade.Open is not null);
         var took = closed.Count(trade => trade.Closed!.Ending == PaperAccount.ReachedTarget);
         var stopped = closed.Count(trade => trade.Closed!.Ending is PaperAccount.UnderStop or PaperAccount.UnderTrail);
+        var timed = closed.Count(trade => trade.Closed!.Ending == PaperAccount.TimeLimit);
         double[] risks = [.. closed.Select(trade => trade.Closed!.Risks).OfType<double>()];
 
         if (head?.Walk is { } walk && walk.Values.Count > 0)
@@ -246,7 +247,7 @@ public sealed partial class MarkRenderer
             ? FormattableString.Invariant($"<span data-earlier-open=\"{earlier.Count}\">{Escaped(EarlierWords(earlier))}, still open beside them, ${earlier.Sum(trade => (SharesOf(trade) ?? 0) * trade.Buy):#,0} invested</span>")
             : string.Empty;
 
-        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))}{Escaped(under)} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped</span>{older}</div>"));
+        html.Append(FormattableString.Invariant($"<div data-tile=\"counts\"><b>{App.SinglePageApp.CountSame(TabCount(OpenTab), open, FormattableString.Invariant($"{open} open"))}{Escaped(under)} · {App.SinglePageApp.CountSame(TabCount(WaitingTab), waiting.Count, FormattableString.Invariant($"{waiting.Count} waiting"))}</b><span>{App.SinglePageApp.CountSame(TabCount(ClosedTab), closed.Length, FormattableString.Invariant($"{closed.Length} closed"))}: {took} took profit, {stopped} stopped, {timed} ran out of time</span>{older}</div>"));
         html.Append(FormattableString.Invariant($"<div data-tile=\"made\"><b>{(risks.Length > 0 ? FormattableString.Invariant($"{(risks.Average() >= 0 ? "+" : "-")}${Math.Abs(risks.Average()):0.00}") : "none yet")}</b><span>made per $1 risked, closed trades</span></div>"));
 
         if (head?.CountLine is { } count)

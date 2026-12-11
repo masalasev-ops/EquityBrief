@@ -6,7 +6,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// The operator's addendum to the finish line of 2026-12-07: every exit sells at the next open after a close past it and every page
+// Every exit sells at the next open after a close past it and every page
 // says so; the same buy held by several accounts is one card naming each, every picker account named by its version; and the
 // sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by.
 public partial class ReadSurface

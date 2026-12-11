@@ -3317,7 +3317,7 @@ static async Task<int> FillRun(string[] args)
 
     if (named is { } priced)
     {
-        Console.WriteLine($"fill: {priced.Ticker} of {priced.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} under '{priced.Owner}', after:{await EquityBrief.Worker.Fills.TradeFiller.RowAsync(store.DatabaseFile, priced)}");
+        Console.WriteLine($"fill: {priced.Ticker} of {priced.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} under '{priced.Owner}', after: {await EquityBrief.Worker.Fills.TradeFiller.RowAsync(store.DatabaseFile, priced)}");
     }
 
     return 0;

@@ -76,7 +76,7 @@ public partial class FixtureExpectations
             var since = score[score.IndexOf("<div class=\"score-half live\"", StringComparison.Ordinal)..];
 
             Assert.NotEmpty(running);
-            Assert.Contains("<b>0 open · 0 waiting</b><span>0 closed: 0 took profit, 0 stopped</span>", Reading.CountMarks.Off(chosen), StringComparison.Ordinal);
+            Assert.Contains("<b>0 open · 0 waiting</b><span>0 closed: 0 took profit, 0 stopped, 0 ran out of time</span>", Reading.CountMarks.Off(chosen), StringComparison.Ordinal);
             Assert.Contains($"<span class=\"too-few\">{tooFew}</span>", since, StringComparison.Ordinal);
             Assert.Contains("<p class=\"degraded\" data-variants=\"0\">", chosen, StringComparison.Ordinal);
             Assert.StartsWith($"<div class=\"score\" data-family=\"{family}\" data-standing=\"{standing}\" data-verdict=\"{verdict}\">", score, StringComparison.Ordinal);

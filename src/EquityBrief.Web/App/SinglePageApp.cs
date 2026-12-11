@@ -3759,7 +3759,7 @@ public sealed partial class SinglePageApp : IComponent
                 region: "research-picture")));
         }
 
-        // From 20.1 the local model's runs, newest first, each with the pin it read.
+        // The local model's runs, newest first, each with the pin it read.
         // see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers
         if (localRuns is { } runs)
         {

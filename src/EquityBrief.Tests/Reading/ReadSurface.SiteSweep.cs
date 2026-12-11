@@ -339,7 +339,7 @@ public partial class ReadSurface
 
         Assert.Equal(2, found.Count);
         Assert.All(found, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
-        Assert.Equal("Marking (#/marking): it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
+        Assert.Equal("Marking: it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
         Assert.Equal("S&P 600", found[1].Index);
 
         var drawn = SiteSweep.DrawnTimes(main);
@@ -372,7 +372,7 @@ public partial class ReadSurface
 
         Assert.NotNull(stale);
         Assert.Equal(SiteSweepResult.Stale, stale.Kind);
-        Assert.Equal("Run (#/run/): it answered with a drawing made before the last job finished, so it may show figures that have changed since", SiteSweepResult.Line(stale));
+        Assert.Equal("Run: it answered with a drawing made before the last job finished, so it may show figures that have changed since", SiteSweepResult.Line(stale));
         Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:30:12Z"), ended));
         Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:35:00Z"), ended));
         Assert.Null(SiteSweep.Stale(Page(null), ended));

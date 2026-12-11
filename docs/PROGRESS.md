@@ -14224,3 +14224,24 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    an S&P 400 or 600 trade outside the cells is still named from its price where its walk stored no exit.
+
+### 24.56 - correction: the review's small findings, and the sweep's older tests reading each page in plain words   2026-12-11
+
+Found:      the sign-off review's nits: the worker's line after a picker run ran "after:" into its next word; the
+            accounts' counts tile left out the trades that ran out of time, so its closed count did not add up; two
+            comments said what a change had been rather than what the code does. And three older tests of the sweep
+            still read each page's line with its address after the 24.56 correction of this pull request moved the
+            address to the line's link.
+Built:      the space after "after:"; the counts tile names how many ran out of time beside those that took profit and
+            stopped; the two comments say what the code does; the three tests read each page's line as the Run page
+            draws it, its name alone and its address as the link after it.
+Tests:      none new; the counts tile's test reads "0 closed: 0 took profit, 0 stopped, 0 ran out of time". 4690 before,
+            4690 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: undo the one change the fix makes to page words. The counts tile without
+            its time-limit count: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the review's "-0%" on the picker's fact sheet and "-0.000" on the Ledger, not found in any format the pages
+            use; the Run page's compare chooser at 360 pixels wide; 24.41 recording no mutation and 24.1 no entry, which
+            stand as the record holds them.
