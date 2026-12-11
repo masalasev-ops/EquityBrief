@@ -7,6 +7,25 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/BUILD_PLAN.md - 25.7's walk narrowed to a change of the plan alone, and the sweep's half of its third done condition at 25.10
+Authorised by: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked
+Was:
+> "- whether the change altered a trade: the revision before it is walked over the same nights the revision ran, through the evaluators unchanged, and its listed trades are compared with the revision's own, stock by stock and night by night. A code change's revision, ..."
+> "(3) the constructed revision with no reason line reads "No reason recorded", and the sweep fails on it over the constructed store;"
+Now: the walk working each setup of the revision's nights under the plan before and its own through the plan test's walker where the change is to the plan alone, and a change in which stocks the rule lists, a book and a rule no walk of its plan reads stored as not walked, in words saying which; the third done condition storing the row the sweep reads, the sweep's failing on it held by 25.10's fourth, since no sweep reads the stored rows before the page stages.
+Why: 25.7 amends its own done condition: the plan test's walker is the one walk that works one setup under two revisions' settings without a pinned source changing, and the sweep reads no page drawing the rows until 25.10.
+
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md - each live rule's revisions lined with their reasons and whether each altered a trade, at 25.7
+Authorised by: A revision changed no trade where the revision before it lists the same trades over its sessions
+Was:
+> The catalogue's Verdict sums row, its writes ending "... verdict years, verdict markets, run log" and its what-it-does cell with no clause on revisions.
+> 13.17's last paragraph: "... each pick's sector and its sector's mean, and each pick's move against the middle member's. Each table ..."
+> The stores table with no Verdict revisions row.
+Now:
+> The row writing verdict revisions and lining each live rule's revisions; a new paragraph in 13.17 on each revision's line, its reason and its walk; its last paragraph naming each live rule's revisions; the stores table's Verdict revisions row.
+> SCHEMA's writer table gaining `verdict_revision` and its section after `verdict_market`, added rows alone.
+Why: 25.7 adds each rule's history as phase 25's plan sets it, citing also **A revision's reason is a committed line citing the decision, entry or approval it came from**.
+
 ### 2026-12-11 - docs/BUILD_PLAN.md - phase 25's stages merged to main as each is done, and the answers on the store's reading, the sums' waits and SPY, at the 25.6 ruling
 Authorised by: Each stage of phase 25 merges to main once both gates are green, ahead of phase 24's sign-off which stays owed
 Was:

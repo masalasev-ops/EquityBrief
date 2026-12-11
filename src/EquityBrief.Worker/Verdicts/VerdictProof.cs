@@ -57,9 +57,40 @@ public static class VerdictProof
             Line(page, line, run.Bills.All);
         }
 
+        Revisions(page, run.Revisions);
+
         page.Append("</body>\n</html>\n");
 
         return page.ToString();
+    }
+
+    // Each live rule's revisions, newest first: the sessions each ran, what changed going into it and why, what the next
+    // changed, its trades and what those closed made, and whether its change altered a trade, with how many lines read no reason.
+    static void Revisions(StringBuilder page, IReadOnlyList<VerdictRevision> revisions)
+    {
+        page.Append("<h2>Each rule's revisions</h2>\n<p>")
+            .Append(FormattableString.Invariant($"{revisions.Count} revision(s) of {revisions.Select(one => (one.Index, one.Family)).Distinct().Count()} live rule(s); "))
+            .Append(FormattableString.Invariant($"{revisions.Count(one => one.Why == RevisionReasons.NoReason)} read \"{RevisionReasons.NoReason}\".</p>\n"));
+
+        foreach (var rule in revisions.GroupBy(one => (one.Index, one.Family)))
+        {
+            page.Append("<h3>").Append(Html(OwnStepCandidate.NameOf(rule.Key.Index) + "'s " + Title(rule.Key.Family))).Append("</h3>\n<div class=\"scroll\"><table>\n")
+                .Append("<tr><th>Revision</th><th>First session</th><th>Last session</th><th class=\"words\">What changed going into it</th><th class=\"words\">Why</th>")
+                .Append("<th class=\"words\">From</th><th class=\"words\">What the next revision changed</th><th>Trades</th><th>Closed</th><th>Result per $1 risked</th>")
+                .Append("<th>Against the other stocks</th><th class=\"words\">Did the change alter a trade?</th></tr>\n");
+
+            foreach (var one in rule.OrderByDescending(one => one.Number))
+            {
+                page.Append("<tr><td>").Append(one.Number.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(Day(one.From)).Append("</td><td>")
+                    .Append(Day(one.Until)).Append("</td><td class=\"words\">").Append(Html(one.Changed)).Append("</td><td class=\"words\">").Append(Html(one.Why))
+                    .Append("</td><td class=\"words\">").Append(Html(one.WhyFrom ?? string.Empty)).Append("</td><td class=\"words\">").Append(Html(one.Next ?? "-"))
+                    .Append("</td><td>").Append(one.Trades.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(one.Closed.ToString(CultureInfo.InvariantCulture))
+                    .Append("</td><td>").Append(Result(one.Result)).Append("</td><td>").Append(Result(one.Edge)).Append("</td><td class=\"words\">")
+                    .Append(Html(one.AlteredWords)).Append("</td></tr>\n");
+            }
+
+            page.Append("</table></div>\n");
+        }
     }
 
     static void Bills(StringBuilder page, VerdictBills bills)

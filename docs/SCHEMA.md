@@ -271,6 +271,7 @@ Operations are Insert, Update and Delete. A table may have different owners for 
 | `verdict_week` | VerdictSums | none | none |
 | `verdict_year` | VerdictSums | none | none |
 | `verdict_market` | VerdictSums | none | none |
+| `verdict_revision` | VerdictSums | none | none |
 | `run_log` | every component that writes appends | RunLog | none |
 
 **`bar` has four inserters and two deleters, and that is the one exception this file argues for.** Backfill inserts a name's first year, once, on the run that finds it holding none. BarFetcher inserts the day's bars and drops the sessions that fall out of the retention window on the night they fall out of it. CorporateActionChecker deletes and reinserts a name's whole year when an action changes its adjusted prices. LateBarAsker appends a member's one bar of the night, which the day file did not carry, and moves no stored bar (see: A member missing from the night's day file is asked for with its own request at the end of the fetch and once more in the off-peak run, at most 20 asks a night).
@@ -1568,6 +1569,34 @@ Grain: one row per sums run, index, family, half and side of its index's 200-day
 Primary key: `run_id`, `index_code`, `family`, `half`, `side`.
 
 **Each side of a half's record a sums run worked, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: Each rule's record is drawn a year at a time and split by its index against its 200-day average on the night). The average is summed back from the night over the series' own closes, the stored daily closes first and their long history for a session they do not hold, as the breakout's market switch sums it; the three sides are each written, one holding no pick with no figure, and sum to the half's count and its figure. Triggers refuse an update and a delete.
+
+### verdict_revision
+Grain: one row per sums run, index, family and revision of the family's live rule on the index, from 25.7.
+
+| Column | Type | Notes |
+|---|---|---|
+| `run_id` | TEXT | the sums run that worked it |
+| `index_code` | TEXT | `GSPC`, `MID` or `SML` |
+| `family` | TEXT | the rule's family |
+| `number` | INTEGER | the revision's number, counted from 1 in the order the revisions ran |
+| `first_session` | TEXT | the first session it ran |
+| `last_session` | TEXT | the session before the next revision's first; null for the revision running now |
+| `changed` | TEXT | what changed going into it: `Its first settings` for the first, the code change's sentence after `A change in how it trades: `, and otherwise the settings in the words the rule page's earlier revisions draw them in |
+| `why` | TEXT | its line in the committed reasons list, keyed by the rule's evaluator and the revision's first session, or `No reason recorded` where the list holds none |
+| `why_from` | TEXT | where the line came from: a decision by its name, a PROGRESS entry by its heading or a loop approval by its change, index and month; null where no line stands |
+| `next_changed` | TEXT | what the next revision changed, as the rule page draws it; null for the revision running now |
+| `trades` | INTEGER | the trades it bought as the rule page counts them, its own account's, the running revision's those its walk took |
+| `closed` | INTEGER | those of them that closed by the run's newest session |
+| `result` | REAL | the mean result per $1 risked of its closed trades holding a stop, as the earlier revisions table draws it, a statistic; null where none closed |
+| `edge` | REAL | the mean result less the benchmark of its closed trades holding one, a statistic; null where none |
+| `altered` | TEXT | `first`, `code`, `same`, `differs` or `not walked` |
+| `walked` | INTEGER | for a walked change, the setups of its nights bought under its own plan; null otherwise |
+| `differing` | INTEGER | for a walked change, how many of those the revision before's plan would not have bought; null otherwise |
+| `altered_words` | TEXT | whether the change altered a trade, in the words a page draws |
+
+Primary key: `run_id`, `index_code`, `family`, `number`.
+
+**Each revision of each live rule a sums run lined, inserted by the verdict sums alone in its run's one transaction, and never updated or deleted** (see: A revision changed no trade where the revision before it lists the same trades over its sessions) (see: A revision's reason is a committed line citing the decision, entry or approval it came from). A change to the plan alone is walked: each setup of the revision's nights is worked under the plan the revision before stated and under its own, through the plan test's walker unchanged, and the change altered no trade where each was bought under both or neither. A book, a change in which stocks the rule lists and a rule no walk of its plan reads are not walked, and say so (see: Only a change to a rule's plan alone is walked against the revision before it, and any other revision says it was not walked). Triggers refuse an update and a delete.
 
 ### short_interest
 Grain: one row per stock per settlement FINRA reported its consolidated short interest at.

@@ -88,8 +88,8 @@ public partial class ArchitectureConformance
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
-    // and their years and markets.
-    internal static string[] AfterPhaseTwentyFour => [.. FixtureExpectations.VerdictSumsRows, .. FixtureExpectations.VerdictSplitsRows];
+    // their years and markets, and each rule's revisions.
+    internal static string[] AfterPhaseTwentyFour => [.. FixtureExpectations.VerdictSumsRows, .. FixtureExpectations.VerdictSplitsRows, .. FixtureExpectations.VerdictRevisionRows];
 
     // How many more rows each checkpoint landed than its count in the plan, a negative figure where it landed fewer. 24.0,
     // none as counted. 24.2, none of two: its refusal landed as clauses of two rows that stood. 24.3, nine of six: each

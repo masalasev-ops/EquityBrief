@@ -252,6 +252,9 @@ public class SchemaColumns
     // Each rule's record a year at a time and split by its index against its 200-day average, as a sums run worked them.
     internal static string[] VerdictSplitsStoreRows => [.. new[] { "Verdict years", "Verdict markets" }.Select(row => CheckReach.Key(Scope.StoresTable, row))];
 
+    // Each live rule's revisions as a sums run lined them.
+    internal static string[] VerdictRevisionStoreRows => [CheckReach.Key(Scope.StoresTable, "Verdict revisions")];
+
     // The buy range's widths test.
     internal static string[] BuyRangeStoreRows => [CheckReach.Key(Scope.StoresTable, "Buy range widths")];
 
@@ -446,6 +449,7 @@ public class SchemaColumns
             .. ResearchStoreRows,
             .. VerdictSumsStoreRows,
             .. VerdictSplitsStoreRows,
+            .. VerdictRevisionStoreRows,
             .. PickerRuleStoreRows,
             .. PickerVersionStoreRows,
             .. JudgeReviewStoreRows,

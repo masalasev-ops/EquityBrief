@@ -52,6 +52,8 @@ public partial class FixtureExpectations
         "src/EquityBrief.Worker/Verdicts/VerdictSplits.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictBeta.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSectors.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictRevisions.cs",
+        "src/EquityBrief.Core/Candidates/RevisionReasons.cs",
         "src/EquityBrief.Worker/Loop/RuleTests.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.Books.cs",
@@ -468,7 +470,7 @@ public partial class FixtureExpectations
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half <> 'recent';"));
         Assert.Equal(["account|53", "fund|53"], Query(store, $"SELECT line, COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}' GROUP BY line ORDER BY line;"));
         Assert.Equal(
-            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}');"),
+            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}');"),
             Scalar(store, $"SELECT rows_written FROM run_log WHERE run_id = '{firstRun}';"));
 
         // A second run a week on stores no bill again and asks the Treasury each year, the one refused before among them.
@@ -501,7 +503,7 @@ public partial class FixtureExpectations
         // A proof run writes its page under the data root and no row of the store.
         string Counts() => string.Join(
             "|",
-            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
+            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "verdict_revision", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
 
         var before = Counts();
         var proof = new StringWriter();

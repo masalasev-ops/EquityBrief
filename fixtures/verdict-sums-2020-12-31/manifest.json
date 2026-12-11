@@ -2,13 +2,20 @@
   "fixture": "verdict-sums-2020-12-31",
   "capturedFor": "2020-12-31",
   "noCredentials": true,
-  "constructed": "the twelve stocks of three sectors, their sessions and closes, the picks and SPY's closes are constructed and stated whole in expectations/account.json, the three indexes' rules in expectations/rules.json and the index series crossing its average in expectations/years.json; the Treasury's year of par yields alone is captured",
+  "constructed": "the twelve stocks of three sectors, their sessions and closes, the picks and SPY's closes are constructed and stated whole in expectations/account.json, the three indexes' rules in expectations/rules.json and the index series crossing its average in expectations/years.json and the revisions' constructed register in expectations/revisions.json; the Treasury's year of par yields and the store's live registrations alone are captured",
   "inputs": [
     {
       "file": "treasury-2020.csv",
       "endpoint": "the Treasury's daily par yield curve, home.treasury.gov",
       "query": "/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2020/all?type=daily_treasury_yield_curve&field_tdr_date_value=2020&page&_format=csv",
       "fetchedAt": "2026-12-10T20:45:42Z"
+    },
+    {
+      "file": "register-2026-12-11.json",
+      "endpoint": "the operator's store, read-only on their word: candidate_register, loop_decision and loop_applied",
+      "query": "SELECT id, candidate, evaluator, parameters, registered_at FROM candidate_register WHERE event = 'registered' AND candidate LIKE 'the live %' ORDER BY id; SELECT * FROM loop_decision; SELECT * FROM loop_applied",
+      "fetchedAt": "2026-12-11T05:52:30Z",
+      "trimmedTo": "the live rules' registrations whose settings differ from the same evaluator's registration before them, 60 of 350, since a registration stating the same settings continues the revision it stands in and changes no revision's first session, each one's parameters text written as the object it states; and the one loop approval with the session it was applied on"
     }
   ]
 }

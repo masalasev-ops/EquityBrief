@@ -99,7 +99,11 @@ public sealed record VerdictBills(
     string? Refused);
 
 // What a sums run worked: its id, when it started, the newest session the store held, each line and the bills.
-public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly Through, IReadOnlyList<VerdictLine> Lines, VerdictBills Bills);
+public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly Through, IReadOnlyList<VerdictLine> Lines, VerdictBills Bills)
+{
+    // Each live rule's revisions on each index, in the order the indexes and their accounts stand.
+    public IReadOnlyList<VerdictRevision> Revisions { get; init; } = [];
+}
 
 // The verdict sums, a job of its own outside the night. It waits for the night, the AI stock picker, the picks proof, the site
 // sweep, a fill check and the monthly run, whoever started them, before it begins and at each safe point between two lines;
@@ -122,6 +126,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.VerdictWeek, Touch.Insert),
             new StoreTouch(Store.VerdictYear, Touch.Insert),
             new StoreTouch(Store.VerdictMarket, Touch.Insert),
+            new StoreTouch(Store.VerdictRevision, Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
@@ -240,6 +245,14 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         INSERT INTO verdict_market (run_id, index_code, family, half, side, series, picks, edge)
         VALUES ($run_id, $index_code, $family, $half, $side, $series, $picks, $edge);";
 
+    const string InsertRevision = @"
+        INSERT INTO verdict_revision (
+            run_id, index_code, family, number, first_session, last_session, changed, why, why_from, next_changed,
+            trades, closed, result, edge, altered, walked, differing, altered_words)
+        VALUES (
+            $run_id, $index_code, $family, $number, $first_session, $last_session, $changed, $why, $why_from, $next_changed,
+            $trades, $closed, $result, $edge, $altered, $walked, $differing, $altered_words);";
+
     const string AppendRun = @"
         INSERT INTO run_log (
             run_id, stage, started_at, ended_at, outcome,
@@ -272,6 +285,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         }
 
         var lines = new List<VerdictLine>();
+        var revisions = new List<VerdictRevision>();
         IReadOnlyList<RegisterRow> standing;
 
         await using (var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile)))
@@ -312,12 +326,15 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             var map = await SectorMapAsync(index, cancellation);
             VerdictSectors? recentSectors = null;
+            (PlanPointTest.Walker Walker, DateOnly Through, IReadOnlyList<DateOnly> Calendar)? walked = null;
 
             if (prices.Count > 0)
             {
                 await held.SafePointAsync(cancellation);
 
                 var walker = await PlanPointTest.WalkerAsync(databaseFile, index, Progress, cancellation);
+
+                walked = walker;
 
                 recentSectors = VerdictSectors.OverWalker(walker.Walker.Stocks, walker.Calendar, map);
 
@@ -339,12 +356,16 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
             await held.SafePointAsync(cancellation);
 
-            var worked = await PaperWork.WorkAsync(new PaperReads(databaseFile), index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, through, PaperFiguresRun.SettingsOf(dataRoot));
+            var settings = PaperFiguresRun.SettingsOf(dataRoot);
+            var worked = await PaperWork.WorkAsync(new PaperReads(databaseFile), index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, through, settings);
 
             foreach (var family in prices.Concat(books.Select(book => book.Family)))
             {
                 lines.Add(LiveLine(index, family, worked, bills.All));
             }
+
+            await held.SafePointAsync(cancellation);
+            revisions.AddRange(await VerdictRevisions.OfAsync(databaseFile, index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, worked, walked, settings, through, cancellation));
 
             var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
 
@@ -356,7 +377,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             }
         }
 
-        var run = new VerdictRun(runId, started, through, lines, bills);
+        var run = new VerdictRun(runId, started, through, lines, bills) { Revisions = revisions };
 
         await held.SafePointAsync(cancellation);
 
@@ -888,6 +909,19 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     InsertMarket,
                     [("$run_id", run.RunId), .. keys, ("$side", side.Side), ("$series", line.SidesSeries), ("$picks", side.Picks), ("$edge", side.Edge)]);
             }
+        }
+
+        foreach (var revision in run.Revisions)
+        {
+            rows += await ExecuteAsync(
+                InsertRevision,
+                [
+                    ("$run_id", run.RunId), ("$index_code", revision.Index), ("$family", revision.Family), ("$number", revision.Number),
+                    ("$first_session", Text(revision.From)), ("$last_session", Text(revision.Until)), ("$changed", revision.Changed),
+                    ("$why", revision.Why), ("$why_from", revision.WhyFrom), ("$next_changed", revision.Next), ("$trades", revision.Trades),
+                    ("$closed", revision.Closed), ("$result", revision.Result), ("$edge", revision.Edge), ("$altered", revision.Altered),
+                    ("$walked", revision.Walked), ("$differing", revision.Differing), ("$altered_words", revision.AlteredWords),
+                ]);
         }
 
         await ExecuteAsync(

@@ -13149,3 +13149,78 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             floor of 34, 57 checks on the roster run and passed.
 Carried:    the weekly task, registered by the operator once 25.1 has merged; phase 24's sign-off, owed to a fresh session;
             phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.7 - each rule's history   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6, merged with the 25.6 ruling; in
+            progress, 25.7 on the branch `phase-25-7-revisions` cut from main in the worktree `EquityBrief-phase-25`; next,
+            25.8 and 25.9, each on a branch of its own, then 25.10 to 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - `RevisionReasons`, the committed reasons list beside the changes in code: 75 lines, one for each revision of
+              each live rule on the three indexes, keyed by evaluator and first session, each one plain sentence citing a
+              decision by its name, a PROGRESS entry by its heading or a loop approval by its change, index and month.
+            - `VerdictRevisions`: each live rule's revisions as the rule page reads them, from the register's runs of the
+              same settings and the books' two changes in code; what changed going into each and what the next changed in
+              the earlier revisions table's words; its trades, closed, mean result per $1 risked and mean result less the
+              benchmark as the account holds them; its reason or "No reason recorded"; and whether its change altered a
+              trade. A change to the plan alone is walked: each setup of the revision's nights worked under the plan before
+              and under its own through the plan test's walker, unchanged. Any other change is stored as not walked.
+            - Migration 207, `verdict_revision`, insert alone; SCHEMA's section and writer row; ARCHITECTURE's catalogue
+              row, 13.17's paragraph and stores row; the proof page's section "Each rule's revisions".
+Amended:    25.7 amends its own done condition, in these words. Its Builds text walked the revision before "through the
+            evaluators unchanged"; it now walks a change to the plan alone through the plan test's walker, and stores a
+            change in which stocks the rule lists, a book and a rule no walk of its plan reads as not walked, in words
+            saying which (see: Only a change to a rule's plan alone is walked against the revision before it, and any
+            other revision says it was not walked). Its third done condition's "the sweep fails on it" now stands at
+            25.10, whose fourth already holds it, since no sweep reads the stored rows before the page stages.
+Store:      read-only, on the operator's word, as the 25.6 ruling named it: `python -I register_read.py <data root>
+            register.json`, started 2026-12-11 at 12:52 am Eastern with nothing under `running/`, reading 4695 rows of
+            `candidate_register`, 1 of `loop_decision`, 1 of `loop_applied` and none of `provisional_setting`.
+            `RuleRevisions.Of` over its live registrations gives the 75 revisions below, the test holding the reasons list
+            to them one for one, from the 60 registrations kept in the fixture's `register-2026-12-11.json`:
+            - swing-filter: 09-25 version 2's decision; 09-28 the trade gate's; 09-30 pullbacks alone; 10-02 the
+              pullback's base; 10-05 the analysts' revisions; 10-30 the SEC's facts as first filed; 11-16 the entry
+              "23.10 - the second restart".
+            - breakout and drift each: 10-02 the new families' freeze; 10-05 the market switches; 11-10 the plan restart;
+              11-16 the take-profit shape.
+            - dip-500, dip-400 and dip-600 each: 10-26 the dips' freeze; 10-30 the entry "21.4 - the one move of the
+              pins"; 11-10 the plan restart; 11-16 the take-profit shape.
+            - heavyweight, heavyweight-400 and heavyweight-600: 10-05 the heavyweights' freeze on the 500, 10-20 the 400's
+              and 600's freezes on theirs; 11-16 the second restart's entry; 12-01 the ranged buys.
+            - quality-500: 10-26 the quality freeze; 11-10 the approval of "the learned score, ordering the list" on the
+              S&P 500, November 2026; 11-16 the withdrawal's decision; 12-01 the ranged buys. quality-400 and quality-600:
+              10-26 their freeze; 11-16 the second restart's entry; 12-01 the ranged buys.
+            - improving-500: 10-29 the Fundamentals freeze; 11-16 the second restart's entry; 12-01 the ranged buys.
+              improving-400 and improving-600: those three and 11-02 the live rule asking no flag.
+            - pullback-400 and pullback-600: 10-20 the index freezes; 11-10 the plan restart; 11-16 the second restart's
+              entry.
+            - breakout-400 and breakout-600: 10-20 the index freezes; 11-10 the plan restart; 11-16 the take-profit shape.
+            - drift-400: 10-20 and 10-21 the index freezes; 11-10 the plan restart; 11-16 the second restart's entry.
+              drift-600: 10-20 the index freezes; 11-16 the second restart's entry.
+            Every cited decision name resolves, both cited headings stand in the record, and the one approval is the
+            store's one `loop_decision` row, approved and applied.
+Measured:   worked by hand, none frozen from a run: a constructed book's four revisions from three registrations, two
+            stating the same settings, and its two changes in code, each line's sessions, words, reason and call; a
+            constructed price rule's walked changes counted off each setup's two answers, the same where every setup was
+            bought under both or neither and differing otherwise; five changes not walked, one of each kind.
+Tests:      6 new: the book's lines; the walked and unwalked calls; each revision's trades and result equal to the rule
+            page's earlier revisions table over the same constructed accounts; a run storing each revision, one with no
+            line reading "No reason recorded", the proof page's count line, update and delete refused; the reasons list
+            one for one with the register's revisions; every reason's source found in the record. The reader's block
+            check and browser tests run over the documents as this entry leaves them. 4631 before, 4637 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `revisions.json`'s
+            count of the book's lines. `VerdictRevisions.Lines` stopping one revision short of the last: red, 3 lines where
+            4 were worked. Restored before anything was committed.
+Claims:     1879, one new: the stores table's Verdict revisions row.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4637 of 4637 tests ran with none failed, migrations 0 to
+            207 with none pending, schema version 207, against `data-ci` and never `data`; the phase report 69 tables, 1879
+            claims, 1879 passing, none out of scope and none unexamined, 1894 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the checks by hand against the store 25.7 names, the trade counts of one rule's revisions and one walked change's
+            two lists, read off a proof run of this stage's build, on the operator's word with its command and hours; the
+            walk of a change in which stocks the rule lists, and of a book's, left for the operator to order; the proof
+            run of 25.1 to 25.6 under way on the store, read-only, its results in the next entry; the weekly task; phase
+            24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
