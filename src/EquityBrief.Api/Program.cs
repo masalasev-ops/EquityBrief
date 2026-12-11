@@ -2190,15 +2190,17 @@ app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest reques
     var open = newest ? await PickerOpenLineAsync(read, within) : string.Empty;
 
     return screen is Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn
-        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, (failed is { } why ? SinglePageApp.PickerNotRunLine(why, within) : SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code), within)) + open), drawn.ContentType)
+        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, (failed is { } why ? SinglePageApp.PickerNotRunLine(why, within) : SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code, await read.NewestNightAsync()), within)) + open), drawn.ContentType)
         : screen;
 });
 
-// How many the AI stock picker picked on an index on its newest live night: the picks of the newest run of the index's running
-// version, none before it ran.
-static int PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks, string index) =>
+// How many the AI stock picker picked on an index on the newest night: the picks of the newest run of the index's running
+// version where that run is of the newest night, none where it has not run, and no count where its newest run is of an
+// earlier night, since it picks the night's stocks once the store's copy ends.
+// see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+static int? PickedTonight(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks, string index, DateOnly? night) =>
     runs.Where(run => !run.Replayed && run.Index == index && run.Standing is null or "running").MaxBy(run => run.Session) is { } newest
-        ? picks.Count(pick => pick.RunId == newest.RunId && pick.InQuarter)
+        ? night is { } tonight && newest.Session < tonight ? null : picks.Count(pick => pick.RunId == newest.RunId && pick.InQuarter)
         : 0;
 app.MapGet("/screens/home/{night?}", (string? night, HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, SpendCaps caps, IClock clock, StoreLocation store, StripQuotes stripQuotes) =>
     TonightScreenAsync(night, request, read, marks, page, caps, clock, store, stripQuotes, true))

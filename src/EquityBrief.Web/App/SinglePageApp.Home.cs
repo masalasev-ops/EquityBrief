@@ -581,7 +581,13 @@ public sealed partial class SinglePageApp
 
         // From 24.6 the AI stock picker's one line, its own account and never one of the rules' buys; from 24.15 on a past night that
         // night's picks, and none where the judge did not run that night.
-        if (view.Judge is { } judge && (view.Newest is null || judge.Night == view.Night || judge.AcrossNight?.Night == view.Night))
+        // On the newest night before the picker has picked it, that it has not picked yet.
+        // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+        if (view.Judge is { Night: { } picked } && view.Newest is null && view.Night is { } tonight && picked < tonight && view.Judge.AcrossNight?.Night != tonight)
+        {
+            region.Append($"<p class=\"judge-home\" data-home=\"judge\" data-picked=\"not-yet\"><b>AI stock picker</b> {PickerNotYet} <a href=\"{PickerTabRoute}\">See the AI stock picker</a></p>");
+        }
+        else if (view.Judge is { } judge && (view.Newest is null || judge.Night == view.Night || judge.AcrossNight?.Night == view.Night))
         {
             region.Append(JudgeHomeLine(judge, view.Newest is not null));
         }

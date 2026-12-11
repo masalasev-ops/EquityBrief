@@ -433,4 +433,18 @@ public partial class ReadSurface
         Assert.All(written, path => Assert.True(File.Exists(Path.Combine(Repository.Root, path)), path));
         Assert.Empty(written.Intersect(pinned, StringComparer.Ordinal));
     }
+
+    // The live run of 19 Nov stored its picks at 01:10 UTC on the 20th, 8:10 pm in New York, so AAA buys from the open of Friday 20
+    // Nov; the replay of 12 Nov, run that same night, buys EEE from the open after its own night and never after the replay ran,
+    // so it carries no first open of its own and its walk meets the open of Friday 13 Nov.
+    // see: A replayed night's picks buy from the open after their own night and never from the first open after the replay ran
+    [Fact]
+    public async Task AReplayedNightsPicksBuyFromTheOpenAfterTheirOwnNight()
+    {
+        using var store = JudgePageStore();
+        var picks = await new ReadApi(store.DatabaseFile, EquityBrief.Core.Time.SystemClock.ForUnitedStatesSessions()).JudgePicksAsync();
+
+        Assert.Equal(new DateOnly(2026, 11, 20), picks.Single(pick => pick.Ticker == "AAA").BuysFrom);
+        Assert.Null(picks.Single(pick => pick.Ticker == "EEE").BuysFrom);
+    }
 }

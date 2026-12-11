@@ -80,9 +80,15 @@ public sealed partial class SinglePageApp
 
     static string IndexQuery(UniverseChoice reading) => reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word;
 
-    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them.
-    public static string PickerTonightLine(int picked, UniverseChoice reading) =>
-        string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{picked}\">The AI stock picker picked {(picked == 0 ? "none" : picked.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
+    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them; where its
+    // newest run is of an earlier night, that it has not picked tonight's yet.
+    // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+    public static string PickerTonightLine(int? picked, UniverseChoice reading) =>
+        picked is not { } count
+            ? $"<p class=\"picker-line\" data-picker-line=\"waiting\">{PickerNotYet} <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>"
+            : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
+
+    public const string PickerNotYet = "The AI stock picker has not picked tonight's stocks yet: it starts once the store's copy ends.";
 
     // Tonight's line in its place the morning the picker failed for the newest night: the failure.
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes

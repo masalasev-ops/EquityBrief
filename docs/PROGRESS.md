@@ -13987,3 +13987,23 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: before the picker has picked the newest night Plans and Home say so, and a replayed night's picks buy after their own night   2026-12-11
+
+Found:      the sign-off review's C32: between the night's end and the picker's picks, Plans said the picker picked N
+            tonight and Home Picked N stocks tonight, each with the night before's picks; and C33: a replay's picks
+            would buy from the first open after the replay ran, latent while no replay runs.
+Built:      Plans counts tonight's picks only where the newest running run is of the newest night, and otherwise says
+            the picker has not picked tonight's stocks yet and starts once the store's copy ends; Home says the same in
+            the picker's place. A replay's run carries no first open of its own, so its picks walk from the open after
+            their own night. Two decisions.
+Tests:      2 new: Monday 5 Oct's evening with the newest run of Friday 2 Oct says not yet on Plans and Home, then counts
+            Monday's once picked; a replay of 12 Nov run on 19 Nov's night, with bars, buys from the open of 13 Nov.
+            4676 before, 4678 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each comparison or filter the correction adds, broken one at a time. Plans'
+            night comparison reversed: red. Home's night comparison reversed: red. The replay filter matching no run:
+            red. Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

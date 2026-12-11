@@ -70,4 +70,41 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-picker-line=\"tonight\"", plans, StringComparison.Ordinal);
         Assert.StartsWith($"<section class=\"proof-banner\" role=\"alert\" data-morning=\"picker-not-run\"><p><b>{line}</b></p></section>", await Page("/screens/run"), StringComparison.Ordinal);
     }
+
+    // The evening of Monday 5 Oct 2026 after its night and before the picker has picked it, its newest run of Friday 2 Oct:
+    // Plans and Home say it has not picked tonight's stocks yet and give no count of Friday's; once it has picked Monday's,
+    // each counts Monday's picks.
+    // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+    [Fact]
+    public async Task BeforeThePickerHasPickedTheNewestNightPlansAndHomeSayItHasNotPickedYet()
+    {
+        using var store = SweptNight();
+        var starts = 0;
+
+        async Task<string> Page(string route)
+        {
+            using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-10-06T01:00:00Z").AddMinutes(starts++), SessionZones.UnitedStates));
+            using var client = host.CreateClient();
+
+            return WebUtility.HtmlDecode(await client.GetStringAsync(route));
+        }
+
+        void Ran(string run, string night) =>
+            store.Execute($"INSERT INTO judge_run (run_id, session_date, fact_version, pin_id, seed, outcome, started_at, ended_at, screened, kept, asks, asks_failed, detail, index_code, standing) VALUES ('{run}', '{night}', '{JudgeFacts.Version}', NULL, 20261005, 'picked', '2026-10-03T08:35:00Z', '2026-10-03T09:35:00Z', 10, 2, 2, 0, '', 'GSPC', 'running');");
+
+        Ran("judge-pick-20261003T083500Z-500", "2026-10-02");
+
+        var plans = await Page("/screens/tonight");
+        var home = await Page("/screens/home");
+
+        Assert.Contains($"<p class=\"picker-line\" data-picker-line=\"waiting\">{EquityBrief.Web.App.SinglePageApp.PickerNotYet} <a href=\"#/picker", plans, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-picker-line=\"tonight\"", plans, StringComparison.Ordinal);
+        Assert.Contains($"data-picked=\"not-yet\"><b>AI stock picker</b> {EquityBrief.Web.App.SinglePageApp.PickerNotYet}", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("tonight in its own paper account", home, StringComparison.Ordinal);
+
+        Ran("judge-pick-20261006T083500Z-500", StatesDay);
+
+        Assert.Contains("data-picker-line=\"tonight\" data-picked=\"0\">The AI stock picker picked none tonight.", await Page("/screens/tonight"), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-picked=\"not-yet\"", await Page("/screens/home"), StringComparison.Ordinal);
+    }
 }
