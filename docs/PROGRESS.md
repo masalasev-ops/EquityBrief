@@ -13669,3 +13669,30 @@ Carried:    the remedy writing the newest stored night's states, run from main a
             has finished; a dividend and a part sale drawn on a plan's state, not built, owed with the dividends' cash
             line after phase 24's sign-off; phase 25's sign-off, owed to a fresh session; phase 24's sign-off, owed to a
             fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.44 ruling - the answers to the sign-off review's questions   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.13, 25.4's correction, 25.13's ruling
+            and 24.59's correction of the stored plan states; in progress, this ruling and the corrections the sign-off
+            review names, in one pull request on the branch `phase-24-44-signoff-fixes` in the worktree
+            `EquityBrief-fixes`; next, a fresh session reviewing those fixes and the correction table, then the sign-off
+            after three clean sweeps in a row on the current build.
+Ordered:    the operator's 13 answers of 2026-12-11 to the questions of phase 24's first sign-off review, kept word for
+            word under "The operator's answers, 11 Dec, word for word" in
+            `prompts/2026-12-11-24.44-phase-24-signoff-first-review-report.md`, beside its coverage list and correction
+            table; and the operator's order of 2026-12-11 that a fill check reads at once when it starts and never waits
+            for a later check, kept word for word in `prompts/2026-12-11-24.44-fill-check-reads-at-once-order.md`, which
+            replaces both options of the review's question 10 for how a run waits.
+Ruled:      each answer is built in this pull request as the corrections below name it, except answer 11 (the worker's
+            Release build, done on the machine on 2026-12-11 at 3:09 pm Eastern) and answer 12 (stopping the fill
+            checks' publish on the machine until the public copy's correction lands), which are steps on the machine
+            rather than code, the correction for C26 and C13 being built here; answers 7 and 8
+            change only the words the pages draw and never a stored row of the loop or the register.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states; over main at 00e14aa0 before any change, both green: 4662 of 4662
+            tests, schema version 209; 1885 claims, 1885 passing, none unexamined, 1900 placements against a floor of 34,
+            57 checks run and passed.
+Carried:    phase 24's sign-off, owed to a fresh session after this pull request; phase 25's sign-off, owed to a fresh
+            session; phase 23's sign-off, owed and done later in a session of its own.
