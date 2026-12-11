@@ -107,7 +107,7 @@ public sealed partial class MarkRenderer
             var trade = holding.Pick;
             var parts = new List<string>
             {
-                trade.Buy is { } fill ? Formatted($"bought at {Price(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" at the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open",
+                trade.Buy is { } fill ? Formatted($"bought at {Price(fill)}") + (trade.FilledOn is { } on ? FormattableString.Invariant($" on {on:d MMM yyyy}") : string.Empty) : "it buys at the next open",
             };
             var exits = new List<string>();
 

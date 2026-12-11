@@ -44,7 +44,7 @@ public partial class ReadSurface
 
         Assert.Equal(["held", "quarter"], System.Text.RegularExpressions.Regex.Matches(lead, "data-part=\"([a-z]+)\"").Select(match => match.Groups[1].Value));
         Assert.Contains(
-            "The earnings drift picked it on 26 Oct 2026 and holds it: bought at 434.12 at the open of 27 Oct 2026; sold at the next open after a close at or above 529.64, at the next open after a close below 406.46 or after 60 trading days, about 22 Jan 2027, whichever comes first; open after 1 session; its reward to risk at the fill 3.45.",
+            "The earnings drift picked it on 26 Oct 2026 and holds it: bought at 434.12 on 27 Oct 2026; sold at the next open after a close at or above 529.64, at the next open after a close below 406.46 or after 60 trading days, about 22 Jan 2027, whichever comes first; open after 1 session; its reward to risk at the fill 3.45.",
             lead,
             StringComparison.Ordinal);
 

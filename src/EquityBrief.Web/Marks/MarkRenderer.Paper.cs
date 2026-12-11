@@ -288,7 +288,8 @@ public sealed partial class MarkRenderer
 {
     // The line every page about paper accounts carries about entries.
     // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
-    public const string EntryPriceLine = "Each entry is bought at the open of the session after the night that listed it.";
+    // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
+    public const string EntryPriceLine = "Each entry is bought after the night that listed it at its order's price, in its range from that night's close, or at the open where it opens under them.";
 
     // The line beneath the variants' table saying how a variant is adopted.
     public const string AdoptedLine = "A variant is adopted only through the monthly test and your approval on the Improvement loop.";
@@ -784,7 +785,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"paper-bought\" data-tab=\"open\" data-rows=\"{trades.Count}\"><thead><tr>");
         html.Append(TippedHeading("Stock", "the stock, opening its chart, with its company and the variants of its rule holding it open too"));
         html.Append(TippedHeading("Setup", "the family whose running revision bought it, in that family's own account"));
-        html.Append(TippedHeading("Bought", "its buy at the open of the session after the night that listed it, and that session", "r"));
+        html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Stop", "its stop tonight: the plan's, or a trailing stop raised to the highest close since its listing less the distance it trails", "r"));
         html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
@@ -864,7 +865,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"paper-bought\" data-tab=\"closed\" data-rows=\"{trades.Count}\"><thead><tr>");
         html.Append(TippedHeading("Stock", "the stock, opening its chart, with its company"));
         html.Append(TippedHeading("Setup", "the family whose running revision bought it, in that family's own account"));
-        html.Append(TippedHeading("Bought", "its buy at the open of the session after the night that listed it, and that session", "r"));
+        html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Sold", "the price it was sold at, at its target, at a close through its stop, at its cap's close or at its book's sale, and that session", "r"));
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
         html.Append(TippedHeading("Result", "what it came to in multiples of the risk its plan's close put up, with its move in per cent beneath; a holding's in per cent alone", "r"));

@@ -13933,3 +13933,25 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: no page says a plan's or a book's buy was made at the open, and a book's pick reads its range   2026-12-11
+
+Found:      the sign-off review's C12 (a) to (f) and the operator's answer 4: a held stock's headline said GAP was bought
+            at $20.84 "the price it opened at" where it opened at $21.34; the short version said "at the open of"; the
+            Accounts entry line, the paper guides and the trades' lede, the Bought tips and Picked before's tips said
+            each trade buys at the open of the session after its night. The brief's open line at `BriefScreen.cs:541`,
+            found by a test, is reached by a pick whose card stores no plan: a live book's, which buys in its range from
+            1 Dec, and the S&P 500 drift's, which buys at the open.
+Built:      each line says the price paid, or its order's price, its range's or the open where it opened under them;
+            the brief's line for a live book's pick on a ranged night gives its range in the card's words, the drift's
+            and an earlier night's keeping the open. The decisions it carries out stand.
+Tests:      1 new: the heavyweights' pick of 2 Dec at a close of 100 and a move of 2 buys at up to $101.00 with a floor
+            of $96.00 by hand, the same pick before 1 Dec and a planless rule's pick at the next open, and no paper line
+            or Picked before tip saying the open of the session after; Picked before's tips test and the held drift's
+            short version test moved to the new words. 4674 before, 4675 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds to the brief, broken. The range read for
+            the night a year before: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

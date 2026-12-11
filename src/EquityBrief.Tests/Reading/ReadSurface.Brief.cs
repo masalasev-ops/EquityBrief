@@ -76,6 +76,39 @@ public partial class ReadSurface
     internal static BriefListed PullbackListed() =>
         new(SetupFamilies.Pullback, new DecisionCardRow("GSPC", BriefNight, SetupFamilies.Pullback, "XYZ", 1, 100m, 96m, 110m, "the live rule", "{}", "[]", null, Cap: 21));
 
+    // A pick whose card stores no plan reaches the brief's open line: the heavyweights' pick of 2 Dec 2026, closing at 100 with
+    // a typical day's move of 2, buys in its range, a ceiling of 100 + 2 / 2 = 101 and a floor of 100 - 2 x 2 = 96, while the
+    // same pick before the books' ranges and a rule's with no plan buy at the next open; and no line about paper trading says a
+    // trade is bought at the open of the session after its night.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
+    [Fact]
+    public void APickWithNoPlanOnABooksNightBuysInItsRangeAndNoPaperLineSaysItBuysAtTheOpen()
+    {
+        var ranged = new DateOnly(2026, 12, 2);
+        BriefListed Heavyweight(DateOnly night) => new(HeavyweightRule.Name, new DecisionCardRow("GSPC", night, HeavyweightRule.Name, "XYZ", 1, 100m, 96m, 110m, "the live rule", "{}", "[]", null, Cap: 21));
+        string Buy(BriefInputs inputs) => BriefScreen.Of(inputs).Panels.SelectMany(panel => panel.Lines).Single(line => line.Key == "buy").Words;
+
+        var book = Buy(BriefOf(BriefMember(), Heavyweight(ranged)) with { Night = ranged });
+
+        Assert.StartsWith("Picked tonight by ", book, StringComparison.Ordinal);
+        Assert.EndsWith(". Buys at the next open if it opens at or under $101.00. If it opens higher, an order waits at $101.00 for 2 days. If it opens under $96.00, there is no trade. Tonight's close was 100.00.", book, StringComparison.Ordinal);
+        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close 100.00.", Buy(BriefOf(BriefMember(), Heavyweight(BriefNight))), StringComparison.Ordinal);
+        Assert.EndsWith(": buy at the next open, at whatever price it opens; tonight's close 100.00.", Buy(BriefOf(BriefMember(), PullbackListed()) with { Night = ranged }), StringComparison.Ordinal);
+
+        string[] lines =
+        [
+            MarkRenderer.EntryPriceLine, EquityBrief.Web.App.SinglePageApp.PaperGuide, EquityBrief.Web.App.SinglePageApp.PlainPaperGuide,
+            EquityBrief.Web.App.SinglePageApp.PlainPaperWhat, EquityBrief.Web.App.SinglePageApp.PaperWhat, .. MarkRenderer.PicksHeadings(named: false).Select(one => one.Says),
+        ];
+
+        foreach (var line in lines)
+        {
+            Assert.DoesNotContain("at the open of the session after", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("The open it was bought at", line, StringComparison.Ordinal);
+        }
+    }
+
     static IReadOnlyList<string> LinesOf(BriefView view, string panel) =>
         [.. view.Panels.Single(one => one.Key == panel).Lines.Select(line => line.Words)];
 

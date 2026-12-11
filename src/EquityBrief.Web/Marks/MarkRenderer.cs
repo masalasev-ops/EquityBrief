@@ -6522,12 +6522,12 @@ public sealed partial class MarkRenderer : IComponent
     public static IReadOnlyList<(string Heading, string Says)> PicksHeadings(bool named) =>
     [
         ("Night listed", named
-            ? "The evening the rules picked the trade. It is bought at the open of the session after that evening."
-            : "The evening the rules picked the trade. It is bought at the open of the session after that evening, and the date opens this stock's page as it stood that night."),
+            ? "The evening the rules picked the trade. It is bought after that evening at the price its order sets."
+            : "The evening the rules picked the trade. It is bought after that evening at the price its order sets, and the date opens this stock's page as it stood that night."),
         .. named ? new[] { ("Stock", "The stock, which opens its page as it stood on the night listed.") } : Array.Empty<(string, string)>(),
         ("Business that night", "The state the company's reported quarters gave it on the evening it was listed, or not read that night where none was stored yet."),
         ("Setup", "The setup the page listed the trade under. A trade listed before the page drew setups was the pullback's."),
-        ("Buy", "The open it was bought at, the session after its night. A trade whose next session is not stored yet says it buys at the next open."),
+        ("Buy", "The price it was bought at after its night: its order's price, its range's, or the open where it opened under them. A trade whose next session is not stored yet says it buys at the next open."),
         ("Stop", "The price whose close below it sells the trade at the next open to cut the loss, or the first level of a stop that trails the price."),
         (TakesProfitAt, "The one price whose close at or above it sells the trade at the next open, worked from the price it paid. A setup that trails its stop names none."),
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
