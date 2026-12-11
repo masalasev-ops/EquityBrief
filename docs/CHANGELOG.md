@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the monthly run's passed changes summed beside today's rule, at 25.9
+Authorised by: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
+Was:
+> The catalogue's Verdict sums row reading "... market series, long market bars, rule tests, every member's readings on every session, ..." and its clause on the picker's accounts followed by "; and stores every figure ..."; 13.17's last paragraph ending "... each live rule's revisions, and each of the AI stock picker's accounts with its picks and its weeks."; the stores table's Verdict trades row ending "... the table rebuilt to take them with every row copied across".
+> SCHEMA's `verdict_trade` `family` ending "... and `picker fixed 5`" and `half` "`long` or `recent`, and from 25.8 `live` for a picker account's picks", its paragraph ending "... and made its two triggers again."; `verdict_account`'s grain ending "... its half `live`." and its and `verdict_week`'s `family` "the rule's family, or from 25.8 the picker account, keyed as in `verdict_trade`".
+> BUILD_PLAN's 25.9 Builds ending "... and the Sharpe ratio and worst fall as an account."
+Now: the row reading loop proposals and walking each passed change beside today's rule, a new 13.17 paragraph on them, the last paragraph and the stores row naming them; SCHEMA's three tables keying a change and today's rule beside it in the half `recent` over the per-rule test's test years; 25.9 naming the test years as the per-rule test's, the keys, and a book's change stored as not walked.
+Why: 25.9 sums the loop's passed changes as phase 25's plan sets it; the per-rule test's years are the ones its row for the variant counts its units over, and a book's walk keeps no holding.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md - the AI stock picker's accounts summed as the rules' are, at 25.8
 Authorised by: The AI stock picker's accounts are summed as their page walks them, each pick against the same plan on every member and its sector
 Was:

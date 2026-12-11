@@ -108,7 +108,7 @@ public static class VerdictProof
     {
         var values = line.Walk?.Values ?? [];
 
-        page.Append("<h2>").Append(Html(OwnStepCandidate.NameOf(line.Index) + "'s " + Title(line.Family) + ": " + HalfWords(line.Family, line.Half, values))).Append("</h2>\n");
+        page.Append("<h2>").Append(Html(OwnStepCandidate.NameOf(line.Index) + "'s " + (VerdictLoop.IsChange(line.Family) ? VerdictLoop.Words(line.Family) : Title(line.Family)) + ": " + HalfWords(line.Family, line.Half, values))).Append("</h2>\n");
 
         if (line.State != VerdictLine.Walked)
         {
@@ -328,6 +328,7 @@ public static class VerdictProof
         return half switch
         {
             VerdictHalf.Long => "the long test's years to 2018" + span,
+            VerdictHalf.Recent when VerdictLoop.IsChange(family) => "the per-rule test's test years, as its four checks read them" + span,
             VerdictHalf.Recent => (VerdictSums.IsBook(family) ? "2019 to now, the book's own walk" : "2019 to now, the plan's test") + span,
             _ => "its live account since it started running" + span,
         };

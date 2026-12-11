@@ -13271,3 +13271,50 @@ Carried:    the check by hand against the store 25.8 names, the S&P 500 picker a
             one pick's beta, read off a proof run of this stage's build on the operator's word with its command and hours;
             version 1's account, on the operator's word; the carried items of 25.7; the weekly task; phase 24's sign-off,
             owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.9 - the loop's changes   2026-12-11
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, the pull requests of 25.7
+            and 25.8, and 25.9 on the branch `phase-25-9-loop` in the worktree `EquityBrief-phase-25`, cut from 25.8's
+            commit and taking main once 25.8 merges; next, 25.10 to 25.13.
+Ordered:    the operator's words of 2026-12-11 (see: Each stage of phase 25 merges to main once both gates are green, ahead
+            of phase 24's sign-off which stays owed).
+Built:      - `VerdictLoop`: each standing variant whose registration holds every hook of a change the monthly run passed,
+              matched as the paper accounts name it, with today's rule of its family, the first of it that is not a
+              variant; each walked over the per-rule test's test years, from the year it is judged from where it reads a
+              release reading, under a key naming the change's run and proposal; a book's change not walked.
+            - `VerdictWalks.StandingHalf`, and the long half's walk of a rule's trades made one function both call.
+            - `VerdictSums`: the index's standing history read as the per-rule test reads it where the index holds a
+              passed change, the change's family walked through the per-rule test's own code, each line with its beta,
+              same-sector line, Sharpe ratio and worst fall beside its index's fund; the proof page's headings for them.
+            - SCHEMA's three tables keying a change and today's rule; ARCHITECTURE's catalogue row reading loop proposals,
+              13.17's paragraph and stores row; the decision.
+Amended:    25.9 amends its own text, in these words. Its Builds named the test years as its four checks'; they are the
+            per-rule test's over the standing history, the years its row for the variant counts its units over, and a
+            book's change is stored as not walked, since its family's walk keeps its months and no holding (see: Each change
+            the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test
+            years).
+Measured:   worked by hand, none frozen from a run: three stocks flat at 100 with a typical move of 2, so each buy is at
+            100 with its stop at 98, 100 shares under a tenth of the account; the change at 2 a night making 1.5 and 2
+            against 0.5 and 0.25, its mean 1.375 over 2, its third pick open and no trade; today's rule making 1.5 and -1,
+            its mean 0 over 2, its pick before the test year left out; the change's account 100,700 and Sharpe ratio
+            3.588 over nine weeks with no fall, today's 100,100, Sharpe ratio 0.636 and a fall of 200 / 100,300 not back
+            yet; SPY's 1% in the second week, its Sharpe ratio 2.404; AAA's result after beta 1.5 - 1.2 x 0.5 = 0.9, BBB's
+            2, the change's beta 1 and result after beta 1.45; each closed pick with one other Energy member.
+Tests:      3 new: the change found by its hooks with today's rule beside it, a family with no rule but its variants and a
+            book's change; the change's picks, account, beta, sector and Sharpe ratio and today's beside it; the change's
+            count equal to the units of the per-rule test row written for it. 4641 before, 4644 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: the first assertion of the stage's first expectations file, `loop.json`'s count
+            of changes. `VerdictLoop.Changes` matching each variant against the change without reading its registration:
+            red, 0 changes where 1 was worked. Restored before anything was committed.
+Claims:     1879, none new: the stage adds rows to stores already claimed.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4644 of 4644 tests ran with none failed, migrations 0 to
+            208 with none pending, schema version 208, against `data-ci` and never `data`; the phase report 69 tables, 1879
+            claims, 1879 passing, none out of scope and none unexamined, 1894 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the check by hand against the store 25.9 names, one change's trades over the test years against its card's
+            count by query on `loop_rule`, read off a proof run of this stage's build on the operator's word with its
+            command and hours; a book's change walked a holding at a time; the carried items of 25.8; the weekly task;
+            phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

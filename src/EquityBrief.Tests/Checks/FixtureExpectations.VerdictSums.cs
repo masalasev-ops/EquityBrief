@@ -56,6 +56,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Candidates/RevisionReasons.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictPicker.cs",
         "src/EquityBrief.Core/Paper/AccountOrderWork.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictLoop.cs",
         "src/EquityBrief.Worker/Loop/RuleTests.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.cs",
         "src/EquityBrief.Worker/Loop/WalkForwardTester.Books.cs",
