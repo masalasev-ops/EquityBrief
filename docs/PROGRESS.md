@@ -13113,3 +13113,39 @@ Carried:    the checks by hand against the store 25.6 names, one pick's move and
             on the operator's word with its command and hours; 25.1's to 25.5's proof runs and checks by hand, on the same
             word; the weekly task, registered by the operator after the merge; the merge itself, on the operator's word;
             phase 24's sign-off, owed to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 25.6 ruling - each stage merged to main as it is done, main merged in, and the store read for the proofs and the reasons   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.6; in progress, this ruling, main merged
+            in, and 25.0 to 25.6 to main as one pull request; next, 25.7 to 25.13, each on a branch of its own cut from
+            main in the worktree `EquityBrief-phase-25` and merged by a pull request of its own once both gates are green.
+Ordered:    the operator's words of 2026-12-11, word for word in `prompts/2026-12-11-25.6-merge-each-stage.md`: "This is
+            why i think you need to create PRs and merge as you get every stage done. There will be corrections and
+            whatever else. Once you are done fixing and are at a proper mergeable state please merge and then continue
+            with next stages"; their answers on the store's register, the sums' waits, SPY and the proof runs; and "no
+            sums dont need to wait." (see: Each stage of phase 25 merges to main once both gates are green, ahead of phase
+            24's sign-off which stays owed)
+Built:      - `main` at fcaa1cf0 merged into the branch, the work after the night and the picker's own task with it: the
+              records' entries kept whole, main's before the branch's; `RunningWork`'s waiting runs holding both sides'.
+            - The decision superseding the one that held every merge until phase 24's sign-off, the earlier one moved
+              whole to the superseded decisions' archive; the plan's text, its changelog entry, and the account card's
+              line "Both without dividends." beneath its summary. The sums' waits are as 25.1 built them.
+Store:      read-only, on the operator's word, each command named here before it runs, nothing running under the data
+            root's `running/` at its start. The register: `python -I register_read.py <data root> register.json`, a
+            script kept outside the repository opening the store with `mode=ro`, reading `candidate_register` whole and
+            `loop_decision`, `loop_applied` and `provisional_setting`, refusing while `running/` names a run, its start
+            and length stated in 25.7's entry. The proof runs of 25.1 to 25.6, one run: with `EquityBrief__DataRoot` at
+            the checkout's `data`, `dotnet src/EquityBrief.Worker/bin/Debug/net10.0/EquityBrief.Worker.dll verdict-sums
+            --proof` from this tree's Debug build, the store's every row count read before and after by `python -I
+            store_counts.py <data root> <file>`, outside the repository and opening the store with `mode=ro`. The checks
+            by hand each stage names, by `python -I proof_checks.py <data root> <proof page>`, outside the repository and
+            opening the store with `mode=ro`, its queries and results stated in 25.7's entry.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4631 of 4631 tests ran with none failed, migrations 0 to
+            206 with none pending, schema version 206, against `data-ci` and never `data`; the phase report 69 tables, 1878
+            claims, 1878 passing, none out of scope and none unexamined, 1893 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    the weekly task, registered by the operator once 25.1 has merged; phase 24's sign-off, owed to a fresh session;
+            phase 23's sign-off, owed and done later in a session of its own.

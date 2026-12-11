@@ -7,6 +7,23 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-11 - docs/BUILD_PLAN.md - phase 25's stages merged to main as each is done, and the answers on the store's reading, the sums' waits and SPY, at the 25.6 ruling
+Authorised by: Each stage of phase 25 merges to main once both gates are green, ahead of phase 24's sign-off which stays owed
+Was:
+> "and nothing of phase 25 merges before it, as rule 2 has it (see: Phase 25 is planned and built before phase 24's sign-off, which stays owed and comes before any of it merges)"
+> "Registering the sums job's weekly task once the phase has merged. The merge, after phase 24's sign-off. No spend."
+> "The branch stays local until the rebase; if it has been pushed by then, the rebased branch goes up under a new name, since force-push is refused."
+> "- **The rebase.** 24.59 and 24.60a to 24.60d had all merged when the branch was cut, so it holds 24.59's layout and the documents' reader from its first commit. Before the page stages it is rebased onto `main`'s newest, its migrations numbered after `main`'s newest."
+> "- **The records at the rebase.**"
+> "- **The pull request.** After 25.13 one pull request carries every stage. It merges after phase 24's sign-off with both gates green over its exact tree, and the merge applies its migration."
+> "**The rebase.** Before the page stages the branch is rebased onto `main`'s newest, its migrations numbered after `main`'s newest, this section kept in the live `BUILD_PLAN.md` and each of the branch's PROGRESS, CHANGELOG and DECISIONS entries placed in the live file after `main`'s newest, and both gates run again. Then the copy for the page stages is made"
+> "Only then are the branch's migrations applied to the copy alone and the sums job's full run made over it."
+> "The migration takes the number after `main`'s newest at the rebase." and "numbered after 25.1's at the rebase."
+> "saved at the rebase"
+> "**After it:** the pull request is opened. It merges after phase 24's sign-off. The merge applies the migration."
+Now: the operator's ruling of 2026-12-11 and their answers of that night stated beneath the ruling of 2026-12-10, setting rule 2 aside, citing the decision that supersedes; the stages merged by pull request as they are done, 25.0 to 25.6 together and each later stage on its own branch, `main` merged in before each and never rebased onto; the copy before the page stages made and read as before, the sums' full run over it; the weekly task registered once 25.1 has merged; the account card's line "Both without dividends." beneath its summary.
+Why: the operator's word of 2026-12-11, word for word in `prompts/2026-12-11-25.6-merge-each-stage.md`, that each stage goes to main as it is done so corrections land once.
+
 ### 2026-12-10 - docs/ARCHITECTURE.html - each closed pick's move against the index's middle member, at 25.6
 Authorised by: Picking against trading counts the picks that rose more than the index's middle stock over the days held
 Was:
