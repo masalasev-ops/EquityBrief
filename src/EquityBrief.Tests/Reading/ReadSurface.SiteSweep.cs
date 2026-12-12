@@ -14,6 +14,10 @@ namespace EquityBrief.Tests.Reading;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 public partial class ReadSurface
 {
+    // How long a page took is the machine's while the suite runs beside it, so a slow page, and a first drawing past the limit
+    // kept as information, are no finding of what was drawn.
+    static bool OfItsTime(SiteSweepFinding finding) => finding.Kind is SiteSweepResult.Slow or SiteSweepResult.Drawn;
+
     internal static string[] SiteSweepScreenRows =>
     [
         CheckReach.Key("15.24 Home", "The site sweep's banner"),
@@ -108,8 +112,7 @@ public partial class ReadSurface
         Assert.True(sweep.Pages.Count > 200, $"{sweep.Pages.Count} pages");
         Assert.True(sweep.Assertions > 1200, $"{sweep.Assertions} assertions");
 
-        // How long a page took is the machine's while the suite runs beside it, so a slow page is no finding of what was drawn.
-        var drawn = sweep.Findings.Where(finding => finding.Kind != SiteSweepResult.Slow).ToArray();
+        var drawn = sweep.Findings.Where(finding => !OfItsTime(finding)).ToArray();
 
         Assert.True(drawn.Length == 0, drawn.Length + " findings:\n" + string.Join("\n", drawn.Take(40).Select(finding => finding.Kind + ": " + SiteSweepResult.Line(finding))));
     }
@@ -206,6 +209,7 @@ public partial class ReadSurface
 
         Assert.Equal("it took 21.9 seconds as first drawn after the night, and 0.5 seconds while another run still went on", SiteSweep.Timed(page, TimeSpan.FromSeconds(0.46), alone: false).Words);
         Assert.Equal(SiteSweepResult.Slow, SiteSweep.Timed(page, null, alone: true).Kind);
+        Assert.Equal((true, true, false), (OfItsTime(SiteSweep.Timed(page, TimeSpan.FromSeconds(0.46), alone: true)), OfItsTime(orders), OfItsTime(orders with { Kind = SiteSweepResult.Counts })));
         Assert.True(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), (EquityBrief.Core.Configuration.RunningWork.AfterNight, 2)]));
         Assert.False(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), ("off-peak", 3)]));
     }

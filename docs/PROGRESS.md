@@ -14423,3 +14423,19 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the night of 11 Dec's stored states keep the close stop note on MTN until a night or the states written
             again by the merged code store them afresh.
+
+### 24.56 - correction: the sweep's tests leave out a first drawing kept as information, as they leave out a slow page   2026-12-12
+
+Found:      `tools/ci.ps1` over the correction above, on 12 Dec: one test red, the sweep over a constructed night
+            finding "drawn" on Reached today beside the findings it plants. A page past the limit as first drawn and
+            under it drawn again is kept as information, and under the suite's load any page may be; three sweep tests
+            left out a slow page alone, so whether they pass rests on how busy the machine is.
+Built:      the three tests leave out a page's time either way, through one test of a finding's kind.
+Tests:      none new; the timing test holds a first drawing kept as information and a slow page left out and a count
+            kept. 4698 before, 4698 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the correction adds, made to leave out a slow page alone as before.
+            The timing test: red, the first drawing kept as information read as a finding. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
