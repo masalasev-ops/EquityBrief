@@ -14354,3 +14354,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.21 - correction: an earlier revision's plan trade a replay reproduced sells by the stop its plan placed from its fill   2026-12-12
+
+Found:      the pages read after PR 938's merge on 12 Dec, over the night of 11 Dec with its plan states written again by
+            the merged code: MTN's open trade on the S&P 400's pullback, revision 2, drawn on Paper trading's page for
+            that revision with the $149.06 stop its listing stored and "Closed under its stop on 11 Dec; sells at the
+            next open", where its plan placed $127.25 from its fill and its stock's page draws $127.25. The sweep of 11
+            Dec found the same row. C29's fix maps an account's earlier revisions' own trades to their plans; the trades
+            a replay under an earlier revision reproduced, kept apart and walked and drawn as that revision's, kept the
+            stop and target their listing stored.
+Built:      those trades take the stop, take-profit and trail their plan placed from the fill, found as C29's are.
+Tests:      1 new: MTN kept among a replayed revision's trades takes $127.25, and that revision's walk holds it on
+            $127.25 over closes of $135 with no sale. 4695 before, 4696 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the correction adds where a replayed revision's trade finds its
+            plan, made to find none. The new test: red, the stop $149.06. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

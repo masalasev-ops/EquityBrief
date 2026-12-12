@@ -75,11 +75,27 @@ public static class PlannedTrades
                 }
                 : account;
 
-            yield return account.Listed is not null && !account.Book && mapped.Earlier is { Count: > 0 } earlier && earlier.Any(one => EarlierPlan(account, one.Trade, one.Version) is not null)
-                ? mapped with
+            if (account.Listed is null || account.Book)
+            {
+                yield return mapped;
+
+                continue;
+            }
+
+            if (mapped.Earlier is { Count: > 0 } earlier && earlier.Any(one => EarlierPlan(account, one.Trade, one.Version) is not null))
+            {
+                mapped = mapped with
                 {
                     Earlier = [.. earlier.Select(one => EarlierPlan(account, one.Trade, one.Version) is { } row ? (Planned(one.Trade, row), one.Result, one.Version) : one)],
-                }
+                };
+            }
+
+            // A trade an earlier revision listed that a replay under its revision reproduced is walked as that revision's own and
+            // sells by the same plan.
+            PlannedTradeRow? SamePlan(PaperTrade trade) => EarlierPlan(account, trade, PaperBooks.VersionAt(account.Revisions, trade.ListedOn));
+
+            yield return mapped.Same is { Count: > 0 } same && same.Any(one => SamePlan(one.Trade) is not null)
+                ? mapped with { Same = [.. same.Select(one => SamePlan(one.Trade) is { } row ? (Planned(one.Trade, row), one.Result) : one)] }
                 : mapped;
         }
     }

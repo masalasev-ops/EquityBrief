@@ -134,6 +134,34 @@ public partial class ReadSurface
         Assert.Equal(127.25m, Assert.Single(walk.Trades).Trade.Stop!.Value);
     }
 
+    // The same MTN where a replay under revision 2 reproduced it, so the account keeps it in the trades its revision's replay
+    // carried rather than its earlier revisions' own: Paper trading's page for revision 2 draws it from that list, and its walk
+    // holds it on $127.25 there too, never on the $149.06 its listing stored.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void AReplayedEarlierRevisionsPlanTradeSellsByTheStopItsPlanPlacedFromItsFill()
+    {
+        var listed = new DateOnly(2026, 11, 13);
+        var bought = new DateOnly(2026, 11, 23);
+        var mtn = new PaperTrade("MTN", bought, 145.00m, 149.06m, null, null, null, 1, Listed: listed, Target: 163.99m);
+        var order = new EquityBrief.Core.Loop.PlanOrder("words", "1.13 typical days under the close", 147.5, 10, EquityBrief.Core.Loop.PlanPoints.TypicalStop(4), 140, null, 4.4375, null, [], null, null, 63);
+        var row = new PlannedTradeRow("the live pullback rule, revision 2", "MID", "pullback", "MTN", listed, 1, 152.61m, 149.06m, null, null, 10, order, bought, 145.00m, false, null, null, null);
+        var account = new PaperAccountSource("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", null, false, [], bought, Listed: "the live pullback rule, revision 3")
+        {
+            Same = [(mtn, null)],
+        };
+
+        var held = Assert.Single(Assert.Single(PlannedTrades.Accounts([account], [row])).Same);
+
+        Assert.Equal((145.00m, 127.25m), (held.Trade.Buy, held.Trade.Stop!.Value));
+
+        DateOnly[] sessions = [bought, new(2026, 11, 24), new(2026, 12, 10)];
+        var walk = Assert.Single(PaperBooks.EarlierWalks(Assert.Single(PlannedTrades.Accounts([account], [row])), AccountSettings.Example, sessions, sessions[^1], (_, _) => 135m)).Walk;
+        var walked = Assert.Single(walk.Trades);
+
+        Assert.Equal((127.25m, (DateOnly?)null), (walked.Trade.Stop!.Value, walked.Trade.Ended));
+    }
+
     // MSCI and MO on the S&P 500's pullback as the account bought them in November, each a second time while it held the first, and
     // beside them a stock sold before it was bought again and one held once: the second trades of the two alone say so, on the states
     // every page reads, on the stock's plans, on Past picks and on Accounts, whose header says the account holds two stocks twice. A
