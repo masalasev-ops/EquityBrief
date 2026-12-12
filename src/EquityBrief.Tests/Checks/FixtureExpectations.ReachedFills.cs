@@ -157,6 +157,31 @@ public partial class FixtureExpectations
         Assert.Contains("<td class=\"num\" data-filled=\"351.01\" data-from=\"bar\" data-fill-words>Order filled at $351.01<small>Buys $345.00 to $357.01 · day low $349.50 · from the day's bar</small><small class=\"rt-at-phone\">Price at the check $350.20</small></td><td class=\"num\" data-at-check>$350.20</td>", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
     }
 
+    // A past day whose stored bar a later dividend lowered by 2 per cent is read as it traded: its stored open of $344.00 traded
+    // at $350.88 inside the range from $345 to $357.01, so the buy is drawn filled at that open with its day low of $349.35, and
+    // never as opened under its floor.
+    // see: The pages and the fill checks compare an order's level with the session's prices as they traded, as the night's walk does
+    [Fact]
+    public async Task APastDaysBarLoweredByALaterDividendIsReadAsItTraded()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var day = new DateOnly(2026, 11, 30);
+        const string picker = "the AI stock picker on the S&P 500";
+        Watched[] watched = [new("GSPC", ReachChecks.Buy, picker, "CBOE", day.AddDays(-3), null, 357.01m, 345m)];
+        var quotes = new RecordedLows([new DayLow("CBOE", InNewYork(day, 9, 45), 349.6m) { Open = 350.91m, High = 352m, Last = 350.2m }]);
+        var phone = new NtfyMessages(new HttpClient(new RecordedNtfy(HttpStatusCode.OK)) { BaseAddress = new Uri(NtfyMessages.Address) }, null);
+
+        Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 10, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(10, 0), watched, true, TextWriter.Null));
+
+        store.Execute("INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('CBOE', '2026-11-30', '344.00', '350.00', '342.50', '350.00', 1000, 'bulk', '2026-12-10T23:10:00Z', '357.00');");
+
+        var view = await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day.AddDays(10), 21, 0), SessionZones.UnitedStates)).ReachedAsync("GSPC", InNewYork(day, 21, 0), NewYork);
+        var row = Assert.Single(view.Buys);
+
+        Assert.Empty(view.Outside);
+        Assert.Equal((350.88m, 350.88m, 349.35m, true), (row.FilledAt!.Value, row.Open!.Value, row.Seen!.Value, row.FromBar));
+    }
+
     // From the operator's order of 2026-12-04: four orders that reached $100, one the account bought, one it had no cash for, one
     // still waiting and one the night has not recorded. Only the two the account did not buy read "Would have filled at", each
     // keeping its reason, under a heading covering both; a light stands on each stock's own name at the height of its capitals.

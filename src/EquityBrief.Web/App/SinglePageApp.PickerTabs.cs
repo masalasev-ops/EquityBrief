@@ -80,9 +80,15 @@ public sealed partial class SinglePageApp
 
     static string IndexQuery(UniverseChoice reading) => reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word;
 
-    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them.
-    public static string PickerTonightLine(int picked, UniverseChoice reading) =>
-        string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{picked}\">The AI stock picker picked {(picked == 0 ? "none" : picked.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
+    // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them; where its
+    // newest run is of an earlier night, that it has not picked tonight's yet.
+    // see: The AI stock picker's tonight line is drawn only once it has picked the page's night, and says it has not picked yet before
+    public static string PickerTonightLine(int? picked, UniverseChoice reading) =>
+        picked is not { } count
+            ? $"<p class=\"picker-line\" data-picker-line=\"waiting\">{PickerNotYet} <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>"
+            : string.Create(CultureInfo.InvariantCulture, $"<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"{count}\">The AI stock picker picked {(count == 0 ? "none" : count.ToString(CultureInfo.InvariantCulture))} tonight. <a href=\"{PickerTabRoute}{IndexQuery(reading)}\">See its picks</a></p>");
+
+    public const string PickerNotYet = "The AI stock picker has not picked tonight's stocks yet: it starts once the store's copy ends.";
 
     // Tonight's line in its place the morning the picker failed for the newest night: the failure.
     // see: The AI stock picker starts as the store's copy ends and is never stopped, its picks for the first open after it finishes
@@ -579,15 +585,24 @@ public sealed partial class SinglePageApp
     }
 
     // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing give-up price or
-    // at its time limit; none where the walk named none. A sale fills at the next open, so its price alone cannot say why.
-    public static string WhySold(JudgeHeld held) => held.EndedBy switch
+    // at its time limit; none where the walk named none. A sale fills at the next open, so its price alone cannot say why. A
+    // trade that sold half at its take-profit names that half, its session and its price, before the rest.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static string WhySold(JudgeHeld held)
     {
-        Core.Loop.PlanPoints.Stopped => "closed under its stop",
-        Core.Loop.PlanPoints.Reached => "reached its take-profit",
-        Core.Loop.PlanPoints.Trailed => "sold on its trailing give-up price",
-        Core.Loop.PlanPoints.Timed => "reached its time limit",
-        _ => "sold",
-    };
+        var why = held.EndedBy switch
+        {
+            Core.Loop.PlanPoints.Stopped => "closed under its stop",
+            Core.Loop.PlanPoints.Reached => "reached its take-profit",
+            Core.Loop.PlanPoints.Trailed => "sold on its trailing give-up price",
+            Core.Loop.PlanPoints.Timed => "reached its time limit",
+            _ => "sold",
+        };
+
+        return held.HalfSoldOn is { } on && held.HalfSale is { } half
+            ? $"sold half at its take-profit for {Dollars(half)} on {DayOf(on)}, and the rest {why}" + (held.RestSale is { } rest ? $" for {Dollars(rest)}" : string.Empty)
+            : why;
+    }
 
     static string ClosedTrades(JudgeVersionView version, JudgeTradesLink link, Func<string, DateOnly, DateOnly, bool>? untold = null)
     {

@@ -20,7 +20,7 @@ public static class PickerMorning
 
     // When it starts and which open its picks are for, as the Run page and RUNBOOK state them.
     public const string Times =
-        "The AI stock picker starts as the store's copy ends, about 3:35 am ET, once every other run writing has ended, and runs to its end, never stopped or skipped; a night's picks are for that morning's open where it finishes before 9:30 am ET, and otherwise for the next market day's.";
+        "The AI stock picker starts as the store's copy ends, about 3:35 am ET, once every other run writing has ended, and runs to its end, never stopped or skipped; a night's picks are for that morning's open where it finishes before 9:30 am ET on a market day, and otherwise for the next market day's.";
 
     // The first open after the picker finished: 9:30 in New York on the first session after the night whose open is later than
     // the instant it finished, the exchange's closures read off its pinned table, and a weekday read as a session past it.
@@ -78,7 +78,7 @@ public static class PickerMorning
             [.. kept.Select(at => bars.Sessions[at])],
             [.. kept.Select(at => bars.Opens[at])],
             [.. kept.Select(at => bars.Closes[at])],
-            bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null);
+            bars.Lows is { } lows ? [.. kept.Select(at => lows[at])] : null) { Splits = bars.Splits };
     }
 
     public static string Stamp(DateOnly night) => night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

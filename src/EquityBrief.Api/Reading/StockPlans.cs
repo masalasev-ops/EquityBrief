@@ -56,8 +56,9 @@ public static class StockPlans
             live,
             every,
             live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
-            live.Length == 0 ? Closest(nearest) : null)
+            live.Length == 0 && ReachedOf(states, nearest, named) is null ? Closest(nearest) : null)
         {
+            Reached = live.Length == 0 ? ReachedOf(states, nearest, named) : null,
             Sold = [.. Together(every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker), states)],
         };
     }
@@ -196,6 +197,15 @@ public static class StockPlans
         return notes;
     }
 
+    // An order that reached its price and was not bought, on or after the closest night, names itself in that night's place and
+    // in place of the line saying no plan or trade stands:
+    // "Bounce in an uptrend's order of 24 Nov: Reached its price on 10 Dec, not bought: no free cash in the account."
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    static string? ReachedOf(IReadOnlyList<OrderStatus> states, NearestNight? nearest, Func<string, string?>? named) =>
+        states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: { } on } && (nearest is null || on >= nearest.Night)).MaxBy(state => state.ReachedOn) is { } reached
+            ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
+            : null;
+
     // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
     public static string Closest(NearestNight? nearest)
     {
@@ -221,7 +231,10 @@ public static class StockPlans
     static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named)
     {
         var own = named?.Invoke(state.Who);
-        var rule = own ?? OrderChanges.RuleOf(state.Who);
+        // A page holding the plans of more than one index names each rule's index, so two indexes' rules of one setup read apart.
+        // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+        var rule = own ?? OrderChanges.RuleOf(state.Who)
+            + (states.Select(one => one.Index).Distinct(StringComparer.Ordinal).Skip(1).Any() ? " on the " + (EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index) : string.Empty);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
@@ -306,7 +319,8 @@ public static class StockPlans
 
             case OrderStatus.Sold:
                 var made = state.Paid is { } paid && paid > 0m ? Statistic.FromRatio((state.SoldAt!.Value / paid) - 1m) : 0;
-                double? risked = state.Paid is { } bought && state.Stop is { } stop && bought > stop ? Statistic.FromRatio((state.SoldAt!.Value - bought) / (bought - stop)) : null;
+                // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+                var risked = Core.Cards.PaperAccount.PerDollar(state.Paid, state.Stop, state.SoldAt);
 
                 return (
                     $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " on " + why : string.Empty)}",
@@ -322,6 +336,11 @@ public static class StockPlans
                     var standing = states.FirstOrDefault(other => other != state && other.Who == state.Who && other.Listed < state.Listed && !other.Unbought);
 
                     return (MetAgainWords(standing), standing is null or { Kind: OrderStatus.Sold } ? "no trade" : "open", null);
+                }
+
+                if (state.ReachedOn is not null)
+                {
+                    return (state.Words, "no trade", null);
                 }
 
                 var reason = state.Reason ?? "no reason recorded";

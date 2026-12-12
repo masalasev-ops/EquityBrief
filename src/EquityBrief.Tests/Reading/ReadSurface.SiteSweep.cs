@@ -1,7 +1,10 @@
+using System.Text.RegularExpressions;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
+using EquityBrief.Web.Marks;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -162,6 +165,51 @@ public partial class ReadSurface
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"3 planted\" counts 3 over a line saying there are none");
     }
 
+    // The S&P 400's accounts page past 3 seconds as first drawn and quick when timed again with nothing else running is no
+    // finding, its first time kept as information, while its orders page past it both times is slow by its second time; the wait for
+    // quiet runs only the sweep and the work after the night started it, and a wait given up says another run went on.
+    // see: A page is held to 3 seconds as timed with nothing else running, its time first drawn after the night kept beside it
+    [Fact]
+    public async Task APageSlowOnlyAsFirstDrawnIsTimedAgainWithNothingElseRunningAndKeptAsInformation()
+    {
+        using var store = SweptNight();
+        var asked = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        var sweep = await SweepAsync(store, async (route, status, body) =>
+        {
+            asked[route] = asked.GetValueOrDefault(route) + 1;
+
+            if ((route == "/screens/paper/accounts?universe=400" && asked[route] == 1) || route == "/screens/paper/orders?universe=400")
+            {
+                await Task.Delay(SiteSweep.Limit + TimeSpan.FromMilliseconds(300));
+            }
+
+            return (status, body);
+        });
+
+        const string Accounts = "Paper trading's accounts (#/paper/accounts?universe=400)";
+
+        Assert.DoesNotContain(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Slow } && finding.Page == Accounts);
+
+        var kept = Assert.Single(sweep.Findings, finding => finding.Page == Accounts);
+
+        Assert.Equal(SiteSweepResult.Drawn, kept.Kind);
+        Assert.Matches(@"^it took 3\.\d seconds as first drawn after the night, and 0\.\d seconds with nothing else running$", kept.Words);
+        Assert.Equal(2, asked["/screens/paper/accounts?universe=400"]);
+
+        var orders = Assert.Single(sweep.Findings, finding => finding.Page.EndsWith("(#/paper/orders?universe=400)", StringComparison.Ordinal) && finding.Kind == SiteSweepResult.Slow);
+
+        Assert.Matches(@"^it took 3\.\d seconds to answer with nothing else running, past the 3 allowed, and 3\.\d seconds as first drawn after the night$", orders.Words);
+        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([kept]));
+
+        var page = new SiteSweep.Drawn("#/marking", string.Empty, string.Empty, 200, string.Empty, TimeSpan.FromSeconds(21.9), Newest: true);
+
+        Assert.Equal("it took 21.9 seconds as first drawn after the night, and 0.5 seconds while another run still went on", SiteSweep.Timed(page, TimeSpan.FromSeconds(0.46), alone: false).Words);
+        Assert.Equal(SiteSweepResult.Slow, SiteSweep.Timed(page, null, alone: true).Kind);
+        Assert.True(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), (EquityBrief.Core.Configuration.RunningWork.AfterNight, 2)]));
+        Assert.False(SiteSweep.NothingElseRuns([(SiteSweep.Verb, 1), ("off-peak", 3)]));
+    }
+
     // A tab's figure the page it opens does not draw, and a count above nought over a table with no row.
     [Fact]
     public void TheSweepFindsATabAgainstItsPageAndACountOverAnEmptyTable()
@@ -208,6 +256,37 @@ public partial class ReadSurface
         Assert.Single(SiteSweep.Leftovers("<a href=\"#/name/MA\">If You Invested $1000 in MasterCard a Decade Ago</a>"));
         Assert.Single(SiteSweep.Leftovers("<a href=\"https://example.com/a\">A title</a> <td>$1400.94</td> <a href=\"https://example.com/b\">Another</a>"));
         Assert.Empty(SiteSweep.Leftovers("<script>let x = null; undefined;</script><style>.a{}</style><td>$12.50</td>"));
+    }
+
+    // Each page and view the sweep found is named in the page's words with its address as the line's link, every page's time
+    // names the page it drew, and the sweep fails a page drawing an address, a key with its value or a route's blank as text.
+    // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
+    [Fact]
+    public void TheRunPageNamesEachSweptViewAndRouteInWordsAndTheSweepFailsAnAddressDrawnAsText()
+    {
+        var finding = new SiteSweepFinding(SiteSweep.NameOf("#/paper/rule/drift/revision-1?page=2&tab=not-placed&universe=600"), "S&P 600", "account=fixed-five, nights=2, page=2, tab=not-placed, day=2026-12-09", SiteSweepResult.Slow, "it took 4.0 seconds");
+
+        Assert.Equal("Paper trading, a rule, S&P 600, the fixed five account, nights 2, page 2, the not placed tab, the night of 9 Dec 2026: it took 4.0 seconds", SiteSweepResult.Line(finding));
+
+        var card = MarkRenderer.SweepCard([new SiteSweepResult(new DateOnly(2026, 12, 10), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, 10, 10, [finding])]);
+        var line = Regex.Match(card, "<li data-kind=\"time\"[^>]*>(?<line>.*?)</li>", RegexOptions.Singleline).Groups["line"].Value;
+
+        Assert.Contains("<a href=\"#/paper/rule/drift/revision-1?page=2&amp;tab=not-placed&amp;universe=600\">Open the page</a>", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("#/", SiteSweep.Visible(line), StringComparison.Ordinal);
+        Assert.DoesNotContain("=", SiteSweep.Visible(line), StringComparison.Ordinal);
+
+        Assert.Equal("Run", SinglePageApp.RouteName("/screens/run/{night?}"));
+        Assert.Equal("Paper trading", SinglePageApp.RouteName(SinglePageApp.PaperServerPattern));
+        Assert.Equal("A stock's chart, weekly", SinglePageApp.RouteName("/screens/chart/{ticker} weekly"));
+        Assert.Equal("Quotes for its ticker", SinglePageApp.RouteName(SinglePageApp.QuoteRoute + "{ticker}"));
+        Assert.Equal("Taken exit for its ticker for its taken at", SinglePageApp.RouteName(SinglePageApp.ExitPostRoute + "{ticker}/{takenAt}"));
+
+        foreach (var text in new[] { "Paper trading (#/paper/rule/drift/revision-1)", "the view page=2, tab=not-placed", "/screens/run/{night?}" })
+        {
+            Assert.NotEmpty(SiteSweep.Leftovers("<td>" + text + "</td>"));
+        }
+
+        Assert.Empty(SiteSweep.Leftovers("<td>A stock's chart, weekly; 2 + 2 = 4; see https://example.com/a?x=1&amp;y=2 and Open the page</td>"));
     }
 
     // A release's guidance passage and the sweep's own findings quote what their source wrote, and are read for no token; the
@@ -260,7 +339,7 @@ public partial class ReadSurface
 
         Assert.Equal(2, found.Count);
         Assert.All(found, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
-        Assert.Equal("Marking (#/marking): it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
+        Assert.Equal("Marking: it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
         Assert.Equal("S&P 600", found[1].Index);
 
         var drawn = SiteSweep.DrawnTimes(main);
@@ -293,7 +372,7 @@ public partial class ReadSurface
 
         Assert.NotNull(stale);
         Assert.Equal(SiteSweepResult.Stale, stale.Kind);
-        Assert.Equal("Run (#/run/): it answered with a drawing made before the last job finished, so it may show figures that have changed since", SiteSweepResult.Line(stale));
+        Assert.Equal("Run: it answered with a drawing made before the last job finished, so it may show figures that have changed since", SiteSweepResult.Line(stale));
         Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:30:12Z"), ended));
         Assert.Null(SiteSweep.Stale(Page("2026-12-09T04:35:00Z"), ended));
         Assert.Null(SiteSweep.Stale(Page(null), ended));

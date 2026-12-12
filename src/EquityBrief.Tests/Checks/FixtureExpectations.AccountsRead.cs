@@ -57,7 +57,7 @@ public partial class FixtureExpectations
         var book = new OrderStatusBook(night, true, OrderStatuses.Of(indices[0], night, true));
         var idxxRecorded = AccountProof.RecordedOf(ReachChecks.Reached, 730.11m, new TimeOnly(10, 0), book.Of(picker.Who, "IDXX", ChangePrevious));
 
-        Assert.Equal("Not bought: no cash at the open", idxxRecorded);
+        Assert.Equal("Not bought: " + OrderStatuses.NoFreeCash, idxxRecorded);
         Assert.Empty(AccountProof.Check(night, indices, stored, [new AccountProof.ReachedBuy("GSPC", picker.Who, "IDXX", idxxRecorded)]));
 
         // A fill line naming the shares a close would size, 51, against the account's 66.

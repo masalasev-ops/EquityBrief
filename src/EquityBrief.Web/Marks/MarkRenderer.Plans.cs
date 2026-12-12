@@ -19,6 +19,10 @@ public sealed record PlanEntryView(string Group, string Family, string Ticker)
     // see: A stock bought on the night is drawn as bought on every page that night and never as waiting
     public const string BoughtToday = "bought";
 
+    // An order of an earlier night that reached its price on the night drawn and that its account did not buy.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public const string Reached = "reached";
+
     public string? Company { get; init; }
 
     public DecisionCardView? Card { get; init; }
@@ -92,6 +96,7 @@ public sealed partial class MarkRenderer
         (PlanEntryView.Waiting, "Waiting to buy", "Waiting to buy, nearest its buy price first"),
         (PlanEntryView.Held, "Already held", "Already held, met the rules again"),
         (PlanEntryView.BoughtToday, "Bought today", "Bought today"),
+        (PlanEntryView.Reached, "Reached, not bought", "Reached its price today, not bought"),
     ];
 
     // The account the plans' shares and money are sized on, as the page that draws them hands it.
@@ -175,7 +180,7 @@ public sealed partial class MarkRenderer
 
         var counts = PlanGroups.ToDictionary(group => group.Group, group => entries.Count(entry => entry.Group == group.Group), StringComparer.Ordinal);
 
-        body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-bought=\"{counts[PlanEntryView.BoughtToday]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\" data-ld=\"{Escaped(baseHref)}\" data-ld-shown=\"{shownList}\">");
+        body.Append(Invariant, $"<section class=\"card tn-plans{(named is not null && chosen is not null ? " sheet" : string.Empty)}\" id=\"plans\" data-card=\"plans\" data-plans=\"{entries.Count}\" data-new=\"{counts[PlanEntryView.New]}\" data-waiting=\"{counts[PlanEntryView.Waiting]}\" data-held=\"{counts[PlanEntryView.Held]}\" data-bought=\"{counts[PlanEntryView.BoughtToday]}\" data-reached=\"{counts[PlanEntryView.Reached]}\" data-chosen=\"{Escaped(chosen?.Ticker ?? "none")}\" data-ld=\"{Escaped(baseHref)}\" data-ld-shown=\"{shownList}\">");
         body.Append("<div class=\"card-h\"><div><h2>Every plan from the latest night</h2></div></div><div class=\"card-b\">");
         var reshuffled = entries.Count(entry => entry.Planless is not null && entry.Family is EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name);
 
@@ -250,7 +255,8 @@ public sealed partial class MarkRenderer
 
         return all == 0
             ? "No stock holds a plan tonight: no setup found a new idea, no order waits for its price and no stock already held met the rules again."
-            : Formatted($"{Counted(all, "plan", "plans")}: {counts[PlanEntryView.New]} new{(reshuffled == 0 ? string.Empty : Formatted($", {reshuffled} of them from the monthly books' reshuffle"))}, {counts[PlanEntryView.Waiting]} waiting to buy, {counts[PlanEntryView.BoughtToday]} bought today and {counts[PlanEntryView.Held]} already held that met the rules again.");
+            : Formatted($"{Counted(all, "plan", "plans")}: {counts[PlanEntryView.New]} new{(reshuffled == 0 ? string.Empty : Formatted($", {reshuffled} of them from the monthly books' reshuffle"))}, {counts[PlanEntryView.Waiting]} waiting to buy, {counts[PlanEntryView.BoughtToday]} bought today and {counts[PlanEntryView.Held]} already held that met the rules again.")
+                + (counts[PlanEntryView.Reached] is var reached and > 0 ? Formatted($" {reached} {(reached == 1 ? "order reached its price today and was" : "orders reached their price today and were")} not bought.") : string.Empty);
     }
 
     // A row of the list: the ticker, the company, the setup with its swatch, and its figure: the price a new idea buys at, how
@@ -266,6 +272,7 @@ public sealed partial class MarkRenderer
             PlanEntryView.Waiting => WaitingFigure(entry, night),
             PlanEntryView.Held => HeldFigure(entry),
             PlanEntryView.BoughtToday => Formatted($"Bought on {night.ToString("d MMM", Invariant)}<br><small>{(entry.Order?.Paid is { } paid ? "at $" + Price(paid) : "its fill not stored")}</small>"),
+            PlanEntryView.Reached => Formatted($"Reached on {night.ToString("d MMM", Invariant)}<br><small>not bought</small>"),
             _ => NewFigure(entry),
         };
         var company = entry.Company is { Length: > 0 } named ? CompanyWords.Short(named) : string.Empty;
@@ -452,6 +459,7 @@ public sealed partial class MarkRenderer
             PlanEntryView.Waiting => entry.Since is { } placed ? "Waiting since " + placed.ToString("d MMM", Invariant) : "Waiting",
             PlanEntryView.Held => entry.Since is { } bought ? "Held since " + bought.ToString("d MMM", Invariant) : "Bought on an earlier night",
             PlanEntryView.BoughtToday => "Bought on " + night.ToString("d MMM", Invariant),
+            PlanEntryView.Reached => "Reached its price on " + night.ToString("d MMM", Invariant) + ", not bought",
             _ => NewWords + " · picked " + night.ToString("d MMM", Invariant),
         };
 
@@ -480,6 +488,12 @@ public sealed partial class MarkRenderer
         if (entry.Order is { Bought: { } bought })
         {
             return bought + ". It is sold by its own exits from here.";
+        }
+
+        // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+        if (entry.Group == PlanEntryView.Reached && entry.Order?.Status is { } reached)
+        {
+            return reached.Words + ". Nothing was bought, and the order waits no longer.";
         }
 
         if (entry.Order is { } order)
@@ -599,6 +613,10 @@ public sealed partial class MarkRenderer
         else if (entry.Group == PlanEntryView.BoughtToday && entry.Order is { } boughtOrder)
         {
             Figure("buy", "Bought at", (boughtOrder.Paid ?? buy) is { } paid ? "$" + Price(paid) : "not stored", "on " + night.ToString("d MMM", Invariant));
+        }
+        else if (entry.Group == PlanEntryView.Reached)
+        {
+            Figure("buy", "Reached its buy at", buy is { } reachedAt ? "$" + Price(reachedAt) : "a set level", "on " + night.ToString("d MMM", Invariant) + ", not bought");
         }
         else if (entry.Order is { } order)
         {

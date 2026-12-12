@@ -39,12 +39,13 @@ public partial class ReadSurface
 
         // AA bought on d1 at 50 over a stop at 40 paying 0.10 a share round trip, sold on d3 at 60; BB bought the same
         // session second at 20 over a stop at 19; CC bought on d2 at 10 over a stop at 5 with no cost read, still open,
-        // its closes stored after a two-for-one split as the store rescales them, 5 on d2.
+        // its closes stored after a two-for-one split as the store rescales them, 5 on d2, so its buy on the shares the store
+        // holds now, which it is marked from, is 10 over 2, 5.
         PaperTrade[] trades =
         [
             new("AA", d1, 50m, 40m, d3, 60m, 0.10m, 1),
             new("BB", d1, 20m, 19m, null, null, 0.02m, 2),
-            new("CC", d2, 10m, 5m, null, null, null, 1),
+            new("CC", d2, 10m, 5m, null, null, null, 1, MarkedFrom: 5m),
         ];
         var closes = new Dictionary<(string, DateOnly), decimal>
         {

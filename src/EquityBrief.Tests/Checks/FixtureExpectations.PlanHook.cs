@@ -73,6 +73,41 @@ public partial class FixtureExpectations
     static PlanOrder OrderAt(double? level) =>
         new(DistanceStaged.Words, PlanPoints.DistanceEntry(2), level, 5, PlanPoints.TypicalStop(2), 95, null, 1, 103, [], null, null, 10);
 
+    // A plan selling on its 2-session RSI over a dividend: the stock went ex-dividend on the sixth session, its close as traded
+    // falling 2 per cent more than its stored close. The RSI is the rule's signal, read over the stored closes it was chosen on,
+    // so the dividend's gap is no fall: the walk sells where the stored closes' RSI says, and never where the closes as traded
+    // would, the two walks worked here differing.
+    // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
+    [Fact]
+    public void APlansRsiSaleReadsTheStoredClosesSoADividendsGapIsNoFall()
+    {
+        double[] closes = [100, 99, 98, 97, 97.5, 98.2, 98.0, 98.6, 99.5, 100, 100.4, 100.8];
+        double[] opens = [100, 100, 99, 98, 97.2, 97.6, 98.1, 98.1, 98.7, 99.6, 100.1, 100.5];
+        double[] traded = [1.02, 1.02, 1.02, 1.02, 1.02, 1, 1, 1, 1, 1, 1, 1];
+        var bars = new PlanBars(
+            [.. Enumerable.Range(0, closes.Length).Select(day => new DateOnly(2026, 10, 1).AddDays(day))],
+            opens,
+            [.. closes.Select((close, at) => Math.Min(close, opens[at]) - 0.2)],
+            closes,
+            traded);
+        var order = new PlanOrder("the next open, its RSI", PlanPoints.DistanceEntry(2), 1000, 5, PlanPoints.TypicalStop(2), 90, null, 5, null, [], null, 65, 10);
+        var pick = 3;
+        var asTraded = bars.AsTradedOn(pick);
+
+        PlanOutcome? Walked(double[] rsi) => PlanHook.Walk(order, asTraded.Opens, asTraded.Lows, asTraded.Closes, pick, rsi).Outcome;
+
+        var stored = Walked(PlanPoints.RsiOf(bars.Closes));
+        var gapped = Walked(PlanPoints.RsiOf(asTraded.Closes));
+
+        Assert.NotNull(stored);
+        Assert.NotEqual(stored, gapped);
+
+        var end = PlanTrades.Ended(order, 97m, 90m, bars.Sessions[pick], bars)!;
+
+        Assert.Equal(stored!.Sold, end.Sold!.Value, 9);
+        Assert.Equal(PlanPoints.Reached, end.End);
+    }
+
     [Fact]
     public void APlanTradeFillsAtItsLevelSellsWhereTheTestSellsAndReadsInItsRulesRisk()
     {

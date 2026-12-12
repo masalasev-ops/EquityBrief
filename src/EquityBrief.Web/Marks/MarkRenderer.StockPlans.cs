@@ -76,6 +76,11 @@ public sealed record SameTrade(string Account, string Kind, string StatusKey, st
 public sealed record StockPlansView(string Ticker, IReadOnlyList<StockPlanView> Live, IReadOnlyList<StockPlanView> Every, string? Chosen, string? Closest)
 {
     public IReadOnlyList<StockPlanView> Sold { get; init; } = [];
+
+    // Where no plan is live, the newest order that reached its price and was not bought, drawn in place of the line saying
+    // none stands.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public string? Reached { get; init; }
 }
 
 // The stock's page's plans and trades, its history under the chart and the trail saying where the page was opened from.
@@ -101,7 +106,11 @@ public sealed partial class MarkRenderer
     {
         var html = new StringBuilder();
 
-        if (view.Live.Count == 0)
+        if (view.Live.Count == 0 && view.Reached is { } reached)
+        {
+            html.Append(Formatted($"<p class=\"card-summary\" data-summary data-live=\"0\" data-reached><b>{Escaped(reached)}</b></p>"));
+        }
+        else if (view.Live.Count == 0)
         {
             html.Append(Formatted($"<p class=\"card-summary\" data-summary data-live=\"0\"><b>{NoLivePlan}</b>{(view.Closest is { } closest ? " " + Escaped(closest) : string.Empty)}</p>"));
         }

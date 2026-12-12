@@ -58,11 +58,12 @@ public partial class ReadSurface
         Assert.Equal(PaperAccount.OnTrack, Tonight(94.01m).Standing);
         Assert.Equal(PaperAccount.OnTrack, Tonight(105m).Standing);
 
-        // Filled at 101, a dollar over the close its plan was set at: its result is read in the 10 that close put at risk
-        // over its stop, 1.6 risks at 117, and its move from its own buy.
+        // Filled at 101, a dollar over the close its plan was set at: its result is read in the 11 its own buy put at risk
+        // over its stop, 16 / 11 risks at 117, and its move from its own buy.
+        // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
         var over = PaperAccount.Position(Planned with { Buy = 101m, MarkedFrom = 101m }, OnTheNight, Week, (_, session) => session == OnTheNight ? 117m : null, 4);
 
-        Assert.Equal((1.6, Statistic.FromRatio((117m / 101m) - 1m)), (over.Risks!.Value, over.Fraction!.Value));
+        Assert.Equal((Statistic.FromRatio(16m / 11m), Statistic.FromRatio((117m / 101m) - 1m)), (over.Risks!.Value, over.Fraction!.Value));
 
         // A plan narrower than two moves is near both: the nearer is read, and the stop on a tie.
         var narrow = Planned with { Stop = 99m, Target = 101m };

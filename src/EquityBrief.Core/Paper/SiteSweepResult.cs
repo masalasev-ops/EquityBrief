@@ -52,8 +52,10 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
-    // background after the night, which is information and never a fault.
+    // background after the night and a page took first drawn where it answered within the limit with nothing else running, which
+    // is information and never a fault.
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    // see: A page is held to 3 seconds as timed with nothing else running, its time first drawn after the night kept beside it
     public const string Stale = "stale";
 
     public const string Drawn = "drawn";
@@ -153,7 +155,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
-        (Drawn, "How long Run and each Home took to draw after the night", "Each is drawn in the background once a job finishes, and the page opened answers from that drawing at once; this is information, not a fault."),
+        (Drawn, "How long pages took to draw after the night", "Run and each Home are drawn in the background once a job finishes, and the page opened answers from that drawing at once; a page past 3 seconds as first drawn after the night is timed again once nothing else runs, and held to 3 seconds by that time. This is information, not a fault."),
     ];
 
     // The findings grouped by kind in the order of the words above.
@@ -164,11 +166,51 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
             .Where(group => group.Findings.Count > 0),
     ];
 
+    // A finding as one line in page words: the page's name without its address, the index, the view it was drawn under in the
+    // page's own words, and what disagreed. The address stays on the finding, and the Run page draws it as the line's link.
+    // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
     public static string Line(SiteSweepFinding finding) =>
-        finding.Page
+        NameOf(finding.Page)
         + (finding.Index.Length > 0 ? ", " + finding.Index : string.Empty)
-        + (finding.Filter.Length > 0 ? ", " + finding.Filter : string.Empty)
+        + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
         + ": " + finding.Words;
+
+    // The page a finding names, without the address after it.
+    public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;
+
+    // The address a finding's page carries after its name, to open it from the Run page.
+    public static string? AddressOf(string page)
+    {
+        var cut = page.LastIndexOf(" (", StringComparison.Ordinal);
+
+        if (cut < 0 || !page.EndsWith(')'))
+        {
+            return null;
+        }
+
+        var address = page[(cut + 2)..^1];
+
+        return address.StartsWith("#/", StringComparison.Ordinal) || address.StartsWith('/') ? address : null;
+    }
+
+    // The tab, account, page or other view a page was drawn under, each part of its address said as the page says it.
+    public static string ViewOf(string filter) =>
+        filter.Length == 0
+            ? string.Empty
+            : string.Join(", ", filter.Split(", ").Select(pair => pair.Split('=', 2) is [var key, var value] ? ViewPart(key, value) : Spoken(pair)));
+
+    static string ViewPart(string key, string value) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var on)
+            ? "the night of " + on.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+            : key switch
+            {
+                "page" => "page " + value,
+                "tab" => "the " + Spoken(value) + " tab",
+                "account" => "the " + Spoken(value) + " account",
+                _ => Spoken(key) + " " + Spoken(value),
+            };
+
+    static string Spoken(string word) => word.Replace('-', ' ').Replace('_', ' ');
 
     // The phone message: the banner's words as plain lines.
     public string Message() =>

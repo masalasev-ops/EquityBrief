@@ -106,7 +106,7 @@ public partial class FixtureExpectations
         var opening = EquityBrief.Worker.Replay.ReplayCompare.DiffersOpening;
         var ownBooks = opening + $"index_heavyweight_rule_holding\t{Mid}\t9 row(s) old, 9 new\n"
             + opening + $"index_heavyweight_rule_holding\t{Small}\t6 row(s) old, 6 new\n"
-            + opening + $"trade_fill\t{Small} | SML\t6 row(s) old, 6 new\n";
+            + opening + $"trade_fill\t{Small} | SML\t6 row(s) old, 7 new; only the new build's: source=rule_pick, index_code=SML, owner={Small}, ticker=SWK, session_date=2026-11-27, filled_on=2026-12-09, fill=106.4016\n";
 
         async Task<(int Code, string Said)> MovedWith(string differences, long register, int days, params string[] accepting)
         {
@@ -142,6 +142,16 @@ public partial class FixtureExpectations
         Assert.Equal(9, Scalar(store, "SELECT COUNT(*) FROM candidate_register;"));
         Assert.Equal(2, Scalar(store, $"SELECT COUNT(*) FROM candidate_register WHERE id > 5 AND event = '{CandidateFamily.Retired}' AND evidence LIKE '%accepted under ''heavyweights-rule-exits''%This is my written acceptance%';"));
         Assert.Equal(2, Scalar(store, $"SELECT COUNT(*) FROM run_log WHERE detail LIKE '%{RegisterVerb.AcceptedWords.Replace("'", "''", StringComparison.Ordinal)}%';"));
+
+        // Each retirement says what changed in its own rule: the accepted trade the record names, or that it names none.
+        // see: Each rule registered again under an acceptance says whether a trade of its own changed, and names the accepted trade where one did
+        Assert.Equal(1, Scalar(store, $"SELECT COUNT(*) FROM candidate_register WHERE id > 5 AND retires = '{Small}' AND evidence LIKE '%; its accepted trade: SWK of 27 Nov 2026, bought 9 Dec 2026';"));
+        Assert.Equal(1, Scalar(store, $"SELECT COUNT(*) FROM candidate_register WHERE id > 5 AND retires = '{Mid}' AND evidence LIKE '%; its accepted change, no trade named';"));
+
+        var record = EquityBrief.Worker.Replay.ReplayCompare.Header(newest, 5) + "\n" + ownBooks;
+
+        Assert.Equal(RegisterVerb.NoTradeChanged, RegisterVerb.OwnWords(record, ["a rule the replay reproduced"])["a rule the replay reproduced"]);
+        Assert.Equal("No trade changed", RegisterVerb.NoTradeChanged);
 
         // Another moved rule the replay does not reproduce refuses the whole command, accepted or not.
         store.Execute(

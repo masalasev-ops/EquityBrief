@@ -1,3 +1,4 @@
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
 
@@ -32,7 +33,7 @@ public static class PlannedTrades
                     Unfilled =
                     [
                         .. unfilled.Select(one => byKey.TryGetValue((owner, one.Ticker, one.Listed), out var row) && row.Fill is null
-                            ? (one.Ticker, one.Listed, row.NotFilled ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row))
+                            ? (one.Ticker, one.Listed, Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row))
                             : one),
                     ],
                     Unbought =
@@ -48,25 +49,38 @@ public static class PlannedTrades
     }
 
     // Each rule's trades kept under a plan with the stop the plan placed from the fill and the one exit its walk sells by, every
-    // rule's, a variant's as its rule's, in place of the stop and target its listing stored.
+    // rule's, a variant's as its rule's, and each earlier revision's by the plan that revision placed, in place of the stop and
+    // target its listing stored.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
     static IEnumerable<PaperAccountSource> Exited(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<PlannedTradeRow> planned)
     {
         var filled = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Owner, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+        var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+
+        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row) =>
+            trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? trade.Planned };
+
+        PlannedTradeRow? EarlierPlan(PaperAccountSource account, PaperTrade trade, string version) =>
+            filled.TryGetValue((version, trade.Ticker, trade.ListedOn), out var own) ? own
+            : byFamily.TryGetValue((account.Family, trade.Ticker, trade.ListedOn), out var family) ? family
+            : null;
 
         foreach (var account in sources)
         {
-            yield return account.Listed is { } owner && account.Trades.Any(one => filled.ContainsKey((owner, one.Trade.Ticker, one.Trade.ListedOn)))
+            var mapped = account.Listed is { } owner && account.Trades.Any(one => filled.ContainsKey((owner, one.Trade.Ticker, one.Trade.ListedOn)))
                 ? account with
                 {
-                    Trades =
-                    [
-                        .. account.Trades.Select(one => filled.TryGetValue((owner, one.Trade.Ticker, one.Trade.ListedOn), out var row)
-                            ? (one.Trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : one.Trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? one.Trade.Planned }, one.Result)
-                            : one),
-                    ],
+                    Trades = [.. account.Trades.Select(one => filled.TryGetValue((owner, one.Trade.Ticker, one.Trade.ListedOn), out var row) ? (Planned(one.Trade, row), one.Result) : one)],
                 }
                 : account;
+
+            yield return account.Listed is not null && !account.Book && mapped.Earlier is { Count: > 0 } earlier && earlier.Any(one => EarlierPlan(account, one.Trade, one.Version) is not null)
+                ? mapped with
+                {
+                    Earlier = [.. earlier.Select(one => EarlierPlan(account, one.Trade, one.Version) is { } row ? (Planned(one.Trade, row), one.Result, one.Version) : one)],
+                }
+                : mapped;
         }
     }
 
@@ -74,6 +88,11 @@ public static class PlannedTrades
     public static DateOnly LastDay(DateOnly listed, int window) => PlanOrderWords.LastDay(listed, window);
 
     public static bool IsWaiting(PlannedTradeRow row) => row.Fill is null && !row.NotFilled;
+
+    // An order its window passed unfilled, or one its levels set no price for, which the walk never fills: from its own night
+    // the latter is never drawn as waiting or as buying at the next open.
+    // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
+    public static bool Unfilled(PlannedTradeRow row) => row.Fill is null && (row.NotFilled || row.Order.PlacesNoPrice());
 
     // From the operator's correction of 2026-11-24, item 2, the stocks each family's live rule holds on a night from an earlier
     // night: a trade it bought and has not sold, or an order still waiting for its price. A stock so held is never a new pick of
@@ -154,6 +173,40 @@ public static class PlannedTrades
         : row.Sale is { } sold && stop is { } floor && sold <= floor ? PickStates.Stopped
         : PickStates.Time;
 
+    // Where a filled plan trade's exit fired and what fired it, read as its walk reads it from its stock's closes as they traded
+    // on its night's shares: the session before its sale's, or the night's where the next open has yet to sell it; at its stop
+    // where that close stood under its stop, at its take-profit where it stood at or over it, on its time limit where it was the
+    // last session its plan held it, and where none of those, sold on its trailing stop if it trails and its take-profit
+    // otherwise. None where it is open and the night's close fired nothing, or that close is not read.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static (DateOnly On, string As)? Fired(PlannedTradeRow row, IReadOnlyList<(DateOnly Session, decimal Close)> closes, DateOnly asOf)
+    {
+        if (row.FilledOn is not { } filled)
+        {
+            return null;
+        }
+
+        (DateOnly Session, decimal Close)[] held = [.. closes.Where(one => one.Session >= filled && one.Session <= asOf).OrderBy(one => one.Session)];
+        var sold = row.EndedOn is { } end && end <= asOf ? end : (DateOnly?)null;
+        var at = sold is { } on ? Array.FindLastIndex(held, one => one.Session < on) : held.Length - 1;
+
+        if (at < 0 || (sold is null && held[at].Session != asOf))
+        {
+            return null;
+        }
+
+        var close = held[at].Close;
+        var stop = StopOf(row);
+        var fired = stop is { } floor && close < floor ? PickStates.Stopped
+            : TargetOf(row, stop) is { } target && close >= target ? PickStates.Target
+            : at + 1 >= row.Cap ? PickStates.Time
+            : sold is null ? null
+            : row.Trail is not null ? PickStates.Stopped
+            : PickStates.Target;
+
+        return fired is null ? null : (held[at].Session, fired);
+    }
+
     static decimal? TargetOf(PlannedTradeRow row, decimal? stop) =>
         (row.Fill is { } fill && stop is { } floor
             ? row.Order.SaleFrom(Statistic.FromPrice(fill), Statistic.FromPrice(floor)).Target
@@ -180,7 +233,7 @@ public static class PlannedTrades
                 Buy = Price(row) ?? cell.Buy,
                 Stop = stop,
                 Target = TakeProfitOf(row),
-                Status = row.NotFilled ? PickStates.NotFilled : PickStates.Waiting,
+                Status = Unfilled(row) ? PickStates.NotFilled : PickStates.Waiting,
                 Result = null,
                 Along = null,
                 EndedOn = null,
@@ -188,7 +241,7 @@ public static class PlannedTrades
                 NowOn = null,
                 NowClose = null,
                 Past = null,
-                Unfilled = row.NotFilled ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
+                Unfilled = Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
                 Waiting = false,
                 FilledOn = null,
                 FiredAs = null,
@@ -206,7 +259,7 @@ public static class PlannedTrades
             Buy = fill,
             Stop = stop,
             Target = TakeProfitOf(row),
-            Status = ended ? Ending(row, stop) : PickStates.Open,
+            Status = ended ? row.FiredAs ?? Ending(row, stop) : PickStates.Open,
             Result = ended ? row.Result : null,
             EndedOn = ended ? row.EndedOn : null,
             ReturnPct = ended && row.Sale is { } sale && fill > 0 ? Statistic.FromRatio((sale / fill) - 1m) * 100 : null,
@@ -215,8 +268,8 @@ public static class PlannedTrades
             Waiting = false,
             FilledOn = row.FilledOn,
             Past = null,
-            FiredAs = null,
-            FiredOn = null,
+            FiredAs = !ended && row.FiredOn == asOf ? row.FiredAs : null,
+            FiredOn = ended || row.FiredOn == asOf ? row.FiredOn : null,
             SoldOn = ended ? row.EndedOn : null,
             Sale = ended ? row.Sale : null,
             UnderPlan = true,

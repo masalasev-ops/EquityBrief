@@ -69,6 +69,21 @@ public partial class ReadSurface
     static readonly DateOnly TenthOfSeptember = new(2026, 9, 10);
     static readonly TimeSpan FifteenMinutes = TimeSpan.FromMinutes(15);
 
+    // A night written before its last step was renamed, its last row under "judge" ending at 00:50 UTC: the step is after the
+    // close, so the arithmetic still closes in 630 seconds and After the close counts it with the queue, two steps.
+    // see: A night's step renamed is read under its name now on every earlier night's page
+    [Fact]
+    public void AnEarlierNightsLastStepWrittenUnderItsOldNameIsReadAfterTheClose()
+    {
+        RunStageRow[] judged = [.. FinishedNight, LogRow(NightRun, "judge", "2026-09-10T23:41:00Z", "2026-09-11T00:50:00Z")];
+        var night = RunScreen.Night(judged, TenthOfSeptember, DateTimeOffset.Parse("2026-09-11T01:00:00Z", CultureInfo.InvariantCulture), FifteenMinutes);
+
+        Assert.Equal(NightStates.Finished, night.State);
+        Assert.Equal(630, night.Seconds);
+        Assert.Equal(2, night.Groups.Single(group => group.Name == "After the close").Reached);
+        Assert.Equal("after-night", RunScreen.Current(judged[^1]).Stage);
+    }
+
     [Fact]
     public void TheNightsStateIsReadOffItsOwnRunLogRowsAsTheRuleGivesIt()
     {

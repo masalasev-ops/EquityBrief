@@ -87,15 +87,15 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             ? name
             : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name.ToLowerInvariant());
 
-    // From 19.10 every trade is read with its fill at the next session's open: its result is the fill's, and the last six
-    // columns are the fill's price, its session, the open the bar store holds now on that session, which an open position
-    // is marked from, why a trade holds no fill, which end of its plan it opened past and its edge; a trade with no row
-    // waits on its next session.
+    // From 19.10 every trade is read with its fill: its result is the fill's, and the last six columns are the fill's price, its
+    // session, none in the place of the mark, which the accounts' work sets from the trade's own buy, why a trade holds no fill,
+    // which end of its plan it opened past and its edge; a trade with no row waits on its next session.
     // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
+    // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
     public static string Filled(string source, string alias, string index, string owner, string session) =>
         $"LEFT JOIN trade_fill f ON f.source = '{source}' AND f.index_code = {index} AND f.owner = {owner} AND f.ticker = {alias}.ticker AND f.session_date = {alias}.{session}";
 
-    public const string FillColumns = "f.fill, f.filled_on, (SELECT b.open FROM bar b WHERE b.ticker = f.ticker AND b.session_date = f.filled_on), f.reason, f.past, f.edge";
+    public const string FillColumns = "f.fill, f.filled_on, NULL, f.reason, f.past, f.edge";
 
     public const int FillWidth = 6;
 
@@ -185,6 +185,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
             SELECT MAX(fetched_at) FROM reported_quarter WHERE ticker = $ticker AND session_date <= $session);";
 
     const string ClosesFrom = "SELECT ticker, session_date, close FROM bar WHERE session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
+
+    const string TradedClosesFrom = "SELECT ticker, session_date, raw_close FROM bar WHERE raw_close IS NOT NULL AND session_date >= $from AND ticker IN (SELECT value FROM json_each($names));";
 
     const string SessionsFrom = "SELECT DISTINCT session_date FROM bar WHERE session_date >= $from ORDER BY session_date;";
 
@@ -500,7 +502,13 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     }
 
     // Each stock's closes on the bar store's sessions from a day on, keyed by the stock and the session.
-    public async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> ClosesAsync(IReadOnlyList<string> tickers, DateOnly from)
+    public Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> ClosesAsync(IReadOnlyList<string> tickers, DateOnly from) => ClosesOfAsync(ClosesFrom, tickers, from);
+
+    // Each stock's close as it traded on the bar store's sessions from a day on, where the store holds one.
+    // see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark
+    public Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from) => ClosesOfAsync(TradedClosesFrom, tickers, from);
+
+    async Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> ClosesOfAsync(string query, IReadOnlyList<string> tickers, DateOnly from)
     {
         var closes = new Dictionary<(string, DateOnly), decimal>();
 
@@ -512,7 +520,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
         await using var connection = Open();
         await using var command = connection.CreateCommand();
 
-        command.CommandText = ClosesFrom;
+        command.CommandText = query;
         command.Parameters.AddWithValue("$from", Stamp(from));
         command.Parameters.AddWithValue("$names", System.Text.Json.JsonSerializer.Serialize(tickers));
 

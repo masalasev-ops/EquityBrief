@@ -121,6 +121,20 @@ public partial class ReadSurface
 
         Assert.Contains("<p class=\"sk-words\" data-words>planted words</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-state=\"bought\"", page, StringComparison.Ordinal);
+
+        // A still later run's row saying M1 reached its price on 5 Oct and its account had no free cash: the one read names that
+        // session, as the night's own state did.
+        // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+        var reachedWords = OrderStatuses.ReachedWords + "5 Oct, not bought: " + OrderStatuses.NoFreeCash;
+
+        store.Execute(
+            "INSERT INTO plan_state (run_id, session_date, account_size, risk_percent, position_cap, index_code, place, who, ticker, listed, kind, family, price, ranged, last_day, on_day, bought_on, paid, shares, sold_at, reason, raw_reason, untaken, bought_again, revision, replaced, close_stop, stop, take_profit, money, words, written_at) VALUES " +
+            $"('reached', '{StatesDay}', '{PlanStateSettings.Text(AccountSettings.Example.Size)}', '{PlanStateSettings.Text(AccountSettings.Example.RiskPercent)}', '{PlanStateSettings.Text(AccountSettings.Example.PositionCap)}', 'MID', 0, '{who}', 'M1', '{IndexNight}', 'not-bought', 'breakout', NULL, 0, NULL, '{StatesDay}', NULL, NULL, NULL, NULL, '{OrderStatuses.NoFreeCash}', '{PaperAccount.UnderTheCash}', '{PaperAccount.UnderTheCash}', 0, NULL, 0, NULL, NULL, NULL, NULL, '{reachedWords}', '2099-01-02T00:00:00Z');");
+        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('reached', 'planted', '2026-10-06T04:00:00Z', '2026-10-06T04:00:00Z', 'ok', 1, 0, 0, '0', 'planted');");
+
+        var reached = Assert.Single((await new ReadApi(store.DatabaseFile, clock).OrderStatusesAsync("MID", day, AccountSettings.Example)).States);
+
+        Assert.Equal((OrderStatus.NotBought, day, reachedWords), (reached.Kind, reached.ReachedOn, reached.Words));
     }
 
     // While the next night has not finished writing, the newest night's record is read with each order still waiting on that

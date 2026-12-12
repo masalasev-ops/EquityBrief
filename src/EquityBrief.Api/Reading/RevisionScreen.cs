@@ -259,7 +259,8 @@ public static class RevisionScreen
     static (DateOnly On, string Words)? Unbought(PlannedTradeRow row, DateOnly night, IReadOnlyList<DateOnly> sessions, OrderStatus? status) =>
         status is null ? LeftUnbought(row, night, sessions)
         : status.Unbought
-            ? LeftUnbought(row, night, sessions) is { } planned ? planned : (status.On ?? night, row.Ticker + " not bought: " + status.Reason + ".")
+            ? status.ReachedOn is { } reached ? (reached, row.Ticker + ": " + status.Words + ".")
+                : LeftUnbought(row, night, sessions) is { } planned ? planned : (status.On ?? night, row.Ticker + " not bought: " + status.Reason + ".")
             : null;
 
     // Why an order of a live rule's plan left the waiting list unbought, and on which session; none while it waits and once it

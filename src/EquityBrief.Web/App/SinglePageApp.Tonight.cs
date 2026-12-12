@@ -236,6 +236,7 @@ public sealed partial class SinglePageApp
         // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
         var orders = (groups?.StillWaitingOrders ?? []).Select(order => (Group: PlanEntryView.Waiting, Order: order))
             .Concat((groups?.BoughtTodayOrders ?? []).Select(order => (Group: PlanEntryView.BoughtToday, Order: order)))
+            .Concat((groups?.ReachedTodayOrders ?? []).Select(order => (Group: PlanEntryView.Reached, Order: order)))
             .Select(one => new PlanEntryView(one.Group, one.Order.Family, one.Order.Ticker)
             {
                 Company = one.Order.Company,

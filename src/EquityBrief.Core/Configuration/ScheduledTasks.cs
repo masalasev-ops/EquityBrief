@@ -212,7 +212,16 @@ public static class ScheduledTasks
             bool StoodOff(DateTimeOffset at) =>
                 read.Changes.Where(one => one.Name == needed.Name && one.At <= at).Select(one => one.State).LastOrDefault() is { } then && then != On;
 
-            var missed = due.Where(at => at >= known && at + Late <= now && !Ran(at) && !StoodOff(at)).Select(at => (DateTimeOffset?)at).LastOrDefault();
+            // The first time due of a day, the job's, is no missed run where the job started earlier that day: its trigger has
+            // moved later since, and the trigger read today is applied to the days before it.
+            // see: A scheduled task whose trigger moved later reads its start earlier that day as its run, and never as a missed one
+            DateOnly DayOf(DateTimeOffset at) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, zone).DateTime);
+
+            bool RanBefore(DateTimeOffset at) =>
+                !shared.Any(one => one < at && DayOf(one) == DayOf(at))
+                && read.Starts.Any(one => one.Job == needed.Job && one.At < at && DayOf(one.At) == DayOf(at));
+
+            var missed = due.Where(at => at >= known && at + Late <= now && !Ran(at) && !RanBefore(at) && !StoodOff(at)).Select(at => (DateTimeOffset?)at).LastOrDefault();
 
             // A start written since the reading is this task's where its own newest time due is the one before it.
             var newest = due.Count == 0 ? null : read.Starts

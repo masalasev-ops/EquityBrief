@@ -2302,11 +2302,12 @@ public static partial class NameScreen
         if (held is { } trade)
         {
             var setup = (EquityBrief.Core.Families.SetupFamilies.Named(trade.Card.Family)?.Label ?? trade.Card.Family).ToLowerInvariant();
-            // From the 24.0 correction of 2026-11-20 a buy made states the price it paid at the open, and one not yet made says it
-            // buys at the next open at whatever price it opens.
+            // A buy made states the price it paid, its plan's price, its range's or the open where it opened under them, and one
+            // not yet made says it buys at the next open at whatever price it opens.
             // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens
+            // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
             var line = trade.Pick is { FilledOn: { } filled, Buy: { } paid }
-                ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:#,##0.00}, the price it opened at.")
+                ? FormattableString.Invariant($"{named} is held: bought by {setup} on {filled:d MMM} at ${paid:#,##0.00}.")
                 : FormattableString.Invariant($"{named} is held: picked by {setup} on {trade.Pick.Night:d MMM}, it buys at the next open, at whatever price it opens.");
 
             return new HeadlineView(card is { } again && string.Equals(again.Family, trade.Card.Family, StringComparison.Ordinal)

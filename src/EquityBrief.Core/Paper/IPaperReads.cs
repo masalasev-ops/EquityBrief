@@ -23,6 +23,9 @@ public interface IPaperReads
 
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> ClosesAsync(IReadOnlyList<string> tickers, DateOnly from);
 
+    // Each stock's close as it traded on each session from a day, where the store holds one, which a split is read from.
+    Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), decimal>> TradedClosesAsync(IReadOnlyList<string> tickers, DateOnly from);
+
     Task<IReadOnlyDictionary<(string Ticker, DateOnly Session), (double? Cost, decimal? Value)>> MemberCostsAsync(string index, IReadOnlyList<(string Ticker, DateOnly Session)> bought);
 
     Task<IReadOnlyDictionary<DateOnly, (double? Breadth, double? VixOverMedian)>> ExposureNightsAsync(string index, IReadOnlyList<DateOnly> nights);
@@ -72,5 +75,6 @@ public sealed record StoredPick(DateOnly Night, int Rank, string Ticker, string 
     public DateOnly? BuysFrom { get; init; }
 }
 
-// One day bar a picker account is walked over: its session and its open, close and low as statistics.
-public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low);
+// One day bar a picker account is walked over: its session and its open, close and low as statistics, and the ratio of every
+// split after it, which carries a price on its shares onto the shares the bars are drawn on.
+public sealed record PickerBar(DateOnly Session, double Open, double Close, double Low, double Splits = 1);

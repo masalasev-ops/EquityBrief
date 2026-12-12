@@ -60,10 +60,27 @@ public sealed class SitePublisher(
         return null;
     }
 
-    // Whether the folder holds a whole copy: its routes beside it and its page shell in it, as the read surface reads them.
+    // Whether the folder holds a whole copy its own check passed: its routes beside it and its page shell in it, as the read
+    // surface reads them, and the check of its whole publish saying it passed.
+    // see: A publish after a check draws into a whole copy only where that copy's own check passed, and a heading is worded as the copy words it
     public static bool WholeCopyHeld(string folder) =>
-        File.Exists(Path.Combine(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)))!, "site-routes.json"))
-        && File.Exists(Path.Combine(folder, "index.html"));
+        File.Exists(Path.Combine(Beside(folder), "site-routes.json"))
+        && File.Exists(Path.Combine(folder, "index.html"))
+        && File.Exists(CheckFileOf(folder))
+        && File.ReadAllText(CheckFileOf(folder)).Trim() == PublishedSite.Passed;
+
+    static string Beside(string folder) => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)))!;
+
+    static string CheckFileOf(string folder) => Path.Combine(Beside(folder), PublishedSite.CheckFile);
+
+    // What the check of the whole copy said of it, written beside the copy under the data root and never the store.
+    static void Checked(string folder, bool passed)
+    {
+        var checkFile = CheckFileOf(folder);
+
+        Directory.CreateDirectory(Beside(folder));
+        File.WriteAllText(checkFile, passed ? PublishedSite.Passed : PublishedSite.Refused);
+    }
 
     // With `reachedOnly`, after each of the session's checks, the folder is kept and Reached today alone is drawn into it again.
     // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
@@ -91,7 +108,7 @@ public sealed class SitePublisher(
         // see: The read-only copy holds Reached today and is published again after each check, the one page of it drawing a live quote
         if (reachedOnly && !WholeCopyHeld(folder))
         {
-            Say("No whole copy is held to draw Reached today into, so the whole copy is written now.");
+            Say("No whole copy its own check passed is held to draw Reached today into, so the whole copy is written now.");
             reachedOnly = false;
         }
 
@@ -99,6 +116,12 @@ public sealed class SitePublisher(
         if (!reachedOnly && Directory.Exists(folder))
         {
             Directory.Delete(folder, recursive: true);
+        }
+
+        // A whole copy is not held as passed until its own check has read it.
+        if (!reachedOnly)
+        {
+            Checked(folder, passed: false);
         }
 
         var start = new ProcessStartInfo("dotnet")
@@ -165,6 +188,11 @@ public sealed class SitePublisher(
         }
 
         var outcome = check.Refusals.Count == 0 ? 0 : 1;
+
+        if (!reachedOnly)
+        {
+            Checked(folder, check.Refusals.Count == 0);
+        }
 
         if (!upload)
         {

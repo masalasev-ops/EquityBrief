@@ -567,7 +567,12 @@ public sealed class CandidateRegistrar : IComponent
     // where no standing candidate has moved, and where one's evaluator is no longer carried at all,
     // since that one is a retirement and not a registration again.
     // see: A candidate whose evaluator a code change moved is registered again unchanged, every one at one instant
-    public async Task<RegistrationOutcome> RegisterMovedAgainAsync(string evidence, string runId, CancellationToken cancellation = default)
+    public async Task<RegistrationOutcome> RegisterMovedAgainAsync(string evidence, string runId, CancellationToken cancellation = default) =>
+        await RegisterMovedAgainAsync(evidence, runId, null, cancellation);
+
+    // The same, each moved rule's retirement carrying its own words after the evidence where a replay said what changed in it.
+    // see: Each rule registered again under an acceptance says whether a trade of its own changed, and names the accepted trade where one did
+    public async Task<RegistrationOutcome> RegisterMovedAgainAsync(string evidence, string runId, IReadOnlyDictionary<string, string>? ownWords, CancellationToken cancellation = default)
     {
         var startedAt = clock.UtcNow;
 
@@ -612,7 +617,7 @@ public sealed class CandidateRegistrar : IComponent
                 return await RefuseAsync($"'{row.Candidate}' was refused, so none of the {moved.Length} was written: {refusal}");
             }
 
-            taken.Add(row with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = row.Candidate, RegisteredAt = startedAt, Evidence = evidence });
+            taken.Add(row with { Id = taken.Max(one => one.Id) + 1, Event = Retired, Retires = row.Candidate, RegisteredAt = startedAt, Evidence = evidence + (ownWords?.GetValueOrDefault(row.Candidate) is { } own ? "; " + own : string.Empty) });
         }
 
         // On the operator's ruling of 2026-11-14, clause 6, the take-profit each family's live rule on the S&P 400 and 600 trades now.

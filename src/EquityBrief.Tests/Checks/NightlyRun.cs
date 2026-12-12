@@ -1395,7 +1395,7 @@ public partial class NightlyRun
         Assert.StartsWith("Start no copy of the store", steps[^4], StringComparison.Ordinal);
         Assert.StartsWith("From 24.27, walk each queued survivor", steps[^3], StringComparison.Ordinal);
         Assert.StartsWith("From the 24.19 correction of 2026-11-27, register each background variant", steps[^2], StringComparison.Ordinal);
-        Assert.StartsWith("From 24.4, start the AI stock picker", steps[^1], StringComparison.Ordinal);
+        Assert.StartsWith("From 24.4, the AI stock picker", steps[^1], StringComparison.Ordinal);
         Assert.DoesNotContain(steps, step => step.Contains("overnight queue", StringComparison.OrdinalIgnoreCase));
 
         using var store = new TemporaryStore();
@@ -1596,7 +1596,7 @@ public partial class NightlyRun
         Assert.StartsWith("Start no copy of the store", steps[^4], StringComparison.Ordinal);
         Assert.StartsWith("From 24.27, walk each queued survivor", steps[^3], StringComparison.Ordinal);
         Assert.StartsWith("From the 24.19 correction of 2026-11-27, register each background variant", steps[^2], StringComparison.Ordinal);
-        Assert.StartsWith("From 24.4, start the AI stock picker", steps[^1], StringComparison.Ordinal);
+        Assert.StartsWith("From 24.4, the AI stock picker", steps[^1], StringComparison.Ordinal);
 
         // Section 14's note, the section with its list removed.
         var from = architecture.IndexOf("<h2>14.", StringComparison.Ordinal);

@@ -269,6 +269,7 @@ public static class RegisterVerb
             }
 
             string? acceptedEvidence = null;
+            Dictionary<string, string>? ownWords = null;
 
             if (Given(Replayed) is { Length: > 0 } recordFile)
             {
@@ -313,6 +314,7 @@ public static class RegisterVerb
 
                     accepted = named.ToDictionary(rule => rule, _ => AcceptedWords + acceptance.Ruling, StringComparer.Ordinal);
                     acceptedEvidence = "; accepted under '" + acceptance.Name + "', " + acceptance.Ruling;
+                    ownWords = OwnWords(text, Core.Candidates.CandidateFamily.Standing(await registrar.RowsAsync(), at).Select(row => row.Candidate));
                 }
 
                 replayed = await replay.FromRecordAsync(read.Differing, accepted);
@@ -340,7 +342,7 @@ public static class RegisterVerb
                 return await RefusedAsync(registrar, runId, FreezeRefusal(restarting), error);
             }
 
-            return await Said(await registrar.RegisterMovedAgainAsync(Given("--evidence") + acceptedEvidence, runId), output, error);
+            return await Said(await registrar.RegisterMovedAgainAsync(Given("--evidence") + acceptedEvidence, runId, ownWords), output, error);
         }
 
         // From 21.17 the Fundamentals family's live rule on the index given registered again at its setting without the
@@ -734,6 +736,47 @@ public static class RegisterVerb
 
     // What an accepted rule's run log row says in place of the replay's own words, before the ruling it cites.
     public const string AcceptedWords = "the operator accepted its change in writing, its difference over the replay lying in its own book and its fills alone, so its record carries on: ";
+
+    public const string NoTradeChanged = "No trade changed";
+
+    // Each standing rule's own words under an acceptance, read off the replay's record: the accepted trade of each rule whose
+    // rows differ, its stock and night as the record's first differing row names them, and "No trade changed" for every other.
+    // see: Each rule registered again under an acceptance says whether a trade of its own changed, and names the accepted trade where one did
+    public static Dictionary<string, string> OwnWords(string record, IEnumerable<string> standing)
+    {
+        var changed = record.Split('\n')
+            .Select(line => line.TrimEnd('\r'))
+            .Where(line => line.StartsWith(EquityBrief.Worker.Replay.ReplayCompare.DiffersOpening, StringComparison.Ordinal))
+            .Select(line => line[EquityBrief.Worker.Replay.ReplayCompare.DiffersOpening.Length..].Split('\t'))
+            .Where(parts => parts.Length >= 3)
+            .GroupBy(parts => EquityBrief.Worker.Replay.ReplayCompare.RuleOf(parts[1]), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Select(parts => TradeOf(parts[2])).OfType<string>().Distinct(StringComparer.Ordinal).ToArray(), StringComparer.Ordinal);
+
+        return standing.Distinct(StringComparer.Ordinal).ToDictionary(
+            rule => rule,
+            rule => changed.TryGetValue(rule, out var trades)
+                ? trades.Length > 0 ? "its accepted trade: " + string.Join(", ", trades) : "its accepted change, no trade named"
+                : NoTradeChanged,
+            StringComparer.Ordinal);
+    }
+
+    static string? TradeOf(string row)
+    {
+        var ticker = System.Text.RegularExpressions.Regex.Match(row, @"\bticker=(?<ticker>[A-Z0-9.\-]+)");
+        var night = System.Text.RegularExpressions.Regex.Match(row, @"\bsession_date=(?<night>\d{4}-\d{2}-\d{2})");
+        var filled = System.Text.RegularExpressions.Regex.Match(row, @"\bfilled_on=(?<filled>\d{4}-\d{2}-\d{2})");
+
+        if (!ticker.Success || !night.Success || !DateOnly.TryParse(night.Groups["night"].Value, System.Globalization.CultureInfo.InvariantCulture, out var on))
+        {
+            return null;
+        }
+
+        var listed = ticker.Groups["ticker"].Value + " of " + on.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        return filled.Success && DateOnly.TryParse(filled.Groups["filled"].Value, System.Globalization.CultureInfo.InvariantCulture, out var bought)
+            ? listed + ", bought " + bought.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)
+            : listed;
+    }
 
     public static string FreezeRefusal(IReadOnlyList<string> restarting) =>
         "the rules are frozen until " + RuleFreezeDates.Until.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)

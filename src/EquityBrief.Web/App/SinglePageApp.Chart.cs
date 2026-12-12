@@ -482,12 +482,12 @@ public sealed partial class SinglePageApp
         else
         {
             body.Append(started.Length == 0 ? string.Empty : $"<p class=\"card-summary\" data-route-times-since>Every page asked for{started}.</p>");
-            body.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table route-times\" data-route-times=\"{times.Count}\"><thead><tr><th>Route</th><th class=\"r\">Requests</th><th class=\"r\">Median</th><th class=\"r\">Slowest</th></tr></thead><tbody>"));
+            body.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table route-times\" data-route-times=\"{times.Count}\"><thead><tr><th>Page or request</th><th class=\"r\">Requests</th><th class=\"r\">Median</th><th class=\"r\">Slowest</th></tr></thead><tbody>"));
 
             foreach (var time in times)
             {
                 body.Append(FormattableString.Invariant($"<tr data-route=\"{Escaped(time.Route)}\" data-requests=\"{time.Requests}\" data-median=\"{time.Median.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}\" data-slowest=\"{time.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}\">"));
-                body.Append(FormattableString.Invariant($"<td><code>{Escaped(time.Route)}</code></td><td class=\"r num\">{time.Requests}</td><td class=\"r num\">{time.Median.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)} ms</td><td class=\"r num\">{time.Slowest.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)} ms</td></tr>"));
+                body.Append(FormattableString.Invariant($"<td>{Escaped(RouteName(time.Route))}</td><td class=\"r num\">{time.Requests}</td><td class=\"r num\">{time.Median.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)} ms</td><td class=\"r num\">{time.Slowest.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture)} ms</td></tr>"));
             }
 
             body.Append("</tbody></table></div>");
@@ -495,10 +495,61 @@ public sealed partial class SinglePageApp
 
         body.Append(Cards.Key(
             "How to read it.",
-            FormattableString.Invariant($"Each row is a route the read surface answered{started}, the slowest first: how many of its times are read, the newest {EquityBrief.Web.App.SinglePageApp.RouteTimesKept} at most, and the median and slowest time the server took to answer it, in milliseconds. The chart page's route is named with its interval, since each reads its own rows. The times are kept in memory alone, so a restart starts them again."),
+            FormattableString.Invariant($"Each row is a page or a request the read surface answered{started}, the slowest first: how many of its times are read, the newest {EquityBrief.Web.App.SinglePageApp.RouteTimesKept} at most, and the median and slowest time the server took to answer it, in milliseconds. A stock's chart is named with its interval, since each reads its own rows. The times are kept in memory alone, so a restart starts them again."),
             "A slow route is a finding for a ruling of its own; this region changes no page."));
 
         return Cards.Computed("Every page's time", body.ToString(), title: "Every page's time", region: "route-times");
+    }
+
+    // A route as the Run page names it: the page it draws, or for a request drawing no page the words of its address with what
+    // it is asked for, and a chart's interval beside it.
+    // see: The Run page names each page and view the sweep found in plain words, and the sweep fails a page drawing an address or a key with its value
+    public static string RouteName(string route)
+    {
+        var space = route.IndexOf(' ', StringComparison.Ordinal);
+        var (path, interval) = space < 0 ? (route, null) : (route[..space], route[(space + 1)..]);
+        var name = RoutePages.TryGetValue(path, out var page) ? page : RouteWords(path);
+
+        return interval is null ? name : name + ", " + interval;
+    }
+
+    static readonly Dictionary<string, string> RoutePages = new(StringComparer.Ordinal)
+    {
+        ["/"] = "The app itself",
+        ["/screens/home/{night?}"] = "Home",
+        ["/screens/tonight/{night?}"] = "Plans",
+        ["/screens/run/{night?}"] = "Run",
+        ["/screens/reached"] = "Reached today",
+        [PaperServerPattern] = "Paper trading",
+        ["/screens/account"] = "Your account",
+        ["/screens/judge/{night?}"] = "The AI stock picker",
+        ["/screens/judge-trades"] = "The AI stock picker's trades",
+        ["/screens/judge-nights"] = "The AI stock picker's nights",
+        ["/screens/picker-learns"] = "What the AI stock picker learns",
+        ["/screens/chart/{ticker}"] = "A stock's chart",
+        ["/screens/name/{ticker}"] = "A stock's page",
+        ["/screens/name/{ticker}/{date}"] = "A stock's page on an earlier night",
+        ["/screens/loop/case"] = "The case",
+        ["/screens/loop/review"] = "The review",
+        ["/screens/loop"] = "Loop",
+        ["/screens/ledger"] = "Ledger",
+        ["/screens/universe"] = "Universe",
+        ["/screens/researched"] = "Researched",
+        ["/screens/queue"] = "Queue",
+        ["/screens/watch"] = "Watch list",
+        ["/screens/history"] = "History",
+        ["/screens/marking"] = "Marking",
+        ["/screens/find"] = "Find",
+    };
+
+    static string RouteWords(string path)
+    {
+        var words = string.Join(' ', path.Split('/', StringSplitOptions.RemoveEmptyEntries).Where(part => part != "screens").Select(part =>
+            part.StartsWith('{')
+                ? "for its " + System.Text.RegularExpressions.Regex.Replace(part.Trim('{', '}').TrimEnd('?').Split(':')[0], "(?<=[a-z])(?=[A-Z])", " ").ToLowerInvariant()
+                : part.Replace('-', ' ').Replace('_', ' ')));
+
+        return words.Length == 0 ? "The app itself" : char.ToUpperInvariant(words[0]) + words[1..];
     }
 
     // The most times a route keeps, which the Run page's key states and the read surface's record keeps to.

@@ -672,8 +672,21 @@ public static class OrderChanges
     // How far a close stands above a buy price, in the stock's typical daily moves.
     public static double MovesAbove(decimal close, decimal price, double typical) => Statistic.FromPrice(close - price) / typical;
 
-    // Where the 4:30 pm check read an order otherwise than the night: one it read filled that the night's bars did not fill,
-    // and one the night filled that it did not read, each by name.
+    // The close of a line where a check read an order's price reached and the night's bars did not fill it.
+    public const string BarsDidNotFill = ", and tonight's bars did not fill it";
+
+    // The close of a line where a check read a take-profit reached, the stock closed at or over it and its account did not sell.
+    public const string NotSetToSell = ", and its account did not set it to sell at tomorrow's open";
+
+    // A line of the night's order changes saying its bars did not act where a check read a price reached, which the account
+    // audit holds to the walk's four reasons; a line naming a fill is not one.
+    // see: The account audit holds each order and trade to the first session its prices as traded cross its price, and each line saying the bars did not act names one of the walk's four reasons
+    public static bool SaysTheBarsDidNotAct(string words) =>
+        words.EndsWith(BarsDidNotFill, StringComparison.Ordinal) || words.EndsWith(NotSetToSell, StringComparison.Ordinal);
+
+    // Where the 4:30 pm check read an order otherwise than the night: one it read filled that the night's bars did not fill, one
+    // the night's walk filled on an earlier session's bar, and one the night filled that it did not read, each by name.
+    // see: An order a night's walk fills on an earlier session is counted filled by the night's order changes, which name that session
     static IEnumerable<OrderChange> Compared(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<FillCheckRow> checks)
     {
         foreach (var index in indices)
@@ -683,10 +696,17 @@ public static class OrderChanges
 
             foreach (var check in read)
             {
-                if (!buying.Any(row => row.Ticker == check.Ticker && row.Listed == check.Listed && row.FilledOn == night))
+                var filled = buying.FirstOrDefault(row => row.Ticker == check.Ticker && row.Listed == check.Listed && row.FilledOn is { } on && on <= night);
+                var seen = $"{check.Ticker}, {check.Who}: the 4:30 pm check read its low at ${Price(check.Low)}, at or under its buy at ${Price(check.Price)}";
+
+                if (filled is null)
+                {
+                    yield return new OrderChange(Differs, index.Index, check.Who, check.Ticker, seen + BarsDidNotFill);
+                }
+                else if (filled is { FilledOn: { } earlier, Fill: { } fill } && earlier < night)
                 {
                     yield return new OrderChange(Differs, index.Index, check.Who, check.Ticker,
-                        $"{check.Ticker}, {check.Who}: the 4:30 pm check read its low at ${Price(check.Low)}, at or under its buy at ${Price(check.Price)}, and tonight's bars did not fill it");
+                        FormattableString.Invariant($"{seen}; the night's walk filled it on {earlier:d MMM}'s bar at ${Price(fill)}"));
                 }
             }
 
@@ -735,7 +755,7 @@ public static class OrderChanges
             }
             else
             {
-                yield return new OrderChange(Differs, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it, and its account did not set it to sell at tomorrow's open");
+                yield return new OrderChange(Differs, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it" + NotSetToSell);
             }
         }
     }
@@ -766,17 +786,34 @@ public static class OrderChanges
         return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
     }
 
-    // What a sold trade sold on, as its sale's line and its state name it.
+    // What a sold trade sold on, as its sale's line and its state name it: what its walk or the close that fired it says it
+    // sold on where that is known, since a stop or a take-profit sells at the next open, which can open past it; and read off
+    // its sale's price where nothing says. A trade that sold half at its take-profit names that part, its session and its
+    // price, and then the rest.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     public static string SoldWhy(PaperTrade trade, bool book, decimal? raised = null)
     {
         var sale = trade.Sale!.Value;
-
-        return PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal)
-            ? raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop"
-            : (trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
+        var trailing = raised is { } at ? $"its trailing stop of ${Price(at)}" : "its trailing stop";
+        var known = book ? null : (trade.EndedBy, trade.Outcome) switch
+        {
+            (PlanPoints.Trailed, _) or (_, PaperAccount.UnderTrail) => trailing,
+            (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
+            (PlanPoints.Reached, _) or (_, PaperAccount.ReachedTarget) => "its take-profit",
+            (PlanPoints.Timed, _) or (_, PaperAccount.TimeLimit) => "its time limit",
+            _ => null,
+        };
+        var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
+            ? trailing
+            : known
+            ?? ((trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
-            : "its time limit";
+            : "its time limit");
+
+        return trade.HalfSoldOn is { } halfOn && trade.HalfSale is { } half
+            ? $"its take-profit for half, at ${Price(half)} on {Day(halfOn)}, and {why} for the rest" + (trade.RestSale is { } rest ? $", at ${Price(rest)}" : string.Empty)
+            : why;
     }
 
     public const string RulesHeading = "The rules' orders";

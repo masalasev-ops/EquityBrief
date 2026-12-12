@@ -187,6 +187,7 @@ public class StoreNeverDeleted
                 "SiteCopyCommand.cs: File.WriteAllBytes(target)",
                 "SiteCopyCommand.cs: File.WriteAllText(RoutesFile(folder))",
                 "SitePublisher.cs: Directory.Delete(folder)",
+                "SitePublisher.cs: File.WriteAllText(checkFile)",
                 "SitePublisher.cs: File.WriteAllText(report)",
                 "SiteUpload.cs: File.WriteAllText(In(dataRoot))",
                 "SourceMeasurementRun.cs: File.WriteAllTextAsync(file)",

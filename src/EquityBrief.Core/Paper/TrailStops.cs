@@ -27,7 +27,7 @@ public static class TrailStops
     }
 
     // Each of an account's trailing trades open on the night, with its stop as the night raised it.
-    public static IReadOnlyList<TrailStopRow> Of(string family, IEnumerable<PaperTrade> trades, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close)
+    public static IReadOnlyList<TrailStopRow> Of(string family, IEnumerable<PaperTrade> trades, DateOnly night, IReadOnlyList<DateOnly> sessions, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?>? traded = null)
     {
         var rows = new List<TrailStopRow>();
 
@@ -38,7 +38,7 @@ public static class TrailStops
                 continue;
             }
 
-            if (PaperAccount.RaisedStop(trade, night, sessions, close) is { } raised)
+            if (PaperAccount.RaisedStop(trade, night, sessions, close, traded) is { } raised)
             {
                 rows.Add(new TrailStopRow(family, trade.Ticker, trade.ListedOn, night, first, raised));
             }

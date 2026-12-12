@@ -107,8 +107,12 @@ public sealed partial class ReadApi
         var (first, newest) = await reads.WrittenNightsAsync();
         var recorded = OrderStatuses.Recorded(day, first, newest);
 
-        if (await StoredStatesAsync(index, day, settings) is { } stored)
+        if (await StoredStatesAsync(index, day, settings) is { } held)
         {
+            var stored = OrderStatuses.WordedBeforeReached(held.States)
+                ? held with { States = OrderStatuses.WithReached(held.States, PlannedTrades.LiveBuying(await reads.PlannedTradesAsync(index, held.Night)).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet()) }
+                : held;
+
             if (stored.Night == day)
             {
                 return new OrderStatusBook(day, true, stored.States);
@@ -188,6 +192,9 @@ public sealed partial class ReadApi
                 TakeProfit = Price(22),
                 Money = Text(23),
                 StoredWords = reader.GetString(24),
+                // The night's words name the session a rule's order reached its price unbought, which the record keeps no column for.
+                // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+                ReachedOn = reader.GetString(4) == OrderStatus.NotBought && !reader.IsDBNull(16) && reader.GetString(24).StartsWith(OrderStatuses.ReachedWords, StringComparison.Ordinal) ? On(9) : null,
             });
         }
 

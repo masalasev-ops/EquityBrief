@@ -64,29 +64,15 @@ public static class ReachChecks
         return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 
-    // The check a run started at an instant reads as, and the instant it reads at: the first slot of the New York day not
-    // yet passed, which it waits for, or the 4:30 pm check where every slot has passed, read at once; none on a day the
-    // exchange does not trade, when nothing is asked. A run started at any other time reads at a slot and never between.
+    // The check a run started at an instant reads as, and the instant it reads at: at once, whatever second it starts, as the
+    // newest slot of the New York day its start has passed, or the first where none has; none on a day the exchange does not
+    // trade, when nothing is asked. No run waits for a later check.
+    // see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one
     public static (DateOnly Day, TimeOnly Slot, DateTimeOffset ReadsAt)? CheckFor(DateTimeOffset started, TimeZoneInfo zone)
     {
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(started, zone).DateTime);
 
-        if (!ExchangeClosures.IsSession(day))
-        {
-            return null;
-        }
-
-        foreach (var slot in Slots)
-        {
-            var at = At(day, slot, zone);
-
-            if (at >= started)
-            {
-                return (day, slot, at);
-            }
-        }
-
-        return (day, Confirmation, started);
+        return ExchangeClosures.IsSession(day) ? (day, Passed(started, zone), started) : null;
     }
 
     // The newest check of an instant's New York day already passed, the first where none has, which a run by hand reads as.

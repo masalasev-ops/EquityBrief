@@ -8,7 +8,7 @@
 # resolves against the working directory and the store must be the same one
 # whoever calls this and from wherever.
 #
-#   tools/merge <number>           merge it, fast-forward main, apply the migrations
+#   tools/merge <number>           merge it, fast-forward main, apply the migrations, build the worker in Release
 #
 # It is refused while the night's lock file exists under the data root, which is
 # `EquityBrief__DataRoot` where that is set and data/ otherwise, and while any
@@ -63,5 +63,15 @@ git checkout main
 git pull --ff-only
 
 # The migrations the merged main carries, applied at once; none pending applies none.
-exec dotnet run --project src/EquityBrief.Worker -- migrate
+dotnet run --project src/EquityBrief.Worker -- migrate
+
+# The worker's Release build, which every job tools/scheduled starts as a worker verb runs with no build of its own, built from
+# the merged main, so a fill check never runs code from before the merge.
+# see: The merge step builds the worker in Release, so every scheduled worker verb runs the merged code
+if ! dotnet build src/EquityBrief.Worker -c Release -nologo -v q; then
+    echo "merge: merged and migrated, but the worker's Release build failed; run 'dotnet build src/EquityBrief.Worker -c Release' before the next scheduled job" >&2
+    exit 4
+fi
+
+exit 0
 }

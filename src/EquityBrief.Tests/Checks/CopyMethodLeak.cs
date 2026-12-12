@@ -189,6 +189,83 @@ public class CopyMethodLeak
         Assert.Empty(SiteCopy.Leaks(Page, SiteCopy.Worded(Column + Sold), Needles));
     }
 
+    // A held trade's table on a stock's page, as the copy draws it: its take-profit column's heading reads in the copy's words and
+    // the page passes the method check, where the app's own heading is refused.
+    // see: A publish after a check draws into a whole copy only where that copy's own check passed, and a heading is worded as the copy words it
+    [Fact]
+    public void AHeldTradesTakeProfitHeadingIsWordedAsTheCopyWordsItAndPassesTheMethodCheck()
+    {
+        var page = MarkRenderer.NameTradesCard("COLM", [new NameTradeView(EquityBrief.Core.Families.SetupFamilies.Pullback, "Revision 7", false, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 3), 70.61m, 66.10m, 79.63m, 12, 69.79m, "The last close stands 1.2% under its buy price.")]);
+        var worded = SiteCopy.Worded(page);
+
+        Assert.Contains("<th class=\"r\">" + MarkRenderer.TakesProfitAt + "</th>", page, StringComparison.Ordinal);
+        Assert.Contains("<th class=\"r\">" + SiteCopy.TakesProfitWorded + "</th>", worded, StringComparison.Ordinal);
+        Assert.Equal([$"{Page} carries a threshold's words: \"at or above\""], SiteCopy.Leaks(Page, page, Needles));
+        Assert.Empty(SiteCopy.Leaks(Page, worded, Needles));
+    }
+
+    // A publish after a check over a whole copy its own check refused draws no Reached today into it and uploads nothing: it
+    // writes the whole copy again, which is read and refused as every copy is. Once a whole copy passes, the publish after a
+    // check draws Reached today alone into it.
+    // see: A publish after a check draws into a whole copy only where that copy's own check passed, and a heading is worded as the copy words it
+    [Fact]
+    public async Task APublishAfterACheckOverACopyItsOwnCheckRefusedUploadsNothing()
+    {
+        using var root = new TemporaryDirectory();
+        var data = Path.Combine(root.Path, "data");
+        var (worker, _) = Builds(root.Path);
+        var asked = 0;
+        var whole = PublishedSite.Leaked;
+        var drawn = new List<bool>();
+        const string Leak = "publish-site: leaks the method: screens/chart/colm.html carries a threshold's words: \"at or above\"";
+
+        (int, IReadOnlyList<string>) Surface(ProcessStartInfo start, TimeSpan _)
+        {
+            var reached = start.ArgumentList.Contains(PublishedSite.ReachedOnly);
+
+            drawn.Add(reached);
+            Directory.CreateDirectory(start.ArgumentList[2]);
+            File.WriteAllText(Path.Combine(data, "site-routes.json"), "{}");
+            File.WriteAllText(Path.Combine(start.ArgumentList[2], "index.html"), "<p>the copy</p>");
+            File.WriteAllText(Path.Combine(start.ArgumentList[2], PublishedSite.HeadersFile), "/*\n");
+
+            return reached || whole == 0 ? (0, []) : whole == PublishedSite.Leaked ? (PublishedSite.Leaked, [Leak]) : (whole, []);
+        }
+
+        ICloudflarePagesFeed Feed(string token, string account)
+        {
+            asked++;
+
+            throw new InvalidOperationException("the upload was asked for");
+        }
+
+        var said = new List<string>();
+
+        Assert.Equal(1, await new SitePublisher(data, worker, [], [], Surface, Feed).RunAsync(upload: true, "token", "account", said.Add));
+        Assert.False(SitePublisher.WholeCopyHeld(SitePublisher.FolderIn(data)));
+
+        said.Clear();
+
+        Assert.Equal(1, await new SitePublisher(data, worker, [], [], Surface, Feed).RunAsync(upload: true, "token", "account", said.Add, reachedOnly: true));
+        Assert.Equal(0, asked);
+        Assert.Equal([false, false], drawn);
+        Assert.Contains("No whole copy its own check passed is held to draw Reached today into, so the whole copy is written now.", said);
+        Assert.Contains("Nothing was uploaded, since the check refused it.", said);
+
+        whole = 0;
+
+        Assert.Equal(0, await new SitePublisher(data, worker, [], [], Surface, Feed).RunAsync(upload: false, "token", "account", _ => { }));
+        Assert.True(SitePublisher.WholeCopyHeld(SitePublisher.FolderIn(data)));
+        Assert.Equal(0, await new SitePublisher(data, worker, [], [], Surface, Feed).RunAsync(upload: false, "token", "account", _ => { }, reachedOnly: true));
+        Assert.Equal([false, false, false, true], drawn);
+
+        // A whole publish the read surface failed part way is no copy held as passed, though its shell was written.
+        whole = 1;
+
+        Assert.Equal(1, await new SitePublisher(data, worker, [], [], Surface, Feed).RunAsync(upload: false, "token", "account", _ => { }));
+        Assert.False(SitePublisher.WholeCopyHeld(SitePublisher.FolderIn(data)));
+    }
+
     // A worker and a read surface built beside it, as the publisher finds the surface it starts.
     static (string Worker, string Surface) Builds(string root)
     {

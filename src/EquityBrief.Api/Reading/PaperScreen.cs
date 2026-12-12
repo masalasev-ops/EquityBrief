@@ -27,6 +27,9 @@ public sealed record PaperAccounts(
     // Each monthly setup's line by its family.
     public IReadOnlyDictionary<string, PaperBookLine> Books { get; init; } = new Dictionary<string, PaperBookLine>(StringComparer.Ordinal);
 
+    // Each stock's close as it traded on a session, which a trailing trade's stop is raised under; none where not read.
+    public Func<string, DateOnly, decimal?>? Traded { get; init; }
+
     // The live rules' trades under a plan through the night, and the orders from earlier nights still waiting for their
     // price, which Home and Tonight draw as a group of their own.
     public IReadOnlyList<PlannedTradeRow> Planned { get; init; } = [];
@@ -109,7 +112,8 @@ public static class PaperScreen
         PaperCombinedView? combined = null,
         IReadOnlyDictionary<string, PaperBookLine>? books = null,
         IReadOnlyList<TrailStopRow>? raised = null,
-        AccountSettings? settings = null)
+        AccountSettings? settings = null,
+        Func<string, DateOnly, decimal?>? tradedClose = null)
     {
         var heads = views.Where(view => view.Head && (show is null || view.Family == show)).ToArray();
         var source = sources.ToDictionary(account => account.Key, StringComparer.Ordinal);
@@ -125,7 +129,7 @@ public static class PaperScreen
             books?.GetValueOrDefault(family)?.Tonight.GetValueOrDefault(ticker) ?? (family == HeavyweightRule.Name ? standing(ticker) : null);
 
         PaperPosition? Opened(PaperTrade trade, string family = HeavyweightRule.Name) =>
-            trade.Ended is null || trade.Ended > night ? PaperAccount.Position(trade, night, sessions, close, Move(trade.Ticker), trade.Stop is null ? Tonight(family, trade.Ticker) : null) : null;
+            trade.Ended is null || trade.Ended > night ? PaperAccount.Position(trade, night, sessions, close, Move(trade.Ticker), trade.Stop is null ? Tonight(family, trade.Ticker) : null, tradedClose) : null;
 
         // From the operator's answers of 2026-11-28, item 4, a trailing trade's sale read against the stop the night before it
         // fired stored for it.
@@ -401,7 +405,7 @@ public static class PaperScreen
         double? ReturnOf(PaperTrade trade) =>
             trade.Ended is { } ended && ended <= night
                 ? trade.Sale is { } sale && trade.Buy > 0m ? Statistic.FromRatio((sale / trade.Buy) - 1m) : null
-                : close(trade.Ticker, night) is { } now && (trade.MarkedFrom ?? close(trade.Ticker, trade.Bought)) is { } then && then > 0m ? Statistic.FromRatio((now / then) - 1m) : null;
+                : close(trade.Ticker, night) is { } now && trade.MarkedAt is var then && then > 0m ? Statistic.FromRatio((now / then) - 1m) : null;
 
         return new PaperCombinedView(
             walked.Walk,

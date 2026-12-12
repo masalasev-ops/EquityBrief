@@ -142,6 +142,15 @@ public partial class ReadSurface
         Assert.DoesNotContain(" open>", closed, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"ledger-path\"", closed, StringComparison.Ordinal);
 
+        // The page is one table a setup type a row, and no strip of tabs choosing a setup type stands over it.
+        // see: The Ledger page opens on one row a setup type with a verdict read from its gain over buying the index's other stocks
+        foreach (var drawn in new[] { closed, WebUtility.HtmlDecode(await client.GetStringAsync("/screens/ledger?family=pullback")) })
+        {
+            Assert.DoesNotContain("<nav", drawn, StringComparison.Ordinal);
+            Assert.DoesNotMatch("class=\"[^\"]*tabs?\\b[^\"]*\"|role=\"tab(list)?\"|data-family-link=", drawn);
+            Assert.DoesNotMatch("href=\"[^\"]*[?&;]family=[^\"&]*\"", drawn);
+        }
+
         // An index the ledger holds nothing for.
         Assert.Contains(
             "The ledger holds no setup on this index yet.",

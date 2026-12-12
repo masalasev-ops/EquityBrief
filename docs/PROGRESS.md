@@ -13669,3 +13669,653 @@ Carried:    the remedy writing the newest stored night's states, run from main a
             has finished; a dividend and a part sale drawn on a plan's state, not built, owed with the dividends' cash
             line after phase 24's sign-off; phase 25's sign-off, owed to a fresh session; phase 24's sign-off, owed to a
             fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.44 ruling - the answers to the sign-off review's questions   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Queue:      done, phase 24's stages to 24.60 with their corrections, 25.0 to 25.13, 25.4's correction, 25.13's ruling
+            and 24.59's correction of the stored plan states; in progress, this ruling and the corrections the sign-off
+            review names, in one pull request on the branch `phase-24-44-signoff-fixes` in the worktree
+            `EquityBrief-fixes`; next, a fresh session reviewing those fixes and the correction table, then the sign-off
+            after three clean sweeps in a row on the current build.
+Ordered:    the operator's 13 answers of 2026-12-11 to the questions of phase 24's first sign-off review, kept word for
+            word under "The operator's answers, 11 Dec, word for word" in
+            `prompts/2026-12-11-24.44-phase-24-signoff-first-review-report.md`, beside its coverage list and correction
+            table; and the operator's order of 2026-12-11 that a fill check reads at once when it starts and never waits
+            for a later check, kept word for word in `prompts/2026-12-11-24.44-fill-check-reads-at-once-order.md`, which
+            replaces both options of the review's question 10 for how a run waits.
+Ruled:      each answer is built in this pull request as the corrections below name it, except answer 11 (the worker's
+            Release build, done on the machine on 2026-12-11 at 3:09 pm Eastern) and answer 12 (stopping the fill
+            checks' publish on the machine until the public copy's correction lands), which are steps on the machine
+            rather than code, the correction for C26 and C13 being built here; answers 7 and 8
+            change only the words the pages draw and never a stored row of the loop or the register.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states; over main at 00e14aa0 before any change, both green: 4662 of 4662
+            tests, schema version 209; 1885 claims, 1885 passing, none unexamined, 1900 placements against a floor of 34,
+            57 checks run and passed.
+Carried:    phase 24's sign-off, owed to a fresh session after this pull request; phase 25's sign-off, owed to a fresh
+            session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.53 - correction: every open trade marked from its own buy at the prices it traded   2026-12-11
+
+Found:      the sign-off review's C10 and C10b: the S&P 400's and 600's accounts marked an open trade from its buy
+            session's stored open, the AI stock picker's from its buy session's close, so a plan's buy under the open
+            drew COLM at $65.51, "Near its stop", where it closed at $69.79 against the $70.61 it paid.
+Built:      `PaperTrade.MarkedAt`, the one mark every account, statement, position, trailing stop and replayed ending
+            reads: the buy itself, or after a split the buy on the shares the store holds now, which `TradeMarks` sets in
+            the accounts' one work from the closes as stored and as traded; the fill read no longer reads the open. The
+            decision narrowing the entry clause of 19.10's.
+Tests:      2 new: a variant's trade filled at 96 on a day opening at 100 and closing at 98 stands at 98 over a
+            constructed store, a two for one split after a buy marks it at 48 and a dividend at none; an unmarked trade,
+            as the picker places them, read against its buy and never its buy session's close. 4662 before, 4664 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on, broken in turn. The fill read marking
+            from the stored open again: survived, equivalent, since the work sets every mark after the read; with the
+            mark also keeping what the read gave: red, the store test. The split basis always one: red, the store test's
+            split. The position's mark falling back to the buy session's close: red, both tests. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the stored basis, which counts a dividend paid while held, with the dividends' cash line after phase 24's
+            sign-off.
+
+### 24.58 - correction: a trade's result per $1 risked read in its own plan's risk on every page   2026-12-11
+
+Found:      the sign-off review's C19: Accounts, a rule's page and Picked before drew a closed trade's stored result in
+            its listing's risk, the chart card and Every time it qualified worked it from its own buy and stop, and So
+            far from the plan's close, so WST read -1.00 on two pages and -4.82 on three.
+Built:      `PaperAccount.PerDollar`, the one figure: the move from the buy over the buy less the stop, read by an open
+            trade's position, a sold trade's ending, the accounts' one work for every account's sold trades, the chart
+            card's states and the lists' table; a holding keeps its stored figure and the stored result stays what the
+            tests read. The decision.
+Tests:      1 new: WST's stop sale read -2.29 / 2.32 on the ended trade, the accounts' work and the function, open at 370
+            reading 5 / 2.32, a holding keeping its figure; and one assertion moved to the answer, a fill at 101 reading
+            16 / 11 at 117. 4664 before, 4665 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on, broken in turn. The ended trade keeping
+            the stored result: red. The accounts' work keeping it: red. So far read from the plan's close again: red, both
+            tests. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: a plan's fill its account did not take read as reached and not bought on every page and by the night's check   2026-12-11
+
+Found:      the sign-off review's C28 and the operator's answer 13: the night's check of the pages held APD, PFE and MTD,
+            filled on 10 Dec by their plan with no free cash in the account, to Tonight's "Bought today", and failed the
+            night falsely; APD's page said "No plan or trade on any account" and named 18 Nov as its closest night.
+Built:      the one function's state carries the session such an order reached its price, its words reading "Reached
+            its price on 10 Dec, not bought: no free cash in the account", drawn by Reached today, Plans' notes, the
+            stock's page in the closest night's place and its row; the plan-state record's read takes that session from
+            the words it stores; the night's check reads each plan's state from the accounts' one read, holds such a plan
+            to no bought-today row, and says the same words where a page draws it otherwise. The decision.
+Tests:      1 new: APD filled on the night with no cash, through the night's check, quiet with nothing drawn and naming
+            Plans' waiting row with the record's words; ELV's test extended to the stock's page and the closest night,
+            the record's test to a stored reached row; four assertions moved to the new reason. 4665 before, 4666 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. The night's check holding every fill on the night to bought today again: red, the new test. The one
+            function setting no reached session: red, ELV's test. The record's read taking none: red, the record's test.
+            Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the AI stock picker's own line, "Not bought in your account: no cash at the open", which answer 13 does not
+            name, stands.
+
+### 24.47 - correction: an order the night's walk fills on an earlier session counted filled by the night's order changes   2026-12-11
+
+Found:      the sign-off review's C27: the night of 10 Dec's walk filled SWK's order of 27 Nov on 9 Dec's bar, and the
+            night's order changes, counting a check's order filled only on the night, said "tonight's bars did not fill
+            it", which the account audit held to the walk's four reasons and breached, failing that night's check.
+Built:      the order changes count a check's order filled where its plan's fill is stored on or before the night, and
+            word a fill on an earlier session "the night's walk filled it on 9 Dec's bar at $106.40"; the account audit
+            reads only the lines closing with the words that say the bars did not act. The decision.
+Tests:      1 new: SWK filled on an earlier bar and WAIT never filled, both read by the check, worded and selected for
+            the audit. 4666 before, 4667 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides a line, broken in turn.
+            The order changes counting only a fill on the night again: red. The audit's selection taking every line:
+            red. Restored byte for byte. The keeper's call of that selection over the store is held by no test.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: a publish after a check draws only into a whole copy its own check passed, the take-profit heading worded as the copy words it   2026-12-11
+
+Found:      the sign-off review's C13: the night's copy was refused on 8, 9 and 10 Dec for the take-profit heading's "at
+            or above", and each fill check's publish, asking only that a whole copy existed, uploaded it hours later.
+Built:      each whole publish writes beside the copy whether its own check passed, refused from its start until the
+            check reads it; a publish after a check draws into a whole copy only where that says passed, else writes
+            the whole copy again; the copy words the heading "Takes profit after a close at this price or higher". The
+            new write stated to the store-never-deleted list. The decision.
+Tests:      2 new: a held trade's table on a stock's page through the copy's words, its heading passing the method
+            check where the app's is refused; a publish after a check over a refused copy writing the whole copy and
+            uploading nothing, drawing Reached today alone once a whole copy passed, and a whole publish failing part way
+            held as no copy. 4667 before, 4669 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides, broken in turn. The
+            held test ignoring the check file: red. The copy's words leaving the heading: red. The whole publish not
+            marking itself refused at its start: survived, since no test failed a publish after a passed one; that step
+            added to the publish test, then red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    stopping the fill checks' publish until this merges is the operator's, answer 12.
+
+### 24.21 - correction: an earlier revision's plan trade sells by the stop its plan placed from its fill on every page   2026-12-11
+
+Found:      the sign-off review's C29: MTN, bought by the S&P 400 pullback's revision 2 at $145.00, drew its listing's
+            stored stop of $149.06 on Accounts, its chart and its trade box, where its walk holds it on $127.25, the stop
+            its plan placed from the fill; the plan's exits were put on an account's own trades and never its earlier
+            revisions'.
+Built:      the plan's stop, take-profit and exit put on each earlier revision's trade as on the running revision's,
+            matched by its revision's own plan and else by its family's plan for that stock and night; its walk sizes
+            and draws from them.
+Tests:      1 new: MTN worked by hand, its earlier revision's trade and that revision's walk both on $127.25. 4669
+            before, 4670 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides, broken in turn. The
+            earlier trades passed through as stored: red. The family's plan left unmatched: red, the revision's name
+            never being its plan's owner. A first form of the first that did not compile was not counted. Restored byte
+            for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: a stock's page holding more than one index's plans names each rule's index on its card   2026-12-11
+
+Found:      the sign-off review's C30: PAYC's page drew the S&P 600 pullback's open trade beside the S&P 400 pullback's
+            order of 2 Dec, both headed "Bounce in an uptrend", so the order read as a second buy by the account holding
+            the first; the store read of the operator's word found the two accounts apart, and 937's states draw both.
+Built:      a card headed with its rule's index where the page holds more than one index's plans; one index's page as
+            before. The decision.
+Tests:      1 new: PAYC's open trade on the S&P 600 and waiting order on the S&P 400 drawn live, each naming its index,
+            and a page of one index naming none. 4670 before, 4671 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The index named on a page of one
+            index as well: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: each fill check reads at once as the newest check its start has passed, its triggers in New York time   2026-12-11
+
+Found:      the operator's fill-check order of 2026-12-11 and the sign-off review's C25 and C14, with answer 10: a run
+            waited for the first check not yet passed and counted one a second ago as passed, so the scheduler's start a
+            second past 10:00 waited for 3 pm, and on 10 Dec two runs read the 3 pm check under one run id.
+Built:      a run reads at once whatever second it starts, as the newest check its start has passed or the first where
+            none has, named under `running/` from its start with a run id of its own start's; no wait is left in the
+            fill check. RUNBOOK registers the three triggers at 10:00, 15:00 and 16:30 New York time, CLAUDE.md names
+            the fill checks as the one schedule in local time, ARCHITECTURE's row says so, the prior text in CHANGELOG.
+            The decision.
+Tests:      the schedule test rewritten to the order: every minute of a winter and a summer day started a second or two
+            past it reads at once as the newest check passed, the three starts read as their own checks, and the runbook
+            registers them in New York time. 4671 before, 4671 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line deciding the check, broken. A start a few seconds past its
+            minute read as the check before: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the three tasks re-registered in New York time on the machine, the operator's word.
+
+### 24.56 - correction: a scheduled task whose trigger moved later reads its earlier start that day as its run   2026-12-11
+
+Found:      the sign-off review's C15: Home and Run on 10 Dec said the morning fill check missed its 10:00 am run on 9
+            Dec, when it started at 9:00 am that day; its trigger had moved to 10:00 since, and the trigger read today
+            was applied to the days before it.
+Built:      a time due is no missed run where its job started earlier that same day and no task sharing the job was due
+            earlier that day; a later time due the same day still needs a start of its own. The decision.
+Tests:      1 new: the morning task's 9:00 am start on 9 Dec read as its run under a 10:00 am trigger, and the same day
+            with no morning start still missed at 10:00 am. 4671 before, 4672 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each clause the correction adds, broken. The earlier start required to
+            come after the time due: red. The other tasks' earlier times due ignored, so the afternoon read the
+            morning's start as its own: red, four tests. A first form dropping the excuse whole did not compile and
+            was not counted. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: the merge step builds the worker in Release, so every scheduled worker verb runs the merged code   2026-12-11
+
+Found:      the sign-off review's C26: `tools/scheduled` runs a worker verb from the Release build with no build of its
+            own and nothing rebuilt it after a merge, so the fill checks of 10 Dec ran the build of 9 Dec.
+Built:      `tools/merge` builds the worker in Release from the merged main once it has migrated, a failed build ending
+            it with an error naming the command to run. RUNBOOK says so in three places, the prior text in CHANGELOG.
+            The decision. Building main's worker in Release now was the operator's answer 11, outside this pull request;
+            the checkout's build is dated 11 Dec at 3:09 pm.
+Tests:      1 new: the merge step's Release build follows its migrations, is the build `tools/scheduled` runs, and
+            ends the step with an error where it fails. 4672 before, 4673 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The build made in Debug: red.
+            Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: a page is held to 3 seconds as timed with nothing else running, its first time kept beside it   2026-12-11
+
+Found:      the sign-off review's C24 and the operator's answer 9: the sweep of the night of 10 Dec timed 364 pages past
+            3 seconds as first drawn in the hours after the night, the slowest taking about a second with nothing
+            running, so no sweep was clean.
+Built:      each page past 3 seconds as first drawn is timed again once every page is drawn, after a wait of at most
+            an hour for every other run under `running/` to end, given up where the night is due; slow only where that
+            time is past 3 seconds too, with both times, and otherwise its first time kept as information under "How
+            long pages took to draw after the night"; a sweep stopped short says such a page slow by its first time.
+            The decision.
+Tests:      1 new: a page slow only as first drawn is asked again and kept as information, a page slow both times is
+            slow by its second time, a wait given up says another run went on, and only the sweep and the work after
+            the night count as nothing else running; the card's heading test moved to the new words. 4673 before, 4674
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line deciding a page slow, broken. Every page timed again read as
+            slow: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: Reached today's Recorded words read the day's close, a stop's sale at the next open   2026-12-11
+
+Found:      the sign-off review's C22: an open trade a check read under its stop always read "Still open: closed above
+            its stop", WST's row of 8 Dec beside "Closed at $359.82, under it"; and a stop sold with no check reading
+            it said the account sold it at the close, where a plan or picker trade sells at the next open.
+Built:      the Recorded words of a trade still open after a day under its stop read the day's close, the one the row
+            already draws: under its stop, "Still open: closed under its stop, sells at the next open". A stop sold
+            with no check reading it says the next open after a close under it, the heavyweights' book alone selling
+            at that close. The decision it carries out stands: every take-profit and stop sells at the next open after
+            a close past it, and every page says so.
+Tests:      the Recorded words test extended by hand: a close under the stop, a close on it, and the unseen stop's
+            sale for a rule's trade and the heavyweights' book. 4674 before, 4674 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. A close on the stop read as
+            under it: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: no page says a plan's or a book's buy was made at the open, and a book's pick reads its range   2026-12-11
+
+Found:      the sign-off review's C12 (a) to (f) and the operator's answer 4: a held stock's headline said GAP was bought
+            at $20.84 "the price it opened at" where it opened at $21.34; the short version said "at the open of"; the
+            Accounts entry line, the paper guides and the trades' lede, the Bought tips and Picked before's tips said
+            each trade buys at the open of the session after its night. The brief's open line at `BriefScreen.cs:541`,
+            found by a test, is reached by a pick whose card stores no plan: a live book's, which buys in its range from
+            1 Dec, and the S&P 500 drift's, which buys at the open.
+Built:      each line says the price paid, or its order's price, its range's or the open where it opened under them;
+            the brief's line for a live book's pick on a ranged night gives its range in the card's words, the drift's
+            and an earlier night's keeping the open. The decisions it carries out stand.
+Tests:      1 new: the heavyweights' pick of 2 Dec at a close of 100 and a move of 2 buys at up to $101.00 with a floor
+            of $96.00 by hand, the same pick before 1 Dec and a planless rule's pick at the next open, and no paper line
+            or Picked before tip saying the open of the session after; Picked before's tips test and the held drift's
+            short version test moved to the new words. 4674 before, 4675 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds to the brief, broken. The range read for
+            the night a year before: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: the account walk's split test and the crossings list follow the mark from the buy and the result per $1 risked   2026-12-11
+
+Found:      a whole run of the suite over this branch: two tests the filtered runs of two corrections above did not
+            reach. The account walk's split test still planted an open trade with no mark, its closes stored after a
+            two-for-one split, where every account now marks it from its buy on the shares the store holds now; and the
+            check holding every crossing between prices and statistics to a stated list did not list the one result
+            per $1 risked.
+Built:      the split test plants the trade's buy on today's shares, 10 over 2, 5, and its figures stand as worked; the
+            crossings list names `PaperAccount.PerDollar` with what crosses through it. No shipped code changes.
+Tests:      none new. 4675 before, 4675 after, read off the suite's own list.
+Mutated:    none: no shipped line changes, and each test was red before the repair, as the run found it.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: an earlier night's last step written as "judge" read after the close on its Run page   2026-12-11
+
+Found:      the sign-off review's C31: the night's last step was renamed from "judge" to "after-night", so every night
+            before it read its last row as arithmetic on its Run page, its time to close, its deadline line and After
+            the close one step short.
+Built:      the Run page and the arithmetic's span read a row under a step's old name as its name now, "judge" as
+            "after-night"; no stored row is rewritten. The decision.
+Tests:      1 new: the night of 10 Sep with a last row under "judge" ending at 00:50 UTC still closes its arithmetic in
+            630 seconds and counts two steps after the close. 4675 before, 4676 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the correction adds, broken. The old name read as written:
+            red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: before the picker has picked the newest night Plans and Home say so, and a replayed night's picks buy after their own night   2026-12-11
+
+Found:      the sign-off review's C32: between the night's end and the picker's picks, Plans said the picker picked N
+            tonight and Home Picked N stocks tonight, each with the night before's picks; and C33: a replay's picks
+            would buy from the first open after the replay ran, latent while no replay runs.
+Built:      Plans counts tonight's picks only where the newest running run is of the newest night, and otherwise says
+            the picker has not picked tonight's stocks yet and starts once the store's copy ends; Home says the same in
+            the picker's place. A replay's run carries no first open of its own, so its picks walk from the open after
+            their own night. Two decisions.
+Tests:      2 new: Monday 5 Oct's evening with the newest run of Friday 2 Oct says not yet on Plans and Home, then counts
+            Monday's once picked; a replay of 12 Nov run on 19 Nov's night, with bars, buys from the open of 13 Nov.
+            4676 before, 4678 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each comparison or filter the correction adds, broken one at a time. Plans'
+            night comparison reversed: red. Home's night comparison reversed: red. The replay filter matching no run:
+            red. Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: the Run page names each swept page, view and route in plain words, and the sweep fails an address drawn as text   2026-12-11
+
+Found:      the sign-off review's C20: the Run page drew each sweep finding's view as its address keys, each finding's
+            raw address, and Every page's time as route templates; the sweep's word check caught none of them.
+Built:      each finding's line names its page and its view in the page's words, its address drawn as the line's link;
+            Every page's time names each page, and a request drawing no page by its address in words; the sweep's word
+            check fails an address beginning "#/", a key joined to its value and a route's blank. The decision.
+Tests:      1 new: a finding under an account, a night and a page number, drawn in words with its link, five routes
+            named, and the three planted texts found. The route-times test extended. 4678 before, 4679 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: each new part's one line, broken one at a time. The view drawn as its raw
+            keys: red. The address check matching no address: red. Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: a learned score's change tested over no year says it was no real test, its readings blank   2026-12-11
+
+Found:      the sign-off review's question 7: the Improvement loop drew December's learned-score changes as tested and
+            failed, better in 0 of 0 years, though their readings were blank and their tests wait for the January run.
+            The operator's answer 7.
+Built:      a change that did not pass, counted no full year and weighs a learned score reads "Not a real test: its
+            readings were blank", with the line that it is tested again at the monthly run after its readings are
+            refilled. No stored row is rewritten. The decision.
+Tests:      1 new: a learned score's change counted over no year, a change with no score and a score's change counted
+            over four years, each drawn with its verdict. 4679 before, 4680 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one condition the correction adds, widened. A change read as no real
+            test whatever years it counted: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the refill of the two readings and the January run's tests over them, as the 24.59 ruling carries them.
+
+### 24.60 - correction: each rule registered again under an acceptance says whether a trade of its own changed   2026-12-11
+
+Found:      the sign-off review's question 8: all 169 registrations of 10 Dec carry one evidence ending "accepted under
+            'walk-as-traded'", the 164 the replay reproduced among them. The operator's answer 8.
+Built:      under an acceptance each retirement carries its own words read off the replay's record, "No trade changed"
+            or its accepted trade by stock and night. The register is append-only, so the 169 rows of 10 Dec stand as
+            written. Their split, read off `data/replays/20261210T141017Z-4ee7458fe608-1f4ea735e48e.txt`:
+            - 164 rules: No trade changed.
+            - The live drift rule on the S&P 500: FERG of 10 Nov 2026.
+            - The background S&P 400 pullback rule: VOYA of 23 Nov 2026.
+            - The live S&P 400 drift rule: AGCO of 3 Nov 2026.
+            - The live S&P 600 drift rule: ATEN of 10 Nov 2026.
+            - The live swing filter, version 5: SWK of 27 Nov 2026, bought 9 Dec 2026.
+            The decision.
+Tests:      the acceptance test widened: each retirement's own words, one naming SWK's accepted fill and one naming no
+            trade, and a rule the record reproduces saying no trade changed. 4680 before and after, read off the suite's
+            own list.
+Mutated:    the rule, stated before the run: the one line reading a trade off the record, broken. A row with a stock read
+            as naming none: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.44 ruling - December's monthly run replaced by January's, and the three picker fields carried again   2026-12-11
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answers 5 and 6 of 2026-12-11 to phase 24's first sign-off review, word for word in
+            `prompts/2026-12-11-24.44-phase-24-signoff-first-review-report.md`: "December's monthly run: replaced by the
+            January run. Record it so." and "C17: restore the three picker fields to the carried list, stating where
+            each is owed. Do not fill them in this pull request."
+Ruled:      December's monthly run is replaced by the run of 2027-01-02: its steps after the S&P 600's check, owed on
+            the operator's word, are not run, and the lessons' model time to be measured before 5 Dec is not measured;
+            the January run does both, over the readings refilled before it. The three fields of the AI stock picker's
+            facts set aside at 24.1, still held in `JudgeFacts.Dropped`, stand on the carried list again, none filled
+            here. The 24.1 approval, word for word in `prompts/2026-11-19-24.1-judge-fields-approved.md`: "Drop the
+            other three for now: the nearest support's strength, upgrades less downgrades, and a cluster of insider
+            buyers. Record them on phase 24's carried list, to be filled with the next change that moves the ledger's
+            pins anyway."
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the monthly run of 2027-01-02 in place of December's remaining steps and the lessons' model time; the
+            nearest support's strength (`band_strength`), owed in the AI stock picker's facts with the next change that
+            moves the ledger's pins; upgrades less downgrades (`rating_actions_net`), owed there with the same change;
+            a cluster of insider buyers (`insider_cluster_buyers`), owed there with the same change.
+
+### 24.60 - correction: the broker line, Reached today's past days and the fill check's range read prices as they traded   2026-12-11
+
+Found:      the sign-off review's C7, C8 and C11: three readers still compared an order's level with the stored,
+            dividend-adjusted bars; and C16: the decision behind them quoted the operator's order of 9 Dec in words no
+            file holds, leaving out the sentence that makes the three owed.
+Built:      the broker line on a held trade reads each session's high and close from its buy as they traded; Reached
+            today reads a past day's bar as it traded that day; the fill check builds a book's range from its night's
+            close as it traded, as the fill step does. The decision, quoting item 1 as written. No pinned source moves.
+Tests:      3 new: a take-profit reached only as the session traded, a past day lowered by a later dividend read inside
+            its range, and the fill check's range from its night's close as traded. 4680 before, 4683 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: each reader's conversion, broken one at a time. The broker line on the
+            stored bars: red. The past day's bar as stored: red. The range from the stored close: red. Each restored byte
+            for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.60 - correction: the walk's RSI read, the range's carry-back and the fill check's used take-profit each held by a test   2026-12-11
+
+Found:      the sign-off review's C3, C4 and C23(b): three choices of the walk as traded passed every test that reached
+            them with the choice undone, mutations (h) and (i) and probe (l).
+Built:      tests alone, and two helpers they call: the range's carry-back to the stored scale, and the fill check's
+            choice for a picker's open trade, each moved out of its loop unchanged. No pinned source moves.
+Tests:      2 new and 1 widened: a plan selling on its RSI over an ex-dividend session, its two walks worked and its sale
+            where the stored closes say; a range's buy carried back with its ratio taken first, to the last digit; the
+            fill check watching the give-up price alone once a close reached the half's take-profit, and both prices
+            before. 4683 before, 4685 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's own three, each made again. (h) the RSI read over the closes as
+            traded: red. (i) the carry-back multiplied before dividing: red. (l) a used take-profit watched again: red.
+            Each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: the Ledger page's removed family tabs held gone by a test   2026-12-11
+
+Found:      the sign-off review's C23(a): the Ledger page's family tabs, removed when it became one table, could be drawn
+            again with every test that draws the page green, probe (k).
+Built:      a test alone: the Ledger page, with and without a family chosen, draws no strip of tabs and no link choosing a
+            setup type alone.
+Tests:      1 widened. 4685 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's probe made again, a strip of links each choosing a setup type
+            drawn under the page's summary: survived the first form of the test, which read tab markup alone; red once the
+            test read every link choosing a setup type alone. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.60 - correction: a pick whose stock split after its night is placed with its range, risk and stop on the shares it fills on   2026-12-11
+
+Found:      the sign-off review's C1, latent: after a split between a pick's night and the newest night, the picker's walk
+            read its bars on the newest shares and its typical move on the night's, so its fill, range and stop stood on
+            the new shares and its risk on the old. No picker pick since 1 Oct has split.
+Built:      each picker bar carries the ratio of every split after it, and a pick's typical move and close are carried
+            by it onto the shares its bars are drawn on, in the account read every page reads, in the picker page's own
+            walk and in the AI judge's review, and the same plan bought on every member is read so. No pinned source
+            moves.
+Tests:      1 new: a pick whose stock split 2 for 1 after its night placed by hand at half the prices of the same pick
+            unsplit, 3 risks either way, the member comparison the same, and the store's bars and the page's walk
+            carrying the split. 4685 before, 4686 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: remove the one line the fix adds to the placement. The typical move left on
+            the night's shares: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.60 - correction: the fill check watches a live trade on the newest shares, a split since its night moving its levels   2026-12-11
+
+Found:      the sign-off review's C2, latent: the fill check read its closes on the newest shares and compared the live
+            quote, read on them too, with levels set on a trade's own night's shares, so a split since the night would
+            have left its take-profit and stop at the old prices.
+Built:      every live rule's open trade, the stop the nights raised it to and every waiting order of a live book is
+            watched at its level carried onto the newest night's shares by the splits since its night; a dividend moves
+            none. A picker's trade already stands on the newest shares from the account read. No pinned source moves.
+Tests:      1 new: a trade listed at a take-profit of $110 and a stop of $95, its stock split 2 for 1, watched at $55 and
+            $47.50; across a dividend at $110 and $95; a raised stop and a waiting order's ceiling and floor halved with
+            it. 4686 before, 4687 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: undo the one choice the fix adds, the carry onto the newest shares. The
+            levels watched as set whatever the splits: red. A first form, comparing the ratio with itself, did not compile
+            and is not counted. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.47 - correction: a trailing trade's stop is raised under the closes as they traded, so a later dividend lowers none   2026-12-11
+
+Found:      the sign-off review's C9, latent: a trailing trade's stop, stored each night and drawn on Paper trading, was
+            raised under the closes as stored at the trade's own scale, so a dividend after a close lowered the stop that
+            close had raised, below the one the night's walk sells by. trail_stop holds no row yet.
+Built:      the stop is raised under each close as it traded, on the shares the trade is marked on, in the row the night
+            stores and on Paper trading's open trade; a split moves the close and the mark together. The walk itself is
+            untouched: no pinned source moves, so no replay is owed.
+Tests:      1 new: the trailing trade of the existing test after a later dividend lowered four stored closes, raised to 103
+            as it traded and not to 101.92, in the stored row as on the page; and after a 2 for 1 split, 103 on its own
+            shares. 4687 before, 4688 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: remove the one argument the fix threads into the stored row. The night's row
+            raised under the stored closes: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.21 - correction: a plan trade's exit named by the close that fired it on the night it fired, and a picker's half sale named with its own session and price   2026-12-11
+
+Found:      the sign-off review's C18 and C21: a plan trade's exit was named from its sale price, so a stop sold at an
+            open above its stop read "ran out of time", and Tonight named the sale a session late, its fired night
+            unread; the picker's half sale was folded into one blended price no share traded at, named one way on its
+            account and another on its chart page.
+Built:      each plan trade's exit is named by the close that fired it, read from the closes as they traded on the
+            trade's own night's shares: under its stop, at or over its target, its last day, or its trailing stop, the
+            night it fired carried as the cell's fired night so Tonight names it that night and the open past it
+            changes nothing; the order lines and every card's state name the known exit before any price; a picker's
+            trade that sold half at its take-profit names that half's session and price and then the rest's, on its
+            account and its chart page; Reached today draws no close words for a trade already recorded as sold. The
+            picker's line before its first run says it starts as the store's copy ends. No pinned source moves: the
+            exit is read at read time, so no replay is owed.
+Tests:      2 new: a trade with its stop at $95 closing under it and sold at an open of $95.03 above it, named stopped
+            on the night it fired and after, Tonight naming it that night and not the next, a take-profit the same way,
+            and the order line naming its stop where the price alone reads a time limit; a picker's trade selling half
+            at its take-profit at $112.00, its session and price named on the order line and its account before the
+            rest, and Reached today's close words gone once it is recorded sold. 4688 before, 4690 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: undo each choice the fix adds, one at a time. The cell's state ignoring the
+            fired exit: red. The half's session left unset: red. Reached today's sold check removed: red. Each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    an S&P 400 or 600 trade outside the cells is still named from its price where its walk stored no exit.
+
+### 24.56 - correction: the review's small findings, and the sweep's older tests reading each page in plain words   2026-12-11
+
+Found:      the sign-off review's nits: the worker's line after a picker run ran "after:" into its next word; the
+            accounts' counts tile left out the trades that ran out of time, so its closed count did not add up; two
+            comments said what a change had been rather than what the code does. And three older tests of the sweep
+            still read each page's line with its address after the 24.56 correction of this pull request moved the
+            address to the line's link.
+Built:      the space after "after:"; the counts tile names how many ran out of time beside those that took profit and
+            stopped; the two comments say what the code does; the three tests read each page's line as the Run page
+            draws it, its name alone and its address as the link after it.
+Tests:      none new; the counts tile's test reads "0 closed: 0 took profit, 0 stopped, 0 ran out of time". 4690 before,
+            4690 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: undo the one change the fix makes to page words. The counts tile without
+            its time-limit count: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the review's "-0%" on the picker's fact sheet and "-0.000" on the Ledger, not found in any format the pages
+            use; the Run page's compare chooser at 360 pixels wide; 24.41 recording no mutation and 24.1 no entry, which
+            stand as the record holds them.
+
+### 24.59 - correction: the documents brought to the newest word on each buy, the picker's start and the accounts, held by a check   2026-12-11
+
+Found:      the sign-off review's D1 to D12 and two nits: ARCHITECTURE, the guide, SCHEMA and RUNBOOK still said every
+            trade buys at the next open at whatever price it opens; ARCHITECTURE and BUILD_PLAN still named Past
+            picks and still had the night start the picker; DECISIONS still put phase 24's worktree on the C drive;
+            RUNBOOK and the Run page said a night's picks are for that morning's open where none trades on a Saturday.
+Built:      each document says a trade buys where its plan places its order, a level, a range from its night's close or
+            the next open, read against the session's prices as they traded; the picker starts from its own task as
+            the store's copy ends and the night does not start it; the accounts and their trades stand where Past
+            picks did; the picker's times say before 9:30 am on a market day, on the Run page and in RUNBOOK alike. A
+            new decision narrows the worktree clause to the E drive, removed after its merge, quoting the operator's
+            order. D10's entry clause is narrowed by the decision of C10 earlier in this pull request. The prior text of
+            each spec edit stands in CHANGELOG. The night's step for the picker opens "From 24.4, the AI stock picker",
+            and the harness's key for it and the night's own checks read it so.
+Tests:      2 new, in a check of its own: no document states a phrase the newest word replaced, read per document; and
+            DECISIONS holds the narrowing decision of each clause the review found behind. 4690 before, 4692 after,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: put back one phrase the pass removed. ARCHITECTURE's card mock saying
+            "bought at the next trading day's open, at whatever price it opens" again: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    stored text naming a ruling's date stands as stored: the Loop page's word of 6 December and an acceptance's
+            date in a registration's evidence, each written by an earlier run into an append-only record.
+
+### 24.53 - correction: an order whose levels set no price read as not bought from its own night on every page   2026-12-12
+
+Found:      the operator's addition of 12 Dec from the night of 11 Dec: MET's short-term dip order of 11 Dec, whose
+            levels set no price, read on its stock's page "Waiting: buys at the next open" and in its short version
+            "buy at the next open", on Accounts as waiting at "a level its plan could not place tonight, so it will
+            not fill", and in the night's record as not bought from the night after. The walk ends such an order
+            unfilled on its own night and its account takes no order of it: not bought is right, and the account
+            would not buy it. The one read answered it as waiting with no price until the walk's row said unfilled.
+Built:      one test of an order unfilled, its window passed or its levels set no price, read by the one read, the
+            account's unfilled words, the picks' cells and the index tables alike, so from its own night it reads
+            "Not bought: No price to buy at from its levels tonight, so no order was placed."; the stock's short
+            version says no order was placed, and one buying at a price says the price it dips to. The decision.
+Tests:      1 new: MET's order on its own night through the one read, the stock's page rows, the index tables and the
+            night after, and its short version. 4692 before, 4693 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. The one read testing the walk's mark alone: red. The short version without its no-price line: red.
+            The index tables testing the walk's mark alone: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: an order reached and not bought stands in a group of its own on Plans and in place of the stock page's no-plan line   2026-12-12
+
+Found:      the operator's addition of 12 Dec from the night of 11 Dec: VTRS's and COP's pullback orders reached their
+            price on 11 Dec with no free cash in their account; the night's check, run by main's code, held them to
+            "bought", and Home's banner said "Paper trading shows it bought"; their pages still said "No plan or trade
+            on any account", and Plans drew them in no group. The check's reading is this pull request's C28 fix;
+            the night of 11 Dec ran before it. Its record says "no cash at the open" and names no reached session.
+Built:      Plans draws, after Bought today, a group headed "Reached its price today, not bought" of each live rule's
+            order of an earlier night that reached its price on the night drawn and that no account bought, counted
+            apart in the list's sentence and its filter, its plan saying what every account's record says. A stock's
+            page with no live plan draws the newest such order, reached on or after the closest night, in place of
+            "No plan or trade on any account". The night's check holds such an order to Plans' reached row. A record
+            written before the reached words takes the session from the order's own plan. The decision; ARCHITECTURE's
+            list in five groups and the guide's filters, the prior text in CHANGELOG; the documents check holds both.
+Tests:      1 new: VTRS reached with no cash through Plans' list, its group, row and plan, and an earlier record's read;
+            C28's check test held to the reached row, and ELV's stock page drawn with no no-plan line. 4693 before,
+            4694 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. Plans' list taking another session: red. The check not holding Plans' reached row: red. The stock's
+            page naming only an order placed after the closest night: red. The earlier record's read naming no
+            session: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the Accounts page's "Not bought: 3 picks, the free cash was under its cost" line names such orders by
+            ticker under the account and stands as it is.

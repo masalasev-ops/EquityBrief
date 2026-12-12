@@ -16,12 +16,28 @@ public sealed partial class MarkRenderer
     public static int ChecksMet(LoopProposalRow proposal) =>
         new[] { proposal.Gate, proposal.Stable, proposal.Trimmed > 0, proposal.Counts }.Count(met => met);
 
-    // The verdict a row draws: passed; a near miss naming the one check it missed; or failed with how many it met.
+    // A learned score's change whose test counted no year: every stock dropped for a reading its score weighs left blank, so no
+    // year was compared, and the change is tested again at the monthly run after those readings are refilled.
+    // see: A learned score's change whose test counted no year says it was no real test, its readings blank, and is tested again after their refill
+    public const string BlankReadingsWords = "Not a real test: its readings were blank";
+
+    public const string BlankReadingsAgain = "It is tested again at the monthly run after its readings are refilled.";
+
+    public static bool BlankTest(LoopProposalRow proposal) =>
+        !proposal.Passed && proposal.Counted == 0 && LoopPass.HooksOf(proposal.Change).Keys.Any(key => key.StartsWith(RuleHooks.ScorePrefix, StringComparison.Ordinal) && key != RuleHooks.ScoreFloorParameter && key != RuleHooks.TreesParameter);
+
+    // The verdict a row draws: passed; no real test, its readings blank; a near miss naming the one check it missed; or failed
+    // with how many it met.
     public static string MonthVerdict(LoopProposalRow proposal)
     {
         if (proposal.Passed)
         {
             return "Passed";
+        }
+
+        if (BlankTest(proposal))
+        {
+            return BlankReadingsWords;
         }
 
         var missed = new (bool Met, string Words)[]
@@ -62,7 +78,8 @@ public sealed partial class MarkRenderer
         foreach (var proposal in shown)
         {
             var verdict = MonthVerdict(proposal);
-            var kind = proposal.Passed ? "passed" : verdict.StartsWith(NearMissWords, StringComparison.Ordinal) ? "near" : "failed";
+            var blank = BlankTest(proposal);
+            var kind = proposal.Passed ? "passed" : blank ? "not-tested" : verdict.StartsWith(NearMissWords, StringComparison.Ordinal) ? "near" : "failed";
 
             html.Append(Formatted($"<tr data-row-of=\"loop-month\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-verdict=\"{kind}\">"));
             html.Append(Formatted($"<td data-h=\"Strategy\"><a href=\"{route(proposal.Family)}\">{Escaped(FamilyName(proposal.Family))}</a></td>"));
@@ -70,7 +87,7 @@ public sealed partial class MarkRenderer
             html.Append(Formatted($"<td data-h=\"Chance it is luck\" class=\"r num\">{Escaped(LoopPlain.Luck(proposal.Adjusted))}</td>"));
             html.Append(Formatted($"<td data-h=\"Needed\" class=\"r num\">{Escaped(LoopPlain.Luck(LoopGate.Bar))}</td>"));
             html.Append(Formatted($"<td data-h=\"Better in\" class=\"r num\">{proposal.Better} of {Counted(proposal.Counted, "year", "years")}</td>"));
-            html.Append(Formatted($"<td data-h=\"Verdict\"><b class=\"cu-verdict\" data-verdict=\"{kind}\">{Escaped(verdict)}</b></td></tr>"));
+            html.Append(Formatted($"<td data-h=\"Verdict\"><b class=\"cu-verdict\" data-verdict=\"{kind}\">{Escaped(verdict)}</b>{(blank ? Formatted($" <span class=\"row-note\">{BlankReadingsAgain}</span>") : string.Empty)}</td></tr>"));
         }
 
         return html.Append("</tbody></table></div>").ToString();

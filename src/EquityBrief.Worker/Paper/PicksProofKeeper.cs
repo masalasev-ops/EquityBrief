@@ -91,7 +91,10 @@ public sealed class PicksProofKeeper(IClock clock, string databaseFile, string d
 
             while (await rows.ReadAsync(cancellation))
             {
-                lines.Add(new DiffersLine(rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3)));
+                if (OrderChanges.SaysTheBarsDidNotAct(rows.GetString(3)))
+                {
+                    lines.Add(new DiffersLine(rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetString(3)));
+                }
             }
         }
 

@@ -45,10 +45,11 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     public DateOnly? Day { get; init; }
 
     // What the close decided for an open trade watched at its take-profit or its stop, none for a buy and before the close; a
-    // take-profit the day's high reached that the close stood under says what a sell order at a broker would have done.
+    // take-profit the day's high reached that the close stood under says what a sell order at a broker would have done. A trade
+    // the night recorded sold that day was not held after its open, so the day's close decides nothing for it.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
-    public string? ClosedWords => Close is not { } closed || HeldSince is null
+    public string? ClosedWords => Close is not { } closed || HeldSince is null || Recorded is { Sold: true }
         ? null
         : Kind switch
         {

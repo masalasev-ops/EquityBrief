@@ -29,6 +29,23 @@ public static class AsTraded
             : multipliers;
     }
 
+    // What carries each session's prices as they traded on its own shares onto the newest session's shares: the ratio of every
+    // split after it, oldest first; one where none came after it.
+    public static double[] SplitsAfter(IReadOnlyList<(double Close, double RawClose)> closes)
+    {
+        var traded = closes.Select(one => one.Close > 0 && one.RawClose > 0 ? one.RawClose / one.Close : 1.0).ToArray();
+        var splits = new double[traded.Length];
+        var basis = 1.0;
+
+        for (var at = traded.Length - 1; at >= 0; at--)
+        {
+            splits[at] = basis;
+            basis *= SplitAt(traded, at);
+        }
+
+        return splits;
+    }
+
     // A stock's sessions, oldest first, with its open, close and low as stored and its close as traded, brought to the prices
     // they traded at.
     public static IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)> Rows(IReadOnlyList<(DateOnly Session, double Open, double Close, double Low, double RawClose)> rows)

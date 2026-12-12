@@ -311,7 +311,9 @@ public sealed partial class ReadApi
                     null),
                 Odds = PickerOdds(reader.GetString(4), reader.GetDouble(8), reader.IsDBNull(21) ? null : reader.GetInt32(21), reader.IsDBNull(23) ? null : reader.GetDouble(23), reader.IsDBNull(26) ? null : reader.GetInt32(26), reader.IsDBNull(27) ? null : reader.GetInt32(27), reader.IsDBNull(28) ? null : reader.GetInt32(28),
                     reader.IsDBNull(29) || reader.IsDBNull(30) || reader.IsDBNull(31) ? null : (reader.GetDouble(29), reader.GetDouble(30), reader.GetDouble(31))),
-                BuysFrom = BuysFrom(Day(reader.GetString(0)), reader.IsDBNull(32) ? null : reader.GetString(32)),
+                // A replay of an earlier night meets its picks at the open after their own night, never after the replay ran.
+                // see: A replayed night's picks buy from the open after their own night and never from the first open after the replay ran
+                BuysFrom = reader.GetString(15).StartsWith(JudgeReplayPrefix, StringComparison.Ordinal) ? null : BuysFrom(Day(reader.GetString(0)), reader.IsDBNull(32) ? null : reader.GetString(32)),
             });
         }
 
@@ -389,7 +391,11 @@ public sealed partial class ReadApi
 
     // Every member's sessions from a day on, each session's open, close and low as statistics at the prices they traded at,
     // oldest first.
-    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>>> JudgeBarsAsync(DateOnly from)
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>>> JudgeBarsAsync(DateOnly from) =>
+        (await JudgeBarsAndSplitsAsync(from)).Bars;
+
+    // The same, with each session's splits after it, which carry a price on its shares onto the shares the bars are drawn on.
+    public async Task<(IReadOnlyDictionary<string, IReadOnlyList<(DateOnly Session, double Open, double Close, double Low)>> Bars, IReadOnlyDictionary<string, IReadOnlyList<double>> Splits)> JudgeBarsAndSplitsAsync(DateOnly from)
     {
         var bars = new Dictionary<string, List<(DateOnly Session, double Open, double Close, double Low, double RawClose)>>(StringComparer.Ordinal);
 
@@ -414,7 +420,9 @@ public sealed partial class ReadApi
         }
 
         // see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it
-        return bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal);
+        return (
+            bars.ToDictionary(pair => pair.Key, pair => AsTraded.Rows(pair.Value), StringComparer.Ordinal),
+            bars.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<double>)AsTraded.SplitsAfter([.. pair.Value.Select(row => (row.Close, row.RawClose))]), StringComparer.Ordinal));
     }
 
     // Each member's typical daily move on each night named.

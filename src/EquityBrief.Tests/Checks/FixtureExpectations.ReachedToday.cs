@@ -152,11 +152,13 @@ public partial class FixtureExpectations
             Query(store, "SELECT ticker || '|' || IFNULL(filled_on, '') || '|' || IFNULL(fill, '') || '|' || IFNULL(reason, '') FROM trade_fill ORDER BY ticker;"));
     }
 
-    // The session's checks read at 10 am, 3 pm and 4:30 pm in New York and at no other time, in winter and summer, from the
-    // three UTC times the scheduler starts them at; a run after the last reads at once as the 4:30 pm check; and a closed day
+    // The session's checks at 10 am, 3 pm and 4:30 pm in New York, in winter and summer: a run reads at once whatever second it
+    // starts, as the newest check its start has passed or the first where none has, and never waits for a later one; the three
+    // starts the scheduler makes one and two seconds past their New York minutes read as the three checks; and a closed day
     // reads nothing.
+    // see: A fill check reads at once when it starts as the newest check its start has passed, and no run waits for a later one
     [Fact]
-    public void TheChecksReadAtTenThreeAndHalfPastFourInNewYorkAndAtNoOtherTime()
+    public void EachCheckReadsAtOnceAsTheNewestCheckItsStartPassedWhateverSecondItStarts()
     {
         foreach (var day in new[] { new DateOnly(2026, 12, 2), new DateOnly(2027, 6, 16) })
         {
@@ -164,33 +166,30 @@ public partial class FixtureExpectations
 
             for (var minute = 0; minute < 24 * 60; minute++)
             {
-                var started = InNewYork(day, minute / 60, minute % 60);
+                var started = InNewYork(day, minute / 60, minute % 60).AddSeconds(minute % 3);
                 var check = ReachChecks.CheckFor(started, NewYork)!.Value;
-                var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(check.ReadsAt, NewYork).DateTime);
+                var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(started, NewYork).DateTime);
+                var passed = ReachChecks.Slots.LastOrDefault(slot => slot <= local, ReachChecks.Slots[0]);
 
-                Assert.True(local == check.Slot || (check.Slot == ReachChecks.Confirmation && check.ReadsAt == started), $"{started:u} reads at {local}");
-                Assert.True(check.ReadsAt >= started);
+                Assert.Equal((started, passed), (check.ReadsAt, check.Slot));
                 read.Add(ReachChecks.Key(check.Slot));
             }
 
             Assert.Equal(["10:00", "15:00", "16:30"], read.Order(StringComparer.Ordinal));
 
-            // The scheduler's three UTC starts read as the three checks.
+            // The scheduler's three starts, set in New York time, one and two seconds past their minutes.
             Assert.Equal(
                 ["10:00", "15:00", "16:30"],
-                new[] { (14, 0), (19, 0), (21, 30) }.Select(utc => ReachChecks.Key(ReachChecks.CheckFor(new DateTimeOffset(day.ToDateTime(new TimeOnly(utc.Item1, utc.Item2)), TimeSpan.Zero), NewYork)!.Value.Slot)));
+                new[] { (10, 0, 2), (15, 0, 1), (16, 30, 2) }.Select(at => ReachChecks.Key(ReachChecks.CheckFor(InNewYork(day, at.Item1, at.Item2).AddSeconds(at.Item3), NewYork)!.Value.Slot)));
         }
 
         Assert.Null(ReachChecks.CheckFor(InNewYork(new DateOnly(2026, 12, 25), 10, 0), NewYork));
         Assert.Equal((new DateOnly(2026, 12, 28), new TimeOnly(10, 0)), ReachChecks.NextAfter(InNewYork(new DateOnly(2026, 12, 25), 12, 0), NewYork));
 
-        // The runbook registers the check at the three UTC times alone.
+        // The runbook registers the three starts in New York time.
         var runbook = File.ReadAllText(Path.Combine(Repository.Root, "docs", "RUNBOOK.md"));
 
-        foreach (var utc in new[] { "14:00 UTC", "19:00 UTC", "21:30 UTC" })
-        {
-            Assert.Contains(utc, runbook, StringComparison.Ordinal);
-        }
+        Assert.Contains("10:00, 15:00 and 16:30 New York time", runbook, StringComparison.Ordinal);
     }
 
     // A constructed day of 50 orders and 50 open trades, each trade with a stop and a take-profit: three checks ask 100 stocks

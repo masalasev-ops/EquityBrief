@@ -185,6 +185,21 @@ public partial class ReadSurface
             (Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Words, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Otherwise, Record(EquityBrief.Core.Quotes.ReachChecks.TakeProfit, reached, open).Recorded));
         Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open).Words);
 
+        // A trade still open after a day it closed under its stop, as WST closed at $359.82 under its $362.68 on 8 Dec 2026, sells
+        // at the next open and says so; one closing on its stop closed above it, since it sells only after a close below.
+        // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+        EquityBrief.Core.Quotes.ReachRecord Closed(decimal close, OrderStatus status, string state) =>
+            EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Stop, state, false, 400m, 399m, slot, status, close);
+
+        Assert.Equal("Still open: closed under its stop, sells at the next open: 26 shares, $9,880, risking $520", Closed(399.82m, open, EquityBrief.Core.Quotes.ReachChecks.Below).Words);
+        Assert.Equal("Still open: closed above its stop: 26 shares, $9,880, risking $520", Closed(400m, open, EquityBrief.Core.Quotes.ReachChecks.Below).Words);
+
+        // A stop no check read crossed sells at the next open after a close under it, and the heavyweights' book at that close.
+        var unseen = open with { Kind = OrderStatus.Sold, On = day, SoldAt = 401m, Reason = "its stop", Money = "26 shares, $26.00" };
+
+        Assert.Equal("No check read it under its stop, and the account sold it at the next open after a close under it.", Closed(399m, unseen, EquityBrief.Core.Quotes.ReachChecks.NotYet).Otherwise);
+        Assert.Equal("No check read it under its stop, and the account sold it at the close.", Closed(399m, unseen with { Family = EquityBrief.Core.Families.HeavyweightRule.Name }, EquityBrief.Core.Quotes.ReachChecks.NotYet).Otherwise);
+
         // Sold on its stop at 359: 26 x (359 - 380) = -546.00 less no round trip.
         var sold = Record(EquityBrief.Core.Quotes.ReachChecks.Stop, EquityBrief.Core.Quotes.ReachChecks.Below, open with { Kind = OrderStatus.Sold, On = day, SoldAt = 359m, Reason = "its stop", Money = "26 shares, -$546.00" });
 
@@ -226,6 +241,30 @@ public partial class ReadSurface
         Assert.Equal(["WAIT"], PlanScreen.StillWaiting(rows, night, written).Select(order => order.Ticker));
     }
 
+    // PAYC as the S&P 600's pullback bought it on 1 Dec at $234.29 and the S&P 400's pullback placed an order for it on 2 Dec at
+    // $227.08: its page draws both live, the open trade and the waiting order, each card naming its own index, so the second
+    // never reads as a buy by the account holding the first. A page of one index names none.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void AStocksPageDrawsOneIndexsOpenTradeAndAnotherIndexsWaitingOrderEachNamingItsIndex()
+    {
+        var night = new DateOnly(2026, 12, 10);
+        var held = new OrderStatus(EquityBrief.Web.App.Universes.Small.Code, SetupNames.WhoOf("pullback", "S&P 600"), "PAYC", new DateOnly(2026, 11, 24), OrderStatus.Bought)
+        {
+            Family = "pullback", BoughtOn = new DateOnly(2026, 12, 1), Paid = 234.29m, On = new DateOnly(2026, 12, 1), Stop = 220m,
+        };
+        var waiting = new OrderStatus(EquityBrief.Web.App.Universes.Mid.Code, SetupNames.WhoOf("pullback", "S&P 400"), "PAYC", new DateOnly(2026, 12, 2), OrderStatus.Waiting)
+        {
+            Family = "pullback", Price = 227.08m, LastDay = new DateOnly(2026, 12, 31),
+        };
+        var page = StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held, waiting]), 248.35m, [], null, null, _ => null, "600");
+
+        Assert.Equal(
+            [("Bounce in an uptrend on the S&P 600", OrderStatus.Bought), ("Bounce in an uptrend on the S&P 400", OrderStatus.Waiting)],
+            page.Live.OrderBy(card => card.Kind == OrderStatus.Waiting).Select(card => (card.Rule, card.Kind)));
+        Assert.Equal("Bounce in an uptrend", Assert.Single(StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held]), 248.35m, [], null, null, _ => null, "600").Live).Rule);
+    }
+
     // The account's answer stands over the plan's: an order its plan filled that the account had no cash for is not bought on
     // every page, in no group of the day's buys and never bought on Paper trading, worked by hand over a constructed index.
     [Fact]
@@ -242,15 +281,33 @@ public partial class ReadSurface
         var book = new OrderStatusBook(night, true, OrderStatuses.Of(index, night, true));
         var elv = book.OfFamily("pullback", "ELV", listed)!;
 
-        Assert.Equal((OrderStatus.NotBought, "no cash at the open"), (elv.Kind, elv.Reason));
+        // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+        const string Reached = "Reached its price on 1 Dec, not bought: no free cash in the account";
+
+        Assert.Equal((OrderStatus.NotBought, OrderStatuses.NoFreeCash, night, Reached), (elv.Kind, elv.Reason, elv.ReachedOn, elv.Words));
         Assert.Empty(PlanScreen.BoughtOn([row], night, book));
         Assert.Empty(PlanScreen.StillWaiting([row], night, book));
-        Assert.Equal("Not bought: no cash at the open", EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Buy, EquityBrief.Core.Quotes.ReachChecks.Reached, false, 375.74m, 374.62m, new TimeOnly(10, 0), elv).Words);
+        Assert.Equal(Reached, EquityBrief.Core.Quotes.ReachRecords.Of(EquityBrief.Core.Quotes.ReachChecks.Buy, EquityBrief.Core.Quotes.ReachChecks.Reached, false, 375.74m, 374.62m, new TimeOnly(10, 0), elv).Words);
 
         var left = Assert.Single(RevisionScreen.LeftOf([row], night, [night], null, book));
 
         Assert.False(left.Bought);
-        Assert.Equal("ELV not bought: no cash at the open.", left.Words);
+        Assert.Equal("ELV: " + Reached + ".", left.Words);
+
+        // The stock's page names the order in place of the closest night on or before its reach and of the line saying no plan
+        // or trade stands, and its row says the same; a closest night after the reach stands as before.
+        var near = new NearestNight("pullback", new DateOnly(2026, 11, 18), 1, "dip", null);
+        var page = StockPlans.Of("ELV", book, null, [], near, null, _ => null, "sp500");
+        var drawn = System.Net.WebUtility.HtmlDecode(new EquityBrief.Web.Marks.MarkRenderer().StockPlans(page));
+
+        Assert.Empty(page.Live);
+        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", page.Reached);
+        Assert.Null(page.Closest);
+        Assert.Contains("<b>Bounce in an uptrend's order of 27 Nov: " + Reached + ".</b>", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain(EquityBrief.Web.Marks.MarkRenderer.NoLivePlan, drawn, StringComparison.Ordinal);
+        Assert.Equal(Reached, Assert.Single(page.Every).What);
+        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", StockPlans.Of("ELV", book, null, [], near with { Night = night }, null, _ => null, "sp500").Reached);
+        Assert.Equal(StockPlans.Closest(near with { Night = night.AddDays(1) }), StockPlans.Of("ELV", book, null, [], near with { Night = night.AddDays(1) }, null, _ => null, "sp500").Closest);
 
         // The same order the night has not finished writing reads not recorded yet on Reached today, never not bought.
         var unwritten = new OrderStatusBook(night, false, OrderStatuses.Of(index, night, false));

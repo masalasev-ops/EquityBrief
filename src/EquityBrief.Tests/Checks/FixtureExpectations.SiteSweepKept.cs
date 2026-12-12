@@ -85,7 +85,7 @@ public partial class FixtureExpectations
 
             Assert.Contains($"id=\"{MarkRenderer.SweepCardId}\" data-card=\"{MarkRenderer.SweepCardId}\" data-nights=\"1\"", run, StringComparison.Ordinal);
             Assert.Contains("<tr data-sweep-night=\"2026-11-27\" data-outcome=\"found\"><td class=\"num\">27 Nov 2026</td><td>Pages drew something wrong</td><td class=\"r num\">1,204</td><td class=\"r num\">31,877</td><td class=\"r num\">2</td></tr>", run, StringComparison.Ordinal);
-            Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\">Paper trading (#/paper), S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized</li>", run, StringComparison.Ordinal);
+            Assert.Contains("<li data-kind=\"token\" data-index=\"S&P 500\">Paper trading, S&P 500: it draws \"AMZN Sector heavyweights not sized\": an order left not sized <a href=\"#/paper\">Open the page</a></li>", run, StringComparison.Ordinal);
 
             // The findings a group a kind, each closed with its heading, its count on each index and what it means, beneath one
             // line saying whether a change has merged since.
@@ -177,8 +177,8 @@ public partial class FixtureExpectations
         var card = WebUtility.HtmlDecode(MarkRenderer.SweepCard([clean]));
 
         Assert.Contains("<td>Every page held</td><td class=\"r num\">3,323</td><td class=\"r num\">28,438</td><td class=\"r num\">0</td>", card, StringComparison.Ordinal);
-        Assert.Contains("<b>How long Run and each Home took to draw after the night</b>", card, StringComparison.Ordinal);
-        Assert.Contains("Run (#/run/): drawn in the background after the night in 31.0 seconds", card, StringComparison.Ordinal);
+        Assert.Contains("<b>How long pages took to draw after the night</b>", card, StringComparison.Ordinal);
+        Assert.Contains("Run: drawn in the background after the night in 31.0 seconds", card, StringComparison.Ordinal);
         Assert.DoesNotContain("Everything the sweep of", card, StringComparison.Ordinal);
 
         var both = new SiteSweepResult(new DateOnly(2026, 12, 9), DateTimeOffset.UnixEpoch, SiteSweepResult.OutcomeOf([slow, run, home]), 3323, 28438, [slow, run, home]);

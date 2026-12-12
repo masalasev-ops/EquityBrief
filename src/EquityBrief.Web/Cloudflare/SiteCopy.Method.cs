@@ -67,8 +67,8 @@ public static partial class SiteCopy
     static bool IsModelsHeadline(string start) => HasClass(start, "lead-line") && AttributeOf(start, "data-written") == "model";
 
     // A screen with the target's close the code writes said in the copy's words: "a close at or above 22.13" as "a close at
-    // 22.13 or higher", the words list's "at or above it" as "at it or higher" and "at or above its take-profit price" as "at
-    // its take-profit price or higher", and every multiple of the risk code wrote left out, a take-profit said by the dollars
+    // 22.13 or higher", the words list's "at or above it" as "at it or higher", "at or above its take-profit price" as "at
+    // its take-profit price or higher" and the take-profit's column heading as the copy words it, and every multiple of the risk code wrote left out, a take-profit said by the dollars
     // up and down alone; a report's written prose and the headline a model wrote are left as the claim checker accepted them.
     // see: The read-only copy states no multiple of the risk and retries an upload only the network failed, and Home says when it was last uploaded
     public static string Worded(string fragment)
@@ -83,10 +83,16 @@ public static partial class SiteCopy
         }
 
         var marked = Removed(Removed(fragment, "section", start => HasClass(start, WrittenSection), Kept), "h1", IsModelsHeadline, Kept);
-        var worded = WithoutRiskMultiples(AtOrAbove().Replace(marked, "at ${what} or higher").Replace("The price a close at or above ends it at a gain", "The price at which a close ends it at a gain", StringComparison.Ordinal));
+        var worded = WithoutRiskMultiples(AtOrAbove().Replace(marked, "at ${what} or higher")
+            .Replace("The price a close at or above ends it at a gain", "The price at which a close ends it at a gain", StringComparison.Ordinal)
+            .Replace(Marks.MarkRenderer.TakesProfitAt, TakesProfitWorded, StringComparison.Ordinal));
 
         return Regex.Replace(worded, "\u0001(?<at>[0-9]+)\u0001", held => kept[int.Parse(held.Groups["at"].Value, System.Globalization.CultureInfo.InvariantCulture)]);
     }
+
+    // The take-profit's column heading in the copy's words.
+    // see: A publish after a check draws into a whole copy only where that copy's own check passed, and a heading is worded as the copy words it
+    public const string TakesProfitWorded = "Takes profit after a close at this price or higher";
 
     // The copy's words for each multiple of the risk the app states: a take-profit's line by its dollars alone, "2 times the
     // risk: $94.69 up for $47.35 down." as "$94.69 up for $47.35 down.", the line of a take-profit no earlier high reached as
