@@ -14337,3 +14337,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none. The sweep's other 107 findings stand in pages phase 24 built and are outside this correction.
+
+### 24.59 - correction: the Loop page drawn again in a browser, its part read from the address's text   2026-12-12
+
+Found:      the screenshots of 12 Dec under the 25.13 ruling: every shot of `#/loop` came out blank at 1440 and 390 in
+            both palettes. The page's router holds the address's query as its text, and the Loop's branch called a
+            parser's method on that text, which throws; the first draw's catch swallowed the error, so no request for
+            the Loop's screen was made. The server's route drew the page, which is why the sweep, reading the server's
+            routes, found nothing.
+Built:      the Loop's branch reads its part through a parser of its own, as the router settles the page.
+Tests:      1 new: the router, from its opening to where it settles the page, calls no parser's method on the query's
+            text and still fetches the Loop's screen. 4694 before, 4695 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the correction changes where the router reads the Loop's part,
+            put back as it stood. The router's test: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
