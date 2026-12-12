@@ -4400,7 +4400,7 @@ public sealed partial class SinglePageApp : IComponent
                     decision = Invariant($"<p class=\"loop-pressed-above\">Its buttons are at the top of the <a href=\"{Here(string.Empty)}\">{MarkRenderer.CheckUpName}</a>.</p>");
                 }
 
-                workings.Append(marks.LoopProposalRow(proposal, [.. tests.Where(test => test.Family == family && test.Proposal == proposal.Proposal)], decision, decided?.Cutoff));
+                workings.Append(marks.LoopProposalRow(proposal, [.. tests.Where(test => test.Family == family && test.Proposal == proposal.Proposal)], decision, decided?.Cutoff, reading.Code));
             }
 
             var row = new LoopSummaryRow(

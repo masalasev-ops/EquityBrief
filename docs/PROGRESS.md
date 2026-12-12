@@ -14354,3 +14354,47 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.21 - correction: an earlier revision's plan trade a replay reproduced sells by the stop its plan placed from its fill   2026-12-12
+
+Found:      the pages read after PR 938's merge on 12 Dec, over the night of 11 Dec with its plan states written again by
+            the merged code: MTN's open trade on the S&P 400's pullback, revision 2, drawn on Paper trading's page for
+            that revision with the $149.06 stop its listing stored and "Closed under its stop on 11 Dec; sells at the
+            next open", where its plan placed $127.25 from its fill and its stock's page draws $127.25. The sweep of 11
+            Dec found the same row. C29's fix maps an account's earlier revisions' own trades to their plans; the trades
+            a replay under an earlier revision reproduced, kept apart and walked and drawn as that revision's, kept the
+            stop and target their listing stored.
+Built:      those trades take the stop, take-profit and trail their plan placed from the fill, found as C29's are.
+Tests:      1 new: MTN kept among a replayed revision's trades takes $127.25, and that revision's walk holds it on
+            $127.25 over closes of $135 with no sale. 4695 before, 4696 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the correction adds where a replayed revision's trade finds its
+            plan, made to find none. The new test: red, the stop $149.06. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: the picker's grid and the Loop's dip changes said in words, as the sweep reads every page   2026-12-12
+
+Found:      the site sweep over the store on 12 Dec, on main's build after PR 938's merge: 15 pages drawing a key and
+            its value as text. What the AI stock picker learns, on all three indices, drew each grid cell's count as
+            "n=3,873"; the Loop on the S&P 500 drew a dip change by the key the monthly run stores it under,
+            "drop=-3|trend=200|exit=65|limit=10|stop=3|market=6", in a proposal's row and in the notebook, and its full
+            view drew the same. The sweep's other findings on phase 24's pages, the money and state findings on MET,
+            CNO, RGA, MAT, CNH, KTOS and six New high trades, read the night of 11 Dec's plan states as the code before
+            PR 938 wrote them; written again by the merged code on 12 Dec, the pages and the states agree.
+Built:      each grid cell says its count as past cases. A dip change's key is said in the words a dip rule's name
+            carries, each dial at its level and the market setting by its place among the index's levels, in the
+            proposal's row, its full view and the notebook; a key naming a dial the dip does not read, or a market
+            place the index does not hold, stands as it is.
+Tests:      1 new: three dip keys worked by hand on the S&P 500, the Loop's row and full view and the notebook drawn
+            over them, and three keys left as they stand; the picker's grid test holds each cell to its cases. 4696
+            before, 4697 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a page draws a stored key or count,
+            broken in turn. The grid's count back to "n=": red. The proposal's row drawing the key: red. Its full view
+            drawing the key: red. The notebook drawing the key: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the worker's dip rules word a setting in the same words for a rule's name; that file stays as it is, and
+            the page's wording sits in the Loop's own words file.

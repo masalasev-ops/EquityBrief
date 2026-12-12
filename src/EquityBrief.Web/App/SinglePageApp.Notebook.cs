@@ -79,7 +79,7 @@ public sealed partial class SinglePageApp
             var waiting = row.Verdict == "waiting";
 
             html.Append(CultureInfo.InvariantCulture, $"<tr data-verdict=\"{Escaped(row.Verdict)}\" data-row-of=\"notebook\"><td data-h=\"Tested\" class=\"num\">{Escaped(DayWords(row.Day))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
-            html.Append($"<td data-h=\"The idea\">{Escaped(IdeaWords.Plain(row.Words))}{(row.Line is { } line ? IdeaWords.AsTested(LineCode(line)) : string.Empty)}</td>");
+            html.Append($"<td data-h=\"The idea\">{Escaped(IdeaWords.Plain(IdeaWords.DipKeys(row.Words, row.Index ?? chosen.Code)))}{(row.Line is { } line ? IdeaWords.AsTested(LineCode(line)) : string.Empty)}</td>");
             var book = row.Family == BookFamily;
 
             html.Append($"<td data-h=\"2005 to 2018\" class=\"r num\">{Escaped(book ? Points(row.Early, waiting) : Edge(row.Early, waiting))}</td><td data-h=\"From 2019\" class=\"r num\">{Escaped(book ? Points(row.Late, waiting) : Edge(row.Late, waiting))}</td>");

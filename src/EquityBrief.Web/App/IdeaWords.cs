@@ -59,6 +59,54 @@ public static partial class IdeaWords
         return Between().Replace(named, match => $"between the {match.Groups[1].Value} and {match.Groups[2].Value} tenths of the index");
     }
 
+    [GeneratedRegex(@"\b[a-z]+=-?\d+(?:\.\d+)?(?:\|[a-z]+=-?\d+(?:\.\d+)?)+")]
+    private static partial Regex DipKey();
+
+    // A dip change's key as the monthly run stores it, each dial at its level and the market setting by its place among the
+    // index's levels, said in the words a dip rule's name carries; a key naming a dial the dip does not read, or a market place
+    // the index does not hold, is left as it stands.
+    // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
+    public static string DipKeys(string words, string? index) => DipKey().Replace(words, match =>
+    {
+        var dials = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        foreach (var pair in match.Value.Split('|'))
+        {
+            var parts = pair.Split('=');
+            dials[parts[0] == Core.Candidates.DipCandidate.SellParameterBefore ? Core.Candidates.DipCandidate.SellParameter : parts[0]] = double.Parse(parts[1], CultureInfo.InvariantCulture);
+        }
+
+        string[] read = [Core.Candidates.DipCandidate.DropParameter, Core.Candidates.DipCandidate.TrendParameter, Core.Candidates.DipCandidate.SellParameter, Core.Candidates.DipCandidate.LimitParameter, Core.Candidates.DipCandidate.StopParameter, Core.Candidates.DipCandidate.MarketParameter, Core.Candidates.DipCandidate.VolumeParameter];
+        var levels = index is null ? [] : Core.Families.DipRule.MarketLevels(index);
+
+        if (dials.Keys.Any(dial => !read.Contains(dial)) || read[..^1].Any(dial => !dials.ContainsKey(dial))
+            || dials[Core.Candidates.DipCandidate.MarketParameter] is var place && (place < 0 || place >= levels.Count || place != Math.Floor(place)))
+        {
+            return match.Value;
+        }
+
+        var setting = Core.Families.DipRule.SettingOf(
+            dials[Core.Candidates.DipCandidate.DropParameter],
+            dials[Core.Candidates.DipCandidate.TrendParameter],
+            (int)dials[Core.Candidates.DipCandidate.SellParameter],
+            (int)dials[Core.Candidates.DipCandidate.LimitParameter],
+            dials[Core.Candidates.DipCandidate.StopParameter],
+            levels[(int)place].Key,
+            dials.GetValueOrDefault(Core.Candidates.DipCandidate.VolumeParameter));
+
+        return string.Join(
+            ", ",
+            [
+                setting.FallMoves is { } fall ? string.Create(CultureInfo.InvariantCulture, $"a fall of {fall:0.##} moves") : string.Create(CultureInfo.InvariantCulture, $"the RSI under {setting.RsiUnder:0.##}"),
+                .. setting.VolumeUnder is { } volume ? [string.Create(CultureInfo.InvariantCulture, $"its volume under {volume:0.##} times")] : Array.Empty<string>(),
+                setting.FiftyOverLong ? "the 50-day above the 200-day" : "above its 200-day",
+                setting.ExitRsiAbove is { } rsi ? string.Create(CultureInfo.InvariantCulture, $"sold on the RSI over {rsi}") : setting.ExitOnUpClose ? "sold on an up close" : string.Create(CultureInfo.InvariantCulture, $"sold over its {setting.ExitAverage}-day average"),
+                string.Create(CultureInfo.InvariantCulture, $"{setting.TimeLimit} days at most"),
+                string.Create(CultureInfo.InvariantCulture, $"its stop {setting.StopMoves:0.##} moves under"),
+                setting.Market == Core.Families.DipRule.MarketOff ? "the market setting off" : levels[(int)place].Words,
+            ]);
+    });
+
     // The chance the tester read that a result is luck, against the bar it had to clear, in words.
     public static string Luck(double adjusted, double bar)
     {
