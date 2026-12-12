@@ -738,6 +738,52 @@ public sealed partial class SinglePageApp : IComponent
             } catch (error) { }
           }, {{{ReachedEvery}}});
         }
+        // A warning closed in this browser stays closed while it says the same words and opens again once they change, keyed on
+        // its words as first drawn; a line where the warnings stood counts those closed and opens them again.
+        function closeWarnings() {
+          const kept = 'eb-closed-warnings';
+          let closed = [];
+          try { closed = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
+          for (const old of screen.querySelectorAll('.warnings-closed')) { old.remove(); }
+          const banners = [...screen.querySelectorAll('.proof-banner')];
+          const shut = [];
+          for (const banner of banners) {
+            if (!banner.hasAttribute('data-warning')) {
+              const words = banner.textContent;
+              let key = 2166136261;
+              for (let at = 0; at < words.length; at++) { key = Math.imul(key ^ words.charCodeAt(at), 16777619) >>> 0; }
+              banner.setAttribute('data-warning', key.toString(36));
+              const close = document.createElement('button');
+              close.type = 'button';
+              close.className = 'warning-close';
+              close.setAttribute('aria-label', 'Close this warning');
+              close.textContent = '×';
+              close.addEventListener('click', () => {
+                let now = [];
+                try { now = JSON.parse(localStorage.getItem(kept) || '[]'); } catch (error) { }
+                try { localStorage.setItem(kept, JSON.stringify(now.concat([banner.getAttribute('data-warning')]).slice(-200))); } catch (error) { }
+                closeWarnings();
+              });
+              banner.prepend(close);
+            }
+            banner.hidden = closed.includes(banner.getAttribute('data-warning'));
+            if (banner.hidden) { shut.push(banner.getAttribute('data-warning')); }
+          }
+          if (shut.length === 0) { return; }
+          const line = document.createElement('p');
+          line.className = 'warnings-closed';
+          line.textContent = (shut.length === 1 ? '1 warning closed. ' : shut.length + ' warnings closed. ');
+          const again = document.createElement('button');
+          again.type = 'button';
+          again.className = 'warnings-again';
+          again.textContent = shut.length === 1 ? 'Show it again' : 'Show them again';
+          again.addEventListener('click', () => {
+            try { localStorage.setItem(kept, JSON.stringify(closed.filter(id => !shut.includes(id)))); } catch (error) { }
+            closeWarnings();
+          });
+          line.append(again);
+          banners[0].before(line);
+        }
         // The screen's title and date line beneath the bar, the screen's own markers and the scroll, once a screen is in.
         function settle(view, hash, query) {
           const head = screen.querySelector('.screen-mast');
@@ -754,6 +800,7 @@ public sealed partial class SinglePageApp : IComponent
           document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
           closeMenu();
           loopBadge();
+          closeWarnings();
           const named = head ? head.getAttribute('data-title') : null;
           document.title = named ? named + ' · EquityBrief' : 'EquityBrief';
           const tonight = screen.querySelector('section.tonight');

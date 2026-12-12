@@ -14458,3 +14458,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: every warning a screen draws can be closed, and stays closed while its words stay the same   2026-12-12
+
+Found:      the operator's ask of 12 Dec: Home's warnings, the scheduled tasks', the store's copy's, the pages that may not
+            match and the sweep's, stand at the top of the page with no way to put one away once read.
+Built:      once a screen is in, each warning it draws carries a close button. A closed warning is kept closed in this
+            browser, keyed on its words as first drawn, so it opens again once they change; a line where the warnings
+            stand counts those closed, with a button showing them again.
+Tests:      1 new: the page's script gives every warning a close button once the screen settles, hides one closed while
+            its key is kept, and draws the line opening them again, with the styles that hide it and place the button.
+            4699 before, 4700 after, read off the suite's own list. In a browser on 12 Dec over Home's five warnings as
+            the merged surface drew them: five buttons; one closed, kept closed through a reload under "1 warning
+            closed. Show it again"; a second closed; both shown again and kept shown through a reload.
+Mutated:    the rule, stated before the run: the call the correction adds where a screen settles taken away. The new
+            test: red, the call not found. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
