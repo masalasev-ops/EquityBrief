@@ -14319,3 +14319,21 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the Accounts page's "Not bought: 3 picks, the free cash was under its cost" line names such orders by
             ticker under the account and stands as it is.
+
+### 25.10 - correction: the history card's count of a revision's closed trades marked as its record's   2026-12-12
+
+Found:      the site sweep over the store on 12 Dec, run after the first sums run under the 25.13 ruling: 20 of its
+            127 findings, one on each rule page holding a stored revision row, read "\"N closed\" is a count the sweep
+            cannot hold to rows: it carries no mark naming what it counts". The history card's "Against the other
+            stocks" cell says "over N closed", the closed trades the revision's stored figure is worked over and not
+            a list drawn under it, with no mark saying so. The figures matched the stored rows by hand.
+Built:      the cell's words carry the mark a record's count carries, as the picker's statement's does, so the sweep
+            reads it as the record's figure and holds every other count on the page as before.
+Tests:      0 new: the rule page's four-cards test holds the cell to its mark and holds the sweep to no unmarked count
+            on the page. 4694 before, 4694 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the correction adds where the sweep decides the count is marked,
+            broken. The cell drawn without its mark: red, on the sweep's assertion. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none. The sweep's other 107 findings stand in pages phase 24 built and are outside this correction.

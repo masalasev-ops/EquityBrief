@@ -81,7 +81,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : row.Edge is { } against && row.Closed > 0 ? Escaped(Compared(against, "per $1 risked", book) + FormattableString.Invariant($" than the index's other stocks bought the same way, over {row.Closed} closed")) : "None closed yet")}</td>"));
+            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : row.Edge is { } against && row.Closed > 0 ? "<span data-record-count>" + Escaped(Compared(against, "per $1 risked", book) + FormattableString.Invariant($" than the index's other stocks bought the same way, over {row.Closed} closed")) + "</span>" : "None closed yet")}</td>"));
             html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td>"));
             html.Append(FormattableString.Invariant($"<td><a href=\"{Escaped(href)}\">Open its trades</a></td></tr>"));
         }
