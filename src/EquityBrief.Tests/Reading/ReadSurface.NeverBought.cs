@@ -162,6 +162,44 @@ public partial class ReadSurface
         Assert.Equal((127.25m, (DateOnly?)null), (walked.Trade.Stop!.Value, walked.Trade.Ended));
     }
 
+    // The same MTN where a variant of the pullback filled it from the same night at the same $145.00 under a plan of its own placing
+    // its stop 3 typical days under the fill, $131.6875, and its row is read first: revision 2's trade on the running revision's
+    // account still sells by its live rule's $127.25, and the variant's own earlier trade by its own $131.6875, worked by hand. The
+    // states every page reads hold revision 2's trade on $127.25 where its live rule's order bought at the next open, which leaves
+    // it to the earlier revisions' walk, and say no stop sat too close under its buy.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void AnEarlierRevisionsPlanTradeSellsByItsOwnAccountsPlanAndNeverAVariantsOfTheSameNight()
+    {
+        const string Variant = "pullback on the S&P 400, a stop 3 typical days under";
+        var listed = new DateOnly(2026, 11, 13);
+        var bought = new DateOnly(2026, 11, 23);
+        var mtn = new PaperTrade("MTN", bought, 145.00m, 149.06m, null, null, null, 1, Listed: listed, Target: 163.99m);
+        EquityBrief.Core.Loop.PlanOrder Order(string entry, int stop) => new("words", entry, 147.5, 10, EquityBrief.Core.Loop.PlanPoints.TypicalStop(stop), 140, null, 4.4375, null, [], null, null, 63);
+        PlannedTradeRow Row(string owner, string entry, int stop) => new(owner, "MID", "pullback", "MTN", listed, 1, 152.61m, 149.06m, null, null, 10, Order(entry, stop), bought, 145.00m, false, null, null, null);
+        PlannedTradeRow[] rows = [Row(Variant, "1.13 typical days under the close", 3), Row("the live pullback rule, revision 2", "1.13 typical days under the close", 4)];
+        var head = new PaperAccountSource("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", null, false, [], bought, Listed: "the live pullback rule, revision 3")
+        {
+            Earlier = [(mtn, null, "Revision 2")],
+        };
+        var variant = new PaperAccountSource("variant", "pullback", PaperAccountView.Variant, "Variant", Variant, null, false, [], bought, Listed: Variant)
+        {
+            Earlier = [(mtn, null, PaperBooks.BeforeRevision)],
+        };
+
+        var accounts = PlannedTrades.Accounts([head, variant], rows);
+
+        Assert.Equal(127.25m, Assert.Single(accounts[0].Earlier!).Trade.Stop!.Value);
+        Assert.Equal(131.6875m, Assert.Single(accounts[1].Earlier!).Trade.Stop!.Value);
+
+        PlannedTradeRow[] atTheOpen = [Row(Variant, "1.13 typical days under the close", 3), Row("the live pullback rule, revision 2", EquityBrief.Core.Loop.PlanPoints.NextOpen, 4)];
+        var walked = Assert.Single(PlannedTrades.Accounts([head], atTheOpen)[0].Earlier!).Trade;
+        var rules = new AccountOrders(SetupNames.WhoOf("pullback", "S&P 400"), false, [], [], "pullback") { EarlierWalked = [new PaperTaken(walked, 65, null)] };
+        var state = Assert.Single(OrderStatuses.Of(new IndexOrders("MID", "S&P 400", atTheOpen, [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)), UntakenNight, true), one => one.Ticker == "MTN");
+
+        Assert.Equal((OrderStatus.Bought, 127.25m, (decimal?)null), (state.Kind, state.Stop!.Value, state.CloseStop));
+    }
+
     // MSCI and MO on the S&P 500's pullback as the account bought them in November, each a second time while it held the first, and
     // beside them a stock sold before it was bought again and one held once: the second trades of the two alone say so, on the states
     // every page reads, on the stock's plans, on Past picks and on Accounts, whose header says the account holds two stocks twice. A

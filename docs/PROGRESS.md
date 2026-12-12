@@ -14398,3 +14398,28 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the worker's dip rules word a setting in the same words for a rule's name; that file stays as it is, and
             the page's wording sits in the Loop's own words file.
+
+### 24.21 - correction: an earlier revision's plan trade sells by its own account's plan, never a variant's of the same night   2026-12-12
+
+Found:      the pages read after PR 940's merge on 12 Dec: MTN's open trade on the S&P 400's pullback, revision 2, still
+            drawn on Paper trading's page for that revision with a $149.06 stop and "Closed under its stop on 11 Dec;
+            sells at the next open", and its stock's page saying "Its stop is only $-4.06 under its buy" beneath the
+            $127.25 its plan placed. MTN sits among that revision's own earlier trades, which C29's fix maps to a plan
+            by its family, stock and night; the variants of a family fill the same stock on the same night under plans
+            of their own, and the lookup took whichever such plan it read first. The night's states read an earlier
+            revision's trade by the same key the same way, where its live rule's order bought at the next open.
+Built:      an earlier revision's trade takes the plan of the account that keeps it, else its live rule's, and another
+            account's only where none of those filled; the states take its live rule's plan before a variant's.
+Tests:      1 new: MTN with a variant's plan of the same night read first, placing its stop 3 typical days under the
+            same $145.00 fill, worked by hand: the running revision's account holds it on $127.25 and the variant's
+            own earlier trade on $131.6875, and the states hold it on $127.25 with no stop too close under its buy.
+            4697 before, 4698 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each preference the correction adds where an earlier trade finds its
+            plan, taken away in turn. The plan lookup back to the first row: red, $131.6875 for $127.25. The lookup
+            without the account's own plan: red, $127.25 for the variant's $131.6875. The states back to the first
+            row: red, $131.6875 for $127.25. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the night of 11 Dec's stored states keep the close stop note on MTN until a night or the states written
+            again by the merged code store them afresh.

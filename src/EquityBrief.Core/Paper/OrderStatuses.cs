@@ -202,8 +202,9 @@ public static class OrderStatuses
         var buying = PlannedTrades.LiveBuying(index.Planned).Where(row => row.Listed <= day).ToArray();
         var planned = buying.Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
 
-        // Every rule's plan its fill bought, an earlier revision's as well, by its family, stock and night.
-        var filledPlans = index.Planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+        // Every rule's plan its fill bought, an earlier revision's as well, by its family, stock and night, its live rule's where
+        // a variant filled the same stock that night too.
+        var filledPlans = index.Planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.FirstOrDefault(row => row.Live) ?? group.First());
 
         // Each live rule's order at a price: the account's walk where it holds the trade, else its plan's own fate.
         foreach (var row in buying)

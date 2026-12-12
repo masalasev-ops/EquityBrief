@@ -56,14 +56,19 @@ public static class PlannedTrades
     static IEnumerable<PaperAccountSource> Exited(IReadOnlyList<PaperAccountSource> sources, IReadOnlyList<PlannedTradeRow> planned)
     {
         var filled = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Owner, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
-        var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
+        var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.ToArray());
 
         static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row) =>
             trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? trade.Planned };
 
+        // A family's variants fill the same stock on the same night under plans of their own, so an earlier revision's trade
+        // reads the plan of the account that keeps it, else its live rule's, and a variant's only where no other filled.
         PlannedTradeRow? EarlierPlan(PaperAccountSource account, PaperTrade trade, string version) =>
             filled.TryGetValue((version, trade.Ticker, trade.ListedOn), out var own) ? own
-            : byFamily.TryGetValue((account.Family, trade.Ticker, trade.ListedOn), out var family) ? family
+            : byFamily.TryGetValue((account.Family, trade.Ticker, trade.ListedOn), out var family)
+                ? family.FirstOrDefault(row => account.Listed is { } name && (row.Owner == name || row.Owner.StartsWith(name + ", from version ", StringComparison.Ordinal)))
+                    ?? family.FirstOrDefault(row => row.Live)
+                    ?? family[0]
             : null;
 
         foreach (var account in sources)
