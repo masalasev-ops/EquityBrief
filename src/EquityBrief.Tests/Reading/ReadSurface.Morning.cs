@@ -158,7 +158,8 @@ public partial class ReadSurface
         Assert.NotEqual(At("2026-12-02T08:59:00Z"), At("2026-12-02T09:01:00Z"));
     }
 
-    // Every warning a screen draws is given a close button once the screen is in, a warning closed in this browser stays hidden
+    // Every warning a screen draws is given a close button once the screen is in, last in the warning so its words still open
+    // it on the page's inset, a warning closed in this browser stays hidden
     // while its words stay the same, keyed on those words, and a line counts those closed with a button opening them again.
     [Fact]
     public async Task EveryWarningAScreenDrawsCanBeClosedAndOpenedAgain()
@@ -179,6 +180,7 @@ public partial class ReadSurface
         Assert.Contains("screen.querySelectorAll('.proof-banner')", closing, StringComparison.Ordinal);
         Assert.Contains("const words = banner.textContent;", closing, StringComparison.Ordinal);
         Assert.Contains("close.setAttribute('aria-label', 'Close this warning');", closing, StringComparison.Ordinal);
+        Assert.Contains("banner.append(close);", closing, StringComparison.Ordinal);
         Assert.Contains("banner.hidden = closed.includes(banner.getAttribute('data-warning'));", closing, StringComparison.Ordinal);
         Assert.Contains("'Show it again' : 'Show them again'", closing, StringComparison.Ordinal);
         Assert.Contains(".proof-banner[hidden]{display:none}", shell, StringComparison.Ordinal);
