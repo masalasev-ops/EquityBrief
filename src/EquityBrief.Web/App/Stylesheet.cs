@@ -401,6 +401,11 @@ p.banner{margin:20px 0 0;border:1.5px solid var(--accent);border-radius:8px;back
 .proof-banner ul{margin:6px 0 0;padding-left:20px}
 .proof-banner li{margin:2px 0;overflow-wrap:anywhere}
 .proof-banner a{color:var(--ink);font-weight:600}
+.proof-banner[hidden]{display:none}
+.proof-banner .warning-close{float:right;margin:-8px -8px 4px 10px;border:0;border-radius:6px;background:none;color:var(--ink);font:inherit;font-size:22px;line-height:1;padding:4px 9px;cursor:pointer;opacity:.7}
+.proof-banner .warning-close:hover,.proof-banner .warning-close:focus-visible{opacity:1;outline:1.5px solid var(--warn)}
+.warnings-closed{margin:12px 0 0;font-size:13.5px;color:var(--muted)}
+.warnings-closed .warnings-again{border:0;background:none;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer}
 .proof-card .proof-list{margin:10px 0 0;padding-left:22px;font-size:14px}
 .proof-card .proof-list li{margin:3px 0;overflow-wrap:anywhere}
 .proof-card .proof-list-h{margin:16px 0 0;font-size:14px}

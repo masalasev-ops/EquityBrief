@@ -158,6 +158,33 @@ public partial class ReadSurface
         Assert.NotEqual(At("2026-12-02T08:59:00Z"), At("2026-12-02T09:01:00Z"));
     }
 
+    // Every warning a screen draws is given a close button once the screen is in, a warning closed in this browser stays hidden
+    // while its words stay the same, keyed on those words, and a line counts those closed with a button opening them again.
+    [Fact]
+    public async Task EveryWarningAScreenDrawsCanBeClosedAndOpenedAgain()
+    {
+        using var store = SweptNight();
+        using var host = new Host(store.Root, FixedClock.At(UtcAt("2026-12-04T13:00:00Z"), SessionZones.UnitedStates));
+        using var client = host.CreateClient();
+        var shell = await client.GetStringAsync("/");
+        var opens = shell.IndexOf("function closeWarnings() {", StringComparison.Ordinal);
+        var settles = shell.IndexOf("function settle(view, hash, query) {", StringComparison.Ordinal);
+        var settled = shell.IndexOf("function ", settles + "function settle".Length, StringComparison.Ordinal);
+
+        Assert.True(opens >= 0 && settles > opens && settled > settles);
+
+        var closing = shell[opens..settles];
+
+        Assert.Contains("closeWarnings();", shell[settles..settled], StringComparison.Ordinal);
+        Assert.Contains("screen.querySelectorAll('.proof-banner')", closing, StringComparison.Ordinal);
+        Assert.Contains("const words = banner.textContent;", closing, StringComparison.Ordinal);
+        Assert.Contains("close.setAttribute('aria-label', 'Close this warning');", closing, StringComparison.Ordinal);
+        Assert.Contains("banner.hidden = closed.includes(banner.getAttribute('data-warning'));", closing, StringComparison.Ordinal);
+        Assert.Contains("'Show it again' : 'Show them again'", closing, StringComparison.Ordinal);
+        Assert.Contains(".proof-banner[hidden]{display:none}", shell, StringComparison.Ordinal);
+        Assert.Contains(".proof-banner .warning-close{", shell, StringComparison.Ordinal);
+    }
+
     // The scheduled tasks on the Run page in a table, and at the top of it and of Home a line for each that needs the operator, over
     // the machine worked by hand in the tests of the reading: the store's copy off, the afternoon's fill check not started and the
     // local model's morning run in no scheduler.

@@ -14439,3 +14439,41 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 25.10 - correction: the history card says a revision's closed trades are not compared yet, never that none closed   2026-12-12
+
+Found:      the rule pages read on 12 Dec: Pullback's revision 6 on the S&P 500, 7 closed trades in its result column,
+            read "None closed yet" against the other stocks. Read off the store, read-only, the same day: the newest
+            sums run's 24 revision rows holding closed trades hold no comparison, and no closed swing trade's fill on
+            any index holds a benchmark, the night benchmarking a trade only once its cap and its order's window have
+            passed since its night. The cell drew every missing comparison as no closed trade.
+Built:      where a revision has closed trades and no comparison, the cell says "None of its 7 closed trades is compared
+            yet", or "Its one closed trade is not compared yet", the count marked as its record's; "None closed yet"
+            only where none closed.
+Tests:      1 new: a revision with 7, 1 and 0 closed trades and no comparison, each cell as worked by hand and no count
+            the sweep cannot hold to rows. 4698 before, 4699 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the branch the correction adds taken away. The new test: red, "None closed
+            yet" for 7 closed trades. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: every warning a screen draws can be closed, and stays closed while its words stay the same   2026-12-12
+
+Found:      the operator's ask of 12 Dec: Home's warnings, the scheduled tasks', the store's copy's, the pages that may not
+            match and the sweep's, stand at the top of the page with no way to put one away once read.
+Built:      once a screen is in, each warning it draws carries a close button. A closed warning is kept closed in this
+            browser, keyed on its words as first drawn, so it opens again once they change; a line where the warnings
+            stand counts those closed, with a button showing them again.
+Tests:      1 new: the page's script gives every warning a close button once the screen settles, hides one closed while
+            its key is kept, and draws the line opening them again, with the styles that hide it and place the button.
+            4699 before, 4700 after, read off the suite's own list. In a browser on 12 Dec over Home's five warnings as
+            the merged surface drew them: five buttons; one closed, kept closed through a reload under "1 warning
+            closed. Show it again"; a second closed; both shown again and kept shown through a reload.
+Mutated:    the rule, stated before the run: the call the correction adds where a screen settles taken away. The new
+            test: red, the call not found. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
