@@ -14439,3 +14439,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 25.10 - correction: the history card says a revision's closed trades are not compared yet, never that none closed   2026-12-12
+
+Found:      the rule pages read on 12 Dec: Pullback's revision 6 on the S&P 500, 7 closed trades in its result column,
+            read "None closed yet" against the other stocks. Read off the store, read-only, the same day: the newest
+            sums run's 24 revision rows holding closed trades hold no comparison, and no closed swing trade's fill on
+            any index holds a benchmark, the night benchmarking a trade only once its cap and its order's window have
+            passed since its night. The cell drew every missing comparison as no closed trade.
+Built:      where a revision has closed trades and no comparison, the cell says "None of its 7 closed trades is compared
+            yet", or "Its one closed trade is not compared yet", the count marked as its record's; "None closed yet"
+            only where none closed.
+Tests:      1 new: a revision with 7, 1 and 0 closed trades and no comparison, each cell as worked by hand and no count
+            the sweep cannot hold to rows. 4698 before, 4699 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the branch the correction adds taken away. The new test: red, "None closed
+            yet" for 7 closed trades. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

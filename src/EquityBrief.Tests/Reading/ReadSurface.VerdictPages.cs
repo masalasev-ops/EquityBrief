@@ -163,6 +163,38 @@ public partial class ReadSurface
         Assert.True(drawn.IndexOf("data-card=\"paper-history\"", StringComparison.Ordinal) < drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal));
     }
 
+    // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, and only
+    // a revision with no closed trade reads none closed.
+    [Fact]
+    public void TheHistoryCardSaysClosedTradesAreNotComparedYetRatherThanNoneClosed()
+    {
+        string Against(int closed)
+        {
+            var improving = new PaperAccountView("list-improving", "improving", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16))
+            {
+                Revisions = [new RevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), null), new RevisionView(2, new DateOnly(2026, 11, 16), null, "Its stop sits two typical moves under")],
+            };
+            var stored = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
+            {
+                ["improving"] = new([], [], [],
+                [
+                    new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, null, "Its stop sits two typical moves under", closed, closed, closed > 0 ? -1.5 : null, null, "first", "Its first revision"),
+                    new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, 0, 0, null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days"),
+                ]),
+            });
+            var page = new PaperPageView([improving], [], [], [], new PaperNotBought([]), [], null) { Sums = stored };
+            var history = MarkRenderer.HistoryCard(page, improving, new PaperLink("500", Rule: "improving"));
+
+            Assert.DoesNotContain(SiteSweep.Counted(history, SinglePageApp.PaperRuleRoute + "improving", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
+
+            return Regex.Match(history, "<tr data-revision=\"1\".*?<td data-edge=\"none\">(?<cell>.*?)</td>", RegexOptions.Singleline).Groups["cell"].Value;
+        }
+
+        Assert.Equal("<span data-record-count>None of its 7 closed trades is compared yet</span>", Against(7));
+        Assert.Equal("<span data-record-count>Its one closed trade is not compared yet</span>", Against(1));
+        Assert.Equal("None closed yet", Against(0));
+    }
+
     // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
     // two hours after its 9 am start on Saturday 5 December, each said on the Run page and on Home.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run

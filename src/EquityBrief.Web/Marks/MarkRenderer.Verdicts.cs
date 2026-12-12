@@ -20,6 +20,11 @@ public sealed partial class MarkRenderer
 
     public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. A trade an earlier revision bought stays with that revision and sells by its plan.";
 
+    // A closed trade's comparison with the index's other stocks waits on their walks under its plan, so a revision can hold
+    // closed trades none of which the night has compared yet.
+    public static string NotComparedYet(int closed) =>
+        closed == 1 ? "Its one closed trade is not compared yet" : FormattableString.Invariant($"None of its {closed} closed trades is compared yet");
+
     public const string AccountTitle = "If you had followed it as an account";
 
     public const string SharpeSaid = "The Sharpe ratio is what the account made a year above Treasury bills, divided by how much its weekly results swung. A higher figure means more gain for the same bumpiness.";
@@ -81,7 +86,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : row.Edge is { } against && row.Closed > 0 ? "<span data-record-count>" + Escaped(Compared(against, "per $1 risked", book) + FormattableString.Invariant($" than the index's other stocks bought the same way, over {row.Closed} closed")) + "</span>" : "None closed yet")}</td>"));
+            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : row.Edge is { } against && row.Closed > 0 ? "<span data-record-count>" + Escaped(Compared(against, "per $1 risked", book) + FormattableString.Invariant($" than the index's other stocks bought the same way, over {row.Closed} closed")) + "</span>" : row.Closed > 0 ? "<span data-record-count>" + Escaped(NotComparedYet(row.Closed)) + "</span>" : "None closed yet")}</td>"));
             html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td>"));
             html.Append(FormattableString.Invariant($"<td><a href=\"{Escaped(href)}\">Open its trades</a></td></tr>"));
         }
