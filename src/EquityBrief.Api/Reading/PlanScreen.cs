@@ -61,7 +61,7 @@ public static class PlanScreen
             row.Fill is not null ? row.Result : null,
             null,
             row.Fill,
-            row.Fill is not null ? null : row.NotFilled ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
+            row.Fill is not null ? null : Unfilled(row) ? PlanOrderWords.NotFilledOf(row.Order) : WaitingWords(row),
             null,
             row.Fill is not null ? row.Sale : null)
         {

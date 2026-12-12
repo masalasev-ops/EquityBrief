@@ -145,7 +145,10 @@ public sealed partial class MarkRenderer
         {
             var parts = new List<string>
             {
-                card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Price(entry)}") : "buy at the next open, at whatever price it opens",
+                // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
+                card.Zone is { NoBuy: true } ? "no price to buy at from its levels tonight, so no order was placed and nothing is bought"
+                : card.Zone is { } zone ? Formatted($"buy if the price dips to about {Price(zone.Price)} within {zone.Within} trading days, its last close {Price(zone.Close)}")
+                : card.Entry is { } entry ? Formatted($"buy at the next open, at whatever price it opens, its last close {Price(entry)}") : "buy at the next open, at whatever price it opens",
             };
 
             if (card.Stop is { } stop)

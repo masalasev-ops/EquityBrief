@@ -14270,3 +14270,25 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    stored text naming a ruling's date stands as stored: the Loop page's word of 6 December and an acceptance's
             date in a registration's evidence, each written by an earlier run into an append-only record.
+
+### 24.53 - correction: an order whose levels set no price read as not bought from its own night on every page   2026-12-12
+
+Found:      the operator's addition of 12 Dec from the night of 11 Dec: MET's short-term dip order of 11 Dec, whose
+            levels set no price, read on its stock's page "Waiting: buys at the next open" and in its short version
+            "buy at the next open", on Accounts as waiting at "a level its plan could not place tonight, so it will
+            not fill", and in the night's record as not bought from the night after. The walk ends such an order
+            unfilled on its own night and its account takes no order of it: not bought is right, and the account
+            would not buy it. The one read answered it as waiting with no price until the walk's row said unfilled.
+Built:      one test of an order unfilled, its window passed or its levels set no price, read by the one read, the
+            account's unfilled words, the picks' cells and the index tables alike, so from its own night it reads
+            "Not bought: No price to buy at from its levels tonight, so no order was placed."; the stock's short
+            version says no order was placed, and one buying at a price says the price it dips to. The decision.
+Tests:      1 new: MET's order on its own night through the one read, the stock's page rows, the index tables and the
+            night after, and its short version. 4692 before, 4693 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. The one read testing the walk's mark alone: red. The short version without its no-price line: red.
+            The index tables testing the walk's mark alone: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

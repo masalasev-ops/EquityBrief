@@ -230,11 +230,12 @@ public static class OrderStatuses
                     ? state with { Kind = OrderStatus.Sold, BoughtOn = filled, Paid = fill, On = sold, SoldAt = sale }
                     : state with { Kind = OrderStatus.Bought, BoughtOn = filled, Paid = fill, On = filled, Stop = PlannedTrades.StopOf(row), TakeProfit = PlannedTrades.TakeProfitOf(row) });
             }
-            else if (row.NotFilled)
+            else if (PlannedTrades.Unfilled(row))
             {
                 var why = row.Why ?? PlanOrderWords.NotFilledOf(row.Order);
 
-                states.Add(state with { Kind = OrderStatus.UnboughtKind(why), Reason = why, RawReason = why, On = row.WhyOn ?? PlannedTrades.LastDay(row.Listed, row.Order.Window) });
+                // see: An order whose levels set no price reads as not bought from its own night on every page, and never as buying at the open
+                states.Add(state with { Kind = OrderStatus.UnboughtKind(why), Reason = why, RawReason = why, On = row.WhyOn ?? (row.NotFilled ? PlannedTrades.LastDay(row.Listed, row.Order.Window) : row.Listed) });
             }
             else
             {
