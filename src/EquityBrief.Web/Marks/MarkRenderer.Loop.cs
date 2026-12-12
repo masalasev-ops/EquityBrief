@@ -482,7 +482,7 @@ public sealed partial class MarkRenderer
     // One proposal: what it changes, its verdict part by part, its test years, and what the gate could detect; and from
     // 20.8, where its change reads a release reading, its test years before the local model's cutoff and after it, side by
     // side, the years after it the ones relied on.
-    public string LoopProposal(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, DateOnly? cutoff = null)
+    public string LoopProposal(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, DateOnly? cutoff = null, string? index = null)
     {
         var book = proposal.Unit == LoopPoints;
         var fewest = LoopScreens.Fewest(book);
@@ -491,7 +491,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"loop-proposal\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\" data-years=\"{years.Count}\">");
         html.Append(Invariant, $"<h4 class=\"loop-name\">{Escaped(Capitalised(proposal.Proposal))}: {(proposal.Passed ? "passed the tester" : "did not pass the tester")}</h4>");
         html.Append(proposal.Words is { } words
-            ? $"<p class=\"loop-change\" data-words=\"{Escaped(words)}\"><b>Proposed, run on all finished data.</b> {WithSignedFigures(Capitalised(words))}</p>"
+            ? $"<p class=\"loop-change\" data-words=\"{Escaped(words)}\"><b>Proposed, run on all finished data.</b> {WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(words, index)))}</p>"
             : "<p class=\"loop-change degraded\" data-words=\"none\"><b>No change.</b> The procedure run on all finished data chose no setting that met the floors, so it proposes nothing; its test years below are what it chose year by year.</p>");
 
         if (proposal.Finding is { } finding)

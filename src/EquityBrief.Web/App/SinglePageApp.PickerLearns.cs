@@ -281,7 +281,7 @@ public sealed partial class SinglePageApp
                 var cell = grid.Cells.FirstOrDefault(one => one.Down == down && one.Across == across);
                 var mean = cell?.Mean;
 
-                body.Append(CultureInfo.InvariantCulture, $"<span class=\"c s{Shade(mean, largest)}\" data-down=\"{down}\" data-across=\"{across}\" data-cases=\"{cell?.Cases ?? 0}\">{(mean is { } made ? SignedShare(made) : "none")}<small>n={Whole(cell?.Cases ?? 0)}</small></span>");
+                body.Append(CultureInfo.InvariantCulture, $"<span class=\"c s{Shade(mean, largest)}\" data-down=\"{down}\" data-across=\"{across}\" data-cases=\"{cell?.Cases ?? 0}\">{(mean is { } made ? SignedShare(made) : "none")}<small>{Whole(cell?.Cases ?? 0)} {(cell?.Cases == 1 ? "case" : "cases")}</small></span>");
             }
         }
 

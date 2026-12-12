@@ -84,21 +84,21 @@ public sealed partial class MarkRenderer
     // A proposal as one row opening to its reasons: its change in short words, its p as a meter, its years better, its
     // trimmed difference and its count in the summary, and beneath the part by part verdict, the test years as paired
     // bars beside their figures, and the presses.
-    public string LoopProposalRow(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, string presses, DateOnly? cutoff = null)
+    public string LoopProposalRow(LoopProposalRow proposal, IReadOnlyList<LoopTestRow> years, string presses, DateOnly? cutoff = null, string? index = null)
     {
         var book = proposal.Unit == LoopPoints;
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<details class=\"loop-row\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><summary>");
         html.Append(Invariant, $"<span class=\"lr-name\">{Escaped(Capitalised(proposal.Proposal))}</span>");
-        html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(words) : "proposes no change")}</span>");
+        html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(App.IdeaWords.DipKeys(words, index)) : "proposes no change")}</span>");
         html.Append(PMeter(proposal.Adjusted));
         html.Append(Invariant, $"<span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>");
         html.Append(Invariant, $"<span class=\"lr-trimmed\">{LoopFigure(proposal.Unit, proposal.Trimmed)} trimmed</span>");
         html.Append(Invariant, $"<span class=\"lr-count\">{LoopUnits(proposal.Unit, proposal.Units)} of {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)}</span>");
         html.Append("</summary>");
         html.Append(LoopYearBars(proposal, years));
-        html.Append(LoopProposal(proposal, years, cutoff));
+        html.Append(LoopProposal(proposal, years, cutoff, index));
         html.Append(presses);
         html.Append("</details>");
 

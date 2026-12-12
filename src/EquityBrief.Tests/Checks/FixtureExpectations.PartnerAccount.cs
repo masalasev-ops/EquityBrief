@@ -238,6 +238,10 @@ public partial class FixtureExpectations
         Assert.Matches("<div class=\"imp\"><div data-reading=\"rsi\">", page);
         Assert.Contains("<div class=\"grid5\" data-grid=\"rsi|volume_ratio\">", page, StringComparison.Ordinal);
         Assert.Equal(25, Regex.Count(page, "<span class=\"c s[1-5]\" data-down"));
+
+        // Each cell's count said as its past cases, never as a key and its value.
+        Assert.Equal(25, Regex.Count(page, @"<small>[\d,]+ cases?</small></span>"));
+        Assert.DoesNotContain("<small>n=", page, StringComparison.Ordinal);
         Assert.Contains("No rule of its own yet on the S&P 600.", page, StringComparison.Ordinal);
 
         var findings = string.Concat(Regex.Matches(page, "<section class=\"card\" data-region=\"partner-[a-z]+\">.*?</section>", RegexOptions.Singleline).Select(match => match.Value));
