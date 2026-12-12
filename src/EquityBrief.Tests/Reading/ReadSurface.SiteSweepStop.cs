@@ -33,9 +33,8 @@ public partial class ReadSurface
         // Asked no more once it answered, so no page is asked for after the stop.
         Assert.Equal(6, asked);
 
-        // Kept as found, and worded as a sweep that stopped short and never as pages that drew something wrong; how long a page
-        // took is the machine's while the suite runs beside it, so slow pages are left out here.
-        var kept = new SiteSweepResult(new DateOnly(2026, 10, 5), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, [.. sweep.Findings.Where(finding => finding.Kind != SiteSweepResult.Slow)]);
+        // Kept as found, and worded as a sweep that stopped short and never as pages that drew something wrong.
+        var kept = new SiteSweepResult(new DateOnly(2026, 10, 5), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, [.. sweep.Findings.Where(finding => !OfItsTime(finding))]);
 
         Assert.Equal((SiteSweepResult.NotAllSwept, "Stopped short"), (kept.Opening, kept.Result));
         Assert.Equal("The sweep stopped short after drawing 5 pages and found nothing wrong on them:", kept.Lead);

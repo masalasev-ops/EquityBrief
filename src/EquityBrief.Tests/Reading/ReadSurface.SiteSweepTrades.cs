@@ -106,7 +106,7 @@ public partial class ReadSurface
             $"money: Paper trading, a rule (#/paper/rule/breakout?universe=400): the open trade M1 of 2026-10-02, New high on the S&P 400 is drawn with 999 shares, and its account holds {own}",
         ];
 
-        Assert.Equal(string.Join("\n", expected), string.Join("\n", sweep.Findings.Where(finding => finding.Kind != SiteSweepResult.Slow).Select(finding => $"{finding.Kind}: {finding.Page}: {finding.Words}").Order(StringComparer.Ordinal)));
+        Assert.Equal(string.Join("\n", expected), string.Join("\n", sweep.Findings.Where(finding => !OfItsTime(finding)).Select(finding => $"{finding.Kind}: {finding.Page}: {finding.Words}").Order(StringComparer.Ordinal)));
 
         // Shares with no money beside them, over the one read's own states.
         var key = OrderStatuses.Key(SetupNames.WhoOf("breakout", "S&P 400"), "M1", listed);
