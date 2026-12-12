@@ -14477,3 +14477,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: a warning's close button stands last in it, so its words open the warning on the page's inset   2026-12-12
+
+Found:      `tools/ci.ps1` over the correction above, run after its pull request merged on 12 Dec: one test red. The
+            page column's test, laying Home out in a browser, read each warning's text as starting at its close button,
+            1368.9 px in at 1440 and 330.9 px in at 390, where the page's boxes start 15 px in. The button stood first
+            in the warning, floated to its right edge.
+Built:      the button is put last in the warning and placed in its top right corner, the warning keeping room for it
+            on its right.
+Tests:      none new; the warnings' test holds the button put last. 4700 before, 4700 after, read off the suite's own
+            list. In a browser on 12 Dec over Home's five warnings: each opening on its words at the page's inset, the
+            button in its corner, and closing, reloading and showing again as before.
+Mutated:    the rule, stated before the run: the button put back first in the warning. The page column's test: red,
+            Home's warnings starting their text 1368.9 px in at 1440 and 330.9 px in at 390, in both palettes; the
+            warnings' test: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

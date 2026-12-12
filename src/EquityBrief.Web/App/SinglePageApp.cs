@@ -764,7 +764,7 @@ public sealed partial class SinglePageApp : IComponent
                 try { localStorage.setItem(kept, JSON.stringify(now.concat([banner.getAttribute('data-warning')]).slice(-200))); } catch (error) { }
                 closeWarnings();
               });
-              banner.prepend(close);
+              banner.append(close);
             }
             banner.hidden = closed.includes(banner.getAttribute('data-warning'));
             if (banner.hidden) { shut.push(banner.getAttribute('data-warning')); }
