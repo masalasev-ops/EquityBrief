@@ -107,8 +107,12 @@ public sealed partial class ReadApi
         var (first, newest) = await reads.WrittenNightsAsync();
         var recorded = OrderStatuses.Recorded(day, first, newest);
 
-        if (await StoredStatesAsync(index, day, settings) is { } stored)
+        if (await StoredStatesAsync(index, day, settings) is { } held)
         {
+            var stored = OrderStatuses.WordedBeforeReached(held.States)
+                ? held with { States = OrderStatuses.WithReached(held.States, PlannedTrades.LiveBuying(await reads.PlannedTradesAsync(index, held.Night)).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet()) }
+                : held;
+
             if (stored.Night == day)
             {
                 return new OrderStatusBook(day, true, stored.States);

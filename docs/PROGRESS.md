@@ -14292,3 +14292,30 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: an order reached and not bought stands in a group of its own on Plans and in place of the stock page's no-plan line   2026-12-12
+
+Found:      the operator's addition of 12 Dec from the night of 11 Dec: VTRS's and COP's pullback orders reached their
+            price on 11 Dec with no free cash in their account; the night's check, run by main's code, held them to
+            "bought", and Home's banner said "Paper trading shows it bought"; their pages still said "No plan or trade
+            on any account", and Plans drew them in no group. The check's reading is this pull request's C28 fix;
+            the night of 11 Dec ran before it. Its record says "no cash at the open" and names no reached session.
+Built:      Plans draws, after Bought today, a group headed "Reached its price today, not bought" of each live rule's
+            order of an earlier night that reached its price on the night drawn and that no account bought, counted
+            apart in the list's sentence and its filter, its plan saying what every account's record says. A stock's
+            page with no live plan draws the newest such order, reached on or after the closest night, in place of
+            "No plan or trade on any account". The night's check holds such an order to Plans' reached row. A record
+            written before the reached words takes the session from the order's own plan. The decision; ARCHITECTURE's
+            list in five groups and the guide's filters, the prior text in CHANGELOG; the documents check holds both.
+Tests:      1 new: VTRS reached with no cash through Plans' list, its group, row and plan, and an earlier record's read;
+            C28's check test held to the reached row, and ELV's stock page drawn with no no-plan line. 4693 before,
+            4694 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line the correction adds where a reader decides the state, broken in
+            turn. Plans' list taking another session: red. The check not holding Plans' reached row: red. The stock's
+            page naming only an order placed after the closest night: red. The earlier record's read naming no
+            session: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the Accounts page's "Not bought: 3 picks, the free cash was under its cost" line names such orders by
+            ticker under the account and stands as it is.

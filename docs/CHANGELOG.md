@@ -4784,3 +4784,10 @@ Was:
 Now: the night does not start the picker, which starts from its own task as the store's copy ends and waits for every other run writing to end, citing the decision; the single page app's row and BUILD_PLAN's swap name the accounts and their trades; RUNBOOK says before 9:30 am ET on a market day, as the Run page's card does.
 Why: the first review of phase 24's sign-off, items D5, D6, D11 and D12 and a nit: Past picks was taken out at 24.59 (see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep), and the picker has started from its own task since the 24.59 correction.
 
+### 2026-12-12 - docs/ARCHITECTURE.html - Plans' list holds a fifth group of the orders reached and not bought, at 24.53's correction
+Authorised by: An order reached and not bought stands in a group of its own on Plans and in place of the no-plan line on its stock's page
+Was:
+> ARCHITECTURE, Every plan from the latest night: "one list of every stock the rules hold a plan for on the night in four groups; ..."; "... its plan's badge and first box saying it was bought and its exits set on the trade (see: A stock bought on the night is drawn as bought on every page that night and never as waiting); and each plan's price list its shares and money on the account ..."
+Now: "in five groups", and after the bought group's clause the fifth group, Reached its price today, not bought, of the orders of earlier nights that reached their price on the night drawn and that no account bought, each row saying when it reached and its plan what every account's record says, which the picks proof holds such an order to, citing the decision.
+Why: the operator's additions of 2026-12-12 from the night of 11 Dec: VTRS and COP reached their price with no free cash in their account, and Plans drew them in no group.
+

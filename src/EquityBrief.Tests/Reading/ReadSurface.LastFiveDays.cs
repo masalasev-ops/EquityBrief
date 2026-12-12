@@ -116,9 +116,11 @@ public partial class ReadSurface
     }
 
     // APD's pullback plan of 20 Nov filled on the night of 24 Nov at $301.41, and its account, its free cash gone to another
-    // buy, bought none of it. The night's check of the pages holds it to no bought-today row and finds nothing amiss with
-    // nothing drawn; with Plans drawing it waiting, the check names that and says what every account's record says.
+    // buy, bought none of it. The night's check of the pages holds it to no bought-today row and to Plans' row of orders reached
+    // and not bought, finding nothing amiss with that row drawn and naming its absence otherwise; with Plans drawing it waiting,
+    // the check names that and says what every account's record says.
     // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    // see: An order reached and not bought stands in a group of its own on Plans and in place of the no-plan line on its stock's page
     [Fact]
     public void APlanFilledOnTheNightThatItsAccountDidNotBuyIsHeldToNotBoughtByTheNightsCheck()
     {
@@ -137,14 +139,19 @@ public partial class ReadSurface
 
         Assert.Equal(Reached, untaken.Words);
 
-        var quiet = Line(string.Empty);
+        var quiet = Line(PlanRowMark(PicksProof.ReachedRow, "pullback", "APD", "2026-11-20"));
 
         Assert.Equal("not bought: " + Reached, quiet.State);
         Assert.Empty(quiet.Mismatches);
 
+        var missing = Line(string.Empty);
+
+        Assert.Equal(["Plans shows nothing, the store says reached"], missing.Mismatches);
+        Assert.Equal("APD: Plans does not show it; every account's record says: " + Reached + ".", Assert.Single(PicksProof.PlainLines([missing], [])).Words);
+
         var waiting = Line(PlanRowMark(PicksProof.WaitingRow, "pullback", "APD", "2026-11-20"));
 
-        Assert.Equal(["drawn as waiting while the store says not bought: " + Reached], waiting.Mismatches);
+        Assert.Equal(["drawn as waiting while the store says not bought: " + Reached, "Plans shows waiting, the store says reached"], waiting.Mismatches);
         Assert.Equal("APD: Plans shows it waiting to buy; every account's record says: " + Reached + ".", Assert.Single(PicksProof.PlainLines([waiting], [])).Words);
     }
 

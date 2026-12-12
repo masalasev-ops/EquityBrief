@@ -294,14 +294,20 @@ public partial class ReadSurface
         Assert.False(left.Bought);
         Assert.Equal("ELV: " + Reached + ".", left.Words);
 
-        // The stock's page names the order in place of the closest night before it, and its row says the same.
+        // The stock's page names the order in place of the closest night on or before its reach and of the line saying no plan
+        // or trade stands, and its row says the same; a closest night after the reach stands as before.
         var near = new NearestNight("pullback", new DateOnly(2026, 11, 18), 1, "dip", null);
         var page = StockPlans.Of("ELV", book, null, [], near, null, _ => null, "sp500");
+        var drawn = System.Net.WebUtility.HtmlDecode(new EquityBrief.Web.Marks.MarkRenderer().StockPlans(page));
 
         Assert.Empty(page.Live);
-        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", page.Closest);
+        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", page.Reached);
+        Assert.Null(page.Closest);
+        Assert.Contains("<b>Bounce in an uptrend's order of 27 Nov: " + Reached + ".</b>", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain(EquityBrief.Web.Marks.MarkRenderer.NoLivePlan, drawn, StringComparison.Ordinal);
         Assert.Equal(Reached, Assert.Single(page.Every).What);
-        Assert.Equal(StockPlans.Closest(near with { Night = listed }), StockPlans.Of("ELV", book, null, [], near with { Night = listed }, null, _ => null, "sp500").Closest);
+        Assert.Equal("Bounce in an uptrend's order of 27 Nov: " + Reached + ".", StockPlans.Of("ELV", book, null, [], near with { Night = night }, null, _ => null, "sp500").Reached);
+        Assert.Equal(StockPlans.Closest(near with { Night = night.AddDays(1) }), StockPlans.Of("ELV", book, null, [], near with { Night = night.AddDays(1) }, null, _ => null, "sp500").Closest);
 
         // The same order the night has not finished writing reads not recorded yet on Reached today, never not bought.
         var unwritten = new OrderStatusBook(night, false, OrderStatuses.Of(index, night, false));

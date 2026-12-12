@@ -116,6 +116,8 @@ public static partial class PicksProof
 
     public const string BoughtRow = "bought";
 
+    public const string ReachedRow = "reached";
+
     public static IReadOnlyList<PickLine> Check(
         string index,
         DateOnly night,
@@ -157,6 +159,7 @@ public static partial class PicksProof
         var planRows = PlanRows(drawn.Plans);
         var plansWaiting = planRows.Where(row => row.Group == WaitingRow).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
         var plansBought = planRows.Where(row => row.Group == BoughtRow).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
+        var plansReached = planRows.Where(row => row.Group == ReachedRow).Select(row => (row.Family, row.Ticker, row.Listed)).ToHashSet();
         // see: Home counts the last five trading days' buys and sales and orders left unbought in one line, and Paper trading lists them in a tab
         var paperRecent = Regex.Matches(drawn.PaperRecent, "<tr data-ticker=\"([^\"]+)\" data-kind=\"([^\"]+)\" data-family=\"([^\"]*)\" data-on=\"[^\"]*\"( data-under=\"([^\"]+)\")?").Select(match => (Ticker: match.Groups[1].Value, Kind: match.Groups[2].Value, Family: match.Groups[3].Value, Under: match.Groups[5].Success ? match.Groups[5].Value : null)).ToArray();
         var lines = new List<PickLine>();
@@ -214,6 +217,13 @@ public static partial class PicksProof
                 if (boughtTonight && row.Listed < night)
                 {
                     Expect(mismatches, "Plans", plansBought.Contains((row.Family, row.Ticker, Day(row.Listed))) ? BoughtRow : onPlans, BoughtRow);
+                }
+
+                // An order its plan filled on the night that its account did not buy stands under Plans' reached and not bought.
+                // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+                if (untaken && status!.ReachedOn == night && row.Listed < night)
+                {
+                    Expect(mismatches, "Plans", plansReached.Contains((row.Family, row.Ticker, Day(row.Listed))) ? ReachedRow : onPlans, ReachedRow);
                 }
 
                 // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
@@ -377,6 +387,7 @@ public static partial class PicksProof
         "waiting card" or WaitingRow => "shows it waiting to buy",
         "idea" => "shows it as tonight's new idea",
         NewPlan => "shows it as a new plan",
+        ReachedRow => "shows it reached and not bought",
         "last 5 days" => "lists it in its last 5 trading days",
         _ => "does not show it",
     };

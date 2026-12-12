@@ -415,6 +415,23 @@ public static class OrderStatuses
             ? trade.Buy - stop
             : null;
 
+    // A record a night wrote before it named the session an order reached its price unbought: a state its account skipped for want
+    // of cash in the words it read then.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public static bool WordedBeforeReached(IReadOnlyList<OrderStatus> states) =>
+        states.Any(state => state is { Kind: OrderStatus.NotBought, Untaken: not null, ReachedOn: null } && state.Reason == EarlierNoCash);
+
+    const string EarlierNoCash = "no cash at the open";
+
+    // Such a record's states, each one a live rule's order at a price its account skipped named by the session it reached its
+    // price, as the night now writes it.
+    public static IReadOnlyList<OrderStatus> WithReached(IReadOnlyList<OrderStatus> states, IReadOnlySet<(string Family, string Ticker, DateOnly Listed)> atAPrice) =>
+    [
+        .. states.Select(state => state is { Kind: OrderStatus.NotBought, Untaken: { } why, ReachedOn: null, Family: { } family, On: { } reached } && atAPrice.Contains((family, state.Ticker, state.Listed))
+            ? state with { ReachedOn = reached, Reason = ReasonOf(why), StoredWords = null }
+            : state),
+    ];
+
     // An account's reason in the words its state reads.
     public static string ReasonOf(string why) => why switch
     {

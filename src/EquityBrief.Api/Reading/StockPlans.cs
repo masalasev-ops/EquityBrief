@@ -56,8 +56,9 @@ public static class StockPlans
             live,
             every,
             live.FirstOrDefault(plan => plan.Key == chosen)?.Key ?? live.FirstOrDefault()?.Key,
-            live.Length == 0 ? ReachedOf(states, nearest, named) ?? Closest(nearest) : null)
+            live.Length == 0 && ReachedOf(states, nearest, named) is null ? Closest(nearest) : null)
         {
+            Reached = live.Length == 0 ? ReachedOf(states, nearest, named) : null,
             Sold = [.. Together(every.Where(plan => plan.Kind == OrderStatus.Sold).OrderByDescending(plan => plan.Until).ThenBy(plan => plan.Picker), states)],
         };
     }
@@ -196,11 +197,12 @@ public static class StockPlans
         return notes;
     }
 
-    // An order that reached its price and was not bought, placed after the closest night, names itself in that night's place:
+    // An order that reached its price and was not bought, on or after the closest night, names itself in that night's place and
+    // in place of the line saying no plan or trade stands:
     // "Bounce in an uptrend's order of 24 Nov: Reached its price on 10 Dec, not bought: no free cash in the account."
     // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
     static string? ReachedOf(IReadOnlyList<OrderStatus> states, NearestNight? nearest, Func<string, string?>? named) =>
-        states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: not null } && (nearest is null || state.Listed > nearest.Night)).MaxBy(state => state.Listed) is { } reached
+        states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: { } on } && (nearest is null || on >= nearest.Night)).MaxBy(state => state.ReachedOn) is { } reached
             ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
             : null;
 

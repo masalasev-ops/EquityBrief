@@ -110,6 +110,20 @@ public static class PlanScreen
             }),
     ];
 
+    // The live rules' orders from earlier nights that reached their price on the latest trading day, the night drawn, and that
+    // their account did not buy, in the order they were listed.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public static IReadOnlyList<WaitingOrderView> ReachedOn(IReadOnlyList<PlannedTradeRow> planned, DateOnly night, OrderStatusBook statuses) =>
+    [
+        .. LiveBuying(planned)
+            .Where(row => row.Listed < night)
+            .Select(row => (Row: row, Status: statuses.OfFamily(row.Family, row.Ticker, row.Listed)))
+            .Where(one => one.Status is { Kind: OrderStatus.NotBought, ReachedOn: { } reached } && reached == night)
+            .OrderBy(one => one.Row.Listed)
+            .ThenBy(one => one.Row.Place)
+            .Select(one => Viewed(one.Row, one.Status)),
+    ];
+
     // From the operator's answers of 2026-11-16 the stop and the sale its card draws, as a pick's card works them; its price, its
     // last day and a bought trade's stop the night's record holds for it.
     // see: Every plan's state is stored by the night, and every page reads it from that record alone

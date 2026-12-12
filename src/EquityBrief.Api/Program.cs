@@ -4092,12 +4092,13 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
 
     var stillWaiting = PlanScreen.StillWaiting(planned, night, statuses);
     var boughtToday = PlanScreen.BoughtOn(planned, night, statuses);
+    var reachedToday = PlanScreen.ReachedOn(planned, night, statuses);
 
     // From the operator's order of 2026-11-14 each waiting order named with its company and the night's stored close, which
     // its row states with how far above its price it stands; and each bought on the night named and given its placing card.
-    if (stillWaiting.Count + boughtToday.Count > 0)
+    if (stillWaiting.Count + boughtToday.Count + reachedToday.Count > 0)
     {
-        string[] waitingOn = [.. stillWaiting.Concat(boughtToday).Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
+        string[] waitingOn = [.. stillWaiting.Concat(boughtToday).Concat(reachedToday).Select(order => order.Ticker).Distinct(StringComparer.Ordinal)];
         var named = await read.PaperStocksAsync(waitingOn, night);
         var lastCloses = await read.ClosesAsync(waitingOn, night);
 
@@ -4110,7 +4111,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
         var placingContext = copying ? CardContext.None : CardContext.None with { Odds = await read.PlanOddsAsync() };
 
-        foreach (var placedOn in stillWaiting.Concat(boughtToday).Select(order => order.Listed).Distinct())
+        foreach (var placedOn in stillWaiting.Concat(boughtToday).Concat(reachedToday).Select(order => order.Listed).Distinct())
         {
             foreach (var row in await read.DecisionCardsAsync(reading.Code, placedOn))
             {
@@ -4127,6 +4128,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
 
         stillWaiting = [.. stillWaiting.Select(Named)];
         boughtToday = [.. boughtToday.Select(Named)];
+        reachedToday = [.. reachedToday.Select(Named)];
 
         // From the operator's order of 2026-11-28 each with how often its rule's past orders this far away with as long left
         // filled, or the price it was bought at where it filled on the night.
@@ -4145,7 +4147,7 @@ async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice readin
         Fund,
         standings,
         PaperScreen.Averaged(views, settings, sessions, night, Close, Fund),
-        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
+        TradeGroups.Of(sources, night, Close, register, reading.Code, sessions: sessions) with { StillWaitingOrders = stillWaiting, BoughtTodayOrders = boughtToday, ReachedTodayOrders = reachedToday, PlacedTonight = PlanScreen.PlacedTonight(planned, night).Keys.ToHashSet(), LeftOrders = RevisionScreen.LeftOf(planned, night, sessions, sources, statuses), Revisions = RevisionTags.Of(views) })
     {
         Books = await BookLinesAsync(read, reading, night, sources, register, standings),
         Traded = worked.Traded,
