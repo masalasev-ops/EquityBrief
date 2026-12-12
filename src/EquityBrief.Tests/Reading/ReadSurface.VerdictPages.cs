@@ -6,6 +6,7 @@ using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Tests.Reading;
@@ -105,7 +106,8 @@ public partial class ReadSurface
         Assert.Contains("1.30: its picks moved 1.30 times as much as the S&P 500 on average. The index itself is 1.", words, StringComparison.Ordinal);
         Assert.Contains("$0.10 more per $1 risked than SPY made over the same days at that jumpiness, against $0.25 more than the index's other stocks bought the same way.", words, StringComparison.Ordinal);
         Assert.Contains("$0.20 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $0.30 more than every other stock.", words, StringComparison.Ordinal);
-        Assert.Contains("<td data-edge=\"0.125\">$0.13 more per $1 risked than the index's other stocks bought the same way, over 2 closed</td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(SiteSweep.Counted(page, SinglePageApp.PaperRuleRoute + "breakout", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
+        Assert.Contains("<td data-edge=\"0.125\"><span data-record-count>$0.13 more per $1 risked than the index's other stocks bought the same way, over 2 closed</span></td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
         Assert.Contains("67% of its picks rose more than the S&P 500's middle stock over the days they were owned", words, StringComparison.Ordinal);
         Assert.Contains("2019 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.SourcesFoot, words, StringComparison.Ordinal);

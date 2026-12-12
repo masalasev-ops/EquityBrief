@@ -148,4 +148,25 @@ public partial class ReadSurface
             Assert.Matches($"href=\"#/loop\\?part={part}\"[^>]*data-view=\"loop-{part}\"[^>]*>{Regex.Escape(name)}<", shell);
         }
     }
+
+    // The page's router holds the address's query as its text until it settles the page, so the Loop's branch reads its part
+    // through a parser of its own; a call on the text itself throws, and the first draw's catch leaves the Loop page blank.
+    [Fact]
+    public async Task TheRouterReadsTheLoopsPartFromTheAddressTextAndCallsNothingOnTheTextItself()
+    {
+        using var store = CheckUpStore();
+        using var host = new Host(store.Root, BeforeTheFreeze);
+        using var client = host.CreateClient();
+
+        var shell = await client.GetStringAsync("/");
+        var opens = shell.IndexOf("async function show() {", StringComparison.Ordinal);
+        var settles = shell.IndexOf("settle(view, hash, new URLSearchParams(query));", opens, StringComparison.Ordinal);
+
+        Assert.True(opens >= 0 && settles > opens);
+
+        var router = shell[opens..settles];
+
+        Assert.Contains("const loop = await fetch('/screens/loop'", router, StringComparison.Ordinal);
+        Assert.DoesNotMatch("\\bquery\\.(?:get|has|set|delete|getAll)\\(", router);
+    }
 }

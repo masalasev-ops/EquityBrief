@@ -630,7 +630,8 @@ public sealed partial class SinglePageApp : IComponent
             const review = await fetch('/screens/loop/review' + (query ? '?' + query : ''));
             screen.innerHTML = await review.text();
           } else if (path === '{{{LoopRoute}}}') {
-            view = [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'"))}}}].includes(query.get('part')) ? 'loop-' + query.get('part') : 'loop';
+            const part = new URLSearchParams(query).get('part');
+            view = [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'"))}}}].includes(part) ? 'loop-' + part : 'loop';
             const loop = await fetch('/screens/loop' + (query ? '?' + query : ''));
             screen.innerHTML = await loop.text();
           } else if (path.startsWith('{{{ChartRoute}}}')) {
