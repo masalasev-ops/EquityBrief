@@ -162,6 +162,27 @@ public partial class ReadSurface
         Assert.Contains("Bought again while the account already held this stock", ReaderText.Page(cards), StringComparison.Ordinal);
     }
 
+    // MTN as its state of 11 Dec stored it, bought at $145.00 under a stop of $149.06, and the same trade bought on its stop, each
+    // listed before 1 Dec with half a typical day of 1.00: neither says how close its stop sits under its buy, since no stop sits
+    // under either buy, and one bought $0.50 over its stop still does.
+    [Fact]
+    public void ATradeBoughtAtOrUnderItsStopNamesNoDistanceFromItsStopToItsBuy()
+    {
+        var night = new DateOnly(2026, 12, 11);
+        PaperTrade Bought(decimal buy, DateOnly listed) =>
+            new("MTN", listed.AddDays(1), buy, 149.06m, null, null, null, 1, Listed: listed, Target: 170m) { TypicalDay = 2.0 };
+        PaperTrade[] trades = [Bought(145m, new DateOnly(2026, 11, 18)), Bought(149.06m, new DateOnly(2026, 11, 20)), Bought(149.56m, new DateOnly(2026, 11, 24))];
+
+        Assert.Equal([null, null, 0.50m], trades.Select(OrderStatuses.CloseStopOf));
+
+        var rules = new AccountOrders(SetupNames.WhoOf("pullback", "S&P 400"), false, trades, [], "pullback") { Walked = [.. trades.Select(trade => new PaperTaken(trade, 10, null))] };
+        var states = OrderStatuses.Of(new IndexOrders("MID", "S&P 400", [], [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)), night, true);
+        var notes = StockPlans.Of("MTN", new OrderStatusBook(night, true, states), 126.10m, [], null, null, _ => null, "400").Live.SelectMany(plan => plan.Notes).ToArray();
+
+        Assert.Equal(["Its stop is only $0.50 under its buy; orders placed from 1 Dec refuse a stop this close."], notes.Where(note => note.StartsWith("Its stop is only", StringComparison.Ordinal)));
+        Assert.DoesNotContain(notes, note => note.Contains("$-", StringComparison.Ordinal));
+    }
+
     // No plan live: the line saying so with the closest it came, by how many checks, on which night and which check; or that none is
     // stored. The provisional plan of the page's own stands in its own card, labelled, and only here.
     [Fact]

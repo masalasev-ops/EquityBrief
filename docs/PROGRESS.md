@@ -14613,3 +14613,18 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    ARCHITECTURE's sentences stating a stored result in the risk its listing's close set describe the figure
             the fill step stores, which stands as stored, and stay.
+
+### 24.59 - correction: a trade bought at or under its stop names no distance from its stop to its buy   2026-12-13
+
+Found:      the second review of phase 24's sign-off, N3: the close-stop note's distance was the buy less the stop with
+            no floor, so a trade listed before the gate refusing a close stop and bought at or under its stop would
+            read "Its stop is only $-4.06 under its buy", as MTN's state of 11 Dec stored with the old stop did.
+Built:      the distance is named only where the buy stands above the stop.
+Tests:      1 new: MTN bought under its $149.06 stop, on it and $0.50 over it: no distance, none and $0.50, and the
+            page's note for the last alone. 4707 before, 4708 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the floor taken away. The new test:
+            red, -4.06 and 0.00 for none. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    MTN's state of 11 Dec keeps its stored note until the night writes the states afresh.
