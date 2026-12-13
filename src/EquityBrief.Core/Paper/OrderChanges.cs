@@ -35,10 +35,24 @@ public sealed record AccountOrders(string Who, bool Book, IReadOnlyList<PaperTra
     // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
     public IReadOnlyList<PaperTaken> Walked { get; init; } = [];
 
-    // Its rule's earlier revisions' trades as each revision's own account took them, the shares each bought or why it bought none,
-    // which no line of the night's order changes reads.
+    // Its rule's earlier revisions' trades as each revision's own account took them, the shares each bought or why it bought none.
     // see: Every open trade states the shares and money of the account that bought it, an earlier revision's walked as its own
     public IReadOnlyList<PaperTaken> EarlierWalked { get; init; } = [];
+
+    // Each of its earlier revisions' trades that the running revision's walk does not hold, with the revision that listed it,
+    // which the fill checks watch, the night raises a trailing stop on and the order changes name a buy or a sale of, as the
+    // running revision's own.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+    public IReadOnlyList<(PaperTaken Taken, string Revision)> Earlier()
+    {
+        var own = Walked.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).ToHashSet();
+
+        return [.. EarlierWalked.Where(one => !own.Contains((one.Trade.Ticker, one.Trade.ListedOn))).Select(one => (one, PaperBooks.VersionAt(Revisions, one.Trade.ListedOn)))];
+    }
+
+    // Every trade the running revision's walk bought, and after them each its earlier revisions' own accounts bought apart from it.
+    public IReadOnlyList<PaperTrade> EveryTaken() =>
+        [.. Taken, .. Earlier().Where(one => one.Taken.Skipped is null).Select(one => one.Taken.Trade)];
 
     // Its rule's revisions up to the running one, the running one last, which every state names the revision that listed it by.
     // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
@@ -427,6 +441,31 @@ public static class OrderChanges
                     Row = new OrderRow { Rule = RuleOf(account.Who), Note = NotBoughtWords(skipped.Skipped!) },
                 };
             }
+
+            // An order an earlier revision placed fills under that revision's own account, and says so.
+            // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+            foreach (var (taken, revision) in account.Earlier().Where(one => one.Taken.Trade.Bought == night))
+            {
+                var trade = taken.Trade;
+
+                if (taken.Skipped is null)
+                {
+                    var bought = $"bought {Under(revision)} at ${Price(trade.Buy)}";
+
+                    yield return new OrderChange(Filled, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {bought}; {Exits(trade)}")
+                    {
+                        Sized = $"{trade.Ticker}, {account.Who}: {bought}; {BoughtMoney(taken.Shares, trade)}; {Exits(trade)}",
+                        Row = FilledRow(RuleOf(account.Who) + " " + Under(revision), trade, taken.Shares),
+                    };
+                }
+                else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder)
+                {
+                    yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtWords(taken.Skipped)} {Under(revision)}")
+                    {
+                        Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Note = NotBoughtWords(taken.Skipped) },
+                    };
+                }
+            }
         }
 
         foreach (var picker in PickerAccountsOf(index))
@@ -458,6 +497,21 @@ public static class OrderChanges
                 {
                     Sized = account.SharesOf(trade) is { } shares ? words + "; " + SoldMoney(shares, trade) : null,
                     Row = new OrderRow { Rule = RuleOf(account.Who), Shares = account.SharesOf(trade), Note = NoteOf(account.SharesOf(trade) is { } held ? words + "; " + SoldMoney(held, trade) : words, trade.Ticker, account.Who) },
+                };
+            }
+
+            // A trade an earlier revision bought sells by that revision's own plan, and its sale says which revision.
+            // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+            foreach (var (taken, revision) in account.Earlier().Where(one => one.Taken.Skipped is null && one.Taken.Trade.Ended == night && one.Taken.Trade.Sale is not null))
+            {
+                var trade = taken.Trade;
+                var raised = TrailStops.Before(index.Raised, account.Family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? night);
+                var words = SoldWords(trade, account.Who, account.Book, raised, revision);
+
+                yield return new OrderChange(Sold, index.Index, account.Who, trade.Ticker, words)
+                {
+                    Sized = words + "; " + SoldMoney(taken.Shares, trade),
+                    Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Shares = taken.Shares, Note = NoteOf(words + "; " + SoldMoney(taken.Shares, trade), trade.Ticker, account.Who) },
                 };
             }
         }
@@ -729,7 +783,7 @@ public static class OrderChanges
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
         {
             IndexOrders[] on = [.. indices.Where(index => index.Index == row.Index)];
-            PaperTrade[] trades = [.. on.SelectMany(index => index.Accounts.SelectMany(account => account.Taken)).Where(trade => trade.Ticker == row.Ticker)];
+            PaperTrade[] trades = [.. on.SelectMany(index => index.Accounts.SelectMany(account => account.EveryTaken())).Where(trade => trade.Ticker == row.Ticker)];
 
             if (trades.Any(trade => trade.Ended == night && trade.Sale is not null))
             {
@@ -778,13 +832,18 @@ public static class OrderChanges
     // where it sold at or under it, its take-profit where at or over it, a book's own reason, and its time limit otherwise;
     // with what it came to in per cent of the price paid.
     // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
-    static string SoldWords(PaperTrade trade, string who, bool book, decimal? raised = null)
+    static string SoldWords(PaperTrade trade, string who, bool book, decimal? raised = null, string? revision = null)
     {
         var sale = trade.Sale!.Value;
         var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
+        var sold = revision is null ? SoldAt : "sold " + Under(revision) + " at $";
 
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: {SoldAt}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
+        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
     }
+
+    // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2".
+    public static string Under(string revision) =>
+        revision.StartsWith("Revision ", StringComparison.Ordinal) ? "under " + revision.ToLowerInvariant() : revision;
 
     // What a sold trade sold on, as its sale's line and its state name it: what its walk or the close that fired it says it
     // sold on where that is known, since a stop or a take-profit sells at the next open, which can open past it; and read off

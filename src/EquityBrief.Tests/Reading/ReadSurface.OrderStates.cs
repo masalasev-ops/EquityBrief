@@ -265,6 +265,44 @@ public partial class ReadSurface
         Assert.Equal("Bounce in an uptrend", Assert.Single(StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held]), 248.35m, [], null, null, _ => null, "600").Live).Rule);
     }
 
+    // PAYC as two indexes hold it: an account a page names by its own name, as the AI stock picker's are, names its index on a
+    // page of two indexes as a rule's card does, and so does the line of an order that reached its price and was not bought.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void ANamedAccountsCardAndAReachedOrdersLineNameTheirIndexOnAPageOfTwoIndexes()
+    {
+        var night = new DateOnly(2026, 12, 10);
+        var held = new OrderStatus(EquityBrief.Web.App.Universes.Small.Code, SetupNames.WhoOf("pullback", "S&P 600"), "PAYC", new DateOnly(2026, 11, 24), OrderStatus.Bought)
+        {
+            Family = "pullback", BoughtOn = new DateOnly(2026, 12, 1), Paid = 234.29m, On = new DateOnly(2026, 12, 1), Stop = 220m,
+        };
+        var picked = new OrderStatus(EquityBrief.Web.App.Universes.Mid.Code, OrderChanges.Picker + " on the S&P 400", "PAYC", new DateOnly(2026, 12, 3), OrderStatus.Bought)
+        {
+            BoughtOn = new DateOnly(2026, 12, 4), Paid = 240m, On = new DateOnly(2026, 12, 4), Stop = 228m,
+        };
+        string? Named(string who) => who.StartsWith(OrderChanges.Picker, StringComparison.Ordinal) ? "The AI stock picker, version 2" : null;
+
+        var page = StockPlans.Of("PAYC", new OrderStatusBook(night, true, [held, picked]), 248.35m, [], null, null, _ => null, "600", Named);
+
+        Assert.Equal(
+            ["Bounce in an uptrend on the S&P 600", "The AI stock picker, version 2 on the S&P 400"],
+            page.Live.OrderBy(card => card.Picker).Select(card => card.Rule));
+        Assert.Equal("The AI stock picker, version 2", Assert.Single(StockPlans.Of("PAYC", new OrderStatusBook(night, true, [picked]), 248.35m, [], null, null, _ => null, "400", Named).Live).Rule);
+
+        var reached = new OrderStatus(EquityBrief.Web.App.Universes.Mid.Code, SetupNames.WhoOf("pullback", "S&P 400"), "PAYC", new DateOnly(2026, 12, 2), OrderStatus.NotBought)
+        {
+            Family = "pullback", ReachedOn = new DateOnly(2026, 12, 9), Reason = OrderStatuses.NoFreeCash, On = new DateOnly(2026, 12, 9),
+        };
+        var sold = held with { Kind = OrderStatus.Sold, SoldAt = 221m, On = new DateOnly(2026, 12, 8) };
+
+        Assert.Equal(
+            "Bounce in an uptrend on the S&P 400's order of 2 Dec: Reached its price on 9 Dec, not bought: no free cash in the account.",
+            StockPlans.Of("PAYC", new OrderStatusBook(night, true, [sold, reached]), 248.35m, [], null, null, _ => null, "600").Reached);
+        Assert.Equal(
+            "Bounce in an uptrend's order of 2 Dec: Reached its price on 9 Dec, not bought: no free cash in the account.",
+            StockPlans.Of("PAYC", new OrderStatusBook(night, true, [reached]), 248.35m, [], null, null, _ => null, "400").Reached);
+    }
+
     // The account's answer stands over the plan's: an order its plan filled that the account had no cash for is not bought on
     // every page, in no group of the day's buys and never bought on Paper trading, worked by hand over a constructed index.
     [Fact]

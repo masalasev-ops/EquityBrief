@@ -789,7 +789,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Stop", "its stop tonight: the plan's, or a trailing stop raised to the highest close since its listing less the distance it trails", "r"));
         html.Append(TippedHeading("Target", "its plan's target, or that its stop trails and it has none, or none for a holding sold only at a rebalance and a short-term dip sold on its exit", "r"));
         html.Append(TippedHeading("Last close", "tonight's close, and the sessions since its listing night against the sessions its plan gives it", "r"));
-        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its plan's close put up, with its move in per cent beneath; a holding's in per cent alone", "r"));
+        html.Append(TippedHeading("So far", "its result at tonight's close in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone", "r"));
         html.Append(TippedHeading("Where it stands", "near its target or near its stop within one typical day's move of either, on track otherwise, that it closed under its stop tonight and sells at the next open, or that its buy opened past its stop or its target; a holding's lead over its sector tonight"));
         html.Append("</tr></thead><tbody>");
 
@@ -868,7 +868,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("Bought", "its buy after the night that listed it, at its order's price, its range's or the open where it opened under them, and that session", "r"));
         html.Append(TippedHeading("Sold", "the price it was sold at, at its target, at a close through its stop, at its cap's close or at its book's sale, and that session", "r"));
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
-        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its plan's close put up, with its move in per cent beneath; a holding's in per cent alone", "r"));
+        html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone", "r"));
         html.Append(TippedHeading("Against the same plan on every stock", "its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap", "r"));
         html.Append("</tr></thead><tbody>");
 

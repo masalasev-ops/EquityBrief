@@ -811,14 +811,14 @@ Primary key: `run_id`, `index_code`, `family`, `band`, `days_left`.
 **Inserted by the fill odds test alone, and never updated or deleted, its triggers refusing both.** The read surface reads the newest run of an index for the waiting cards; no rule reads it.
 
 ### trail_stop
-Grain: one row per run of the order changes, index, live rule's family, stock and the night that listed its trade, for each trailing trade open on the night, from migration 180 at the 24.47 correction of 2026-11-28 (see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop).
+Grain: one row per run of the order changes, index, live rule's family, stock and the night that listed its trade, for each trailing trade open on the night, its running revision's and each earlier revision's still open alike, each listed on its own night (see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it), from migration 180 at the 24.47 correction of 2026-11-28 (see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop).
 
 | Column | Type | Notes |
 |---|---|---|
 | `run_id` | TEXT | the order changes' run |
 | `session_date` | TEXT | the night |
 | `index_code` | TEXT | the index |
-| `family` | TEXT | the live rule's family whose account holds the trade |
+| `family` | TEXT | the live rule's family whose account holds the trade, under its running revision or an earlier one |
 | `ticker` | TEXT | the stock |
 | `listed_on` | TEXT | the night that listed the trade |
 | `first_stop` | TEXT | decimal, the stop its plan placed |

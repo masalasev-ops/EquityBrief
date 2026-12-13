@@ -6533,7 +6533,7 @@ public sealed partial class MarkRenderer : IComponent
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
         ("Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
-        ("Result", "What the trade came to from its buy in multiples of the risk its plan put up, the fall from the evening's close to the stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
+        ("Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
     ];
 
     // The column a trade's take-profit stands under on Paper trading and a stock's own page, never "Target", and the tag a pick from a
@@ -7550,7 +7550,7 @@ public sealed partial class MarkRenderer : IComponent
             // The status, and on a listing that repeated a trade still open, the mark saying so: the row is
             // drawn as the night stored it and counted in no total.
             // see: A repeat listing made before the rule reached the filter is marked and counted once
-            table.Append(Invariant, $"<td class=\"status\">{(row.FiredWords is { } fired ? Formatted($"{Escaped(TradeGroupsView.SellsWords(night))}: {Escaped(fired)}") : PickStatus.Words(row.Status, row.Night))}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{(row.RepeatOf is { } repeated ? Formatted($"<span class=\"listed-again\" data-repeat-of=\"{DayOf(repeated)}\">listed again while the trade from {DayOf(repeated)} was open</span>") : string.Empty)}{(row.NotTaken is { } untaken ? ": " + Escaped(untaken) : string.Empty)}{AgainNote(row.Again)}</td>");
+            table.Append(Invariant, $"<td class=\"status\">{(row.FiredWords is { } fired ? Formatted($"{Escaped(TradeGroupsView.SellsWords(night))}: {Escaped(fired)}") : row.ReachedWords is { } reached ? Escaped(reached) : PickStatus.Words(row.Status, row.Night))}{(row.Sale is { } sale ? Formatted($", sold at {Price(sale)}") : string.Empty)}{(row.RepeatOf is { } repeated ? Formatted($"<span class=\"listed-again\" data-repeat-of=\"{DayOf(repeated)}\">listed again while the trade from {DayOf(repeated)} was open</span>") : string.Empty)}{(row.NotTaken is { } untaken && row.ReachedWords is null ? ": " + Escaped(untaken) : string.Empty)}{AgainNote(row.Again)}</td>");
             table.Append(Invariant, $"<td class=\"r num\" data-sessions=\"{(row.Sessions is { } counted ? counted.ToString(Invariant) : "none")}\">{(row.Sessions is { } sessions ? sessions.ToString(Invariant) : "<span class=\"degraded\">not counted</span>")}</td>");
             table.Append(row.Status == PickStatus.Open
                 ? "<td class=\"r res open\" data-result=\"open\">open</td>"

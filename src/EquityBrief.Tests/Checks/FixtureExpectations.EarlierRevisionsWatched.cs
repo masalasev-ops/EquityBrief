@@ -1,0 +1,144 @@
+using System.Net;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Cards;
+using EquityBrief.Core.Paper;
+using EquityBrief.Core.Providers;
+using EquityBrief.Core.Quotes;
+using EquityBrief.Core.Time;
+using EquityBrief.Tests.Harness;
+using EquityBrief.Worker.Paper;
+using Xunit;
+
+namespace EquityBrief.Tests.Checks;
+
+// An earlier revision's open trade is watched by the session's checks, its trailing stop raised and stored by the night, and its
+// buy and sale named by the night's order changes and held by the picks proof, each as the running revision's own trades are and
+// at the levels its own revision's plan placed.
+// see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+// see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+// see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+public partial class FixtureExpectations
+{
+    static readonly string PullbackOnTheMidCaps = SetupNames.WhoOf("pullback", "S&P 400");
+
+    static readonly RevisionView[] MidCapRevisions =
+    [
+        new(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 2), null),
+        new(2, new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 30), "its stop"),
+        new(3, new DateOnly(2026, 12, 1), null, "its take-profit"),
+    ];
+
+    static Task<IReadOnlyList<(double Close, double RawClose)>> NoSplit(PaperTrade trade) =>
+        Task.FromResult<IReadOnlyList<(double Close, double RawClose)>>([]);
+
+    // The S&P 400 pullback running revision 3, which holds CART from 4 Dec at a take-profit of $42 and a stop of $35. Its revision 2
+    // holds MTN, bought at $145.00 on 23 Nov with the stop of $127.25 and the take-profit of $163.99 its plan placed from the fill,
+    // and its revision 1 holds CART from 20 Oct at $40 and $33; revision 2's own account also took the CART of 4 Dec, which the
+    // running revision holds, skipped SKP for want of cash and sold END. The checks watch the six levels of the three trades, each
+    // at its own revision's plan, and none of the rest; a split since MTN's night halves its levels as a running trade's. At 10 am
+    // MTN's last of $126.10 reads below its stop on Reached today, and CART's high of $43 reaches both its take-profits with one
+    // message for the stock.
+    [Fact]
+    public async Task AnEarlierRevisionsOpenTradeIsWatchedAtItsOwnPlansLevelsAndShowsOnReachedToday()
+    {
+        var day = new DateOnly(2026, 12, 9);
+        var mtn = new PaperTrade("MTN", new DateOnly(2026, 11, 23), 145.00m, 127.25m, null, null, null, 1, Listed: new DateOnly(2026, 11, 13), Target: 163.99m);
+        var cartFirst = new PaperTrade("CART", new DateOnly(2026, 10, 21), 36m, 33m, null, null, null, 1, Listed: new DateOnly(2026, 10, 20), Target: 40m);
+        var cart = new PaperTrade("CART", new DateOnly(2026, 12, 5), 38m, 35m, null, null, null, 1, Listed: new DateOnly(2026, 12, 4), Target: 42m);
+        var skipped = new PaperTrade("SKP", new DateOnly(2026, 11, 20), 20m, 18m, null, null, null, 1, Listed: new DateOnly(2026, 11, 19), Target: 24m);
+        var sold = new PaperTrade("END", new DateOnly(2026, 11, 10), 50m, 45m, new DateOnly(2026, 11, 30), 56m, null, 1, Listed: new DateOnly(2026, 11, 9), Target: 56m);
+        var account = new AccountOrders(PullbackOnTheMidCaps, false, [cart], [], "pullback")
+        {
+            Walked = [new PaperTaken(cart, 50, null)],
+            EarlierWalked = [new PaperTaken(mtn, 39, null), new PaperTaken(cartFirst, 60, null), new PaperTaken(cart, 52, null), new PaperTaken(skipped, 0, PaperAccount.UnderTheCash), new PaperTaken(sold, 40, null)],
+            Revisions = MidCapRevisions,
+        };
+
+        var watched = await FillCheck.RuleTradesWatchedAsync("MID", account, [], day, NoSplit);
+
+        Assert.Equal(
+            [
+                (ReachChecks.TakeProfit, "CART", new DateOnly(2026, 12, 4), 42m), (ReachChecks.Stop, "CART", new DateOnly(2026, 12, 4), 35m),
+                (ReachChecks.TakeProfit, "MTN", new DateOnly(2026, 11, 13), 163.99m), (ReachChecks.Stop, "MTN", new DateOnly(2026, 11, 13), 127.25m),
+                (ReachChecks.TakeProfit, "CART", new DateOnly(2026, 10, 20), 40m), (ReachChecks.Stop, "CART", new DateOnly(2026, 10, 20), 33m),
+            ],
+            watched.Select(one => (one.Kind, one.Ticker, one.Listed, one.Price)));
+        Assert.Equal(
+            [81.995m, 63.625m],
+            (await FillCheck.RuleTradesWatchedAsync("MID", account, [], day, trade => Task.FromResult<IReadOnlyList<(double Close, double RawClose)>>(trade.Ticker == "MTN" ? [(70, 140), (71, 71)] : [(36, 36)])))
+                .Where(one => one.Ticker == "MTN").Select(one => one.Price));
+
+        using var store = new TemporaryStore().Migrated();
+        var quotes = new RecordedLows(
+        [
+            new DayLow("MTN", InNewYork(day, 9, 45), 125.80m) { Open = 128m, High = 128.50m, Last = 126.10m },
+            new DayLow("CART", InNewYork(day, 9, 45), 37.50m) { Open = 38m, High = 43m, Last = 42.20m },
+        ]);
+        var ntfy = new RecordedNtfy(HttpStatusCode.OK);
+        var phone = new NtfyMessages(new HttpClient(ntfy) { BaseAddress = new Uri(NtfyMessages.Address) }, new NtfyTopic("eb-constructed-earlier"));
+
+        Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 10, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(10, 0), watched, true, TextWriter.Null));
+        Assert.Equal(1, ntfy.Sent);
+
+        var view = await new ReadApi(store.DatabaseFile, FixedClock.At(InNewYork(day, 11, 0), SessionZones.UnitedStates)).ReachedAsync("MID", InNewYork(day, 11, 0), NewYork);
+
+        Assert.Equal(("MTN", 127.25m, 126.10m), view.Below.Select(row => (row.Ticker, row.Price, row.Seen!.Value)).Single());
+        Assert.Equal(["CART", "CART"], view.TakeProfits.Select(row => row.Ticker));
+        Assert.Equal(3, view.Trades);
+    }
+
+    // The same revision 1 CART read with a trail of $2 over closes of 36, 39, 41 and 40: the night raises its stop to $39 under the
+    // close of 41 and stores it under the pullback's family as it stores the running revision's; the CART the running revision's
+    // walk holds is raised once, by the running revision, and a trade revision 2 skipped is raised by none.
+    [Fact]
+    public void AnEarlierRevisionsTrailingTradeHasItsStopRaisedAndStoredAsTheRunningRevisionsIs()
+    {
+        DateOnly[] sessions = [new(2026, 12, 4), new(2026, 12, 7), new(2026, 12, 8), new(2026, 12, 9)];
+        decimal[] closes = [36m, 39m, 41m, 40m];
+        decimal? Close(string ticker, DateOnly session) => Array.IndexOf(sessions, session) is var at and >= 0 ? closes[at] : null;
+        var earlier = new PaperTrade("CART", sessions[0], 36m, 33m, null, null, null, 1, Listed: sessions[0].AddDays(-1), Trail: 2m, Cap: 63);
+        var running = new PaperTrade("TRN", sessions[0], 36m, 33m, null, null, null, 1, Listed: sessions[0].AddDays(-1), Trail: 2m, Cap: 63);
+        var skipped = earlier with { Ticker = "SKP" };
+        var account = new AccountOrders(PullbackOnTheMidCaps, false, [running], [], "pullback")
+        {
+            Walked = [new PaperTaken(running, 10, null)],
+            EarlierWalked = [new PaperTaken(earlier, 10, null), new PaperTaken(running, 10, null), new PaperTaken(skipped, 0, PaperAccount.UnderTheCash)],
+            Revisions = MidCapRevisions,
+        };
+
+        Assert.Equal(
+            [new TrailStopRow("pullback", "TRN", sessions[0].AddDays(-1), sessions[3], 33m, 39m), new TrailStopRow("pullback", "CART", sessions[0].AddDays(-1), sessions[3], 33m, 39m)],
+            AccountOrderWork.RaisedTonight([account], sessions[3], sessions, Close, null));
+    }
+
+    // On the night of 9 Dec revision 2's MTN sells at $126.00 under its stop of $127.25, an order revision 1 placed fills CART at $38
+    // for 60 shares, and revision 2's KTOS, its take-profit of $50 read reached at 10 am, closed at $51 and fired: the order changes
+    // name the sale and the fill under their revisions, KTOS as selling at tomorrow's open and nowhere as a difference, and the picks
+    // proof holds the fill line to revision 1's own account.
+    [Fact]
+    public void AnEarlierRevisionsBuyAndSaleAreNamedByTheOrderChangesUnderTheirRevisionAndHeldByTheProof()
+    {
+        var night = new DateOnly(2026, 12, 9);
+        var mtn = new PaperTrade("MTN", new DateOnly(2026, 11, 23), 145.00m, 127.25m, night, 126.00m, null, 1, Listed: new DateOnly(2026, 11, 13), Target: 163.99m);
+        var cart = new PaperTrade("CART", night, 38m, 35m, null, null, null, 1, Listed: new DateOnly(2026, 10, 30), Target: 42m);
+        var ktos = new PaperTrade("KTOS", new DateOnly(2026, 11, 24), 45m, 42m, null, null, null, 1, Listed: new DateOnly(2026, 11, 21), Target: 50m, FiredOn: night);
+        var account = new AccountOrders(PullbackOnTheMidCaps, false, [], [], "pullback")
+        {
+            EarlierWalked = [new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null)],
+            Revisions = MidCapRevisions,
+        };
+        var index = new IndexOrders("MID", "S&P 400", [], [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 51m });
+        ReachedRow[] reached = [new("MID", ReachChecks.TakeProfit, PullbackOnTheMidCaps, "KTOS", ktos.ListedOn, 50m, 50.40m, new TimeOnly(10, 0))];
+
+        var summary = OrderChanges.Of(night, night.AddDays(-1), [index], [], reached);
+
+        Assert.Equal($"MTN, {PullbackOnTheMidCaps}: sold under revision 2 at $126.00 on its stop, -13.1%", Assert.Single(summary.Of(OrderChanges.Sold)).Words);
+        var filled = Assert.Single(summary.Of(OrderChanges.Filled));
+
+        Assert.Equal((OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", (long?)60L), (filled.Row!.Rule, filled.Row.Shares));
+        Assert.StartsWith($"CART, {PullbackOnTheMidCaps}: bought under revision 1 at $38.00; ", filled.Words, StringComparison.Ordinal);
+        Assert.EndsWith("at or over it: sells at tomorrow's open", Assert.Single(summary.Of(OrderChanges.RoseOver)).Words, StringComparison.Ordinal);
+        Assert.Empty(summary.Of(OrderChanges.Differs));
+        Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
+    }
+}

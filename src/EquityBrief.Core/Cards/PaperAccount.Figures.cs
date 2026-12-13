@@ -7,8 +7,8 @@ using EquityBrief.Core.Prices;
 namespace EquityBrief.Core.Cards;
 
 // An open trade on the night: tonight's close as the store holds it, the trade's price at its own scale, its stop tonight,
-// its result so far in multiples of the risk its plan's close put up and as a fraction of its buy, the sessions since the
-// night that listed it, and its standing in words.
+// its result so far in multiples of the risk its own plan put up, its buy less its stop, and as a fraction of its buy, the
+// sessions since the night that listed it, and its standing in words.
 public sealed record PaperPosition(decimal? Close, decimal? Now, decimal? Stop, double? Risks, double? Fraction, int? Held, string Standing);
 
 // A trade that ended: the price it was sold at, its result in risks and as a fraction of its buy, how it ended in words,

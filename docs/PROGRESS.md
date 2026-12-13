@@ -14496,3 +14496,151 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.47 - correction: the fill check and the night's trailing stops read every open trade of a rule, its earlier revisions' too   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F1: the fill check watched the running revision's trades of each
+            live rule alone, and the night raised and stored a trailing stop for those alone, so an open trade an
+            earlier revision bought, which runs to its own exit by its own plan, was read at no check and kept its
+            first stop. The night's order changes named no buy, skip or sale of such a trade, and their take-profit
+            compare and the picks proof read the running revision's trades alone.
+Built:      an account's every open trade, its running revision's and each earlier revision's not skipped, a stock
+            both walks hold read once. The fill check watches each at its own plan's levels on the newest shares, one
+            phone message a stock; the night raises and stores each trailing one's stop, `trail_stop`'s grain saying
+            so in SCHEMA with its prior text in CHANGELOG, its writer the same. Each reader meaning every open trade
+            was read: the order changes now name an earlier revision's buy, skip and sale of the night "under revision
+            N" and compare its take-profit, and the picks proof holds those buys; Reached today, Home's five-day lines
+            and the publish already read earlier revisions, through the night's states and the five-day lines; the
+            order changes' and the states' readers of a book's holdings read no open trade.
+Tests:      3 new: MTN of revision 2 and an earlier CART watched at their own plans' levels, on the newest shares
+            after a split, one message for a stock two revisions hold, and MTN on Reached today under its $127.25
+            stop; an earlier revision's trailing trade raised to $39 and stored; an earlier revision's buy and sale
+            named under their revision and held by the proof. 4700 before, 4703 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on. The fill check reading the running
+            revision's trades alone: red, MTN's and the earlier CART's levels missing. The trailing stops reading the
+            running revision's trades alone: red, the earlier CART's row missing. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.58 - correction: every tip of a trade's result says the risk its own plan put up, its buy less its stop   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F2: the So far and Result tips on Paper trading and the Result tip
+            of the lists' Picked before said a result was in the risk the evening's close to the stop put up, where each
+            page draws it in its own plan's risk; four comments said the same.
+Built:      the three tips say "in multiples of the risk its own plan put up, its buy less its stop", and the four
+            comments say it of the figure each page draws. The Web, Core and Api trees grepped for "close put up" and
+            "evening's close to the stop": one comment left, over the stored sale result, which describes the result
+            the fill step stores and stands as stored; the Worker's hits are the sweep's own records, read in the
+            rule's risk.
+Tests:      1 new: Paper trading's open and closed tables and Picked before with and without its names, each result's
+            tip in the trade's own plan's risk and none in a close's; the table headings test holds the new tip. 4703
+            before, 4704 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, one tip carrying the old phrase. The
+            new test: red, Result's tip. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: a Picked before row of an order reached and not bought says the day it reached its price and why   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F5: a Picked before row of a plan's order the account did not buy
+            carried the reason alone, so APD's read "Not bought: no free cash in the account" where its stock's page
+            and Plans say it reached its price on 10 Dec and was not bought.
+Built:      a row whose order reached its price carries the state's own words, and its status cell draws them; a row
+            whose order never reached it keeps "Not bought" and its reason.
+Tests:      1 new: APD reached on 10 Dec reads "Reached its price on 10 Dec, not bought: no free cash in the account",
+            and NVR never reached reads "Not bought: no free cash in the account". 4704 before, 4705 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the row dropping the day it reached.
+            The new test: red, APD's row without it. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: the Loop's chosen change said in words on every index, month and strategy, as the sweep reads every page   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F6: the Loop's cell naming the change each strategy's test chose
+            drew the dip's stored key as text; the earlier correction's words reached the proposal's row, its full view
+            and the notebook, and its test read one view.
+Built:      the cell says the key in the same dip words.
+Tests:      1 new: the Loop on all three indexes over two months, each with every strategy and with none, 48 pages,
+            each read through the site sweep's own token rules and none failing, the chosen change drawn in words on
+            the six. 4705 before, 4706 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the cell drawn without the dip words.
+            The new test: red, the S&P 500's October page drawing the key. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: the documents check reads each document and phrase with tags taken out and line breaks run together   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F4: the check of sentences a later word replaced matched each
+            phrase as written on one line, so a phrase put back across a line break or with a tag inside it passed,
+            the review's (k2) showing it with RUNBOOK's.
+Built:      each document and each phrase read with each tag a space, its entities read, bold and code marks taken
+            out and every run of spaces and line breaks one space; the two entries finding a phrase by its tags' brackets
+            now hold the words alone, which neither document states.
+Tests:      1 new, the review's (k2) kept: RUNBOOK's phrase put back across a line break, inside tags, in bold, in code
+            marks and with an entity is found, and the same sentence with its words changed is not. 4706 before, 4707
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, as the review put it. RUNBOOK's phrase
+            put back across a line break: red. HOW_IT_WORKS's phrase put back inside tags: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: ARCHITECTURE marks an open trade from its own buy and reads its result in its own plan's risk   2026-12-13
+
+Found:      the second review of phase 24's sign-off, D13: Paper trading's figures in ARCHITECTURE still drew an open
+            trade's price by the ratio of its closes and its result in the risk its plan's close put up. Read for any
+            other statement of the old mark or risk, ARCHITECTURE held two more, the account's value at each close and
+            the walk's mark, and HOW_IT_WORKS none.
+Built:      clean edits of the three, each citing its decision, their prior text in CHANGELOG; the documents check
+            holds "by the ratio of its closes", "by the ratio of its stock's closes" and "the risk its plan's close
+            put up" out of both documents.
+Tests:      none new; the documents check holds the three phrases. 4707 before, 4707 after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, ARCHITECTURE's old phrase put back
+            across a line break. The documents check: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    ARCHITECTURE's sentences stating a stored result in the risk its listing's close set describe the figure
+            the fill step stores, which stands as stored, and stay.
+
+### 24.59 - correction: a trade bought at or under its stop names no distance from its stop to its buy   2026-12-13
+
+Found:      the second review of phase 24's sign-off, N3: the close-stop note's distance was the buy less the stop with
+            no floor, so a trade listed before the gate refusing a close stop and bought at or under its stop would
+            read "Its stop is only $-4.06 under its buy", as MTN's state of 11 Dec stored with the old stop did.
+Built:      the distance is named only where the buy stands above the stop.
+Tests:      1 new: MTN bought under its $149.06 stop, on it and $0.50 over it: no distance, none and $0.50, and the
+            page's note for the last alone. 4707 before, 4708 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the floor taken away. The new test:
+            red, -4.06 and 0.00 for none. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    MTN's state of 11 Dec keeps its stored note until the night writes the states afresh.
+
+### 24.59 - correction: on a stock's page of two indexes a named account's card and a reached order's line name their index   2026-12-13
+
+Found:      the second review of phase 24's sign-off, N2: the index stood inside the coalesce with an account's own
+            name, so on a page of two indexes the AI stock picker's card and the line of an order reached and not
+            bought named no index, where a rule's card does.
+Built:      the index named after the account's name, its own or its rule's, on the card and the reached line alike.
+Tests:      1 new: PAYC with the S&P 600's pullback trade and the S&P 400's picker trade, the picker's card naming its
+            index and none on a page of one index; an S&P 400 order reached and not bought named with its index beside
+            an S&P 600 sale and without it alone. 4708 before, 4709 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the index back inside the coalesce.
+            The new test: red, the picker's card without its index. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

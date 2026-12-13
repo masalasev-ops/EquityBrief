@@ -110,6 +110,35 @@ public partial class ReadSurface
         Assert.Equal(all, Regex.Matches(Regex.Match(table, "<tr data-ticker=\"ZZAA\".*?</tr>", RegexOptions.Singleline).Value, "<td[ >]").Count);
     }
 
+    // Every tip a trade's result is explained in, on Accounts' open and closed trades and on a stock's Picked before with its
+    // stock column and without, says the result is in multiples of the risk its own plan put up, its buy less its stop, as
+    // every one of those figures is read; no tip on them says a risk from the evening's close.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    [Fact]
+    public void EveryTipOfATradesResultSaysTheRiskItsOwnPlanPutUpAndNoneTheEveningsClose()
+    {
+        const string Own = "multiples of the risk its own plan put up, its buy less its stop";
+        var listed = new DateOnly(2026, 12, 1);
+        var open = new PaperBoughtView("list-pullback", "pullback", "BBB", null, listed, listed.AddDays(1), 50m, 45m, 60m, false, 20, null, new EquityBrief.Core.Cards.PaperPosition(52m, 52m, 45m, 0.4, 0.04, 5, "on track"), null, [], null);
+        var closed = open with { Ended = listed.AddDays(6), Open = null, Closed = new EquityBrief.Core.Cards.PaperEnded(60m, 2.0, 0.2, EquityBrief.Core.Cards.PaperAccount.ReachedTarget, 4, null) };
+        var marks = new MarkRenderer();
+        (string Page, string Table, string[] Results)[] tables =
+        [
+            (marks.PaperBought(new PaperPageView([], [open], [], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500")), "paper-bought", ["So far"]),
+            (marks.PaperBought(new PaperPageView([], [], [closed], [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought", ["Result"]),
+            (marks.PicksTable([], named: true), "picks-table", ["Result"]),
+            (marks.PicksTable([], named: false), "picks-table", ["Result"]),
+        ];
+
+        foreach (var (page, table, results) in tables)
+        {
+            var (tipped, _) = TableHeadingsOf(page, table);
+
+            Assert.All(results, heading => Assert.Contains(Own, tipped.Single(one => one.Heading == heading).Says, StringComparison.Ordinal));
+            Assert.All(tipped, one => Assert.DoesNotMatch(@"close put up|evening's close to the stop|plan's close", Regex.Replace(one.Says, @"\s+", " ")));
+        }
+    }
+
     [Fact]
     public void APastPicksTableSaysInEachHeadingWhatItsColumnHoldsWithTheStocksColumnOrWithout()
     {
@@ -125,7 +154,7 @@ public partial class ReadSurface
             ("Trade", "tipped", "Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
             ("Status", "tipped", "Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
             ("Sessions held", "r tipped", "Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
-            ("Result", "r tipped", "Result", "What the trade came to from its buy in multiples of the risk its plan put up, the fall from the evening's close to the stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
+            ("Result", "r tipped", "Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
         ];
 
         var marks = new MarkRenderer();

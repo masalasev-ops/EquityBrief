@@ -102,12 +102,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
             foreach (var account in index.Accounts)
             {
-                foreach (var trade in account.Taken.Where(trade => trade.Ended is null && trade.FiredOn is null))
-                {
-                    var sinceListed = await StoredClosesAsync(databaseFile, trade.Ticker, trade.Listed ?? trade.Bought, before, cancellation);
-
-                    watched.AddRange(RuleTradeWatched(index.Index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day), sinceListed));
-                }
+                watched.AddRange(await RuleTradesWatchedAsync(index.Index, account, raised, day, trade => StoredClosesAsync(databaseFile, trade.Ticker, trade.Listed ?? trade.Bought, before, cancellation)));
 
                 // A live book's buy in its range still waiting: its order at the ceiling, its floor read on the first session.
                 // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
@@ -151,6 +146,22 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
                     }
                 }
             }
+        }
+
+        return watched;
+    }
+
+    // A live account's open trades as the check watches them: the running revision's and its earlier revisions', each at the levels
+    // its own revision's plan placed and a trailing trade's at the stop the nights raised it to, carried onto the newest shares; a
+    // stock held by two revisions is still one message, the messages going a stock at a time.
+    // see: The fill check reads every waiting order and open trade three times a trading day on its own run, a page of symbols a request under the day's cap
+    public static async Task<IReadOnlyList<Watched>> RuleTradesWatchedAsync(string index, AccountOrders account, IReadOnlyList<TrailStopRow> raised, DateOnly day, Func<Core.Cards.PaperTrade, Task<IReadOnlyList<(double Close, double RawClose)>>> sinceListed)
+    {
+        var watched = new List<Watched>();
+
+        foreach (var trade in account.EveryTaken().Where(trade => trade.Ended is null && trade.FiredOn is null))
+        {
+            watched.AddRange(RuleTradeWatched(index, account.Who, trade, trade.Trail is null ? null : TrailStops.Before(raised, account.Family, trade.Ticker, trade.Listed ?? trade.Bought, day), await sinceListed(trade)));
         }
 
         return watched;

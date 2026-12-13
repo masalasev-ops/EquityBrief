@@ -46,8 +46,9 @@ public sealed record PlannedTradeRow(
 
 // One trade a list or a book kept, in the one shape every paper account reads: the account it belongs to, by the
 // registered rule's name or the page's own list, its family, its stock, the night it was listed on, its place that night,
-// the close its plan was set at and its stop, none for a book's holding, the session it ended on, its result at its fill,
-// in multiples of the risk its close put up for a swing trade and as a fraction of that close for a book's holding, its
+// the close its plan was set at and its stop, none for a book's holding, the session it ended on, its result at its fill as
+// its table stores it, which a page draws for a swing trade only where it cannot read it in multiples of the risk its own
+// plan put up, its buy less its stop, and as a fraction of that close for a book's holding, its
 // round trip as its table stores it, in multiples of its risk or as a fraction of its buy, its fill at the next session's
 // open, the session of that fill, the open the bar store holds there now, and why it holds no fill. Paper trading's page
 // reads besides its target, the distance its stop trails where its table stores one, the sessions it is given, which end
