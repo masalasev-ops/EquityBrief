@@ -12,10 +12,12 @@ public sealed record FittedScore(string Family, int Year, DateOnly LearnedFrom, 
 
     public string Pin => Model is TreeModel ? TreeFit.Version : RidgeScore.Version;
 
+    // The ridge score's version is the pin of its source, whose weights are written by a format of two sections, so a small
+    // negative one's doubled sign is read as the nought here and never stored.
     public string Words => Model switch
     {
         TreeModel trees => TreeModel.Words(trees),
-        RidgeModel ridge => RidgeScore.Words(ridge),
+        RidgeModel ridge => Core.SignedFigure.AsRead(RidgeScore.Words(ridge)),
         _ => string.Empty,
     };
 }

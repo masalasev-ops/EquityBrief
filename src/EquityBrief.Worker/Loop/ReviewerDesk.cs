@@ -584,7 +584,7 @@ public sealed class ReviewerDesk(IClock clock, string databaseFile, string dataR
             }
 
             var detail = string.Join("; ", rows.GroupBy(one => one.Family).Select(family => FormattableString.Invariant(
-                $"{family.Key}: {family.Count(one => one.Kind == Pick)} pick(s), {family.Count(one => one.Kind == Pick && one.Expected is not null)} with a figure, the random draw's mean {Reviewer.RandomMean(family.Where(one => one.Kind == Random).Select(one => one.Expected))?.ToString("+0.000;-0.000", CultureInfo.InvariantCulture) ?? "none"}")));
+                $"{family.Key}: {family.Count(one => one.Kind == Pick)} pick(s), {family.Count(one => one.Kind == Pick && one.Expected is not null)} with a figure, the random draw's mean {(Reviewer.RandomMean(family.Where(one => one.Kind == Random).Select(one => one.Expected)) is { } mean ? Core.SignedFigure.Of(mean, "0.000") : "none")}")));
 
             await using (var log = connection.CreateCommand())
             {

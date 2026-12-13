@@ -271,7 +271,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
 
                 foreach (var (label, walk, cap) in new[] { ("before the cap correction", before, settings.PositionCap), ("rebuilt", after, PaperAccount.AccountCap) })
                 {
-                    await output.WriteLineAsync(FormattableString.Invariant($"{who}, {label}, cap {cap * 100:0.##}% in one stock: cash {walk.Cash:#,0.00}, invested {walk.Invested:#,0.00}, {walk.Open} open, result {(walk.Return is { } made2 ? made2.ToString("+0.00%;-0.00%", CultureInfo.InvariantCulture) : "none")}"));
+                    await output.WriteLineAsync(FormattableString.Invariant($"{who}, {label}, cap {cap * 100:0.##}% in one stock: cash {walk.Cash:#,0.00}, invested {walk.Invested:#,0.00}, {walk.Open} open, result {(walk.Return is { } made2 ? Core.SignedFigure.Of(made2, "0.00%") : "none")}"));
 
                     var cash = settings.Size;
 

@@ -373,7 +373,7 @@ public sealed partial class MarkRenderer
             var zero = Math.Abs(level) < step / 1000;
 
             svg.Append(Invariant, $"<line class=\"{(zero ? "paper-zero" : "paper-grid")}\" data-level=\"{(zero ? "0" : level.ToString("R", Invariant))}\" x1=\"{left}\" x2=\"{width - right}\" y1=\"{Y(level):0.#}\" y2=\"{Y(level):0.#}\"/>");
-            svg.Append(Invariant, $"<text class=\"paper-axis{(zero ? " paper-zero-label" : string.Empty)}\" x=\"{left - 6}\" y=\"{Y(level) + 4:0.#}\" text-anchor=\"end\">{(zero ? "0%" : Formatted($"{level:+0.##;-0.##}%"))}</text>");
+            svg.Append(Invariant, $"<text class=\"paper-axis{(zero ? " paper-zero-label" : string.Empty)}\" x=\"{left - 6}\" y=\"{Y(level) + 4:0.#}\" text-anchor=\"end\">{(zero ? "0%" : Core.SignedFigure.Of(level, "0.##") + "%")}</text>");
         }
 
         // A date beneath the first session of each week the span holds, none closer than a label's width to the one before.

@@ -83,7 +83,7 @@ public static class BookProcedures
                 LoopProcedures.BookEvidence(read.Folds, read.Calendar, [.. chosen.Select(choice => choice is { } at ? menu[at].Months : null)], own))
             {
                 Finding = named is { } found
-                    ? FormattableString.Invariant($"{menu[found.At].Words} read {found.Edge * 100:+0.00;-0.00} points a month on the years it learned on against the rule's own {ownFinished * 100:+0.00;-0.00}")
+                    ? FormattableString.Invariant($"{menu[found.At].Words} read {Core.SignedFigure.Of(found.Edge * 100, "0.00")} points a month on the years it learned on against the rule's own {Core.SignedFigure.Of(ownFinished * 100, "0.00")}")
                     : null,
                 Change = named is { } kept ? menu[kept.At].Change : null,
             });

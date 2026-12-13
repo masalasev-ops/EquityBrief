@@ -102,7 +102,7 @@ public static class ConditionProcedures
         var (unit, thing, scale) = rule is null ? (LoopProcedures.Risks, "listing", 1.0) : (rule.Unit, rule.Thing, rule.Scale);
 
         return FormattableString.Invariant(
-            $"{condition.Words()} kept {condition.Kept} of the {listings} finished {thing}s at {condition.Score * scale:+0.000;-0.000} {unit} a {thing} against the rule's {ownEdge * scale:+0.000;-0.000}, above the within-night null's 95th percentile of {verdict.Mark * scale:+0.000;-0.000} over {verdict.Arrangements} arrangements")
+            $"{condition.Words()} kept {condition.Kept} of the {listings} finished {thing}s at {Core.SignedFigure.Of(condition.Score * scale, "0.000")} {unit} a {thing} against the rule's {Core.SignedFigure.Of(ownEdge * scale, "0.000")}, above the within-night null's 95th percentile of {Core.SignedFigure.Of(verdict.Mark * scale, "0.000")} over {verdict.Arrangements} arrangements")
             + (spread.WinnersMedian is { } winners && spread.LosersMedian is { } losers
                 ? FormattableString.Invariant($"; the winners' median {spread.Column} {winners:0.####} against the losers' {losers:0.####}")
                 : string.Empty);

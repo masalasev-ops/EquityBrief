@@ -143,7 +143,7 @@ public static class IdeaProcedures
             {
                 Finding = named is { } found
                     ? FormattableString.Invariant(
-                        $"the local model named {IdeaPrompt.Words(found.Label)} over the {finished.Units.Count} finished {rule.Thing}s; {found.Condition.Words()} kept {found.Condition.Kept} of them at {found.Condition.Score * rule.Scale:+0.000;-0.000} {rule.Unit} a {rule.Thing} against the rule's {ownEdge * rule.Scale:+0.000;-0.000}")
+                        $"the local model named {IdeaPrompt.Words(found.Label)} over the {finished.Units.Count} finished {rule.Thing}s; {found.Condition.Words()} kept {found.Condition.Kept} of them at {Core.SignedFigure.Of(found.Condition.Score * rule.Scale, "0.000")} {rule.Unit} a {rule.Thing} against the rule's {Core.SignedFigure.Of(ownEdge * rule.Scale, "0.000")}")
                     : null,
                 Change = named is { } change ? LoopChange.OfHooks(change.Condition.Parameters()) : null,
                 Reference = rule.Reference,

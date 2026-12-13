@@ -106,7 +106,7 @@ public sealed partial class IndexSweepRunner
             ? FormattableString.Invariant($"Each sector's return is its members' mean and a leader's beta is read against {fund?.Series ?? "no fund"}. Edges are in points of the buy, after each holding's round trip at the published table, its size cut paying none.")
             : FormattableString.Invariant($"An industry's lead is its S&P 500 members' return over the sessions, each weighted by its value at their start, the S&P 500 read as it stood, less SPY's; {industriesFiled:N0} companies carry a GICS industry. Edges are in points of the buy against the equal-weighted members of the holding's sector in the index, after each holding's round trip at the published table, the benchmark paying none."));
 
-        static string Points(double? value) => value is { } one ? FormattableString.Invariant($"{one * 100:+0.00;-0.00}") : "none";
+        static string Points(double? value) => value is { } one ? Core.SignedFigure.Of(one * 100, "0.00") : "none";
 
         var page = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + WebUtility.HtmlEncode(named) + " heavyweights design (" + design + "), six settings</title><style>" + SweepReport.Style + "</style></head><body><main>");
 

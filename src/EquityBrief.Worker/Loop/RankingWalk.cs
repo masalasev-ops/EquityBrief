@@ -170,7 +170,7 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
             ? "none placed"
             : FormattableString.Invariant($"the top fifth's {fifths.TopSetups} at {Edge(fifths.Top)} against the bottom fifth's {fifths.BottomSetups} at {Edge(fifths.Bottom)}");
 
-    static string Edge(double? edge) => edge is { } held ? FormattableString.Invariant($"{held:+0.000;-0.000} risks") : "none";
+    static string Edge(double? edge) => edge is { } held ? Core.SignedFigure.Of(held, "0.000") + " risks" : "none";
 
     static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

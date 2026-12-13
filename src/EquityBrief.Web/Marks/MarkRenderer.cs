@@ -6118,7 +6118,7 @@ public sealed partial class MarkRenderer : IComponent
             table.Append(row.Likeness switch
             {
                 null => "<td class=\"r num likeness\" data-likeness=\"\" data-sessions=\"\"></td>",
-                { Value: { } value } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"{value.ToString("R", Invariant)}\" data-sessions=\"{alike.Sessions}\">{value.ToString("0.00;-0.00", Invariant)}</td>"),
+                { Value: { } value } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"{value.ToString("R", Invariant)}\" data-sessions=\"{alike.Sessions}\">{value.ToString("0.00;-0.00;0.00", Invariant)}</td>"),
                 { } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"\" data-sessions=\"{alike.Sessions}\"><span class=\"degraded\">too few sessions shared, {alike.Sessions}</span></td>"),
             });
             table.Append(row.Close is { } close
@@ -7447,9 +7447,8 @@ public sealed partial class MarkRenderer : IComponent
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     public static string PlainDetail(string detail)
     {
-        // A negative figure the trained partner's step wrote rounded to nought before 24.56 stands in the run log as "-+0.0000",
-        // drawn as the nought it is.
-        detail = System.Text.RegularExpressions.Regex.Replace(detail, @"-\+(0\.0+)(?!\d)", "+$1");
+        // A small loss the trained partner's step once wrote stands in the run log as "-+0.0000", drawn as the nought it is.
+        detail = Core.SignedFigure.AsRead(detail);
 
         if (!detail.TrimStart().StartsWith('{'))
         {

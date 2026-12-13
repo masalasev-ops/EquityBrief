@@ -730,7 +730,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                 var results = fills.Select(one => one.Walked[at].Pick!.Result).OfType<double>().ToArray();
                 var edges = fills.Select(one => one.Walked[at].Pick!.Edge).OfType<double>().ToArray();
 
-                return FormattableString.Invariant($"{name}: {worked.Length} signal(s), {fills.Length} filled, the fill {(falls.Length == 0 ? "not read" : $"{falls.Average() * 100:+0.0;-0.0}% from the signal's close on average")}; per $1 risked {(results.Length == 0 ? "none ended" : $"{results.Average():+0.000;-0.000} result")} and {(edges.Length == 0 ? "no benchmark read" : $"{edges.Average():+0.000;-0.000} against the benchmark")} over {results.Length} ended fill(s)");
+                return FormattableString.Invariant($"{name}: {worked.Length} signal(s), {fills.Length} filled, the fill {(falls.Length == 0 ? "not read" : $"{Core.SignedFigure.Of(falls.Average() * 100, "0.0")}% from the signal's close on average")}; per $1 risked {(results.Length == 0 ? "none ended" : $"{Core.SignedFigure.Of(results.Average(), "0.000")} result")} and {(edges.Length == 0 ? "no benchmark read" : $"{Core.SignedFigure.Of(edges.Average(), "0.000")} against the benchmark")} over {results.Length} ended fill(s)");
             }
 
             output.WriteLine(FormattableString.Invariant($"{Verb}: the {DecisionCards.NameOf(index)} {family} from {from} through {Text(drift.Select(one => one.Session).DefaultIfEmpty().Max())}: {Line($"the waiting plan, {live.Words}", 0)}; {Line($"the next open, {next.Words}", 1)}"));
@@ -1450,7 +1450,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                 // see: A long setup whose edge lies past 20 risks either way is counted as no result and listed beside the unexplained jumps
                 if (PlanPoints.NoResult(result, edge))
                 {
-                    worked.Add(new Worked(combination, level, fill.Price, stop, saleWords, new PlanPick(setup.Session.Year, era, side, true, null, null, 0, null, 0, null), FormattableString.Invariant($"no result: {result:+0.00;-0.00} risks after costs, past {LongLedger.OutlyingRisks} either way")));
+                    worked.Add(new Worked(combination, level, fill.Price, stop, saleWords, new PlanPick(setup.Session.Year, era, side, true, null, null, 0, null, 0, null), FormattableString.Invariant($"no result: {Core.SignedFigure.Of(result, "0.00")} risks after costs, past {LongLedger.OutlyingRisks} either way")));
 
                     continue;
                 }
@@ -1461,7 +1461,7 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                     FundEdge = fundEdge,
                 };
 
-                worked.Add(new Worked(combination, level, fill.Price, stop, saleWords, pick, FormattableString.Invariant($"{outcome.End} after {outcome.Sessions} session(s), {result:+0.00;-0.00} risks after costs"))
+                worked.Add(new Worked(combination, level, fill.Price, stop, saleWords, pick, FormattableString.Invariant($"{outcome.End} after {outcome.Sessions} session(s), {Core.SignedFigure.Of(result, "0.00")} risks after costs"))
                 {
                     Move = (outcome.Sold - fill.Price) / fill.Price,
                     NoPriceAbove = NoPriceAboveOf(combination.Exit, sale, fill.Price),

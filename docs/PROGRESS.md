@@ -14693,3 +14693,35 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 21.8 - correction: a small loss that rounds to nought is written and drawn with no sign   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2's first half: the Loop drew "at -+$0.000 per $1 risked" on three
+            views. A format of two sections writes a loss rounding to nought by the gain's section with the loss's sign
+            before it, and the tester stored the sentence.
+Built:      `SignedFigure` writes every signed figure, one rounding to nought with no sign, in place of 45 of the 48
+            formats of two sections in 25 files; the peers' table's, with no plus sign, takes its third section. Its
+            `AsRead` turns a doubled sign before a nought, and before no other figure, into the bare figure, and the
+            reader's words ask it before any phrase, on the Loop, Paper trading, the Ledger, the history and notebook
+            pages, and a run's line on the Run page in place of the one fix it had there. No stored row is changed.
+Kept:       the other 3 formats stand in `RidgeScore.cs`, whose source is the fitted score's version; its words pass
+            `AsRead` as they are stored.
+Where each site's text goes: nothing compares or keys on any of it.
+            Stored and drawn on the Loop: the findings of the trade review, the ranking, the conditions, the exits, the
+            books and the local model's ideas, and the two fitted scores' words. Stored and drawn elsewhere: the
+            notebook's verdict and the reviewer's run log line. Drawn alone: the return chart's axis and the peers' table.
+            Printed or written to a report file alone: the monthly run's cutoff line, the per-rule test's lines, the buy
+            and sell points, the range widths, the links, the fundamentals search, the dip's exits, the rebuilt accounts
+            and the index sweeps. Sent to the local model: the book, case, picker rule and research prompts, each stored
+            by its prompt's key, which nothing looks up, and no committed recording holds one, so none changes.
+Tests:      3 new: no such format in the shipped source, each shape of one planted found; every figure not rounding to
+            nought the same to the character as before, at 5 counts of places; and a doubled sign before a nought read as
+            the nought, with one before any other figure standing. The Loop's 48 views are given such a finding. 4718
+            before, 4721 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The helper back to two sections; the drawn
+            correction taken out; a cell of no letters left as stored; a format of two sections put back; the ridge
+            score's words stored raw. Five red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the stored sentences keep their doubled sign, which the pages correct.

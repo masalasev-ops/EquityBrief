@@ -1292,7 +1292,7 @@ public sealed partial class IndexSweepRunner(IClock clock, string databaseFile, 
         var note = FormattableString.Invariant($"{Membership(named, inputs)} Each sector's return is its members' mean and a leader's beta is read against {fund?.Series ?? "no fund"}. Every setting rebalances monthly and is read at three qualities, none, the profit gate, and the profit gate with the interest cover, the state the fourth level adds not read since the history holds no quarters as they stood for it, and at the index's dollar volume floor once and twice, a member read by a rebalance only where its close was at least $5: at the provisional floors and gate {clearing:N0} of {members:N0} member-sessions clear. Edges are in points of the buy, after each holding's round trip at the published table, its size cut paying none.")
             + (atTheOpen ? " Every holding is bought at the open of the session after its rebalance through the core's one pricing function, its size cut each member from its own open after it." : string.Empty);
 
-        static string Points(double? value) => value is { } one ? FormattableString.Invariant($"{one * 100:+0.00;-0.00}") : "none";
+        static string Points(double? value) => value is { } one ? Core.SignedFigure.Of(one * 100, "0.00") : "none";
 
         var page = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + WebUtility.HtmlEncode(named) + " heavyweights</title><style>" + SweepReport.Style + "</style></head><body><main>");
 
@@ -1463,7 +1463,7 @@ public sealed partial class IndexSweepRunner(IClock clock, string databaseFile, 
         var note = FormattableString.Invariant($"{Membership(named, inputs)} An industry's lead is its S&P 500 members' return over the window, each weighted by its value at the window's start, the S&P 500 read as it stood, less SPY's; {industries.Count:N0} companies carry a GICS industry. Every setting rebalances monthly and is read at three qualities and the index's dollar volume floor once and twice, a member read only where its close was at least $5. Edges are in points of the buy against the equal-weighted members of the holding's sector in the index, after each holding's round trip at the published table, the benchmark paying none.")
             + (atTheOpen ? " Every holding is bought at the open of the session after its rebalance through the core's one pricing function, its sector's members each from its own open after it." : string.Empty);
 
-        static string Points(double? value) => value is { } one ? FormattableString.Invariant($"{one * 100:+0.00;-0.00}") : "none";
+        static string Points(double? value) => value is { } one ? Core.SignedFigure.Of(one * 100, "0.00") : "none";
 
         var page = new StringBuilder("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + WebUtility.HtmlEncode(named) + " heavyweights design (b)</title><style>" + SweepReport.Style + "</style></head><body><main>");
 

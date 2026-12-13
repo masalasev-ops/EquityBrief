@@ -440,7 +440,7 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
         static string Side(IReadOnlyList<int> years, int units, double difference, string unit) =>
             years.Count == 0
                 ? "no test year"
-                : FormattableString.Invariant($"{(years.Count == 1 ? years[0].ToString(CultureInfo.InvariantCulture) : $"{years.Min()} to {years.Max()}")}, {difference:+0.000;-0.000} {unit} over {units} units");
+                : FormattableString.Invariant($"{(years.Count == 1 ? years[0].ToString(CultureInfo.InvariantCulture) : $"{years.Min()} to {years.Max()}")}, {Core.SignedFigure.Of(difference, "0.000")} {unit} over {units} units");
 
         return FormattableString.Invariant($"Judged on the test years from the local model's cutoff of {cutoff:yyyy-MM-dd} alone: ")
             + Side(sides.AfterYears, sides.AfterUnits, sides.AfterProposed - sides.AfterCurrent, unit)

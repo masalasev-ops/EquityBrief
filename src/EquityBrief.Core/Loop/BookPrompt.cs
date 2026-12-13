@@ -109,7 +109,7 @@ public static class BookPrompt
 
         foreach (var noted in input.Noted)
         {
-            text.Append(CultureInfo.InvariantCulture, $"- {noted.Line} | the early years, points a month: {(noted.EarlyEdge is { } made ? made.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read")} | the later years: {noted.Verdict}\n");
+            text.Append(CultureInfo.InvariantCulture, $"- {noted.Line} | the early years, points a month: {(noted.EarlyEdge is { } made ? SignedFigure.Of(made, "0.00") : "not read")} | the later years: {noted.Verdict}\n");
         }
 
         return text.ToString();

@@ -203,7 +203,7 @@ public static class ExitProcedures
                 LoopProcedures.BookEvidence(read.Folds, read.Calendar, [.. chosen.Select(choice => choice is { } at ? books[at].Book.Months : null)], own.Months))
             {
                 Finding = named is { } found
-                    ? FormattableString.Invariant($"{books[found.At].Words} read {found.Edge * 100:+0.00;-0.00} points a holding on the years it learned on against the rule's own {ownFinished * 100:+0.00;-0.00}")
+                    ? FormattableString.Invariant($"{books[found.At].Words} read {Core.SignedFigure.Of(found.Edge * 100, "0.00")} points a holding on the years it learned on against the rule's own {Core.SignedFigure.Of(ownFinished * 100, "0.00")}")
                     : null,
                 Change = named is { } kept ? new LoopChange(null, books[kept.At].Book.Setting.Key, null, LoopChange.NoHooks) : null,
                 Reference = LoopProcedures.Reference(read, own),
