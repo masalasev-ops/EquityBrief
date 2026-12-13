@@ -14594,3 +14594,22 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: ARCHITECTURE marks an open trade from its own buy and reads its result in its own plan's risk   2026-12-13
+
+Found:      the second review of phase 24's sign-off, D13: Paper trading's figures in ARCHITECTURE still drew an open
+            trade's price by the ratio of its closes and its result in the risk its plan's close put up. Read for any
+            other statement of the old mark or risk, ARCHITECTURE held two more, the account's value at each close and
+            the walk's mark, and HOW_IT_WORKS none.
+Built:      clean edits of the three, each citing its decision, their prior text in CHANGELOG; the documents check
+            holds "by the ratio of its closes", "by the ratio of its stock's closes" and "the risk its plan's close
+            put up" out of both documents.
+Tests:      none new; the documents check holds the three phrases. 4707 before, 4707 after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, ARCHITECTURE's old phrase put back
+            across a line break. The documents check: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    ARCHITECTURE's sentences stating a stored result in the risk its listing's close set describe the figure
+            the fill step stores, which stands as stored, and stay.

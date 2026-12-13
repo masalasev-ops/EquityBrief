@@ -16,6 +16,17 @@ Was, in its `family` column:
 > "the live rule's family whose account holds the trade"
 Now: each trailing trade open on the night, its running revision's and each earlier revision's still open alike, each listed on its own night, the decision cited; the family's account holding it under its running revision or an earlier one. The writer is the same and its key holds both, since two revisions never list one stock on one night.
 
+### 2026-12-13 - docs/ARCHITECTURE.html - an open trade on Paper trading marked from its own buy and its result read in its own plan's risk, at the 24.59 correction
+The defect it repairs: three statements in ARCHITECTURE kept the mark and the risk the operator's two answers of 2026-12-11 replaced, so the specification said a page draws figures no page draws (see: An open trade is marked from its own buy at the prices it traded, a split alone moving the mark) (see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page).
+
+Was, in "Reads and renders, nothing else":
+> "the account's value at each session's close with an open position marked by the ratio of its closes, its return,"
+Was, in Paper trading's account of the walk:
+> "An open position is marked by the ratio of its stock's closes, so a split moves nothing, and before its close is read it stands at its cost with the page saying from when it marks."
+Was, in Paper trading's figures beside the walk:
+> "an open trade's price tonight by the ratio of its closes as the walk marks it, its result so far in the risk its plan's close put up and as a fraction of its buy,"
+Now: each open position marked from its own buy at the prices it traded, its price tonight's close on its own shares and a split after its buy moving its buy onto the shares the bar store holds now, and an open trade's result so far in multiples of the risk its own plan put up, its buy less its stop, each with the decision cited. `DocumentsBehindTheNewestWord` holds both old phrases out of ARCHITECTURE and HOW_IT_WORKS.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html - the Improvement loop draws the verdict sums' table beside each passed change's four checks, at 25.12
 Authorised by: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
 Was:
