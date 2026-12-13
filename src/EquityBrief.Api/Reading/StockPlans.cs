@@ -203,8 +203,14 @@ public static class StockPlans
     // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
     static string? ReachedOf(IReadOnlyList<OrderStatus> states, NearestNight? nearest, Func<string, string?>? named) =>
         states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: { } on } && (nearest is null || on >= nearest.Night)).MaxBy(state => state.ReachedOn) is { } reached
-            ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
+            ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + OnIndex(reached, states) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
             : null;
+
+    // A page holding the plans of more than one index names each account's index, a rule's or the AI stock picker's, so two
+    // indexes' accounts of one setup read apart.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    static string OnIndex(OrderStatus state, IReadOnlyList<OrderStatus> states) =>
+        states.Select(one => one.Index).Distinct(StringComparer.Ordinal).Skip(1).Any() ? " on the " + (EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index) : string.Empty;
 
     // "Closest it came: one check short of a bounce in an uptrend on 14 Nov, its dip too shallow."
     public static string Closest(NearestNight? nearest)
@@ -231,17 +237,14 @@ public static class StockPlans
     static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named)
     {
         var own = named?.Invoke(state.Who);
-        // A page holding the plans of more than one index names each rule's index, so two indexes' rules of one setup read apart.
-        // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
-        var rule = own ?? OrderChanges.RuleOf(state.Who)
-            + (states.Select(one => one.Index).Distinct(StringComparer.Ordinal).Skip(1).Any() ? " on the " + (EquityBrief.Web.App.Universes.ByCode(state.Index)?.Name ?? state.Index) : string.Empty);
+        var rule = (own ?? OrderChanges.RuleOf(state.Who)) + OnIndex(state, states);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
         double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((now / paid) - 1m) : null;
         var (what, result, hue) = Happened(state, states, soFar);
 
-        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), own ?? rule + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
+        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), rule + (own is null && state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
         {
             Family = state.Family,
             Live = live,

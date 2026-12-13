@@ -14628,3 +14628,19 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    MTN's state of 11 Dec keeps its stored note until the night writes the states afresh.
+
+### 24.59 - correction: on a stock's page of two indexes a named account's card and a reached order's line name their index   2026-12-13
+
+Found:      the second review of phase 24's sign-off, N2: the index stood inside the coalesce with an account's own
+            name, so on a page of two indexes the AI stock picker's card and the line of an order reached and not
+            bought named no index, where a rule's card does.
+Built:      the index named after the account's name, its own or its rule's, on the card and the reached line alike.
+Tests:      1 new: PAYC with the S&P 600's pullback trade and the S&P 400's picker trade, the picker's card naming its
+            index and none on a page of one index; an S&P 400 order reached and not bought named with its index beside
+            an S&P 600 sale and without it alone. 4708 before, 4709 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the index back inside the coalesce.
+            The new test: red, the picker's card without its index. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
