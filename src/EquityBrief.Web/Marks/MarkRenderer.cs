@@ -6536,6 +6536,14 @@ public sealed partial class MarkRenderer : IComponent
         ("Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
     ];
 
+    // What a Result column's tip adds where a row of its table draws its trade's stored result, which is in its listing's risk
+    // and not its own plan's: a trade bought at or under its stop put up no risk of its own.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public const string InItsListingsRisk = "A trade with no such risk of its own, one bought at or under its stop, reads in the risk its listing put up instead, that night's close less its stop.";
+
+    static bool DrawsItsListingsRisk(decimal? buy, decimal? stop, decimal? sale, double? drawn) =>
+        drawn is not null && stop is not null && EquityBrief.Core.Cards.PaperAccount.PerDollar(buy, stop, sale) is null;
+
     // The column a trade's take-profit stands under on Paper trading and a stock's own page, never "Target", and the tag a pick from a
     // rule not yet registered carries in its revision's place.
     public const string TakesProfitAt = "Takes profit after a close at or above";
@@ -7502,9 +7510,11 @@ public sealed partial class MarkRenderer : IComponent
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"picks-table\" data-rows=\"{rows.Count}\"><thead><tr>");
 
+        var stored = rows.Any(row => row.Status != PickStatus.Open && row.NotTaken is null && DrawsItsListingsRisk(row.Buy, row.Stop, row.Sale, row.Result));
+
         foreach (var (heading, says) in PicksHeadings(named))
         {
-            table.Append(TippedHeading(heading, says, heading is "Buy" or "Stop" or TakesProfitAt or "Sessions held" or "Result" ? "r" : null));
+            table.Append(TippedHeading(heading, heading == "Result" && stored ? says + " " + InItsListingsRisk : says,heading is "Buy" or "Stop" or TakesProfitAt or "Sessions held" or "Result" ? "r" : null));
         }
 
         table.Append("</tr></thead><tbody>");

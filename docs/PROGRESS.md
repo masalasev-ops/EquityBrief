@@ -14851,3 +14851,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.58 - correction: a Result column's tip says where a trade reads in its listing's risk   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its second small finding: a trade bought at or under its stop put up no risk
+            of its own, so its row draws the result its fill stored, in its listing's risk, under a tip saying its own plan's.
+Built:      where a row of the table draws that figure, the Result tip of Accounts' closed trades and of Picked before adds that a
+            trade bought at or under its stop reads in the risk its listing put up, that night's close less its stop. A table
+            drawing none keeps its tip as it was. No figure moves.
+Tests:      one new, a trade bought under its stop on both tables and four rows that draw no such figure. 4727 to 4728, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: the one line each tip rests on and the one line that tells the two figures apart.
+            Accounts' tip silent; Picked before's tip silent; said of every trade with a stop. Three red, each restored byte for
+            byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
