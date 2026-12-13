@@ -14749,3 +14749,23 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 19.7 - correction: a change's row keeps its figures apart and says what each one is   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2: on a change's row its trimmed total and its count stood against
+            each other with nothing between them, "trimmed1052 trade(s) of 300".
+Built:      the row's three figures stand on a line of their own with a separator between each two: the years better; the
+            total "against today's rule with the 5 largest results on each side left out"; and "1,052 trades, 300 needed",
+            a book's "40 months, 36 needed". Every other count the Loop's pages drew with "(s)" takes its singular or
+            plural: the verdict's blocks, years and count, the stored words of choosing a variant, and the idea box's, the
+            researcher's and the never-stuck card's ideas and weeks.
+Tests:      1 new: a row's figures read with the markup taken out, at a thousand, one, a book's and no total held. The
+            page-wide test of 17.4's correction holds every Loop, check-up and Paper trading page to no "(s)". Seven
+            assertions that held one are moved. 4723 before, 4724 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The separator removed; a count back to "(s)";
+            the trimmed total's meaning removed. Three red, each restored byte for byte.
+Read:       the row at a width of 390 and at 1200 over a constructed store on the three indexes: no figure touches the next.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

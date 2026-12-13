@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -32,7 +33,7 @@ public sealed partial class SinglePageApp
 
         var html = new StringBuilder(week.Outcome == "failed"
             ? $"<p data-summary data-research=\"failed\">The week of {Escaped(DayOf(week.Day))} failed: the model answered nothing on either asking, so the week is counted as failed.</p>"
-            : string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-research=\"week\">The week of {Escaped(DayOf(week.Day))} on the {Escaped(chosen.Name)}: {week.Ideas.Count} idea(s), {week.Ideas.Count(one => one.Outcome == "tested")} tested, {week.Ideas.Count(one => one.Outcome == "waiting")} waiting, {week.Ideas.Count(one => one.Outcome == "held")} already in the notebook.</p>"));
+            : MarkRenderer.CountsInWords(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-research=\"week\">The week of {Escaped(DayOf(week.Day))} on the {Escaped(chosen.Name)}: {week.Ideas.Count} idea(s), {week.Ideas.Count(one => one.Outcome == "tested")} tested, {week.Ideas.Count(one => one.Outcome == "waiting")} waiting, {week.Ideas.Count(one => one.Outcome == "held")} already in the notebook.</p>")));
 
         html.Append("<p class=\"lm-h\">This week's ideas</p>");
 

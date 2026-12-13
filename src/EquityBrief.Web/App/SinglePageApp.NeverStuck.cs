@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Loop;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -25,7 +26,7 @@ public sealed partial class SinglePageApp
 
         var day = since.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
         var html = new StringBuilder(view.Passed > 0
-            ? Invariant($"<p data-summary data-stuck=\"passed\">{view.Passed} idea(s) passed since the monthly run of {Escaped(day)}, each running as its setup's variant or queued for a slot.</p>")
+            ? MarkRenderer.CountsInWords(Invariant($"<p data-summary data-stuck=\"passed\">{view.Passed} idea(s) passed since the monthly run of {Escaped(day)}, each running as its setup's variant or queued for a slot.</p>"))
             : Invariant($"<p data-summary data-stuck=\"stuck\">No idea has passed since the monthly run of {Escaped(day)}.</p>"));
 
         if (view.Passed == 0)
@@ -51,9 +52,9 @@ public sealed partial class SinglePageApp
             }
         }
 
-        html.Append(view.FailedWeeks > 0
+        html.Append(MarkRenderer.CountsInWords(view.FailedWeeks > 0
             ? Invariant($"<p class=\"lm-small\" data-stuck=\"failed\">{view.FailedWeeks} of the researcher's {view.Weeks} week(s) since failed: each was asked once more before it was counted. The next week runs {Escaped(next)} regardless.</p>")
-            : Invariant($"<p class=\"lm-small\" data-stuck=\"weeks\">The researcher has run {view.Weeks} week(s) since, none failed. The next week runs {Escaped(next)}.</p>"));
+            : Invariant($"<p class=\"lm-small\" data-stuck=\"weeks\">The researcher has run {view.Weeks} week(s) since, none failed. The next week runs {Escaped(next)}.</p>")));
 
         return Cards.Computed("Never stuck", html.ToString(), title: "Is the loop finding anything", lede: Escaped(StuckLede), region: "loop-stuck");
     }

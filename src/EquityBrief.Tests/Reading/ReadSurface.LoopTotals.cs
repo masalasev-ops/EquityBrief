@@ -47,6 +47,9 @@ public partial class ReadSurface
             Assert.DoesNotMatch(@"per \$1 risked\s+over [\d,]+", Regex.Replace(text, @"\s+", " "));
             Assert.DoesNotMatch(@"title=""[^""]*\d risks", page);
 
+            // A count takes its own singular or plural.
+            Assert.DoesNotMatch(@"[a-z]\(s\)", Regex.Replace(text, @"\s+", " "));
+
             foreach (var (kind, pattern, total) in TotalsDrawn)
             {
                 foreach (Match match in Regex.Matches(page, pattern, RegexOptions.Singleline))
@@ -107,5 +110,28 @@ public partial class ReadSurface
 
         Assert.Contains("the rule today +$36.00 in all, risking $1 on each of 234 trades; the proposal +$1,503.95 in all, risking $1 on each of 1,181 trades</title>", row, StringComparison.Ordinal);
         Assert.Contains("less the rule's: <span class=\"loss\">-$223.27</span> in all, risking $1 on each trade; not above nothing.", row, StringComparison.Ordinal);
+    }
+
+    // A change's row as it reads with its markup taken out: its years better, its total with the largest results left out
+    // and its count against what it needs, each apart from the next, a count said in its singular at one.
+    [Fact]
+    public void AChangesRowKeepsItsFiguresApartAndSaysWhatEachOneIs()
+    {
+        static string Figures(string unit, int units, double? trimmed)
+        {
+            var row = new MarkRenderer().LoopProposalRow(new LoopProposalRow("drift", "the grid", "the change", "the rule today", unit, units, 19, 0.2, false, false, 4, 2, trimmed, true, 0.1, 3, false), [], string.Empty, null, "MID");
+
+            return Regex.Replace(Regex.Match(row, "<span class=\"lr-figures\">(.*?)</summary>", RegexOptions.Singleline).Groups[1].Value, "<[^>]+>", string.Empty);
+        }
+
+        Assert.Equal(
+            "better in 2 of 4 · -$223.27 in all, risking $1 on each trade, against today's rule with the 5 largest results on each side left out · 1,052 trades, 300 needed",
+            Figures("risks", 1052, -223.27));
+        Assert.Equal(
+            "better in 2 of 4 · +1.20 points in all, against today's rule with the 5 largest results on each side left out · 40 months, 36 needed",
+            Figures("points", 40, 0.012));
+        Assert.EndsWith(" · 1 trade, 300 needed", Figures("risks", 1, 0), StringComparison.Ordinal);
+        Assert.EndsWith(" · 1 month, 36 needed", Figures("points", 1, 0), StringComparison.Ordinal);
+        Assert.Contains(" · no total held against today's rule with the 5 largest results on each side left out · ", Figures("risks", 1, null), StringComparison.Ordinal);
     }
 }

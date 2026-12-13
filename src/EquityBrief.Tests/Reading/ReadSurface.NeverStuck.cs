@@ -69,14 +69,14 @@ public partial class ReadSurface
         Assert.DoesNotContain("Large cap drift after a strong quarter", card, StringComparison.Ordinal);
 
         // The failed week counted beside the next, which runs regardless.
-        Assert.Matches("data-stuck=\"failed\">1 of the researcher's 2 week\\(s\\) since failed: each was asked once more before it was counted. The next week runs [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2} regardless.</p>", card);
+        Assert.Matches("data-stuck=\"failed\">1 of the researcher's 2 weeks since failed: each was asked once more before it was counted. The next week runs [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2} regardless.</p>", card);
 
         // An idea passed since: the summary says so and names no miss.
         store.Execute("INSERT INTO survivor (notebook_id, index_code, family, line, cuts, passed_on, entered_at, run_id) VALUES (1, 'SML', 'pullback', 'line 1', '{}', '2026-11-27', '2026-12-06T15:00:00Z', 'r');");
 
         var passed = Card(await client.GetStringAsync("/screens/loop?universe=600&part=research"));
 
-        Assert.Contains("<p data-summary data-stuck=\"passed\">1 idea(s) passed since the monthly run of 7 Nov 2026, each running as its setup's variant or queued for a slot.</p>", passed, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-stuck=\"passed\">1 idea passed since the monthly run of 7 Nov 2026, each running as its setup's variant or queued for a slot.</p>", passed, StringComparison.Ordinal);
         Assert.DoesNotContain("data-miss=", passed, StringComparison.Ordinal);
 
         // A store holding no monthly run has no month to read.

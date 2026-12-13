@@ -81,6 +81,9 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
+    // What stands between two figures of a row, so one never reads into the next however narrow the page.
+    const string RowSeparator = "<span class=\"lr-sep\"> · </span>";
+
     // A proposal as one row opening to its reasons: its change in short words, its p as a meter, its years better, its
     // trimmed difference and its count in the summary, and beneath the part by part verdict, the test years as paired
     // bars beside their figures, and the presses.
@@ -93,9 +96,9 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<span class=\"lr-name\">{Escaped(Capitalised(proposal.Proposal))}</span>");
         html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(App.IdeaWords.DipKeys(words, index)) : "proposes no change")}</span>");
         html.Append(PMeter(proposal.Adjusted));
-        html.Append(Invariant, $"<span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>");
-        html.Append(Invariant, $"<span class=\"lr-trimmed\">{LoopTotal(proposal.Unit, proposal.Trimmed)}, trimmed</span>");
-        html.Append(Invariant, $"<span class=\"lr-count\">{LoopUnits(proposal.Unit, proposal.Units)} of {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)}</span>");
+        html.Append(Invariant, $"<span class=\"lr-figures\"><span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>{RowSeparator}");
+        html.Append(Invariant, $"<span class=\"lr-trimmed\">{(proposal.Trimmed is null ? "no total held" : LoopTotal(proposal.Unit, proposal.Trimmed) + ",")} against today's rule with the {LoopScreens.LeftOut} largest results on each side left out</span>{RowSeparator}");
+        html.Append(Invariant, $"<span class=\"lr-count\">{LoopCount(proposal.Unit, proposal.Units)}, {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} needed</span></span>");
         html.Append("</summary>");
         html.Append(LoopYearBars(proposal, years));
         html.Append(LoopProposal(proposal, years, cutoff, index));

@@ -62,15 +62,16 @@ public sealed partial class MarkRenderer
     {
         (true, null) => " in all",
         (true, 0) => " in all, with no month",
-        (true, { } held) => Formatted($" in all over {Counted(held, "month", "months")}"),
+        (true, { } held) => " in all over " + LoopCount(unit, held),
         (false, null) => " in all, risking $1 on each trade",
         (false, 0) => " in all, with no trade",
         (false, 1) => " in all, risking $1 on 1 trade",
-        (false, { } held) => " in all, risking $1 on each of " + held.ToString("#,##0", Invariant) + " trades",
+        (false, { } held) => " in all, risking $1 on each of " + LoopCount(unit, held),
     };
 
-    static string LoopUnits(string unit, int count) =>
-        unit == LoopPoints ? Formatted($"{count} month(s)") : Formatted($"{count} trade(s)");
+    // How many trades a swing family's result ran over, or months a book's.
+    static string LoopCount(string unit, int count) =>
+        count.ToString("#,##0", Invariant) + (unit == LoopPoints ? (count == 1 ? " month" : " months") : (count == 1 ? " trade" : " trades"));
 
     // The rule a family's proposals were tested against, in the words the run stored.
     public string LoopRule(string family, string? current) =>
@@ -151,8 +152,8 @@ public sealed partial class MarkRenderer
 
         foreach (var choice in own)
         {
-            html.Append(Invariant, $"<tr data-choice=\"{Escaped(choice.Rule)}\" data-passed=\"{Flag(choice.Passed)}\"><td>{Escaped(ProcedureWords(choice.Rule))}</td><td>{Escaped(EquityBrief.Web.Marks.ReaderWords.Plain(choice.Words))}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td class=\"r num\">{(choice.Adjusted is { } adjusted ? adjusted.ToString("0.000", Invariant) : "not read")}</td><td>{(choice.Why is { } why ? Escaped(why) : choice.Passed ? "yes" : "no")}</td></tr>");
+            html.Append(Invariant, $"<tr data-choice=\"{Escaped(choice.Rule)}\" data-passed=\"{Flag(choice.Passed)}\"><td>{Escaped(ProcedureWords(choice.Rule))}</td><td>{Escaped(EquityBrief.Web.Marks.ReaderWords.Plain(CountsInWords(choice.Words)))}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td class=\"r num\">{(choice.Adjusted is { } adjusted ? adjusted.ToString("0.000", Invariant) : "not read")}</td><td>{(choice.Why is { } why ? Escaped(CountsInWords(why)) : choice.Passed ? "yes" : "no")}</td></tr>");
         }
 
         html.Append("</tbody></table></div><p class=\"loop-choices-note\">Each walks the setup's own variants and switches to the one with the best recent record each month. Making one the way the setup runs waits on your word; there is no press for it here.</p></div>");
@@ -540,10 +541,10 @@ public sealed partial class MarkRenderer
 
         var gate = proposal.Adjusted is { } p
             ? Formatted($"<li data-part=\"gate\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{(proposal.Gate ? 1 : 0)}\">The gate: an adjusted p-value of {p.ToString("0.0000", Invariant)} over {proposal.Blocks} blocks of 63 sessions, against the bar of {LoopGate.Bar.ToString("0.0000", Invariant)}; {(proposal.Gate ? "at or under it" : "over it")}.</li>")
-            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The gate is not read: {proposal.Blocks} block(s) of 63 sessions, under the floor of {Blocks.Floor}.</li>");
-        var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {proposal.Counted} complete year(s) holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
+            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The gate is not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the floor of {Blocks.Floor}.</li>");
+        var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {Counted(proposal.Counted, "complete year", "complete years")} holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
         var trimmed = Formatted($"<li data-part=\"trimmed\" data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\" data-held=\"{(proposal.Trimmed > 0 ? 1 : 0)}\">With the {LoopScreens.LeftOut} largest results by size left out of each side, the proposal's total less the rule's: {LoopTotal(proposal.Unit, proposal.Trimmed)}; {(proposal.Trimmed > 0 ? "above nothing" : "not above nothing")}.</li>");
-        var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopUnits(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
+        var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopCount(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
 
         html.Append(Invariant, $"<ul class=\"loop-verdict\">{gate}{stable}{trimmed}{counts}</ul>");
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-years\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><thead><tr>");
