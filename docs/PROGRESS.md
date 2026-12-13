@@ -14806,3 +14806,18 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.47 - correction: an earlier revision's order not bought names its revision before the reason   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T5: the line read "Not bought in your account: no cash at the open under
+            revision 1", the revision reading as the reason's own, and no test reached its branch.
+Built:      "not bought under revision 1: no cash at the open", as the bought and sold lines name theirs. The row To remove
+            draws keeps the reason alone, since its rule already names the revision and its plain sentence is found by it.
+Tests:      none new: three orders of revision 1, one for each reason, join the test of an earlier revision's buy and sale.
+            4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the branch taken out, as the review had it, and the one line the words rest on. The
+            skipped branch taken out; the revision after the reason. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

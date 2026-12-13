@@ -460,7 +460,7 @@ public static class OrderChanges
                 }
                 else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder)
                 {
-                    yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtWords(taken.Skipped)} {Under(revision)}")
+                    yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtUnder(revision, taken.Skipped)}")
                     {
                         Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Note = NotBoughtWords(taken.Skipped) },
                     };
@@ -720,8 +720,16 @@ public static class OrderChanges
     {
         PaperAccount.UnderTheCash => Judge.PickerAccounts.NoCashOrder,
         PaperAccount.HeldAlready => Judge.PickerAccounts.HeldAlreadyOrder,
-        _ => "Not bought in your account: " + skipped,
+        _ => NotBoughtOpening + skipped,
     };
+
+    const string NotBoughtOpening = "Not bought in your account: ";
+
+    // The same for an order an earlier revision placed, its revision before the reason as its buys and sales name it: "not
+    // bought under revision 1: no cash at the open".
+    // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+    public static string NotBoughtUnder(string revision, string skipped) =>
+        $"not bought {Under(revision)}: {NotBoughtWords(skipped)[NotBoughtOpening.Length..]}";
 
     // How far a close stands above a buy price, in the stock's typical daily moves.
     public static double MovesAbove(decimal close, decimal price, double typical) => Statistic.FromPrice(close - price) / typical;

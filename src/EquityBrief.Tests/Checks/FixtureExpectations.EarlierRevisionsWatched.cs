@@ -114,7 +114,9 @@ public partial class FixtureExpectations
     // On the night of 9 Dec revision 2's MTN sells at $126.00 under its stop of $127.25, an order revision 1 placed fills CART at $38
     // for 60 shares, and revision 2's KTOS, its take-profit of $50 read reached at 10 am, closed at $51 and fired: the order changes
     // name the sale and the fill under their revisions, KTOS as selling at tomorrow's open and nowhere as a difference, and the picks
-    // proof holds the fill line to revision 1's own account.
+    // proof holds the fill line to revision 1's own account. Three more orders revision 1 placed reached their price with no cash
+    // left, with the stock held already and on an open under the stop: each line names the revision before the reason, and the row
+    // To remove draws keeps the reason's own sentence.
     [Fact]
     public void AnEarlierRevisionsBuyAndSaleAreNamedByTheOrderChangesUnderTheirRevisionAndHeldByTheProof()
     {
@@ -124,7 +126,11 @@ public partial class FixtureExpectations
         var ktos = new PaperTrade("KTOS", new DateOnly(2026, 11, 24), 45m, 42m, null, null, null, 1, Listed: new DateOnly(2026, 11, 21), Target: 50m, FiredOn: night);
         var account = new AccountOrders(PullbackOnTheMidCaps, false, [], [], "pullback")
         {
-            EarlierWalked = [new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null)],
+            EarlierWalked =
+            [
+                new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null),
+                new PaperTaken(cart with { Ticker = "CASH" }, 0, PaperAccount.UnderTheCash), new PaperTaken(cart with { Ticker = "HELD" }, 0, PaperAccount.HeldAlready), new PaperTaken(cart with { Ticker = "UNDR" }, 0, OrderGates.OpenedUnder),
+            ],
             Revisions = MidCapRevisions,
         };
         var index = new IndexOrders("MID", "S&P 400", [], [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 51m });
@@ -139,6 +145,18 @@ public partial class FixtureExpectations
         Assert.StartsWith($"CART, {PullbackOnTheMidCaps}: bought under revision 1 at $38.00; ", filled.Words, StringComparison.Ordinal);
         Assert.EndsWith("at or over it: sells at tomorrow's open", Assert.Single(summary.Of(OrderChanges.RoseOver)).Words, StringComparison.Ordinal);
         Assert.Empty(summary.Of(OrderChanges.Differs));
+
+        OrderChange[] unbought = [.. summary.Of(OrderChanges.Ended)];
+
+        Assert.Equal(
+            [
+                $"CASH, {PullbackOnTheMidCaps}: not bought under revision 1: no cash at the open",
+                $"HELD, {PullbackOnTheMidCaps}: not bought under revision 1: it holds this stock already",
+                $"UNDR, {PullbackOnTheMidCaps}: not bought under revision 1: it opened at or under its stop, so it bought nothing",
+            ],
+            unbought.Select(change => change.Words));
+        Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));
+        Assert.All(unbought, change => Assert.Contains(RemoveReasons.Every, one => one.Reason == change.Row!.Note));
         Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
     }
 }
