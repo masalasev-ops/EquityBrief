@@ -14910,3 +14910,18 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: what the first full run over this pull request found   2026-12-13
+
+Found:      `tools/ci.ps1` over this pull request's first complete tree stopped at step suite with 4 of 4730 tests failed, each a
+            loose end of an entry above. The rows of the two sweeps and of a shared heading quoted words holding a comma, read
+            as parts of a page with no verdict. The test of the picker's process expected the sweep after the night without its
+            new mark. A date in a new test's SQL was written in the machine's locale. The month's report was expected to write a
+            difference of nothing as "+0.000", which the 21.8 entry above writes without a sign.
+Built:      the two rows say the same without the quotation, and the three tests say what the code does.
+Tests:      none new: the four that were red are green. 4729 before and after, read off the suite's own list.
+Mutated:    none: each red test is the tree as it stood.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

@@ -10,8 +10,7 @@ using Xunit;
 
 namespace EquityBrief.Tests.Reading;
 
-// The operator's order of 2026-12-13: the sweep after each night draws the main pages alone and the sweep of every page stands on
-// its own on Sunday, so a fault on a main page is found the same night, one on a view behind a link by the full sweep, and no
+// The sweep after each night draws the main pages alone and the sweep of every page stands on its own on Sunday, so a fault on a main page is found the same night, one on a view behind a link by the full sweep, and no
 // clean sweep of the main pages hides what the full one found.
 // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 public partial class ReadSurface
@@ -123,7 +122,7 @@ public partial class ReadSurface
         var columns = named ? ", reach" : string.Empty;
         var value = named ? $", '{sweep.Reach}'" : string.Empty;
 
-        store.Execute($"INSERT INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at{columns}) VALUES ('{sweep.Night:yyyy-MM-dd}', '{sweep.WorkedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}', '{sweep.Outcome}', {sweep.Screens}, {sweep.Assertions}, {sweep.Raised.Count}, '{SiteSweepResult.FindingsJson(sweep.Findings).Replace("'", "''", StringComparison.Ordinal)}', '{sweep.WorkedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}'{value});");
+        store.Execute(FormattableString.Invariant($"INSERT INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at{columns}) VALUES ('{sweep.Night:yyyy-MM-dd}', '{sweep.WorkedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}', '{sweep.Outcome}', {sweep.Screens}, {sweep.Assertions}, {sweep.Raised.Count}, '{SiteSweepResult.FindingsJson(sweep.Findings).Replace("'", "''", StringComparison.Ordinal)}', '{sweep.WorkedAt.UtcDateTime:yyyy-MM-ddTHH:mm:ssZ}'{value});"));
     }
 
     static readonly SiteSweepFinding SignTwice = new("Paper trading, a rule (#/paper/rule/drift?page=2)", "S&P 500", "page=2", SiteSweepResult.Tokens, "it draws \"-+0.000\": a sign doubled");

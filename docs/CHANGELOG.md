@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/ARCHITECTURE.html - the two sweeps' rows and a shared heading said without a comma inside a quotation, at the 24.56 correction
+A part of a region's row between two commas is read as a part of the page with a verdict of its own, and neither quotation is one.
+
+Was, in the row of the Run page's sweeps: "beneath two rows of the board: \"Main pages, checked after last night\" for the sweep after each night and \"Every page, checked on Sunday\" for the sweep of every page, the second naming the day it ran where that was another;"
+Was, in the row of a stock's page: "an account's index last and once in a shared heading: \"The AI stock picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade\""
+
 ### 2026-12-13 - docs/ARCHITECTURE.html - the sweep by hand named by its script and not by a path, at the 24.56 correction
 The architecture names no file by its path.
 
