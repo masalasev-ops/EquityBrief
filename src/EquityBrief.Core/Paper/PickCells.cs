@@ -37,7 +37,8 @@ public sealed record PickRow(
     IReadOnlyList<string>? Also = null,
     // What the plan put at risk from its fill, as the filler stored it beside the outcome.
     double? PlannedRisk = null,
-    // The trade's fill at the next session's open: its result there in the risk its close put up, the open it was bought at,
+    // The trade's fill at the next session's open: its result there as the fill stored it, which a page draws only where it
+    // cannot read it in multiples of the risk its own plan put up, its buy less its stop, the open it was bought at,
     // the session of that open, whether that open was past its stop or its target, and why it holds no fill; all none while
     // it waits on its next session.
     // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
@@ -128,10 +129,11 @@ public static class PickCells
 
         var finished = status is PickStates.Target or PickStates.Stopped or PickStates.Time;
 
-        // A trade is bought at its fill at the next session's open: its result is the fill's, in the risk its close put up, its
-        // move and the price line are read from the fill, and the share reaching its target and the break-even it is held to
-        // stay its plan's, which the fill does not move. A trade waiting on its next session draws its plan's buy and says it
-        // buys at the next open; one with no outcome row draws its plan's buy alone.
+        // A trade is bought at its fill at the next session's open: its result is the fill's, which its table draws in multiples
+        // of the risk its own plan put up, its buy less its stop, where it can read that; its move and the price line are read
+        // from the fill, and the share reaching its target and the break-even it is held to stay its plan's, which the fill
+        // does not move. A trade waiting on its next session draws its plan's buy and says it buys at the next open; one with no
+        // outcome row draws its plan's buy alone.
         // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
         var buy = row.Fill ?? row.Entry;
         double? returned = finished && row.ReturnPct is { } made && row.ListingClose is { } close && close > 0 && row.Fill is { } fill && fill > 0

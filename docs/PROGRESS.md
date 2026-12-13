@@ -14523,3 +14523,23 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.58 - correction: every tip of a trade's result says the risk its own plan put up, its buy less its stop   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F2: the So far and Result tips on Paper trading and the Result tip
+            of the lists' Picked before said a result was in the risk the evening's close to the stop put up, where each
+            page draws it in its own plan's risk; four comments said the same.
+Built:      the three tips say "in multiples of the risk its own plan put up, its buy less its stop", and the four
+            comments say it of the figure each page draws. The Web, Core and Api trees grepped for "close put up" and
+            "evening's close to the stop": one comment left, over the stored sale result, which describes the result
+            the fill step stores and stands as stored; the Worker's hits are the sweep's own records, read in the
+            rule's risk.
+Tests:      1 new: Paper trading's open and closed tables and Picked before with and without its names, each result's
+            tip in the trade's own plan's risk and none in a close's; the table headings test holds the new tip. 4703
+            before, 4704 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, one tip carrying the old phrase. The
+            new test: red, Result's tip. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
