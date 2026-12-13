@@ -14543,3 +14543,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: a Picked before row of an order reached and not bought says the day it reached its price and why   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F5: a Picked before row of a plan's order the account did not buy
+            carried the reason alone, so APD's read "Not bought: no free cash in the account" where its stock's page
+            and Plans say it reached its price on 10 Dec and was not bought.
+Built:      a row whose order reached its price carries the state's own words, and its status cell draws them; a row
+            whose order never reached it keeps "Not bought" and its reason.
+Tests:      1 new: APD reached on 10 Dec reads "Reached its price on 10 Dec, not bought: no free cash in the account",
+            and NVR never reached reads "Not bought: no free cash in the account". 4704 before, 4705 after, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the row dropping the day it reached.
+            The new test: red, APD's row without it. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

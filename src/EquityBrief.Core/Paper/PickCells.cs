@@ -67,7 +67,7 @@ public static class PickCells
         .. cells.Select(cell => book.OfFamily(cell.Family, cell.Ticker, cell.Night) is not { } status || cell.RepeatOf is not null
             ? cell
             : status.Untaken is { } why && cell.Status is PickStates.Open or PickStates.Target or PickStates.Stopped or PickStates.Time
-                ? cell with { Status = PickStates.NotBought, OfPlan = cell.Status, NotTaken = OrderStatuses.ReasonOf(why), FiredAs = null, FiredOn = null, EndedOn = null, SoldOn = null, Sale = null, Along = null, Sessions = null }
+                ? cell with { Status = PickStates.NotBought, OfPlan = cell.Status, NotTaken = OrderStatuses.ReasonOf(why), ReachedWords = status.ReachedOn is null ? null : status.Words, FiredAs = null, FiredOn = null, EndedOn = null, SoldOn = null, Sale = null, Along = null, Sessions = null }
                 : cell with { Again = status.AgainNote }),
     ];
 

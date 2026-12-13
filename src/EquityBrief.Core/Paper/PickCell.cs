@@ -68,6 +68,11 @@ public sealed record PickCell(
     // see: A pick its account never bought is no open trade, and is drawn on a line of its own with no return
     public string? NotTaken { get; init; }
 
+    // Where its order reached its price and its account bought none, its state's own words, the day it reached its price and
+    // why, which its row draws in place of its status.
+    // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
+    public string? ReachedWords { get; init; }
+
     public string? OfPlan { get; init; }
 
     // What its row says where its account held the stock already when it was bought.
