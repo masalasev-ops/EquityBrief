@@ -14496,3 +14496,30 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.47 - correction: the fill check and the night's trailing stops read every open trade of a rule, its earlier revisions' too   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F1: the fill check watched the running revision's trades of each
+            live rule alone, and the night raised and stored a trailing stop for those alone, so an open trade an
+            earlier revision bought, which runs to its own exit by its own plan, was read at no check and kept its
+            first stop. The night's order changes named no buy, skip or sale of such a trade, and their take-profit
+            compare and the picks proof read the running revision's trades alone.
+Built:      an account's every open trade, its running revision's and each earlier revision's not skipped, a stock
+            both walks hold read once. The fill check watches each at its own plan's levels on the newest shares, one
+            phone message a stock; the night raises and stores each trailing one's stop, `trail_stop`'s grain saying
+            so in SCHEMA with its prior text in CHANGELOG, its writer the same. Each reader meaning every open trade
+            was read: the order changes now name an earlier revision's buy, skip and sale of the night "under revision
+            N" and compare its take-profit, and the picks proof holds those buys; Reached today, Home's five-day lines
+            and the publish already read earlier revisions, through the night's states and the five-day lines; the
+            order changes' and the states' readers of a book's holdings read no open trade.
+Tests:      3 new: MTN of revision 2 and an earlier CART watched at their own plans' levels, on the newest shares
+            after a split, one message for a stock two revisions hold, and MTN on Reached today under its $127.25
+            stop; an earlier revision's trailing trade raised to $39 and stored; an earlier revision's buy and sale
+            named under their revision and held by the proof. 4700 before, 4703 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each new part rests on. The fill check reading the running
+            revision's trades alone: red, MTN's and the earlier CART's levels missing. The trailing stops reading the
+            running revision's trades alone: red, the earlier CART's row missing. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

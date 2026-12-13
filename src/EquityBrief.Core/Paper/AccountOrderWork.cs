@@ -69,13 +69,7 @@ public static class AccountOrderWork
         // earlier nights stored, which a sale is read against.
         // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
         var calendar = worked.Closes.Keys.Select(key => key.Session).Distinct().Order().ToArray();
-        var raised = new List<TrailStopRow>();
-
-        foreach (var account in accounts.Where(account => !account.Book && account.Family is not null))
-        {
-            raised.AddRange(TrailStops.Of(account.Family!, account.Taken, night, calendar, worked.Close, worked.Traded));
-        }
-
+        var raised = RaisedTonight(accounts, night, calendar, worked.Close, worked.Traded);
         var pickers = await PickerAccountsAsync(reads, index, name, night, settings);
 
         return (new IndexOrders(index, name, worked.Read.Planned, accounts, pickers.Count > 0 ? pickers[0].Orders : [], closes, await reads.TrailStopsBeforeAsync(index, night.AddDays(-PickerDays), night))
@@ -85,6 +79,12 @@ public static class AccountOrderWork
             PageAccounts = await PageAccountsAsync(reads, index, name, night, settings),
         }, raised);
     }
+
+    // Each live rule's open trailing trades with the stop tonight raised each to, its earlier revisions' trades among them under the
+    // rule's family, as each is sold by.
+    // see: A trailing trade's stop is stored as each night raises it, and a sale above its first stop is sold on its trailing stop
+    public static IReadOnlyList<TrailStopRow> RaisedTonight(IEnumerable<AccountOrders> accounts, DateOnly night, IReadOnlyList<DateOnly> calendar, Func<string, DateOnly, decimal?> close, Func<string, DateOnly, decimal?>? traded) =>
+        [.. accounts.Where(account => !account.Book && account.Family is not null).SelectMany(account => TrailStops.Of(account.Family!, account.EveryTaken(), night, calendar, close, traded))];
 
     // The picker's accounts on the index, each its own: its running version's under "the AI stock picker", each paper
     // version's under its own name and the trained partner's, each walked as its page walks it; an account with no pick none.

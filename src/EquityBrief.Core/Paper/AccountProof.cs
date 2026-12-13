@@ -69,7 +69,8 @@ public static class AccountProof
             {
                 HeldTwice(index.Index, account.Who, [.. account.Walked.Where(one => one.Skipped is null).Select(one => one.Trade)]);
 
-                foreach (var one in account.Walked.Where(one => one.Trade.Bought == night))
+                // The running revision's walk and its earlier revisions' own accounts, as the order changes name each one's buys.
+                foreach (var one in account.Walked.Concat(account.Earlier().Select(earlier => earlier.Taken)).Where(one => one.Trade.Bought == night))
                 {
                     if (one.Skipped is null)
                     {

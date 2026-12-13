@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/SCHEMA.md - a trailing trade an earlier revision holds has its stop stored as the running revision's is, at the 24.47 correction
+The defect it repairs: the order changes raised and stored the stop of the running revision's trailing trades alone, so an earlier revision's trailing trade, which runs to its own exit, kept its first stop on every check and page (see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it).
+
+Was, in `trail_stop`'s grain:
+> "for each trailing trade open on the night, from migration 180"
+Was, in its `family` column:
+> "the live rule's family whose account holds the trade"
+Now: each trailing trade open on the night, its running revision's and each earlier revision's still open alike, each listed on its own night, the decision cited; the family's account holding it under its running revision or an earlier one. The writer is the same and its key holds both, since two revisions never list one stock on one night.
+
 ### 2026-12-11 - docs/ARCHITECTURE.html - the Improvement loop draws the verdict sums' table beside each passed change's four checks, at 25.12
 Authorised by: Each change the monthly run passed is walked as the per-rule test walks its variant, beside today's rule over the same test years
 Was:
