@@ -14883,3 +14883,17 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.58 - correction: a plan card's values keep their own width on a stock's page   2026-12-13
+
+Found:      reading a stock's page at 390 and at desktop width for this pull request: the label naming both exits took the card's
+            whole width, so every value beside it, its price, its shares and its stop, stood one letter to a line.
+Built:      the card gives its values the width they need, up to three fifths of it, and the label wraps in the rest.
+Tests:      none new: the test of a stock's cards holds the card's two columns. 4729 before and after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the fix rests on. The label's column given the card again. One red,
+            restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
