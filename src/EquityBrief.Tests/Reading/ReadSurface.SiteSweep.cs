@@ -26,7 +26,7 @@ public partial class ReadSurface
 
     // The sweep over a store as the surface draws it in the suite, every page asked of the suite's own host, each answer passed
     // through the change a test plants in it; every page, or the main pages alone as the work after the night asks for them.
-    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false)
+    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null)
     {
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
@@ -56,7 +56,8 @@ public partial class ReadSurface
             MainScreens.EarliestNight(await read.NightsAsync()),
             _ => { },
             stopFor: stopFor,
-            mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null);
+            mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null,
+            drawnAgainPast: drawnAgainPast);
     }
 
     // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the

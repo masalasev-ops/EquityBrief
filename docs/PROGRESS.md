@@ -14677,3 +14677,19 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             request, with the figures it states.
 Carried:    the first night's count of pages and its time against 3,355 pages and about 45 minutes, and against the order's
             10 minutes, reported after that night.
+
+### 24.56 - correction: a page a sweep draws twice counts each fault planted on it once   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T1: the sweep's test over planted trades noted a plant on every
+            drawing, and a page slow as first drawn is drawn again, so on a busy machine the test failed with its plants
+            doubled and nothing wrong.
+Built:      the test notes a plant once for its page and what it plants. The sweep takes the time past which a page is
+            drawn again, its 3 seconds unless a test names another; its second timing stands as it was.
+Tests:      1 new case: the same sweep with every page drawn twice finds the same plants and the same findings. 4717
+            before, 4718 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the plants kept a drawing each. The case
+            drawing every page twice: red, the plants doubled. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

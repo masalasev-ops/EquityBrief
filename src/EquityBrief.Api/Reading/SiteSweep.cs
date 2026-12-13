@@ -165,7 +165,8 @@ public static partial class SiteSweep
         DateOnly? newestNight = null,
         Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null,
         Func<Task<bool>>? quiet = null,
-        IReadOnlyList<(string Address, string Index)>? mainPages = null)
+        IReadOnlyList<(string Address, string Index)>? mainPages = null,
+        TimeSpan? drawnAgainPast = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -326,7 +327,7 @@ public static partial class SiteSweep
 
         say($"{order.Count} pages drawn");
 
-        var cold = order.Where(page => page.Status == 200 && page.Took > Limit).ToArray();
+        var cold = order.Where(page => page.Status == 200 && page.Took > (drawnAgainPast ?? Limit)).ToArray();
 
         // Stopped at a safe point: the pages drawn are kept with what each was found to hold, and the counts held against other
         // pages and the presses, which read pages not drawn, are left for a sweep that draws them.

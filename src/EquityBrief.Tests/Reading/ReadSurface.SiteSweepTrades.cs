@@ -56,38 +56,56 @@ public partial class ReadSurface
 
     // Over the constructed night, two open trades and one waiting order of the S&P 400's breakout: a card's count raised by one, an
     // open trade's shares taken out and another page's raised by one, a waiting order's shares and money taken out, and a figure of
-    // trades planted with no mark, each found on the page it stands on and nothing else found.
-    [Fact]
-    public async Task TheSweepFindsATradeWithNoSharesAnotherAccountsSharesAndAWaitingOrderWithNoMoney()
+    // trades planted with no mark, each found on the page it stands on and nothing else found. A page slow as first drawn is
+    // drawn a second time, as every page is on a busy machine, and the plants and the findings are the same.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSweepFindsATradeWithNoSharesAnotherAccountsSharesAndAWaitingOrderWithNoMoney(bool everyPageTwice)
     {
         using var store = SweptNight();
-        var planted = new List<string>();
+        var planted = new HashSet<(string Route, string What)>();
+        var drawings = new Dictionary<string, int>(StringComparer.Ordinal);
 
-        string Broken(string body, string pattern, string with, string what)
+        string Plant(string route, string body)
         {
-            var changed = Regex.Replace(body, pattern, with, RegexOptions.Singleline);
+            drawings[route] = drawings.GetValueOrDefault(route) + 1;
 
-            if (changed != body)
+            string Broken(string on, string pattern, string with, string what)
             {
-                planted.Add(what);
+                var changed = Regex.Replace(on, pattern, with, RegexOptions.Singleline);
+
+                if (changed != on)
+                {
+                    planted.Add((route, what));
+                }
+
+                return changed;
             }
 
-            return changed;
+            return route switch
+            {
+                "/screens/paper/accounts?universe=400" => Broken(
+                    Broken(body, "(<tr class=\"st-trade\"[^>]*data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r\">-</td>", "shares out"),
+                    "(<tr class=\"st-group\" data-on-group=\"breakout\">.*?)<span data-count-of=\"statement-open-list-breakout\" data-count=\"2\" data-count-same>2 open",
+                    "$1<span data-count-of=\"statement-open-list-breakout\" data-count=\"3\" data-count-same>3 open",
+                    "count raised") + "<p>19 open trades</p>",
+                "/screens/paper/rule/breakout?universe=400" => Broken(body, "(data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r num\" data-shares=\"999\">999</td>", "shares raised"),
+                "/screens/home?universe=400" => Broken(body, "<p class=\"bt-money\" data-row=\"money\">[^<]*</p>", "<p class=\"bt-money\" data-row=\"money\"></p>", "money out"),
+                _ => body,
+            };
         }
 
-        var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, route switch
-        {
-            "/screens/paper/accounts?universe=400" => Broken(
-                Broken(body, "(<tr class=\"st-trade\"[^>]*data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r\">-</td>", "shares out"),
-                "(<tr class=\"st-group\" data-on-group=\"breakout\">.*?)<span data-count-of=\"statement-open-list-breakout\" data-count=\"2\" data-count-same>2 open",
-                "$1<span data-count-of=\"statement-open-list-breakout\" data-count=\"3\" data-count-same>3 open",
-                "count raised") + "<p>19 open trades</p>",
-            "/screens/paper/rule/breakout?universe=400" => Broken(body, "(data-ticker=\"M1\".*?)<td class=\"r num\" data-shares=\"\\d+\">\\d+</td>", "$1<td class=\"r num\" data-shares=\"999\">999</td>", "shares raised"),
-            "/screens/home?universe=400" => Broken(body, "<p class=\"bt-money\" data-row=\"money\">[^<]*</p>", "<p class=\"bt-money\" data-row=\"money\"></p>", "money out"),
-            _ => body,
-        })));
+        var sweep = await SweepAsync(store, (route, status, body) => Task.FromResult((status, Plant(route, body))), drawnAgainPast: everyPageTwice ? TimeSpan.Zero : null);
 
-        Assert.Equal(["count raised", "money out", "shares out", "shares raised"], planted.Order(StringComparer.Ordinal));
+        Assert.Equal(["count raised", "money out", "shares out", "shares raised"], planted.Select(plant => plant.What).Order(StringComparer.Ordinal));
+
+        if (everyPageTwice)
+        {
+            // Every plan's address on an index asks for one drawing, so a drawing is asked for twice an address.
+            Assert.DoesNotContain(drawings, page => page.Value % 2 != 0);
+            Assert.DoesNotContain(planted, plant => drawings[plant.Route] != 2);
+        }
 
         // M1 as its account bought it: a tenth of its worth at the 50.00 its plan was set at, the account a little under its
         // $100,000 once M3's buy paid its costs, so 199 shares.
