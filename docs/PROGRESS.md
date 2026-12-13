@@ -14560,3 +14560,19 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the Loop's chosen change said in words on every index, month and strategy, as the sweep reads every page   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F6: the Loop's cell naming the change each strategy's test chose
+            drew the dip's stored key as text; the earlier correction's words reached the proposal's row, its full view
+            and the notebook, and its test read one view.
+Built:      the cell says the key in the same dip words.
+Tests:      1 new: the Loop on all three indexes over two months, each with every strategy and with none, 48 pages,
+            each read through the site sweep's own token rules and none failing, the chosen change drawn in words on
+            the six. 4705 before, 4706 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the cell drawn without the dip words.
+            The new test: red, the S&P 500's October page drawing the key. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
