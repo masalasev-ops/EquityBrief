@@ -784,14 +784,21 @@ public static class OrderChanges
     // Each take-profit a check of the session read as reached that tonight's bars did not sell, by name, said by its close: a
     // trade sells only at the next open after a close at or above its take-profit, so one that closed under it is still held
     // and one that closed at or over it sells at tomorrow's open, and neither is a difference; only one that closed at or over
-    // it and that its account neither sold nor set to sell is named where the night and the check differ.
+    // it and that its account neither sold nor set to sell is named where the night and the check differ. A trade is read off
+    // its own account, by who placed it and the night that listed it, so no other account's sale of the same stock, an earlier
+    // revision's among them, silences its line.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
     {
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
         {
             IndexOrders[] on = [.. indices.Where(index => index.Index == row.Index)];
-            PaperTrade[] trades = [.. on.SelectMany(index => index.Accounts.SelectMany(account => account.EveryTaken())).Where(trade => trade.Ticker == row.Ticker)];
+            PaperTrade[] trades =
+            [
+                .. on.SelectMany(index => index.Accounts.Where(account => account.Who == row.Who).SelectMany(account => account.EveryTaken())
+                    .Concat(PickerAccountsOf(index).Where(picker => picker.Who == row.Who).SelectMany(picker => picker.Orders).Where(pick => pick.NotBought is null && pick.Skipped is null).Select(pick => pick.Trade).OfType<PaperTrade>()))
+                    .Where(trade => trade.Ticker == row.Ticker && trade.ListedOn == row.Listed),
+            ];
 
             if (trades.Any(trade => trade.Ended == night && trade.Sale is not null))
             {
@@ -811,7 +818,7 @@ public static class OrderChanges
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, under its take-profit: still held");
             }
-            else if (trades.Any(trade => trade.Listed == row.Listed && trade.FiredOn == night) || trades.Any(trade => trade.Listed == row.Listed && trade.Ended is { } ended && ended > night))
+            else if (trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
             }

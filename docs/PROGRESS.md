@@ -14834,3 +14834,20 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: a take-profit line is silenced by its own trade's sale alone   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its first small finding: a check reads an account's take-profit reached, and
+            the night drew no line of it where any account on the index sold the same stock that night, an earlier revision's
+            among them.
+Built:      the row's trade is read by who placed it and the night that listed it, off the live rules' accounts and the picker's.
+            A picker's trade sold that night is silent by its own sale, which nothing read before.
+Tests:      one new: five accounts holding one stock, three selling it that night, the two still holding it named. 4726 to 4727,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: each of the three things a row's trade is matched by taken out alone. Any account's
+            trades of the night; any night's trades of the account; the picker's own trades left out. Three red, each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

@@ -1,6 +1,7 @@
 using System.Net;
 using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
@@ -158,5 +159,38 @@ public partial class FixtureExpectations
         Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));
         Assert.All(unbought, change => Assert.Contains(RemoveReasons.Every, one => one.Reason == change.Row!.Note));
         Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
+    }
+
+    // Five accounts of the S&P 400 hold KTOS into 9 Dec, each read over its take-profit of $50 during the day, and it closed at
+    // $49: the running pullback's trade of 1 Dec and the drift's of 2 Dec are still held and say so, though the new high's account
+    // sold the KTOS it listed on the drift's own night, the pullback's revision 2 its KTOS of 21 Nov and the picker its KTOS of
+    // 23 Nov, whose rows alone are silent.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    [Fact]
+    public void OneAccountsSaleTonightNeverSilencesAnothersTakeProfitLineAnEarlierRevisionsIncluded()
+    {
+        var night = new DateOnly(2026, 12, 9);
+        var driftWho = SetupNames.WhoOf(DriftRule.Name, "S&P 400");
+        var pickerWho = OrderChanges.Picker + " on the S&P 400";
+        PaperTrade Held(DateOnly listed) => new("KTOS", listed.AddDays(1), 45m, 42m, null, null, null, 1, Listed: listed, Target: 50m);
+        PaperTrade Sold(DateOnly listed) => Held(listed) with { Ended = night, Sale = 50.20m };
+        var highWho = SetupNames.WhoOf("high", "S&P 400");
+        var (running, drift, high, earlier, picked) = (Held(new(2026, 12, 1)), Held(new(2026, 12, 2)), Sold(new(2026, 12, 2)), Sold(new(2026, 11, 21)), Sold(new(2026, 11, 23)));
+        AccountOrders[] accounts =
+        [
+            new(PullbackOnTheMidCaps, false, [running], [], "pullback") { Walked = [new PaperTaken(running, 20, null)], EarlierWalked = [new PaperTaken(earlier, 20, null)], Revisions = MidCapRevisions },
+            new(driftWho, false, [drift], [], DriftRule.Name) { Walked = [new PaperTaken(drift, 20, null)] },
+            new(highWho, false, [high], [], "high") { Walked = [new PaperTaken(high, 20, null)] },
+        ];
+        var index = new IndexOrders("MID", "S&P 400", [], accounts, [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 49m })
+        {
+            PickerAccounts = [new PickerAccountOrders(pickerWho, [new PickerOrder("KTOS", picked.ListedOn, null, picked, null, null) { Shares = 20 }])],
+        };
+        ReachedRow Row(string who, PaperTrade trade) => new("MID", ReachChecks.TakeProfit, who, "KTOS", trade.ListedOn, 50m, 50.40m, new TimeOnly(10, 0));
+
+        string[] Lines(params ReachedRow[] reached) => [.. OrderChanges.Of(night, night.AddDays(-1), [index], [], reached).Of(OrderChanges.RoseOver).Select(change => change.Words)];
+        string Still(string who) => $"KTOS, {who}: rose past its take-profit of $50.00 during the day, the 10 am check reading its high at $50.40; closed at $49.00, under its take-profit: still held";
+
+        Assert.Equal([Still(PullbackOnTheMidCaps), Still(driftWho)], Lines(Row(PullbackOnTheMidCaps, running), Row(driftWho, drift), Row(highWho, high), Row(PullbackOnTheMidCaps, earlier), Row(pickerWho, picked)));
     }
 }
