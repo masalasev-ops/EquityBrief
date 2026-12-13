@@ -8,7 +8,7 @@ using Xunit;
 namespace EquityBrief.Tests.Reading;
 
 // From the operator's order of 2026-12-05, item 3: the sweep stops between two pages where a night is due or running and keeps
-// what it drew, the night's sweep draws the newest night's views alone, and the twenty nights' are drawn by the Sunday job.
+// what it drew.
 // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
 public partial class ReadSurface
 {
@@ -36,27 +36,11 @@ public partial class ReadSurface
         // Kept as found, and worded as a sweep that stopped short and never as pages that drew something wrong.
         var kept = new SiteSweepResult(new DateOnly(2026, 10, 5), DateTimeOffset.UnixEpoch, SiteSweepResult.Found, sweep.Pages.Count, sweep.Assertions, [.. sweep.Findings.Where(finding => !OfItsTime(finding))]);
 
-        Assert.Equal((SiteSweepResult.NotAllSwept, "Stopped short"), (kept.Opening, kept.Result));
-        Assert.Equal("The sweep stopped short after drawing 5 pages and found nothing wrong on them:", kept.Lead);
+        Assert.Equal(("The check of every page stopped before its end on Wednesday 31 Dec.", "Stopped short"), (kept.Opening, kept.Result));
+        Assert.Equal("The sweep of every page stopped short after drawing 5 pages and found nothing wrong on them:", kept.Lead);
+        Assert.Equal("Not every main page was checked after the night of 5 Oct.", (kept with { Reach = SiteSweepResult.MainPages }).Opening);
+        Assert.False(kept.Finished);
         Assert.Equal(SiteSweepResult.Line(stopped), Assert.Single(kept.Shown));
-    }
-
-    [Fact]
-    public async Task TheNightsSweepDrawsTheNewestNightsViewsAloneAndTheSundaySweepEachOfTheTwentyBefore()
-    {
-        using var store = SweptNight();
-
-        var newest = (await new ReadApi(store.DatabaseFile, SystemClock.ForUnitedStatesSessions()).NewestNightAsync())!.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-
-        static bool Earlier(SiteSweep.Drawn page, string newest) =>
-            !page.Newest && System.Text.RegularExpressions.Regex.Matches(page.Address, @"\d{4}-\d{2}-\d{2}").Any(day => string.CompareOrdinal(day.Value, newest) < 0);
-
-        var night = await SweepAsync(store, newestAlone: true);
-        var sunday = await SweepAsync(store);
-
-        Assert.DoesNotContain(night.Pages, page => Earlier(page, newest));
-        Assert.Contains(sunday.Pages, page => Earlier(page, newest));
-        Assert.True(sunday.Pages.Count > night.Pages.Count, $"{sunday.Pages.Count} against {night.Pages.Count}");
     }
 
     // A weekday's night is due from ten minutes before its usual start to fifteen after, read on the session's own day, and no

@@ -119,6 +119,21 @@ public static partial class SiteSweep
         SinglePageApp.LoopRoute, SinglePageApp.ReviewRoute, SinglePageApp.CaseRoute, SinglePageApp.MarkingRoute,
     ];
 
+    // The pages the sweep after each night draws, and no other: each index's screens as first opened, the screens drawn once, and
+    // the page of each rule running on each index, the first rule's standing among the screens and drawn once.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    public static IReadOnlyList<(string Address, string Index)> MainPages(IReadOnlyDictionary<string, IReadOnlyList<string>> running) =>
+    [
+        .. Universes.Offered.SelectMany(index => IndexScreens.Select(screen => (OnIndex(screen, index), index.Name)))
+            .Concat(SharedScreens.Select(screen => (SiteCopy.Canonical(screen), string.Empty)))
+            .Concat(Universes.Offered.SelectMany(index => (running.GetValueOrDefault(index.Code) ?? []).Select(rule => (OnIndex(SinglePageApp.PaperRuleRoute + rule, index), index.Name))))
+            .DistinctBy(page => page.Item1, StringComparer.Ordinal),
+    ];
+
+    // The screens among them, drawn in the background before the sweep opens each; a rule's own page is drawn as it is opened.
+    public static IReadOnlyList<string> MainPagesDrawnFirst { get; } =
+        [.. MainPages(new Dictionary<string, IReadOnlyList<string>>()).Select(page => page.Address)];
+
     // The screens whose links to other views of themselves the sweep follows, every one: tabs, filters, accounts, versions and
     // pages. A stock's own pages are asked once each for their answer and their tokens and followed no further.
     static bool Followed(string path) =>
@@ -134,8 +149,10 @@ public static partial class SiteSweep
     public sealed record Sweep(IReadOnlyList<Drawn> Pages, IReadOnlyList<SiteSweepFinding> Findings, int Assertions, string? Stopped = null);
 
     // Asked before each page, and the sweep stops there where it answers a reason: a night holding its lock, or a night due to
-    // start, which the AI stock picker follows.
+    // start, which the AI stock picker follows. Where the main pages are named it draws those and no other, following no link,
+    // and what leads to a page it does not draw is said as not checked, neither an assertion nor a finding.
     // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
     public static async Task<Sweep> RunAsync(
         Func<string, Task<(int Status, string Body)>> surface,
         Func<string, Task<OrderStatusBook?>> statuses,
@@ -147,13 +164,18 @@ public static partial class SiteSweep
         DateTimeOffset? lastJobEnded = null,
         DateOnly? newestNight = null,
         Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null,
-        Func<Task<bool>>? quiet = null)
+        Func<Task<bool>>? quiet = null,
+        IReadOnlyList<(string Address, string Index)>? mainPages = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
         var queue = new Queue<(string Address, string Index)>();
         var waiting = new HashSet<string>(StringComparer.Ordinal);
         var skipped = 0;
+
+        // The links and the counts of a sweep of the main pages that lead to a page it does not draw.
+        var leftOut = new HashSet<string>(StringComparer.Ordinal);
+        var notHeld = 0;
 
         void Enqueue(string address, string index)
         {
@@ -174,23 +196,15 @@ public static partial class SiteSweep
             queue.Enqueue((address, index));
         }
 
-        foreach (var index in Universes.Offered)
+        foreach (var (address, index) in mainPages ?? MainPages(new Dictionary<string, IReadOnlyList<string>>()))
         {
-            foreach (var screen in IndexScreens)
-            {
-                Enqueue(OnIndex(screen, index), index.Name);
-            }
-        }
-
-        foreach (var screen in SharedScreens)
-        {
-            Enqueue(SiteCopy.Canonical(screen), string.Empty);
+            Enqueue(address, index);
         }
 
         // Every stock the record holds a plan or trade of on each index, its chart page drawn whether or not a list links it, a
         // stock in no index among them.
         // see: Every plan's state is stored by the night, and every page reads it from that record alone
-        foreach (var index in Universes.Offered)
+        foreach (var index in mainPages is null ? Universes.Offered : [])
         {
             if (await statuses(index.Code) is { } recorded)
             {
@@ -299,7 +313,14 @@ public static partial class SiteSweep
                     continue;
                 }
 
-                Enqueue(link, page.Index);
+                if (mainPages is null)
+                {
+                    Enqueue(link, page.Index);
+                }
+                else if (FilterKeys(link) <= Combined && !waiting.Contains(link) && SinglePageApp.ServerRouteOf(link) is not null)
+                {
+                    leftOut.Add(link);
+                }
             }
         }
 
@@ -324,6 +345,16 @@ public static partial class SiteSweep
         foreach (var page in order.Where(page => page.Status == 200))
         {
             var away = Counts(page.Html).Where(count => count.Away is not null).ToArray();
+
+            if (mainPages is not null)
+            {
+                var held = away.Where(count => drawn.ContainsKey(SiteCopy.Canonical(WebUtility.HtmlDecode(count.Away!)))).ToArray();
+
+                // Each was counted among the assertions made as its page was checked, and nothing was asserted of it.
+                notHeld += away.Length - held.Length;
+                assertions -= away.Length - held.Length;
+                away = held;
+            }
 
             Found(Away(page, away, drawn).Select(words => new SiteSweepFinding(NameOf(page.Address), page.Index, page.Filter, SiteSweepResult.Counts, words)));
             assertions += away.Length;
@@ -355,6 +386,14 @@ public static partial class SiteSweep
                 Found([Timed(page, status == 200 ? timer.Elapsed : null, alone)]);
                 assertions++;
             }
+        }
+
+        if (notHeld + leftOut.Count > 0)
+        {
+            var left = SiteSweepResult.Unchecked(notHeld, leftOut.Count);
+
+            findings.Add(left);
+            say(left.Kind + ": " + left.Words);
         }
 
         if (press is not null && presses is { Count: > 0 } asked)

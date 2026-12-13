@@ -98,6 +98,17 @@ public class CiParity
         }
 
         Assert.NotNull(typeof(FixtureExpectations).GetMethod(nameof(FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean)));
+
+        // That test sweeps every page as Sunday's job does, and never the main pages alone, so every pull request has every view
+        // checked.
+        // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+        var sweeps = File.ReadAllText(Path.Combine(Repository.Root, "src", "EquityBrief.Tests", "Checks", "FixtureExpectations.SiteSweepKept.cs"));
+        var test = sweeps.IndexOf("public void " + nameof(FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean), StringComparison.Ordinal);
+        var body = sweeps[test..sweeps.IndexOf("    [Fact]", test, StringComparison.Ordinal)];
+
+        Assert.Contains("[worker, SiteSweepKeeper.Stage, SiteSweepResult.NightsFlag]", body, StringComparison.Ordinal);
+        Assert.Contains("\"every page|clean|0|1|1\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("MainPages", body, StringComparison.Ordinal);
     }
 
     [Fact]

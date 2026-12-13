@@ -816,10 +816,16 @@ public sealed partial class MarkRenderer
         return html.Append("</div>").ToString();
     }
 
+    // The rules running on an index, live or provisional, in the order the pages name them: those a rule's page links, and those
+    // whose own page the sweep after each night draws.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    public static IReadOnlyList<PaperAccountView> RunningRules(IReadOnlyList<PaperAccountView> accounts) =>
+        [.. accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family))];
+
     // The rules as links in place of a choice, each opening its own page, the one drawn marked.
     public static string RuleLinks(IReadOnlyList<PaperAccountView> accounts, string chosen, PaperLink link) =>
         "<nav class=\"rule-links\" aria-label=\"The rules\" data-as-worded>"
-        + string.Concat(accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(head =>
+        + string.Concat(RunningRules(accounts).Select(head =>
             FormattableString.Invariant($"<a class=\"rule-link\" data-family=\"{Escaped(head.Family)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\"{(head.Family == chosen ? " aria-current=\"page\"" : string.Empty)}>{Escaped(FamilyName(head.Family))}</a>")))
         + "</nav>";
 

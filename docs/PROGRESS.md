@@ -14644,3 +14644,36 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the sweep after each night draws the main pages alone and Sunday's draws every page   2026-12-13
+
+Queue:      done, the second review's fixes; in progress, this pull request, the operator's order on the sweep and the
+            third review's T1 to T7 and three notes; next, 24.44's sign-off by a fresh session.
+Ruled:      the operator's order of 2026-12-13, word for word in
+            `prompts/2026-12-13-24.56-nightly-sweep-main-pages-order.md`, and their answers of the same day: migration
+            210, yes; and the sign-off counts three clean nightly sweeps in a row and one clean sweep of every page, all
+            on the merged build, yes (see: The sweep after each night draws the main pages alone and the sweep of every
+            page on Sunday, each kept and shown as its own).
+Built:      the sweep after a night draws each index's 13 screens as first opened, the 9 all three share and each
+            running rule's own page, follows no link and makes no press; a count or link of theirs leading elsewhere is
+            said as not checked, neither held nor found. The sweep of every page is Sunday's and `tools/site-sweep`'s, from
+            a clean copy of main's commit with its surface built in it. Migration 210 names what each row's sweep
+            reached; the Run page's board holds two rows; a banner stands for each sweep whose findings stand, a sweep of
+            every page's until a newer one has finished clean; the build that swept is named on its run log row.
+            The step of `tools/ci.*` sweeps every page, asserted.
+Tests:      9 new, 1 gone, the newest night alone by hand, which no verb runs now: the main pages drawn and no other; a
+            fault on a main page found by both sweeps and one behind a link by the sweep of every page alone; an undrawn
+            count not checked; Sunday's findings left standing by a clean night; a sweep of every page not run or stopped
+            short clearing nothing, twice; a row stored before the migration; a later sweep of every page answering a
+            night's findings; and the new script over temporary repositories. 4709 before, 4717 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: for each of the order's five tests and each one added, the one line its
+            assertion rests on. Links followed; each rule's page left out; a main page's findings dropped; the sweep of
+            every page following none; a clean night read among Sunday's sweeps; an undrawn count held; a sweep not run read as
+            finished; a row stored before read as the main pages'; the night asking for every page. Nine red, each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the first night's count of pages and its time against 3,355 pages and about 45 minutes, and against the order's
+            10 minutes, reported after that night.

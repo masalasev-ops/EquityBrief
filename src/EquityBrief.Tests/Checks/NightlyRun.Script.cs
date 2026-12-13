@@ -31,6 +31,7 @@ public partial class NightlyRun
             File.Copy(Repository.Tool("publish-site"), Path.Combine(Root, "tools", "publish-site"));
             File.Copy(Repository.Tool("backup"), Path.Combine(Root, "tools", "backup"));
             File.Copy(Repository.Tool("verdict-sums"), Path.Combine(Root, "tools", "verdict-sums"));
+            File.Copy(Repository.Tool("site-sweep"), Path.Combine(Root, "tools", "site-sweep"));
 
             Run("init", "-q", "-b", "main");
             Run("config", "user.email", "suite@example.invalid");

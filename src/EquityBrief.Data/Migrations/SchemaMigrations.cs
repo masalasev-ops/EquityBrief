@@ -830,7 +830,14 @@ public static class SchemaMigrations
         new Migration(207, "create verdict_revision, each live rule's revisions with what changed going into each and why, its trades and whether the change altered one", CreateVerdictRevision),
         new Migration(208, "rebuild verdict_trade so a live account's picks stand beside each half's, the AI stock picker's accounts' among them; every row copied across", VerdictTradeTakesLivePicks),
         new Migration(209, "create plan_state, every plan's and trade's state as the night's order changes worked it, one row a plan, read by every page", CreatePlanState),
+        new Migration(210, "add what each site sweep reached to site_sweep, the main pages or every page; no row moves and each kept before reads every page", AddSweepReach),
     ];
+
+    // What a kept site sweep reached: the main pages the work after the night sweeps, or every page. A row kept before the column
+    // reads every page, which is what each sweep before it drew of its newest night. The table's triggers stand and no row moves.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    const string AddSweepReach = @"
+        ALTER TABLE site_sweep ADD COLUMN reach TEXT NOT NULL DEFAULT 'every page' CHECK (reach IN ('main pages', 'every page'));";
 
     // Every plan's and trade's state on each index as the night's order changes worked it, sized on the account settings it was
     // worked on: one row a plan in the order the one function answered them, each with its state, its levels, its account, its

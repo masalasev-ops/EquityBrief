@@ -8,10 +8,12 @@ using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Paper;
 
-// A night's site sweep kept: once the read surface has swept every screen after the night and the picker, its result read
-// from the file it kept under the data root and stored as one row a night; a night whose sweep left no result for the newest
-// night stored as not run. Where the sweep was not clean, one phone message names it where a topic is saved.
+// A site sweep kept: once the read surface has swept the main pages after the night and the picker, or every page on Sunday and
+// by hand, its result read from the file it kept under the data root and stored as one row a sweep, naming what it reached; one
+// that left no result for the newest night stored as not run, under what it was asked to reach. Where the sweep was not clean,
+// one phone message names it where a topic is saved.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string dataRoot, IPhoneMessageFeed phone) : IComponent
 {
     public const string Stage = "site-sweep";
@@ -26,8 +28,9 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
         Feeds: [Feed.PhoneMessages]);
 
     // A sweep started at a time named is kept only where the surface worked it since then, so a sweep stopped before it kept a
-    // result never keeps an earlier one of the same night.
-    public async Task<SiteSweepResult?> KeepAsync(TextWriter output, DateTimeOffset? sweptFrom = null, CancellationToken cancellation = default)
+    // result never keeps an earlier one of the same night; and one asked to reach the main pages, or every page, only where the
+    // surface reached that.
+    public async Task<SiteSweepResult?> KeepAsync(TextWriter output, DateTimeOffset? sweptFrom = null, string? reach = null, CancellationToken cancellation = default)
     {
         var started = clock.UtcNow;
         var newest = await NewestNightAsync(cancellation);
@@ -41,16 +44,16 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
 
         var file = Path.Combine(dataRoot, SiteSweepResult.KeptFile);
         var kept = File.Exists(file) ? SiteSweepResult.Read(await File.ReadAllTextAsync(file, cancellation)) : null;
-        var result = kept is { } read && read.Night == night && (sweptFrom is not { } from || read.WorkedAt >= from)
+        var result = kept is { } read && read.Night == night && (sweptFrom is not { } from || read.WorkedAt >= from) && (reach is null || read.Reach == reach)
             ? read
-            : new SiteSweepResult(night, started, SiteSweepResult.NotRun, 0, 0, []);
+            : new SiteSweepResult(night, started, SiteSweepResult.NotRun, 0, 0, []) { Reach = reach ?? SiteSweepResult.EveryPage };
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var insert = connection.CreateCommand())
         {
             insert.CommandText = @"
-                INSERT OR IGNORE INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at)
-                VALUES ($night, $worked, $outcome, $screens, $assertions, $found, $findings, $kept);";
+                INSERT OR IGNORE INTO site_sweep (session_date, worked_at, outcome, screens, assertions, found, findings, kept_at, reach)
+                VALUES ($night, $worked, $outcome, $screens, $assertions, $found, $findings, $kept, $reach);";
             insert.Parameters.AddWithValue("$night", result.Night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             insert.Parameters.AddWithValue("$worked", Instant(result.WorkedAt));
             insert.Parameters.AddWithValue("$outcome", result.Outcome);
@@ -59,14 +62,15 @@ public sealed class SiteSweepKeeper(IClock clock, string databaseFile, string da
             insert.Parameters.AddWithValue("$found", result.Raised.Count);
             insert.Parameters.AddWithValue("$findings", SiteSweepResult.FindingsJson(result.Findings));
             insert.Parameters.AddWithValue("$kept", Instant(clock.UtcNow));
+            insert.Parameters.AddWithValue("$reach", result.Reach);
             await insert.ExecuteNonQueryAsync(cancellation);
         }
 
         var sent = result.Warns
-            ? await PhoneMessages.SendAsync(phone, SiteSweepResult.PhoneTitle + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
+            ? await PhoneMessages.SendAsync(phone, result.Named + ", " + result.Night.ToString("d MMM", CultureInfo.InvariantCulture), result.Message(), cancellation)
             : null;
 
-        var detail = FormattableString.Invariant($"the sweep of {result.Night:yyyy-MM-dd} {result.Outcome}, {result.Raised.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s){PhoneMessages.After(sent)}");
+        var detail = FormattableString.Invariant($"{result.Named} over the night of {result.Night:yyyy-MM-dd}: {result.Outcome}, {result.Raised.Count} finding(s) over {result.Screens} screen(s) and {result.Assertions} assertion(s){PhoneMessages.After(sent)}{(result.Build is { } build ? ", " + SiteSweepResult.BuiltFrom + build : string.Empty)}");
 
         await using (var connection = await OpenAsync(cancellation))
         await using (var log = connection.CreateCommand())

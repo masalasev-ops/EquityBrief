@@ -88,10 +88,10 @@ var proving = args.Length > 0 && args[0] == PicksProof.Verb;
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 var sweeping = args.Length > 0 && args[0] == SiteSweep.Verb;
 
-// The night's sweep draws the newest night's views alone; with its flag, the job of its own on Sunday draws each of the twenty
-// nights before it as well.
-// see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
-var sweepingNights = sweeping && args.Contains(SiteSweep.NightsFlag, StringComparer.Ordinal);
+// The sweep after the night draws the main pages alone; the job of its own on Sunday, and one by hand, every page of the newest
+// night and of each of the twenty nights before it.
+// see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+var sweepReach = SiteSweepResult.ReachOf(args);
 var copyServer = copying || proving || sweeping ? new InProcessServer() : null;
 
 if (copyServer is not null)
@@ -338,18 +338,13 @@ app.Use(async (context, next) =>
 // Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
 // The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
 // menu opens are kept, since every plan of the newest night reads them. Where only some are named, those alone are drawn.
-async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, bool newestAlone = false, IReadOnlyList<string>? only = null)
+async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, IReadOnlyList<string>? only = null)
 {
     var took = new List<(string Address, TimeSpan Took)>();
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
     IReadOnlySet<string>? newest = null;
     IReadOnlyList<DateOnly> nights = only is null ? await read.NightsAsync() : [];
-
-    if (newestAlone && nights.Count > 0)
-    {
-        nights = [nights.Max()];
-    }
     var stocks = new Dictionary<string, string>(StringComparer.Ordinal);
 
     foreach (var index in Universes.Offered)
@@ -5593,8 +5588,9 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
 
     var proofs = await read.PicksProofsAsync();
 
-    // The newest night's sweep where it was not clean, beneath the proof's banner.
+    // Each sweep whose findings stand, of the main pages and of every page, beneath the proof's banner.
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
     var sweeps = await read.SiteSweepsAsync();
 
     // Above both: a report no off-peak run wrote though one was due, one a run could not write, and a copy of the store not made
@@ -5619,12 +5615,18 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
     var scheduled = MorningNotices.Scheduled(schedule, clock.UtcNow, clock.SessionZone);
     var night = run ? await BoardNightAsync(read, http, store, clock) : null;
 
-    // Whether a change has merged since the newest sweep that found something, by the build its night recorded.
+    // Whether a change has merged since each sweep whose findings the Run page draws, by the build the sweep's own row names, or
+    // for a sweep kept before its row named one, the build its night recorded.
     // see: The Run page draws the sweep's findings grouped by kind with whether a change has merged since, and its banner only each group's heading and counts
-    var sweptNight = run && sweeps is [{ Warns: true } newestSweep, ..]
-        ? newestSweep.Night == night?.Session ? night : NightFrom(await read.RunLogAsync(newestSweep.Night), newestSweep.Night, clock, store)
-        : null;
-    var mergedSince = run && sweeps is [{ Warns: true }, ..] ? StatusScreen.MergedSince(sweptNight?.BuiltFrom, StatusScreen.Running()) : null;
+    var mergedSince = new Dictionary<SiteSweepResult, string>(ReferenceEqualityComparer.Instance);
+
+    foreach (var standing in run ? SiteSweepResult.Reaches.SelectMany(reach => SiteSweepResult.StandingOf(sweeps, reach)) : [])
+    {
+        var built = await read.SweepBuildAsync(standing)
+            ?? (standing.Night == night?.Session ? night : NightFrom(await read.RunLogAsync(standing.Night), standing.Night, clock, store))?.BuiltFrom;
+
+        mergedSince[standing] = StatusScreen.MergedSince(built, StatusScreen.Running(), standing.Reach);
+    }
 
     var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince);
     var first = MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.FirstNeedingALook(board));
@@ -5641,7 +5643,7 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
 
     var marked = pickerNotRun + paperEnded + string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))
         + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind == MorningNotices.StoreNotCopied ? null : SinglePageApp.QueueRoute)))
-        + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKey));
+        + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, reach => MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKeyOf(reach)));
 
     return run
         ? Results.Content(marked + MarkRenderer.StatusBoard(board), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode)
@@ -5779,8 +5781,9 @@ if (copyServer is not null && proving)
     return;
 }
 
-// The site sweep, worked once over the newest night and kept under the data root, recording no start.
+// The site sweep, worked once and kept under the data root with what it reached, recording no start.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 if (copyServer is not null && sweeping)
 {
     await app.StartAsync();
@@ -5819,7 +5822,8 @@ if (copyServer is not null && sweeping)
         // The main screens drawn first, as the operator's surface draws them after the night, so each page is timed as it answers,
         // and each answer held to the end of the last job that finished before they were drawn.
         var lastJobEnded = await read.LastJobEndedAsync();
-        var (main, _) = await RedrawMainScreensAsync(() => false, newestAlone: !sweepingNights);
+        var mainPages = sweepReach == SiteSweepResult.MainPages ? await read.MainPagesAsync(swept, StatusSettings()) : null;
+        var (main, _) = await RedrawMainScreensAsync(() => false, mainPages is null ? null : SiteSweep.MainPagesDrawnFirst);
 
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
             + string.Join(", ", main.OrderByDescending(one => one.Took).Take(5).Select(one => FormattableString.Invariant($"{one.Address} in {one.Took.TotalSeconds:0.0} s"))));
@@ -5849,16 +5853,17 @@ if (copyServer is not null && sweeping)
         var sweep = await SiteSweep.RunAsync(
             copyServer.AskAsync,
             StatusesAsync,
-            sweepingNights ? MainScreens.EarliestNight(await read.NightsAsync()) : swept,
+            MainScreens.EarliestNight(await read.NightsAsync()),
             line => Console.WriteLine($"{SiteSweep.Verb}: {line}"),
-            SitePresses.Of(swept),
+            mainPages is null ? SitePresses.Of(swept) : null,
             copyServer.PressAsync,
             stopFor,
             lastJobEnded,
             // The newest night as each drawing names it, which every page answered from a drawing is held to.
             await read.RunNightAsync(),
             read.VerdictSumsAsync,
-            QuietAsync);
+            QuietAsync,
+            mainPages);
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
         var drawnTimes = SiteSweep.DrawnTimes(main);
@@ -5874,6 +5879,7 @@ if (copyServer is not null && sweeping)
     }
 
     await app.StopAsync();
+    result = result with { Reach = sweepReach, Build = StatusScreen.BuildAt(AppContext.BaseDirectory) ?? StatusScreen.Running() };
 
     if (result.Night != DateOnly.MinValue)
     {

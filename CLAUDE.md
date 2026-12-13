@@ -69,6 +69,7 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
                   localrun  localrun.ps1   the local run, at its two slots every day and by hand
                   monthly  monthly.ps1   the monthly run, on the first Saturday of the month
                   verdict-sums  verdict-sums.ps1   the verdict sums, on Saturdays and after each monthly run
+                  site-sweep  site-sweep.ps1   the sweep of every page, on Sundays and by hand
                   offpeak  offpeak.ps1   the off-peak run, five minutes after each peak window ends
                   publish-site  publish-site.ps1   the read-only copy on Cloudflare Pages
                   backup  backup.ps1   the store's copy, by the scheduler and by hand

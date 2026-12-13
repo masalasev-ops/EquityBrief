@@ -7,6 +7,40 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - CLAUDE.md, docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and .claude/rules/checks.md - the sweep after each night draws the main pages alone and the sweep of every page is Sunday's and by hand's, at the 24.56 correction
+The operator's order of 2026-12-13 (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own).
+
+Was, in ARCHITECTURE's row of the site sweep keeper:
+> "each night in the work after the night once the picks proof is kept, each Sunday at 23:00 UTC with --nights, and by hand, the worker's site-sweep verb"
+> "which draws every screen of the newest night and holds each count, state, token, link and drawing time to the sweep's rules"
+> "and then makes and times every press the surface offers but four"
+> "the night's sweep draws the newest night's views alone and stops between two pages where a night holds its lock"
+> "stores it as the newest night's row, its outcome, its screens,"
+> "the read surface draws the banner Home and the Run page open on from the newest row"
+> "from the 24.59 correction of 2026-12-11 it draws the chart page of every stock"
+Was, in the Run page's rows:
+> "a row the newest site sweep; and a row the scheduler's own read"
+> "and the pages' times under the site sweep's"
+> "from 24.56 on every index and from 24.59 beneath the site sweep's row of the board: the last 20 nights' site sweeps newest first each with its night; its result in words; the pages it drew; the checks it made; and what it found; and beneath them where the newest was not clean everything it found in plain words" and "whether a change has merged since by the build its night recorded"
+Was, in the row of the sweep's banner:
+> "while the newest night's site sweep was not clean and gone once a later night's is: its opening that some pages drew something wrong after last night's run where one did and that some were slow where that is all it found;" and "from 24.59 opening the site sweep's row of its board;"
+Was, in the store's row:
+> "from 24.56 per night and each time its site sweep was kept: whether it was clean, found something or did not run," and "the Run page's list of the last 20 nights, and by no rule"
+Was, in SCHEMA's `site_sweep`: the grain with no word of two sweeps naming one night, the `findings` row ending "kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended) |", no `reach` column, and
+> "Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it."
+Was, in RUNBOOK:
+> "`tools/localrun`, `tools/monthly`, `tools/offpeak`, `tools/ledger-build` and `tools/verdict-sums` keep the folder the same way."
+> "and the script ends with the night." and "then runs the worker's `picks-proof` and then its `site-sweep`, each on that copy's surface"
+> "| `EquityBrief site sweep` | the Sunday sweep of the twenty nights |"
+> "nights-keep    sourced by the six scripts that build a copy of main's commit, before"
+> "the surface draws its main screens as the operator's surface does after a night, draws every other screen of the newest night inside its own process, holds each to the sweep's rules and keeps its result"
+> "Home and the Run page open on its banner while the newest is not clean. By hand, from `main` and only while no night, off-peak run, local run or monthly run is writing, the surface built first, since the worker runs the surface built beside it and its own run builds the worker alone, and both in Release, since a Debug surface refuses the operator's store and the night is kept as not run:" with its two commands, `dotnet build src/EquityBrief.Api -c Release` and `dotnet run --project src/EquityBrief.Worker -c Release -- site-sweep`
+> "`site-sweep --keep` stores what the surface last kept and runs no sweep." and "sweeps and keeps its file and stores nothing;" and "`tools/ci.*` runs the sweep over the suite's constructed night as its own step"
+> "From the operator's order of 2026-12-05 the night's sweep draws the newest night's views alone, and before each page it reads whether a night holds its lock" and "The twenty nights before the newest are drawn by `site-sweep --nights`, a job of its own each Sunday"
+Was, in CLAUDE.md's repository layout: no line for `site-sweep  site-sweep.ps1`.
+Was, in the checks roster: `secrets-unread`'s "eighteen such lines in the six scripts that build a copy of main's commit, stated in advance," which had fallen behind the seven scripts its check read, and `ci-parity`'s row ending "a test the suite holds, where a finding fails the gate".
+Now: each says what each sweep reaches, that a count or link leading to an undrawn page is neither held nor found, that each reach has its row, its list and its banner, and that every page is swept by hand with `tools/site-sweep`. HOW_IT_WORKS, no spec, says the same.
+
 ### 2026-12-13 - docs/SCHEMA.md - a trailing trade an earlier revision holds has its stop stored as the running revision's is, at the 24.47 correction
 The defect it repairs: the order changes raised and stored the stop of the running revision's trailing trades alone, so an earlier revision's trailing trade, which runs to its own exit, kept its first stop on every check and page (see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it).
 

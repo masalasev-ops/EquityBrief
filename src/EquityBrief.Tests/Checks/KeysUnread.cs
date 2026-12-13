@@ -67,11 +67,11 @@ public class KeysUnread
 
         Assert.Empty(reads);
 
-        // Seven scripts start the worker, six from a copy of main's commit they build and the store's copy from the night's
+        // Eight scripts start the worker, seven from a copy of main's commit they build and the store's copy from the night's
         // own build, each naming the file three times.
-        Assert.True(handing.Length == 21, $"Read {handing.Length} lines handing the secrets file's path on, expected 21: {string.Join("; ", handing)}");
+        Assert.True(handing.Length == 24, $"Read {handing.Length} lines handing the secrets file's path on, expected 24: {string.Join("; ", handing)}");
         Assert.Equal(
-            ["tools/backup", "tools/ledger-build", "tools/localrun", "tools/monthly", "tools/nightly", "tools/offpeak", "tools/publish-site"],
+            ["tools/backup", "tools/ledger-build", "tools/localrun", "tools/monthly", "tools/nightly", "tools/offpeak", "tools/publish-site", "tools/site-sweep"],
             handing.Select(line => line[..line.IndexOf(':', StringComparison.Ordinal)]).Distinct().Order(StringComparer.Ordinal));
     }
 
