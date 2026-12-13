@@ -1269,7 +1269,7 @@ public sealed partial class MarkRenderer
             var year = head.Years.FirstOrDefault(row => row.Year == box.Year);
             var before = head.JudgedFrom is { } judged && box.Year < judged;
 
-            html.Append(Invariant, $"<div class=\"sy {kind}\" data-year=\"{box.Year}\" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{(year is null ? string.Empty : Formatted($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, a total of {Escaped(Plain(head.Unit, year.Total))} against {Escaped(Plain(head.Unit, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\""))}>");
+            html.Append(Invariant, $"<div class=\"sy {kind}\" data-year=\"{box.Year}\" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{(year is null ? string.Empty : Formatted($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, {Escaped(YearTotals(head.Unit, year.Total, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\""))}>");
             html.Append(Invariant, $"<span class=\"sy-y\">{box.Year}{(box.Complete ? string.Empty : " so far")}</span><b>{Escaped(box.Word)}</b>");
             html.Append(box.Edge is { } edge ? Formatted($"<span class=\"sy-e\">{(book ? SignedTwo(edge * 100) : SignedTwo(edge))}</span>") : string.Empty);
             html.Append("</div>");
@@ -1298,9 +1298,12 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    // A total in its unit, written plainly for a title: a book's in points, a swing rule's in risks.
-    static string Plain(string unit, double total) =>
-        unit == LoopPoints ? Formatted($"{Unsigned(total * 100, 2):+0.00;-0.00;0.00} points") : Formatted($"{Unsigned(total, 2):+0.00;-0.00;0.00} risks");
+    // A test year's two totals said for its box's title, a book's in points and a swing rule's as the money made with $1
+    // risked on each trade.
+    static string YearTotals(string unit, double total, double against) =>
+        unit == LoopPoints
+            ? $"a total of {LoopAmount(unit, total)} points against {LoopAmount(unit, against)} points"
+            : $"a total of {LoopAmount(unit, total)} against {LoopAmount(unit, against)}, risking $1 on each trade";
 
     // The scale of luck: its three zones at their shares of the width, each named beneath it, the rule's mark at its place,
     // its adjusted p against the bar under the pointer.

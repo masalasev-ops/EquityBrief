@@ -136,7 +136,7 @@ public partial class ReadSurface
         Run(store, OctoberRun, "MID", "2026-10");
         Proposed(store, OctoberRun, "MID", "dip", "the grid", true, Exit(7));
 
-        // A book's total is stored as a fraction of the buy, so 0.8801 is 88.01 points and a year's 0.1515 is 15.2 points.
+        // A book's total is stored as a fraction of the buy, so 0.8801 is 88.01 points and a year's 0.1515 is 15.15 points.
         store.Execute("UPDATE loop_proposal SET unit = 'points', units = 58, trimmed = 0.8801;");
         LoopTestRow(store, "dip", "the grid", 2022, 1, "a", 12, 12, -0.0813, 0.1515);
 
@@ -145,11 +145,11 @@ public partial class ReadSurface
 
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
-        Assert.Contains("+88.01</span> points ahead of today's rule with the 5 biggest results on each side taken out.", opening, StringComparison.Ordinal);
+        Assert.Contains("+88.01</span> points in all, ahead of today's rule with the 5 biggest results on each side taken out.", opening, StringComparison.Ordinal);
         Assert.Contains("58 months of results. It needed 36.", opening, StringComparison.Ordinal);
-        Assert.Contains(">+15.2</text>", opening, StringComparison.Ordinal);
-        Assert.Contains(">-8.1</text>", opening, StringComparison.Ordinal);
-        Assert.Contains("Points ahead of the easy alternative in each year.", opening, StringComparison.Ordinal);
+        Assert.Contains(">+15.15</text>", opening, StringComparison.Ordinal);
+        Assert.Contains(">-8.13</text>", opening, StringComparison.Ordinal);
+        Assert.Contains("Each year's total points ahead of the easy alternative.", opening, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -100,14 +100,13 @@ public partial class ReadSurface
         Assert.Contains("<td class=\"r num\" data-result-mean=\"0.031\"><span class=\"gain\">+3.1</span></td><td class=\"r num\" data-edge-mean=\"0.012\"><span class=\"gain\">+1.2</span></td>", heavyweights, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task TheLoopPageDrawsAChangeReadingAReleaseReadingWithItsTestYearsBeforeTheCutoffAndAfterIt()
+    // A condition on the release's results and one on the RSI, each over five test years, two of them before the cutoff's.
+    static TemporaryStore SplitAtTheCutoffStore()
     {
-        using var store = new TemporaryStore().Migrated();
+        var store = new TemporaryStore().Migrated();
 
         store.Execute($"INSERT INTO loop_run (run_id, month, index_code, through, started_at, ended_at, folds) VALUES ('{OctoberRun}', '2026-10', 'MID', '2026-10-08', '2026-10-09T12:00:00Z', '2026-10-09T12:01:00Z', 5);");
 
-        // A condition on the release's results and one on the RSI, each over five test years.
         LoopProposalRow(store, "drift", "winners against losers, ranked 1", "also requires release_results at or above 1", "the drift rule today", "risks", 56, "0.3", 0, 0, 4, 2, "4.1", 0, "0.09", 3);
         LoopProposalRow(store, "drift", "winners against losers, ranked 2", "also requires rsi at or above 61.5", "the drift rule today", "risks", 56, "0.3", 0, 0, 4, 2, "4.1", 0, "0.09", 3);
 
@@ -120,6 +119,13 @@ public partial class ReadSurface
             LoopTestRow(store, "drift", proposal, 2026, 0, "a", 6, 6, 0.25, 0.75);
         }
 
+        return store;
+    }
+
+    [Fact]
+    public async Task TheLoopPageDrawsAChangeReadingAReleaseReadingWithItsTestYearsBeforeTheCutoffAndAfterIt()
+    {
+        using var store = SplitAtTheCutoffStore();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
@@ -138,8 +144,8 @@ public partial class ReadSurface
         Assert.Single(Regex.Matches(page, "class=\"loop-cutoff\""));
         Assert.Contains(
             "<p class=\"loop-cutoff\" data-cutoff=\"2025-01-31\" data-before=\"1.5\" data-after=\"2.5\"><b>Judged from the local model's cutoff of 2025-01-31.</b> It reads what the local model read of the results releases, so its verdict reads the test years from 2025 alone. "
-            + "The total less the rule's in those years: 2025 to 2026, <span class=\"gain\">+2.50</span> per $1 risked over 26 trade(s). "
-            + "Beside it, the years before, read by a model trained after them: 2022 to 2024, <span class=\"gain\">+1.50</span> per $1 risked over 30 trade(s).</p>",
+            + "The total less the rule's in those years: 2025 to 2026, <span class=\"gain\">+$2.50</span> in all, risking $1 on each of 26 trades. "
+            + "Beside it, the years before, read by a model trained after them: 2022 to 2024, <span class=\"gain\">+$1.50</span> in all, risking $1 on each of 30 trades.</p>",
             page,
             StringComparison.Ordinal);
 

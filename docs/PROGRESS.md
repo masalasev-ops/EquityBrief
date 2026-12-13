@@ -14725,3 +14725,27 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    the stored sentences keep their doubled sign, which the pages correct.
+
+### 17.4 - correction: a total on the Improvement loop and Paper trading is said as a total   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2's second half: the Loop drew a year's total over its trades as
+            "+36.00 per $1 risked over 234 trade(s)", a rate it is not, and a trimmed total as "+1503.95 per $1 risked".
+Built:      a total is drawn "+$36.00 in all, risking $1 on each of 234 trades" and a book's "+12.40 points in all over 36
+            months", thousands with their comma: a change's row, its trimmed part, each test year's two cells, the bars'
+            title, the split at the cutoff; the monthly check-up's trimmed check, its changes tried and its years' figures
+            and note; and a test year's box on a rule's scorecard on Paper trading and on its own page, 17.4's, 19.7's and
+            22.61's. No figure's value and no stored row is changed.
+Not totals: read one by one and left as they stand: the difference the gate detects, a trade or a month; an alarm's edge
+            and its low, each a mean; a scorecard year's drawn edge, the long test's years and the Ledger's edges, means;
+            and one trade's result.
+Tests:      2 new: every total on every Loop, check-up and Paper trading page the plain-words check draws, by 8 kinds, said
+            as a total and never as a rate, each kind found; and the words by hand at one trade, none, a thousand, a loss,
+            nought and a book's months. The Loop's 48 views are given a total of 1,503.95. Seven assertions in five tests
+            stated a total as a rate and are moved. 4721 before, 4723 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. A test year's cell back through the old
+            words; the trimmed check back through them; the box's title back to risks; the thousands with no comma. Four
+            red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

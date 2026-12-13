@@ -624,7 +624,7 @@ public sealed partial class MarkRenderer
             var kind = box.Word == PaperAccount.Better ? "better" : box.Word == PaperAccount.Worse ? "worse" : box.Word == PaperAccount.Even ? "even" : "none";
             var before = head.JudgedFrom is { } judged && box.Year < judged;
             var year = head.Years.FirstOrDefault(row => row.Year == box.Year);
-            var said = year is null ? string.Empty : FormattableString.Invariant($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, a total of {Escaped(Plain(head.Unit, year.Total))} against {Escaped(Plain(head.Unit, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\"");
+            var said = year is null ? string.Empty : FormattableString.Invariant($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, {Escaped(YearTotals(head.Unit, year.Total, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\"");
 
             html.Append(FormattableString.Invariant($"<div class=\"sy {kind}\" data-year=\"{box.Year}\" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{said}>"));
             html.Append(FormattableString.Invariant($"<span class=\"sy-y\">{box.Year}{(box.Complete ? string.Empty : " so far")}</span><b>{Escaped(box.Word)}</b>"));

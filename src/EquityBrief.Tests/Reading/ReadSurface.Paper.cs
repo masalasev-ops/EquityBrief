@@ -185,7 +185,7 @@ public partial class ReadSurface
         // rule's 12.5 risks over 140 trades against its benchmark's nothing, and the warning that its settings were tuned on
         // these years.
         Assert.Contains($"title=\"adjusted p 0.0010 against the bar {LoopGate.Bar.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)}\"", score, StringComparison.Ordinal);
-        Assert.Contains($"<div class=\"sy better\" data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +12.50 risks against 0.00 risks\">", score, StringComparison.Ordinal);
+        Assert.Contains($"<div class=\"sy better\" data-year=\"2025\" data-word=\"Better\" data-edge=\"{(12.5 / 140).ToString("R", System.Globalization.CultureInfo.InvariantCulture)}\" title=\"2025: 140 trades, a total of +$12.50 against $0.00, risking $1 on each trade\">", score, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.TunedLine, score, StringComparison.Ordinal);
 
         // The variant opens its own trades on the index, on its rule's page with it chosen.

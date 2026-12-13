@@ -39,7 +39,7 @@ public partial class ReadSurface
                 {
                     store.Execute(
                         "INSERT INTO loop_test (run_id, index_code, family, proposal, year, complete, chosen, current_units, proposed_units, current_total, proposed_total) "
-                        + string.Create(CultureInfo.InvariantCulture, $"VALUES ('{run}', '{index}', '{DipRule.Name}', 'the grid with the market check, at the next open', {year}, 1, '{Key}', 30, 28, 1.5, 1.25);"));
+                        + string.Create(CultureInfo.InvariantCulture, $"VALUES ('{run}', '{index}', '{DipRule.Name}', 'the grid with the market check, at the next open', {year}, 1, '{Key}', 30, 1181, 1.5, 1503.95);"));
                 }
             }
         }
@@ -49,6 +49,7 @@ public partial class ReadSurface
         var read = 0;
         var drewTheYears = 0;
         var drewTheNought = 0;
+        var drewTheThousands = 0;
 
         foreach (var (_, universe) in Indices)
         {
@@ -62,7 +63,8 @@ public partial class ReadSurface
                     Assert.Empty(SiteSweep.Leftovers(page).Select(found => address + ": " + found));
                     read++;
                     drewTheNought += Regex.Replace(WebUtility.HtmlDecode(page), "<[^>]+>", string.Empty).Contains("top fifth's 24256 at $0.000 per $1 risked against the bottom fifth's 24255 at +0.021 per $1 risked", StringComparison.Ordinal) ? 1 : 0;
-                    drewTheYears += WebUtility.HtmlDecode(page).Contains("<td data-chosen=\"" + Key + "\">A fall of 3 moves", StringComparison.Ordinal) ? 1 : 0;
+                    drewTheThousands += Regex.Count(WebUtility.HtmlDecode(page), Regex.Escape("+$1,503.95</span> in all, risking $1 on each of 1,181 trades</td>")) == 5 ? 1 : 0;
+                    drewTheYears +=WebUtility.HtmlDecode(page).Contains("<td data-chosen=\"" + Key + "\">A fall of 3 moves", StringComparison.Ordinal) ? 1 : 0;
                 }
             }
         }
@@ -70,6 +72,7 @@ public partial class ReadSurface
         Assert.Equal(3 * months.Length * (1 + LoopDecisions.LoopFamilies.Count), read);
         Assert.Equal(3 * months.Length, drewTheYears);
         Assert.Equal(3 * months.Length, drewTheNought);
+        Assert.Equal(3 * months.Length, drewTheThousands);
     }
 
     static readonly (string Index, string Universe)[] Indices = [("GSPC", "500"), ("MID", "400"), ("SML", "600")];

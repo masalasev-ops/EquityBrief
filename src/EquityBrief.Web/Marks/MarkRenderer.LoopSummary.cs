@@ -94,7 +94,7 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<span class=\"lr-change\">{(proposal.Words is { } words ? Escaped(App.IdeaWords.DipKeys(words, index)) : "proposes no change")}</span>");
         html.Append(PMeter(proposal.Adjusted));
         html.Append(Invariant, $"<span class=\"lr-years\">better in {proposal.Better} of {proposal.Counted}</span>");
-        html.Append(Invariant, $"<span class=\"lr-trimmed\">{LoopFigure(proposal.Unit, proposal.Trimmed)} trimmed</span>");
+        html.Append(Invariant, $"<span class=\"lr-trimmed\">{LoopTotal(proposal.Unit, proposal.Trimmed)}, trimmed</span>");
         html.Append(Invariant, $"<span class=\"lr-count\">{LoopUnits(proposal.Unit, proposal.Units)} of {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)}</span>");
         html.Append("</summary>");
         html.Append(LoopYearBars(proposal, years));
@@ -139,7 +139,7 @@ public sealed partial class MarkRenderer
             var y = at * Row;
 
             svg.Append(Invariant, $"<g data-year=\"{year.Year}\" data-current=\"{year.CurrentTotal.ToString("R", Invariant)}\" data-proposed=\"{year.ProposedTotal.ToString("R", Invariant)}\">");
-            svg.Append(Invariant, $"<title>{year.Year}{(year.Complete ? string.Empty : " to date")}: the rule today {Plain(proposal.Unit, year.CurrentTotal)} over {LoopUnits(proposal.Unit, year.CurrentUnits)}, the proposal {Plain(proposal.Unit, year.ProposedTotal)} over {LoopUnits(proposal.Unit, year.ProposedUnits)}</title>");
+            svg.Append(Invariant, $"<title>{year.Year}{(year.Complete ? string.Empty : " to date")}: the rule today {LoopTotalSaid(proposal.Unit, year.CurrentTotal, year.CurrentUnits)}; the proposal {LoopTotalSaid(proposal.Unit, year.ProposedTotal, year.ProposedUnits)}</title>");
             svg.Append(Invariant, $"<text class=\"yb-year\" x=\"0\" y=\"{y + 10}\">{year.Year}{(year.Complete ? string.Empty : " to date")}</text>");
             svg.Append(Bar(year.CurrentTotal, y + 2, "yb-this"));
             svg.Append(Bar(year.ProposedTotal, y + 7, "yb-that"));
@@ -149,10 +149,5 @@ public sealed partial class MarkRenderer
         svg.Append("</svg>");
 
         return svg.ToString();
-
-        static string Plain(string unit, double value) =>
-            unit == LoopPoints
-                ? Formatted($"{value * 100:+0.00;-0.00;0.00} points")
-                : Formatted($"{value:+0.00;-0.00;0.00} risks");
     }
 }
