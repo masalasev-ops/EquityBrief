@@ -7,6 +7,11 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/ARCHITECTURE.html - the sweep by hand named by its script and not by a path, at the 24.56 correction
+The architecture names no file by its path.
+
+Was, in the row of the site sweep keeper: "and by hand with tools/site-sweep, every page,"
+
 ### 2026-12-13 - docs/ARCHITECTURE.html - a paper-only account's index stands last on a stock's page and once in a shared heading, at the 24.59 correction
 The operator's words on the third review's T3: "(paper only)" comes before the index everywhere and a heading names the index once (see: The same buy held by several accounts is one card naming each, and every picker account is named by its version).
 

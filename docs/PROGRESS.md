@@ -14897,3 +14897,16 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the architecture names the sweep by hand by its script and not by a path   2026-12-13
+
+Found:      a filtered run before this pull request's gates: the row of the site sweep keeper, as this pull request's first
+            entry left it, named the script by its path, which the architecture names no file by.
+Built:      the row says the sweep's own script; RUNBOOK names it.
+Tests:      none new: the test that reads the architecture for a path found it. 4729 before and after, read off the suite's own
+            list.
+Mutated:    none: the red test is the wording as it stood.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
