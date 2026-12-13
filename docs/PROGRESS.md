@@ -14925,3 +14925,27 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 19.14 - correction: the phase report reads both words an entry names its own run in, and refuses one it cannot read   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T6: the phase report read a Verified line saying "over the tree carrying
+            this entry" and passed over one saying "over the tree carrying the newest entry of this pull request", which every
+            entry of the last pull request says, so no entry's figures had been held since the one before.
+Built:      both words are read and held. One that ran no phase report, and one naming the commit, the pull request or the
+            checkpoint an earlier run was over, are held to nothing, as before. One naming the phase report in any other words
+            turns the report red and says which it reads, and the suite refuses a newest entry it cannot read. No old entry is
+            edited. `.claude/rules/scripts.md` states the forms.
+Tests:      one new: each form read with its nine figures and each figure one off red, six lines held to nothing and three that
+            cannot be read red. 4729 to 4730, read off the suite's own list.
+Mutated:    the rule, stated before the run: the old form read alone, as it stood, and each of the three things a line not held is
+            told apart by. The old form alone; an unreadable line let through; a run that did not happen called unreadable; an
+            earlier run called unreadable. Four red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4730 of 4730 tests ran with none failed, migrations 0 to
+            210 with none pending, schema version 210, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    three clean sweeps after a night in a row and one clean sweep of every page on this build, which phase 24's sign-off
+            waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done
+            later in a session of its own.

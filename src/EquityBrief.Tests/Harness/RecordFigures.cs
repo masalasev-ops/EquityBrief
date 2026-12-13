@@ -12,7 +12,8 @@ internal sealed record StatedFigure(string Name, int Stated, int Measured)
 // What the newest entry of the record states of the verifying run over the tree carrying it, held to what the report
 // measured. An entry states its figures before that run, so a figure the run did not measure is a prediction the run
 // refuted, and the report is not green over it. An entry stating no run over its own tree, a ruling's, a record's or a
-// sign-off's, is not read and holds nothing back.
+// sign-off's, is not read and holds nothing back: one that ran no phase report, or names an earlier run by what it ran
+// over. One naming the phase report in any other words is neither read nor left out, and the report is not green over it.
 // see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run
 internal sealed record RecordFigures(string Entry, bool StatesItsOwnRun, IReadOnlyList<StatedFigure> Figures)
 {
@@ -21,13 +22,25 @@ internal sealed record RecordFigures(string Entry, bool StatesItsOwnRun, IReadOn
     // Condition 2 has the entry record the test count, so an entry stating its own run without it, or without the
     // claims the report counts, states less than the run it names.
     internal bool Agree =>
-        !StatesItsOwnRun
-        || (Figures.All(figure => figure.Agrees)
-            && Figures.Any(figure => figure.Name == "tests ran")
-            && Figures.Any(figure => figure.Name == "claims"));
+        !Unread
+        && (!StatesItsOwnRun
+            || (Figures.All(figure => figure.Agrees)
+                && Figures.Any(figure => figure.Name == "tests ran")
+                && Figures.Any(figure => figure.Name == "claims")));
+
+    // The newest entry's Verified line names the phase report in words that say neither which tree it ran over nor that it
+    // did not run.
+    internal bool Unread { get; init; }
 
     internal string Describe()
     {
+        if (Unread)
+        {
+            return $"the newest entry, \"{Entry}\", names `tools/verify-phase` in a Verified line this report cannot read, so no figure " +
+                "is held to this run: it says \"green over the tree carrying this entry\" or \"over the tree carrying the newest entry of " +
+                "this pull request\" with its figures, names the commit or pull request an earlier run was over, or says it did not run";
+        }
+
         if (!StatesItsOwnRun)
         {
             return Entry.Length == 0
@@ -58,7 +71,19 @@ internal sealed record RecordFigures(string Entry, bool StatesItsOwnRun, IReadOn
     // across two reads as one.
     static readonly Regex Verified = new(@"^[ ]*Verified:(?<text>[^\r\n]*(?:\r?\n[ ]{12,}[^\r\n]*)*)", RegexOptions.Multiline);
 
-    static readonly Regex OwnRun = new(@"`tools/verify-phase(?:\.ps1)?` green over the tree carrying this entry");
+    const string Script = @"`tools/verify-phase(?:\.ps1)?`";
+
+    static readonly Regex Named = new(Script);
+
+    // The newest entry of a pull request is the one its earlier entries point at, so both words name the run over its own tree.
+    static readonly Regex OwnRun = new(Script + @" green over the tree carrying (?:this entry|the newest entry of this pull request)\b");
+
+    static readonly Regex DidNotRun = new(@"\bneither `tools/ci(?:\.ps1)?` nor " + Script + "|" + Script + @" (?:(?:did|does|was|were) )?not run\b");
+
+    // An earlier run named by what it ran over: a commit, main at one, or a pull request's or a checkpoint's code.
+    static readonly Regex EarlierRun = new(
+        Script + @" green over (?:main(?:'s code)? at [0-9a-f]{7,40}\b|[0-9a-f]{7,40}\b|(?:PR \d+|\d+\.\d+)'s (?:code|tree)\b|the code [^.;:]*\bPR \d+'s\b)"
+        + @"|\bboth gates on `main` at [0-9a-f]{7,40}\b");
 
     internal static RecordFigures Of(string progress, PhaseReportModel report)
     {
@@ -76,7 +101,7 @@ internal sealed record RecordFigures(string Entry, bool StatesItsOwnRun, IReadOn
 
         if (!OwnRun.IsMatch(text))
         {
-            return new RecordFigures(heading, false, []);
+            return new RecordFigures(heading, false, []) { Unread = Named.IsMatch(text) && !DidNotRun.IsMatch(text) && !EarlierRun.IsMatch(text) };
         }
 
         var figures = new List<StatedFigure>();

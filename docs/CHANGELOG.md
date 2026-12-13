@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - .claude/rules/scripts.md - the forms of the newest entry's Verified line the phase report reads, at the 19.14 correction
+The phase report read one of the two forms the record writes, so no entry's figures were held from the pull request that began writing the other (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run).
+
+Was, the paragraph on `tools/verify-phase` ending:
+> "and the newest entry stating a run over the tree carrying it states the figures the report measured (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run)."
+Now: the same, with the two forms read, the lines held to no figure and that any other naming of `tools/verify-phase` leaves the report not green.
+
 ### 2026-12-13 - docs/ARCHITECTURE.html - the two sweeps' rows and a shared heading said without a comma inside a quotation, at the 24.56 correction
 A part of a region's row between two commas is read as a part of the page with a verdict of its own, and neither quotation is one.
 

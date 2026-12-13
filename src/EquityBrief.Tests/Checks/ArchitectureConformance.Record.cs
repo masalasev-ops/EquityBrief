@@ -118,6 +118,70 @@ public partial class ArchitectureConformance
             StringComparison.Ordinal);
     }
 
+    // Each form a newest entry's Verified line takes, worked through the report: the two that name the run over its own tree are
+    // read and each figure one off in either is red, as is one stating no figure; one that ran no phase report and one naming
+    // an earlier run by the commit, the pull request or the checkpoint it was over are held to nothing; and one naming the phase
+    // report in any other words is red and says which words it reads.
+    // see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run
+    [Fact]
+    public void ANewestEntrysVerifiedLineIsReadInEachFormItTakesAndOneItCannotReadIsRed()
+    {
+        var report = ReportFrom(SuiteOutcomes.Of(EveryCarriedCheck(CheckRun.Passed), new SuiteRun(2410, 2410, 0, 0)));
+        int[] measured = [2410, report.Tables.Count, report.Claims.Count, report.Count(Verdict.Pass), report.Reconciled, Reconciliation.Floor, report.Coverage.Count];
+
+        RecordFigures Read(string newest) => RecordFigures.Of(RecordEndingOn(newest), report);
+        string Stating(int[] figures, string tree) =>
+            EntryStating(figures[0], figures[1], figures[2], figures[3], figures[4], figures[5], figures[6]).Replace("the tree carrying this entry", tree, StringComparison.Ordinal);
+        string Line(string verified) => "### 9.9 - a checkpoint   2026-10-16\nVerified:   " + verified + "\nCarried:    nothing.\n";
+
+        foreach (var tree in new[] { "the tree carrying this entry", "the tree carrying the newest entry of this pull\n            request, with the figures it states" })
+        {
+            var stated = Read(Stating(measured, tree));
+
+            Assert.True(stated.StatesItsOwnRun);
+            Assert.Equal(9, stated.Figures.Count);
+            Assert.True((report with { Record = stated }).Green);
+
+            for (var at = 0; at < measured.Length; at++)
+            {
+                var off = (int[])measured.Clone();
+                off[at]++;
+
+                Assert.False((report with { Record = Read(Stating(off, tree)) }).Green, $"Figure {at} one off agreed.");
+            }
+
+            Assert.False((report with { Record = Read(Line("`tools/ci.ps1` green and `tools/verify-phase.ps1` green over " + tree + ".")) }).Green);
+        }
+
+        string[] held =
+        [
+            "`tools/ci.ps1` green over the tree carrying this entry, 2410 of 2410 tests ran. Documents alone, so `tools/verify-phase.ps1`\n            did not run.",
+            "neither `tools/ci.ps1` nor `tools/verify-phase.ps1` over this entry, which states nothing built.",
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green over main at 2528192e, the tree #9 merged; over this tree, documents\n            alone, the checks that read the record filtered, 180 of 180 passed.",
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green over PR 9's code, as 9.8's entry records, 1 of 1 tests ran.",
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green over 9.8's tree at f1c57a2b, whose code this pull request carries.",
+            "by re-running both gates on `main` at 171cc021 before this entry: `tools/ci.ps1` green; `tools/verify-phase.ps1` green.",
+        ];
+
+        Assert.All(held, line => Assert.Equal((false, false, true), (Read(Line(line)).StatesItsOwnRun, Read(Line(line)).Unread, (report with { Record = Read(Line(line)) }).Green)));
+
+        string[] unread =
+        [
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the last entry of this pull request.",
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green, 2410 of 2410 tests ran, 1 claims, 1 passing.",
+            "`tools/ci.ps1` green and `tools/verify-phase.ps1` green over main after the merge, the figures below stated before that run.",
+        ];
+
+        Assert.All(unread, line =>
+        {
+            var record = Read(Line(line));
+
+            Assert.True(record.Unread);
+            Assert.False((report with { Record = record }).Green);
+            Assert.Contains("cannot read", record.Describe(), StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void TheRecordsNewestEntryIsReadForTheFiguresItStates()
     {
@@ -128,6 +192,7 @@ public partial class ArchitectureConformance
         Assert.Equal(
             Regex.Replace(DuePoints.Entries(Corpus.Read("docs/PROGRESS.md"))[^1].Groups["heading"].Value, @"\s+", " ").Trim(),
             record.Entry);
+        Assert.False(record.Unread, record.Describe());
 
         if (record.StatesItsOwnRun)
         {
