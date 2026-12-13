@@ -134,17 +134,29 @@ public static class StockPlans
     }
 
     // One card's heading for a buy several accounts hold alike: "The AI stock picker, version 2, and its fixed-5 variant (paper
-    // only): the same trade".
-    public static string SameTradeHeading(IReadOnlyList<string> names)
+    // only): the same trade", and on a page of two indexes the index every account is on once, after them all: "The AI stock
+    // picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade".
+    public static string SameTradeHeading(IReadOnlyList<string> accounts)
     {
-        if (names.Count == 2 && names[0].StartsWith("The AI stock picker, version ", StringComparison.Ordinal)
+        var indexes = accounts.Select(account => IndexNamed.Match(account).Value).Distinct(StringComparer.Ordinal).ToArray();
+        var index = indexes.Length == 1 ? indexes[0] : string.Empty;
+        string[] names = [.. accounts.Select(account => account[..^index.Length])];
+
+        if (names.Length == 2 && names[0].StartsWith("The AI stock picker, version ", StringComparison.Ordinal)
             && names[1] == "Version " + names[0]["The AI stock picker, version ".Length..] + "'s fixed-5 variant (paper only)")
         {
-            return names[0] + ", and its fixed-5 variant (paper only): the same trade";
+            return names[0] + ", and its fixed-5 variant (paper only)" + index + ": the same trade";
         }
 
-        return (names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + ", and " + names[^1]) + ": the same trade";
+        return (names.Length == 1 ? names[0] : string.Join(", ", names.Take(names.Length - 1)) + ", and " + names[^1]) + index + ": the same trade";
     }
+
+    static readonly System.Text.RegularExpressions.Regex IndexNamed = new(@"(?: on the S&P \d{3})?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // The account a card or a line names: the picker's by its version, any other by its rule, "(paper only)" where it is, and its
+    // index last on a page of more than one.
+    static string AccountOn(OrderStatus state, IReadOnlyList<OrderStatus> states, Func<string, string?>? named) =>
+        (named?.Invoke(state.Who) ?? OrderChanges.RuleOf(state.Who) + (state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty)) + OnIndex(state, states);
 
     // The line a card names the revision or the account that placed it by and where it stands: "Bought 27 Nov by Pullback
     // revision 7 · still held", "Sold 2 Dec at $87.35 · bought 25 Sep by Pullback revision 3", "Waiting since 3 Dec · placed by
@@ -203,7 +215,7 @@ public static class StockPlans
     // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
     static string? ReachedOf(IReadOnlyList<OrderStatus> states, NearestNight? nearest, Func<string, string?>? named) =>
         states.Where(state => state is { Kind: OrderStatus.NotBought, ReachedOn: { } on } && (nearest is null || on >= nearest.Night)).MaxBy(state => state.ReachedOn) is { } reached
-            ? (named?.Invoke(reached.Who) ?? OrderChanges.RuleOf(reached.Who)) + OnIndex(reached, states) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
+            ? AccountOn(reached, states, named) + "'s order of " + Day(reached.Listed) + ": " + reached.Words + "."
             : null;
 
     // A page holding the plans of more than one index names each account's index, a rule's or the AI stock picker's, so two
@@ -237,14 +249,13 @@ public static class StockPlans
     static StockPlanView Plan(OrderStatus state, IReadOnlyList<OrderStatus> states, decimal? close, IReadOnlyList<MetAgainNight> metAgain, Func<OrderStatus, string?> odds, string universeWord, Func<string, string?>? named)
     {
         var own = named?.Invoke(state.Who);
-        var rule = (own ?? OrderChanges.RuleOf(state.Who)) + OnIndex(state, states);
         var picker = state.Family is null;
         var live = state.Kind is OrderStatus.Waiting or OrderStatus.Bought or OrderStatus.NotRecorded;
         var again = metAgain.Where(night => night.Family == state.Family && night.Night > state.Listed).Select(night => (DateOnly?)night.Night).DefaultIfEmpty().Max();
         double? soFar = state.Kind == OrderStatus.Bought && state.Paid is { } paid && paid > 0m && close is { } now ? Statistic.FromRatio((now / paid) - 1m) : null;
         var (what, result, hue) = Happened(state, states, soFar);
 
-        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), rule + (own is null && state.Who.EndsWith(OrderChanges.PaperOnly, StringComparison.Ordinal) ? OrderChanges.PaperOnly : string.Empty), state.Kind, state.Listed)
+        return new StockPlanView(OrderStatuses.PlanWord(state.Who, state.Listed), AccountOn(state, states, named), state.Kind, state.Listed)
         {
             Family = state.Family,
             Live = live,

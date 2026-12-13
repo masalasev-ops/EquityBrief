@@ -251,7 +251,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         NameOf(finding.Page)
         + (finding.Index.Length > 0 ? ", " + finding.Index : string.Empty)
         + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
-        + ": " + finding.Words;
+        + ": " + OrderChanges.AsDrawn(finding.Words);
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;

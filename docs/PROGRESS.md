@@ -14769,3 +14769,25 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: a paper-only account's index stands after "(paper only)" and once in a heading   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T3: on a page of two indexes a shared buy's heading matched the names
+            without their index, missed, and named the index twice; and a paper version with no number on the page read "on
+            the S&P 600 (paper only)", the other order.
+Built:      a shared heading takes the index every account is on off each name and writes it once after them: "The AI stock
+            picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade". `OrderChanges.AsDrawn`
+            puts "(paper only)" before the index wherever a name is drawn: a stock's cards, flags and reached line, Reached
+            today's headings, the order changes' and the checks' phone messages, the proof's lines and the sweep's findings.
+            Accounts, the picker's page, the order changes' tabs and the Run page's board name no index beside it.
+Kept:       every name an order, a check, a trade and a stored row is kept under, and each key made from one: no code that
+            compares or stores one is changed, and the tests hold the four shapes to the letters they had.
+Tests:      2 new: the heading on a page of two indexes and of one, of two accounts, three and two indexes' own; and the four
+            paper-only accounts on two indexes drawn in 14 places, 112 drawings, each in the one order. 4724 before, 4726
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The index named twice; a card's words after its
+            index; the drawn words left as stored. Three red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

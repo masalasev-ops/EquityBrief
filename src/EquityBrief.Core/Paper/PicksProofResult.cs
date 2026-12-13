@@ -51,7 +51,7 @@ public sealed record PicksProofResult(DateOnly Night, DateTimeOffset WorkedAt, s
 
     // The lines the banner draws: the stocks first, each once, then a count that disagrees.
     public IReadOnlyList<string> Shown =>
-        [.. Lines.OrderBy(line => line.Ticker.Length == 0).Select(line => line.Words).Distinct(StringComparer.Ordinal).Take(BannerLines)];
+        [.. Lines.OrderBy(line => line.Ticker.Length == 0).Select(line => OrderChanges.AsDrawn(line.Words)).Distinct(StringComparer.Ordinal).Take(BannerLines)];
 
     // The phone message: the banner's words as plain lines.
     public string Message() =>

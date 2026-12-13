@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/ARCHITECTURE.html - a paper-only account's index stands last on a stock's page and once in a shared heading, at the 24.59 correction
+The operator's words on the third review's T3: "(paper only)" comes before the index everywhere and a heading names the index once (see: The same buy held by several accounts is one card naming each, and every picker account is named by its version).
+
+Was, in the stock's page's row of its plans and trades now:
+> "each picker account named by its version: "Version 2's fixed-5 variant (paper only)"; "Version 1 (paper only)"; "The trained partner (paper only)" (see: The same buy held by several accounts is one card naming each, and every picker account is named by its version)"
+Now: the same with, on a page of two indices, an account's index last and once in a shared heading, the heading given.
+
 ### 2026-12-13 - CLAUDE.md, docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and .claude/rules/checks.md - the sweep after each night draws the main pages alone and the sweep of every page is Sunday's and by hand's, at the 24.56 correction
 The operator's order of 2026-12-13 (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own).
 

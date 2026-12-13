@@ -337,7 +337,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         foreach (var order in filled)
         {
-            text.Append("- ").Append(order.Ticker).Append(", ").Append(order.Who).Append(": low $").Append(OrderChanges.Price(lows[order.Ticker].Low))
+            text.Append("- ").Append(order.Ticker).Append(", ").Append(OrderChanges.AsDrawn(order.Who)).Append(": low $").Append(OrderChanges.Price(lows[order.Ticker].Low))
                 .Append(", at or under its buy at $").Append(OrderChanges.Price(order.Price)).Append('\n');
         }
 

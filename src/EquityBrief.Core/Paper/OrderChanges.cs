@@ -883,6 +883,15 @@ public static class OrderChanges
 
     public const string PaperOnly = " (paper only)";
 
+    // Words naming an account as a page or a message says them: "(paper only)" before the index, "version 1 of the AI stock
+    // picker (paper only) on the S&P 600". The name an order, a check and a stored row are kept under ends with it instead,
+    // and stays as it is.
+    public static string AsDrawn(string words) => PaperOnlyAfterTheIndex.Replace(words, PaperOnly + "${on}");
+
+    static readonly System.Text.RegularExpressions.Regex PaperOnlyAfterTheIndex = new(
+        @"(?<on> on the S&P \d{3}(?:, (?:its version|a fixed 5) under prompt [^\s|:]+)?) \(paper only\)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public const string PartnerWho = "the trained partner";
 
     // Who a paper version of the picker is on an index, and the trained partner.
@@ -954,7 +963,7 @@ public static class OrderChanges
             }
         }
 
-        return text.ToString();
+        return AsDrawn(text.ToString());
     }
 
     public static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
