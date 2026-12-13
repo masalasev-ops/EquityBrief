@@ -14868,3 +14868,18 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.47 - correction: no trade stands in both the running revision's walk and its earlier revisions'   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its third small finding: the split of a rule's trades at its running
+            revision's start keeps the two apart, and neither the code nor a test said so, while the reader of both leaves out what
+            the first holds.
+Built:      the split states it, and the reader keeps leaving out what the running walk holds.
+Tests:      one new: a rule of three revisions, its nine trades listed on and either side of each start and one stock held by all
+            three, worked through the split and both walks. 4728 to 4729, read off the suite's own list.
+Mutated:    the rule, stated before the run: each side of the split reading past the start. A trade of the start's own night in
+            both; the running walk reading every trade. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

@@ -1,5 +1,6 @@
 using System.Net;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
@@ -159,6 +160,41 @@ public partial class FixtureExpectations
         Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));
         Assert.All(unbought, change => Assert.Contains(RemoveReasons.Every, one => one.Reason == change.Row!.Note));
         Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
+    }
+
+    // A rule of three revisions, from 5 Oct, 19 Oct and 2 Nov, whose trades are listed on the last night before each start, on the
+    // start itself and between, KTOS by all three and twice by the first: each trade is the running revision's or an earlier one's
+    // and never both, the running walk and the earlier revisions' own walks hold nine trades between them, and leaving out what
+    // the running walk holds takes none of the earlier revisions' away.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+    [Fact]
+    public void NoTradeOfARuleOfThreeRevisionsStandsInBothTheRunningWalkAndItsEarlierRevisions()
+    {
+        const string Rule = "the live breakout rule";
+        var night = new DateOnly(2026, 11, 20);
+        CandidateRow Registered(long id, int month, int day, string parameters) =>
+            new(id, Rule, "family-breakout", CandidateFamily.Registered, null, new DateTimeOffset(2026, month, day, 12, 0, 0, TimeSpan.Zero), parameters);
+        CandidateRow[] lineage = [Registered(1, 10, 5, "{\"volumeMultiple\": 1.5}"), Registered(2, 10, 19, "{\"volumeMultiple\": 2}"), Registered(3, 11, 2, "{\"volumeMultiple\": 2.5}")];
+        DateOnly[] sessions = [.. Enumerable.Range(0, 51).Select(day => new DateOnly(2026, 10, 1).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))];
+        (PaperTrade, double?) Trade(string ticker, int month, int day) => (new PaperTrade(ticker, sessions.First(session => session > new DateOnly(2026, month, day)), 100m, 95m, null, null, null, 1, Listed: new DateOnly(2026, month, day)), null);
+        (PaperTrade Trade, double?)[] trades =
+        [
+            Trade("KTOS", 10, 5), Trade("CART", 10, 6), Trade("KTOS", 10, 16),
+            Trade("KTOS", 10, 19), Trade("MTN", 10, 21), Trade("CART", 10, 30),
+            Trade("KTOS", 11, 2), Trade("CART", 11, 3), Trade("SWK", 11, 13),
+        ];
+
+        var source = PaperBooks.Started(new PaperAccountSource("list-breakout", BreakoutRule.Name, PaperAccountView.Live, "Live", Rule, null, false, [], null, Rule), trades, lineage[^1], [], lineage);
+        var running = PaperAccount.Walk(AccountSettings.Example, [.. source.Trades.Select(one => one.Trade)], sessions, (_, _) => 100m).Trades;
+        var earlier = PaperBooks.EarlierTaken(source, AccountSettings.Example, sessions, night, (_, _) => 100m).Values;
+        var account = new AccountOrders(Rule, false, [.. running.Select(one => one.Trade)], [], BreakoutRule.Name) { Walked = running, EarlierWalked = [.. earlier], Revisions = source.Revisions };
+        static (string, DateOnly)[] Keys(IEnumerable<PaperTaken> taken) => [.. taken.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).Order()];
+
+        Assert.Equal((3, 6), (running.Count, earlier.Count()));
+        Assert.Empty(Keys(running).Intersect(Keys(earlier)));
+        Assert.Equal(trades.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).Order(), Keys(running.Concat(earlier)).Order());
+        Assert.Equal(Keys(earlier), Keys(account.Earlier().Select(one => one.Taken)));
+        Assert.Equal(["Revision 1", "Revision 1", "Revision 1", "Revision 2", "Revision 2", "Revision 2"], account.Earlier().OrderBy(one => one.Taken.Trade.ListedOn).Select(one => one.Revision));
     }
 
     // Five accounts of the S&P 400 hold KTOS into 9 Dec, each read over its take-profit of $50 during the day, and it closed at

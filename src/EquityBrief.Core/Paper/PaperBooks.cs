@@ -402,6 +402,9 @@ public static class PaperBooks
         return earlier.Length == 0 ? account : account with { Earlier = [.. account.Earlier ?? [], .. earlier] };
     }
 
+    // A rule's trades split at its running revision's start: one listed from it is the running revision's, which its walk reads,
+    // and one listed before it an earlier revision's, so no trade stands in both the running walk and Earlier.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
     static PaperAccountSource Split(PaperAccountSource account, IReadOnlyList<(PaperTrade Trade, double? Result)> trades, DateOnly start, string version, IReadOnlyList<CandidateRow> lineage) =>
         account with
         {
