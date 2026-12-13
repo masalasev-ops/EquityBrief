@@ -14576,3 +14576,21 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: the documents check reads each document and phrase with tags taken out and line breaks run together   2026-12-13
+
+Found:      the second review of phase 24's sign-off, F4: the check of sentences a later word replaced matched each
+            phrase as written on one line, so a phrase put back across a line break or with a tag inside it passed,
+            the review's (k2) showing it with RUNBOOK's.
+Built:      each document and each phrase read with each tag a space, its entities read, bold and code marks taken
+            out and every run of spaces and line breaks one space; the two entries finding a phrase by its tags' brackets
+            now hold the words alone, which neither document states.
+Tests:      1 new, the review's (k2) kept: RUNBOOK's phrase put back across a line break, inside tags, in bold, in code
+            marks and with an entity is found, and the same sentence with its words changed is not. 4706 before, 4707
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, as the review put it. RUNBOOK's phrase
+            put back across a line break: red. HOW_IT_WORKS's phrase put back inside tags: red. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
