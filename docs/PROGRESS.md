@@ -14821,3 +14821,16 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.53 - correction: a Picked before row whose order never reached its price is held to its own words   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T7: its mutation (h), the state's words carried whether or not the order
+            reached its price, passed, since the test's unreached row read the same either way.
+Built:      a test alone: an unreached order whose stored record says "Not bought: no cash at the open" in the words an earlier
+            night wrote, whose row reads "Not bought: no free cash in the account" as it did before.
+Tests:      none new, one row in the test of a reached order's row. 4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's (h) and nothing else. One red, restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

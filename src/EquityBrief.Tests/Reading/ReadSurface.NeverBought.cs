@@ -137,7 +137,7 @@ public partial class ReadSurface
     // APD on the S&P 500's pullback, its order of 24 Nov reaching its price on 10 Dec while its account held no free cash: its
     // Picked before row reads "Reached its price on 10 Dec, not bought: no free cash in the account", the words its state carries
     // and its page's heading says, with no result; beside it a pick its account bought none of whose order never reached its
-    // price still reads "Not bought: " with why.
+    // price still reads "Not bought: " with why, the row's own words where its stored record says it in others.
     // see: A plan's fill its account did not take reads on every page as reached and not bought, with why
     [Fact]
     public void APickedBeforeRowOfAnOrderReachedAndNotBoughtSaysTheDayItReachedItsPriceAndWhy()
@@ -146,14 +146,16 @@ public partial class ReadSurface
         var night = new DateOnly(2026, 12, 11);
         var reached = Untaken("pullback", "APD", listed, PaperAccount.UnderTheCash) with { Reason = OrderStatuses.ReasonOf(PaperAccount.UnderTheCash), ReachedOn = new DateOnly(2026, 12, 10) };
         var never = Untaken("pullback", "NVR", listed, PaperAccount.UnderTheCash) with { Reason = OrderStatuses.ReasonOf(PaperAccount.UnderTheCash) };
-        var book = new OrderStatusBook(night, true, [reached, never]);
+        var earlier = never with { Ticker = "MAA", StoredWords = "Not bought: no cash at the open" };
+        var book = new OrderStatusBook(night, true, [reached, never, earlier]);
         PickCell Cell(string ticker) => new(ticker, null, listed, "plan", 262m, 251m, 284m, PickStatus.Open, 12, null, 1.0, null, null, night, 262m, 40);
-        var table = WebUtility.HtmlDecode(new MarkRenderer().PicksTable(PickCells.AsTaken([Cell("APD"), Cell("NVR")], book), named: false, night));
+        var table = WebUtility.HtmlDecode(new MarkRenderer().PicksTable(PickCells.AsTaken([Cell("APD"), Cell("NVR"), Cell("MAA")], book), named: false, night));
         var apd = Assert.Single(Blocks(table, "<tr data-ticker=\"APD\".*?</tr>"));
 
         Assert.Contains("<td class=\"status\">Reached its price on 10 Dec, not bought: no free cash in the account</td>", apd, StringComparison.Ordinal);
         Assert.Contains("data-result=\"none\"", apd, StringComparison.Ordinal);
         Assert.Contains("<td class=\"status\">Not bought: no free cash in the account</td>", Assert.Single(Blocks(table, "<tr data-ticker=\"NVR\".*?</tr>")), StringComparison.Ordinal);
+        Assert.Contains("<td class=\"status\">Not bought: no free cash in the account</td>", Assert.Single(Blocks(table, "<tr data-ticker=\"MAA\".*?</tr>")), StringComparison.Ordinal);
     }
 
     // The same MTN where a replay under revision 2 reproduced it, so the account keeps it in the trades its revision's replay
