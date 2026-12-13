@@ -14791,3 +14791,18 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.59 - correction: the documents check reads past a single mark of emphasis   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T4: RUNBOOK's replaced sentence put back as "every entry is *bought* at
+            the next session's open" was not found, since the check took out bold and code marks alone.
+Built:      the check takes out one or more `*` or `_` at a word's edge as well. A mark inside a name, `trail_stop`, or
+            between two spaces stands.
+Tests:      none new: the review's mutation (j) and two more shapes of emphasis join the test of a phrase put back, with a
+            name holding an underscore left alone. 4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the new part rests on, and (j) over the document itself. A single mark
+            left in; RUNBOOK's phrase put back with `*bought*`. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

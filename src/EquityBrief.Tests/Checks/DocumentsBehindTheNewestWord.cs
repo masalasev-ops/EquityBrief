@@ -46,13 +46,16 @@ public class DocumentsBehindTheNewestWord
         ("docs/RUNBOOK.md", "every entry is bought at the next session's open"),
     ];
 
-    // A text as a reader takes it: each tag a space, each entity read, bold and code marks taken out, and every run of spaces
-    // and line breaks one space.
+    // A text as a reader takes it: each tag a space, each entity read, bold and code marks taken out, a mark of emphasis at a
+    // word's edge taken out with the one inside a name left alone, and every run of spaces and line breaks one space.
     public static string AsRead(string text) =>
         Regex.Replace(
-            WebUtility.HtmlDecode(Regex.Replace(text, "</?[A-Za-z!][^>]*>", " "))
-                .Replace("**", string.Empty, StringComparison.Ordinal)
-                .Replace("`", string.Empty, StringComparison.Ordinal),
+            Regex.Replace(
+                WebUtility.HtmlDecode(Regex.Replace(text, "</?[A-Za-z!][^>]*>", " "))
+                    .Replace("**", string.Empty, StringComparison.Ordinal)
+                    .Replace("`", string.Empty, StringComparison.Ordinal),
+                @"(?<=\S)[*_]+(?![\p{L}\p{N}*_])|(?<![\p{L}\p{N}*_])[*_]+(?=\S)",
+                string.Empty),
             @"\s+",
             " ");
 
@@ -70,8 +73,8 @@ public class DocumentsBehindTheNewestWord
         Assert.Empty(found);
     }
 
-    // RUNBOOK's replaced sentence put back across a line break, inside a tag, in bold or in code marks is found, and the same
-    // sentence with its words changed is not.
+    // RUNBOOK's replaced sentence put back across a line break, inside a tag, in bold, in emphasis or in code marks is found, and
+    // the same sentence with its words changed is not.
     [Fact]
     public void APhrasePutBackAcrossALineBreakOrInsideATagIsFound()
     {
@@ -82,6 +85,13 @@ public class DocumentsBehindTheNewestWord
         Assert.True(States("<p>A rule's record: <span class=\"held\">every entry is bought at the <b>next</b>\nsession's open</span>.</p>", Words));
         Assert.True(States("A rule's record: every entry is **bought** at the next `session's` open.", Words));
         Assert.True(States("<td>every entry is bought at the next&nbsp;session&#39;s open</td>", Words));
+        Assert.True(States("A rule's record: every entry is *bought* at the next session's open.", Words));
+        Assert.True(States("A rule's record: every entry is _bought at the next\nsession's open_, as stored.", Words));
+        Assert.True(States("A rule's record: *every entry is __bought__ at the next session's open.*", Words));
+
+        // A mark inside a name or between two spaces is no emphasis, and a name with one is another word than one without.
+        Assert.Equal("the trail_stop row and 2 * 3", AsRead("the trail_stop row and 2 * 3"));
+        Assert.False(States("the trail_stop row", "the trailstop row"));
         Assert.False(States("A rule's record: every entry is bought at its own price after the\nsession's open.", Words));
     }
 
