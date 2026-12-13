@@ -44,7 +44,7 @@ public partial class ReadSurface
         var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
 
         Assert.Contains("<h2>What the researcher proposed</h2>", research, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-research=\"week\">The week of 29 Nov 2026 on the S&P 600: 3 idea(s), 1 tested, 1 waiting, 1 already in the notebook.</p>", research, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-research=\"week\">The week of 29 Nov 2026 on the S&P 600: 3 ideas, 1 tested, 1 waiting, 1 already in the notebook.</p>", research, StringComparison.Ordinal);
 
         // The ideas by setup, each sentence above its line, what became of each.
         Assert.Equal(["waiting", "held", "tested"], [.. Regex.Matches(research, "<tr data-research=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);

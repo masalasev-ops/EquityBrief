@@ -232,7 +232,7 @@ public static class ReaderText
         {
             if (text.Length == 0 || !text.Any(char.IsLetter))
             {
-                return text;
+                return Core.SignedFigure.AsRead(text);
             }
 
             var read = text.Contains('&', StringComparison.Ordinal) ? WebUtility.HtmlDecode(text) : text;
@@ -280,8 +280,11 @@ public static class ReaderText
     // A sentence in the reader's words.
     public static string Words(string text) => Replaced(FieldWords.Words(text), Rules);
 
+    // A doubled sign before a nought, as the tester once stored a small loss, is read as the nought before any phrase is put.
     static string Replaced(string text, IReadOnlyList<(Regex Pattern, string Words)> rules)
     {
+        text = Core.SignedFigure.AsRead(text);
+
         foreach (var (pattern, words) in rules)
         {
             text = pattern.Replace(text, match =>

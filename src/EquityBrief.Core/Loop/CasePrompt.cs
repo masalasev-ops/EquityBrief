@@ -78,7 +78,7 @@ public static class CasePrompt
 
     static string Count(PromotionCaseView one) => one.Book ? one.Same.Months + " months" : one.Same.Closed + " closed trades";
 
-    static string Figure(double? figure) => figure is { } made ? made.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read";
+    static string Figure(double? figure) => figure is { } made ? SignedFigure.Of(made, "0.00") : "not read";
 
     static readonly Regex Digit = new("[0-9]", RegexOptions.CultureInvariant);
 

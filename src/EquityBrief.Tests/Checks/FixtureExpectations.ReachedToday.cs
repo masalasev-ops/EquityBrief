@@ -398,9 +398,9 @@ public partial class FixtureExpectations
         after = after[..after.IndexOf("static async Task<DateOnly?> NightNamedOrNewestAsync", StringComparison.Ordinal)];
         picker = picker[..picker.IndexOf("static async Task<int> JudgeFactsRun", StringComparison.Ordinal)];
 
-        // After the night, the order changes, then the wait for the surface's drawing, then the proof and the sweep; the picker
-        // writes them again whatever its picks met, and runs neither the proof nor the sweep.
-        Assert.Matches(@"written = await OrderChangesAfter\(session, word: true\);[\s\S]*WaitForTheSurfaceAsync[\s\S]*await PicksProofVerb\(\[\]\);\s*await SiteSweepVerb\(\[\]\);", after);
+        // After the night, the order changes, then the wait for the surface's drawing, then the proof and the sweep of the main
+        // pages; the picker writes them again whatever its picks met, and runs neither the proof nor the sweep.
+        Assert.Matches(@"written = await OrderChangesAfter\(session, word: true\);[\s\S]*WaitForTheSurfaceAsync[\s\S]*await PicksProofVerb\(\[\]\);\s*await SiteSweepVerb\(\[EquityBrief\.Core\.Paper\.SiteSweepResult\.MainPagesFlag\], afterNight: true\);", after);
         Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true, quiet: await EquityBrief\.Worker\.Paper\.OrderChangesRun\.WrittenAsync\(store\.DatabaseFile, session\)\);\s*\}", picker);
         Assert.DoesNotContain("PicksProofVerb", picker, StringComparison.Ordinal);
         Assert.DoesNotContain("SiteSweepVerb", picker, StringComparison.Ordinal);

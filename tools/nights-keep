@@ -1,4 +1,4 @@
-# Sourced by the five scripts that build the main checkout's commit into the data root's folder of nights, and
+# Sourced by the seven scripts that build the main checkout's commit into the data root's folder of nights, and
 # called once a script has built or reused its copy and touched it, before it starts the worker. It keeps three
 # folders there and removes the rest: this run's copy, the copy night.build names, and the most recently touched
 # copy besides those. A .partial folder is removed too, since the run that built one has moved it into place before

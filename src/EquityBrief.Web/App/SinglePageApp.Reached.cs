@@ -278,7 +278,7 @@ public sealed partial class SinglePageApp
                 continue;
             }
 
-            html.Append(Invariant($"<h2 class=\"rt-acct\" data-account=\"{Escaped(account)}\">{Escaped(account.Replace("'s orders", "'s", StringComparison.Ordinal).Replace("' orders", "'", StringComparison.Ordinal))}</h2>"));
+            html.Append(Invariant($"<h2 class=\"rt-acct\" data-account=\"{Escaped(account)}\">{Escaped(Core.Paper.OrderChanges.AsDrawn(account).Replace("'s orders", "'s", StringComparison.Ordinal).Replace("' orders", "'", StringComparison.Ordinal))}</h2>"));
 
             if (buys.Length > 0)
             {

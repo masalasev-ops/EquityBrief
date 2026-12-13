@@ -7,6 +7,65 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - .claude/rules/scripts.md - the forms of the newest entry's Verified line the phase report reads, at the 19.14 correction
+The phase report read one of the two forms the record writes, so no entry's figures were held from the pull request that began writing the other (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run).
+
+Was, the paragraph on `tools/verify-phase` ending:
+> "and the newest entry stating a run over the tree carrying it states the figures the report measured (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run)."
+Now: the same, with the two forms read, the lines held to no figure and that any other naming of `tools/verify-phase` leaves the report not green.
+
+### 2026-12-13 - docs/ARCHITECTURE.html - the two sweeps' rows and a shared heading said without a comma inside a quotation, at the 24.56 correction
+A part of a region's row between two commas is read as a part of the page with a verdict of its own, and neither quotation is one.
+
+Was, in the row of the Run page's sweeps: "beneath two rows of the board: \"Main pages, checked after last night\" for the sweep after each night and \"Every page, checked on Sunday\" for the sweep of every page, the second naming the day it ran where that was another;"
+Was, in the row of a stock's page: "an account's index last and once in a shared heading: \"The AI stock picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade\""
+
+### 2026-12-13 - docs/ARCHITECTURE.html - the sweep by hand named by its script and not by a path, at the 24.56 correction
+The architecture names no file by its path.
+
+Was, in the row of the site sweep keeper: "and by hand with tools/site-sweep, every page,"
+
+### 2026-12-13 - docs/ARCHITECTURE.html - a paper-only account's index stands last on a stock's page and once in a shared heading, at the 24.59 correction
+The operator's words on the third review's T3: "(paper only)" comes before the index everywhere and a heading names the index once (see: The same buy held by several accounts is one card naming each, and every picker account is named by its version).
+
+Was, in the stock's page's row of its plans and trades now:
+> "each picker account named by its version: "Version 2's fixed-5 variant (paper only)"; "Version 1 (paper only)"; "The trained partner (paper only)" (see: The same buy held by several accounts is one card naming each, and every picker account is named by its version)"
+Now: the same with, on a page of two indices, an account's index last and once in a shared heading, the heading given.
+
+### 2026-12-13 - CLAUDE.md, docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md and .claude/rules/checks.md - the sweep after each night draws the main pages alone and the sweep of every page is Sunday's and by hand's, at the 24.56 correction
+The operator's order of 2026-12-13 (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own).
+
+Was, in ARCHITECTURE's row of the site sweep keeper:
+> "each night in the work after the night once the picks proof is kept, each Sunday at 23:00 UTC with --nights, and by hand, the worker's site-sweep verb"
+> "which draws every screen of the newest night and holds each count, state, token, link and drawing time to the sweep's rules"
+> "and then makes and times every press the surface offers but four"
+> "the night's sweep draws the newest night's views alone and stops between two pages where a night holds its lock"
+> "stores it as the newest night's row, its outcome, its screens,"
+> "the read surface draws the banner Home and the Run page open on from the newest row"
+> "from the 24.59 correction of 2026-12-11 it draws the chart page of every stock"
+Was, in the Run page's rows:
+> "a row the newest site sweep; and a row the scheduler's own read"
+> "and the pages' times under the site sweep's"
+> "from 24.56 on every index and from 24.59 beneath the site sweep's row of the board: the last 20 nights' site sweeps newest first each with its night; its result in words; the pages it drew; the checks it made; and what it found; and beneath them where the newest was not clean everything it found in plain words" and "whether a change has merged since by the build its night recorded"
+Was, in the row of the sweep's banner:
+> "while the newest night's site sweep was not clean and gone once a later night's is: its opening that some pages drew something wrong after last night's run where one did and that some were slow where that is all it found;" and "from 24.59 opening the site sweep's row of its board;"
+Was, in the store's row:
+> "from 24.56 per night and each time its site sweep was kept: whether it was clean, found something or did not run," and "the Run page's list of the last 20 nights, and by no rule"
+Was, in SCHEMA's `site_sweep`: the grain with no word of two sweeps naming one night, the `findings` row ending "kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended) |", no `reach` column, and
+> "Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it."
+Was, in RUNBOOK:
+> "`tools/localrun`, `tools/monthly`, `tools/offpeak`, `tools/ledger-build` and `tools/verdict-sums` keep the folder the same way."
+> "and the script ends with the night." and "then runs the worker's `picks-proof` and then its `site-sweep`, each on that copy's surface"
+> "| `EquityBrief site sweep` | the Sunday sweep of the twenty nights |"
+> "nights-keep    sourced by the six scripts that build a copy of main's commit, before"
+> "the surface draws its main screens as the operator's surface does after a night, draws every other screen of the newest night inside its own process, holds each to the sweep's rules and keeps its result"
+> "Home and the Run page open on its banner while the newest is not clean. By hand, from `main` and only while no night, off-peak run, local run or monthly run is writing, the surface built first, since the worker runs the surface built beside it and its own run builds the worker alone, and both in Release, since a Debug surface refuses the operator's store and the night is kept as not run:" with its two commands, `dotnet build src/EquityBrief.Api -c Release` and `dotnet run --project src/EquityBrief.Worker -c Release -- site-sweep`
+> "`site-sweep --keep` stores what the surface last kept and runs no sweep." and "sweeps and keeps its file and stores nothing;" and "`tools/ci.*` runs the sweep over the suite's constructed night as its own step"
+> "From the operator's order of 2026-12-05 the night's sweep draws the newest night's views alone, and before each page it reads whether a night holds its lock" and "The twenty nights before the newest are drawn by `site-sweep --nights`, a job of its own each Sunday"
+Was, in CLAUDE.md's repository layout: no line for `site-sweep  site-sweep.ps1`.
+Was, in the checks roster: `secrets-unread`'s "eighteen such lines in the six scripts that build a copy of main's commit, stated in advance," which had fallen behind the seven scripts its check read, and `ci-parity`'s row ending "a test the suite holds, where a finding fails the gate".
+Now: each says what each sweep reaches, that a count or link leading to an undrawn page is neither held nor found, that each reach has its row, its list and its banner, and that every page is swept by hand with `tools/site-sweep`. HOW_IT_WORKS, no spec, says the same.
+
 ### 2026-12-13 - docs/SCHEMA.md - a trailing trade an earlier revision holds has its stop stored as the running revision's is, at the 24.47 correction
 The defect it repairs: the order changes raised and stored the stop of the running revision's trailing trades alone, so an earlier revision's trailing trade, which runs to its own exit, kept its first stop on every check and page (see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it).
 

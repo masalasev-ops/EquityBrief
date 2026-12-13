@@ -6118,7 +6118,7 @@ public sealed partial class MarkRenderer : IComponent
             table.Append(row.Likeness switch
             {
                 null => "<td class=\"r num likeness\" data-likeness=\"\" data-sessions=\"\"></td>",
-                { Value: { } value } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"{value.ToString("R", Invariant)}\" data-sessions=\"{alike.Sessions}\">{value.ToString("0.00;-0.00", Invariant)}</td>"),
+                { Value: { } value } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"{value.ToString("R", Invariant)}\" data-sessions=\"{alike.Sessions}\">{value.ToString("0.00;-0.00;0.00", Invariant)}</td>"),
                 { } alike => Formatted($"<td class=\"r num likeness\" data-likeness=\"\" data-sessions=\"{alike.Sessions}\"><span class=\"degraded\">too few sessions shared, {alike.Sessions}</span></td>"),
             });
             table.Append(row.Close is { } close
@@ -6535,6 +6535,14 @@ public sealed partial class MarkRenderer : IComponent
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),
         ("Result", "What the trade came to from its buy in multiples of the risk its own plan put up, its buy less its stop: +2.00 made twice that risk and -1.00 lost it, and a close through the stop can read below -1. Open while the trade runs."),
     ];
+
+    // What a Result column's tip adds where a row of its table draws its trade's stored result, which is in its listing's risk
+    // and not its own plan's: a trade bought at or under its stop put up no risk of its own.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    public const string InItsListingsRisk = "A trade with no such risk of its own, one bought at or under its stop, reads in the risk its listing put up instead, that night's close less its stop.";
+
+    static bool DrawsItsListingsRisk(decimal? buy, decimal? stop, decimal? sale, double? drawn) =>
+        drawn is not null && stop is not null && EquityBrief.Core.Cards.PaperAccount.PerDollar(buy, stop, sale) is null;
 
     // The column a trade's take-profit stands under on Paper trading and a stock's own page, never "Target", and the tag a pick from a
     // rule not yet registered carries in its revision's place.
@@ -7447,9 +7455,8 @@ public sealed partial class MarkRenderer : IComponent
     // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
     public static string PlainDetail(string detail)
     {
-        // A negative figure the trained partner's step wrote rounded to nought before 24.56 stands in the run log as "-+0.0000",
-        // drawn as the nought it is.
-        detail = System.Text.RegularExpressions.Regex.Replace(detail, @"-\+(0\.0+)(?!\d)", "+$1");
+        // A small loss the trained partner's step once wrote stands in the run log as "-+0.0000", drawn as the nought it is.
+        detail = Core.SignedFigure.AsRead(detail);
 
         if (!detail.TrimStart().StartsWith('{'))
         {
@@ -7503,9 +7510,11 @@ public sealed partial class MarkRenderer : IComponent
 
         table.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"picks-table\" data-rows=\"{rows.Count}\"><thead><tr>");
 
+        var stored = rows.Any(row => row.Status != PickStatus.Open && row.NotTaken is null && DrawsItsListingsRisk(row.Buy, row.Stop, row.Sale, row.Result));
+
         foreach (var (heading, says) in PicksHeadings(named))
         {
-            table.Append(TippedHeading(heading, says, heading is "Buy" or "Stop" or TakesProfitAt or "Sessions held" or "Result" ? "r" : null));
+            table.Append(TippedHeading(heading, heading == "Result" && stored ? says + " " + InItsListingsRisk : says,heading is "Buy" or "Stop" or TakesProfitAt or "Sessions held" or "Result" ? "r" : null));
         }
 
         table.Append("</tr></thead><tbody>");

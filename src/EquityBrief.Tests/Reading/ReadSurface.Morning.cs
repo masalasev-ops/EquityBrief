@@ -269,7 +269,7 @@ public partial class ReadSurface
         Assert.Subset(rows.TakeWhile(row => row.Warns).Select(row => row.Key).ToHashSet(), new HashSet<string> { "task-equitybrief-backup", "task-equitybrief-fill-check-afternoon", "task-equitybrief-localrun-early" });
         Assert.DoesNotContain(rows.SkipWhile(row => row.Warns), row => row.Warns);
         Assert.DoesNotContain(rows, row => row.Open);
-        Assert.Equal(14 - 1 + 4 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
+        Assert.Equal(14 - 1 + 5 + rows.Count(row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart), rows.Count);
         Assert.Contains(rows, row => row.Key is MarkRenderer.PricesPart or MarkRenderer.VariantsPart);
         Assert.DoesNotContain(rows, row => row.Key == "task-equitybrief-nightly");
 
@@ -282,7 +282,7 @@ public partial class ReadSurface
         Assert.Matches($"<details class=\"sb-row( sb-warns)?\" id=\"status-night\" data-status-row=\"night\" data-warns=\"(true|false)\" role=\"row\"><summary><span class=\"sb-what\" role=\"cell\"><i class=\"sb-dot (warn|ok)\" aria-label=\"[A-Za-z ]+\"></i>{StatusScreen.NightWhat}</span><span role=\"cell\">Night of [0-9]+ [A-Z][a-z]{{2}}</span>", board);
         Assert.Contains("<div class=\"sb-detail\"><p>Its task in the computer's scheduler is EquityBrief nightly.", board, StringComparison.Ordinal);
 
-        foreach (var (key, card) in new[] { (StatusScreen.SchedulerKey, "scheduled-tasks"), (StatusScreen.ProofKey, MarkRenderer.ProofCardId), (StatusScreen.SweepKey, MarkRenderer.SweepCardId) })
+        foreach (var (key, card) in new[] { (StatusScreen.SchedulerKey, "scheduled-tasks"), (StatusScreen.ProofKey, MarkRenderer.ProofCardId), (StatusScreen.SweepKey, MarkRenderer.SweepCardId), (StatusScreen.MainSweepKey, MarkRenderer.MainSweepCardId) })
         {
             Assert.Contains($"id=\"{card}\"", Blocks(run, $"<details class=\"sb-row(?: sb-warns)?\" id=\"status-{key}\".*?</details>").Single(), StringComparison.Ordinal);
         }

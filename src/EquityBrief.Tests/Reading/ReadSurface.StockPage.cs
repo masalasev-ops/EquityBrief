@@ -77,6 +77,11 @@ public partial class ReadSurface
         Assert.Contains("<p class=\"sk-state\" data-kind=\"waiting\">Waiting to buy</p><h3>Bounce in an uptrend</h3><p class=\"sk-placed\" data-placed>Waiting since 27 Nov · placed by Pullback revision 7 · met the rules again 1 Dec, no second order</p>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-note", order, StringComparison.Ordinal);
         Assert.Contains("<dt>Buy limit</dt><dd>$117.27 until 26 Dec</dd><dt>On your account</dt><dd>85 shares, $9,968, risking $694</dd><dt>Sells at the next open after a close below its stop · at or above its take-profit</dt><dd data-exits-of=\"Bounce in an uptrend on the S&P 500|COP|2026-11-27\" data-exit-stop=\"109.10\" data-exit-take-profit=\"131.40\"><span class=\"loss\">$109.10</span> · <span class=\"gain\">$131.40</span></dd>", order, StringComparison.Ordinal);
+
+        // The label naming both exits is wider than the card, so the column of values keeps its own width and the label wraps.
+        var columns = Assert.Single(Regex.Matches(EquityBrief.Web.App.Stylesheet.Css, @"\.sk-plan dl\{[^}]*grid-template-columns:([^;]+);")).Groups[1].Value;
+
+        Assert.Equal("minmax(36%,1fr) fit-content(60%)", columns);
         Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
         Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP\">The full plan</a>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("So far", order, StringComparison.Ordinal);

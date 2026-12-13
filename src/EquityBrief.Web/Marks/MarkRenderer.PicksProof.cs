@@ -74,7 +74,7 @@ public sealed partial class MarkRenderer
 
             foreach (var line in newest.Lines)
             {
-                html.Append(Formatted($"<li data-index=\"{Escaped(line.Index)}\" data-ticker=\"{Escaped(line.Ticker)}\">{Escaped(line.Words)}</li>"));
+                html.Append(Formatted($"<li data-index=\"{Escaped(line.Index)}\" data-ticker=\"{Escaped(line.Ticker)}\">{Escaped(OrderChanges.AsDrawn(line.Words))}</li>"));
             }
 
             html.Append("</ol>");

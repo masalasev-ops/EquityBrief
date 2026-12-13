@@ -7,7 +7,7 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Api.Reading;
 
 // The Run page's board: a row the night with the night's own page beneath it, a row each other scheduled job, each morning
-// notice, the newest picks proof and the newest site sweep, and the scheduler's own read, each saying in plain words what
+// notice, the newest picks proof, the newest sweeps of the main pages and of every page, and the scheduler's own read, each saying in plain words what
 // happened, what it found and what is next, the rows needing a look first; each opens in place to its detail.
 // see: The Run page opens on one board of everything that runs or checks with the rows needing a look first, and each banner opens its row
 public static class StatusScreen
@@ -16,7 +16,13 @@ public static class StatusScreen
 
     public const string ProofKey = "proof";
 
+    // The sweep of every page's row and the sweep of the main pages', each the newest of its own.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
     public const string SweepKey = "sweep";
+
+    public const string MainSweepKey = "sweep-main";
+
+    public static string SweepKeyOf(string reach) => reach == SiteSweepResult.MainPages ? MainSweepKey : SweepKey;
 
     public const string SchedulerKey = "scheduler";
 
@@ -40,7 +46,7 @@ public static class StatusScreen
         DateTimeOffset now,
         TimeZoneInfo zone,
         NightDrawn? drawn = null,
-        string? sweepMergedSince = null)
+        IReadOnlyDictionary<SiteSweepResult, string>? sweepMergedSince = null)
     {
         var rows = new List<StatusRow>();
 
@@ -103,9 +109,7 @@ public static class StatusScreen
             ? new StatusRow(ProofKey, MarkRenderer.ProofHeading, "Not run yet", "No night's check is stored yet", "After the next night", false, MarkRenderer.ProofCard(proofs))
             : new StatusRow(ProofKey, MarkRenderer.ProofHeading, Night(proofs[0].Night), proofs[0].Warns ? proofs[0].Lead.TrimEnd(':') : "Every page matched", "After the next night", proofs[0].Warns, MarkRenderer.ProofCard(proofs)));
 
-        rows.Add(sweeps.Count == 0
-            ? new StatusRow(SweepKey, MarkRenderer.SweepHeading, "Not run yet", "No night's sweep is stored yet", "After the next night and the AI stock picker", false, MarkRenderer.SweepCard(sweeps))
-            : new StatusRow(SweepKey, MarkRenderer.SweepHeading, Night(sweeps[0].Night), sweeps[0].Warns ? sweeps[0].Opening : "Every page held", "After the next night and the AI stock picker", sweeps[0].Warns, MarkRenderer.SweepCard(sweeps, sweepMergedSince)));
+        rows.AddRange(SiteSweepResult.Reaches.Select(reach => SweepRow(sweeps, reach, sweepMergedSince)));
 
         rows.Add(new StatusRow(
             SchedulerKey,
@@ -144,6 +148,35 @@ public static class StatusScreen
         }
 
         return MarkRenderer.WorstFirst(rows);
+    }
+
+    // One reach's row: the newest sweep of it by when it ran, its date and how many pages it drew, what it found and what it did
+    // not check, and each earlier sweep of it whose findings still stand. A sweep of the main pages whose findings a later sweep
+    // of every page has answered says so and needs no look.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    static StatusRow SweepRow(IReadOnlyList<SiteSweepResult> sweeps, string reach, IReadOnlyDictionary<SiteSweepResult, string>? mergedSince)
+    {
+        SiteSweepResult[] own = [.. sweeps.Where(sweep => sweep.Reach == reach).OrderByDescending(sweep => sweep.WorkedAt)];
+        var main = reach == SiteSweepResult.MainPages;
+        var (key, next, card) = (SweepKeyOf(reach), main ? "After the next night" : "On Sunday evening", MarkRenderer.SweepCard(own, reach, mergedSince));
+
+        if (own is not [var newest, ..])
+        {
+            return new StatusRow(key, MarkRenderer.SweepHeading(null, reach), "Not run yet", main ? "No sweep of the main pages is stored yet" : "No sweep of every page is stored yet", next, false, card);
+        }
+
+        var standing = SiteSweepResult.StandingOf(own, reach);
+        var answered = standing.Count > 0 && !SiteSweepResult.Standing(sweeps).Any(sweep => sweep.Reach == reach);
+        var pages = string.Create(CultureInfo.InvariantCulture, $"{newest.Screens:N0} {(newest.Screens == 1 ? "page" : "pages")}");
+        string?[] found =
+        [
+            newest.Warns ? newest.Opening : newest.Result + ".",
+            answered ? "Every page has been checked again since." : null,
+            .. standing.Where(sweep => !answered && !ReferenceEquals(sweep, newest)).Select(sweep => sweep.Opening),
+            newest.NotCheckedTonight,
+        ];
+
+        return new StatusRow(key, MarkRenderer.SweepHeading(newest, reach), (main ? Night(newest.Night) : newest.Ran) + ", " + pages, string.Join(" ", found.OfType<string>()), next, standing.Count > 0 && !answered, card);
     }
 
     // The night's prices and the variants waiting for a slot as the Run page draws them, each marked as a part of the board
@@ -192,20 +225,24 @@ public static class StatusScreen
     public static string FirstNeedingALook(IReadOnlyList<StatusRow> rows) =>
         rows.FirstOrDefault(row => row.Warns)?.Key ?? rows.FirstOrDefault()?.Key ?? SweepKey;
 
-    // Whether a change has merged since the sweep: the build its night recorded it was made from against the build this
-    // surface runs, each a commit.
-    public static string MergedSince(string? builtFrom, string? running)
+    // The commit a surface built in the data root's folder of nights was built from, read off its copy's folder, which the
+    // commit names; none for a build made anywhere else.
+    public static string? BuildAt(string folder) =>
+        System.Text.RegularExpressions.Regex.Match(folder.Replace('\\', '/'), "/" + NightBuild.CopiesFolder + "/([0-9a-f]{12})/") is { Success: true } named ? named.Groups[1].Value : null;
+
+    // Whether a change has merged since the sweep: the build it drew against the build this surface runs, each a commit.
+    public static string MergedSince(string? builtFrom, string? running, string reach = SiteSweepResult.EveryPage)
     {
         var swept = builtFrom is { Length: > 0 } && System.Text.RegularExpressions.Regex.Match(builtFrom, @"^built from ([0-9a-f]{7,40})") is { Success: true } named ? named.Groups[1].Value : null;
 
         if (swept is null || running is not { Length: >= 7 })
         {
-            return "Whether a change has merged since this sweep is not known: " + (swept is null ? "its night did not record the build it ran." : "this app does not record the build it runs.");
+            return "Whether a change has merged since this sweep is not known: " + (swept is null ? "neither it nor its night recorded the build it drew." : "this app does not record the build it runs.");
         }
 
         return running.StartsWith(swept, StringComparison.OrdinalIgnoreCase) || swept.StartsWith(running, StringComparison.OrdinalIgnoreCase)
             ? "No change has merged since this sweep: the app runs the build the sweep drew."
-            : $"A change has merged since this sweep: it drew the build of commit {swept[..7]}, and the app now runs {running[..7]}. The next night's sweep says whether each group still stands.";
+            : $"A change has merged since this sweep: it drew the build of commit {swept[..7]}, and the app now runs {running[..7]}. {(reach == SiteSweepResult.MainPages ? "The next night's sweep" : "The next sweep of every page")} says whether each group still stands.";
     }
 
     // The commit this surface was built from, as the build stamps it.

@@ -14644,3 +14644,308 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.56 - correction: the sweep after each night draws the main pages alone and Sunday's draws every page   2026-12-13
+
+Queue:      done, the second review's fixes; in progress, this pull request, the operator's order on the sweep and the
+            third review's T1 to T7 and three notes; next, 24.44's sign-off by a fresh session.
+Ruled:      the operator's order of 2026-12-13, word for word in
+            `prompts/2026-12-13-24.56-nightly-sweep-main-pages-order.md`, and their answers of the same day: migration
+            210, yes; and the sign-off counts three clean nightly sweeps in a row and one clean sweep of every page, all
+            on the merged build, yes (see: The sweep after each night draws the main pages alone and the sweep of every
+            page on Sunday, each kept and shown as its own).
+Built:      the sweep after a night draws each index's 13 screens as first opened, the 9 all three share and each
+            running rule's own page, follows no link and makes no press; a count or link of theirs leading elsewhere is
+            said as not checked, neither held nor found. The sweep of every page is Sunday's and `tools/site-sweep`'s, from
+            a clean copy of main's commit with its surface built in it. Migration 210 names what each row's sweep
+            reached; the Run page's board holds two rows; a banner stands for each sweep whose findings stand, a sweep of
+            every page's until a newer one has finished clean; the build that swept is named on its run log row.
+            The step of `tools/ci.*` sweeps every page, asserted.
+Tests:      9 new, 1 gone, the newest night alone by hand, which no verb runs now: the main pages drawn and no other; a
+            fault on a main page found by both sweeps and one behind a link by the sweep of every page alone; an undrawn
+            count not checked; Sunday's findings left standing by a clean night; a sweep of every page not run or stopped
+            short clearing nothing, twice; a row stored before the migration; a later sweep of every page answering a
+            night's findings; and the new script over temporary repositories. 4709 before, 4717 after, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: for each of the order's five tests and each one added, the one line its
+            assertion rests on. Links followed; each rule's page left out; a main page's findings dropped; the sweep of
+            every page following none; a clean night read among Sunday's sweeps; an undrawn count held; a sweep not run read as
+            finished; a row stored before read as the main pages'; the night asking for every page. Nine red, each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the first night's count of pages and its time against 3,355 pages and about 45 minutes, and against the order's
+            10 minutes, reported after that night.
+
+### 24.56 - correction: a page a sweep draws twice counts each fault planted on it once   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T1: the sweep's test over planted trades noted a plant on every
+            drawing, and a page slow as first drawn is drawn again, so on a busy machine the test failed with its plants
+            doubled and nothing wrong.
+Built:      the test notes a plant once for its page and what it plants. The sweep takes the time past which a page is
+            drawn again, its 3 seconds unless a test names another; its second timing stands as it was.
+Tests:      1 new case: the same sweep with every page drawn twice finds the same plants and the same findings. 4717
+            before, 4718 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line the new part rests on, the plants kept a drawing each. The case
+            drawing every page twice: red, the plants doubled. Restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 21.8 - correction: a small loss that rounds to nought is written and drawn with no sign   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2's first half: the Loop drew "at -+$0.000 per $1 risked" on three
+            views. A format of two sections writes a loss rounding to nought by the gain's section with the loss's sign
+            before it, and the tester stored the sentence.
+Built:      `SignedFigure` writes every signed figure, one rounding to nought with no sign, in place of 45 of the 48
+            formats of two sections in 25 files; the peers' table's, with no plus sign, takes its third section. Its
+            `AsRead` turns a doubled sign before a nought, and before no other figure, into the bare figure, and the
+            reader's words ask it before any phrase, on the Loop, Paper trading, the Ledger, the history and notebook
+            pages, and a run's line on the Run page in place of the one fix it had there. No stored row is changed.
+Kept:       the other 3 formats stand in `RidgeScore.cs`, whose source is the fitted score's version; its words pass
+            `AsRead` as they are stored.
+Where each site's text goes: nothing compares or keys on any of it.
+            Stored and drawn on the Loop: the findings of the trade review, the ranking, the conditions, the exits, the
+            books and the local model's ideas, and the two fitted scores' words. Stored and drawn elsewhere: the
+            notebook's verdict and the reviewer's run log line. Drawn alone: the return chart's axis and the peers' table.
+            Printed or written to a report file alone: the monthly run's cutoff line, the per-rule test's lines, the buy
+            and sell points, the range widths, the links, the fundamentals search, the dip's exits, the rebuilt accounts
+            and the index sweeps. Sent to the local model: the book, case, picker rule and research prompts, each stored
+            by its prompt's key, which nothing looks up, and no committed recording holds one, so none changes.
+Tests:      3 new: no such format in the shipped source, each shape of one planted found; every figure not rounding to
+            nought the same to the character as before, at 5 counts of places; and a doubled sign before a nought read as
+            the nought, with one before any other figure standing. The Loop's 48 views are given such a finding. 4718
+            before, 4721 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The helper back to two sections; the drawn
+            correction taken out; a cell of no letters left as stored; a format of two sections put back; the ridge
+            score's words stored raw. Five red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    the stored sentences keep their doubled sign, which the pages correct.
+
+### 17.4 - correction: a total on the Improvement loop and Paper trading is said as a total   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2's second half: the Loop drew a year's total over its trades as
+            "+36.00 per $1 risked over 234 trade(s)", a rate it is not, and a trimmed total as "+1503.95 per $1 risked".
+Built:      a total is drawn "+$36.00 in all, risking $1 on each of 234 trades" and a book's "+12.40 points in all over 36
+            months", thousands with their comma: a change's row, its trimmed part, each test year's two cells, the bars'
+            title, the split at the cutoff; the monthly check-up's trimmed check, its changes tried and its years' figures
+            and note; and a test year's box on a rule's scorecard on Paper trading and on its own page, 17.4's, 19.7's and
+            22.61's. No figure's value and no stored row is changed.
+Not totals: read one by one and left as they stand: the difference the gate detects, a trade or a month; an alarm's edge
+            and its low, each a mean; a scorecard year's drawn edge, the long test's years and the Ledger's edges, means;
+            and one trade's result.
+Tests:      2 new: every total on every Loop, check-up and Paper trading page the plain-words check draws, by 8 kinds, said
+            as a total and never as a rate, each kind found; and the words by hand at one trade, none, a thousand, a loss,
+            nought and a book's months. The Loop's 48 views are given a total of 1,503.95. Seven assertions in five tests
+            stated a total as a rate and are moved. 4721 before, 4723 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. A test year's cell back through the old
+            words; the trimmed check back through them; the box's title back to risks; the thousands with no comma. Four
+            red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 19.7 - correction: a change's row keeps its figures apart and says what each one is   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T2: on a change's row its trimmed total and its count stood against
+            each other with nothing between them, "trimmed1052 trade(s) of 300".
+Built:      the row's three figures stand on a line of their own with a separator between each two: the years better; the
+            total "against today's rule with the 5 largest results on each side left out"; and "1,052 trades, 300 needed",
+            a book's "40 months, 36 needed". Every other count the Loop's pages drew with "(s)" takes its singular or
+            plural: the verdict's blocks, years and count, the stored words of choosing a variant, and the idea box's, the
+            researcher's and the never-stuck card's ideas and weeks.
+Tests:      1 new: a row's figures read with the markup taken out, at a thousand, one, a book's and no total held. The
+            page-wide test of 17.4's correction holds every Loop, check-up and Paper trading page to no "(s)". Seven
+            assertions that held one are moved. 4723 before, 4724 after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The separator removed; a count back to "(s)";
+            the trimmed total's meaning removed. Three red, each restored byte for byte.
+Read:       the row at a width of 390 and at 1200 over a constructed store on the three indexes: no figure touches the next.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: a paper-only account's index stands after "(paper only)" and once in a heading   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T3: on a page of two indexes a shared buy's heading matched the names
+            without their index, missed, and named the index twice; and a paper version with no number on the page read "on
+            the S&P 600 (paper only)", the other order.
+Built:      a shared heading takes the index every account is on off each name and writes it once after them: "The AI stock
+            picker, version 2, and its fixed-5 variant (paper only) on the S&P 400: the same trade". `OrderChanges.AsDrawn`
+            puts "(paper only)" before the index wherever a name is drawn: a stock's cards, flags and reached line, Reached
+            today's headings, the order changes' and the checks' phone messages, the proof's lines and the sweep's findings.
+            Accounts, the picker's page, the order changes' tabs and the Run page's board name no index beside it.
+Kept:       every name an order, a check, a trade and a stored row is kept under, and each key made from one: no code that
+            compares or stores one is changed, and the tests hold the four shapes to the letters they had.
+Tests:      2 new: the heading on a page of two indexes and of one, of two accounts, three and two indexes' own; and the four
+            paper-only accounts on two indexes drawn in 14 places, 112 drawings, each in the one order. 4724 before, 4726
+            after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the one line each part rests on. The index named twice; a card's words after its
+            index; the drawn words left as stored. Three red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.59 - correction: the documents check reads past a single mark of emphasis   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T4: RUNBOOK's replaced sentence put back as "every entry is *bought* at
+            the next session's open" was not found, since the check took out bold and code marks alone.
+Built:      the check takes out one or more `*` or `_` at a word's edge as well. A mark inside a name, `trail_stop`, or
+            between two spaces stands.
+Tests:      none new: the review's mutation (j) and two more shapes of emphasis join the test of a phrase put back, with a
+            name holding an underscore left alone. 4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the line the new part rests on, and (j) over the document itself. A single mark
+            left in; RUNBOOK's phrase put back with `*bought*`. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.47 - correction: an earlier revision's order not bought names its revision before the reason   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T5: the line read "Not bought in your account: no cash at the open under
+            revision 1", the revision reading as the reason's own, and no test reached its branch.
+Built:      "not bought under revision 1: no cash at the open", as the bought and sold lines name theirs. The row To remove
+            draws keeps the reason alone, since its rule already names the revision and its plain sentence is found by it.
+Tests:      none new: three orders of revision 1, one for each reason, join the test of an earlier revision's buy and sale.
+            4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the branch taken out, as the review had it, and the one line the words rest on. The
+            skipped branch taken out; the revision after the reason. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: a Picked before row whose order never reached its price is held to its own words   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T7: its mutation (h), the state's words carried whether or not the order
+            reached its price, passed, since the test's unreached row read the same either way.
+Built:      a test alone: an unreached order whose stored record says "Not bought: no cash at the open" in the words an earlier
+            night wrote, whose row reads "Not bought: no free cash in the account" as it did before.
+Tests:      none new, one row in the test of a reached order's row. 4726 before and after, read off the suite's own list.
+Mutated:    the rule, stated before the run: the review's (h) and nothing else. One red, restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.53 - correction: a take-profit line is silenced by its own trade's sale alone   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its first small finding: a check reads an account's take-profit reached, and
+            the night drew no line of it where any account on the index sold the same stock that night, an earlier revision's
+            among them.
+Built:      the row's trade is read by who placed it and the night that listed it, off the live rules' accounts and the picker's.
+            A picker's trade sold that night is silent by its own sale, which nothing read before.
+Tests:      one new: five accounts holding one stock, three selling it that night, the two still holding it named. 4726 to 4727,
+            read off the suite's own list.
+Mutated:    the rule, stated before the run: each of the three things a row's trade is matched by taken out alone. Any account's
+            trades of the night; any night's trades of the account; the picker's own trades left out. Three red, each restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.58 - correction: a Result column's tip says where a trade reads in its listing's risk   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its second small finding: a trade bought at or under its stop put up no risk
+            of its own, so its row draws the result its fill stored, in its listing's risk, under a tip saying its own plan's.
+Built:      where a row of the table draws that figure, the Result tip of Accounts' closed trades and of Picked before adds that a
+            trade bought at or under its stop reads in the risk its listing put up, that night's close less its stop. A table
+            drawing none keeps its tip as it was. No figure moves.
+Tests:      one new, a trade bought under its stop on both tables and four rows that draw no such figure. 4727 to 4728, read off
+            the suite's own list.
+Mutated:    the rule, stated before the run: the one line each tip rests on and the one line that tells the two figures apart.
+            Accounts' tip silent; Picked before's tip silent; said of every trade with a stop. Three red, each restored byte for
+            byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.47 - correction: no trade stands in both the running revision's walk and its earlier revisions'   2026-12-13
+
+Found:      the third review of phase 24's sign-off, its third small finding: the split of a rule's trades at its running
+            revision's start keeps the two apart, and neither the code nor a test said so, while the reader of both leaves out what
+            the first holds.
+Built:      the split states it, and the reader keeps leaving out what the running walk holds.
+Tests:      one new: a rule of three revisions, its nine trades listed on and either side of each start and one stock held by all
+            three, worked through the split and both walks. 4728 to 4729, read off the suite's own list.
+Mutated:    the rule, stated before the run: each side of the split reading past the start. A trade of the start's own night in
+            both; the running walk reading every trade. Two red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.58 - correction: a plan card's values keep their own width on a stock's page   2026-12-13
+
+Found:      reading a stock's page at 390 and at desktop width for this pull request: the label naming both exits took the card's
+            whole width, so every value beside it, its price, its shares and its stop, stood one letter to a line.
+Built:      the card gives its values the width they need, up to three fifths of it, and the label wraps in the rest.
+Tests:      none new: the test of a stock's cards holds the card's two columns. 4729 before and after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the fix rests on. The label's column given the card again. One red,
+            restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: the architecture names the sweep by hand by its script and not by a path   2026-12-13
+
+Found:      a filtered run before this pull request's gates: the row of the site sweep keeper, as this pull request's first
+            entry left it, named the script by its path, which the architecture names no file by.
+Built:      the row says the sweep's own script; RUNBOOK names it.
+Tests:      none new: the test that reads the architecture for a path found it. 4729 before and after, read off the suite's own
+            list.
+Mutated:    none: the red test is the wording as it stood.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.56 - correction: what the first full run over this pull request found   2026-12-13
+
+Found:      `tools/ci.ps1` over this pull request's first complete tree stopped at step suite with 4 of 4730 tests failed, each a
+            loose end of an entry above. The rows of the two sweeps and of a shared heading quoted words holding a comma, read
+            as parts of a page with no verdict. The test of the picker's process expected the sweep after the night without its
+            new mark. A date in a new test's SQL was written in the machine's locale. The month's report was expected to write a
+            difference of nothing as "+0.000", which the 21.8 entry above writes without a sign.
+Built:      the two rows say the same without the quotation, and the three tests say what the code does.
+Tests:      none new: the four that were red are green. 4729 before and after, read off the suite's own list.
+Mutated:    none: each red test is the tree as it stood.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 19.14 - correction: the phase report reads both words an entry names its own run in, and refuses one it cannot read   2026-12-13
+
+Found:      the third review of phase 24's sign-off, T6: the phase report read a Verified line saying "over the tree carrying
+            this entry" and passed over one saying "over the tree carrying the newest entry of this pull request", which every
+            entry of the last pull request says, so no entry's figures had been held since the one before.
+Built:      both words are read and held. One that ran no phase report, and one naming the commit, the pull request or the
+            checkpoint an earlier run was over, are held to nothing, as before. One naming the phase report in any other words
+            turns the report red and says which it reads, and the suite refuses a newest entry it cannot read. No old entry is
+            edited. `.claude/rules/scripts.md` states the forms.
+Tests:      one new: each form read with its nine figures and each figure one off red, six lines held to nothing and three that
+            cannot be read red. 4729 to 4730, read off the suite's own list.
+Mutated:    the rule, stated before the run: the old form read alone, as it stood, and each of the three things a line not held is
+            told apart by. The old form alone; an unreadable line let through; a run that did not happen called unreadable; an
+            earlier run called unreadable. Four red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below stated
+            before that run: all seven steps, 0 warnings, 0 errors, 4730 of 4730 tests ran with none failed, migrations 0 to
+            210 with none pending, schema version 210, against `data-ci` and never `data`; the phase report 69 tables, 1885
+            claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against a
+            floor of 34, 57 checks on the roster run and passed.
+Carried:    three clean sweeps after a night in a row and one clean sweep of every page on this build, which phase 24's sign-off
+            waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done
+            later in a session of its own.

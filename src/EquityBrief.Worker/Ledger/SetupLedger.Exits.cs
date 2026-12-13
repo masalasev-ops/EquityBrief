@@ -252,7 +252,7 @@ public sealed partial class SetupLedger
             var dipResults = dips.Select(dip => dip.Result).OfType<double>().ToArray();
             var dipEdges = dips.Select(dip => dip.EdgeAfterCost ?? dip.Edge).OfType<double>().ToArray();
 
-            lines.Add(FormattableString.Invariant($"The short-term dip is shown as it already prices, sold at the next open: {dips.Length} settled setup(s), mean result {(dipResults.Length == 0 ? "-" : dipResults.Average().ToString("+0.000;-0.000", CultureInfo.InvariantCulture))} risks, mean edge after costs, its edge where the night stored no cost, {(dipEdges.Length == 0 ? "-" : dipEdges.Average().ToString("+0.000;-0.000", CultureInfo.InvariantCulture))} over {dipEdges.Length}."));
+            lines.Add(FormattableString.Invariant($"The short-term dip is shown as it already prices, sold at the next open: {dips.Length} settled setup(s), mean result {(dipResults.Length == 0 ? "-" : Core.SignedFigure.Of(dipResults.Average(), "0.000"))} risks, mean edge after costs, its edge where the night stored no cost, {(dipEdges.Length == 0 ? "-" : Core.SignedFigure.Of(dipEdges.Average(), "0.000"))} over {dipEdges.Length}."));
         }
 
         foreach (var line in lines)

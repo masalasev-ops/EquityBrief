@@ -168,7 +168,7 @@ public static class PickerRulePrompt
 
         text.Append(input.Partner.Count == 0 ? "nothing yet\n" : string.Concat(input.Partner.Select(line => "- " + MarketLabelled(line) + label + "\n")));
         text.Append("\nRules already tested for this index, which you must not propose again:\n");
-        text.Append(input.Noted.Count == 0 ? "none yet\n" : string.Concat(input.Noted.Select(noted => FormattableString.Invariant($"- {noted.Line} | the early years, per $1 risked against random picks: {(noted.EarlyEdge is { } edge ? edge.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read")} | the later years: {noted.Told}\n"))));
+        text.Append(input.Noted.Count == 0 ? "none yet\n" : string.Concat(input.Noted.Select(noted => FormattableString.Invariant($"- {noted.Line} | the early years, per $1 risked against random picks: {(noted.EarlyEdge is { } edge ? SignedFigure.Of(edge, "0.00") : "not read")} | the later years: {noted.Told}\n"))));
 
         if (given is { Count: > 0 })
         {

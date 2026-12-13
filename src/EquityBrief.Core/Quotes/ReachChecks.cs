@@ -166,9 +166,10 @@ public static class ReachChecks
         var paid = FilledAt(watched.Kind, watched.Price, watched.Floor, quote?.Open) is { } filled ? FormattableString.Invariant($"${filled:#,##0.00}") : "nothing";
         var now = quote?.Last is { } last ? FormattableString.Invariant($"${last:#,##0.00}") : "not stated";
         var prices = $"Order filled at {paid}; price at the check {now}. Delayed quote; confirmed by tonight's run.";
+        var who = Paper.OrderChanges.AsDrawn(watched.Who);
 
         return watched.Kind == TakeProfit
-            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} ({watched.Who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}")
-            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} ({watched.Who}, {indexName}, picked {watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}");
+            ? FormattableString.Invariant($"Reached its take-profit: {watched.Ticker} ({who}, {indexName}, held since {watched.HeldSince ?? watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}")
+            : FormattableString.Invariant($"Reached its buy price: {watched.Ticker} ({who}, {indexName}, picked {watched.Listed:d MMM}), seen by {SeenBy(slot)}. {prices}");
     }
 }

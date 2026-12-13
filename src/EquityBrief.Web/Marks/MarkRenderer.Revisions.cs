@@ -624,7 +624,7 @@ public sealed partial class MarkRenderer
             var kind = box.Word == PaperAccount.Better ? "better" : box.Word == PaperAccount.Worse ? "worse" : box.Word == PaperAccount.Even ? "even" : "none";
             var before = head.JudgedFrom is { } judged && box.Year < judged;
             var year = head.Years.FirstOrDefault(row => row.Year == box.Year);
-            var said = year is null ? string.Empty : FormattableString.Invariant($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, a total of {Escaped(Plain(head.Unit, year.Total))} against {Escaped(Plain(head.Unit, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\"");
+            var said = year is null ? string.Empty : FormattableString.Invariant($" title=\"{box.Year}: {year.Units} {(book ? (year.Units == 1 ? "month" : "months") : (year.Units == 1 ? "trade" : "trades"))}, {Escaped(YearTotals(head.Unit, year.Total, year.ComparedTotal))}{(before ? ", " + Escaped(CutoffLabel) : string.Empty)}\"");
 
             html.Append(FormattableString.Invariant($"<div class=\"sy {kind}\" data-year=\"{box.Year}\" data-word=\"{Escaped(box.Word)}\" data-edge=\"{(box.Edge is { } held ? held.ToString("R", Invariant) : "none")}\"{(before ? " data-before-cutoff=\"1\"" : string.Empty)}{said}>"));
             html.Append(FormattableString.Invariant($"<span class=\"sy-y\">{box.Year}{(box.Complete ? string.Empty : " so far")}</span><b>{Escaped(box.Word)}</b>"));
@@ -816,10 +816,16 @@ public sealed partial class MarkRenderer
         return html.Append("</div>").ToString();
     }
 
+    // The rules running on an index, live or provisional, in the order the pages name them: those a rule's page links, and those
+    // whose own page the sweep after each night draws.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    public static IReadOnlyList<PaperAccountView> RunningRules(IReadOnlyList<PaperAccountView> accounts) =>
+        [.. accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family))];
+
     // The rules as links in place of a choice, each opening its own page, the one drawn marked.
     public static string RuleLinks(IReadOnlyList<PaperAccountView> accounts, string chosen, PaperLink link) =>
         "<nav class=\"rule-links\" aria-label=\"The rules\" data-as-worded>"
-        + string.Concat(accounts.Where(account => account.Head).OrderBy(account => SetupFamilies.OrderOf(account.Family)).Select(head =>
+        + string.Concat(RunningRules(accounts).Select(head =>
             FormattableString.Invariant($"<a class=\"rule-link\" data-family=\"{Escaped(head.Family)}\" href=\"{Escaped((link with { Rule = head.Family, Pick = null, Tab = null, Page = 1 }).Href)}\"{(head.Family == chosen ? " aria-current=\"page\"" : string.Empty)}>{Escaped(FamilyName(head.Family))}</a>")))
         + "</nav>";
 

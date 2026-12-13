@@ -1,6 +1,8 @@
 using System.Net;
 using EquityBrief.Api.Reading;
+using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Providers;
 using EquityBrief.Core.Quotes;
@@ -114,7 +116,9 @@ public partial class FixtureExpectations
     // On the night of 9 Dec revision 2's MTN sells at $126.00 under its stop of $127.25, an order revision 1 placed fills CART at $38
     // for 60 shares, and revision 2's KTOS, its take-profit of $50 read reached at 10 am, closed at $51 and fired: the order changes
     // name the sale and the fill under their revisions, KTOS as selling at tomorrow's open and nowhere as a difference, and the picks
-    // proof holds the fill line to revision 1's own account.
+    // proof holds the fill line to revision 1's own account. Three more orders revision 1 placed reached their price with no cash
+    // left, with the stock held already and on an open under the stop: each line names the revision before the reason, and the row
+    // To remove draws keeps the reason's own sentence.
     [Fact]
     public void AnEarlierRevisionsBuyAndSaleAreNamedByTheOrderChangesUnderTheirRevisionAndHeldByTheProof()
     {
@@ -124,7 +128,11 @@ public partial class FixtureExpectations
         var ktos = new PaperTrade("KTOS", new DateOnly(2026, 11, 24), 45m, 42m, null, null, null, 1, Listed: new DateOnly(2026, 11, 21), Target: 50m, FiredOn: night);
         var account = new AccountOrders(PullbackOnTheMidCaps, false, [], [], "pullback")
         {
-            EarlierWalked = [new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null)],
+            EarlierWalked =
+            [
+                new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null),
+                new PaperTaken(cart with { Ticker = "CASH" }, 0, PaperAccount.UnderTheCash), new PaperTaken(cart with { Ticker = "HELD" }, 0, PaperAccount.HeldAlready), new PaperTaken(cart with { Ticker = "UNDR" }, 0, OrderGates.OpenedUnder),
+            ],
             Revisions = MidCapRevisions,
         };
         var index = new IndexOrders("MID", "S&P 400", [], [account], [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 51m });
@@ -139,6 +147,86 @@ public partial class FixtureExpectations
         Assert.StartsWith($"CART, {PullbackOnTheMidCaps}: bought under revision 1 at $38.00; ", filled.Words, StringComparison.Ordinal);
         Assert.EndsWith("at or over it: sells at tomorrow's open", Assert.Single(summary.Of(OrderChanges.RoseOver)).Words, StringComparison.Ordinal);
         Assert.Empty(summary.Of(OrderChanges.Differs));
+
+        OrderChange[] unbought = [.. summary.Of(OrderChanges.Ended)];
+
+        Assert.Equal(
+            [
+                $"CASH, {PullbackOnTheMidCaps}: not bought under revision 1: no cash at the open",
+                $"HELD, {PullbackOnTheMidCaps}: not bought under revision 1: it holds this stock already",
+                $"UNDR, {PullbackOnTheMidCaps}: not bought under revision 1: it opened at or under its stop, so it bought nothing",
+            ],
+            unbought.Select(change => change.Words));
+        Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));
+        Assert.All(unbought, change => Assert.Contains(RemoveReasons.Every, one => one.Reason == change.Row!.Note));
         Assert.Empty(AccountProof.Check(night, [index], summary.Changes, []));
+    }
+
+    // A rule of three revisions, from 5 Oct, 19 Oct and 2 Nov, whose trades are listed on the last night before each start, on the
+    // start itself and between, KTOS by all three and twice by the first: each trade is the running revision's or an earlier one's
+    // and never both, the running walk and the earlier revisions' own walks hold nine trades between them, and leaving out what
+    // the running walk holds takes none of the earlier revisions' away.
+    // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
+    [Fact]
+    public void NoTradeOfARuleOfThreeRevisionsStandsInBothTheRunningWalkAndItsEarlierRevisions()
+    {
+        const string Rule = "the live breakout rule";
+        var night = new DateOnly(2026, 11, 20);
+        CandidateRow Registered(long id, int month, int day, string parameters) =>
+            new(id, Rule, "family-breakout", CandidateFamily.Registered, null, new DateTimeOffset(2026, month, day, 12, 0, 0, TimeSpan.Zero), parameters);
+        CandidateRow[] lineage = [Registered(1, 10, 5, "{\"volumeMultiple\": 1.5}"), Registered(2, 10, 19, "{\"volumeMultiple\": 2}"), Registered(3, 11, 2, "{\"volumeMultiple\": 2.5}")];
+        DateOnly[] sessions = [.. Enumerable.Range(0, 51).Select(day => new DateOnly(2026, 10, 1).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))];
+        (PaperTrade, double?) Trade(string ticker, int month, int day) => (new PaperTrade(ticker, sessions.First(session => session > new DateOnly(2026, month, day)), 100m, 95m, null, null, null, 1, Listed: new DateOnly(2026, month, day)), null);
+        (PaperTrade Trade, double?)[] trades =
+        [
+            Trade("KTOS", 10, 5), Trade("CART", 10, 6), Trade("KTOS", 10, 16),
+            Trade("KTOS", 10, 19), Trade("MTN", 10, 21), Trade("CART", 10, 30),
+            Trade("KTOS", 11, 2), Trade("CART", 11, 3), Trade("SWK", 11, 13),
+        ];
+
+        var source = PaperBooks.Started(new PaperAccountSource("list-breakout", BreakoutRule.Name, PaperAccountView.Live, "Live", Rule, null, false, [], null, Rule), trades, lineage[^1], [], lineage);
+        var running = PaperAccount.Walk(AccountSettings.Example, [.. source.Trades.Select(one => one.Trade)], sessions, (_, _) => 100m).Trades;
+        var earlier = PaperBooks.EarlierTaken(source, AccountSettings.Example, sessions, night, (_, _) => 100m).Values;
+        var account = new AccountOrders(Rule, false, [.. running.Select(one => one.Trade)], [], BreakoutRule.Name) { Walked = running, EarlierWalked = [.. earlier], Revisions = source.Revisions };
+        static (string, DateOnly)[] Keys(IEnumerable<PaperTaken> taken) => [.. taken.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).Order()];
+
+        Assert.Equal((3, 6), (running.Count, earlier.Count()));
+        Assert.Empty(Keys(running).Intersect(Keys(earlier)));
+        Assert.Equal(trades.Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).Order(), Keys(running.Concat(earlier)).Order());
+        Assert.Equal(Keys(earlier), Keys(account.Earlier().Select(one => one.Taken)));
+        Assert.Equal(["Revision 1", "Revision 1", "Revision 1", "Revision 2", "Revision 2", "Revision 2"], account.Earlier().OrderBy(one => one.Taken.Trade.ListedOn).Select(one => one.Revision));
+    }
+
+    // Five accounts of the S&P 400 hold KTOS into 9 Dec, each read over its take-profit of $50 during the day, and it closed at
+    // $49: the running pullback's trade of 1 Dec and the drift's of 2 Dec are still held and say so, though the new high's account
+    // sold the KTOS it listed on the drift's own night, the pullback's revision 2 its KTOS of 21 Nov and the picker its KTOS of
+    // 23 Nov, whose rows alone are silent.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    [Fact]
+    public void OneAccountsSaleTonightNeverSilencesAnothersTakeProfitLineAnEarlierRevisionsIncluded()
+    {
+        var night = new DateOnly(2026, 12, 9);
+        var driftWho = SetupNames.WhoOf(DriftRule.Name, "S&P 400");
+        var pickerWho = OrderChanges.Picker + " on the S&P 400";
+        PaperTrade Held(DateOnly listed) => new("KTOS", listed.AddDays(1), 45m, 42m, null, null, null, 1, Listed: listed, Target: 50m);
+        PaperTrade Sold(DateOnly listed) => Held(listed) with { Ended = night, Sale = 50.20m };
+        var highWho = SetupNames.WhoOf("high", "S&P 400");
+        var (running, drift, high, earlier, picked) = (Held(new(2026, 12, 1)), Held(new(2026, 12, 2)), Sold(new(2026, 12, 2)), Sold(new(2026, 11, 21)), Sold(new(2026, 11, 23)));
+        AccountOrders[] accounts =
+        [
+            new(PullbackOnTheMidCaps, false, [running], [], "pullback") { Walked = [new PaperTaken(running, 20, null)], EarlierWalked = [new PaperTaken(earlier, 20, null)], Revisions = MidCapRevisions },
+            new(driftWho, false, [drift], [], DriftRule.Name) { Walked = [new PaperTaken(drift, 20, null)] },
+            new(highWho, false, [high], [], "high") { Walked = [new PaperTaken(high, 20, null)] },
+        ];
+        var index = new IndexOrders("MID", "S&P 400", [], accounts, [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 49m })
+        {
+            PickerAccounts = [new PickerAccountOrders(pickerWho, [new PickerOrder("KTOS", picked.ListedOn, null, picked, null, null) { Shares = 20 }])],
+        };
+        ReachedRow Row(string who, PaperTrade trade) => new("MID", ReachChecks.TakeProfit, who, "KTOS", trade.ListedOn, 50m, 50.40m, new TimeOnly(10, 0));
+
+        string[] Lines(params ReachedRow[] reached) => [.. OrderChanges.Of(night, night.AddDays(-1), [index], [], reached).Of(OrderChanges.RoseOver).Select(change => change.Words)];
+        string Still(string who) => $"KTOS, {who}: rose past its take-profit of $50.00 during the day, the 10 am check reading its high at $50.40; closed at $49.00, under its take-profit: still held";
+
+        Assert.Equal([Still(PullbackOnTheMidCaps), Still(driftWho)], Lines(Row(PullbackOnTheMidCaps, running), Row(driftWho, drift), Row(highWho, high), Row(PullbackOnTheMidCaps, earlier), Row(pickerWho, picked)));
     }
 }

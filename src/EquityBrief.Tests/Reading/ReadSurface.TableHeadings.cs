@@ -139,6 +139,40 @@ public partial class ReadSurface
         }
     }
 
+    // GAPX listed at $50 with its stop at $45 and bought at $44.60, under that stop, then sold at $43: it put up no risk of its own,
+    // so its row draws the -1.40 its fill stored in the $5 its listing put up, and the Result tip of the table holding it says so,
+    // on Accounts' closed trades and on Picked before; a table of BBB alone, bought at $50 over its stop of $45, says nothing of it,
+    // and neither does one of GAPX still open, not bought, or with no stored result to draw.
+    // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
+    [Fact]
+    public void AResultDrawnInItsListingsRiskSaysSoInItsColumnsTip()
+    {
+        var listed = new DateOnly(2026, 11, 23);
+        var marks = new MarkRenderer();
+        PaperBoughtView Closed(string ticker, decimal buy, decimal sale, double stored) => new("list-pullback", "pullback", ticker, null, listed, listed.AddDays(1), buy, 45m, 60m, false, 20, listed.AddDays(6), null, EquityBrief.Core.Cards.PaperAccount.Ended(new EquityBrief.Core.Cards.PaperTrade(ticker, listed.AddDays(1), buy, 45m, listed.AddDays(6), sale, null, 1, Listed: listed, Target: 60m), stored), [], null);
+        string ClosedTip(params PaperBoughtView[] trades) => TableHeadingsOf(marks.PaperBought(new PaperPageView([], [], trades, [], new EquityBrief.Core.Cards.PaperNotBought([]), [], null), new PaperLink("500", Closed: true)), "paper-bought").Tipped.Single(one => one.Heading == "Result").Says;
+        PickCell Pick(string ticker, decimal buy, string status, decimal? sale, double? stored) => new(ticker, null, listed, "plan", buy, 45m, 60m, status, 4, stored, null, null, null, listed.AddDays(6), 43m, 40) { Sale = sale };
+        string PicksTip(params PickCell[] rows) => TableHeadingsOf(marks.PicksTable(rows, named: true), "picks-table").Tipped.Single(one => one.Heading == "Result").Says;
+        var gapped = Closed("GAPX", 44.60m, 43m, -1.40);
+        var own = Closed("BBB", 50m, 60m, 9.9);
+
+        Assert.Equal((-1.40, 2.0), (gapped.Closed!.Risks!.Value, own.Closed!.Risks!.Value));
+        Assert.EndsWith(" " + MarkRenderer.InItsListingsRisk, ClosedTip(own, gapped), StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkRenderer.InItsListingsRisk, ClosedTip(own), StringComparison.Ordinal);
+        Assert.Contains("data-result=\"-1.4\"", marks.PicksTable([Pick("GAPX", 44.60m, PickStatus.Stopped, 43m, -1.40)], named: true), StringComparison.Ordinal);
+        Assert.EndsWith(" " + MarkRenderer.InItsListingsRisk, PicksTip(Pick("BBB", 50m, PickStatus.Target, 60m, 2), Pick("GAPX", 44.60m, PickStatus.Stopped, 43m, -1.40)), StringComparison.Ordinal);
+
+        PickCell[][] silent =
+        [
+            [Pick("BBB", 50m, PickStatus.Target, 60m, 2)],
+            [Pick("GAPX", 44.60m, PickStatus.Open, null, -1.40)],
+            [Pick("GAPX", 44.60m, PickStatus.NotBought, 43m, -1.40) with { NotTaken = "no free cash in the account" }],
+            [Pick("GAPX", 44.60m, PickStatus.Stopped, 43m, null)],
+        ];
+
+        Assert.All(silent, rows => Assert.DoesNotContain(MarkRenderer.InItsListingsRisk, PicksTip(rows), StringComparison.Ordinal));
+    }
+
     [Fact]
     public void APastPicksTableSaysInEachHeadingWhatItsColumnHoldsWithTheStocksColumnOrWithout()
     {

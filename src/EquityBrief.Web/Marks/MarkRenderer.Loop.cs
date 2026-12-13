@@ -33,7 +33,8 @@ public sealed partial class MarkRenderer
 {
     public const string LoopPoints = "points";
 
-    // A total or a difference in its unit: a book's in points of the buy, a swing family's in risks.
+    // A figure a trade or a month makes, in its unit: a book's in points of the buy, a swing family's in risks. A total is
+    // never drawn this way, since "per $1 risked" over many trades reads as a rate.
     static string LoopFigure(string unit, double? value) =>
         value is not { } held
             ? "<span class=\"degraded\">none</span>"
@@ -41,8 +42,36 @@ public sealed partial class MarkRenderer
                 ? SignedTwo(held * 100) + " points"
                 : SignedTwo(held) + " risks";
 
-    static string LoopUnits(string unit, int count) =>
-        unit == LoopPoints ? Formatted($"{count} month(s)") : Formatted($"{count} trade(s)");
+    // A total or the difference of two, said as a total: a swing family's as the money made with $1 risked on each trade,
+    // a book's as its points added over its months.
+    static string LoopTotal(string unit, double? total, int? units = null) =>
+        total is not { } held
+            ? "<span class=\"degraded\">none</span>"
+            : SignedFigure(unit == LoopPoints ? held * 100 : held, 2, LoopAmount(unit, held)) + (unit == LoopPoints ? " points" : string.Empty) + LoopOver(unit, units);
+
+    // The same total with no markup, for a title or a tooltip.
+    static string LoopTotalSaid(string unit, double total, int units) =>
+        LoopAmount(unit, total) + (unit == LoopPoints ? " points" : string.Empty) + LoopOver(unit, units);
+
+    static string LoopAmount(string unit, double total) =>
+        unit == LoopPoints
+            ? Unsigned(total * 100, 2).ToString("+#,##0.00;-#,##0.00;0.00", Invariant)
+            : Unsigned(total, 2).ToString("+$#,##0.00;-$#,##0.00;$0.00", Invariant);
+
+    static string LoopOver(string unit, int? units) => (unit == LoopPoints, units) switch
+    {
+        (true, null) => " in all",
+        (true, 0) => " in all, with no month",
+        (true, { } held) => " in all over " + LoopCount(unit, held),
+        (false, null) => " in all, risking $1 on each trade",
+        (false, 0) => " in all, with no trade",
+        (false, 1) => " in all, risking $1 on 1 trade",
+        (false, { } held) => " in all, risking $1 on each of " + LoopCount(unit, held),
+    };
+
+    // How many trades a swing family's result ran over, or months a book's.
+    static string LoopCount(string unit, int count) =>
+        count.ToString("#,##0", Invariant) + (unit == LoopPoints ? (count == 1 ? " month" : " months") : (count == 1 ? " trade" : " trades"));
 
     // The rule a family's proposals were tested against, in the words the run stored.
     public string LoopRule(string family, string? current) =>
@@ -123,8 +152,8 @@ public sealed partial class MarkRenderer
 
         foreach (var choice in own)
         {
-            html.Append(Invariant, $"<tr data-choice=\"{Escaped(choice.Rule)}\" data-passed=\"{Flag(choice.Passed)}\"><td>{Escaped(ProcedureWords(choice.Rule))}</td><td>{Escaped(EquityBrief.Web.Marks.ReaderWords.Plain(choice.Words))}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td class=\"r num\">{(choice.Adjusted is { } adjusted ? adjusted.ToString("0.000", Invariant) : "not read")}</td><td>{(choice.Why is { } why ? Escaped(why) : choice.Passed ? "yes" : "no")}</td></tr>");
+            html.Append(Invariant, $"<tr data-choice=\"{Escaped(choice.Rule)}\" data-passed=\"{Flag(choice.Passed)}\"><td>{Escaped(ProcedureWords(choice.Rule))}</td><td>{Escaped(EquityBrief.Web.Marks.ReaderWords.Plain(CountsInWords(choice.Words)))}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{(choice.Units is { } units ? units.ToString(Invariant) : "none")}</td><td class=\"r num\">{(choice.Adjusted is { } adjusted ? adjusted.ToString("0.000", Invariant) : "not read")}</td><td>{(choice.Why is { } why ? Escaped(CountsInWords(why)) : choice.Passed ? "yes" : "no")}</td></tr>");
         }
 
         html.Append("</tbody></table></div><p class=\"loop-choices-note\">Each walks the setup's own variants and switches to the one with the best recent record each month. Making one the way the setup runs waits on your word; there is no press for it here.</p></div>");
@@ -468,7 +497,7 @@ public sealed partial class MarkRenderer
         string Side(IReadOnlyList<int> years, int units, double proposed, double current) =>
             years.Count == 0
                 ? "no test year"
-                : Formatted($"{(years.Count == 1 ? years[0].ToString(Invariant) : $"{years.Min()} to {years.Max()}")}, {LoopFigure(unit, proposed - current)} over {LoopUnits(unit, units)}");
+                : Formatted($"{(years.Count == 1 ? years[0].ToString(Invariant) : $"{years.Min()} to {years.Max()}")}, {LoopTotal(unit, proposed - current, units)}");
 
         var before = sides.BeforeProposed - sides.BeforeCurrent;
         var after = sides.AfterProposed - sides.AfterCurrent;
@@ -512,10 +541,10 @@ public sealed partial class MarkRenderer
 
         var gate = proposal.Adjusted is { } p
             ? Formatted($"<li data-part=\"gate\" data-adjusted=\"{p.ToString("R", Invariant)}\" data-held=\"{(proposal.Gate ? 1 : 0)}\">The gate: an adjusted p-value of {p.ToString("0.0000", Invariant)} over {proposal.Blocks} blocks of 63 sessions, against the bar of {LoopGate.Bar.ToString("0.0000", Invariant)}; {(proposal.Gate ? "at or under it" : "over it")}.</li>")
-            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The gate is not read: {proposal.Blocks} block(s) of 63 sessions, under the floor of {Blocks.Floor}.</li>");
-        var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {proposal.Counted} complete year(s) holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
-        var trimmed = Formatted($"<li data-part=\"trimmed\" data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\" data-held=\"{(proposal.Trimmed > 0 ? 1 : 0)}\">With the {LoopScreens.LeftOut} largest results by size left out of each side, the proposal's total less the rule's: {LoopFigure(proposal.Unit, proposal.Trimmed)}; {(proposal.Trimmed > 0 ? "above nothing" : "not above nothing")}.</li>");
-        var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopUnits(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
+            : Formatted($"<li data-part=\"gate\" data-adjusted=\"none\" data-held=\"0\">The gate is not read: {Counted(proposal.Blocks, "block", "blocks")} of 63 sessions, under the floor of {Blocks.Floor}.</li>");
+        var stable = Formatted($"<li data-part=\"stable\" data-counted=\"{proposal.Counted}\" data-better=\"{proposal.Better}\" data-held=\"{(proposal.Stable ? 1 : 0)}\">Stability: better in {proposal.Better} of the {Counted(proposal.Counted, "complete year", "complete years")} holding {fewest} {(book ? "months" : "trades")} a side, against three in five with the latest complete year counted and better; {(proposal.Stable ? "held" : "not held")}.</li>");
+        var trimmed = Formatted($"<li data-part=\"trimmed\" data-trimmed=\"{(proposal.Trimmed is { } t ? t.ToString("R", Invariant) : "none")}\" data-held=\"{(proposal.Trimmed > 0 ? 1 : 0)}\">With the {LoopScreens.LeftOut} largest results by size left out of each side, the proposal's total less the rule's: {LoopTotal(proposal.Unit, proposal.Trimmed)}; {(proposal.Trimmed > 0 ? "above nothing" : "not above nothing")}.</li>");
+        var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopCount(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
 
         html.Append(Invariant, $"<ul class=\"loop-verdict\">{gate}{stable}{trimmed}{counts}</ul>");
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-years\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><thead><tr>");
@@ -536,8 +565,8 @@ public sealed partial class MarkRenderer
             html.Append(year.Chosen is { } chosen
                 ? $"<td data-chosen=\"{Escaped(chosen)}\">{WithSignedFigures(Capitalised(App.IdeaWords.DipKeys(chosen, index)))}</td>"
                 : "<td data-chosen=\"none\" class=\"degraded\">no setting met the floors on the years before, so the year reads the rule today</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{LoopFigure(proposal.Unit, year.CurrentTotal)} over {LoopUnits(proposal.Unit, year.CurrentUnits)}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{LoopFigure(proposal.Unit, year.ProposedTotal)} over {LoopUnits(proposal.Unit, year.ProposedUnits)}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.CurrentTotal, year.CurrentUnits)}</td>");
+            html.Append(Invariant, $"<td class=\"r num\">{LoopTotal(proposal.Unit, year.ProposedTotal, year.ProposedUnits)}</td>");
             html.Append(Invariant, $"<td class=\"r\" data-better=\"{better}\">{better}</td></tr>");
         }
 

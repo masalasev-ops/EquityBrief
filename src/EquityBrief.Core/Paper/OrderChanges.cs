@@ -460,7 +460,7 @@ public static class OrderChanges
                 }
                 else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder)
                 {
-                    yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtWords(taken.Skipped)} {Under(revision)}")
+                    yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtUnder(revision, taken.Skipped)}")
                     {
                         Row = new OrderRow { Rule = RuleOf(account.Who) + " " + Under(revision), Note = NotBoughtWords(taken.Skipped) },
                     };
@@ -720,8 +720,16 @@ public static class OrderChanges
     {
         PaperAccount.UnderTheCash => Judge.PickerAccounts.NoCashOrder,
         PaperAccount.HeldAlready => Judge.PickerAccounts.HeldAlreadyOrder,
-        _ => "Not bought in your account: " + skipped,
+        _ => NotBoughtOpening + skipped,
     };
+
+    const string NotBoughtOpening = "Not bought in your account: ";
+
+    // The same for an order an earlier revision placed, its revision before the reason as its buys and sales name it: "not
+    // bought under revision 1: no cash at the open".
+    // see: Paper trading's last five trading days list every buy and sale, a replaced revision's labelled with its revision
+    public static string NotBoughtUnder(string revision, string skipped) =>
+        $"not bought {Under(revision)}: {NotBoughtWords(skipped)[NotBoughtOpening.Length..]}";
 
     // How far a close stands above a buy price, in the stock's typical daily moves.
     public static double MovesAbove(decimal close, decimal price, double typical) => Statistic.FromPrice(close - price) / typical;
@@ -776,14 +784,21 @@ public static class OrderChanges
     // Each take-profit a check of the session read as reached that tonight's bars did not sell, by name, said by its close: a
     // trade sells only at the next open after a close at or above its take-profit, so one that closed under it is still held
     // and one that closed at or over it sells at tomorrow's open, and neither is a difference; only one that closed at or over
-    // it and that its account neither sold nor set to sell is named where the night and the check differ.
+    // it and that its account neither sold nor set to sell is named where the night and the check differ. A trade is read off
+    // its own account, by who placed it and the night that listed it, so no other account's sale of the same stock, an earlier
+    // revision's among them, silences its line.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
     {
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
         {
             IndexOrders[] on = [.. indices.Where(index => index.Index == row.Index)];
-            PaperTrade[] trades = [.. on.SelectMany(index => index.Accounts.SelectMany(account => account.EveryTaken())).Where(trade => trade.Ticker == row.Ticker)];
+            PaperTrade[] trades =
+            [
+                .. on.SelectMany(index => index.Accounts.Where(account => account.Who == row.Who).SelectMany(account => account.EveryTaken())
+                    .Concat(PickerAccountsOf(index).Where(picker => picker.Who == row.Who).SelectMany(picker => picker.Orders).Where(pick => pick.NotBought is null && pick.Skipped is null).Select(pick => pick.Trade).OfType<PaperTrade>()))
+                    .Where(trade => trade.Ticker == row.Ticker && trade.ListedOn == row.Listed),
+            ];
 
             if (trades.Any(trade => trade.Ended == night && trade.Sale is not null))
             {
@@ -803,7 +818,7 @@ public static class OrderChanges
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, under its take-profit: still held");
             }
-            else if (trades.Any(trade => trade.Listed == row.Listed && trade.FiredOn == night) || trades.Any(trade => trade.Listed == row.Listed && trade.Ended is { } ended && ended > night))
+            else if (trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
             }
@@ -883,6 +898,15 @@ public static class OrderChanges
 
     public const string PaperOnly = " (paper only)";
 
+    // Words naming an account as a page or a message says them: "(paper only)" before the index, "version 1 of the AI stock
+    // picker (paper only) on the S&P 600". The name an order, a check and a stored row are kept under ends with it instead,
+    // and stays as it is.
+    public static string AsDrawn(string words) => PaperOnlyAfterTheIndex.Replace(words, PaperOnly + "${on}");
+
+    static readonly System.Text.RegularExpressions.Regex PaperOnlyAfterTheIndex = new(
+        @"(?<on> on the S&P \d{3}(?:, (?:its version|a fixed 5) under prompt [^\s|:]+)?) \(paper only\)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     public const string PartnerWho = "the trained partner";
 
     // Who a paper version of the picker is on an index, and the trained partner.
@@ -954,7 +978,7 @@ public static class OrderChanges
             }
         }
 
-        return text.ToString();
+        return AsDrawn(text.ToString());
     }
 
     public static string Price(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);

@@ -151,7 +151,7 @@ public sealed partial class WalkForwardTester
 
         foreach (var answer in answers?.Where(one => one.Side == ReleaseUsefulness.After) ?? [])
         {
-            output.WriteLine(FormattableString.Invariant($"{answer.Family}, {answer.Question} {answer.Answer} after the cutoff: {answer.Setups} setup(s), {answer.Winners} winning, a mean edge of {answer.MeanEdge:+0.000;-0.000}"));
+            output.WriteLine(FormattableString.Invariant($"{answer.Family}, {answer.Question} {answer.Answer} after the cutoff: {answer.Setups} setup(s), {answer.Winners} winning, a mean edge of {Core.SignedFigure.Of(answer.MeanEdge, "0.000")}"));
         }
 
         if (!print)

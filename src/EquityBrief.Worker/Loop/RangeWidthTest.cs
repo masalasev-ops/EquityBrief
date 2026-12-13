@@ -173,7 +173,7 @@ public sealed class RangeWidthTest(IClock clock, string databaseFile, string dat
         foreach (var row in rows.Where(one => one.Family == BuyRanges.AllSetups))
         {
             output.WriteLine(FormattableString.Invariant(
-                $"{Verb}: {row.Index} {row.Width,-10} {row.Years,-5} offered {row.Tally.Offered,7} bought {row.Tally.Bought,7} above {row.Tally.Above,6} below {row.Tally.Below,6} edge a pick {row.Tally.EdgePerPick,8:+0.000;-0.000} missed {row.Tally.MissedPerPick,7:0.000} kept out {row.Tally.SavedPerPick,7:0.000}{(row.Chosen ? "  chosen" : string.Empty)}"));
+                $"{Verb}: {row.Index} {row.Width,-10} {row.Years,-5} offered {row.Tally.Offered,7} bought {row.Tally.Bought,7} above {row.Tally.Above,6} below {row.Tally.Below,6} edge a pick {Core.SignedFigure.Of(row.Tally.EdgePerPick, "0.000"),8} missed {row.Tally.MissedPerPick,7:0.000} kept out {row.Tally.SavedPerPick,7:0.000}{(row.Chosen ? "  chosen" : string.Empty)}"));
         }
 
         return 0;

@@ -73,7 +73,8 @@ public partial class PlainWords
 
         // The phrases keep a term's meaning where it has two, and read figures in the reader's words.
         Assert.Equal("Above the top of its tenth 3.", ReaderText.Words("Above the upper edge of its tenth 3."));
-        Assert.Equal("The rule today -$3.59 per $1 risked over 106 trade(s), the change tried +$28.00 per $1 risked over 217 trade(s)", ReaderText.Words("The rule today -3.59 risks over 106 trade(s), the proposal +28.00 risks over 217 trade(s)"));
+        Assert.Equal("The rule today -$3.59 in all, risking $1 on each of 106 trades; the change tried +$1,028.00 in all, risking $1 on each of 217 trades", ReaderText.Words("The rule today -$3.59 in all, risking $1 on each of 106 trades; the proposal +$1,028.00 in all, risking $1 on each of 217 trades"));
+        Assert.Equal("A trade made -$0.21 per $1 risked.", ReaderText.Words("A trade made -0.21 risks."));
         Assert.Equal("Could this be luck: a chance of 0.1752 over 19 runs of 63 trading days, against the bar of 0.0042.", ReaderText.Words("The gate: an adjusted p-value of 0.1752 over 19 blocks of 63 sessions, against the bar of 0.0042."));
         Assert.Equal("The median trade's best close was 1.27 times its risk above its buy.", ReaderText.Words("The median trade's best close was 1.27 risks above its buy."));
 

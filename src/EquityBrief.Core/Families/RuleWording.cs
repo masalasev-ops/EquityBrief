@@ -1400,7 +1400,7 @@ public static class RuleWording
             FormattableString.Invariant($"; the business readings take {businessShare * 100:0} per cent of the splits; {trees} trees fitted over {rows} finished setups across the three indices");
 
         public static string Clipped(double labelLow, double labelHigh) =>
-            FormattableString.Invariant($", their edge clipped at {labelLow:+0.00;-0.00} and {labelHigh:+0.00;-0.00} moves");
+            FormattableString.Invariant($", their edge clipped at {SignedFigure.Of(labelLow, "0.00")} and {SignedFigure.Of(labelHigh, "0.00")} moves");
     }
 
     // LadderSeries.cs

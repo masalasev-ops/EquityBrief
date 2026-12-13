@@ -216,7 +216,7 @@ public sealed class NotebookFill(IClock clock, string databaseFile)
                     null, null, null,
                     beat ? IdeaTester.Passed : IdeaTester.Failed,
                     combination is null ? "No combination rested on enough fills."
-                        : beat ? FormattableString.Invariant($"Beat the traded plan from 2019: {later:+0.00;-0.00} against {traded:+0.00;-0.00} per $1 risked.")
+                        : beat ? FormattableString.Invariant($"Beat the traded plan from 2019: {Core.SignedFigure.Of(later, "0.00")} against {Core.SignedFigure.Of(traded, "0.00")} per $1 risked.")
                         : FormattableString.Invariant($"Did not beat the traded plan from 2019: {later:+0.00;-0.00;0.00} against {traded:+0.00;-0.00;0.00} per $1 risked."),
                     reader.GetString(9)));
             }

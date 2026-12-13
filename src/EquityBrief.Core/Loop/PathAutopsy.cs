@@ -67,7 +67,7 @@ public static class PathAutopsy
     // the rule's own.
     public static string Finding(IReadOnlyList<AutopsyFigure> figures, ExitChoice exit, double ownEdge, double edge) =>
         string.Join("; ", figures.Where(figure => figure.Figure is Best or StoppedUp).Select(figure => figure.Words))
-        + Invariant($"; {exit.Words} read {edge:+0.000;-0.000} risks a trade on the years it learned on against the rule's own {ownEdge:+0.000;-0.000}");
+        + Invariant($"; {exit.Words} read {SignedFigure.Of(edge, "0.000")} risks a trade on the years it learned on against the rule's own {SignedFigure.Of(ownEdge, "0.000")}");
 
     static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 }

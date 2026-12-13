@@ -472,7 +472,7 @@ public partial class FixtureExpectations
             text,
             StringComparison.Ordinal);
         Assert.Contains(
-            "  drift, the tone variant: reads the release readings; its per-rule test did not pass. Judged on the test years from the local model's cutoff of 2025-01-31 alone: 2025 to 2026, +0.000 risks over 20 units; beside it, the years before, read by a model trained after them: 2023 to 2024, +0.500 risks over 20 units.",
+            "  drift, the tone variant: reads the release readings; its per-rule test did not pass. Judged on the test years from the local model's cutoff of 2025-01-31 alone: 2025 to 2026, 0.000 risks over 20 units; beside it, the years before, read by a model trained after them: 2023 to 2024, +0.500 risks over 20 units.",
             text,
             StringComparison.Ordinal);
         Assert.Contains(

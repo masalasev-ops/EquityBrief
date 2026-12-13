@@ -847,7 +847,7 @@ Primary key: `session_date`, `worked_at`.
 **Inserted by the picks proof's step alone, and never updated or deleted, its triggers refusing both: every night's proof is kept for good.** A night holds one row; the step run again over the same result writes nothing. Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it.
 
 ### site_sweep
-Grain: one row per night and each time its site sweep was kept, from migration 195 at 24.56 (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules).
+Grain: one row per night and each time its site sweep was kept, from migration 195 at 24.56 (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules). Two sweeps of different reach may name one night, each a row of its own by the instant it started.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -857,12 +857,13 @@ Grain: one row per night and each time its site sweep was kept, from migration 1
 | `screens` | INTEGER | the pages it drew |
 | `assertions` | INTEGER | the assertions it made over them |
 | `found` | INTEGER | the count of its findings, Run's and each Home's drawing time left out |
-| `findings` | TEXT | JSON array, each finding: its page, its index, its filter, its kind and its words; the kind `drawn` is Run's or a Home's drawing time after the night, kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended) |
+| `findings` | TEXT | JSON array, each finding: its page, its index, its filter, its kind and its words; the kind `drawn` is Run's or a Home's drawing time after the night, kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended), and the kind `not checked` how many counts and links of a sweep of the main pages led to a page it does not draw, kept as information |
 | `kept_at` | TEXT | UTC instant the step wrote it |
+| `reach` | TEXT | `main pages` or `every page`, constrained in the table, what the sweep reached, from migration 210; a row stored before it reads `every page` (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own) |
 
 Primary key: `session_date`, `worked_at`.
 
-**Inserted by the site sweep's step alone, and never updated or deleted, its triggers refusing both: every night's sweep is kept for good.** A night holds one row a sweep; the step run again over the same result writes nothing. Home and the Run page read each night's newest row for the banner and the Run page's list; no rule reads it.
+**Inserted by the site sweep's step alone, and never updated or deleted, its triggers refusing both: every night's sweep is kept for good.** A night holds one row a sweep; the step run again over the same result writes nothing. Home and the Run page read the newest 20 rows of each reach, the banner from those whose findings stand; no rule reads it.
 
 ### unreliable_mark
 Grain: one row per run of the check's settling, stock, first session, reading and kind, from migration 179.

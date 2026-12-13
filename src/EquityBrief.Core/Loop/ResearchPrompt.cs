@@ -230,7 +230,7 @@ public static class ResearchPrompt
 
     static string Share(double share) => share.ToString("0%", CultureInfo.InvariantCulture);
 
-    static string Figure(double? figure) => figure is { } made ? made.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "not read";
+    static string Figure(double? figure) => figure is { } made ? SignedFigure.Of(made, "0.00") : "not read";
 
     // What an idea read from a prompt carrying the picker's winning picks was built on, naming them and the index they came from.
     public static string PickerWinsBuiltOn(string index) =>

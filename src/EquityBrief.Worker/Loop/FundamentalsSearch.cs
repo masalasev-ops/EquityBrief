@@ -132,6 +132,6 @@ public static class FundamentalsSearch
 
     // A setting's line: its key, its trades and mean edge, its years above nothing, and each year's edge.
     public static string Line(FundamentalsFigures one) =>
-        FormattableString.Invariant($"  {one.Setting.Key}: {(one.Passed ? "passed" : "did not pass")}; {one.Trades} trade(s), a mean edge of {(one.Edge is { } edge ? edge.ToString("+0.000;-0.000", CultureInfo.InvariantCulture) : "none")} risks; better in {one.YearsBetter} of {SweepFigures.Years} years, {one.RecentBetter} of the last {SweepIdeas.RecentYears}; ")
-        + string.Join(", ", one.Years.Select(year => FormattableString.Invariant($"{year.Year} {(year.Edge is { } held ? held.ToString("+0.00;-0.00", CultureInfo.InvariantCulture) : "none")} over {year.Trades}")));
+        FormattableString.Invariant($"  {one.Setting.Key}: {(one.Passed ? "passed" : "did not pass")}; {one.Trades} trade(s), a mean edge of {(one.Edge is { } edge ? Core.SignedFigure.Of(edge, "0.000") : "none")} risks; better in {one.YearsBetter} of {SweepFigures.Years} years, {one.RecentBetter} of the last {SweepIdeas.RecentYears}; ")
+        + string.Join(", ", one.Years.Select(year => FormattableString.Invariant($"{year.Year} {(year.Edge is { } held ? Core.SignedFigure.Of(held, "0.00") : "none")} over {year.Trades}")));
 }

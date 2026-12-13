@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Loop;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -25,7 +26,7 @@ public sealed partial class SinglePageApp
     {
         var html = new StringBuilder(ideas.Count == 0
             ? "<p class=\"empty\" data-ideas=\"none\" data-summary>No idea has been typed yet.</p>"
-            : string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-ideas=\"some\">Your newest {ideas.Count} idea(s), newest first.</p>"));
+            : MarkRenderer.CountsInWords(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-ideas=\"some\">Your newest {ideas.Count} idea(s), newest first.</p>")));
 
         html.Append(CultureInfo.InvariantCulture, $"<div class=\"idea-held idea-box\" data-idea-key=\"idea-box\"><form class=\"idea-press\" method=\"post\" action=\"{IdeaBoxRoute}\" data-idea-key=\"idea-box\"><label for=\"idea-words\">Your idea</label><textarea id=\"idea-words\" name=\"words\" rows=\"3\" maxlength=\"{IdeaBoxPrompt.MostCharacters}\" required></textarea><button type=\"submit\">Ask the model</button></form><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
 

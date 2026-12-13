@@ -20,12 +20,35 @@ public sealed record SiteSweepGroup(string Kind, string Heading, string Means, I
     public string Counted() => string.Join(", ", PerIndex().Select(index => string.Create(CultureInfo.InvariantCulture, $"{index.Count:N0} on {index.Index}")));
 }
 
-// A night's site sweep as the read surface worked it and the worker keeps it: the night it read, when it was worked, whether it
-// was clean, found something or did not run, the screens it drew and the assertions it made, and each finding. The banner Home
-// and the Run page draw while the newest night's sweep is not clean, and the phone message, are worded here alone.
+// A site sweep as the read surface worked it and the worker keeps it: the night it read, when it was worked, whether it was
+// clean, found something or did not run, the screens it drew and the assertions it made, each finding, and whether it reached
+// the main pages or every page. The banner Home and the Run page draw while a sweep's findings stand, and the phone message,
+// are worded here alone.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, string Outcome, int Screens, int Assertions, IReadOnlyList<SiteSweepFinding> Findings)
 {
+    // What a sweep reaches, as the store keeps it: the main pages, drawn after each night, or every page, drawn on Sunday and by
+    // hand. A result naming none reached every page.
+    public const string EveryPage = "every page";
+
+    public const string MainPages = "main pages";
+
+    public static IReadOnlyList<string> Reaches { get; } = [MainPages, EveryPage];
+
+    public string Reach { get; init; } = EveryPage;
+
+    // The commit the read surface that swept was built from, where its build names one, which the step that keeps the sweep
+    // names on its run log row after these words.
+    public string? Build { get; init; }
+
+    public const string BuiltFrom = "built from ";
+
+    // The flag the work after the night starts the sweep with, drawing the main pages alone.
+    public const string MainPagesFlag = "--main-pages";
+
+    public static string ReachOf(IReadOnlyCollection<string> arguments) => arguments.Contains(MainPagesFlag) ? MainPages : EveryPage;
+
     public const string Clean = "clean";
 
     public const string Found = "found";
@@ -60,47 +83,102 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Drawn = "drawn";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn];
+    // The counts and links of a sweep of the main pages that lead to a page it does not draw: neither held nor found.
+    public const string NotChecked = "not checked";
 
-    // Every finding but the background drawing times, which are information.
-    public IReadOnlyList<SiteSweepFinding> Raised => [.. Findings.Where(finding => finding.Kind != Drawn)];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn, NotChecked];
 
-    // Clean where every finding is a background drawing's time.
-    public static string OutcomeOf(IReadOnlyList<SiteSweepFinding> findings) => findings.Any(finding => finding.Kind != Drawn) ? Found : Clean;
+    static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or NotChecked;
+
+    // Every finding but the background drawing times and what was not checked, which are information.
+    public IReadOnlyList<SiteSweepFinding> Raised => [.. Findings.Where(finding => !Informs(finding))];
+
+    // Clean where every finding is information.
+    public static string OutcomeOf(IReadOnlyList<SiteSweepFinding> findings) => findings.All(Informs) ? Clean : Found;
+
+    // What a sweep of the main pages did not check: the counts and the links leading to pages it does not draw.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    public static SiteSweepFinding Unchecked(int counts, int links)
+    {
+        static string Of(int count, string one) => string.Create(CultureInfo.InvariantCulture, $"{count:N0} {one}{(count == 1 ? string.Empty : "s")}");
+
+        return new("the main pages", string.Empty, string.Empty, NotChecked, counts + links == 1
+            ? $"{Of(counts, "count")} and {Of(links, "link")} on them leads to a page this sweep does not draw, so it was not checked tonight."
+            : $"{Of(counts, "count")} and {Of(links, "link")} on them lead to pages this sweep does not draw, so they were not checked tonight.");
+    }
+
+    // That line as the Run page draws it beside the sweep, or none where every count and link led to a page it drew.
+    public string? NotCheckedTonight => Findings.FirstOrDefault(finding => finding.Kind == NotChecked)?.Words;
 
     // The file under the data root the read surface keeps the worked sweep in, which the worker's step stores.
     public const string KeptFile = "site-sweep.json";
 
-    // The nights the Run page lists, newest first.
+    // The sweeps of each reach the Run page lists, newest first.
     public const int RunNights = 20;
 
     // The findings the banner names before it points to the Run page.
     public const int BannerLines = 3;
 
-    // A page past its time to answer is slow and never wrong, and is worded and counted apart from a page that drew a fault.
-    public const string DrewWrong = "Some pages drew something wrong after last night's run.";
+    // The day the sweep ran in New York, as its words and the Run page name it.
+    public DateOnly RanOn => Time.SessionZones.NewYorkDay(WorkedAt);
 
-    public const string WereSlow = "Some pages were slow after last night's run.";
+    public string Ran => RanOn.ToString("dddd d MMM", CultureInfo.InvariantCulture);
 
-    public const string NotSwept = "The pages were not checked after last night's run.";
+    bool OfMainPages => Reach == MainPages;
 
-    public const string NotAllSwept = "Not every page was checked after last night's run.";
+    string AfterItsNight => "after the night of " + Night.ToString("d MMM", CultureInfo.InvariantCulture);
 
     // The page a finding of the sweep itself names, that it stopped short of every page, which no page drew wrong.
     // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
     public const string Itself = "the sweep";
 
-    public const string PhoneTitle = "The site sweep";
+    // The sweep's name, as its phone message and its sentences open.
+    public string Named => OfMainPages ? "The sweep of the main pages" : "The sweep of every page";
 
     public bool Warns => Outcome != Clean;
+
+    // Whether the sweep drew every page it reaches: one that did not run or stopped short says nothing of the pages it left.
+    public bool Finished => Outcome != NotRun && !StoppedShort;
 
     IReadOnlyList<SiteSweepFinding> Faults => [.. Raised.Where(finding => finding.Kind != Slow && finding.Page != Itself)];
 
     bool StoppedShort => Findings.Any(finding => finding.Page == Itself);
 
     // The opening: that pages drew something wrong, where one did; that not every page was checked, where the sweep stopped
-    // short; that pages were slow, where that is all it found; or that the sweep did not run.
-    public string Opening => Outcome == NotRun ? NotSwept : Faults.Count > 0 ? DrewWrong : StoppedShort ? NotAllSwept : WereSlow;
+    // short; that pages were slow, where that is all it found; or that the sweep did not run. A page past its time to answer is
+    // slow and never wrong. The sweep of the main pages names its night and the sweep of every page the day it ran, since the
+    // pages may say it on another day than the morning after.
+    public string Opening => OfMainPages
+        ? Outcome == NotRun ? $"The main pages were not checked {AfterItsNight}."
+            : Faults.Count > 0 ? $"Some main pages drew something wrong {AfterItsNight}."
+            : StoppedShort ? $"Not every main page was checked {AfterItsNight}."
+            : $"Some main pages were slow {AfterItsNight}."
+        : Outcome == NotRun ? $"The check of every page did not run on {Ran}."
+            : Faults.Count > 0 ? $"Some pages drew something wrong when every page was checked on {Ran}."
+            : StoppedShort ? $"The check of every page stopped before its end on {Ran}."
+            : $"Some pages were slow when every page was checked on {Ran}.";
+
+    // The sweeps whose findings still stand, of those given newest first by when they ran: of each reach every one that warns
+    // back to the last that finished, so a sweep that did not run or stopped short never clears an earlier one's findings. A
+    // sweep of every page that finished draws the main pages too, so it stands in place of any sweep of the main pages before
+    // it; a sweep of the main pages never clears what a sweep of every page found.
+    // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+    public static IReadOnlyList<SiteSweepResult> Standing(IReadOnlyList<SiteSweepResult> sweeps)
+    {
+        var every = sweeps.Where(sweep => !sweep.OfMainPages && sweep.Finished).Select(sweep => (DateTimeOffset?)sweep.WorkedAt).Max();
+
+        return [.. Reaches.SelectMany(reach => StandingOf(sweeps, reach).Where(sweep => !sweep.OfMainPages || every is not { } at || sweep.WorkedAt > at))];
+    }
+
+    // One reach's sweeps whose findings stand, newest first: the newest where it warns, and each before it that found something
+    // back to the last that finished.
+    public static IReadOnlyList<SiteSweepResult> StandingOf(IReadOnlyList<SiteSweepResult> sweeps, string reach)
+    {
+        SiteSweepResult[] own = [.. sweeps.Where(sweep => sweep.Reach == reach).OrderByDescending(sweep => sweep.WorkedAt)];
+        var finished = Array.FindIndex(own, sweep => sweep.Finished);
+
+        return [.. own.Take(finished < 0 ? own.Length : finished + 1).Where((sweep, place) => place == 0 ? sweep.Warns : sweep.Raised.Any(finding => finding.Page != Itself))];
+    }
 
     // The sentence after the opening: how many faults on how many pages and how many slow pages, or that the sweep did not run.
     public string Lead
@@ -109,7 +187,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         {
             if (Outcome == NotRun)
             {
-                return "Last night's sweep of the pages did not run, so nothing says whether every page drew its counts, states and links right.";
+                return Named + " did not run, so nothing says whether each drew its counts, states and links right.";
             }
 
             static string Of(int count, string one) => string.Create(CultureInfo.InvariantCulture, $"{count:N0} {one}{(count == 1 ? string.Empty : "s")}");
@@ -119,20 +197,20 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
             if (found.Length == 0)
             {
-                return string.Create(CultureInfo.InvariantCulture, $"The sweep stopped short after drawing {Screens:N0} pages and found nothing wrong on them:");
+                return string.Create(CultureInfo.InvariantCulture, $"{Named} stopped short after drawing {Of(Screens, "page")} and found nothing wrong on {(Screens == 1 ? "it" : "them")}:");
             }
 
-            return string.Create(CultureInfo.InvariantCulture, $"The sweep found {string.Join(" and ", found)} of the {Screens:N0} it drew:");
+            return string.Create(CultureInfo.InvariantCulture, $"{Named} found {string.Join(" and ", found)} of the {Screens:N0} it drew:");
         }
     }
 
     // The pages named, each counted once.
     static int PagesOf(IReadOnlyList<SiteSweepFinding> findings) => findings.Select(finding => finding.Page).Distinct(StringComparer.Ordinal).Count();
 
-    // The night's row on the Run page.
+    // The sweep's row on the Run page.
     public string Result => Outcome switch
     {
-        Clean => "Every page held",
+        Clean => OfMainPages ? "Every main page held" : "Every page held",
         NotRun => "The sweep did not run",
         _ => Faults.Count > 0 ? "Pages drew something wrong" : StoppedShort ? "Stopped short" : "Slow pages",
     };
@@ -158,7 +236,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Drawn, "How long pages took to draw after the night", "Run and each Home are drawn in the background once a job finishes, and the page opened answers from that drawing at once; a page past 3 seconds as first drawn after the night is timed again once nothing else runs, and held to 3 seconds by that time. This is information, not a fault."),
     ];
 
-    // The findings grouped by kind in the order of the words above.
+    // The findings grouped by kind in the order of the words above; what was not checked is one line of its own beside them.
     public IReadOnlyList<SiteSweepGroup> Grouped() =>
     [
         .. GroupWords
@@ -173,7 +251,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         NameOf(finding.Page)
         + (finding.Index.Length > 0 ? ", " + finding.Index : string.Empty)
         + (ViewOf(finding.Filter) is { Length: > 0 } view ? ", " + view : string.Empty)
-        + ": " + finding.Words;
+        + ": " + OrderChanges.AsDrawn(finding.Words);
 
     // The page a finding names, without the address after it.
     public static string NameOf(string page) => AddressOf(page) is { } address ? page[..^(address.Length + 3)] : page;
@@ -224,7 +302,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     {
         try
         {
-            return JsonSerializer.Deserialize<SiteSweepResult>(json, Options) is { } read && Outcomes.Contains(read.Outcome) ? read : null;
+            return JsonSerializer.Deserialize<SiteSweepResult>(json, Options) is { } read && Outcomes.Contains(read.Outcome) && Reaches.Contains(read.Reach) ? read : null;
         }
         catch (JsonException)
         {

@@ -143,12 +143,12 @@ public sealed partial class MarkRenderer
     static string CheckUpChecks(LoopProposalRow proposal)
     {
         var book = proposal.Unit == LoopPoints;
-        var ahead = proposal.Trimmed is { } trimmed ? LoopFigure(proposal.Unit, trimmed) : "none";
+        var ahead = proposal.Trimmed is { } trimmed ? LoopTotal(proposal.Unit, trimmed) + ", ahead of today's rule with" : "No total is held against today's rule with";
         var checks = new (string Part, bool Met, string Title, string Said)[]
         {
             ("gate", proposal.Gate, "Unlikely to be luck", Formatted($"{LoopPlain.Luck(proposal.Adjusted)} that this is luck. It had to be under {LoopPlain.Luck(LoopGate.Bar).ToLowerInvariant()}.")),
             ("stable", proposal.Stable, "Better in most years", Formatted($"Better in {proposal.Better} of {Counted(proposal.Counted, "full year", "full years")}. It needed {LoopScreens.StableOf} of {LoopScreens.StableIn}, with the latest one better.")),
-            ("trimmed", proposal.Trimmed > 0, "Not down to a few lucky trades", Formatted($"{ahead} ahead of today's rule with the {LoopScreens.LeftOut} biggest results on each side taken out.")),
+            ("trimmed", proposal.Trimmed > 0, "Not down to a few lucky trades", Formatted($"{ahead} the {LoopScreens.LeftOut} biggest results on each side taken out.")),
             ("counts", proposal.Counts, "Enough history", book
                 ? Formatted($"{Counted(proposal.Units, "month", "months")} of results. It needed {LoopScreens.BookMonths}.")
                 : Formatted($"{Counted(proposal.Units, "trade", "trades")} in all. It needed {LoopScreens.SwingTrades}.")),
@@ -176,7 +176,7 @@ public sealed partial class MarkRenderer
 
         const int Width = 420;
         const int Label = 86;
-        const int Figures = 56;
+        const int Figures = 78;
         const int Row = 34;
         var book = proposal.Unit == LoopPoints;
         double Shown(double total) => book ? total * 100 : total;
@@ -204,13 +204,13 @@ public sealed partial class MarkRenderer
             html.Append(Formatted($"<text class=\"cu-year\" x=\"0\" y=\"{y + 20}\">{year.Year}{(year.Complete ? string.Empty : " so far")}</text>"));
             html.Append(Bar(Shown(year.CurrentTotal), y + 4, "cu-rule"));
             html.Append(Bar(Shown(year.ProposedTotal), y + 17, "cu-new"));
-            html.Append(Formatted($"<text class=\"cu-fig\" x=\"{Width}\" y=\"{y + 13}\" text-anchor=\"end\">{Shown(year.CurrentTotal):+0.0;-0.0;0.0}</text>"));
-            html.Append(Formatted($"<text class=\"cu-fig cu-fig-new\" x=\"{Width}\" y=\"{y + 27}\" text-anchor=\"end\">{Shown(year.ProposedTotal):+0.0;-0.0;0.0}</text>"));
+            html.Append(Formatted($"<text class=\"cu-fig\" x=\"{Width}\" y=\"{y + 13}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.CurrentTotal)}</text>"));
+            html.Append(Formatted($"<text class=\"cu-fig cu-fig-new\" x=\"{Width}\" y=\"{y + 27}\" text-anchor=\"end\">{LoopAmount(proposal.Unit, year.ProposedTotal)}</text>"));
             html.Append("</g>");
         }
 
         html.Append("</svg>");
-        html.Append($"<p class=\"cu-note\">{(book ? "Points ahead of the easy alternative in each year." : "Gain over the easy alternative in each year, for every $1 risked on a trade.")}{(years.Any(year => !year.Complete) ? " A year still running does not count." : string.Empty)}</p>");
+        html.Append($"<p class=\"cu-note\">{(book ? "Each year's total points ahead of the easy alternative." : "Each year's total gain over the easy alternative, risking $1 on each trade.")}{(years.Any(year => !year.Complete) ? " A year still running does not count." : string.Empty)}</p>");
 
         return html.ToString();
     }
@@ -244,7 +244,7 @@ public sealed partial class MarkRenderer
                 {
                     var result = ResultOf(proposal, put, words);
 
-                    html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td class=\"num\">{Escaped(LoopPlain.Luck(proposal.Adjusted))}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopFigure(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
+                    html.Append($"<tr data-proposal=\"{Escaped(proposal.Proposal)}\" data-passed=\"{(proposal.Passed ? 1 : 0)}\"><td>{Escaped(LoopPlain.Tried(proposal))}</td><td class=\"num\">{Escaped(LoopPlain.Luck(proposal.Adjusted))}</td><td class=\"num\">{proposal.Better.ToString(Invariant)} of {proposal.Counted.ToString(Invariant)}</td><td class=\"r num\">{LoopTotal(proposal.Unit, proposal.Trimmed)}</td><td class=\"cu-result\" data-result=\"{Escaped(result)}\">{Escaped(result)}</td></tr>");
                 }
 
                 html.Append("</tbody></table></div>");

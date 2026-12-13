@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# The sweep of every page: what the scheduler calls on Sundays at 23:00 UTC, through tools/scheduled, and the one command that
+# sweeps every page by hand, as after a merge that changes pages. It runs from a clean copy of the committed code, as
+# tools/verdict-sums builds one: main's own commit, read from the main branch with no fetch whatever branch the checkout is on,
+# exported whole with `git archive` into the data root's folder of nights, one folder a commit, built once in Release and reused
+# where a night built that commit already, with the read surface built into it where it holds none. So the pages swept are the
+# merged ones, and a read surface serving from the checkout's own build is neither swept nor written over. The data root and the
+# secrets file are the checkout's, each named by absolute path, so the copy never finds, creates or writes a store of its own.
+# A main holding a commit origin/main does not have is refused before any worker exists.
+#
+# The worker's site-sweep verb waits by itself, up to 4 hours, for the night, the drain, a step of the monthly run, the AI stock
+# picker and the Sunday research, then sweeps every page of the newest night and of the twenty nights before it, stopping between
+# two pages where a night is due or running, and stores its row.
+#
+#   tools/site-sweep            every page, swept and stored
+#   tools/site-sweep --nights   the same, as Sunday's task calls it
+#   tools/site-sweep --check    print what a run would build and run, and run nothing
+set -euo pipefail
+
+# see: A script is read whole before it runs, so an edit to it never reaches a run already going
+# see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
+{
+# The root in the form the platform's own tools read, as tools/nightly reads it.
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && (pwd -W 2>/dev/null || pwd))"
+cd "$root"
+
+data="${EquityBrief__DataRoot:-$root/data}"
+case "$data" in
+    /*|[A-Za-z]:*) ;;
+    *) data="$root/$data" ;;
+esac
+mkdir -p "$data"
+
+check=0
+
+for argument in "$@"; do
+    case "$argument" in
+        --check) check=1 ;;
+        --nights) ;;
+        *) echo "site-sweep: '$argument' is not an argument this script takes" >&2; exit 1 ;;
+    esac
+done
+
+refuse() {
+    echo "site-sweep: refused before any worker exists: $1" >&2
+    exit 1
+}
+
+branch="$(git symbolic-ref --short -q HEAD || true)"
+commit="$(git rev-parse --verify -q 'refs/heads/main^{commit}' || true)"
+
+if [ -z "$commit" ]; then
+    refuse "the checkout holds no main branch, so no build was made"
+fi
+
+short="${commit:0:12}"
+note="built from $short"
+
+if [ "$branch" != "main" ]; then
+    note="$note, main's own commit while the checkout is on '${branch:-no branch}'"
+fi
+
+if git rev-parse --verify -q refs/remotes/origin/main >/dev/null; then
+    ahead="$(git rev-list --count "origin/main..$commit")"
+
+    if [ "$ahead" != 0 ]; then
+        refuse "main holds $ahead commit(s) origin/main does not have, so no build was made from it"
+    fi
+
+    behind="$(git rev-list --count "$commit..origin/main")"
+
+    if [ "$behind" != 0 ]; then
+        note="$note, $behind commit(s) behind origin/main"
+    fi
+else
+    note="$note, with no origin/main to read against"
+fi
+
+copies="$data/nights"
+copy="$copies/$short"
+secrets="$root/src/EquityBrief.Worker/appsettings.Secrets.json"
+
+worker_in() {
+    find "$1/src/EquityBrief.Worker/bin/Release" -name EquityBrief.Worker.dll 2>/dev/null | head -n 1 || true
+}
+
+surface_in() {
+    find "$1/src/EquityBrief.Api/bin/Release" -name EquityBrief.Api.dll 2>/dev/null | head -n 1 || true
+}
+
+built="$(worker_in "$copy")"
+
+if [ "$check" = 1 ]; then
+    if [ -n "$built" ]; then worker="built already"; else worker="to build"; fi
+    if [ -n "$(surface_in "$copy")" ]; then surface="built already"; else surface="to build"; fi
+    echo "site-sweep: would run $commit, $note"
+    echo "site-sweep: copy $copy, $worker, its read surface $surface"
+    echo "site-sweep: data root $data"
+    echo "site-sweep: secrets read from $secrets, none copied"
+    echo "site-sweep: would wait for the night, the drain, the monthly run, the AI stock picker and the Sunday research, then sweep every page of the newest night and of the twenty nights before it"
+    exit 0
+fi
+
+if [ -z "$built" ]; then
+    started=$SECONDS
+    rm -rf "$copy" "$copy.partial"
+    mkdir -p "$copy.partial"
+    git archive "$commit" | tar -x -C "$copy.partial"
+    dotnet build "$copy.partial/src/EquityBrief.Worker" -c Release --nologo -v quiet
+    dotnet build "$copy.partial/src/EquityBrief.Api" -c Release --nologo -v quiet
+    mv "$copy.partial" "$copy"
+    built="$(worker_in "$copy")"
+
+    if [ -z "$built" ]; then
+        echo "site-sweep: the build of $short left no worker assembly under $copy" >&2
+        exit 1
+    fi
+
+    note="$note, built in $((SECONDS - started)) s"
+else
+    note="$note, build reused"
+fi
+
+# The off-peak run, the local run, the monthly run and the verdict sums build the worker alone into the same copy.
+if [ -z "$(surface_in "$copy")" ]; then
+    dotnet build "$copy/src/EquityBrief.Api" -c Release --nologo -v quiet
+fi
+
+if [ -z "$(surface_in "$copy")" ]; then
+    echo "site-sweep: the build of $short left no read surface under $copy, so no page was swept" >&2
+    exit 1
+fi
+
+touch "$copy"
+. "$root/tools/nights-keep"
+keep_nights "$copies" "$copy" "$data/night.build"
+
+echo "site-sweep: $note"
+
+export EquityBrief__DataRoot="$data"
+export EquityBrief__SecretsFile="$secrets"
+
+exec dotnet "$built" site-sweep --nights
+}

@@ -268,24 +268,27 @@ static DateTimeOffset RunTheSurface(StoreLocation store, EquityBrief.Core.Time.I
     return from;
 }
 
-// The night's site sweep, run by the work after the night once its order changes are written and by hand: the read surface
-// sweeps every screen of the store this worker writes and keeps its result, which is then stored as the night's row, and where
-// it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface kept alone. The night's sweep
-// draws the newest night's views alone; with '--nights', the job of its own on Sunday, each of the twenty nights before it as well.
+// The site sweep: the read surface sweeps the pages of the store this worker writes and keeps its result, which is then stored as
+// a row of its own, and where it was not clean one phone message sent where a topic is saved; '--keep' stores what the surface
+// kept alone. The work after the night sweeps the main pages, with '--main-pages', once its order changes are written. The job of
+// its own on Sunday, with '--nights', and the verb by hand sweep every page, the newest night's and the twenty before it's.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
+// see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
 // see: The sweep stops between two pages where a night is due or running, and the twenty nights' sweep is a job of its own on Sunday
-static async Task<int> SiteSweepVerb(string[] args)
+static async Task<int> SiteSweepVerb(string[] args, bool afterNight = false)
 {
     var configuration = Configuration();
     var store = new StoreLocation(configuration[StoreLocation.DataRootKey] ?? string.Empty);
     var clock = SystemClock.ForUnitedStatesSessions();
-    string[] flags = args.Contains(EquityBrief.Core.Paper.SiteSweepResult.NightsFlag, StringComparer.Ordinal) ? [EquityBrief.Core.Paper.SiteSweepResult.NightsFlag] : [];
+    var keep = args.Contains("--keep", StringComparer.Ordinal);
+    var reach = EquityBrief.Core.Paper.SiteSweepResult.ReachOf(args);
+    string[] flags = reach == EquityBrief.Core.Paper.SiteSweepResult.MainPages ? [EquityBrief.Core.Paper.SiteSweepResult.MainPagesFlag] : [EquityBrief.Core.Paper.SiteSweepResult.NightsFlag];
 
-    // The twenty nights' sweep begins beside none of the night, the picker, the monthly run and the Sunday research, waiting for
+    // The sweep of every page begins beside none of the night, the picker, the monthly run and the Sunday research, waiting for
     // them up to its bound and running nothing where one still holds. It says it waits while it waits, and names itself as
     // running once its wait has ended.
     // see: A run waiting for its time or for another run holds nothing back until ten minutes before its own work begins
-    if (flags.Length > 0 && !args.Contains("--keep", StringComparer.Ordinal))
+    if (reach == EquityBrief.Core.Paper.SiteSweepResult.EveryPage && !keep)
     {
         using var waiting = RunningWork.Waiting(store.DataRoot, args[0]);
 
@@ -298,14 +301,14 @@ static async Task<int> SiteSweepVerb(string[] args)
     }
 
     // Run from the work after the night it is named by that work's own file.
-    using var sweeping = args.Length > 0 ? RunningWork.Begin(store.DataRoot, args[0], waited: true) : null;
+    using var sweeping = afterNight ? null : RunningWork.Begin(store.DataRoot, args[0], waited: true);
 
-    var from = args.Contains("--keep", StringComparer.Ordinal) ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
+    var from = keep ? (DateTimeOffset?)null : RunTheSurface(store, clock, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage, flags);
 
     try
     {
         var kept = await new EquityBrief.Worker.Paper.SiteSweepKeeper(clock, store.DatabaseFile, store.DataRoot, PhoneOf(configuration, EquityBrief.Worker.Paper.SiteSweepKeeper.Stage))
-            .KeepAsync(Console.Out, from);
+            .KeepAsync(Console.Out, from, keep ? null : reach);
 
         return kept is { Warns: true } ? 1 : 0;
     }
@@ -1218,7 +1221,7 @@ static async Task<int> JudgeReplayVerb(string[] args)
 
 // The work after the night, the process the night starts as its last step, or by hand: it waits for the night to let go of its
 // lock, writes the night's order changes for every live rule, book and account, waits for the operator's surface to draw the
-// night's Home, Plans and Run, and then runs the proof of the pages against the accounts and the sweep of every screen. While it
+// night's Home, Plans and Run, and then runs the proof of the pages against the accounts and the sweep of the main pages. While it
 // waits it says so and holds nothing back; while it writes, proves and sweeps it names itself as running.
 // see: The night's order changes are written as the night ends and its first pages drawn before the proof and the sweep, which wait for them
 static async Task<int> AfterNightRun(string[] args)
@@ -1258,7 +1261,7 @@ static async Task<int> AfterNightRun(string[] args)
     using (RunningWork.Begin(store.DataRoot, RunningWork.AfterNight, waited: true))
     {
         await PicksProofVerb([]);
-        await SiteSweepVerb([]);
+        await SiteSweepVerb([EquityBrief.Core.Paper.SiteSweepResult.MainPagesFlag], afterNight: true);
     }
 
     return written;
@@ -2717,7 +2720,7 @@ static int NoVerb()
         "'fill-odds --index <code>' prints the live rules' past orders it would read, and with '--word' walks them and writes how often each band and days left filled, " +
         "'picks-proof' has the read surface prove the pages against the accounts and keeps its result as the newest night's row, a night it left no result for as not run, and sends one phone message where it did not pass, as the work after the night does once its order changes are written, with '--keep' keeping what the surface kept alone, " +
         "'account-audit' replays every account on the three indices from its first day and prints each breach of a sizing or gate rule from the day it began, as of the newest night or the one '--night <yyyy-MM-dd>' names, writing nothing, " +
-        "'site-sweep' has the read surface sweep every screen of the newest night and keeps its result as the night's row, a night it left no result for as not run, and sends one phone message where it was not clean, as the work after the night does once its order changes are written, with '--keep' keeping what the surface kept alone and '--nights' sweeping each of the twenty nights before it as well, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does, " +
+        "'site-sweep' has the read surface sweep every page of the newest night and the twenty nights before it and keeps its result as a row of its own, one that left no result as not run, and sends one phone message where it was not clean, once no night, drain, monthly step, research run or run on the local model holds its lock, as the Sunday job does with '--nights', with '--main-pages' sweeping the main pages alone, as the work after the night does once its order changes are written, and with '--keep' keeping what the surface kept alone, " +
         "'off-peak' runs the off-peak run's steps one after another, each a process of its own and its lines kept with their times, and answers 3 where one is going already, " +
         "'verdict-sums' waits for the night, the AI stock picker, the picks proof, the site sweep, a fill check and the monthly run, whoever started them, reads the Treasury's 3-month bills a year a request and stores the S&P 500's pullback walked as one account over each half of its record and as its live account with each one's Sharpe ratio and worst fall beside its fund's, ending at once where another sums run waits or runs, with '--proof' writing the proof page under the data root and no row and '--treasury <folder>' reading the Treasury's yearly files captured there, " +
         "'writers' names every writer running, each worker process and the night's lock, with the run log's newest rows, and answers 3 where any runs, which tools/merge refuses on, " +

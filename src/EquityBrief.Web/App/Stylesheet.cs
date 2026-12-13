@@ -746,7 +746,8 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .loop-row summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;cursor:pointer;font-size:14px}
 .loop-row .lr-name{font-weight:600}
 .loop-row .lr-change{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;color:var(--ink-2)}
-.loop-row .lr-years,.loop-row .lr-trimmed,.loop-row .lr-count{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.loop-row .lr-figures{flex:1 1 100%;min-width:0;font-size:13px;line-height:1.5;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.loop-row .lr-sep{color:var(--soft)}
 .loop-yearbars,.ledger-edge-bars,.ledger-decile-strip{display:block;margin:6px 0 2px;max-width:100%}
 .loop-yearbars .yb-axis,.ledger-edge-bars .yb-axis{stroke:var(--hair-2);stroke-width:1}
 .loop-yearbars .yb-this{fill:var(--ink-2)}
@@ -1665,7 +1666,7 @@ th.tipped:hover .head-tip,th.tipped:focus-within .head-tip{display:block}
 .sk-plan p.sk-note{margin-top:6px;font-size:13px;color:var(--ink);border-left:2px solid var(--hair-2);padding-left:8px}
 .sk-sold-h{margin:16px 0 8px;font:600 14px var(--sans);color:var(--ink-2)}
 .sk-state{display:inline-block;font:600 12px var(--sans);border:1px solid var(--hair-2);border-radius:6px;padding:2px 8px}
-.sk-plan dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.sk-plan dl{display:grid;grid-template-columns:minmax(36%,1fr) fit-content(60%);gap:4px 12px;margin:8px 0;font-size:14px} .sk-plan dt{color:var(--ink-2)} .sk-plan dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .sk-shown{font-size:13px;margin-top:6px}
 @media (max-width:700px){.qualified,.qualified tbody{display:block} .qualified thead{display:none} .qualified tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--hair)} .qualified td{border:0;padding:0;white-space:normal} .qualified td:nth-child(3){grid-column:1/-1;grid-row:2;color:var(--ink-2)}}
 .own-plan{margin:8px 0 0;padding-left:18px} .chart-flags-said{font-size:13px;margin:0 0 6px}

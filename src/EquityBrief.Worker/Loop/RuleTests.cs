@@ -641,7 +641,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         return FormattableString.Invariant($"{rule.Family}, {rule.Rule}: {rule.RankingWords}")
@@ -1752,7 +1752,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         return FormattableString.Invariant($"{rule.Family}, {rule.Rule}: its exposure graded at the breadth floor {rule.ExposureFloor:0.00}, walked unregistered and written nowhere, {Side(rule.Exposure!, inTestYears)} over the test years, against its own {Side(rule.Trades ?? [], inTestYears)}");
@@ -1769,7 +1769,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         // From the operator's order of 2026-11-14 a live book's months at each stop and take-profit beside its own.
@@ -1779,7 +1779,7 @@ public static class RuleTests
 
             return kept.Length == 0
                 ? "no month ended"
-                : FormattableString.Invariant($"{kept.Average(month => month.Edge!.Value) * 100:+0.00;-0.00} points a month over {kept.Length} month(s)");
+                : FormattableString.Invariant($"{Core.SignedFigure.Of(kept.Average(month => month.Edge!.Value) * 100, "0.00")} points a month over {kept.Length} month(s)");
         }
 
         return (rule.Beside ?? []).Select(beside =>
@@ -1887,7 +1887,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         return FormattableString.Invariant($"{rule.Family}, {rule.Rule}: its target standing as a sell order, walked unregistered and written nowhere, {Side(rule.StandingTarget!, inTestYears)} over the test years, against its own {Side(rule.Trades ?? [], inTestYears)}");
@@ -1915,7 +1915,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         return FormattableString.Invariant($"{rule.Family}, {rule.Rule}: ordered by the expected value of the setups like each listing, walked unregistered and written nowhere, {Side(rule.Expected!, inTestYears)} over the test years, against its own {Side(rule.Trades ?? [], inTestYears)}");
@@ -2129,7 +2129,7 @@ public static class RuleTests
 
             return edged.Length == 0
                 ? FormattableString.Invariant($"{kept.Length} trade(s), none ended")
-                : FormattableString.Invariant($"{kept.Length} trade(s) at {edged.Average(unit => unit.Edge!.Value):+0.000;-0.000} risks");
+                : FormattableString.Invariant($"{kept.Length} trade(s) at {Core.SignedFigure.Of(edged.Average(unit => unit.Edge!.Value), "0.000")} risks");
         }
 
         if (tone.Cutoff is not { } cutoff)
