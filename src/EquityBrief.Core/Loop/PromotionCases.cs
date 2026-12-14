@@ -58,7 +58,11 @@ public sealed record PromotionRowView(
     DateOnly? RevisionFrom,
     PromotionRecord? Running,
     IReadOnlyList<PromotionCaseView> Variants,
-    (double Own, double Book)? OwnExit = null);
+    (double Own, double Book)? OwnExit = null)
+{
+    // The running revision's own result over the long history's years judged, none where no long test of it is stored.
+    public PromotionLong? Long { get; init; }
+}
 
 // The case for promotion's rows on one index, read off Paper trading's accounts as the core works them: each running revision
 // with each variant of it, both records over the same nights from the trades the account bought, the long history's test
@@ -84,6 +88,7 @@ public static class PromotionCases
         var sources = accountSources.ToDictionary(account => account.Key, StringComparer.Ordinal);
         var sessions = accountSessions ?? [];
         var rows = new List<PromotionRowView>();
+        var runningLong = PromotionRule.RunningLong(longRules ?? [], longYears);
 
         foreach (var head in views.Where(view => view.Standing == PaperAccountView.Live))
         {
@@ -105,7 +110,7 @@ public static class PromotionCases
                 var ran = PromotionRule.Record(book, [.. running.Select(Trade)], from, night) with { Listed = Listed(sources[head.Key], from, night) };
                 (PromotionLong Variant, PromotionLong Running)? judged = source.Tested is { } tested
                     && longYears.Where(year => year.Family == variant.Family && year.Rule == tested).ToArray() is { Length: > 0 } years
-                    ? PromotionRule.Long([.. years.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))])
+                    ? PromotionRule.Long(book, [.. years.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))])
                     : null;
                 var theirs = sources[head.Key].Trades.Where(one => one.Trade.ListedOn >= from).Select(one => (one.Trade.Ticker, one.Trade.ListedOn)).ToHashSet();
                 var named = PaperNames.VariantName(variant);
@@ -146,7 +151,10 @@ public static class PromotionCases
                 revision?.From,
                 PromotionRule.Record(book, [.. running.Select(Trade)], PromotionRule.SameFrom(runningFrom, runningFrom), night),
                 variants,
-                ownExits is not null && ownExits.TryGetValue(head.Family, out var exit) ? exit : null));
+                ownExits is not null && ownExits.TryGetValue(head.Family, out var exit) ? exit : null)
+            {
+                Long = runningLong.GetValueOrDefault(head.Family),
+            });
         }
 
         return rows;

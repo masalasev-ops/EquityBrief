@@ -2428,7 +2428,11 @@ public sealed partial class ReadApi : IComponent
         ORDER BY outcome IN ($ok, $shadow_fault) DESC, rowid DESC;
     ";
 
-    public async Task<IReadOnlyList<ForwardReturnRow>> ForwardReturnsAsync(string? ticker = null)
+    // Every listing's forward returns are one answer on every night's screens, and one stock's are read as asked for.
+    public Task<IReadOnlyList<ForwardReturnRow>> ForwardReturnsAsync(string? ticker = null) =>
+        ticker is null ? KeptAsync("forward-returns", () => ReadForwardReturnsAsync(null)) : ReadForwardReturnsAsync(ticker);
+
+    async Task<IReadOnlyList<ForwardReturnRow>> ReadForwardReturnsAsync(string? ticker)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -6879,7 +6883,7 @@ public sealed partial class ReadApi : IComponent
     // question about an instant and the answer is arithmetic over every row: a
     // retirement is a row like any other, and a query that returned only the
     // registrations would be a reader that could not see one.
-    public Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync() => KeptAsync("registered-candidates", Paper.RegisteredCandidatesAsync);
+    public Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync() => Paper.RegisteredCandidatesAsync();
 
     // The sweep answers recorded for an index before an instant, every run's, which a card reads to say its family's
     // sweep found no setting that passed the floors; and from 20.11 the figures each run stated where it stated them,

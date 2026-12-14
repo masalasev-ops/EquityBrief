@@ -777,12 +777,13 @@ public partial class ReadSurface
     {
         // The store's year holds two sessions, 10-01 and 10-02, and the fetcher kept 09-30 on the night of 10-01; a look-back
         // of two sessions reaches 09-30. Written nightly, the kept close is read; with the year written again by a refetch
-        // after the drop, it is not, the two standing on different bases.
-        static async Task<StandingCloses> Read(string observed)
+        // after the drop, it is not, the two standing on different bases. A bar of a session after the drop written late is no
+        // refetch of the year, and the kept close is read still.
+        static async Task<StandingCloses> Read(string observed, string newest = "2026-10-02T23:10:00Z")
         {
             using var store = new TemporaryStore().Migrated();
 
-            foreach (var (day, close, at) in new[] { ("2026-10-01", "102", observed), ("2026-10-02", "104", "2026-10-02T23:10:00Z") })
+            foreach (var (day, close, at) in new[] { ("2026-10-01", "102", observed), ("2026-10-02", "104", newest) })
             {
                 store.Execute($"INSERT INTO bar (ticker, session_date, open, high, low, close, volume, source, observed_at, raw_close) VALUES ('AAA', '{day}', '{close}', '{close}', '{close}', '{close}', 1000, 'bulk', '{at}', '{close}');");
             }
@@ -797,6 +798,7 @@ public partial class ReadSurface
         Assert.Equal(new StandingCloses(104m, 80m, 102m), await Read("2026-10-01T23:10:00Z"));
         Assert.Equal(new StandingCloses(104m, 80m, 102m), await Read("2026-10-02T23:59:59Z"));
         Assert.Equal(new StandingCloses(104m, null, 102m), await Read("2026-10-03T00:00:01Z"));
+        Assert.Equal(new StandingCloses(104m, 80m, 102m), await Read("2026-10-01T23:10:00Z", "2026-10-05T13:00:00Z"));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public sealed partial class ReadApi
     public async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>> StoredFiguresAsync(IReadOnlyCollection<string> rows)
     {
         var held = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.Ordinal);
-        var tests = new Dictionary<string, IReadOnlyList<(string Family, string Figure)>>(StringComparer.Ordinal);
+        var tests = new Dictionary<string, IReadOnlyDictionary<string, PromotionLong>>(StringComparer.Ordinal);
 
         await using var connection = Open();
 
@@ -39,18 +39,12 @@ public sealed partial class ReadApi
             {
                 if (!tests.TryGetValue(key[1], out var read))
                 {
-                    read =
-                    [
-                        .. (await RuleTestsAsync(key[1], LongTest.Long)).Years
-                            .GroupBy(year => (year.Family, year.Rule))
-                            .Select(rule => (rule.Key.Family, StoredFigures.Held(PromotionRule.Long([.. rule.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))]).Running.Figure))),
-                    ];
-                    tests[key[1]] = read;
+                    var (rules, years) = await RuleTestsAsync(key[1], LongTest.Long);
+
+                    tests[key[1]] = read = PromotionRule.RunningLong(rules, years);
                 }
 
-                string[] figures = [.. read.Where(one => one.Family == key[2] && one.Figure != StoredFigures.None).Select(one => one.Figure).Distinct(StringComparer.Ordinal)];
-
-                held[row] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { ["running"] = figures.Length > 0 ? figures : [StoredFigures.None] };
+                held[row] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { ["running"] = [StoredFigures.Held(read.GetValueOrDefault(key[2])?.Figure)] };
 
                 continue;
             }

@@ -127,12 +127,49 @@ public partial class FixtureExpectations
     [Fact]
     public void TheLongHistoryIsReadFromTheYearsItWasNotChosenOn()
     {
-        var (variant, running) = PromotionRule.Long([(2017, 10, 50.0, 10, -50.0), (2019, 10, 1.0, 10, 0.5), (2020, 10, 2.0, 10, 0.5)]);
+        var (variant, running) = PromotionRule.Long(false, [(2017, 10, 50.0, 10, -50.0), (2019, 10, 1.0, 10, 0.5), (2020, 10, 2.0, 10, 0.5)]);
 
         Assert.Equal(0.15, variant.Figure!.Value, 12);
         Assert.Equal(20, variant.Units);
         Assert.Equal(0.05, running.Figure!.Value, 12);
-        Assert.Null(PromotionRule.Long([(2018, 10, 1.0, 10, 0.5)]).Variant.Figure);
+        Assert.Null(PromotionRule.Long(false, [(2018, 10, 1.0, 10, 0.5)]).Variant.Figure);
+
+        // A book's months are stored as shares of its money: 24 months adding to -0.048 are -0.20 points a month.
+        Assert.Equal(-0.2, PromotionRule.Long(true, [(2019, 12, -0.03, 12, 0), (2020, 12, -0.018, 12, 0)]).Variant.Figure!.Value, 12);
+    }
+
+    // The running rule's own row, 5 over 10 trades and $0.50, where the side its variant was read against holds $0.30 over the
+    // nights that variant could trade, and never its benchmark's nought; a strategy whose running rule holds no row of its own,
+    // the $0.30; a book's in points; and none where no year from 2019 is stored or the test names no such rule.
+    [Fact]
+    public void TheRunningRulesLongResultIsItsOwnRowAndAHoldingStrategysIsInPoints()
+    {
+        static RuleTestRow Rule(string family, string rule, string standing) =>
+            new("run", "2026-12", family, rule, standing, "words", "against", "risks", 10, 9, 0.5, false, false, 5, 3, 1.0, true, false, null);
+
+        static RuleTestYearRow Year(string family, string rule, int year, int units, double total, int compared, double comparedTotal) =>
+            new(family, rule, year, true, units, total, compared, comparedTotal);
+
+        var read = PromotionRule.RunningLong(
+            [
+                Rule("breakout", "a variant", "variant"), Rule("breakout", "live", "live"),
+                Rule("dip", "a variant", "variant"),
+                Rule("heavyweight", "ours", "provisional"), Rule("quality", "ours", "live"), Rule("drift", "live", "live"),
+            ],
+            [
+                Year("breakout", "a variant", 2019, 10, 9.0, 10, 3.0), Year("breakout", "live", 2018, 10, 90.0, 10, 0), Year("breakout", "live", 2019, 10, 5.0, 10, 0),
+                Year("dip", "a variant", 2019, 10, 9.0, 10, 3.0),
+                Year("heavyweight", "ours", 2019, 12, -0.03, 12, 0), Year("heavyweight", "ours", 2020, 12, -0.018, 12, 0),
+                Year("quality", "ours", 2020, 12, 0.0072, 12, 0),
+                Year("drift", "live", 2018, 10, 5.0, 10, 0), Year("pullback", "gone", 2019, 10, 5.0, 10, 1.0),
+            ]);
+
+        Assert.Equal(["breakout", "dip", "heavyweight", "quality"], read.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(0.5, read["breakout"].Figure!.Value, 12);
+        Assert.Equal(0.3, read["dip"].Figure!.Value, 12);
+        Assert.Equal(-0.2, read["heavyweight"].Figure!.Value, 12);
+        Assert.Equal(24, read["heavyweight"].Units);
+        Assert.Equal(0.06, read["quality"].Figure!.Value, 12);
     }
 
     [Fact]

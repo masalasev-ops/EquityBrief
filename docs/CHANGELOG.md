@@ -7,6 +7,11 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html - the running rule's own long result in its own unit, at the 24.63 correction
+Repairs: By strategy and the case page read a running rule's result over the long history off the side its benchmark stands on, and drew a holding strategy's as a share of its money under a points unit.
+
+Was, 15.20's row One strategy at a time: "today's rule as chips with the revision trading and its results to 2018 and from 2019;"
+
 ### 2026-12-14 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - the Improvement loop redesigned for a researcher, at 24.63
 Authorised by: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill; Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it; The case page draws every variant of each running revision on a row of its own and folds none; A monthly test measures the rule trading at its start and the page names the revision it measured; A near miss is exactly one check short, read off the stored checks and worded alike on every page; No two variants of a strategy are drawn under one name; A learned score's change is said to be no real test only where its own side held no trade; No page of the Improvement loop works out a figure beyond counting stored rows; A withdrawn approval's row says what stands now; The Improvement loop's redesign is built before the take-profit stage and the full sweep waits for it
 

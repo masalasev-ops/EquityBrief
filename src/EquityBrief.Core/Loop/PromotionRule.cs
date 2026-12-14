@@ -1,6 +1,8 @@
 using EquityBrief.Core.Bars;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.History;
+using EquityBrief.Core.Ledger;
+using EquityBrief.Core.Paper;
 
 namespace EquityBrief.Core.Loop;
 
@@ -81,16 +83,40 @@ public static class PromotionRule
     }
 
     // A rule's test over the long history from the year the history counts from, its years before never read: the variant's
-    // total over its units, and from the same rows the running revision's total over its own.
-    public static (PromotionLong Variant, PromotionLong Running) Long(IReadOnlyList<(int Year, int Units, double Total, int ComparedUnits, double ComparedTotal)> years)
+    // total over its units, and from the same rows the running revision's total over its own. A book's months are stored as
+    // shares of its money and read here in points, as its paper record is.
+    public static (PromotionLong Variant, PromotionLong Running) Long(bool book, IReadOnlyList<(int Year, int Units, double Total, int ComparedUnits, double ComparedTotal)> years)
     {
         var judged = years.Where(year => LongLedger.ChosenOn(year.Year)).ToArray();
         var units = judged.Sum(year => year.Units);
         var compared = judged.Sum(year => year.ComparedUnits);
+        var scale = book ? 100.0 : 1.0;
 
         return (
-            new PromotionLong(units == 0 ? null : judged.Sum(year => year.Total) / units, units),
-            new PromotionLong(compared == 0 ? null : judged.Sum(year => year.ComparedTotal) / compared, compared));
+            new PromotionLong(units == 0 ? null : judged.Sum(year => year.Total) * scale / units, units),
+            new PromotionLong(compared == 0 ? null : judged.Sum(year => year.ComparedTotal) * scale / compared, compared));
+    }
+
+    // Each strategy's running rule over the long history from the year it counts from, by strategy, none where no year was
+    // judged: the live or provisional rule's own row, whose compared side is its benchmark's nought and no result of a rule's,
+    // and where the test holds no row of its own the side a variant was read against.
+    public static IReadOnlyDictionary<string, PromotionLong> RunningLong(IReadOnlyList<RuleTestRow> rules, IReadOnlyList<RuleTestYearRow> years)
+    {
+        var standing = rules.ToDictionary(rule => (rule.Family, rule.Rule), rule => rule.Standing);
+
+        return years
+            .Where(year => standing.ContainsKey((year.Family, year.Rule)))
+            .GroupBy(year => (year.Family, year.Rule))
+            .Select(rule =>
+            {
+                var variant = standing[rule.Key] == PaperAccountView.Variant;
+                var read = Long(BookSetups.IsBook(rule.Key.Family), [.. rule.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))]);
+
+                return (rule.Key.Family, Variant: variant, Read: variant ? read.Running : read.Variant);
+            })
+            .Where(rule => rule.Read.Figure is not null)
+            .GroupBy(rule => rule.Family, StringComparer.Ordinal)
+            .ToDictionary(family => family.Key, family => family.OrderBy(rule => rule.Variant).First().Read, StringComparer.Ordinal);
     }
 
     // The three conditions. A figure not yet read meets none it is needed for.
