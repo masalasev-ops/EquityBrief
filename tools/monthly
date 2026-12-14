@@ -91,13 +91,15 @@ if [ "$check" = 1 ]; then
     exit 0
 fi
 
+. "$root/tools/nights-keep"
+
 if [ -z "$built" ]; then
     started=$SECONDS
     rm -rf "$copy" "$copy.partial"
     mkdir -p "$copy.partial"
     git archive "$commit" | tar -x -C "$copy.partial"
     dotnet build "$copy.partial/src/EquityBrief.Worker" -c Release --nologo -v quiet
-    mv "$copy.partial" "$copy"
+    place_night "$copy.partial" "$copy"
     built="$(worker_in "$copy")"
 
     if [ -z "$built" ]; then
@@ -111,7 +113,6 @@ else
 fi
 
 touch "$copy"
-. "$root/tools/nights-keep"
 keep_nights "$copies" "$copy" "$data/night.build"
 
 echo "monthly: $note"

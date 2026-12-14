@@ -1,5 +1,30 @@
-# Sourced by the seven scripts that build the main checkout's commit into the data root's folder of nights, and
-# called once a script has built or reused its copy and touched it, before it starts the worker. It keeps three
+# Sourced by the seven scripts that build the main checkout's commit into the data root's folder of nights.
+#
+# place_night moves a built copy from its .partial folder to its own name. Windows refuses the move while any
+# process holds a file or a folder inside the copy, and such a hold is mostly a short one, so a refused move is asked
+# again a second apart, 120 times in all; one refused every time is named on stderr with what the system said and ends the
+# run, the partial left for the next run to remove. The copy takes its name in one step or not at all, so no run
+# ever starts from half a copy.
+# see: Each night is built from a clean copy of the main checkout's own commit and never from its working tree, and refuses only a checkout off main or ahead of the remote's main
+place_night() {
+    local partial="$1" copy="$2" asked=1 refused
+
+    until refused="$(mv "$partial" "$copy" 2>&1)"; do
+        if [ "$asked" -ge 120 ]; then
+            echo "nights: the copy was not moved into place in $asked tries: $refused" >&2
+            return 1
+        fi
+
+        asked=$((asked + 1))
+        sleep 1
+    done
+
+    if [ "$asked" -gt 1 ]; then
+        echo "nights: the copy moved into place on try $asked" >&2
+    fi
+}
+
+# keep_nights is called once a script has built or reused its copy and touched it, before it starts the worker. It keeps three
 # folders there and removes the rest: this run's copy, the copy night.build names, and the most recently touched
 # copy besides those. A .partial folder is removed too, since the run that built one has moved it into place before
 # it calls this. A copy that cannot be removed is named in one line on stderr and the run carries on. Nothing
