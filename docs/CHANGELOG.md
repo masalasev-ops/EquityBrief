@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/BUILD_PLAN.md - the tester's stage, 24.62, built before the take-profit stage, at the 24.62 ruling
+The operator's answer of 2026-12-13 (see: The tester leaves out the refused trades before the take-profit stage's long test runs).
+
+Was, the finishing order: "then 24.44's sign-off by a fresh session, after three nights in a row of clean sweeps on the current build; then the take-profit stage; and 24.45 after it."
+Was, the 24.45 bullet: "and after the take-profit stage, 24.61, which their ruling of 2026-12-08 makes the first stage after the sign-off (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator), and 24.62, which their ruling of 2026-12-13 plans ahead of any change being put to them"
+Was, 24.61's opening: "the first stage after phase 24's sign-off and ahead of 24.45"; its long test saying nothing of the trades the accounts refuse.
+Was, 24.62's opening: "after 24.61 and ahead of 24.45"; its walks: "the long test and its search for a better plan, 24.61's long test selling during the day among them"
+
 ### 2026-12-13 - docs/BUILD_PLAN.md - the tester's stage, 24.62, planned at the 24.62 ruling
 The operator's ruling of 2026-12-13 (see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike). Added: 24.62's section, its claims, its visible output and its place ahead of 24.45.
 

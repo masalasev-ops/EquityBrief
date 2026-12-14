@@ -15029,3 +15029,15 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
             phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
             session of its own.
+
+### 24.62 ruling - the tester's stage is built before the take-profit stage   2026-12-14
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answer of 2026-12-13, asked whether 24.62 should move ahead of 24.61: "yes build 24.62 first."
+Ruled:      24.62 is the first stage after phase 24's sign-off and 24.61 the next, so the take-profit's long test is walked once,
+            leaving out the trades the accounts would refuse (see: The tester leaves out the refused trades before the
+            take-profit stage's long test runs). `BUILD_PLAN.md`'s order, 24.61 and 24.62 say so.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    24.62, then 24.61, then 24.45.
