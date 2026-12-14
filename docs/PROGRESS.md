@@ -15097,7 +15097,30 @@ Not gated:  the rules' replay, the sweeps run by hand and the plan odds, which j
             placed too close.
 Before and after: both builds over a copy of the store each on C:, on the operator's yes of 2026-12-14, `loop-rules` on each
             index for 2026-12, the store read once to copy it and both copies deleted after.
-            The table of each rule on each index follows here once both runs have ended.
+            Both ended with no fault. A rule's result is its gain over the easy alternative summed over the test years, in times
+            its risk, and its odds are that luck alone did it. The trades left out are over the whole history walked, and a stock
+            they freed may be bought by a later listing, so the trades in the test years fall by fewer.
+
+            | Index | Rule | Left out | Trades | Result | Odds it is luck |
+            |---|---|---|---|---|---|
+            | S&P 500 | Pullback | 0 | 731 to 731 | +236.24 to +236.24 | 0.207 to 0.207 |
+            | S&P 500 | Breakout | 0 | 161 to 161 | +142.15 to +142.15 | 0.019 to 0.019 |
+            | S&P 500 | Earnings drift | 0 | 505 to 505 | -112.49 to -112.49 | 0.539 to 0.539 |
+            | S&P 500 | Short-term dip | 0 | 86 to 86 | +1.45 to +1.45 | 0.429 to 0.429 |
+            | S&P 400 | Pullback | 3 | 501 to 498 | +46.02 to +45.72 | 0.262 to 0.263 |
+            | S&P 400 | Breakout | 3 | 622 to 619 | +31.31 to +30.72 | 0.171 to 0.175 |
+            | S&P 400 | Earnings drift | 114 | 1,136 to 1,022 | +177.39 to +33.53 | 0.034 to 0.231 |
+            | S&P 400 | Short-term dip | 63 | 84 to 82 | +6.93 to +6.66 | 0.106 to 0.114 |
+            | S&P 600 | Pullback | 6 | 359 to 354 | +91.59 to +94.12 | 0.038 to 0.034 |
+            | S&P 600 | Breakout | 2 | 550 to 548 | +35.64 to +36.38 | 0.074 to 0.070 |
+            | S&P 600 | Earnings drift | 2 | 704 to 702 | +101.12 to +100.86 | 0.034 to 0.034 |
+            | S&P 600 | Short-term dip | 0 | 74 to 74 | +7.85 to +7.85 | 0.122 to 0.122 |
+
+            The Sector heavyweights, Quality at a fair price and the Fundamentals hold companies with no stop under half a
+            typical day, so none of their nine rules leaves a trade out or moves. Of the 220 rules and version choices walked, 79
+            moved and none changed whether it passed: one passed before and the same one after, the S&P 600's Fundamentals rule.
+            The S&P 400's drift is the one large move. Four fifths of its result came from trades whose stop sat so close that
+            each risked almost nothing, which no account would have placed.
             Every rule's version stands unmoved, read off the register's own check; no pinned file is edited.
 Found:      an account reads a next-open order's stop for being too close from the night's close, while the stop is placed
             from the price it filled at, so a buy opening far enough above the close is refused against the rule's own words.
