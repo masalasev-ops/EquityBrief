@@ -30,7 +30,9 @@ public sealed partial class PaperReads
 
     const string EveryTaken = "SELECT " + TakenColumns + " FROM taken_trade ORDER BY taken_at, ticker;";
 
-    public async Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync()
+    public Task<IReadOnlyList<CandidateRow>> RegisteredCandidatesAsync() => OnceAsync("registered-candidates", ReadRegisteredCandidatesAsync);
+
+    async Task<IReadOnlyList<CandidateRow>> ReadRegisteredCandidatesAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -64,7 +66,9 @@ public sealed partial class PaperReads
 
     // Every replay of a family rule the run log holds, each read back as where the rule's record counts from.
     // see: A family rule registered again keeps its record from its first registration where a replay of its stored nights reproduces every trade, and restarts at the change otherwise
-    public async Task<IReadOnlyList<FamilyReplayRow>> FamilyReplaysAsync()
+    public Task<IReadOnlyList<FamilyReplayRow>> FamilyReplaysAsync() => OnceAsync("family-replays", ReadFamilyReplaysAsync);
+
+    async Task<IReadOnlyList<FamilyReplayRow>> ReadFamilyReplaysAsync()
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

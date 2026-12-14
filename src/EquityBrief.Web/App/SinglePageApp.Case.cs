@@ -409,10 +409,8 @@ public sealed partial class SinglePageApp
 
             foreach (var row in index)
             {
-                var tested = row.Variants.Select(one => one.RunningLong).FirstOrDefault(one => one?.Figure is not null);
-
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", tested?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
-                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, tested))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
+                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, row.Long))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
                 html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"untested\">{EquityBrief.Core.Paper.TakeProfitDue.NotTested}</td><td data-h=\"Paper record, selling during the day\" data-during=\"not-trading\">{EquityBrief.Core.Paper.TakeProfitDue.NotTrading}</td></tr>");
             }
 

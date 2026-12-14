@@ -5069,12 +5069,8 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     }
 
     // The running rule's result over the long history's later years, as the case page reads it.
-    var laterLong = (await read.RuleTestsAsync(reading.Code, EquityBrief.Core.Loop.LongTest.Long)).Years
-        .GroupBy(year => (year.Family, year.Rule))
-        .Select(rule => (rule.Key.Family, Read: EquityBrief.Core.Loop.PromotionRule.Long([.. rule.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))]).Running))
-        .Where(rule => rule.Read.Figure is not null)
-        .GroupBy(rule => rule.Family, StringComparer.Ordinal)
-        .ToDictionary(family => family.Key, family => family.First().Read, StringComparer.Ordinal);
+    var (laterRules, laterYears) = await read.RuleTestsAsync(reading.Code, EquityBrief.Core.Loop.LongTest.Long);
+    var laterLong = EquityBrief.Core.Loop.PromotionRule.RunningLong(laterRules, laterYears);
 
     // From 20.8 the local model's cutoff, which a proposal reading a release reading is split at, and from its correction
     // of 2026-10-19 held back by over the run's test years.

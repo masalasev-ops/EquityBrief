@@ -7,8 +7,8 @@ namespace EquityBrief.Api.Reading;
 // same night, answered once until the store's file is next written, every drawing and request sharing that answer: the site
 // sweep found Home, Plans and each plan's page past 3 seconds on the operator's store, reading the same rows again a dozen
 // times. An answer is kept by what was read, with what it was read for, the day the clock is in and the store's last write,
-// so no page draws an answer older than the store or worked for another day; the newest few hundred are kept and an answer
-// that failed is not.
+// so no page draws an answer older than the store or worked for another day; the few hundred asked for last are kept and an
+// answer that failed is not.
 // see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 public sealed partial class ReadApi
 {
@@ -27,7 +27,26 @@ public sealed partial class ReadApi
             "paper-sources|" + code + "|" + night.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + (yours ? "yours" : "example"),
             () => EquityBrief.Core.Paper.PaperWork.SourcesAsync(Paper, code, name, large, night, yours));
 
-    static readonly ConcurrentDictionary<(string File, string What, DateTime Written), Lazy<Task<object>>> Answers = new();
+    static readonly ConcurrentDictionary<(string File, string What, DateTime Written), KeptAnswer> Answers = new();
+
+    static long asked;
+
+    // An answer with when it was last asked for, counted in asks, so the one let go past the number kept is the one no page has
+    // asked for longest: the accounts every view of a page reads stand however many stocks' pages are drawn between two of them.
+    sealed class KeptAnswer(Func<Task<object>> read)
+    {
+        readonly Lazy<Task<object>> answer = new(read);
+        long last = Interlocked.Increment(ref asked);
+
+        public long Last => Interlocked.Read(ref last);
+
+        public Task<object> Asked()
+        {
+            Interlocked.Exchange(ref last, Interlocked.Increment(ref asked));
+
+            return answer.Value;
+        }
+    }
 
     // What is kept over this store now, by name; and every answer over it but those named let go, so the rows read for an earlier
     // night's screens are not held once they are drawn while the newest night's, which every plan's page reads, still are.
@@ -46,7 +65,8 @@ public sealed partial class ReadApi
     {
         // The day the clock is in is part of what was read, since a read worked as of today answers differently tomorrow.
         var key = (databaseFile, what + "|" + clock.SessionDateAt(clock.UtcNow).DayNumber.ToString(CultureInfo.InvariantCulture), File.GetLastWriteTimeUtc(databaseFile));
-        var kept = Answers.GetOrAdd(key, _ => new Lazy<Task<object>>(async () => await read()));
+        var kept = Answers.GetOrAdd(key, _ => new KeptAnswer(async () => await read()));
+        var answer = kept.Asked();
 
         if (Answers.Count > AnswersKept || Answers.Keys.Any(other => other.File == databaseFile && other.Written < key.Item3))
         {
@@ -55,13 +75,11 @@ public sealed partial class ReadApi
                 Answers.TryRemove(stale, out _);
             }
 
-            foreach (var oldest in Answers.Keys.Where(other => other != key).OrderBy(other => other.Written).Take(Math.Max(0, Answers.Count - AnswersKept)).ToArray())
+            foreach (var oldest in Answers.Keys.Where(other => other != key).OrderBy(other => Answers.TryGetValue(other, out var one) ? one.Last : 0).Take(Math.Max(0, Answers.Count - AnswersKept)).ToArray())
             {
                 Answers.TryRemove(oldest, out _);
             }
         }
-
-        var answer = kept.Value;
 
         // An answer that failed is not kept, so the next read reads it again.
         _ = answer.ContinueWith(_ => Answers.TryRemove(key, out var _), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);

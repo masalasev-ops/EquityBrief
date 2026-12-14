@@ -12,7 +12,13 @@ public sealed partial class ReadApi
     // A stock's closes on its own bars, and before the store's year on the sessions the fetcher kept as it dropped them,
     // each kept session read only where no refetch has written the stock's year again since it was kept, so the two stand
     // on one basis.
+    // Whether one has is read off each instant the stock's bars were written at with the earliest session written then, a handful
+    // an instant rather than every bar of its year again for each kept session.
     const string StockStandingClosesOn = @"
+        WITH written AS MATERIALIZED (
+            SELECT ticker, observed_at, MIN(session_date) AS earliest FROM bar
+            WHERE ticker IN (SELECT value FROM json_each($names))
+            GROUP BY ticker, observed_at)
         SELECT ticker, session_date, close, back FROM (
             SELECT ticker, session_date, close, ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY session_date DESC) AS back
             FROM (
@@ -22,7 +28,7 @@ public sealed partial class ReadApi
                 SELECT k.ticker, k.session_date, k.close FROM kept_bar k
                 WHERE k.session_date <= $on AND k.ticker IN (SELECT value FROM json_each($names))
                   AND NOT EXISTS (SELECT 1 FROM bar b WHERE b.ticker = k.ticker AND b.session_date = k.session_date)
-                  AND NOT EXISTS (SELECT 1 FROM bar b WHERE b.ticker = k.ticker AND b.session_date <= k.kept_on AND b.observed_at > date(k.kept_on, '+1 day') || 'T23:59:59Z')))
+                  AND NOT EXISTS (SELECT 1 FROM written w WHERE w.ticker = k.ticker AND w.earliest <= k.kept_on AND w.observed_at > date(k.kept_on, '+1 day') || 'T23:59:59Z')))
         WHERE back = 1 OR back = $back OR session_date = $rebalance;";
 
     const string FundStandingClosesOn = @"

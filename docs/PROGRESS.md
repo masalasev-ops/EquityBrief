@@ -15292,3 +15292,45 @@ Carried:    December's monthly test run again, and the rule a test measures show
             operator's word; 24.61 on the operator's word; three clean sweeps after a night in a row and one clean sweep of
             every page, which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session;
             phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.63 - correction: the long results drawn as stored, and the slow pages the sweep of every page found   2026-12-14
+
+Found:      by the sweep of every page the operator ordered after 24.62 and 24.63, run by hand over the night of 11 December
+            from 0abc02db, 5:34 to 6:23 am ET: 3,758 pages, 41,418 checks, 58 findings, two of them a figure and 56 a page past
+            3 seconds.
+Built:      - A running rule's result over the long history was read off the side it was compared with. Beside the live rule's
+              own row that side is its benchmark's nought, so the S&P 400's sector heavyweights read as $0.00 on By strategy
+              and as none at the sweep. Both pages and the sweep now read the running rule's own row, and the side a variant
+              was read against only where the test holds no row of the rule's own.
+            - A holding strategy's result is stored as a share of its money and was drawn 100 times too small under "points a
+              month", on By strategy, the case page and the case the local model is handed. It is read in points. Which side
+              leads is unchanged, both being read alike, and no such case has stood, a book needing 12 months on paper.
+            - By strategy read a strategy's unit off the month's changes and drew a holding strategy in dollars where the month
+              tried none. The unit is the strategy's own.
+            - The answers the pages share are kept up to 400, and past that one was let go by no rule, so in a sweep of every
+              page the S&P 600's accounts were worked again for each of 24 pages. The one asked for longest ago is let go.
+            - Two reads of a night's pages are quicker over the same rows: each stock's close a year back, about half of an
+              S&P 600 page's time, reads when a stock's bars were written once and no longer for each kept day; and the
+              register, the rules' replays, the stored sessions and the listings' returns are read once until the store is
+              written.
+No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
+Measured:   the year-back read over constructed rows of the store's size, 600 stocks on two nights: 1.54 seconds before and 0.53
+            after, the same rows. The pages' own times are the next sweep's to read.
+Tests:      four new and three widened. 4766 to 4770, read off the suite's own list. The first full run was red on one test:
+            the architecture's sentence on the result was written with commas, which made each of its clauses a claim of its
+            own. It is reworded.
+Mutated:    the rule, stated before the run: each thing the correction adds, one at a time. An answer let go by the store's
+            write time; an ask not counted; a late bar read as a refetch; a refetch not looked for; a book left as a share; the
+            benchmark's side read for the live rule; a variant's side first; the unit read off the month; the sweep reading
+            none; the reader keeping nothing; the returns read each time. Eleven red, each restored byte for byte.
+Claims:     1891, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4770 of 4770 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the sweep of every page run again once this is merged; December's monthly test run again, and the rule a test
+            measures shown over a copy of the store, each on the operator's word; 24.61 on the operator's word; three clean
+            sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for; phase 24's
+            sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a session of its
+            own.

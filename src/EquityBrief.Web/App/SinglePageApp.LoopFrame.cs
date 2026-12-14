@@ -96,7 +96,7 @@ public sealed partial class SinglePageApp
     // and how its trades typically went, and in red where the run measured another.
     string StrategyRule(string family, UniverseChoice index, IReadOnlyList<string> chips, LoopStanding? standing, PlanPointRow? plan, PromotionLong? later, IReadOnlyList<LoopProposalRow> own, string run)
     {
-        var book = own.FirstOrDefault()?.Unit == MarkRenderer.LoopPoints;
+        var book = EquityBrief.Core.Ledger.BookSetups.IsBook(family);
         var html = new StringBuilder();
 
         html.Append(standing?.Trading is { } trading

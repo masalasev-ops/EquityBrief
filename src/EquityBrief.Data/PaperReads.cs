@@ -15,6 +15,15 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 {
     const string PageList = PaperBooks.PageList;
 
+    // Where the read surface keeps an answer until the store is next written, it hands its keeper here, and the rows that are
+    // one answer whatever index or night asks, the register, the family rules' replays and the sessions stored, are read once.
+    // The worker hands none and reads each as it asks.
+    public Func<string, Func<Task<object>>, Task<object>>? Kept { get; init; }
+
+    async Task<T> OnceAsync<T>(string what, Func<Task<T>> read)
+        where T : class =>
+        Kept is null ? await read() : (T)await Kept(what, async () => await read());
+
     public static ComponentAccess Access => new(
         Stores:
         [
@@ -538,7 +547,10 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     }
 
     // The bar store's sessions from a day on, in order.
-    public async Task<IReadOnlyList<DateOnly>> SessionsFromAsync(DateOnly from)
+    public Task<IReadOnlyList<DateOnly>> SessionsFromAsync(DateOnly from) =>
+        OnceAsync("paper-sessions|" + Stamp(from), () => ReadSessionsFromAsync(from));
+
+    async Task<IReadOnlyList<DateOnly>> ReadSessionsFromAsync(DateOnly from)
     {
         var sessions = new List<DateOnly>();
 

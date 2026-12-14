@@ -7,8 +7,8 @@ public sealed partial class ReadApi
     // The page's own list on an index is named by this word before its family.
     public const string PageList = PaperBooks.PageList;
 
-    // The reader of the accounts' rows over this store.
-    public EquityBrief.Data.PaperReads Paper => new(databaseFile);
+    // The reader of the accounts' rows over this store, the rows that are one answer whatever the night asked of it kept.
+    public EquityBrief.Data.PaperReads Paper => new(databaseFile) { Kept = KeptAsync };
 
     // The fill each trade is read with, and the session a swing trade was sold on, as the one reader writes them.
     static string Filled(string source, string alias, string index, string owner, string session) => EquityBrief.Data.PaperReads.Filled(source, alias, index, owner, session);

@@ -115,7 +115,7 @@ public partial class ReadSurface
     public void TheCaseForPromotionOpensWithTheDecisionDueAtTheRunOf6Feb()
     {
         var one = ConstructedCase();
-        PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one])];
+        PromotionRowView[] rows = [new("SML", "S&P 600", "pullback", false, 7, new DateOnly(2026, 11, 16), one.RunningSame, [one]) { Long = new PromotionLong(0.21, 1214) }];
         var page = new SinglePageApp().CaseRegion(new PromotionPageView(new DateOnly(2027, 2, 5), null, rows, 1214, 3));
         var entry = page.IndexOf("id=\"take-profit-due\"", StringComparison.Ordinal);
 
@@ -125,7 +125,7 @@ public partial class ReadSurface
 
         var body = SinglePageApp.TakeProfitDueBody(rows);
 
-        Assert.Contains("<td data-h=\"Long test, selling after a close\">+$0.03</td>", body, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Long test, selling after a close\">+$0.21</td>", body, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Paper record, selling after a close\">+$0.06 over 61 closed</td>", body, StringComparison.Ordinal);
         Assert.Contains($">{TakeProfitDue.NotTested}</td>", body, StringComparison.Ordinal);
         Assert.Contains($">{TakeProfitDue.NotTrading}</td>", body, StringComparison.Ordinal);
