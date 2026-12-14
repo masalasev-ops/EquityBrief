@@ -105,7 +105,7 @@ public partial class ReadSurface
         var line = SinglePageApp.HomeDueLine(new DateOnly(2027, 1, 23));
 
         Assert.Contains("A decision is due at the run of 6 Feb: selling at the take-profit during the day. ", line, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"{SinglePageApp.CaseRoute}#take-profit-due\">See the case.</a>", line, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{SinglePageApp.CaseRoute}?at=take-profit-due\">See the case.</a>", line, StringComparison.Ordinal);
         Assert.Contains("data-due=\"2027-02-06\"", line, StringComparison.Ordinal);
     }
 

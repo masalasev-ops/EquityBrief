@@ -79,9 +79,9 @@ public partial class ReadSurface
     {
         var shell = new SinglePageApp().Shell("T");
 
-        Assert.Contains($"<button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">{MarkRenderer.CheckUpName}</button><div class=\"m-drop\"><a href=\"{SinglePageApp.LoopRoute}\" data-view=\"loop\">This week", shell, StringComparison.Ordinal);
+        Assert.Contains($"<button type=\"button\" class=\"m-group-btn\" aria-expanded=\"false\">{MarkRenderer.CheckUpName}</button><div class=\"m-drop\"><a href=\"{SinglePageApp.LoopRoute}\" data-view=\"loop\">This month", shell, StringComparison.Ordinal);
         Assert.Contains($"<a href=\"{SinglePageApp.CaseRoute}\" data-view=\"case\">The case for promotion</a>", shell, StringComparison.Ordinal);
-        Assert.Contains("fetch('/screens/loop/case')", shell, StringComparison.Ordinal);
+        Assert.Contains("fetch('/screens/loop/case' + (query ? '?' + query : ''))", shell, StringComparison.Ordinal);
     }
 
     // A constructed case: the S&P 600's pullback's variant buying only where its sector is rising, 54 closed at +$0.21 against

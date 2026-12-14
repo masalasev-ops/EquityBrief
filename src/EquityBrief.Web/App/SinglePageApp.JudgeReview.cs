@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Judge;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Web.App;
 
@@ -18,7 +19,7 @@ public sealed partial class SinglePageApp
 
     public const string ReviewLede = "After each Sunday run the AI judge, the monitor alone, reads the picker's closed picks in this index. Code works out every figure below; the judge writes the sentence, and it holds no number. What it asks for goes into next Sunday's ideas with \"The AI judge's review\" as its reason, and a version failing live is asked to be replaced with \"failing live\" as its reason.";
 
-    public string ReviewRegion(IReadOnlyList<ReviewStored> reviews, UniverseChoice reading, string selector)
+    public string ReviewRegion(IReadOnlyList<ReviewStored> reviews, UniverseChoice reading, string selector, LoopFrame? frame = null)
     {
         var those = reviews.Where(review => review.Index == reading.Code).OrderByDescending(review => review.Week).ToArray();
         var region = new StringBuilder($"<section class=\"review-page\" data-universe=\"{reading.Word}\" data-reviews=\"{those.Length.ToString(CultureInfo.InvariantCulture)}\">");
@@ -28,6 +29,7 @@ public sealed partial class SinglePageApp
             $"<span class=\"m-screen\">{ReviewName}</span>",
             those.Length == 0 ? "No review written yet" : $"The week of Sunday {Day(those[0].Week)}, newest first"));
         region.Append(selector);
+        region.Append(LoopTop(reading, LoopReviewTab, frame ?? new LoopFrame([], [])));
 
         if (those.Length == 0)
         {
@@ -68,12 +70,13 @@ public sealed partial class SinglePageApp
     static string ReviewBody(ReviewStored review, UniverseChoice reading)
     {
         var figures = review.Figures;
-        var html = new StringBuilder($"<div class=\"review-week\" data-week=\"{Cards.Day(review.Week)}\" data-outcome=\"{Escaped(review.Outcome)}\">");
+        var html = new StringBuilder($"<div class=\"review-week\" data-week=\"{Cards.Day(review.Week)}\" data-outcome=\"{Escaped(review.Outcome)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.Review, reading.Code, Cards.Day(review.Week)), ("closed", figures.Closed))}>");
 
         html.Append("<div class=\"cu-tiles\">");
         html.Append(ReviewTile(figures.Closed.ToString("N0", CultureInfo.InvariantCulture), figures.Closed == 1 ? "pick closed to date" : "picks closed to date"));
         html.Append(ReviewTile(figures.Won.ToString("N0", CultureInfo.InvariantCulture), "made money"));
         html.Append(ReviewTile(figures.Mean is { } mean ? SignedDollars(mean) : "none yet", "per $1 risked, after costs"));
+        html.Append(ReviewTile(figures.Closed < JudgeReview.ClosedPicks ? string.Create(CultureInfo.InvariantCulture, $"{figures.Closed} of {JudgeReview.ClosedPicks}") : "Reached", $"closed picks before a pattern can count{(figures.Closed < JudgeReview.ClosedPicks ? string.Empty : ": " + JudgeReview.ClosedPicks.ToString(CultureInfo.InvariantCulture))}"));
         html.Append(ReviewTile(review.Asks.Count.ToString(CultureInfo.InvariantCulture), review.Asks.Count == 1 ? "ask for next Sunday" : "asks for next Sunday"));
         html.Append("</div>");
 
@@ -108,7 +111,7 @@ public sealed partial class SinglePageApp
                     ? "Yes, a failure pattern"
                     : $"Not yet: held {(held?.Weeks ?? 1).ToString(CultureInfo.InvariantCulture)} of {JudgeReview.Weeks.ToString(CultureInfo.InvariantCulture)} weeks";
 
-                html.Append($"<tr data-reading=\"{Escaped(lean.Field)}\" data-counts=\"{(held is { Counts: true } ? "true" : "false")}\"><td data-h=\"Reading\">{Escaped(lean.Label)}</td><td data-h=\"Its losers, typically\" class=\"r\">tenth {lean.Losers.ToString(CultureInfo.InvariantCulture)} of 10</td><td data-h=\"Its winners, typically\" class=\"r\">tenth {lean.Winners.ToString(CultureInfo.InvariantCulture)} of 10</td><td data-h=\"Picks\" class=\"r\">{lean.Picks.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Counts?\">{counts}</td></tr>");
+                html.Append($"<tr data-reading=\"{Escaped(lean.Field)}\" data-counts=\"{(held is { Counts: true } ? "true" : "false")}\"><td data-h=\"Reading\">{Escaped(lean.Label)}</td><td data-h=\"Its losers, typically\" class=\"r\">tenth {lean.Losers.ToString(CultureInfo.InvariantCulture)} of 10</td><td data-h=\"Its winners, typically\" class=\"r\">tenth {lean.Winners.ToString(CultureInfo.InvariantCulture)} of 10</td><td data-h=\"Picks\" class=\"r\">{lean.Picks.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Counts?\">{WeeksHeld(held?.Weeks ?? 1)} {counts}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -125,12 +128,15 @@ public sealed partial class SinglePageApp
             html.Append("<p class=\"lm-p\">Each fact the picker named as deciding a pick, and how the picks that named it turned out.</p>");
             html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table\" data-part=\"reasons\"><thead><tr><th>Fact it named</th><th class=\"r\">Picks naming it</th><th class=\"r\">Closed</th><th class=\"r\">Per $1 risked</th></tr></thead><tbody>");
 
-            foreach (var reason in figures.Reasons)
+            var widest = figures.Reasons.Max(one => Math.Abs(one.Mean ?? 0));
+
+            foreach (var reason in figures.Reasons.OrderBy(one => one.Closed == 0))
             {
-                html.Append($"<tr data-fact=\"{Escaped(reason.Field)}\"><td data-h=\"Fact it named\">{Escaped(reason.Label)}</td><td data-h=\"Picks naming it\" class=\"r\">{reason.Naming.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Closed\" class=\"r\">{reason.Closed.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Per $1 risked\" class=\"r\">{(reason.Mean is { } held ? SignedDollars(held) : "none closed")}</td></tr>");
+                html.Append($"<tr data-fact=\"{Escaped(reason.Field)}\"><td data-h=\"Fact it named\">{Escaped(reason.Label)}</td><td data-h=\"Picks naming it\" class=\"r\">{reason.Naming.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Closed\" class=\"r\">{reason.Closed.ToString("N0", CultureInfo.InvariantCulture)}</td><td data-h=\"Per $1 risked\" class=\"r\">{(reason.Mean is { } held ? MeanBar(held, widest) + SignedDollars(held) : "none closed")}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
+            html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\" data-facts=\"{figures.Reasons.Count}\">All {figures.Reasons.Count} facts are listed, those with closed picks first.</p>");
         }
 
         html.Append("<h3 class=\"lm-h\">3. Its own rules live, against what 2005 to 2018 promised</h3>");
@@ -182,6 +188,14 @@ public sealed partial class SinglePageApp
         static string ReviewTile(string figure, string label) =>
             $"<div class=\"cu-tile\"><b class=\"cu-figure\">{Escaped(figure)}</b><span class=\"cu-label\">{Escaped(label)}</span></div>";
     }
+
+    // The weeks a reading has leaned the same way, as marks against the weeks it must hold.
+    static string WeeksHeld(int weeks) =>
+        "<span class=\"lp-weeks\" aria-hidden=\"true\">" + string.Concat(Enumerable.Range(1, JudgeReview.Weeks).Select(week => week <= weeks ? "<i data-held></i>" : "<i></i>")) + "</span>";
+
+    // A fact's stored figure as a bar against the widest on its list.
+    static string MeanBar(double mean, double widest) =>
+        $"<span class=\"lp-hbar\"{(mean < 0 ? " data-loss" : string.Empty)} style=\"width:{(widest == 0 ? 0 : Math.Abs(mean) / widest * 100).ToString("0.#", CultureInfo.InvariantCulture)}%\"></span>";
 
     static string SignedDollars(double mean) => mean.ToString("+$0.00;-$0.00;$0.00", CultureInfo.InvariantCulture);
 }

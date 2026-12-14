@@ -955,6 +955,48 @@ public static class RuleTests
         return own.Count == 0 ? approved : LoopChange.OfHooks(own).OnTopOf(approved);
     }
 
+    // What a swing rule of the S&P 500 stands at as its live registration states it, the rule the night trades: the pullback's
+    // hooks and plan on top of the setting an approval stored, and the breakout's or the drift's places on its grid with its
+    // floor under the stop and its hooks. A family with no live rule, and one stating a level off the grid or a switch of the
+    // market's, stands at the setting the approval stored.
+    // see: A monthly test measures the rule trading at its start and the page names the revision it measured
+    public static LoopChange? LargeStanding(string family, RegisterRow? live, LoopChange? approved)
+    {
+        if (live is null)
+        {
+            return approved;
+        }
+
+        var p = CandidateEvaluator.Read(live.Parameters);
+
+        if (family == SetupFamilies.Pullback)
+        {
+            return OwnHooksOn(approved, p);
+        }
+
+        var (grid, values, floor) = GridOf(family, p);
+        var places = IndexNightRead.Places(grid, values);
+
+        return places.Any(place => place < 0) || !MarketSwitches.Of(p).Equals(MarketSwitches.None)
+            ? approved
+            : new LoopChange(places, grid.Key(places), floor > 0 ? floor : null, HooksOf(p));
+    }
+
+    // The filter settings the S&P 500's live pullback states, its market check off where it reads none; the filter's open
+    // version's where no live rule of it stands.
+    public static FilterSettings LargeSettings(RegisterRow? live, FilterSettings open)
+    {
+        if (live is null || CandidateEvaluators.Find(live.Evaluator) is not SwingFilterRule)
+        {
+            return open;
+        }
+
+        var p = CandidateEvaluator.Read(live.Parameters);
+        var settings = SwingFilterRule.SettingsOf(p);
+
+        return p.GetValueOrDefault(SwingFilterRule.MarketGateParameter, 1) == 0 ? settings with { BreadthFloor = SweepGrid.MarketOff } : settings;
+    }
+
     // From 23.10's second part, on the operator's order of 2026-11-13, the S&P 500 pullback's live rule's walks beside it, each
     // unregistered and written nowhere, the family keeping nine: today's plan where it trades another; its graded exposure at
     // the floor its market check reads, its listings read with that check open, and its target standing as a sell order, each

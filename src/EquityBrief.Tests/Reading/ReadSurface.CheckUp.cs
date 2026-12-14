@@ -8,10 +8,10 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // read-surface, 22.61: the Monthly check-up read off its rendered pages over a constructed store. The opening page draws
-// no change's verdict and links every strategy's page and the three further parts; a change that reached the operator
-// draws its four checks and its presses there; a strategy's page draws every change tried once, under its kind or in the
+// no change's workings and links every strategy's page and the long history, and draws the operator's decisions and the
+// safety alarm as cards of its own; a change that reached the operator draws its four checks and its presses there; a strategy's page draws every change tried once, under its kind or in the
 // count of those that found nothing, with the workings folded beneath; and a word given stops the page saying it waits.
-// see: The Monthly check-up opens on what needs the reader and draws each setup's changes on a page of its own
+// see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 public partial class ReadSurface
 {
     static TemporaryStore CheckUpStore()
@@ -31,7 +31,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task TheOpeningPageDrawsNoVerdictAndLinksEachStrategysPageAndTheThreeFurtherParts()
+    public async Task TheOpeningPageDrawsNoWorkingsLinksEachStrategysPageAndHoldsYourDecisionsAndTheAlarm()
     {
         using var store = CheckUpStore();
         using var host = new Host(store.Root, BeforeTheFreeze);
@@ -50,9 +50,17 @@ public partial class ReadSurface
             LoopDecisions.LoopFamilies.Select(family => $"#/loop?universe=400&month=2026-10&strategy={family}"),
             Regex.Matches(opening, "href=\"([^\"]+)\" data-family-page=").Select(match => match.Groups[1].Value));
 
-        foreach (var part in new[] { SinglePageApp.LoopDecisionsPart, SinglePageApp.LoopAlarmPart, SinglePageApp.LoopLongPart })
+        Assert.Contains("href=\"#/loop?universe=400&part=long\" data-tab=\"long\"", opening, StringComparison.Ordinal);
+
+        foreach (var part in new[] { SinglePageApp.LoopDecisionsPart, SinglePageApp.LoopAlarmPart })
         {
-            Assert.Contains($"href=\"#/loop?universe=400&month=2026-10&part={part}\"", opening, StringComparison.Ordinal);
+            var at = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400&part=" + part));
+
+            // The menu's entry of each opens the month scrolled to its card, and no page of its own.
+            Assert.Contains($"data-card=\"loop-{part}\"", opening, StringComparison.Ordinal);
+            Assert.DoesNotContain("data-opens-at", opening, StringComparison.Ordinal);
+            Assert.Contains($"data-shown=\"opening\" data-opens-at=\"loop-{part}\"", at, StringComparison.Ordinal);
+            Assert.Contains("data-card=\"loop-month\"", at, StringComparison.Ordinal);
         }
 
         // The change put to you: its four checks in order, each met and with what it needed, its years and its presses.
@@ -96,8 +104,8 @@ public partial class ReadSurface
         // The kind holding a pass stands open and the others shut, and the workings stand folded beneath every kind.
         Assert.Matches("<details class=\"cu-group\" data-group=\"What the winning picks had in common\" data-tried=\"1\" data-passed=\"1\" open>", page);
         Assert.Matches("<details class=\"cu-group\" data-group=\"Different selling rules\" data-tried=\"2\" data-passed=\"0\"><summary>", page);
-        Assert.True(page.LastIndexOf("class=\"cu-group\"", StringComparison.Ordinal) < page.IndexOf("<details class=\"cu-workings\">", StringComparison.Ordinal));
-        Assert.True(page.IndexOf("<details class=\"cu-workings\">", StringComparison.Ordinal) < page.IndexOf("class=\"loop-row\"", StringComparison.Ordinal));
+        Assert.True(page.LastIndexOf("class=\"cu-group\"", StringComparison.Ordinal) < page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal));
+        Assert.True(page.IndexOf("<details class=\"cu-workings\" data-workings=\"searches\">", StringComparison.Ordinal) < page.IndexOf("class=\"loop-row\"", StringComparison.Ordinal));
 
         // The change put to you reads as waiting, and its presses stand on the opening page alone.
         Assert.Contains("data-result=\"Passed, waiting for you\"", page, StringComparison.Ordinal);

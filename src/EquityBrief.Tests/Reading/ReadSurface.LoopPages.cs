@@ -105,6 +105,12 @@ public partial class ReadSurface
             await Read(PlainWords.LoopPage, "a change put this month over a finished sums run", sums, "/screens/loop?universe=400");
         }
 
+        // Every page of the loop over a month, a week of research and a long history that each hold something.
+        using (var whole = await LoopRedesignStore())
+        {
+            await Read(PlainWords.LoopPage, "every page of the loop over a month that tried changes", whole, [.. LoopPagesOn("500").Where(route => !route.Contains("/loop/case", StringComparison.Ordinal) && !route.Contains("/loop/review", StringComparison.Ordinal))]);
+        }
+
         using (var empty = new TemporaryStore().Migrated())
         {
             await Read(PlainWords.LedgerPage, "an index holding no setup", empty, "/screens/ledger");

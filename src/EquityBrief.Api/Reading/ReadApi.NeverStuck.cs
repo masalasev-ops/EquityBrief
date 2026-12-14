@@ -13,11 +13,17 @@ public sealed partial class ReadApi
 
     const string PassedSince = "SELECT COUNT(*) FROM survivor WHERE index_code = $index AND entered_at >= $since;";
 
-    const string NearMissesSince = "SELECT id, index_code, family, words, line, adjusted, bar, entered_at FROM notebook WHERE verdict = 'near miss' AND index_code = $index AND family IS NOT NULL AND entered_at >= $since;";
+    const string NearMissesSince = $"SELECT n.id, n.index_code, n.family, n.words, n.line, n.adjusted, n.bar, n.entered_at FROM {OneCheckShort.Rows} WHERE ({OneCheckShort.Verdict}) = 'near miss' AND n.index_code = $index AND n.family IS NOT NULL AND n.entered_at >= $since;";
 
     const string PlacedSince = "SELECT index_code, family, line, reason, written_at FROM research_idea WHERE index_code = $index AND written_at >= $since;";
 
     const string WeeksSince = $"SELECT COUNT(*), COALESCE(SUM(outcome = 'failed'), 0) FROM run_log WHERE {ResearcherWeeks} AND started_at >= $since;";
+
+    // The bar the newest idea tested on the index had to clear, as the tester stored it on the notebook's row.
+    const string NewestBar = "SELECT bar FROM notebook WHERE index_code = $index AND line IS NOT NULL AND bar IS NOT NULL ORDER BY id DESC LIMIT 1;";
+
+    // The researcher's weeks since the newest idea the one tester passed on the index, none where it has passed none.
+    const string WeeksSincePassed = $"SELECT CASE WHEN (SELECT MAX(entered_at) FROM survivor WHERE index_code = $index) IS NULL THEN NULL ELSE (SELECT COUNT(*) FROM run_log WHERE {ResearcherWeeks} AND started_at > (SELECT MAX(entered_at) FROM survivor WHERE index_code = $index)) END;";
 
     static DateTimeOffset StampOf(string stamp) => DateTimeOffset.Parse(stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
 
@@ -131,6 +137,19 @@ public sealed partial class ReadApi
             (weeks, failed) = (reader.GetInt32(0), reader.GetInt32(1));
         }
 
-        return NeverStuck.Of(before.Started, passed, misses, placed, failed, weeks, clock.UtcNow);
+        async Task<object?> One(string sql)
+        {
+            await using var command = connection.CreateCommand();
+
+            command.CommandText = sql;
+            command.Parameters.AddWithValue("$index", index);
+
+            return await command.ExecuteScalarAsync() is { } value and not DBNull ? value : null;
+        }
+
+        var bar = await One(NewestBar) as double?;
+        var sincePass = await One(WeeksSincePassed) is { } count ? Convert.ToInt32(count, CultureInfo.InvariantCulture) : (int?)null;
+
+        return NeverStuck.Of(before.Started, passed, misses, placed, failed, weeks, clock.UtcNow, bar, sincePass);
     }
 }

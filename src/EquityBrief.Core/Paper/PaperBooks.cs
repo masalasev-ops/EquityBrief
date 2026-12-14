@@ -56,6 +56,10 @@ public sealed record PaperAccountSource(
     // A variant's settings that differ from its running revision, each a plain sentence; none for any other account.
     public IReadOnlyList<ChangeLine> Differences { get; init; } = [];
 
+    // What tells a variant from another of its family named by the same setting, none where no other is.
+    // see: No two variants of a strategy are drawn under one name
+    public string? Apart { get; init; }
+
     // From 24.23 whether its same trades were carried to it by a promotion's swap rather than reproduced by a replay.
     public bool CarriedBySwap { get; init; }
 
@@ -423,8 +427,53 @@ public static class PaperBooks
             : version with
             {
                 Reach = Core.Cards.VersionReach.Of(family, CandidateEvaluator.Read(live.Parameters), CandidateEvaluator.Read(row.Parameters)),
-                Differences = Named(RuleSentences.Between(RuleRegister.ChipsOf(live), RuleRegister.ChipsOf(row)), BaseOf(registrations ?? [], row) is { } beside ? RuleSentences.Between(RuleRegister.ChipsOf(beside), RuleRegister.ChipsOf(row)) : []),
+                Differences = Named(Between(live, row), BaseOf(registrations ?? [], row) is { } beside ? RuleSentences.Between(RuleRegister.ChipsOf(beside), RuleRegister.ChipsOf(row)) : []),
             };
+
+    // What a variant states otherwise than a rule, setting by setting off their chips, and where no chip differs, off the
+    // settings the register states that no chip draws, a dip's plan among them.
+    // see: No two variants of a strategy are drawn under one name
+    static IReadOnlyList<ChangeLine> Between(CandidateRow rule, CandidateRow row) =>
+        RuleSentences.Between(RuleRegister.ChipsOf(rule), RuleRegister.ChipsOf(row)) is { Count: > 0 } chips
+            ? chips
+            : [.. RuleSentences.Parameters(CandidateEvaluator.Read(rule.Parameters), CandidateEvaluator.Read(row.Parameters)).Select(sentence => new ChangeLine("settings", sentence, sentence))];
+
+    // Each variant of a family named by a setting another of the family is named by too, with what else it states otherwise
+    // than the other, and the day it was registered where the two state the same.
+    // see: No two variants of a strategy are drawn under one name
+    public static IReadOnlyList<PaperAccountSource> ToldApart(IReadOnlyList<PaperAccountSource> accounts, IReadOnlyList<CandidateRow> register)
+    {
+        var standing = register.Where(row => row.Event == CandidateFamily.Registered).GroupBy(row => row.Candidate, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.MaxBy(row => row.Id)!, StringComparer.Ordinal);
+        var apart = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var alike in accounts
+            .Where(account => account.Standing == PaperAccountView.Variant && standing.ContainsKey(account.Words))
+            .GroupBy(account => (account.Family, Name: PaperNames.NamedChange(account.Differences)?.Sentence ?? string.Empty))
+            .Where(group => group.Count() > 1))
+        {
+            foreach (var one in alike)
+            {
+                var row = standing[one.Words];
+                string[] others = [.. alike.Where(other => other.Words != one.Words).SelectMany(other => other.Differences.Select(change => change.Sentence)).Distinct(StringComparer.Ordinal)];
+                string[] own = [.. one.Differences.Select(change => change.Sentence).Where(sentence => !others.Contains(sentence, StringComparer.Ordinal))];
+
+                apart[one.Key] = own.Length > 0
+                    ? RuleSentences.Joined(own)
+                    : FormattableString.Invariant($"Registered on {register.Where(other => other.Event == CandidateFamily.Registered && other.Candidate == row.Candidate).Min(other => other.RegisteredAt):d MMM yyyy}");
+            }
+
+            // Two that still read alike are told apart by the register's own number for each.
+            foreach (var same in alike.GroupBy(one => apart[one.Key], StringComparer.Ordinal).Where(group => group.Count() > 1))
+            {
+                foreach (var one in same)
+                {
+                    apart[one.Key] = FormattableString.Invariant($"{apart[one.Key]}, registration {standing[one.Words].Id}");
+                }
+            }
+        }
+
+        return apart.Count == 0 ? accounts : [.. accounts.Select(account => apart.TryGetValue(account.Key, out var words) ? account with { Apart = words } : account)];
+    }
 
     // The rule a variant was registered beside: its family's newest live registration on the index at or before the
     // variant's first, none where the register holds none.
@@ -681,7 +730,7 @@ public static class PaperBooks
         // see: A rule's revision is a run of its registrations stating the same settings, and every trade belongs to the revision that listed it
         return
         [
-            .. accounts.Select(account => account.Standing == PaperAccountView.Variant
+            .. ToldApart(accounts, register).Select(account => account.Standing == PaperAccountView.Variant
                 && accounts.FirstOrDefault(head => head.Family == account.Family && head.Standing is PaperAccountView.Live or PaperAccountView.Provisional)?.Since is { } start
                 ? FromRevision(account, start)
                 : account),
@@ -1014,6 +1063,7 @@ public static class PaperBooks
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,
+                Apart = account.Apart,
                 Passed = account.Passed,
             };
         });

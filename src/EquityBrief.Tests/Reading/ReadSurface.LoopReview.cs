@@ -109,34 +109,37 @@ public partial class ReadSurface
         Assert.Contains("It has 0 of the 12 months a book needs before it can be put to you, so the first monthly run that can put it to you is the one in December 2027", stands, StringComparison.Ordinal);
     }
 
-    // The second of three pages of 45 ideas: the fold open on a page past the first, rows 21 to 40, and the pages before and
-    // after linked on the same index; the first page folded closed.
-    // see: The notebook opens folded under its counts, its rows paged twenty at a time
+    // The second of three pages of 45 ideas: rows 21 to 40, and the pages before and after linked on the same index, with what
+    // the page was narrowed to carried by both.
+    // see: Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it
     [Fact]
-    public void TheNotebookPagesItsRowsTwentyAtATimeUnderItsFoldedCounts()
+    public void TheNotebookPagesItsRowsTwentyAtATimeUnderItsCounts()
     {
         NotebookRow Row(int at) => new("2026-11-20", "the researcher", "SML", $"idea {at}", null, null, null, "failed", "Fell short.");
         var counts = new Dictionary<string, int> { ["failed"] = 45 };
         var second = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(21, 20).Select(Row)], counts) { Page = 2 }));
 
-        Assert.Contains("<details class=\"fold notebook-fold\" data-notebook-fold open><summary>", second, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-notebook-fold", second, StringComparison.Ordinal);
         Assert.Contains("Showing 21 to 40 of 45</span>, newest first, 20 a page.", second, StringComparison.Ordinal);
         Assert.Equal(20, Regex.Matches(second, "data-row-of=\"notebook\"").Count);
         Assert.Contains("<nav class=\"notebook-paging\" data-page=\"2\" data-pages=\"3\">", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&notebook=1\">previous</a>", second, StringComparison.Ordinal);
-        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&notebook=3\">next</a>", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook\">previous</a>", second, StringComparison.Ordinal);
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&page=3\">next</a>", second, StringComparison.Ordinal);
 
         var first = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(1, 20).Select(Row)], counts)));
 
-        Assert.Contains("<details class=\"fold notebook-fold\" data-notebook-fold><summary>", first, StringComparison.Ordinal);
         Assert.Contains("data-page=\"none\" rel=\"prev\">previous</span>", first, StringComparison.Ordinal);
+
+        var narrowed = WebUtility.HtmlDecode(new SinglePageApp().NotebookRegion(Universes.Small, new NotebookView([.. Enumerable.Range(1, 20).Select(Row)], counts) { Matched = 30, Ask = new NotebookAsk(Verdict: "failed") }));
+
+        Assert.Contains("href=\"" + SinglePageApp.LoopRoute + "?universe=600&part=notebook&verdict=failed&page=2\">next</a>", narrowed, StringComparison.Ordinal);
     }
 
-    // A setup with three variants, the best meeting the rule, one from a change the monthly run passed and one not: the passed
-    // one drawn under the best named as that change, the third only in the closed list of all three.
-    // see: The case page lists each setup's variants from a change the monthly run passed under its best, and every variant behind a closed line
+    // A setup with three variants, the best meeting the rule, one from a change the monthly run passed and one not: each on a row
+    // of its own under the running revision's, the passed one above the other and named as that change, and none folded.
+    // see: The case page draws every variant of each running revision on a row of its own and folds none
     [Fact]
-    public void TheCasePageListsAPassedChangesVariantUnderTheBestAndEveryVariantBehindAClosedLine()
+    public void TheCasePageDrawsEveryVariantOnARowOfItsOwnThePassedChangesUnderTheBest()
     {
         var best = ConstructedCase();
         var pass = new LoopPass("SML", best.Family, "loop-test-SML-20261107T192031Z", "p", "w", 4, 4, 0.0029, new Dictionary<string, double>());
@@ -147,13 +150,14 @@ public partial class ReadSurface
 
         Assert.Single(Regex.Matches(page, "data-passed-variant>"));
         Assert.Contains("data-passed-variant><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">the passed one, the change that passed in November 2026:", page, StringComparison.Ordinal);
-        Assert.Contains("data-all-variants=\"3\"><td colspan=\"4\"><details class=\"fold case-variants\"><summary>All 3 variants of ", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-all-variants", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("case-variants", page, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(page, "data-variant=\"plain\"><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">the plain one: "));
 
-        var fold = page[page.IndexOf("data-all-variants", StringComparison.Ordinal)..];
+        var table = page[page.IndexOf("<h3 class=\"lm-h\">S&P 600</h3>", StringComparison.Ordinal)..];
 
-        Assert.Single(Regex.Matches(page, "the plain one"));
-        Assert.Contains("<li>the plain one: ", fold, StringComparison.Ordinal);
-        Assert.True(fold.IndexOf(best.VariantName + ":", StringComparison.Ordinal) < fold.IndexOf("the plain one", StringComparison.Ordinal));
+        Assert.True(table.IndexOf(best.VariantName + ":", StringComparison.Ordinal) < table.IndexOf("the passed one", StringComparison.Ordinal));
+        Assert.True(table.IndexOf("the passed one", StringComparison.Ordinal) < table.IndexOf("the plain one", StringComparison.Ordinal));
     }
 
     [Fact]

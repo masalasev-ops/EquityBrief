@@ -284,6 +284,12 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         var standingRules = Core.Candidates.ShadowColumn.StandingAt(await RegisterAsync(databaseFile, cancellation), started);
         SweepHistoryInputs? largeRead = large ? inputs : null;
 
+        // The S&P 500's three swing rules each at what its live registration states, the plan it buys and sells by and the
+        // floor under its stop among it, so a change is measured against the rule the night trades.
+        // see: A monthly test measures the rule trading at its start and the page names the revision it measured
+        LoopChange? StandingOf(string family) =>
+            large ? RuleTests.LargeStanding(family, LiveOn(standingRules, index, family), standing.GetValueOrDefault(family)) : standing.GetValueOrDefault(family);
+
         async Task<SweepHistoryInputs> LargeReadAsync() => largeRead ??= await IndexSweepRunner.OwnSwingRead.LargeAsync(history, through, output.WriteLine, cancellation);
 
         Core.Candidates.RegisterRow? FrozenOn(string family) => large ? null : LiveOn(standingRules, index, family);
@@ -380,16 +386,20 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
 
             baseReplay = replay;
 
-            RuleWalk WalkAt(FilterSettings settings) =>
-                RuleWalk.LargeSwingFilter(read, pullbacks, open.Version, settings, output.WriteLine, standing.GetValueOrDefault(SetupFamilies.Pullback), readings, trees);
+            var pullbackRule = LiveOn(standingRules, index, SetupFamilies.Pullback);
+            var traded = RuleTests.LargeSettings(pullbackRule, open.Settings);
+            var tradeGate = pullbackRule is null ? PlanRule.Clear : RuleTests.PlanOf(Core.Candidates.CandidateEvaluator.Read(pullbackRule.Parameters));
 
-            var filter = WalkAt(open.Settings);
+            RuleWalk WalkAt(FilterSettings settings) =>
+                RuleWalk.LargeSwingFilter(read, pullbacks, open.Version, settings, output.WriteLine, StandingOf(SetupFamilies.Pullback), readings, trees, plan: tradeGate);
+
+            var filter = WalkAt(traded);
 
             rules.Add(filter);
 
             if (procedures && await ShapeMovesAsync(databaseFile, open.Version, cancellation) is { } shape)
             {
-                proposals.AddRange(ShapeProcedures.Run(read, filter, WalkAt, open.Settings, shape.Moves, shape.Id, output.WriteLine));
+                proposals.AddRange(ShapeProcedures.Run(read, filter, WalkAt, traded, shape.Moves, shape.Id, output.WriteLine));
             }
         }
 
@@ -401,7 +411,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         {
             if (FrozenOn(family) is not { } live)
             {
-                rules.Add(RuleWalk.Swing(read, family, large, standing.GetValueOrDefault(family), readings, trees));
+                rules.Add(RuleWalk.Swing(read, family, large, StandingOf(family), readings, trees));
 
                 continue;
             }
@@ -602,7 +612,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             // see: A breakout's or a drift's graded exposure stands in its market check's place as a variant, and a night it holds one switch sizes its trades at half
             var from = exposedFrom.GetValueOrDefault(rule.Family);
 
-            if ((RuleTests.ExposedUnits(read, rule.Family, large, from.Live, standing.GetValueOrDefault(rule.Family), from.Own, readings, trees)
+            if ((RuleTests.ExposedUnits(read, rule.Family, large, from.Live, StandingOf(rule.Family), from.Own, readings, trees)
                 ?? (exposedWalks.TryGetValue(rule.Family, out var walked) ? walked : null)) is { } exposed)
             {
                 proposals.Add(ExposureProcedures.Run(read, EngineRule.Of(read, rule, readings), exposed.Units, exposed.Floor));

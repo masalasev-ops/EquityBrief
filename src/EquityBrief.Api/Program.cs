@@ -4721,9 +4721,11 @@ app.MapGet("/screens/picker-learns", async (HttpRequest request, ReadApi read, S
 // the same nights, from Paper trading's accounts walked as its page walks them, each book's own exit beside it, and a case for
 // each variant meeting the rule.
 // see: A background version replaces a live rule at a monthly run only where it beat it over the same nights and over the long history and closed 50 trades or a book's 12 months
-app.MapGet("/screens/loop/case", async (ReadApi read, SinglePageApp page, StoreLocation store) =>
+app.MapGet("/screens/loop/case", async (HttpRequest request, ReadApi read, SinglePageApp page, StoreLocation store) =>
 {
     var night = await read.NewestNightAsync();
+    var within = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
+    var selector = night is { } counted ? Cards.Universe(within, await read.MembersByIndexAsync(counted), SinglePageApp.CaseRoute) : string.Empty;
     var rows = new List<EquityBrief.Core.Loop.PromotionRowView>();
 
     if (night is { } on)
@@ -4744,7 +4746,7 @@ app.MapGet("/screens/loop/case", async (ReadApi read, SinglePageApp page, StoreL
     var (tested, passed) = await read.IdeasTestedAsync();
     var (presses, answers) = await read.PromotionSwapsAsync();
 
-    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers))), "text/html; charset=utf-8");
+    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers)), within, selector, await LoopFrameAsync(read, within)), "text/html; charset=utf-8");
 });
 
 // The AI judge's weekly reviews of the picker under the Improvement loop, for the index the bar's menu reads, newest first.
@@ -4755,7 +4757,7 @@ app.MapGet("/screens/loop/review", async (HttpRequest request, ReadApi read, Sin
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.ReviewRoute) : string.Empty;
 
-    return Results.Content(page.ReviewRegion(await read.JudgeReviewsAsync(), reading, selector), "text/html; charset=utf-8");
+    return Results.Content(page.ReviewRegion(await read.JudgeReviewsAsync(), reading, selector, await LoopFrameAsync(read, reading)), "text/html; charset=utf-8");
 });
 
 // A press of Promote, Keep or Undo on a case: refused inside the rule freeze with nothing written, and after it written as the
@@ -4973,27 +4975,40 @@ app.MapGet("/screens/ledger", async (HttpRequest request, ReadApi read, MarkRend
     return Results.Content(page.LedgerRegion(marks, night, reading, selector, years, family, settled, path, links, answers, sources), "text/html; charset=utf-8");
 });
 
+// What every page of the Improvement loop stands under on an index: the months it holds a run for, each monthly run's dates and
+// how many ideas its notebook holds.
+// see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
+static async Task<LoopFrame> LoopFrameAsync(ReadApi read, UniverseChoice reading) =>
+    new(await read.LoopMonthsAsync(reading.Code), await read.MonthlyRunsAsync(), Ideas: await read.NotebookCountAsync(reading.Code));
+
 app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) =>
 {
     var night = await read.NewestNightAsync();
     var reading = Universes.Of(request.Query[Universes.Query].FirstOrDefault());
     var loopPart = request.Query["part"].FirstOrDefault();
-    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.LoopRoute + (SinglePageApp.IsLoopPage(loopPart) ? "?part=" + loopPart : string.Empty)) : string.Empty;
+    var selector = night is { } counted ? Cards.Universe(reading, await read.MembersByIndexAsync(counted), SinglePageApp.LoopRoute + (SinglePageApp.IsLoopPage(loopPart) ? "?part=" + loopPart : SinglePageApp.LoopFamilies.Contains(request.Query["strategy"].FirstOrDefault() ?? string.Empty) ? "?strategy=" + request.Query["strategy"].FirstOrDefault() : string.Empty)) : string.Empty;
 
     // The researcher's week, your ideas and every idea ever tested each on a page of its own, reading only what it draws.
-    // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+    // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
     // see: Every idea from any source is tested by the one tester and kept in a notebook nothing is deleted from
-    // see: The notebook opens folded under its counts, its rows paged twenty at a time
+    // see: Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it
     if (loopPart is SinglePageApp.LoopResearchPart or SinglePageApp.LoopIdeasPart or SinglePageApp.LoopNotebookPart)
     {
-        var notebookPage = int.TryParse(request.Query["notebook"].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var askedPage) ? askedPage : 1;
+        var notebookPage = int.TryParse(request.Query[NotebookAsk.PageKey].FirstOrDefault(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var askedPage) ? askedPage : 1;
+
+        async Task<string> ResearchPageAsync()
+        {
+            var week = await read.ResearchAsync(reading.Code);
+
+            return page.NeverStuckRegion(await read.NeverStuckAsync(reading.Code), week?.Ideas.Count) + page.ResearchRegion(reading, week);
+        }
 
         return Results.Content(SinglePageApp.LoopPartPage(reading, selector, loopPart, loopPart switch
         {
-            SinglePageApp.LoopResearchPart => page.NeverStuckRegion(await read.NeverStuckAsync(reading.Code)) + page.ResearchRegion(reading, await read.ResearchAsync(reading.Code)),
-            SinglePageApp.LoopIdeasPart => page.IdeaBoxRegion(await read.IdeaBoxAsync()),
-            _ => page.NotebookRegion(reading, await read.NotebookAsync(reading.Code, notebookPage)),
-        }), "text/html; charset=utf-8");
+            SinglePageApp.LoopResearchPart => await ResearchPageAsync(),
+            SinglePageApp.LoopIdeasPart => page.IdeaBoxRegion(await read.IdeaBoxAsync(), reading),
+            _ => page.NotebookRegion(reading, await read.NotebookAsync(reading.Code, notebookPage, NotebookAsk.Read(key => request.Query[key].FirstOrDefault()))),
+        }, await LoopFrameAsync(read, reading)), "text/html; charset=utf-8");
     }
 
     var months = await read.LoopMonthsAsync(reading.Code);
@@ -5031,6 +5046,36 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
         },
         StringComparer.Ordinal);
 
+    // Each strategy's revision trading now and the one that stood when the run started, and whether the run's stored words of the
+    // rule it measured leave out the plan that revision buys and sells by.
+    // see: A monthly test measures the rule trading at its start and the page names the revision it measured
+    var standings = EquityBrief.Core.Loop.LoopDecisions.LoopFamilies.ToDictionary(
+        family => family,
+        family => EquityBrief.Api.Reading.LoopStandings.Of(family, large, reading.Name, register, night, large ? null : provisional, loopAsOf, run, proposals),
+        StringComparer.Ordinal);
+
+    // Each strategy's nearest change of each of the newest runs, the one drawn among them where it is an earlier one.
+    var runs = EquityBrief.Core.Loop.LoopDecisions.LoopFamilies.ToDictionary(family => family, _ => new List<EquityBrief.Web.Marks.LoopNearest>(), StringComparer.Ordinal);
+
+    foreach (var one in months.Where(one => run is not null && string.CompareOrdinal(one, run.Month) <= 0).Take(MarkRenderer.RunsDrawn).Reverse())
+    {
+        var ranThen = run is { } shownRun && one == shownRun.Month ? run : await read.LoopRunAsync(reading.Code, one);
+        var tried = ranThen is null ? [] : ranThen == run ? proposals : await read.LoopProposalsAsync(ranThen);
+
+        foreach (var (family, line) in runs)
+        {
+            line.Add(new EquityBrief.Web.Marks.LoopNearest(one, MarkRenderer.NearestOf(tried.Where(proposal => proposal.Family == family)), ranThen));
+        }
+    }
+
+    // The running rule's result over the long history's later years, as the case page reads it.
+    var laterLong = (await read.RuleTestsAsync(reading.Code, EquityBrief.Core.Loop.LongTest.Long)).Years
+        .GroupBy(year => (year.Family, year.Rule))
+        .Select(rule => (rule.Key.Family, Read: EquityBrief.Core.Loop.PromotionRule.Long([.. rule.Select(year => (year.Year, year.Units, year.Total, year.ComparedUnits, year.ComparedTotal))]).Running))
+        .Where(rule => rule.Read.Figure is not null)
+        .GroupBy(rule => rule.Family, StringComparer.Ordinal)
+        .ToDictionary(family => family.Key, family => family.First().Read, StringComparer.Ordinal);
+
     // From 20.8 the local model's cutoff, which a proposal reading a release reading is split at, and from its correction
     // of 2026-10-19 held back by over the run's test years.
     var cutoff = await read.ModelCutoffAsync();
@@ -5059,10 +5104,19 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     // see: Every price family's traded plan's buy and sell points are tested over the long history and one combination is recommended a family an index
     var longRead = await read.LongSearchAsync(reading.Code);
 
-    // The tests on the long history beneath the long searches on their own page: the new readings, the buy ranges and the
-    // pullbacks' search.
+    // Each search beside the revision it measured and the one trading now, and today's pullback rule as a filter, which the
+    // pullback's settings search is read against.
+    // see: A monthly test measures the rule trading at its start and the page names the revision it measured
+    longRead = ([.. longRead.Searches.Select(row => row with { Standing = EquityBrief.Api.Reading.LoopStandings.Of(row.Family, large, reading.Name, register, night, large ? null : provisional, loopAsOf, row.StartedAt, row.Current) })], longRead.Points);
+
+    var pullbackToday = RuleRegister.Accounts(EquityBrief.Core.Families.SetupFamilies.Pullback, large, reading.Name, register, night ?? DateOnly.MinValue, large ? null : provisional, loopAsOf).Live is { } pullbackLive
+        ? EquityBrief.Core.Loop.PullbackDials.Read(EquityBrief.Core.Candidates.CandidateEvaluator.Read(pullbackLive.Parameters))
+        : null;
+
+    // The tests on the long history beneath the long searches on their own page: the buy ranges, the pullbacks' search and
+    // the new readings.
     var longTests = loopPart == SinglePageApp.LoopLongPart
-        ? page.RecipesRegion(reading, await read.RecipesAsync(reading.Code)) + page.BuyRangeRegion(reading, await read.BuyRangesAsync(reading.Code)) + page.PullbackSearchRegion(reading, await read.PullbackSearchAsync(reading.Code))
+        ? page.BuyRangeRegion(reading, await read.BuyRangesAsync(reading.Code)) + page.PullbackSearchRegion(reading, await read.PullbackSearchAsync(reading.Code) is { } searched ? searched with { Today = pullbackToday } : null) + page.RecipesRegion(reading, await read.RecipesAsync(reading.Code))
         : string.Empty;
 
     // The survivors on the index, a registered one's record carried across its registration: its queued picks and its
@@ -5076,7 +5130,7 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     Dictionary<string, PaperSince>? paperSince = null;
 
     // The changes earlier months' runs passed on the index, each with its test years, for those still running as a variant.
-    // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+    // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
     var earlier = new List<(EquityBrief.Core.Loop.LoopRunRow Run, EquityBrief.Core.Loop.LoopProposalRow Proposal, IReadOnlyList<EquityBrief.Core.Loop.LoopTestRow> Years)>();
 
     foreach (var other in months.Where(other => run is not null && string.CompareOrdinal(other, run.Month) < 0))
@@ -5135,9 +5189,10 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
         }
     }
 
-    var sums = run is null || loopPart is not null ? null : await read.VerdictSumsAsync(reading.Code);
+    var onMonth = loopPart != SinglePageApp.LoopLongPart;
+    var sums = run is null || !onMonth ? null : await read.VerdictSumsAsync(reading.Code);
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && loopPart is null, sums) + (loopPart is null ? page.SurvivorsRegion(reading, survivors) : longTests), "text/html; charset=utf-8");
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests), "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.
@@ -5863,7 +5918,8 @@ if (copyServer is not null && sweeping)
             await read.RunNightAsync(),
             read.VerdictSumsAsync,
             QuietAsync,
-            mainPages);
+            mainPages,
+            figures: read.StoredFiguresAsync);
 
         var drawnSlow = SiteSweep.DrawnSlow(main);
         var drawnTimes = SiteSweep.DrawnTimes(main);

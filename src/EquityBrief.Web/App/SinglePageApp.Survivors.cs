@@ -115,7 +115,9 @@ public sealed partial class SinglePageApp
 
     // An idea's line as the grammar writes it, a book idea's marked as worded since it opens on the grammar's own word.
     static string LineCode(string line) =>
-        $"<code class=\"idea-line\"{(line.StartsWith(BookGrammar.Family + " ", StringComparison.Ordinal) ? " " + EquityBrief.Web.Marks.ReaderText.AsWorded : string.Empty)}>{Escaped(IdeaWords.NamesPlain(line))}</code>";
+        line.StartsWith(BookGrammar.Family + " ", StringComparison.Ordinal)
+            ? $"<code class=\"idea-line\" {EquityBrief.Web.Marks.ReaderText.AsWorded}>{Escaped(IdeaWords.NamesPlain(line))}</code>"
+            : $"<code class=\"idea-line\">{Escaped(EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.NamesPlain(line)))}</code>";
 
     // A book's record on paper: its mean points a month over the whole months since the one it began in, or before one has
     // ended what it and the index's members held equally have made since its first night.

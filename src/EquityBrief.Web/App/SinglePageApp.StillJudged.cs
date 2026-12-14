@@ -12,7 +12,7 @@ public sealed record StillJudged(LoopProposalRow Proposal, IReadOnlyList<LoopTes
 // "Still being judged" at the top of the Improvement loop: each change of an earlier month still running as a variant, with
 // its year by year record and four checks as the month it passed drew them, the month it passed and since it started on
 // paper, where it stands against today's rule and when it can first be put to the operator.
-// see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+// see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 public sealed partial class SinglePageApp
 {
     public const string StillJudgedTitle = "Still being judged";

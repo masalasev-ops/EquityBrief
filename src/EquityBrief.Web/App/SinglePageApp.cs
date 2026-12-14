@@ -460,7 +460,7 @@ public sealed partial class SinglePageApp : IComponent
         + $"<a href=\"{UniverseRoute}\" data-view=\"universe\">Universe</a>"
         + MenuGroup("paper", PaperMenu, $"<a href=\"{PaperOrdersRoute}\" data-view=\"paper-orders\">{PaperOrdersEntry}</a><a href=\"{PaperAccountsRoute}\" data-view=\"paper-accounts\">{PaperAccountsEntry}</a><a href=\"{PaperRuleRoute}{FirstRule}\" data-view=\"paper-rule\">{PaperRuleEntry}</a><a href=\"{PaperMineRoute}\" data-view=\"paper-mine\">{PaperMineEntry}</a>")
         + MenuGroup("picker", PickerMenu, $"<a href=\"{PickerTabRoute}\" data-view=\"picker\">{PickerPicksEntry}</a><a href=\"{PickerTradesRoute}\" data-view=\"picker-trades\">{PickerTradesEntry}</a><a href=\"{PickerNightsRoute}\" data-view=\"picker-nights\">{PickerNightsEntry}</a><a href=\"{PickerLearnsRoute}\" data-view=\"picker-learns\">{PickerLearnsEntry}</a>")
-        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This week<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a>")
+        + MenuGroup("loop", MarkRenderer.CheckUpName, $"<a href=\"{LoopRoute}\" data-view=\"loop\">This month<span class=\"m-badge\" id=\"loop-badge\" data-put=\"0\" hidden></span></a><a href=\"{LoopRoute}?strategy={LoopFamilies[0]}\" data-view=\"loop-strategy\">By strategy</a>{string.Concat(LoopPages.Select(one => $"<a href=\"{LoopRoute}?part={one.Part}\" data-view=\"loop-{one.Part}\">{Escaped(one.Name)}</a>"))}<a href=\"{CaseRoute}\" data-view=\"case\">{CaseName}</a><a href=\"{ReviewRoute}\" data-view=\"review\">{ReviewName}</a><a href=\"{LoopRoute}?part={LoopDecisionsPart}\" data-view=\"loop-{LoopDecisionsPart}\">Your decisions</a><a href=\"{LoopRoute}?part={LoopAlarmPart}\" data-view=\"loop-{LoopAlarmPart}\">The safety alarm</a>")
         + MenuGroup("research", "Research", $"<a href=\"{ResearchedRoute}\" data-view=\"researched\">Researched</a><a href=\"{QueueRoute}\" data-view=\"queue\">Queue</a><a href=\"{WatchRoute}\" data-view=\"watch\">Watch list</a>" + LaneSwitch(lane))
         + MenuGroup("records", "Records", $"<a href=\"{RunRoute}\" data-view=\"run\">Run</a><a href=\"{LedgerRoute}\" data-view=\"ledger\">Ledger</a><a href=\"{HistoryRoute}\" data-view=\"history\">History</a>")
         + "</nav>";
@@ -629,7 +629,7 @@ public sealed partial class SinglePageApp : IComponent
             screen.innerHTML = await marking.text();
           } else if (path === '{{{CaseRoute}}}') {
             view = 'case';
-            const loopCase = await fetch('/screens/loop/case');
+            const loopCase = await fetch('/screens/loop/case' + (query ? '?' + query : ''));
             screen.innerHTML = await loopCase.text();
           } else if (path === '{{{ReviewRoute}}}') {
             view = 'review';
@@ -637,7 +637,8 @@ public sealed partial class SinglePageApp : IComponent
             screen.innerHTML = await review.text();
           } else if (path === '{{{LoopRoute}}}') {
             const part = new URLSearchParams(query).get('part');
-            view = [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'"))}}}].includes(part) ? 'loop-' + part : 'loop';
+            view = new URLSearchParams(query).get('strategy') ? 'loop-strategy'
+              : [{{{string.Join(", ", LoopPages.Select(one => "'" + one.Part + "'").Append("'" + LoopDecisionsPart + "'").Append("'" + LoopAlarmPart + "'"))}}}].includes(part) ? 'loop-' + part : 'loop';
             const loop = await fetch('/screens/loop' + (query ? '?' + query : ''));
             screen.innerHTML = await loop.text();
           } else if (path.startsWith('{{{ChartRoute}}}')) {
@@ -808,6 +809,10 @@ public sealed partial class SinglePageApp : IComponent
           closeMenu();
           loopBadge();
           closeWarnings();
+          // The line saying when a page was drawn stands in the page's own strip where it has one.
+          const drawnSlot = screen.querySelector('[data-drawn-slot]');
+          const drawnLine = screen.querySelector('.page-earlier');
+          if (drawnSlot && drawnLine) { drawnSlot.replaceChildren(drawnLine); }
           const named = head ? head.getAttribute('data-title') : null;
           document.title = named ? named + ' · EquityBrief' : 'EquityBrief';
           const tonight = screen.querySelector('section.tonight');
@@ -828,7 +833,13 @@ public sealed partial class SinglePageApp : IComponent
           const setupRow = setupCard && query.get('name') ? setupCard.querySelector('tr[data-ticker="' + CSS.escape(query.get('name')) + '"]') : null;
           const placed = keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null;
           const placedCard = placed ? (keptPlace.self ? placed : placed.closest('section.card')) : null;
+          // The card a loop address opens at, and a change opened on its strategy's page, every fold around it opened.
+          const opens = screen.querySelector('section[data-opens-at]');
+          const opensCard = opens ? screen.querySelector('section.card[data-card="' + CSS.escape(opens.getAttribute('data-opens-at')) + '"]') : query.get('{{{OpensAtKey}}}') ? document.getElementById(query.get('{{{OpensAtKey}}}')) || screen.querySelector('section.card[data-card="' + CSS.escape(query.get('{{{OpensAtKey}}}')) + '"]') : null;
+          const changeRow = query.get('strategy') && query.get('{{{ChangeKey}}}') ? screen.querySelector('details.loop-row[data-proposal="' + CSS.escape(query.get('{{{ChangeKey}}}')) + '"]') : null;
+          for (let around = changeRow; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; }
           if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
+          else if (!placed && (changeRow || opensCard) && (fresh || scrolls[hash] == null)) { (changeRow || opensCard).scrollIntoView({ block: 'start' }); }
           else if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
           else if (!fresh && scrolls[hash] != null) { scrollTo(0, scrolls[hash]); }
           else if (hash.startsWith('{{{MarkRenderer.PlanRoute}}}') && document.getElementById('plans')) { document.getElementById('plans').scrollIntoView({ block: 'start' }); }
@@ -841,6 +852,7 @@ public sealed partial class SinglePageApp : IComponent
           else { scrollTo(0, 0); }
           {{{MarkRenderer.PaperChartToNewest}}}
           keptPlace = null;
+          if (wordsWanted) { wordsWanted = false; toWords(); }
           fresh = false;
           drawing = false;
           paintTheme();
@@ -1032,6 +1044,18 @@ public sealed partial class SinglePageApp : IComponent
           const query = params.toString();
           return path + (query ? '?' + query : '');
         }
+        // A link asking for the page's search box puts the reader in it once the page it opens is drawn, and at once where
+        // that page stands already.
+        let wordsWanted = false;
+        function toWords() {
+          const box = screen.querySelector('form[data-merge-key="words"] input[name="words"]');
+          if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); }
+        }
+        document.addEventListener('click', (event) => {
+          const asks = event.target.closest ? event.target.closest('a[data-focus-words]') : null;
+          if (!asks) { return; }
+          if (asks.getAttribute('href') === location.hash) { event.preventDefault(); toWords(); } else { wordsWanted = true; }
+        });
         document.addEventListener('change', (event) => {
           const chosen = event.target.closest ? event.target.closest('select[data-compare]') : null;
           if (chosen) { location.hash = chosen.getAttribute('data-compare') + '?version=' + encodeURIComponent(chosen.value); }
@@ -1039,10 +1063,26 @@ public sealed partial class SinglePageApp : IComponent
           if (universe) { chooseIndex(universe); }
           // A choice kept in the link under its own key with every other key kept, its first choice the key's absence, a
           // choice inside a card keeping that card where it stood.
+          // A choice whose every option is an address opens the one chosen.
+          const goto = event.target.closest ? event.target.closest('select[data-goto]') : null;
+          if (goto) { location.hash = goto.value; }
+          // A table's rows shown for one strategy or for every one, the count beside the choice saying how many are.
+          const rowsOf = event.target.closest ? event.target.closest('select[data-filter-rows]') : null;
+          if (rowsOf) {
+            const table = rowsOf.getAttribute('data-filter-rows');
+            const rows = [...screen.querySelectorAll('tr[data-row-of="' + CSS.escape(table) + '"]')];
+            for (const row of rows) { row.hidden = rowsOf.value !== '' && row.getAttribute('data-family') !== rowsOf.value; }
+            const said = screen.querySelector('[data-filter-said="' + CSS.escape(table) + '"]');
+            if (said) { said.textContent = rows.filter((row) => !row.hidden).length + ' of ' + rows.length + ' shown'; }
+          }
           const kept = event.target.closest ? event.target.closest('select[data-merge-key]') : null;
           const keptCard = kept ? kept.closest('section.card[data-card]') : null;
           if (keptCard) { keepPlace(kept, 'section.card[data-card="' + CSS.escape(keptCard.getAttribute('data-card')) + '"]'); }
-          if (kept) { fresh = true; location.hash = merged(kept.getAttribute('data-merge-key'), kept.value === '' ? null : kept.value); }
+          if (kept) {
+            fresh = true;
+            const chosenAt = merged(kept.getAttribute('data-merge-key'), kept.value === '' ? null : kept.value);
+            location.hash = kept.hasAttribute('data-first-page') ? chosenAt.replace(/([?&])page=\d+&?/, '$1').replace(/[?&]$/, '') : chosenAt;
+          }
           // A card's Showing choice: the version it chooses kept in the link under the setup's own key with every other key
           // kept, the live setup as the key's absence, so the default returns to it.
           const rule = event.target.closest ? event.target.closest('select[data-rule-choice]') : null;
@@ -4362,7 +4402,13 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyDictionary<string, PaperSince>? paper = null,
         IReadOnlyList<StillJudged>? still = null,
         bool sumsRead = false,
-        VerdictSumsView? sums = null)
+        VerdictSumsView? sums = null,
+        LoopFrame? frame = null,
+        IReadOnlyDictionary<string, LoopStanding>? standings = null,
+        IReadOnlyDictionary<string, IReadOnlyList<LoopNearest>>? runs = null,
+        IReadOnlyDictionary<string, EquityBrief.Core.Loop.PromotionLong>? laterLong = null,
+        string survivors = "",
+        string longTests = "")
     {
         static string Named(string word) => word switch
         {
@@ -4378,35 +4424,25 @@ public sealed partial class SinglePageApp : IComponent
 
         var region = new StringBuilder();
         var shown = strategy is not null && LoopFamilies.Contains(strategy, StringComparer.Ordinal) ? strategy : null;
-        var section = shown is null && part is LoopDecisionsPart or LoopAlarmPart or LoopLongPart ? part : null;
-        var heading = (shown is null ? MarkRenderer.CheckUpName : Named(shown)) + ": " + reading.Titled;
+        var onLong = shown is null && part == LoopLongPart;
+        var opensAt = shown is not null || onLong ? null : part switch { LoopDecisionsPart => "loop-decisions", LoopAlarmPart => "loop-alarm", _ => null };
+        var tab = shown is not null ? LoopStrategyTab : onLong ? LoopLongPart : LoopMonthTab;
+        var heading = (shown is not null ? Named(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName) + ": " + reading.Titled;
 
         // The address of a place on this page, for the index and the month drawn.
         string Here(string query) => $"{LoopRoute}?universe={reading.Word}" + (run is null ? string.Empty : $"&amp;month={Uri.EscapeDataString(run.Month)}") + query;
 
-        region.Append(Invariant($"<section class=\"loop\" data-universe=\"{reading.Word}\" data-month=\"{Escaped(run?.Month ?? "none")}\" data-run=\"{Escaped(run?.RunId ?? "none")}\" data-proposals=\"{proposals.Count}\" data-shown=\"{Escaped(shown ?? section ?? "opening")}\">"));
+        // A strategy's own page, opened at one of its changes where one is named.
+        string To(string family, string? change) => Here("&amp;strategy=" + Uri.EscapeDataString(family) + (change is null ? string.Empty : "&amp;" + ChangeKey + "=" + Uri.EscapeDataString(change)));
+
+        region.Append(Invariant($"<section class=\"loop\" data-universe=\"{reading.Word}\" data-month=\"{Escaped(run?.Month ?? "none")}\" data-run=\"{Escaped(run?.RunId ?? "none")}\" data-proposals=\"{proposals.Count}\" data-shown=\"{Escaped(shown ?? (onLong ? LoopLongPart : "opening"))}\"{(opensAt is null ? string.Empty : $" data-opens-at=\"{opensAt}\"")}>"));
         region.Append(Cards.Masthead(
             heading,
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
         region.Append(selector);
-
-        // The monthly run's report opens with the decision due at that run, until it is decided.
-        // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
-        region.Append(Invariant($"<p class=\"loop-due\" data-due=\"{EquityBrief.Core.Paper.TakeProfitDue.DecidedAt:yyyy-MM-dd}\"><b>{Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title)}.</b> <a href=\"{CaseRoute}#take-profit-due\">See the case.</a></p>"));
+        region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month }, shown));
         region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
-
-        if (shown is not null || section is not null)
-        {
-            region.Append($"<p class=\"cu-back\"><a href=\"{Here(string.Empty)}\" data-back>Back to the {Escaped(MarkRenderer.CheckUpName)}</a></p>");
-        }
-
-        if (months.Count > 1 && shown is null && section is null)
-        {
-            region.Append("<p class=\"loop-months\">" + string.Join(" · ", months.Select(month => month == run?.Month
-                ? $"<b data-month-chosen=\"{Escaped(month)}\">{Escaped(month)}</b>"
-                : $"<a href=\"{LoopRoute}?universe={reading.Word}&amp;month={Uri.EscapeDataString(month)}\" data-month-link=\"{Escaped(month)}\">{Escaped(month)}</a>")) + "</p>");
-        }
 
         if (run is null)
         {
@@ -4417,21 +4453,20 @@ public sealed partial class SinglePageApp : IComponent
                 stamp: Cards.Night(night),
                 region: "loop-none"));
 
-            if (longRead is { } heldLong)
+            if (onLong && longRead is { } heldLong)
             {
-                region.Append(LongSearchCard(heldLong.Searches, heldLong.Points));
+                region.Append(LongOpening(reading, heldLong.Searches, heldLong.Points));
+                region.Append(LongSearchCard(reading, heldLong.Searches, heldLong.Points));
             }
 
-            region.Append("</section>");
-
-            return ReaderText.Page(region.ToString());
+            return ReaderText.Page(region.ToString()) + (onLong ? longTests : survivors) + "</section>";
         }
 
-        // A strategy's page holds its rule, its changes under their kinds and, folded, the full workings: each change's
-        // verdict part by part and its test years, the readings, the score and the versions chosen.
-        // see: The Monthly check-up opens on what needs the reader and draws each setup's changes on a page of its own
+        // A strategy's page: its pills, its rule, its changes under their kinds, its nearest change year by year and month by
+        // month, and the full workings, each change's verdict part by part and its test years, the readings, the score and the
+        // versions chosen.
+        // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
         var summary = new List<LoopSummaryRow>();
-        var cards = new Dictionary<string, string>(StringComparer.Ordinal);
         var changes = new StringBuilder();
         var words = decided is null ? [] : decided.Decisions.Where(one => one.Run == run.RunId).ToArray();
 
@@ -4440,10 +4475,8 @@ public sealed partial class SinglePageApp : IComponent
             var own = proposals.Where(proposal => proposal.Family == family).ToArray();
             var put = decided is null ? null : EquityBrief.Core.Loop.LoopDecisions.PutOf(own, one => MarkRenderer.HeldBack(run, one, decided));
             var word = put is null ? null : words.FirstOrDefault(one => one.Family == family && one.Proposal == put.Proposal);
-            var workings = new StringBuilder(marks.LoopRule(family, own.FirstOrDefault()?.Current));
+            var workings = new StringBuilder();
             var presses = string.Empty;
-
-            workings.Append(marks.LoopFindings(family, [.. (findings ?? []).Where(finding => finding.Family == family)]));
 
             foreach (var proposal in own)
             {
@@ -4471,10 +4504,6 @@ public sealed partial class SinglePageApp : IComponent
 
             summary.Add(row);
 
-            workings.Append(marks.LoopReadings(family, [.. (spreads ?? []).Where(spread => spread.Family == family)]));
-            workings.Append(marks.LoopScore(family, own, (models ?? []).FirstOrDefault(model => model.Family == family), [.. (ranks ?? []).Where(rank => rank.Family == family)], run.Month));
-            workings.Append(marks.LoopChoices(family, choices ?? []));
-
             if (put is not null)
             {
                 var replaced = (reading == Universes.Large && family != EquityBrief.Core.Families.SetupFamilies.Pullback) || decided?.Registered?.Contains(family) == true;
@@ -4487,27 +4516,74 @@ public sealed partial class SinglePageApp : IComponent
                 }));
             }
 
+            if (family != shown)
+            {
+                continue;
+            }
+
+            var standing = standings?.GetValueOrDefault(family);
+            var nearest = MarkRenderer.NearestOf(own);
             var body = new StringBuilder(MarkRenderer.CardSummary(MarkRenderer.LoopTriedSaid(own.Length, own.Count(proposal => proposal.Passed), put is not null, word is null)));
 
-            body.Append(Invariant($"<p class=\"cu-does\">{Escaped(LoopPlain.Does(family))}</p><div class=\"cu-today\"><h4>Today's rule</h4>{MarkRenderer.LoopChips(row.Chips)}</div>"));
+            region.Append(StrategyPills(family, To));
+            region.Append(Invariant($"<div class=\"loop-strategy-head\" data-strategy=\"{Escaped(family)}\"><h3>{MarkRenderer.FamilyMark(family)} on the {Escaped(reading.Name)}, {Escaped(MarkRenderer.FittedMonth(run.Month))}</h3><p class=\"cu-does\">{Escaped(LoopPlain.Does(family))}</p>"));
 
             if (row.Waiting is { } waiting)
             {
-                body.Append(Invariant($"<p class=\"cu-waiting\" data-waiting=\"{Escaped(waiting)}\">{Escaped(waiting)}</p>"));
+                region.Append(Invariant($"<p class=\"cu-waiting\" data-waiting=\"{Escaped(waiting)}\">{Escaped(waiting)}</p>"));
             }
 
-            body.Append(marks.CheckUpGroups(own, put, words));
-            body.Append("<details class=\"cu-workings\"><summary>Show the full workings</summary>");
-            body.Append(MarkRenderer.CheckUpStrongest(row));
-            body.Append(workings);
-            body.Append("</details>");
+            region.Append("</div>");
+            region.Append(Cards.Computed(
+                "What every change is measured against",
+                StrategyRule(family, reading, row.Chips, standing, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == family), laterLong?.GetValueOrDefault(family), own, run.Month)
+                    + "<details class=\"cu-measured\"><summary>The rule as the test measured it, in one sentence</summary>" + marks.LoopRule(family, own.FirstOrDefault()?.Current) + "</details>",
+                title: "Today's rule",
+                stamp: Cards.Night(night),
+                region: "loop-rule"));
 
-            cards[family] = Cards.Computed(
+            body.Append(Invariant($"<p class=\"cu-weigh\" data-pooled-line><b>{MarkRenderer.PooledHeading}.</b> {MarkRenderer.PooledCell(row.Pooled)}</p>"));
+            body.Append(marks.CheckUpGroups(own, put, words));
+            region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
                 body.ToString(),
-                title: Escaped(Named(family)),
+                title: Escaped(Named(family)) + ": this month's changes, by where they came from",
                 stamp: Cards.Night(night),
-                region: "loop-" + family);
+                region: "loop-" + family));
+
+            region.Append("<div class=\"lp-pair\">");
+            region.Append(Cards.Computed(
+                "The nearest change, year by year",
+                nearest is null
+                    ? "<p class=\"empty\" data-summary>No change was tested for this strategy this month, so there are no years to draw.</p>"
+                    : marks.LoopNearestYears(nearest, [.. tests.Where(test => test.Family == family && test.Proposal == nearest.Proposal)]),
+                title: "Against today's rule on each test year",
+                stamp: Cards.Night(night),
+                region: "loop-years"));
+            region.Append(Cards.Computed(
+                "Month by month",
+                marks.LoopByRun(runs?.GetValueOrDefault(family) ?? [new LoopNearest(run.Month, nearest, run)]),
+                title: "The nearest change each month",
+                stamp: Cards.Night(night),
+                region: "loop-runs"));
+            region.Append("</div>");
+
+            var fold = new StringBuilder("<p class=\"card-summary\" data-summary>For checking the work, not for deciding: how today's rule's trades behaved and what each search looked at.</p>");
+
+            fold.Append(marks.LoopFindings(family, [.. (findings ?? []).Where(finding => finding.Family == family)]));
+            fold.Append(MarkRenderer.CheckUpStrongest(row));
+            fold.Append(Invariant($"<details class=\"cu-workings\" data-workings=\"searches\"><summary>Each search in full <span class=\"muted\">{own.Length} {(own.Length == 1 ? "search" : "searches")}, each with the same layout</span></summary>"));
+            fold.Append(workings);
+            fold.Append("</details>");
+            fold.Append(marks.LoopReadings(family, [.. (spreads ?? []).Where(spread => spread.Family == family)]));
+            fold.Append(marks.LoopScore(family, own, (models ?? []).FirstOrDefault(model => model.Family == family), [.. (ranks ?? []).Where(rank => rank.Family == family)], run.Month));
+            fold.Append(marks.LoopChoices(family, choices ?? []));
+            region.Append(Cards.Computed(
+                MarkRenderer.CheckUpName,
+                fold.ToString(),
+                title: "The full workings",
+                stamp: Cards.Night(night),
+                region: "loop-workings"));
         }
 
         // What the operator decided on this index and what the apply step did, and the live alarm's periods.
@@ -4517,7 +4593,7 @@ public sealed partial class SinglePageApp : IComponent
             ? string.Empty
             : Cards.Computed(
                 MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided),
+                MarkRenderer.CardSummary(MarkRenderer.LoopDecisionsSaid(decided)) + marks.LoopHistory(decided, standings),
                 title: "Your decisions",
                 stamp: Cards.Night(night),
                 region: "loop-decisions");
@@ -4534,22 +4610,14 @@ public sealed partial class SinglePageApp : IComponent
                 region: "loop-alarm");
 
         // From 23.8 the long history's searches and buy and sell points, each a change tried.
-        var longCard = longRead is { } read ? LongSearchCard(read.Searches, read.Points) : string.Empty;
+        var longCard = longRead is { } read ? LongSearchCard(reading, read.Searches, read.Points) : string.Empty;
 
-        if (shown is not null)
+        if (onLong)
         {
-            region.Append(cards[shown]);
+            region.Append(LongOpening(reading, longRead?.Searches ?? [], longRead?.Points ?? []));
+            region.Append(longCard);
         }
-        else if (section is not null)
-        {
-            region.Append(section switch
-            {
-                LoopDecisionsPart => decisionsCard,
-                LoopAlarmPart => alarmCard,
-                _ => longCard,
-            });
-        }
-        else
+        else if (shown is null)
         {
             var state = new CheckUpState(
                 proposals.Count,
@@ -4559,21 +4627,19 @@ public sealed partial class SinglePageApp : IComponent
                 [.. summary.Where(row => row.Word is not null).Select(row => row.Word!)],
                 NextMonthlyRun(run.Month));
 
+            // The fundamentals-first family's changes are put to no one, so the page draws the loop's own families alone.
+            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
+            var byFamily = tried.GroupBy(one => one.Family, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (IReadOnlyList<EquityBrief.Core.Loop.LoopProposalRow>)[.. group], StringComparer.Ordinal);
+            var month = MarkRenderer.FittedMonth(run.Month);
+
             region.Append(Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CheckUpHeadline(state),
-                title: Invariant($"{MarkRenderer.FittedMonth(run.Month)}"),
+                "The month in one line",
+                MarkRenderer.CheckUpHeadline(state) + $"<p class=\"guide-b\" data-guide>{Escaped(LoopGuide)}</p>" + MarkRenderer.LoopFunnel(tried, LoopFamilies.Count)
+                    + (pooled is { Count: > 0 } summed ? MarkRenderer.PooledLuckLine(MarkRenderer.PooledSetups(summed)) : string.Empty),
+                title: Invariant($"{month}: {(state.Put > 0 ? (state.Put == 1 ? "one change passed all four checks" : $"{state.Put} changes passed all four checks") : "no change passed all four checks")}"),
                 lede: "Once a month the system tries small changes to each strategy on past years. A change only reaches you if it clearly beats what we do today.",
                 stamp: Cards.Night(night),
                 region: "loop-headline"));
-
-            // The changes of earlier months still running on paper first, then this month's that passed, then every change
-            // tried this month as one table nearest the bar first; each strategy's own page is linked beneath.
-            // see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
-            if (still is not null)
-            {
-                region.Append(StillJudgedCard(marks, reading, still, night, sumsRead, sums));
-            }
 
             if (changes.Length > 0)
             {
@@ -4585,48 +4651,47 @@ public sealed partial class SinglePageApp : IComponent
                     region: "loop-passed"));
             }
 
-            // The fundamentals-first family's changes are put to no one, so the table draws the loop's own families alone.
-            EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
+            region.Append(Cards.Computed(
+                Invariant($"All {LoopFamilies.Count} strategies"),
+                MarkRenderer.CardSummary(MarkRenderer.LoopSummarySaid(run.Month, summary))
+                    + marks.LoopStrategies(run, summary, byFamily, standings ?? new Dictionary<string, LoopStanding>(StringComparer.Ordinal), runs ?? new Dictionary<string, IReadOnlyList<LoopNearest>>(StringComparer.Ordinal), To)
+                    + MarkRenderer.ChecksKey() + MarkRenderer.LoopChangeLine()
+                    + "<p class=\"cu-hint\">Open a strategy to see every change tried for it.</p>",
+                title: "What each strategy runs today, and the nearest change to beating it",
+                stamp: Cards.Night(night),
+                region: "loop-summary"));
 
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
-                marks.CheckUpMonthTable(run.Month, tried, family => Here("&amp;strategy=" + Uri.EscapeDataString(family))),
-                title: Invariant($"{MarkRenderer.FittedMonth(run.Month)}'s run: {tried.Length} {(tried.Length == 1 ? "change" : "changes")}, nearest the bar first"),
+                marks.LoopScatter(run, tried, To),
+                title: "How close each change came",
+                stamp: Cards.Night(night),
+                region: "loop-scatter"));
+
+            // The changes of earlier months still running on paper, then every change tried this month, nearest the bar first.
+            // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
+            if (still is not null)
+            {
+                region.Append(StillJudgedCard(marks, reading, still, night, sumsRead, sums));
+            }
+
+            region.Append(Cards.Computed(
+                MarkRenderer.CheckUpName,
+                marks.CheckUpMonthTable(run.Month, tried, To),
+                title: Invariant($"{month}'s run: {tried.Length} {(tried.Length == 1 ? "change" : "changes")}, nearest the bar first"),
                 stamp: Cards.Night(night),
                 region: "loop-month"));
 
-            region.Append(Cards.Computed(
-                MarkRenderer.CheckUpName,
-                MarkRenderer.CardSummary(MarkRenderer.LoopSummarySaid(run.Month, summary)) + Guide(LoopGuide) + LoopGlossary
-                    + "<p class=\"cu-hint\">Open a strategy to see every change tried for it.</p>"
-                    + marks.LoopSummary(summary, family => Here("&amp;strategy=" + Uri.EscapeDataString(family))) + MarkRenderer.LoopChangeLine()
-                    + (pooled is { Count: > 0 } summed ? MarkRenderer.PooledLuckLine(MarkRenderer.PooledSetups(summed)) : string.Empty),
-                title: Invariant($"All {LoopFamilies.Count} strategies"),
-                stamp: Cards.Night(night),
-                region: "loop-summary"));
-            region.Append("<nav class=\"cu-more\" aria-label=\"More\">");
-
             if (decided is not null)
             {
-                region.Append(MoreLink("Your decisions", MarkRenderer.LoopDecisionsSaid(decided), Here($"&amp;part={LoopDecisionsPart}")));
-                region.Append(MoreLink("The safety alarm", MarkRenderer.LoopAlarmSaid(decided), Here($"&amp;part={LoopAlarmPart}")));
+                region.Append("<div class=\"lp-pair\">" + decisionsCard + alarmCard + "</div>");
             }
-
-            foreach (var (own, name, holds) in LoopPages)
-            {
-                region.Append(MoreLink(name, own == LoopLongPart && longRead is { } shownLong ? LongSearchSaid(shownLong.Searches, shownLong.Points) : holds, Here($"&amp;part={own}")));
-            }
-
-            region.Append("</nav>");
         }
 
-        region.Append("</section>");
-
+        // The tests on the long history and the survivors say their own words and keep each idea's line as tested, so they are
+        // set after the page's table of phrases has read the rest.
         // see: Paper trading, the Loop page and the Ledger draw every stored word through one table of phrases into the reader's words
-        return ReaderText.Page(region.ToString());
-
-        static string MoreLink(string title, string said, string href) =>
-            $"<a class=\"cu-more-link\" href=\"{href}\"><b>{Escaped(title)}</b><span>{Escaped(said)}</span></a>";
+        return ReaderText.Page(region.ToString()) + (onLong ? longTests : survivors) + (onLong ? string.Empty : ReaderText.Page(LoopGlossary)) + "</section>";
     }
 
     // The words the Monthly check-up leans on, for a reader new to investing, folded shut.

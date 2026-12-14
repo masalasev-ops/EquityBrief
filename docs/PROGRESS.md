@@ -15176,3 +15176,119 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    24.63, planned and built next; 24.61 on the operator's word; three clean sweeps after a night in a row and one
             clean sweep of every page, which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a
             fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+
+### 24.63 ruling - the Improvement loop's redesign is planned and built before the take-profit stage and the full sweep   2026-12-14
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's order of 2026-12-14, word for word in
+            `prompts/2026-12-14-24.0-stage-24.63-improvement-loop-redesign-order.md`, and their next word that night: "Please do
+            not start the sweep and anything  else before you finish the additional stage i gave after you merge whatever you 
+            are working on now."
+Ruled:      24.62 merges first, then the correction carrying the chosen index, then 24.63, then the sweep of every page, and
+            24.61 waits for the operator's word (see: The Improvement loop's redesign is built before the take-profit stage and
+            the full sweep waits for it). Nine further decisions carry what the order rules of the pages.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    24.63, built in the same pull request.
+
+### 24.63 - the Improvement loop redesigned for a researcher   2026-12-14
+
+Built:      - One row of eight tabs and one strip on every page of the loop, with the monthly run chosen from a menu (see: The
+              Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its
+              pill). Your decisions and The safety alarm are cards of This month, and their menu entries open it at them. The
+              menu's first entry reads This month, and By strategy is added beneath it.
+            - This month opens on one sentence, the month's changes as a funnel of five counts, a row a strategy with its
+              nearest change on one scale of odds, and every real change placed by its odds and its lead.
+            - By strategy draws one strategy at a time under seven pills in their own colours, for the index of the bar's menu.
+            - The researcher's week, Every idea tested, The long history, The case for promotion, The AI judge's review and Your
+              ideas as the mockup draws them, each fold of it that today's page showed open left open.
+            - The sweep reads each figure a page of the loop draws off a stored row again from that row (see: No page of the
+              Improvement loop works out a figure beyond counting stored rows).
+Inventory:  taken on 2026-12-14 from the ten pages on each of the three indexes before anything was changed, each item with
+            where it stands now. A test holds 114 marks of them on each index's pages and shows each one missed when it is
+            taken away.
+            - This week. The take-profit line and the month's links: the strip. The headline, its sentence, its changes put to
+              the reader and "How to read this page": This month's opening. Still being judged, with its two tables, two charts
+              and one fold: its own card, whole. The month's changes, every row: Every change tried, with a strategy filter.
+              All seven strategies: the strategy table. Survivors and the words: their own cards at the foot.
+            - A strategy's page. The rule's chips, counts and results: Today's rule. The changes by source and the pooled line:
+              The changes. The years, the facts, each search whole, the readings by tenth, the weights and the switching
+              methods: their own cards and the full workings. Survivors: its own card. The month by month table is new beside
+              them, off the runs stored.
+            - The researcher's week. Never stuck's four figures, its weeks with no answer and its near misses: the tiles and a
+              chain a near miss. The proposals: every row, none of its settings cut. Where the losers gather, two tables a
+              strategy: a card of its own.
+            - Your ideas. The box, the ideas and the empty state: whole.
+            - Every idea ever tested. The opening, the counts, what the passes are, the rows, their pages, the units note and
+              what the columns mean: whole, the table opened out of its fold.
+            - Tests on the long history. The contents, the settings searched again, the plans with the note on 2019, the ranges'
+              ten tables, the pullback's settings and the new readings with the data the store lacks: whole, the pullback's rows
+              naming only what differs with the rule as chips above them.
+            - Your decisions and The safety alarm: cards of This month, the decisions' full rule left open.
+            - The case for promotion. The take-profit entry, the rule, the nearest three and the running revisions: whole, each
+              variant now a row of its own.
+            - The AI judge's review. The tiles, its three parts, what it asks and the earlier weeks: whole, with the closed picks
+              a pattern needs, the weeks held as marks and the facts with closed picks first.
+Kept beyond the mockup: the strategy's change waiting on paper, the changes as cards, the facts on how the trades behaved, and
+            the earlier weeks of the judge's review stand where the mockup draws nothing, in the card nearest them.
+Not stored: three figures the order asks for have no stored row, so the pages say so and none is worked out: a holding
+            strategy's result on 2005 to 2018, the gain of each buy range against buying at the open as one figure, whose two
+            halves the page draws side by side, and the total of the buys a range skipped, drawn as its two counts. The
+            scatter's lead, the run by run line, the weeks since the last pass and this week's bar are each read off a row.
+Found and put right:
+            - The rule a test measures. The monthly test, the researcher and the searches read the setting an approval stored
+              and never the registration trading, so the S&P 500's pullback, breakout and drift were measured as they stood
+              before their plans of 16 November. Each run now starts from the live registration, its plan with it, and the page
+              names the revision a stored run measured and, in red, the one trading where it is another (see: A monthly test
+              measures the rule trading at its start and the page names the revision it measured). December's stored run stands
+              as it was measured until the operator's word runs it again.
+            - "Near miss". The notebook and the searches called an idea near where its odds came within a distance of the bar.
+              It is one check short on every page and every count is redone by it (see: A near miss is exactly one check short,
+              read off the stored checks and worded alike on every page).
+            - Variants that repeat. Two variants whose first stated change is the same are named by what tells them apart (see:
+              No two variants of a strategy are drawn under one name). None is retired.
+            - "0 of 0 years". A test counted no year where its readings were blank or where no full year held enough trades on
+              each side. The first said "not a real test" of changes that held trades too: it is said only where the change's
+              own side held none, and the second says why no year was counted (see: A learned score's change is said to be no
+              real test only where its own side held no trade).
+            - A withdrawn approval. The row says whether the earlier rule trades again or the change still runs until the next
+              restart (see: A withdrawn approval's row says what stands now).
+            - Five faults the pages showed over the copy's real rows, each with its assertion. A rule an approved change had
+              renamed was counted from revision 1 again, so the S&P 500's pullback read revision 4 where every other page says 7.
+              The tile for the last pass said no idea had ever passed on an index holding 25 passes: it counts the kind that runs
+              by itself and says so. A fitted score drew the fingerprint stored after its name. The decisions named a run by its
+              identifier, and a breakout asking no range read "ranges at Infinity".
+No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
+Read back:  in Chrome over a constructed store at 1440 and a true 390, in both palettes: every tab, each of the seven pills on
+            each index, the index changed while on By strategy, each menu entry, the two that open a card of This month among
+            them, and the menu of monthly runs. 348 readings, none wrong, no script error and no page wider than the screen.
+Speed:      over the copy of the store made for 24.62, each page of the loop asked first of a server started for it, on each index:
+            1.8 seconds at the slowest and 0.09 at the quickest, and under 0.4 asked again. The first page asked of a copy the
+            machine had not read yet took 4.0. The same pages over that copy were read back in Chrome as above, 360
+            readings, none wrong, and the 485 stored rows they name read again, every figure as stored.
+Tests:      12 new. 4754 to 4766, read off the suite's own list. Each fix above is shown over a constructed store before and
+            after; the rule a test measures is shown there alone, since over a copy of the store it waits for the operator's
+            word.
+Mutated:    the rule, stated before the run: each thing the stage adds, one at a time, at the code that carries it. The tab of
+            the page open unmarked; the chosen month dropped by the tabs; the pill chosen unmarked; every change not passed
+            counted as one check short; the scale of odds ending at 1 in 100; a search that tested nothing placed as a dot;
+            another revision measured not said; an idea at one check met called one check short; the notebook not narrowed by
+            its source; a choice keeping the page it was made on; a figure differing from its stored row passed by the sweep;
+            an idea's settings in the code's words; a withdrawn approval said to be out of force while it runs; a searched
+            setting drawn whole; two variants under one name; the monthly test on the setting an approval stored; a variant
+            from no passed change left off the case; the judge's facts in the order they were named; a test that held trades
+            said to be no real test; a rule's revisions counted under its present name alone; a fitted score's fingerprint
+            drawn; a decision's run said by its identifier. Twenty-two red, the seventh on its second run, the first having
+            named a test that does not assert it, each restored byte for byte.
+Claims:     four new, on the rows the stage adds to the page's and the limits' tables. 1887 to 1891.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4766 of 4766 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    December's monthly test run again, and the rule a test measures shown over a copy of the store, each on the
+            operator's word; 24.61 on the operator's word; three clean sweeps after a night in a row and one clean sweep of
+            every page, which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session;
+            phase 23's sign-off, owed and done later in a session of its own.

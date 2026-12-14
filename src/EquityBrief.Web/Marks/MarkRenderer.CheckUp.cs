@@ -68,24 +68,16 @@ public sealed partial class MarkRenderer
 
     static string LongDay(DateOnly day) => day.ToString("MMMM d, yyyy", Invariant);
 
-    // The opening card's body: the sentence, the line beneath it and the month's four counts.
+    // The opening card's body: the sentence, the line beneath it and the month's counts.
     public static string CheckUpHeadline(CheckUpState state)
     {
         var (headline, beneath, kind) = CheckUpOpening(state);
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"cu-open\" data-state=\"{kind}\" data-waiting=\"{state.Waiting}\"><h3 class=\"cu-head\" data-summary>{Escaped(headline)}</h3><p class=\"cu-beneath\">{Escaped(beneath)}</p></div>"));
-        html.Append("<div class=\"cu-tiles\">");
-        html.Append(Tile(state.Tried.ToString("N0", Invariant), "changes tested"));
-        html.Append(Tile(state.Put.ToString(Invariant), "put to you"));
-        html.Append(Tile(state.Setups.ToString(Invariant), state.Setups == 1 ? "strategy checked" : "strategies checked"));
-        html.Append(Tile(state.Next.ToString("MMM d", Invariant), "next check-up"));
-        html.Append("</div>");
+        html.Append(Formatted($"<p class=\"lm-small\" data-month-counts data-tried=\"{state.Tried}\" data-put=\"{state.Put}\" data-strategies=\"{state.Setups}\">{Counted(state.Tried, "change", "changes")} tested, {state.Put} put to you, {Counted(state.Setups, "strategy", "strategies")} checked. The next check-up is on {LongDay(state.Next)}.</p>"));
 
         return html.ToString();
-
-        static string Tile(string figure, string label) =>
-            $"<div class=\"cu-tile\"><b class=\"cu-figure\">{Escaped(figure)}</b><span class=\"cu-label\">{Escaped(label)}</span></div>";
     }
 
     // What the operator's word on a change has become, as a short state for its heading and its row.

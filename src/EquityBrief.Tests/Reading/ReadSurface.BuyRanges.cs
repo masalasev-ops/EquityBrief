@@ -37,6 +37,9 @@ public partial class ReadSurface
                 RangeRow("ranges-2", "SML", "all", "0.5 / none", "0.5", "NULL", "late", 800, 600, 200, 0, "0.09", "0.02", "0.05", 0),
                 RangeRow("ranges-2", "SML", "pullback", "1 / 2", "1", "2", "early", 700, 600, 70, 30, "0.08", "0.01", "0.03", 0),
                 RangeRow("ranges-2", "GSPC", "all", "2 / none", "2", "NULL", "early", 900, 880, 20, 0, "0.11", "0.0", "0.01", 1),
+                RangeRow("ranges-2", "GSPC", "all", "the open", "NULL", "NULL", "early", 900, 900, 0, 0, "0.02", "0", "0", 0),
+                RangeRow("ranges-2", "GSPC", "all", "0.5 / 2", "0.5", "2", "early", 900, 700, 150, 50, "0.031", "0.01", "0.02", 0),
+                RangeRow("ranges-2", "GSPC", "all", "0.5 / 2", "0.5", "2", "late", 600, 480, 100, 20, "0.04", "0.01", "0.02", 0),
                 RangeRow("ranges-1", "SML", "all", "2 / 1", "2", "1", "early", 1100, 1000, 10, 90, "0.5", "0", "0", 1)) + ";");
         store.Execute(
             "INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES "
@@ -49,13 +52,13 @@ public partial class ReadSurface
         var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
 
         Assert.Contains("<h2>How far from the last close a buy may open</h2>", ranges, StringComparison.Ordinal);
-        Assert.Contains("<p data-summary data-ranges=\"chosen\">The test of 1 Dec 2026 on the S&P 600 chose a ceiling 1 typical day above the last close and a floor 2 typical days under it: the highest edge a pick over 2005 to 2018. " + EquityBrief.Web.App.SinglePageApp.BuyRangeUnread + "</p>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary data-ranges=\"chosen\">The test of 1 Dec 2026 on the S&P 600 chose a ceiling 1 typical day above the last close and a floor 2 typical days under it: the most gained a pick over 2005 to 2018. " + EquityBrief.Web.App.SinglePageApp.BuyRangeUnread + "</p>", ranges, StringComparison.Ordinal);
 
         // Each years' table: the open first, then the widths, the chosen one marked; bought of offered, each side, and the
         // three figures a pick.
         Assert.Equal(["the open", "0.5 / none", "1 / 2", "the open", "0.5 / none", "1 / 2", "1 / 2"], [.. Regex.Matches(ranges, "<tr data-width=\"([^\"]+)\"").Select(match => match.Groups[1].Value)]);
         Assert.Equal(2, Regex.Matches(ranges, "<tr data-width=\"1 / 2\" data-chosen>").Count);
-        Assert.Contains("<td data-h=\"Width\">1 / 2 <b>chosen</b></td><td data-h=\"Bought\" class=\"r num\">1,000 of 1,200</td><td data-h=\"Opened above\" class=\"r num\">150</td><td data-h=\"Opened below\" class=\"r num\">50</td><td data-h=\"Edge a pick\" class=\"r num\">+0.070</td><td data-h=\"Winners missed\" class=\"r num\">+0.010</td><td data-h=\"Losses kept out\" class=\"r num\">+0.030</td>", ranges, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Width\">1 / 2 <b>chosen</b></td><td data-h=\"Bought\" class=\"r num\">1,000 of 1,200</td><td data-h=\"Opened above\" class=\"r num\">150</td><td data-h=\"Opened below\" class=\"r num\">50</td><td data-h=\"Gain per pick\" class=\"r num\">+0.070</td><td data-h=\"Winners missed\" class=\"r num\">+0.010</td><td data-h=\"Losses kept out\" class=\"r num\">+0.030</td>", ranges, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Width\">At the open, no range</td><td data-h=\"Bought\" class=\"r num\">800 of 800</td>", ranges, StringComparison.Ordinal);
         Assert.Contains("<summary>Each setup on its own</summary><p class=\"lm-p\"><b>", ranges, StringComparison.Ordinal);
 
@@ -63,6 +66,19 @@ public partial class ReadSurface
         Assert.Contains("<li>Buys between $96.00 and $102.00</li><li>Opens above $102.00: waits up to 2 days for the price to come back to $102.00, then not bought.</li><li>Opens below $96.00: not bought.</li>", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("2 / none", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("2 / 1", ranges, StringComparison.Ordinal);
+
+        // The width in use stands apart from the one the test chose: marked in each years' table, and its stored gain, its buys
+        // and the open's gain the page's tiles. An index whose test walked no such width marks none and draws the open's alone.
+        var inUse = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
+
+        Assert.Equal(2, Regex.Matches(inUse, "<tr data-width=\"0.5 / 2\" data-in-use>").Count);
+        Assert.Single(Regex.Matches(inUse, "<tr data-width=\"2 / none\" data-chosen>"));
+        Assert.Contains("<td data-h=\"Width\">0.5 / 2 <b>in use</b></td>", inUse, StringComparison.Ordinal);
+        Assert.Equal(
+            [("width", "0.5 / 2"), ("gain", "+0.031"), ("bought", "700"), ("open", "+0.020")],
+            Regex.Matches(inUse, "data-tile=\"([a-z]+)\"><b class=\"cu-figure\">([^<]+)<").Select(tile => (tile.Groups[1].Value, tile.Groups[2].Value)));
+        Assert.DoesNotContain("data-in-use", ranges, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-tile=\"gain\"", ranges, StringComparison.Ordinal);
 
         // The table takes inserts alone.
         Assert.ThrowsAny<Exception>(() => store.Execute("UPDATE buy_range_width SET chosen = 0;"));
@@ -138,7 +154,7 @@ public partial class ReadSurface
         var ranges = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-ranges\">.*?</section>").Single();
 
         Assert.Contains($"<p class=\"lm-small\" data-ranges=\"every-member\">{EquityBrief.Web.App.SinglePageApp.BuyRangeEveryMember}</p>", ranges, StringComparison.Ordinal);
-        Assert.Contains("the highest edge a pick over 2005 to 2018. It replaces the provisional width from the next night where it differs.</p>", ranges, StringComparison.Ordinal);
+        Assert.Contains("the most gained a pick over 2005 to 2018. It replaces the provisional width from the next night where it differs.</p>", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ranges=\"provisional\"", ranges, StringComparison.Ordinal);
         Assert.DoesNotContain("It waits for your approval.", ranges, StringComparison.Ordinal);
         Assert.Contains("<summary>Each plan of the picker's menu on its own</summary><p class=\"lm-p\"><b>1 week, the whole at 2 times the risk</b>, over 2005 to 2018</p>", ranges, StringComparison.Ordinal);

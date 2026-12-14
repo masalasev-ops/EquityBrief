@@ -60,7 +60,7 @@ public sealed partial class SinglePageApp
             LedgerRoute => "/screens/ledger" + asked,
             HistoryRoute => "/screens/history" + asked,
             MarkingRoute => "/screens/marking",
-            CaseRoute => "/screens/loop/case",
+            CaseRoute => "/screens/loop/case" + asked,
             ReviewRoute => "/screens/loop/review" + asked,
             LoopRoute => "/screens/loop" + asked,
             _ when path.StartsWith(ChartRoute, StringComparison.Ordinal) => "/screens/chart/" + Uri.EscapeDataString(Uri.UnescapeDataString(path[ChartRoute.Length..])) + asked,

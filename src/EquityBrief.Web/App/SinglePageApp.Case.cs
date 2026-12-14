@@ -58,11 +58,15 @@ public sealed partial class SinglePageApp
 
     public const string CodeWords = "In code's words. The local model's words take their place once written, and may hold no figure and no name.";
 
-    public string CaseRegion(PromotionPageView view)
+    // The page under the loop's frame, its revisions and their variants those of the index the bar reads; a caller naming none
+    // reads every index.
+    public string CaseRegion(PromotionPageView view, UniverseChoice? reading = null, string selector = "", LoopFrame? frame = null)
     {
         var region = new StringBuilder("<section class=\"case-page\">");
 
         region.Append(Cards.Masthead(CaseName, $"<span class=\"m-screen\">{CaseName}</span>", view.Night is { } night ? "Computed for " + Cards.Day(night) : "No night stored yet"));
+        region.Append(selector);
+        region.Append(LoopTop(reading ?? Universes.Large, LoopCaseTab, frame ?? new LoopFrame([], [])));
 
         var freeze = view.FrozenUntil is { } until
             ? $"<p class=\"lm-freeze\" data-frozen=\"{Cards.Day(until)}\"><b>The rules are frozen until the monthly run of {Day(until)}.</b> Until then the buttons are drawn and a press is refused.</p>"
@@ -111,9 +115,9 @@ public sealed partial class SinglePageApp
 
         region.Append(Cards.Computed(
             "Improvement loop · " + CaseName,
-            string.Concat(view.Rows.GroupBy(row => row.IndexName).Select(index => RevisionsTable(index.Key, [.. index]))),
+            string.Concat(view.Rows.Where(row => reading is null || row.Index == reading.Code).GroupBy(row => row.IndexName).Select(index => RevisionsTable(index.Key, [.. index]))),
             title: "Every running revision against its variants, over the same nights",
-            lede: "Each variant is read from its own first night, or from 15 Nov 2026 where it started then, beside the running revision over the same nights.",
+            lede: "Each variant is read from its own first night, or from 15 Nov 2026 where it started then, beside the running revision over the same nights. The index is the one chosen at the top of the page.",
             region: "case-table"));
         region.Append("</section>");
 
@@ -307,7 +311,7 @@ public sealed partial class SinglePageApp
 
             foreach (var one in nearest)
             {
-                html.Append($"<li data-index=\"{Escaped(one.Index)}\" data-family=\"{Escaped(one.Family)}\">{Escaped(NearLine(one))}</li>");
+                html.Append($"<li data-index=\"{Escaped(one.Index)}\" data-family=\"{Escaped(one.Family)}\">{Escaped(NearLine(one))} <button type=\"button\" class=\"btn-2\" disabled data-promote=\"refused\">Promote</button> <span class=\"lm-small\">{Escaped(NotYetPromoted(view))}</span></li>");
             }
 
             html.Append("</ol>");
@@ -315,6 +319,10 @@ public sealed partial class SinglePageApp
 
         return html.ToString();
     }
+
+    // Why a variant that does not meet the rule cannot be promoted, its button drawn and refused.
+    static string NotYetPromoted(PromotionPageView view) =>
+        view.FrozenUntil is { } until ? $"Refused until the monthly run of {Day(until)}, and only once it meets the rule." : "Refused until it meets the rule.";
 
     // A near miss in the operator's words: the setup, the index, the variant of its revision and its change, its count and
     // whether it is ahead over the same nights.
@@ -343,24 +351,12 @@ public sealed partial class SinglePageApp
                 ? "<td data-h=\"Its best variant\">No variant runs beside it</td><td data-h=\"Meets the rule?\">No variant to read</td></tr>"
                 : $"<td data-h=\"Its best variant\">{Escaped(VariantWords(best))}: {Escaped(Record(best.Book, best.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(best.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(best))}</td></tr>");
 
-            // Under the best variant every variant from a change the monthly run passed, named as such, then every variant
-            // behind a closed line.
-            // see: The case page lists each setup's variants from a change the monthly run passed under its best, and every variant behind a closed line
-            foreach (var passed in row.Variants.Where(one => one.Passed is not null && !ReferenceEquals(one, best)))
+            // Under the best variant every other one, each on a row of its own with its count, the one from a change the monthly run
+            // passed named as such; none is folded away.
+            // see: The case page draws every variant of each running revision on a row of its own and folds none
+            foreach (var passed in row.Variants.Where(one => !ReferenceEquals(one, best)).OrderByDescending(one => one.Passed is not null).ThenByDescending(one => PromotionRule.Nearness(one.Book, one.Conditions, one.Same, one.RunningSame)))
             {
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-passed-variant><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">{Escaped(VariantWords(passed))}: {Escaped(Record(passed.Book, passed.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(passed.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(passed))}</td></tr>");
-            }
-
-            if (row.Variants.Count > 0)
-            {
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-all-variants=\"{row.Variants.Count.ToString(CultureInfo.InvariantCulture)}\"><td colspan=\"4\"><details class=\"fold case-variants\"><summary>All {row.Variants.Count.ToString(CultureInfo.InvariantCulture)} variant{(row.Variants.Count == 1 ? string.Empty : "s")} of {Escaped(MarkRenderer.FamilyName(row.Family))}</summary><ol class=\"lm-small\">");
-
-                foreach (var one in row.Variants.OrderByDescending(one => one.Conditions.Meets).ThenByDescending(one => PromotionRule.Nearness(one.Book, one.Conditions, one.Same, one.RunningSame)))
-                {
-                    html.Append($"<li>{Escaped(VariantWords(one))}: {Escaped(Record(one.Book, one.Same))}. {Escaped(Meets(one))}</li>");
-                }
-
-                html.Append("</ol></details></td></tr>");
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\" data-variant=\"{Escaped(passed.Variant)}\"{(passed.Passed is null ? string.Empty : " data-passed-variant")}><td data-h=\"Setup\"></td><td data-h=\"Running revision\"></td><td data-h=\"Its best variant\">{Escaped(VariantWords(passed))}: {Escaped(Record(passed.Book, passed.Same))}</td><td data-h=\"Meets the rule?\" data-meets=\"{(passed.Conditions.Meets ? "yes" : "no")}\">{Escaped(Meets(passed))}</td></tr>");
             }
 
             if (row.OwnExit is { } own)
@@ -415,7 +411,7 @@ public sealed partial class SinglePageApp
             {
                 var tested = row.Variants.Select(one => one.RunningLong).FirstOrDefault(one => one?.Figure is not null);
 
-                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
+                html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", tested?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
                 html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, tested))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
                 html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"untested\">{EquityBrief.Core.Paper.TakeProfitDue.NotTested}</td><td data-h=\"Paper record, selling during the day\" data-during=\"not-trading\">{EquityBrief.Core.Paper.TakeProfitDue.NotTrading}</td></tr>");
             }

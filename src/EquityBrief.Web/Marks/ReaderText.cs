@@ -58,6 +58,7 @@ public static class ReaderText
         (@"weekly blocks", "weekly runs"),
         (@"blocks", "runs of 63 trading days"),
         (@"block", "run of 63 trading days"),
+        (@"ranges at Infinity", "any range"),
         (@"edge, risks", "gain over the easy alternative, per $$1 risked"),
         (@"edges", "gains over the easy alternative"),
         (@"edge", "gain over the easy alternative"),

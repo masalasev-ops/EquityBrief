@@ -87,6 +87,6 @@ public sealed partial class ReadApi
             }
         }
 
-        return week with { Failures = failures, Ideas = ideas };
+        return week with { Failures = failures, Ideas = ideas, Index = index };
     }
 }

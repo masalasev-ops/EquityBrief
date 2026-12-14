@@ -46,9 +46,9 @@ public partial class ReadSurface
 
         var search = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=long")), "<section class=\"card\" data-card=\"loop-pullbacks\">.*?</section>").Single();
 
-        Assert.Contains("<p data-summary>On 5 Dec 2026 it tested 3 settings: 1 passed and 1 came near the bar. The best on 2005 to 2018 first.</p>", search, StringComparison.Ordinal);
+        Assert.Contains("<p data-summary>On 5 Dec 2026 it tested 3 settings: 1 passed and 1 was one check short. The best on 2005 to 2018 first.</p>", search, StringComparison.Ordinal);
         Assert.Equal(["failed", "near miss", "passed"], [.. Regex.Matches(search, "<tr data-verdict=\"([^\"]+)\"").Select(match => match.Groups[1].Value)]);
-        Assert.Contains("<td data-h=\"The setting\">best</td><td data-h=\"Edge to 2018\" class=\"r num\">+0.070 over 900</td><td data-h=\"Edge from 2019\" class=\"r num\">-0.010 over 700</td><td data-h=\"Verdict\">failed: why best</td>", search, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"What differs from today's rule\">best<details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(500) loose · filter best · buy next open</code></details></td><td data-h=\"Gain to 2018\" class=\"r num\">+0.070 over 900</td><td data-h=\"Gain from 2019\" class=\"r num\">-0.010 over 700</td><td data-h=\"Verdict\"><b>Failed</b> why best</td>", search, StringComparison.Ordinal);
         Assert.DoesNotContain("older", search, StringComparison.Ordinal);
         Assert.DoesNotContain("another index", search, StringComparison.Ordinal);
         Assert.DoesNotContain("another source", search, StringComparison.Ordinal);

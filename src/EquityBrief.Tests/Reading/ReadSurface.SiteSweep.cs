@@ -57,7 +57,8 @@ public partial class ReadSurface
             _ => { },
             stopFor: stopFor,
             mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null,
-            drawnAgainPast: drawnAgainPast);
+            drawnAgainPast: drawnAgainPast,
+            figures: read.StoredFiguresAsync);
     }
 
     // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the

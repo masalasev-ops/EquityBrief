@@ -28,7 +28,10 @@ public sealed partial class SinglePageApp
 
     public const string RecipesNotRun = "not worked yet: a run over the store starts on your word";
 
-    public const string RequestsLede = "Data a recipe asked for that the store does not hold. It is listed here and blocks nothing.";
+    public const string RequestsLede = "Data a recipe asked for that the store does not hold. It is listed here and holds nothing up.";
+
+    // What the store lacks, its field's own name read as words, since no page draws a field's code name.
+    static string Lacked(string words) => words.Replace('_', ' ');
 
     public string RecipesRegion(UniverseChoice chosen, RecipesView view)
     {
@@ -41,13 +44,13 @@ public sealed partial class SinglePageApp
 
         if (view.Recipes.Count > 0)
         {
-            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table recipe-table\"><thead><tr><th>Entered</th><th>From</th><th>The recipe</th><th>On this index</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"lm-table recipe-table\"><thead><tr><th>Entered</th><th>From</th><th>What it measures</th><th>The recipe</th><th>Worked on this index</th></tr></thead><tbody>");
 
             foreach (var row in view.Recipes)
             {
                 html.Append(CultureInfo.InvariantCulture, $"<tr data-recipe=\"{row.Id}\"><td data-h=\"Entered\" class=\"num\">{Escaped(DayWords(row.Entered))}</td><td data-h=\"From\">{Escaped(SourceWords(row.Source))}</td>");
-                html.Append($"<td data-h=\"The recipe\">{Escaped(row.Words)}<code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(row.Line))}</code></td>");
-                html.Append($"<td data-h=\"On this index\">{Escaped(RunWords(row, view.HoldsIndustries, view.HoldsWords))}</td></tr>");
+                html.Append($"<td data-h=\"What it measures\">{Escaped(Capital(row.Words))}</td><td data-h=\"The recipe\"><code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(row.Line))}</code></td>");
+                html.Append($"<td data-h=\"Worked on this index\">{Escaped(RunWords(row, view.HoldsIndustries, view.HoldsWords))}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -59,7 +62,7 @@ public sealed partial class SinglePageApp
 
             foreach (var request in view.Requests)
             {
-                html.Append($"<li><b>{Escaped(char.ToUpperInvariant(request.Need[0]) + request.Need[1..])}</b>, asked by {Escaped(request.Source == "the operator" ? "you" : request.Source)} on {Escaped(DayWords(request.Day))} for <code class=\"idea-line\">{Escaped(IdeaWords.NamesPlain(request.Line))}</code></li>");
+                html.Append($"<li><b>{Escaped(Capital(Lacked(request.Need)))}</b>, asked by {Escaped(request.Source == "the operator" ? "you" : request.Source)} on {Escaped(DayWords(request.Day))} for <code class=\"idea-line\">{Escaped(Lacked(IdeaWords.NamesPlain(request.Line)))}</code></li>");
             }
 
             html.Append("</ol>");

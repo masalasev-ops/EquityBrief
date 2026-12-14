@@ -29,8 +29,8 @@ public partial class ReadSurface
 
     const string OctoberRun = "loop-test-MID-20261009T120000Z";
 
-    // Everything the Monthly check-up draws for a query: its opening page, each strategy's page in the one order and its
-    // three further parts, decoded and read as one.
+    // Everything the Monthly check-up draws for a query: the month, each strategy's page in the one order and the long
+    // history, decoded and read as one.
     internal static async Task<string> LoopWhole(HttpClient client, string query = "universe=500")
     {
         var drawn = new System.Text.StringBuilder(await client.GetStringAsync($"/screens/loop?{query}"));
@@ -40,10 +40,7 @@ public partial class ReadSurface
             drawn.Append(await client.GetStringAsync($"/screens/loop?{query}&strategy={family}"));
         }
 
-        foreach (var part in new[] { EquityBrief.Web.App.SinglePageApp.LoopDecisionsPart, EquityBrief.Web.App.SinglePageApp.LoopAlarmPart, EquityBrief.Web.App.SinglePageApp.LoopLongPart })
-        {
-            drawn.Append(await client.GetStringAsync($"/screens/loop?{query}&part={part}"));
-        }
+        drawn.Append(await client.GetStringAsync($"/screens/loop?{query}&part={EquityBrief.Web.App.SinglePageApp.LoopLongPart}"));
 
         return WebUtility.HtmlDecode(drawn.ToString());
     }
@@ -164,18 +161,17 @@ public partial class ReadSurface
 
         var page = await LoopWhole(client, "universe=400");
 
-        // October's run drawn and September's linked.
+        // October's run drawn and September's offered beside it.
         Assert.Contains($"data-month=\"2026-10\" data-run=\"{OctoberRun}\" data-proposals=\"3\"", page, StringComparison.Ordinal);
-        Assert.Contains("<b data-month-chosen=\"2026-10\">2026-10</b>", page, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"#/loop?universe=400&month=2026-09\" data-month-link=\"2026-09\">2026-09</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"#/loop?universe=400&month=2026-10\" data-month=\"2026-10\" selected>October 2026</option><option value=\"#/loop?universe=400&month=2026-09\" data-month=\"2026-09\">September 2026</option>", page, StringComparison.Ordinal);
 
         // A family's rule today: each card opens on the words its run stored, and the pullback, which the run tested no
         // procedure for, says so.
         Assert.Contains("data-card=\"loop-pullback\"", page, StringComparison.Ordinal);
         Assert.Contains("<p class=\"degraded\" data-loop-rule=\"none\" data-family=\"pullback\">No procedure was tested for this setup in this run, so no rule is read here.</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"loop-rule\" data-family=\"breakout\" data-rule=\"the breakout rule today\"><b>The rule today.</b> The breakout rule today</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"loop-rule\" data-family=\"drift\" data-rule=\"the drift rule today\"><b>The rule today.</b> The drift rule today</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"loop-rule\" data-family=\"heavyweight\" data-rule=\"the heavyweights rule today\"><b>The rule today.</b> The heavyweights rule today</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-rule\" data-family=\"breakout\" data-rule=\"the breakout rule today\"><b>The rule the test measured.</b> The breakout rule today</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-rule\" data-family=\"drift\" data-rule=\"the drift rule today\"><b>The rule the test measured.</b> The drift rule today</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-rule\" data-family=\"heavyweight\" data-rule=\"the heavyweights rule today\"><b>The rule the test measured.</b> The heavyweights rule today</p>", page, StringComparison.Ordinal);
 
         // A proposal's verdict: the breakout's proposes nothing; the drift's change and its four parts, the gate over the
         // bar and the other three held; the heavyweights' trimmed total in points.

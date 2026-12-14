@@ -74,7 +74,7 @@ public partial class ReadSurface
         // five nights for the first and four for the second.
         Assert.Equal(["queued", "queued", "retired"], [.. Regex.Matches(survivors, "<tr data-survivor=\"([a-z]+)\">").Select(match => match.Groups[1].Value)]);
         Assert.Contains($"<td data-h=\"#\">1</td><td data-h=\"Survivor\">", survivors, StringComparison.Ordinal);
-        Assert.Contains($"<code class=\"idea-line\">{IdeaWords.NamesPlain(WaitingLine)}</code></details></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
+        Assert.Contains($"<code class=\"idea-line\">{EquityBrief.Web.Marks.ReaderText.Words(IdeaWords.NamesPlain(WaitingLine))}</code></details></td><td data-h=\"Passed\">16 Nov 2026</td><td data-h=\"Nights walked\">5</td><td data-h=\"Its record so far\">1 closed, +$2.50 per $1</td><td data-h=\"What history expected\">+$0.75 per $1, over 1 of its 1 pick</td><td data-h=\"Why it waits\">Its setup sells on its own time limit of 63 sessions.</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Passed\">17 Nov 2026</td><td data-h=\"Nights walked\">4</td><td data-h=\"Its record so far\">none closed</td><td data-h=\"What history expected\">no pick reviewed yet</td><td data-h=\"Why it waits\">All 9 slots held; none can make room yet, the nearest having run 40 of the 63 nights.</td>", survivors, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.ExpectedNote, survivors, StringComparison.Ordinal);
         Assert.True(survivors.IndexOf("16 Nov 2026", StringComparison.Ordinal) < survivors.IndexOf("17 Nov 2026", StringComparison.Ordinal));
@@ -134,18 +134,20 @@ public partial class ReadSurface
 
         var page = await client.GetStringAsync("/screens/loop?universe=600");
         var survivors = Blocks(WebUtility.HtmlDecode(page), "<section class=\"card\" data-card=\"loop-survivors\">.*?</section>").Single();
-        var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var week = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research"));
+        var research = Blocks(week, "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var losers = Card(week, "loop-losers");
 
         Assert.Contains("0 running in the background, 2 waiting for a slot, 0 retired.", survivors, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"idea-line\" data-as-worded>{IdeaWords.NamesPlain(QueuedBook)}</code></details></td><td data-h=\"Passed\">27 Nov 2026</td><td data-h=\"Nights walked\">6</td><td data-h=\"Its record so far\">+0.98 points a month over 1 whole month<span class=\"lm-small\" data-book-leaders=\"2\">Leading it now: FFF, AAA</span></td><td data-h=\"What history expected\">judged by its months alone</td>", survivors, StringComparison.Ordinal);
         Assert.Contains("<td data-h=\"Nights walked\">2</td><td data-h=\"Its record so far\">no whole month yet: +1.2% against the index's -0.5%<span", survivors, StringComparison.Ordinal);
         Assert.Contains(Core.Loop.Survivors.BookWaits, survivors, StringComparison.Ordinal);
 
-        Assert.Contains("<td data-h=\"Setup\">A ranked group of stocks</td><td data-h=\"The idea\">", research, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Strategy\">A ranked group of stocks</td><td data-h=\"The idea\">", research, StringComparison.Ordinal);
         Assert.Contains("<p class=\"lm-small\" data-why-tried>Why the researcher tried it: The holdings lose where momentum has faded.</p>", research, StringComparison.Ordinal);
         Assert.Contains("<b>Passed</b>", research, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"lm-p\"><b>Quality at a fair price</b></p><p class=\"lm-small\">Over 2005 to 2018, of 200 closed picks, 60 losers:</p>", research, StringComparison.Ordinal);
-        Assert.DoesNotContain("<p class=\"lm-p\"><b>Sector heavyweights</b></p>", research, StringComparison.Ordinal);
+        Assert.Contains("Over 2005 to 2018, of 200 closed picks, 60 losers:", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"quality\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("closed picks", Regex.Match(losers, "<section class=\"lp-losers\" data-losers=\"heavyweight\">.*?</section>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
         // Every card a book is drawn on speaks in the reader's words.
         Assert.Empty(Checks.PlainWords.FaultsOn(Checks.PlainWords.LoopPage, page, Checks.PlainWords.Terms()));

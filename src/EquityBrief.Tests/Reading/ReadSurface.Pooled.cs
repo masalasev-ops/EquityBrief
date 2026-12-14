@@ -7,7 +7,7 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // 23.2's verdict across the three indexes: each family's verdict read back off the Loop page's summary from a constructed
-// pooled run with the passes luck alone would bring beneath what a change must pass, and the scorecard's part beneath its
+// pooled run with the passes luck alone would bring beneath the month's counts, and the scorecard's part beneath its
 // two halves with a variant's same change beside its verdict.
 // see: One verdict across the three indices stands beside each index's own, and an approval still changes one index's rule
 public partial class ReadSurface
@@ -66,7 +66,7 @@ public partial class ReadSurface
 
             // Worked by hand: seven setups' own rules summed, 0.05 a setup a year, 0.35, one pass in about three years.
             Assert.Contains("<p class=\"pooled-luck\" data-setups=\"7\" data-false-passes=\"0.35000000000000003\" data-years=\"3\">Trying this many changes, luck alone would bring about 0.35 passes a year across the 7 strategies: one pass in about three years may be luck.</p>", page, StringComparison.Ordinal);
-            Assert.True(page.IndexOf("pooled-luck", StringComparison.Ordinal) > page.IndexOf("loop-must", StringComparison.Ordinal));
+            Assert.Contains("<p class=\"pooled-luck\"", Card(page, "loop-headline"), StringComparison.Ordinal);
         }
     }
 

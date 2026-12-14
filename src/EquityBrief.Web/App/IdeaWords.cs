@@ -23,6 +23,10 @@ public static partial class IdeaWords
     [GeneratedRegex(@"\bbetween its (\d+(?:st|nd|rd|th)) and (\d+(?:st|nd|rd|th)) tenths\b")]
     private static partial Regex Between();
 
+    // The fingerprint the tester stores after a fitted score's name, which tells two fits apart and says nothing to a reader.
+    [GeneratedRegex(@" (?=[0-9a-f]*[0-9])[0-9a-f]{16}\b")]
+    private static partial Regex Fingerprint();
+
     [GeneratedRegex(@"\b[Rr]eached 1 in ([\d,]+), the bar 1 in ([\d,]+)\.?")]
     private static partial Regex Reached();
 
@@ -39,6 +43,8 @@ public static partial class IdeaWords
     // Words an idea's grammar wrote, with each reading named plainly and its bands of tenths said plainly.
     public static string Plain(string words)
     {
+        words = Fingerprint().Replace(words, string.Empty);
+
         var named = Word().Replace(words, match =>
         {
             if (!IsReading(match.Value))
@@ -145,8 +151,20 @@ public static partial class IdeaWords
     {
         var ranked = Ranked().Replace(line, match => $"[{Named(match.Groups[1].Value).Replace('_', ' ')}, ranked among the index's stocks]");
 
-        return Word().Replace(ranked, match => IsReading(match.Value) ? "[" + Named(match.Value) + "]" : match.Value);
+        return Word().Replace(ranked, match => IsReading(match.Value) && !InTakeProfit(ranked, match) ? "[" + Named(match.Value) + "]" : match.Value);
     }
+
+    // Whether a word is the second of a plan's "take profit", which is the sale and not the reading of the company's profit.
+    static bool InTakeProfit(string line, Match match) =>
+        match.Value == "profit" && line.AsSpan(0, match.Index).TrimEnd().EndsWith("take", StringComparison.OrdinalIgnoreCase);
+
+    // An idea's words as its settings, each a piece of its own in the order the words give them, with nothing left out: the
+    // words parted where a comma or a full stop ends a setting, and each put into the reader's words.
+    public static IReadOnlyList<string> Chips(string words) =>
+        [.. SettingEnds().Split(EquityBrief.Web.Marks.ReaderText.Words(words).Trim().TrimEnd('.')).Select(one => one.Trim()).Where(one => one.Length > 0).Select(one => char.ToUpperInvariant(one[0]) + one[1..])];
+
+    [GeneratedRegex(@"(?:,|\.)\s+")]
+    private static partial Regex SettingEnds();
 
     // The grammar line beneath an idea's words, closed, as the tester read it.
     public static string AsTested(string codeElement) =>

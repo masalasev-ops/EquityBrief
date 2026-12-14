@@ -9,6 +9,9 @@ public sealed record PullbackSearchRow(string Words, string Line, int EarlyPicks
 // see: The pullbacks' search walks the swing filter's dials as grammar lines, chosen on 2005 to 2018 and judged together from 2019
 public sealed record PullbackSearchView(string Index, DateOnly Day, int Lines, int Passed, int NearMisses, IReadOnlyList<PullbackSearchRow> Best)
 {
+    // The pullback rule trading now on the index as a filter, which the rows are read against; none where the index trades none.
+    public Sweep.IdeaFilter? Today { get; init; }
+
     // The source the search's lines are written to the notebook under, a search over the long history as the long search's
     // are, its own told apart by the filter its lines name.
     public const string Source = "a search over the long history";
