@@ -83,7 +83,7 @@ public partial class ReadSurface
 
         Assert.Equal("minmax(36%,1fr) fit-content(60%)", columns);
         Assert.Contains("Past orders like it filled 62% of the time.", order, StringComparison.Ordinal);
-        Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP\">The full plan</a>", order, StringComparison.Ordinal);
+        Assert.Contains("Shown on the chart</span> · <a href=\"#/plans/COP?universe=500\">The full plan</a>", order, StringComparison.Ordinal);
         Assert.DoesNotContain("So far", order, StringComparison.Ordinal);
 
         Assert.Contains("data-kind=\"bought\">Still held</p><h3>The AI stock picker</h3><p class=\"sk-placed\" data-placed>Bought 27 Nov in its own account · still held</p>", pick, StringComparison.Ordinal);

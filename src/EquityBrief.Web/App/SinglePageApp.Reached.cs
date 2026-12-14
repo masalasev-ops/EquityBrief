@@ -186,7 +186,7 @@ public sealed partial class SinglePageApp
     // Home's one line under the night's summary, none where nothing reached its price today.
     public static string HomeReachedLine(ReachedView? view, UniverseChoice reading) =>
         view is { Session: true, Named: false, Reached: > 0 } shown
-            ? Invariant($"<p class=\"home-reached\" data-reached=\"{shown.Reached}\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>{shown.Reached} {(shown.Reached == 1 ? "stock" : "stocks")} reached {(shown.Reached == 1 ? "its" : "their")} price today. <a href=\"{ReachedRoute}{(reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word)}\">See Reached today</a></p>")
+            ? Invariant($"<p class=\"home-reached\" data-reached=\"{shown.Reached}\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>{shown.Reached} {(shown.Reached == 1 ? "stock" : "stocks")} reached {(shown.Reached == 1 ? "its" : "their")} price today. <a href=\"{ReachedRoute}?{Universes.Query}={reading.Word}\">See Reached today</a></p>")
             : string.Empty;
 
     // Home's one line naming the decision due at the monthly run, from two weeks before it until it is decided; the
@@ -201,9 +201,9 @@ public sealed partial class SinglePageApp
 
     static string Long(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
-    // The index's part of an address on the page, none for the S&P 500.
+    // The index's part of an address on the page.
     static string IndexPart(UniverseChoice chosen, char joined) =>
-        chosen == Universes.Large ? string.Empty : joined + Universes.Query + "=" + chosen.Word;
+        joined + Universes.Query + "=" + chosen.Word;
 
     // The address of a day on the page, the current day's being the page's own.
     public static string ReachedDayRoute(DateOnly? day, UniverseChoice chosen) =>
@@ -455,5 +455,5 @@ public sealed partial class SinglePageApp
     static string LinkOf(ReachedRowView row, UniverseChoice chosen) =>
         row.HeldSince is not null ? MarkRenderer.WithQuery(MarkRenderer.ChartOf(row.Ticker), MarkRenderer.PlanKey, Core.Paper.OrderStatuses.PlanWord(row.Who, row.Listed))
         : row.Rule ? MarkRenderer.PlanHref(row.Ticker, chosen.Word)
-        : PickerTabRoute + (chosen == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + chosen.Word);
+        : PickerTabRoute + "?" + Universes.Query + "=" + chosen.Word;
 }

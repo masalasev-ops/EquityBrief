@@ -235,7 +235,7 @@ public partial class ReadSurface
 
         string[] tickers = ["MRNA", "MA", "SPGI", "APD"];
 
-        foreach (var (reading, query) in new[] { (Universes.Large, string.Empty), (Universes.Mid, "?universe=400") })
+        foreach (var (reading, query) in new[] { (Universes.Large, "?universe=500"), (Universes.Mid, "?universe=400") })
         {
             var region = new SinglePageApp().HomeRegion(new MarkRenderer(), Day() with { Reading = reading, Ideas = [.. tickers.Select(Idea)], IdeasCount = 4 }, string.Empty);
             var links = Regex.Matches(region, "<article class=\"home-idea[^\"]*\" data-family=\"[^\"]+\" data-ticker=\"([^\"]+)\".*?<a class=\"home-plan\" href=\"([^\"]+)\">See the plan</a>", RegexOptions.Singleline);

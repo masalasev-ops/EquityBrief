@@ -434,12 +434,7 @@ public sealed partial class SinglePageApp
 
     public static string TonightHref(string word, string? setup, string? name)
     {
-        var query = new List<string>();
-
-        if (word != Universes.Large.Word)
-        {
-            query.Add(Universes.Query + "=" + word);
-        }
+        var query = new List<string> { Universes.Query + "=" + word };
 
         if (setup is not null)
         {
@@ -451,7 +446,7 @@ public sealed partial class SinglePageApp
             query.Add(NameKey + "=" + Uri.EscapeDataString(name));
         }
 
-        return TonightRoute + (query.Count > 0 ? "?" + string.Join("&amp;", query) : string.Empty);
+        return TonightRoute + "?" + string.Join("&amp;", query);
     }
 
     // The key a link to Tonight names a stock's row under, which Tonight opens and scrolls to once drawn.
@@ -612,7 +607,7 @@ public sealed partial class SinglePageApp
             // see: Home's paper account counts since today's rules all took effect, and the system's every version stands apart and labelled
             region.Append(Invariant($"<div><p class=\"card-summary\" data-account-since=\"{(past.AccountSince is { } from ? Cards.Day(from) : "none")}\">{Escaped(AccountLine(past))}</p>"));
             region.Append(past.Early ? Invariant($"<p style=\"margin:0;color:var(--soft);font-size:14px\">Still early: each rule needs about {FairVerdictTrades} finished trades for a fair verdict.</p>") : string.Empty);
-            region.Append(Invariant($"<p style=\"margin:10px 0 0\">Every rule's account, its open and closed trades, on <a href=\"{PaperAccountsRoute}{(view.Reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + view.Reading.Word)}\">Paper trading's Accounts</a></p></div>"));
+            region.Append(Invariant($"<p style=\"margin:10px 0 0\">Every rule's account, its open and closed trades, on <a href=\"{PaperAccountsRoute}?{Universes.Query}={view.Reading.Word}\">Paper trading's Accounts</a></p></div>"));
 
             var widest = Math.Max(Math.Abs(past.Ours ?? 0), Math.Abs(past.Index ?? 0));
 
@@ -704,7 +699,7 @@ public sealed partial class SinglePageApp
         }
 
         var heading = cards.All(card => card.HeldAgain is { Bought: true }) ? HeldAgainView.Group : HeldAgainView.NoteGroup;
-        var paper = PaperAccountsRoute + (reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word);
+        var paper = PaperAccountsRoute + "?" + Universes.Query + "=" + reading.Word;
         var body = new StringBuilder(Invariant($"<div class=\"held-again held-rows\" data-held-again=\"{cards.Count}\"><h5>{Escaped(heading)} ({cards.Count})</h5><ul class=\"held-list\">"));
 
         foreach (var card in cards)

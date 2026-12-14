@@ -398,7 +398,7 @@ public partial class ReadSurface
         var named = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/tonight/{TheSwitch}?name=F2"));
 
         Assert.Equal(["F2"], Plans(named).Where(fold => !fold.Hidden).Select(fold => fold.Ticker));
-        Assert.Matches("<a class=\"pl-row on\" href=\"#/plans/F2\" data-plan-id=\"plan-new-pullback-f2\"", named);
+        Assert.Matches("<a class=\"pl-row on\" href=\"#/plans/F2\\?universe=500\" data-plan-id=\"plan-new-pullback-f2\"", named);
         Assert.Single(Regex.Matches(named, "<a class=\"pl-row on\""));
         Assert.Contains("data-selected=\"F2\"", named, StringComparison.Ordinal);
         Assert.DoesNotContain("data-card=\"selected\"", named, StringComparison.Ordinal);

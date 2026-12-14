@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html - the index chosen in the bar carried to every page, at the 24.57 correction
+Authorised by: The index chosen in the bar stands for the session and every link to a page that reads one carries it
+
+Added: the bar's paragraph's sentence on the choice standing for the session.
+Was, the interaction list's line on the index: "the S&amp;P 500 read where the hash names none. The heading names the index"
+
 ### 2026-12-14 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/SCHEMA.md - the tester leaves out the trades the paper accounts would refuse, at 24.62
 Authorised by: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike; The tester's stage is built and merged before phase 24's sign-off, and the take-profit stage starts on the operator's word
 

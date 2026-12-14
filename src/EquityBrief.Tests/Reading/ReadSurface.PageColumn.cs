@@ -201,14 +201,19 @@ public partial class ReadSurface
         Assert.True(browser is not null, "no browser was found to lay the pages out, so their alignment went unread");
 
         // In a browser each old address of Paper trading opens the page that holds what it named and takes its address, as the map
-        // the sweep reads moves it.
+        // the sweep reads moves it, with the index chosen before it where it names none; the S&P 500 is chosen last, which the
+        // pages laid out below are read on.
         // see: Paper trading is four pages with an address each, and the index at the top of the site is the only index control on any page
-        foreach (var old in new[] { "#/paper", "#/account", "#/paper?universe=400&rule=drift&show-rule=revision-3&tab=closed", "#/paper?bought=closed&span=30", "#/paper?tab=recent" })
+        string? choice = null;
+
+        foreach (var old in new[] { "#/paper", "#/account", "#/paper?universe=400&rule=drift&show-rule=revision-3&tab=closed", "#/paper?bought=closed&span=30", "#/paper?tab=recent", "#/paper?universe=500" })
         {
             var cut = old.IndexOf('?', StringComparison.Ordinal);
             var (path, query) = SinglePageApp.PaperMoved(cut < 0 ? old : old[..cut], cut < 0 ? string.Empty : old[(cut + 1)..]);
 
-            Assert.Equal(path + (query.Length == 0 ? string.Empty : "?" + query), await browser.EvaluateAsync(PaperOrigin + "/" + old, SiteCopy.Windows[0], "location.hash", false));
+            (var opened, choice) = Opened(path + (query.Length == 0 ? string.Empty : "?" + query), choice);
+
+            Assert.Equal(opened, await browser.EvaluateAsync(PaperOrigin + "/" + old, SiteCopy.Windows[0], "location.hash", false));
         }
 
         // On a phone each table of Reached today stands whole in its box, its last cell the way to the plan, and the accounts chart's

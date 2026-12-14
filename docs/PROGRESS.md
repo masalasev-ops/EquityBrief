@@ -15142,3 +15142,37 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    24.61 on the operator's word; three clean sweeps after a night in a row and one clean sweep of every page, which
             phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's
             sign-off, owed and done later in a session of its own.
+
+### 24.57 - correction: the index chosen in the bar carries to every page   2026-12-14
+
+Ordered:    the operator's word of 2026-12-14: "when selecting an index and moving to another page it does not persist. That's
+            an error currently across anywhere." The bar's links and menus and the links inside the pages carried no index, so
+            every page but the one the menu stood on opened on the S&P 500.
+Built:      - The choice is kept for the browser's session and put into the address of every page that reads an index, before
+              the page is asked for, and into every link drawn to one; a page that reads none leaves it standing; an address
+              naming an index wins and becomes the choice (see: The index chosen in the bar stands for the session and every
+              link to a page that reads one carries it).
+            - Eight links that named the S&P 500 by naming no index now name it, since they would take the choice standing:
+              a plan's, Plans' from Home, Reached today's, the accounts' and the picker's.
+            - The page left when the menu is used keeps the index it drew, so going back opens it as it stood.
+            - The read-only copy carries the choice to the pages it holds for that index.
+Read back:  in Chrome over a constructed store at 1440 and a true 390: each of the bar's 26 links and menu entries pressed from
+            each of the three indexes, the Queue opened between, 156 in all, every page that reads an index opening on the one
+            chosen, in its address and in its menu, and no page wider than the screen; an address naming the S&P 600 making it
+            the choice; and back from a menu's choice opening the index left.
+Tests:      two new: the walk of every link of the bar from each index through a page reading none, over the swept store; and
+            the links that name one index in particular with the shell's own use of the choice. 4752 to 4754, read off the
+            suite's own list.
+Mutated:    the rule, stated before the run: each thing the correction adds, one at a time. The choice not carried to an
+            address; an address naming an index not becoming the choice; the Ledger taken off the pages reading an index; a
+            link to the S&P 500 naming none. Four red, each
+            restored byte for byte.
+Claims:     1887, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4754 of 4754 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1887 claims, 1887 passing, none out of scope and none unexamined, 1902 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    24.63, planned and built next; 24.61 on the operator's word; three clean sweeps after a night in a row and one
+            clean sweep of every page, which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a
+            fresh session; phase 23's sign-off, owed and done later in a session of its own.
