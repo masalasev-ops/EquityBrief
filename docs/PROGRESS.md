@@ -14966,3 +14966,23 @@ Ruled:      a decision of its own, and 24.62 in `BUILD_PLAN.md` after 24.61 and 
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    24.62, to be built on the operator's word.
+
+### 24.53 - correction: the AI stock picker's trade closed at its take-profit sells at tomorrow's open, and a book's sale reads as a sentence   2026-12-13
+
+Found:      two wording faults put to the operator while 945 was built, and their word of 2026-12-13: "yes fix the wording
+            faults". The order changes named a picker's trade that closed at or over its take-profit as one its account did
+            not set to sell, since the picker's walk marks no night an exit fired on, and the picker does sell it. And a
+            book's own reason for a sale stood after "on": SN, "sold 1 Dec at $240.42 on left the index".
+Built:      a picker's trade is read off its close: the whole sells at tomorrow's open, half of it does where the plan trails
+            the rest, and one whose half has sold says when. Every reason a book stores has its words after a price, said from
+            one table by the order changes, an order's state and a stock's page; a state an earlier night stored is said the
+            same way as it is drawn, and no stored row is edited.
+Tests:      two new: the picker's three trades beside a rule's that still is a difference, and SN's sale in each of its four
+            places with nine reasons read. 4730 to 4732, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line a wording rests on, one at a time in its test. The picker's branch out;
+            its half and its whole exchanged; its sold half unread; the stored state as stored; the state, the page and the
+            order changes each back to "on". Seven red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

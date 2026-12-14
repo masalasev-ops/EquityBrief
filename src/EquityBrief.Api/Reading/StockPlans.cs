@@ -337,7 +337,7 @@ public static class StockPlans
                 var risked = Core.Cards.PaperAccount.PerDollar(state.Paid, state.Stop, state.SoldAt);
 
                 return (
-                    $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " on " + why : string.Empty)}",
+                    $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " " + OrderChanges.SoldOn(why) : string.Empty)}",
                     risked is { } each ? (each >= 0 ? "+$" : "-$") + Math.Abs(each).ToString("0.00", CultureInfo.InvariantCulture) + " per $1 risked" : Signed(made),
                     made >= 0 ? "gain" : "loss");
 
