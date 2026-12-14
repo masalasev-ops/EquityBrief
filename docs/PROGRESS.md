@@ -15558,3 +15558,60 @@ For 24.61:  the replay its entry owed ran over two copies of the store before th
             commit naming it in that entry did not reach the merge.
 Carried:    none of its own. The first off-peak run after the merge names 1 December's cards once and that night is not taken up
             again.
+
+### 24.64 - the corrections before the sign-off's sweep   2026-12-14
+
+Ordered:    by the operator on 2026-12-14, word for word in
+            `prompts/2026-12-14-24.64-corrections-before-the-sign-off-sweep-order.md`.
+One trade:  MO and MSCI were each listed by the pullback on two nights before 1 December, and the account's walk of those nights
+            bought every listing it had the cash for: MO on 19 November at $74.44 and again on the 27th at $74.95, MSCI on the
+            20th at $618.47 and again on the 25th at $631.00. Since the night of 1 December the walk buys no stock it holds or
+            waits on, and a night whose check finds one held twice fails, so no account can buy another and nothing is changed
+            here. Read off the 285 pages of every account on the three indices, 525 open and 418 closed trades over 107
+            accounts, and the AI stock picker's ten, 149 trades and none held twice, its OKTA, EXPO, PLMR and VCEL each bought
+            again only after the first was sold: these two are the only ones. Both stay as the operator's ruling of 7
+            December left them, marked as bought while held, until they say how the two are treated (see: A second trade an
+            account bought of a stock it held keeps both trades, and every page says it was bought while held). No row is taken
+            out of the store.
+The check:  the banner read what the night of 11 December stored, worked by that night's build. Two corrections of 11 and 12
+            December had since taught the check that MET's dip order with no price and VTRS's and COP's plans with no cash were
+            never bought; worked again today over the same night it finds nothing wrong on any index, and the next night's check
+            stores that. A test now holds the check to both kinds and to finding one of them drawn as waiting. The dip's line on
+            Paper trading named HUM twice because its two picks stood on two nights; a stock is now named once with how many,
+            the count of picks as it was, and the words' own full stop no longer stands before the colon.
+The code:   a change's stored words keep a fitted score's fingerprint after its name. 24.63 left it out where an idea is said
+            and not where a change's row, its opened workings, its test years' chosen setting, its plain sentence or a decision's
+            outcome says the same words, nor beneath the learned score's pointer. All of them leave it out now. The sweep fails a
+            page drawing twelve or more hexadecimal characters outside a field that copies it (see: No page draws a code of
+            twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does). Of 1,234
+            other pages read, the Run page alone drew any, the commit a night was built from and the model's and the prompt's
+            fingerprints; each stands where it did in a field a press copies.
+Beta:       the version the readings stand under moved on 8 December, and every pick the picker had closed was listed before it,
+            on nights whose own beta the sums refuse because it was read over too short a year, or on 27 November and 7 December
+            stored none. The sums now work such a pick's beta from the stock's stored prices by the ledger's own function (see:
+            A pick whose night holds no usable beta reading has it worked by the ledger's own function from the stored prices).
+            No stored reading is written again. The pages read it once the sums have next run.
+Picker:     nothing built. Every member of the index goes to the model every night; its question does not say what the account
+            holds and the code drops no held stock before or after it answers, so a stock whose facts stay good is ranked again
+            and takes one of the five places. Put to the operator with what could be done.
+The merge:  the checkpoint script and the phase report each record the commit they passed over, and the merge step refuses a pull
+            request whose head on the remote is another, naming both (see: The merge step refuses a pull request whose head on
+            the remote is not the commit its gates ran over, and names both).
+No rule moved: no rule, register row, pin, pick, plan, order or account is touched, no stored row is changed and no migration is
+            added.
+Tests:      seven new, and three gain what they hold. 4796 to 4803, read off the suite's own list.
+Mutated:    sixteen, the rule chosen before the run being that for each thing the stage adds the condition that makes it so is taken
+            out or turned round: a change's words kept with their code; the sweep exempting no field and reading no title; no
+            code put in a field; a stock named once a pick; the check reading an order its account did not take as bought; no
+            beta worked, a gap read across, a night with no price read and a short year not carried back; the merge taking any
+            head, holding the checkpoint script alone and not holding documents to the branch; an edited tree recorded; and the
+            report's and the Windows script's passes not recorded. Every one went red, each in the test written for it. Not
+            mutated: the press that copies a field, which no test runs.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4803 of 4803 tests ran with none failed, migrations
+            0 to 212 with none pending, schema version 212, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the operator's word on MO's and MSCI's second trades and on the picker's repeat picks; the beta lines read back once
+            the verdict sums have run; the sweep of every page, which waits for the operator's word.

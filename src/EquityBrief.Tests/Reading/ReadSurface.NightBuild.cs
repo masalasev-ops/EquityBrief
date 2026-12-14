@@ -76,7 +76,7 @@ public partial class ReadSurface
         var (run, _) = await BothPagesAsync(store, "2026-09-11T01:00:00Z");
 
         Assert.Contains($"data-state=\"{NightStates.Finished}\"", run, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"ns-built\" data-commit=\"8ae51b59cb91\">Built from 8ae51b59cb91, 2 commit(s) behind origin/main, built in 94 s.</p>", run, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"ns-built\" data-commit=\"8ae51b59cb91\">Built from <button type=\"button\" class=\"copy-field\" data-copy=\"8ae51b59cb91\" title=\"Press to copy\">8ae51b59cb91</button>, 2 commit(s) behind origin/main, built in 94 s.</p>", run, StringComparison.Ordinal);
 
         // A night that recorded no build draws no line, and the view carries none.
         using var bare = Logged(FinishedNight);

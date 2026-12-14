@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/RUNBOOK.md - the corrections before the sign-off's sweep, at 24.64
+Authorised by: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does; A pick whose night holds no usable beta reading has it worked by the ledger's own function from the stored prices; The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
+
+Was, 13.17's paragraph on beta, its last clause: "a pick holding no reading is left out of both and counted"; and the catalogue's row Verdict sums: "a pick holding no reading left out and counted"; and SCHEMA's `beta`: "null where it is not closed, holds none, or the row was written before"; and the row The learned score of By strategy: "with its weight in words and its hash, from 19.7 named by the month it was fitted with its hash under the pointer".
+Added: pulled bars among what the verdict sums read, in the catalogue; a clause to the rows Site sweep keeper, Merge guard, Is everything running and Paper trading's line of what an account did not buy; section 24.64 of the plan, its line in the claims estimate, whose last line closed on 24.63, and its place in the finishing order; and the runbook's paragraph on the commit a merge is held to.
+Why: the sums left out every pick listed before the readings version moved, a page drew a fitted score's code, and a pull request merged without the commit whose push had failed.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - a card that can hold no odds says so once, at the 24.52 correction
 Authorised by: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
 

@@ -187,9 +187,9 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Invariant, $"<div class=\"loop-score\" data-family=\"{Escaped(family)}\" data-validated=\"{(validated ? 1 : 0)}\" data-hash=\"{Escaped(model?.Hash ?? "none")}\">");
-        // From 19.7 the score is named by the month it was fitted in, its stored hash under the pointer.
+        // The score is named by the month it was fitted in, its stored hash on the line's attribute alone.
         html.Append(model is { } held
-            ? Formatted($"<p class=\"loop-model\" data-setups=\"{held.Setups}\" data-hash=\"{Escaped(held.Hash)}\" title=\"{Escaped(held.Hash)}\"><b>The learned score{(FittedIn(month) is { } fitted ? ", fitted " + fitted : string.Empty)}.</b> {WithSignedFigures(Capitalised(held.Words))}; fitted on the setups that ended before {held.LearnedBefore.ToString("yyyy-MM-dd", Invariant)}.</p>")
+            ? Formatted($"<p class=\"loop-model\" data-setups=\"{held.Setups}\" data-hash=\"{Escaped(held.Hash)}\"><b>The learned score{(FittedIn(month) is { } fitted ? ", fitted " + fitted : string.Empty)}.</b> {WithSignedFigures(Capitalised(held.Words))}; fitted on the setups that ended before {held.LearnedBefore.ToString("yyyy-MM-dd", Invariant)}.</p>")
             : "<p class=\"loop-model degraded\" data-setups=\"none\"><b>The learned score.</b> No score was fitted on all finished data in this run: too few of the ledger's finished setups held every reading it weighs.</p>");
 
         if (!validated)
@@ -262,8 +262,8 @@ public sealed partial class MarkRenderer
                 : $"<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"{Escaped(mine.Outcome ?? "waiting")}\"><b>Approved</b> on {Escaped(DayOf(mine.DecidedAt))}. "
                     + (mine.Outcome switch
                     {
-                        LoopDecisions.Applied => $"Applied on {Escaped(DayOf(mine.AppliedAt ?? string.Empty))}: {Escaped(mine.Words ?? string.Empty)}.",
-                        LoopDecisions.Refused => $"Not applied: {Escaped(mine.Words ?? string.Empty)}.",
+                        LoopDecisions.Applied => $"Applied on {Escaped(DayOf(mine.AppliedAt ?? string.Empty))}: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
+                        LoopDecisions.Refused => $"Not applied: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
                         _ when decided.FrozenUntil is not null => $"It is refused before the next night: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}.",
                         _ => "It is applied before the next night.",
                     })
@@ -410,9 +410,9 @@ public sealed partial class MarkRenderer
                 var applied = one.Decision == LoopDecisions.Declined ? "nothing, as declined"
                     : one.Outcome switch
                     {
-                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DayOf(one.AppliedAt ?? string.Empty)}, when the store recorded: {one.Words}",
-                        LoopDecisions.Applied => $"applied on {DayOf(one.AppliedAt ?? string.Empty)}: {one.Words}",
-                        LoopDecisions.Refused => $"not applied: {one.Words}",
+                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DayOf(one.AppliedAt ?? string.Empty)}, when the store recorded: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Applied => $"applied on {DayOf(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Refused => $"not applied: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
                         _ => "waiting for the next night",
                     };
 

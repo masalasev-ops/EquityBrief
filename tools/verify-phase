@@ -27,9 +27,15 @@ mkdir -p artifacts
 # holding an edit or a stray file runs the suite here as before.
 # see: The phase report reads the checkpoint script's suite result over the same commit and a clean tree
 commit="$(git rev-parse HEAD 2>/dev/null || true)"
+clean=""
+
+if [ -n "$commit" ] && [ -z "$(git status --porcelain 2>/dev/null)" ]; then
+  clean=yes
+fi
+
 stamped="$(tr -d '\r' < artifacts/suite.commit 2>/dev/null || true)"
 
-if [ -n "$commit" ] && [ "$stamped" = "$commit" ] && [ -z "$(git status --porcelain 2>/dev/null)" ] && [ -f artifacts/suite.trx ]; then
+if [ -n "$commit" ] && [ "$stamped" = "$commit" ] && [ -n "$clean" ] && [ -f artifacts/suite.trx ]; then
   printf 'verify-phase: reading the suite result tools/ci wrote over %s\n' "$commit"
 
   # The two report files alone go, for the reason below.
@@ -57,5 +63,14 @@ fi
 
 code=0
 dotnet run --project src/EquityBrief.Tests -- "$root" artifacts/suite.trx || code=$?
+
+# A green report's commit, where the tree stood clean at it before and after, beside the checkpoint script's own.
+# see: The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
+if [ "$code" -eq 0 ] && [ -n "$clean" ] && [ "$commit" = "$(git rev-parse HEAD)" ] && [ -z "$(git status --porcelain)" ]; then
+  gates="$(git rev-parse --git-common-dir)/gates"
+  mkdir -p "$gates"
+  printf '%s %s\n' "$commit" "$(git branch --show-current)" >> "$gates/report"
+fi
+
 exit $code
 }

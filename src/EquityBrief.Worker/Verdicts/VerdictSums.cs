@@ -135,6 +135,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.Bar, Touch.Read),
+            new StoreTouch(Store.PulledBar, Touch.Read),
             new StoreTouch(Store.LongBar, Touch.Read),
             new StoreTouch(Store.MarketBar, Touch.Read),
             new StoreTouch(Store.LongMarketBar, Touch.Read),
@@ -375,7 +376,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             await held.SafePointAsync(cancellation);
             revisions.AddRange(await VerdictRevisions.OfAsync(databaseFile, index, OwnStepCandidate.NameOf(index), index == WalkForwardTester.LargeIndex, worked, walked, settings, through, cancellation));
 
-            var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
+            var readings = await BetasAsync(index, lines.Skip(first).SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
 
             var longSectors = longRead is null ? null : VerdictSectors.OverRead(longRead.Read, map);
 
@@ -385,7 +386,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             }
 
             await held.SafePointAsync(cancellation);
-            lines.AddRange(await PickerLinesAsync(index, through, settings, recentSectors, fund, bills.All, cancellation));
+            lines.AddRange(await PickerLinesAsync(index, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation));
 
             await held.SafePointAsync(cancellation);
             lines.AddRange(await ChangeLinesAsync(index, standing, map, series, indexCloses, fund, bills.All, output, cancellation));
@@ -751,6 +752,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         DateOnly through,
         AccountSettings settings,
         VerdictSectors? sectors,
+        IReadOnlyList<(DateOnly Session, decimal Close)> indexCloses,
         IReadOnlyList<(DateOnly Session, decimal Close)> fund,
         IReadOnlyList<(DateOnly Session, double ThreeMonth)> bills,
         CancellationToken cancellation)
@@ -782,7 +784,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             typicals[night] = await reads.TypicalMovesAsync(night);
         }
 
-        var readings = await BetasAsync(index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), cancellation);
+        var readings = await BetasAsync(index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), indexCloses, cancellation);
 
         return
         [
@@ -869,7 +871,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         output.WriteLine(FormattableString.Invariant($"{Stage}: {lines.Count / 2} change(s) the monthly run passed on {index} walked over the per-rule test's test years"));
 
         var sectors = VerdictSectors.OverRead(read, map);
-        var readings = await BetasAsync(index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), cancellation);
+        var readings = await BetasAsync(index, lines.SelectMany(line => line.Rows).Where(row => VerdictBetas.Closed(row.Pick)).Select(row => (row.Pick.Listed, row.Pick.Ticker)), indexCloses, cancellation);
 
         return [.. lines.Select(line => Picking(Sectors(Betas(Split(line, series, indexCloses), readings, fund), sectors, sectors), sectors, sectors))];
     }
@@ -909,9 +911,10 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     }
 
     // Each night's beta reading for each stock asked, under the catalogue's version now or a history row under a version
-    // before it whose beta reads the same; a night holding none, or read under another version, left out.
-    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, CancellationToken cancellation)
+    // before it whose beta reads the same; a night holding none of those worked again from the stock's stored prices to it.
+    async Task<IReadOnlyDictionary<(DateOnly Night, string Ticker), double>> BetasAsync(string index, IEnumerable<(DateOnly Night, string Ticker)> asked, IReadOnlyList<(DateOnly Session, decimal Close)> indexCloses, CancellationToken cancellation)
     {
+        IReadOnlyList<(DateOnly Session, double Close)> market = [.. indexCloses.Select(one => (one.Session, Statistic.FromPrice(one.Close)))];
         var betas = new Dictionary<(DateOnly Night, string Ticker), double>();
 
         await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
@@ -929,9 +932,17 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             session.Value = Text(key.Night);
             ticker.Value = key.Ticker;
 
-            await using var reader = await command.ExecuteReaderAsync(cancellation);
+            double? stored = null;
 
-            if (await reader.ReadAsync(cancellation) && VerdictBetas.Of(reader.GetString(0), reader.GetString(1), reader.GetString(2)) is { } beta)
+            await using (var reader = await command.ExecuteReaderAsync(cancellation))
+            {
+                if (await reader.ReadAsync(cancellation))
+                {
+                    stored = VerdictBetas.Of(reader.GetString(0), reader.GetString(1), reader.GetString(2));
+                }
+            }
+
+            if ((stored ?? await VerdictBetas.WorkedAsync(connection, key.Ticker, key.Night, market, cancellation)) is { } beta)
             {
                 betas[key] = beta;
             }
