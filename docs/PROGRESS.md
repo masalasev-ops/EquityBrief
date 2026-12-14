@@ -15508,7 +15508,8 @@ Mutated:    the rule, stated before the run: for each rule the stage adds, the o
             book's stored stop; a case of each was added and both were then red. Every file restored byte for byte.
 First run:  `tools/ci.ps1` was red on five tests before the run below, each a check doing its work: the entry's word for the AI
             stock picker's running one was one the loop's pages may not say, on three; and the new press was not among those the
-            page guard counts or the site sweep makes, on two. The word is changed and the press joins both.
+            page guard counts or the site sweep makes, on two, and then on the sweep's own count of its presses. The word is
+            changed and the press joins both.
 Claims:     1898, seven new, each at this checkpoint: the catalogue's and the matrix's row of the step, the four stores and the
             decision's row of 15.27.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
