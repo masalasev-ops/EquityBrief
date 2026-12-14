@@ -468,6 +468,7 @@ public partial class FixtureExpectations
         Assert.Contains(
             "  drift: put to you, winners against losers, ranked 1: also requires release_results at or above 1; its adjusted p 0.001 against 0.0042"
             + ", better in 3 of 4 counted years, over 56 units in 19 blocks." + Environment.NewLine
+            + "    " + LeftOutCounts.CountsThem + "." + Environment.NewLine
             + "    Judged on the test years from the local model's cutoff of 2025-01-31 alone: 2025 to 2026, +2.500 risks over 26 units; beside it, the years before, read by a model trained after them: 2022 to 2024, +1.500 risks over 30 units.",
             text,
             StringComparison.Ordinal);
@@ -498,8 +499,8 @@ public partial class FixtureExpectations
         foreach (var (proposal, words, hook, adjusted) in new[] { ("winners against losers, ranked 1", "also requires release_results at or above 1", "also_release_results_above", 0.001), ("winners against losers, ranked 2", "also requires rsi at or above 61.5", "also_rsi_above", 0.002) })
         {
             store.Execute(
-                "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change) "
-                + FormattableString.Invariant($"VALUES ('{Run}', 'GSPC', 'drift', '{proposal}', '{words}', 'the rule today', 'risks', 56, 19, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, 1, NULL, '{LoopChange.OfHooks(new Dictionary<string, double>(StringComparer.Ordinal) { [hook] = 1 }).Json}');"));
+                "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out) "
+                + FormattableString.Invariant($"VALUES ('{Run}', 'GSPC', 'drift', '{proposal}', '{words}', 'the rule today', 'risks', 56, 19, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, 1, NULL, '{LoopChange.OfHooks(new Dictionary<string, double>(StringComparer.Ordinal) { [hook] = 1 }).Json}', 14, 9);"));
 
             foreach (var (year, units, proposed, current) in new[] { (2022, 10, 2.0, 1.0), (2023, 12, 1.5, 2.0), (2024, 8, 1.5, 0.5), (2025, 20, 1.0, 3.0), (2026, 6, 0.25, 0.75) })
             {

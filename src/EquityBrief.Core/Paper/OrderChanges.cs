@@ -631,10 +631,7 @@ public static class OrderChanges
     // The stop a rule's order is sized against: the one its plan places from the price the order buys at, as its fill places
     // it; the stop its listing stored where its plan places none from the buy.
     // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
-    public static decimal? StopFromTheBuy(PlannedTradeRow row, decimal price) =>
-        PlanPoints.StopOf(row.Order.Stop, Statistic.FromPrice(price), row.Order.RuleStop, row.Order.ZoneStop, row.Order.TypicalDay) is { } placed && placed < Statistic.FromPrice(price)
-            ? Statistic.ToPrice(placed)
-            : row.Stop;
+    public static decimal? StopFromTheBuy(PlannedTradeRow row, decimal price) => OrderGates.StopFromTheBuy(row.Order, price, row.Stop);
 
     // An order's shares, what it costs and its money at risk, sized on its account's
     // worth that night under its risk setting and the account's cap of a tenth in one stock: "66 shares at $111.33, about

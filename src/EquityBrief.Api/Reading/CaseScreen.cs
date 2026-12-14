@@ -30,5 +30,6 @@ public static class CaseScreen
                     exit => exit.Key,
                     exit => (exit.Value.OwnMean!.Value * 100 / PromotionRule.TradingMonths(exit.Value.Since, exit.Value.Through ?? night), exit.Value.LiveMean!.Value * 100 / PromotionRule.TradingMonths(exit.Value.Since, exit.Value.Through ?? night)),
                     StringComparer.Ordinal),
-            longRules is null ? null : PromotionCases.LongTestOf(longRules));
+            longRules is null ? null : PromotionCases.LongTestOf(longRules),
+            longRules);
 }

@@ -28,7 +28,7 @@ public sealed partial class IndexSweepRunner
         }
 
         var large = await OwnSwingRead.LargeAsync(history, through, output.WriteLine, cancellation);
-        var own = await OwnPullbackRead.ReadAsync(read, large, history, through, output.WriteLine, cancellation);
+        var own = (await OwnPullbackRead.ReadAsync(read, large, history, through, output.WriteLine, cancellation)).LeavingOutRefused();
 
         own.Charge(1);
 
@@ -59,7 +59,7 @@ public sealed partial class IndexSweepRunner
 
         foreach (var (family, floor) in new[] { (BreakoutRule.Name, 0.0), (DriftRule.Name, LoopProcedures.DriftStopFloor) })
         {
-            var own = await OwnSwingRead.ReadAsync(read, large, family, history, through, floor, cancellation);
+            var own = (await OwnSwingRead.ReadAsync(read, large, family, history, through, floor, cancellation)).LeavingOutRefused();
 
             proposals.Add(OwnProcedures.Swing(read, own, output.WriteLine));
         }

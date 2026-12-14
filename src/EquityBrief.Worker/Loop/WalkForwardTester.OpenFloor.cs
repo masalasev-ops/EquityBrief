@@ -91,7 +91,7 @@ public sealed partial class WalkForwardTester
                 foreach (var (family, stopFloor) in needed)
                 {
                     output.WriteLine(FormattableString.Invariant($"{OpenFloorVerb}: reading the {DecisionCards.NameOf(index)}'s {family} as its own sweep reads it{(stopFloor > 0 ? $", its stop held at least {stopFloor:0.##} typical move under the buy" : string.Empty)}"));
-                    swings[(family, stopFloor)] = await IndexSweepRunner.OwnSwingRead.ReadAsync(read, large500, family, history, through, stopFloor, cancellation);
+                    swings[(family, stopFloor)] = (await IndexSweepRunner.OwnSwingRead.ReadAsync(read, large500, family, history, through, stopFloor, cancellation)).LeavingOutRefused();
                 }
 
                 own = new OwnReads(swings, null);

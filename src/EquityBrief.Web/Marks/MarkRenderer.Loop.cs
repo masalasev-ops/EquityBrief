@@ -298,8 +298,14 @@ public sealed partial class MarkRenderer
                 var action = $"{LoopDecideRoute}{Uri.EscapeDataString(index)}/{Uri.EscapeDataString(run.RunId)}/{Uri.EscapeDataString(proposal.Family)}";
                 var hidden = $"<input type=\"hidden\" name=\"proposal\" value=\"{Escaped(proposal.Proposal)}\">";
 
+                // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+                if (proposal.LeftOut is null)
+                {
+                    html.Append($"<p class=\"degraded\" data-decision=\"counts-refused\">Approve is not offered. {Escaped(LeftOutCounts.CountsThem)}. Decline to record why not; it changes nothing.</p>");
+                }
+
                 // see: An approval inside the rule freeze is refused and replaces no live rule
-                if (decided.FrozenUntil is not null)
+                else if (decided.FrozenUntil is not null)
                 {
                     html.Append($"<p class=\"degraded\" data-decision=\"frozen\">Approve is not offered: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}. Decline to record why not; it changes nothing.</p>");
                 }
@@ -508,6 +514,12 @@ public sealed partial class MarkRenderer
             + $"Beside it, the years before, {ReleaseJudging.TrainedAfter}: {Side(sides.BeforeYears, sides.BeforeUnits, sides.BeforeProposed, sides.BeforeCurrent)}.</p>";
     }
 
+    // How many trades a change's test left out of each side because the paper accounts would refuse them, or that it counts
+    // such trades.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public static string LeftOutLine(LeftOutCounts? counts) =>
+        $"<p class=\"loop-left-out{(counts is null ? " degraded" : string.Empty)}\" data-left-out=\"{(counts is { } held ? Formatted($"{held.Rule} {held.Change}") : "counted")}\">{Escaped(LeftOutCounts.Said(counts))}.</p>";
+
     // One proposal: what it changes, its verdict part by part, its test years, and what the gate could detect; and from
     // 20.8, where its change reads a release reading, its test years before the local model's cutoff and after it, side by
     // side, the years after it the ones relied on.
@@ -547,6 +559,7 @@ public sealed partial class MarkRenderer
         var counts = Formatted($"<li data-part=\"counts\" data-units=\"{proposal.Units}\" data-held=\"{(proposal.Counts ? 1 : 0)}\">The count: {LoopCount(proposal.Unit, proposal.Units)} over the test years, against the {(book ? LoopScreens.BookMonths : LoopScreens.SwingTrades)} {(book ? "months a book is" : "trades a swing family is")} judged on; {(proposal.Counts ? "enough" : "too few")}.</li>");
 
         html.Append(Invariant, $"<ul class=\"loop-verdict\">{gate}{stable}{trimmed}{counts}</ul>");
+        html.Append(proposal.Words is null ? string.Empty : LeftOutLine(proposal.LeftOut));
         html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-years\" data-family=\"{Escaped(proposal.Family)}\" data-proposal=\"{Escaped(proposal.Proposal)}\"><thead><tr>");
         html.Append(TippedHeading("Year", "the test year, the newest the months since the latest complete year"));
         html.Append(TippedHeading("Chosen on the years before", "the setting the procedure chose on the trades that ended before the year began"));

@@ -57,8 +57,8 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
     const string Written = "SELECT family FROM long_search WHERE index_code = $index AND through = $through;";
 
     const string InsertSearch = @"
-        INSERT INTO long_search (run_id, index_code, family, through, first_test_year, words, current_words, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, stable_folds, searches, passed, years, fund_units, fund_edge, current_fund_edge)
-        VALUES ($run_id, $index_code, $family, $through, $first_test_year, $words, $current_words, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $stable_folds, $searches, $passed, $years, $fund_units, $fund_edge, $current_fund_edge);";
+        INSERT INTO long_search (run_id, index_code, family, through, first_test_year, words, current_words, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, stable_folds, searches, passed, years, fund_units, fund_edge, current_fund_edge, rule_left_out, change_left_out)
+        VALUES ($run_id, $index_code, $family, $through, $first_test_year, $words, $current_words, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $stable_folds, $searches, $passed, $years, $fund_units, $fund_edge, $current_fund_edge, $rule_left_out, $change_left_out);";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -246,12 +246,13 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
         var settings = own.Grid.Settings;
         var walked = new IReadOnlyList<LoopProcedures.Walked>[settings.Count];
 
-        static IReadOnlyList<LoopProcedures.Walked> Kept(IReadOnlyList<FamilyTrade> trades, System.Collections.Concurrent.ConcurrentDictionary<(int Name, int Session), int> held) =>
+        IReadOnlyList<LoopProcedures.Walked> Kept(IReadOnlyList<FamilyTrade> trades, System.Collections.Concurrent.ConcurrentDictionary<(int Name, int Session), int> held) =>
         [
             .. trades.Select(trade => new LoopProcedures.Walked(
                 trade.Listing.Session,
                 trade.Result is not null && held.TryGetValue((trade.Listing.Name, trade.Listing.Session), out var sessions) ? trade.Listing.Session + sessions : null,
-                trade)),
+                trade,
+                own.LeftOut(trade.Listing))),
         ];
 
         progress(FormattableString.Invariant($"{Verb}: walking the {own.Family}'s {settings.Count} setting(s) on the {DecisionCards.NameOf(read.Index)} over the long history"));
@@ -271,13 +272,13 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
         var heldNow = new System.Collections.Concurrent.ConcurrentDictionary<(int Name, int Session), int>();
         var current = Kept(own.TradesUnder(liveSetting, liveLevels, heldNow), heldNow);
 
-        return SearchOver(read, own.Family, firstTestYear, own.Grid, settings, walked, current, setting => "the " + own.Family + " rule at " + own.Grid.Key(setting), liveWords);
+        return SearchOver(read, own.Family, firstTestYear, own.Grid, settings, walked, current, setting => "the " + own.Family + " rule at " + own.Grid.Key(setting), liveWords, own.LeavesOut);
     }
 
     // The search's folds and verdict over walks already made: each fold reading only what ended before its year through its
     // view, searched or carried as the schedule says, and the setting walked beside it judged on the folds' years as the
     // tester judges a proposal, with the fund line beside it.
-    static SearchRead SearchOver(LoopRead read, string family, int firstTestYear, FamilyGrid grid, IReadOnlyList<int[]> settings, IReadOnlyList<LoopProcedures.Walked>[] walked, IReadOnlyList<LoopProcedures.Walked> current, Func<int[], string> words, string currentWords)
+    static SearchRead SearchOver(LoopRead read, string family, int firstTestYear, FamilyGrid grid, IReadOnlyList<int[]> settings, IReadOnlyList<LoopProcedures.Walked>[] walked, IReadOnlyList<LoopProcedures.Walked> current, Func<int[], string> words, string currentWords, bool leavesOut = true)
     {
         var folds = LoopFolds.Of(read.Calendar, read.Calendar[^1], firstTestYear);
         var historyYears = read.Calendar[^1].Year - read.Calendar[read.FirstScored].Year + 1;
@@ -305,7 +306,10 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
 
         // From the 23.6 correction a trade whose edge lies past 20 risks either way is no result.
         // see: A long setup whose edge lies past 20 risks either way is counted as no result and listed beside the unexplained jumps
-        static IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<LoopProcedures.Walked> trades) => [.. trades.Select(one => (one.Entry, LongLedger.Outlying(one.Edge) ? null : one.Edge))];
+        static (int Entry, double? Edge) Unit(LoopProcedures.Walked one) => (one.Entry, LongLedger.Outlying(one.Edge) ? null : one.Edge);
+
+        IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<LoopProcedures.Walked> trades) =>
+            leavesOut ? GatedUnits.Of(trades, Unit, one => one.LeftOut) : [.. trades.Select(Unit)];
 
         var evidence = LoopProcedures.Evidence(folds, read.Calendar, [.. longFolds.Select(one => one.Chosen is null ? null : Units(walked[placeOf[grid.Key(one.Chosen)]]))], Units(current));
         var cap = walked.SelectMany(one => one).Concat(current).Select(one => one.Trade.Listing.Cap).DefaultIfEmpty(0).Max();
@@ -458,6 +462,8 @@ public sealed class LongSearch(IClock clock, string databaseFile, string dataRoo
             ("$fund_units", searched.FundUnits),
             ("$fund_edge", Or(searched.FundEdge)),
             ("$current_fund_edge", Or(searched.CurrentFundEdge)),
+            ("$rule_left_out", Or(searched.Evidence.LeftOut?.Rule)),
+            ("$change_left_out", Or(searched.Evidence.LeftOut?.Change)),
         ]);
 
         await ExecuteAsync(AppendRun,

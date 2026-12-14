@@ -173,6 +173,11 @@ public sealed record RuleTested(RuleUnderTest Rule, string Against, LoopEvidence
     // From 23.2 the year its verdict was judged from where it reads a release reading, none where every test year counted.
     public int? JudgedFrom { get; init; }
 
+    // How many trades the rule it was read against and it left out over the years its verdict was judged on, none where it
+    // was not judged.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public LeftOutCounts? LeftOut { get; init; }
+
     // From the 23.7 correction over the long history the second line beside its verdict against the benchmark: its trades
     // less its index's own fund held over each trade's sessions, a trade on average, and how many; none where its walk hands
     // no trade's last session.
@@ -342,7 +347,7 @@ public static class RuleTests
                 {
                     var evidence = Against(read, head, null);
 
-                    tested.Add(new RuleTested(head, Benchmark, evidence, LoopJudge.Judge([Judged(head, evidence)], read.Opens, read.Newest, head.Cap, draws)[0], null) { JudgedFrom = CutoffOf(head, newest)?.Year });
+                    tested.Add(new RuleTested(head, Benchmark, evidence, LoopJudge.Judge([Judged(head, evidence)], read.Opens, read.Newest, head.Cap, draws)[0], null) { JudgedFrom = CutoffOf(head, newest)?.Year, LeftOut = Judged(head, evidence).LeftOut });
                 }
             }
 
@@ -356,7 +361,7 @@ public static class RuleTests
                 var at = Array.IndexOf(walked, variant);
 
                 tested.Add(at >= 0
-                    ? new RuleTested(variant, head!.Rule, evidences[at], verdicts[at], null) { JudgedFrom = CutoffOf(variant, newest)?.Year }
+                    ? new RuleTested(variant, head!.Rule, evidences[at], verdicts[at], null) { JudgedFrom = CutoffOf(variant, newest)?.Year, LeftOut = Judged(variant, evidences[at]).LeftOut }
                     : new RuleTested(variant, head?.Rule ?? NoHead, null, null, variant.Why ?? (head is null ? "no live or provisional rule of its family stands on the index" : HeadUnwalked(head))));
             }
         }
@@ -396,9 +401,10 @@ public static class RuleTests
             ? LoopProcedures.BookEvidence(read.Folds, read.Calendar, [.. read.Folds.Select(_ => rule.Months)], against?.Months ?? Level(rule.Months))
             : LoopProcedures.Evidence(read.Folds, read.Calendar, [.. read.Folds.Select(_ => rule.Trades)], against?.Trades ?? Level(rule.Trades));
 
-    // A rule's benchmark as units: each of its own at an edge of nothing, one with no edge left with none.
+    // A rule's benchmark as units: each of its own at an edge of nothing, one with no edge left with none, and none of its
+    // own left out, the rule's left-out trades being the rule's alone.
     public static IReadOnlyList<(int At, double? Edge)> Level(IReadOnlyList<(int At, double? Edge)>? units) =>
-        [.. (units ?? []).Select(one => (one.At, one.Edge.HasValue ? 0.0 : one.Edge))];
+        new GatedUnits((units ?? []).Select(one => (one.At, one.Edge.HasValue ? 0.0 : one.Edge)), []);
 
     // Every family rule standing on the index, walked: the families in the page's order, each one's live or provisional
     // rule first and then its variants, the pullback's candidates read once for every walk of them. From 21.5 the
@@ -580,7 +586,9 @@ public static class RuleTests
 
         IReadOnlyList<(int Entry, double? Edge)>? Walk(RankingWalk walk, RankingOrder order) =>
             walk.Folds(order, inputs.Read.Folds, places, year => like.FoldOf(walk.Family, year), walk.ExpectedOf(like)) is var folds && folds.Any(one => one is not null)
-                ? [.. folds.OfType<IReadOnlyList<(int Entry, double? Edge)>>().SelectMany(units => units)]
+                ? GatedUnits.From(
+                    folds.OfType<IReadOnlyList<(int Entry, double? Edge)>>().SelectMany(units => units),
+                    folds.OfType<IReadOnlyList<(int Entry, double? Edge)>>().Select(GatedUnits.LeftOutOf).Aggregate((IReadOnlyList<int>?)[], (joined, own) => joined is null || own is null ? null : [.. joined, .. own]))
                 : null;
 
         RegisterRow? RowOf(RuleUnderTest rule) => inputs.Standing.FirstOrDefault(row => row.Candidate == rule.Rule);
@@ -790,7 +798,7 @@ public static class RuleTests
 
         var (setting, levels) = dip.SettingOf(parameters);
 
-        return [.. dip.TradesUnder(setting, levels).Select(trade => (trade.Listing.Session, new OwnProcedures.Walked(trade.Listing.Session, null, trade).Edge))];
+        return Units(dip, dip.TradesUnder(setting, levels));
     }
 
     // Why a book rule choosing its stocks by hooks is not walked by the history's book.
@@ -832,15 +840,21 @@ public static class RuleTests
     // the long test's fund line reads.
     static IReadOnlyList<(int Entry, double? Edge)> Units(IEnumerable<ExitProcedures.Walked> walked) => new WalkedUnits(walked);
 
-    // A walk's units with the trades they were read off.
+    // A walk's units with the trades they were read off, and the sessions of those the walk left out.
     // see: Every result over the long history is judged against the benchmark as ruled, with its index's own fund held over the same sessions as a second line
-    public sealed class WalkedUnits : List<(int Entry, double? Edge)>
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public sealed class WalkedUnits : List<(int Entry, double? Edge)>, IGatedUnits
     {
         public WalkedUnits(IEnumerable<ExitProcedures.Walked> walked)
         {
-            Walked = [.. walked];
+            ExitProcedures.Walked[] all = [.. walked];
+
+            Walked = [.. all.Where(one => !one.LeftOut)];
+            LeftOut = [.. all.Where(one => one.LeftOut).Select(one => one.Entry)];
             AddRange(Walked.Select(one => (one.Entry, one.Edge)));
         }
+
+        public IReadOnlyList<int> LeftOut { get; }
 
         public IReadOnlyList<ExitProcedures.Walked> Walked { get; }
     }
@@ -856,12 +870,16 @@ public static class RuleTests
     // From the 23.6 correction a rule's units over the long history with each past 20 risks either way read as no result.
     // see: A long setup whose edge lies past 20 risks either way is counted as no result and listed beside the unexplained jumps
     public static RuleUnderTest Counted(RuleUnderTest rule) =>
-        rule.Trades is null ? rule : rule with { Trades = [.. rule.Trades.Select(unit => (unit.Entry, Core.History.LongLedger.Outlying(unit.Edge) ? null : unit.Edge))] };
+        rule.Trades is null ? rule : rule with { Trades = GatedUnits.From(rule.Trades.Select(unit => (unit.Entry, Core.History.LongLedger.Outlying(unit.Edge) ? null : unit.Edge)), GatedUnits.LeftOutOf(rule.Trades)) };
 
     // The sweep's own trades as units, each by the session it was listed on with its edge after costs over the same plan
     // on every member, as the dip's walk is read.
-    static IReadOnlyList<(int Entry, double? Edge)> Units(IEnumerable<FamilyTrade> trades) =>
-        [.. trades.Select(trade => (trade.Listing.Session, new OwnProcedures.Walked(trade.Listing.Session, null, trade).Edge))];
+    static IReadOnlyList<(int Entry, double? Edge)> Units(OwnProcedures.IOwnSwing own, IEnumerable<FamilyTrade> trades)
+    {
+        static (int Entry, double? Edge) Unit(FamilyTrade trade) => (trade.Listing.Session, new OwnProcedures.Walked(trade.Listing.Session, null, trade).Edge);
+
+        return own.LeavesOut ? GatedUnits.Of(trades, Unit, trade => own.LeftOut(trade.Listing)) : [.. trades.Select(Unit)];
+    }
 
     static string StandingOf(RegisterRow row) => FamilyRecords.IsLive(row.Candidate) ? Live : Variant;
 
@@ -1131,7 +1149,7 @@ public static class RuleTests
 
         var exit = design.ExitIndex;
         var floor = SweepStages.StopFloor(setting);
-        var units = new List<(int Entry, double? Edge)>();
+        var units = new List<(int Entry, double? Edge, bool LeftOut)>();
 
         foreach (var pick in picks)
         {
@@ -1140,10 +1158,18 @@ public static class RuleTests
                 continue;
             }
 
-            units.Add((pick.Session, OwnEdge(pick.Plan, pick.Year, exit, floor)));
+            units.Add((pick.Session, OwnEdge(pick.Plan, pick.Year, exit, floor), own.LeftOut(pick.Plan, exit)));
         }
 
-        return new RuleUnderTest(SetupFamilies.Pullback, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, SweepIdeas.Cap, [.. units.OrderBy(unit => unit.Entry)]);
+        return new RuleUnderTest(SetupFamilies.Pullback, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, SweepIdeas.Cap, OwnUnits(own, units));
+    }
+
+    // A pullback's picks as units in their sessions' order, those its search's reading left out apart from them.
+    static IReadOnlyList<(int Entry, double? Edge)> OwnUnits(IndexSweepRunner.OwnPullbackRead own, IEnumerable<(int Entry, double? Edge, bool LeftOut)> units)
+    {
+        var inOrder = units.OrderBy(unit => unit.Entry);
+
+        return own.LeavesOut ? GatedUnits.Of(inOrder, unit => (unit.Entry, unit.Edge), unit => unit.LeftOut) : [.. inOrder.Select(unit => (unit.Entry, unit.Edge))];
     }
 
     // An index rule's dials on the extended grid, a pullback reading no market check at the market floor off; none where
@@ -1549,13 +1575,13 @@ public static class RuleTests
             {
                 var condition = RuleHooks.Of(hooks);
 
-                beside.Add((words, Units(own.Costed(own.AtOpen(listings.Where(listing => condition.Passes(read.Of(listing.Name, listing.Bar, listing.Session)))), 1))));
+                beside.Add((words, Units(own, own.Costed(own.AtOpen(listings.Where(listing => condition.Passes(read.Of(listing.Name, listing.Bar, listing.Session)))), 1))));
             }
         }
 
         if (inputs.Revenues is { } revenues)
         {
-            beside.Add((DriftConditionWords.SalesCheck, Units(own.Costed(own.AtOpen(listings.Where(listing => PlanPoints.SalesGrew(revenues.GetValueOrDefault(own.Series[listing.Name].Name.Ticker), own.Calendar[listing.Session]) == true)), 1))));
+            beside.Add((DriftConditionWords.SalesCheck, Units(own, own.Costed(own.AtOpen(listings.Where(listing => PlanPoints.SalesGrew(revenues.GetValueOrDefault(own.Series[listing.Name].Name.Ticker), own.Calendar[listing.Session]) == true)), 1))));
         }
 
         return beside;
@@ -1582,7 +1608,7 @@ public static class RuleTests
 
         return open is null
             ? null
-            : Units(own.Costed(own.AtOpenGraded(own.ListingsUnder(open.Setting, open.Levels), listing => hooks.PicksUnder(readings?.Of(listing.Name, listing.Bar, listing.Session)) ?? 0), 1));
+            : Units(own, own.Costed(own.AtOpenGraded(own.ListingsUnder(open.Setting, open.Levels), listing => hooks.PicksUnder(readings?.Of(listing.Name, listing.Bar, listing.Session)) ?? 0), 1));
     }
 
     // From 21.16 a frozen S&P 400 or 600 pullback's graded exposure walked over its search's own reading: its picks with the
@@ -1610,7 +1636,7 @@ public static class RuleTests
         var floor = SweepStages.StopFloor(setting);
         var series = own.Laid.Series;
         var openUntil = new Dictionary<int, int>();
-        var units = new List<(int Entry, double? Edge)>();
+        var units = new List<(int Entry, double? Edge, bool LeftOut)>();
 
         foreach (var night in picks.Where(pick => pick.Corner.Passes(setting) && conditions.Passes(pick.Readings)).GroupBy(pick => pick.Session).OrderBy(group => group.Key))
         {
@@ -1631,12 +1657,12 @@ public static class RuleTests
                 }
 
                 openUntil[pick.Name] = pick.Session + pick.Plan.Ends[exit];
-                units.Add((pick.Session, OwnEdge(pick.Plan, pick.Year, exit, floor)));
+                units.Add((pick.Session, OwnEdge(pick.Plan, pick.Year, exit, floor), own.LeftOut(pick.Plan, exit)));
                 taken++;
             }
         }
 
-        return [.. units.OrderBy(unit => unit.Entry)];
+        return OwnUnits(own, units);
     }
 
     // From 21.9 a breakout's or a drift's graded exposure as the tester proposes it: on the S&P 500 the family's rule at the
@@ -1992,7 +2018,7 @@ public static class RuleTests
         if (hooks.ReadsExpected)
         {
             return ByExpected(inputs, family, own, listings, hooks) is { } ordered
-                ? new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own.Costed(own.AtOpen(ordered), 1)))
+                ? new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own, own.Costed(own.AtOpen(ordered), 1)))
                 : Kept(NoExpected);
         }
 
@@ -2031,15 +2057,15 @@ public static class RuleTests
                     ? OwnDriftBeside(inputs, own, listings, MidDriftConditions)
                     : null;
 
-                return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own.Costed(own.AtOpen(listings), 1)), OpenFloor: Units(floored), Skipped: skipped, Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor) { Beside = beside };
+                return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own, own.Costed(own.AtOpen(listings), 1)), OpenFloor: Units(own, floored),Skipped: skipped, Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor) { Beside = beside };
             }
 
-            return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own.Costed(own.AtOpen(listings), 1)), Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor);
+            return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, Units(own, own.Costed(own.AtOpen(listings), 1)), Exposure: besideUnits, ExposureFloor: besideUnits is null ? null : besideFloor);
         }
 
         var releases = inputs.Tones!.Of(version)!;
-        var variant = Units(own.Costed(own.AtOpen(listings.Where(listing => ToneHolds(own.Series, own.Calendar, listing.Name, listing.Bar, listing.Session, releases, inputs.Tones))), 1));
-        var opposite = Units(own.Costed(own.AtOpen(listings.Where(listing => ToneOpposite(own.Series, own.Calendar, listing.Name, listing.Bar, listing.Session, releases, inputs.Tones))), 1));
+        var variant = Units(own, own.Costed(own.AtOpen(listings.Where(listing => ToneHolds(own.Series, own.Calendar, listing.Name, listing.Bar, listing.Session, releases, inputs.Tones))), 1));
+        var opposite = Units(own, own.Costed(own.AtOpen(listings.Where(listing => ToneOpposite(own.Series, own.Calendar, listing.Name, listing.Bar, listing.Session, releases, inputs.Tones))), 1));
 
         return new RuleUnderTest(family, row.Candidate, StandingOf(row), row.Rule, LoopProcedures.Risks, cap, variant, Tone: new ToneSides(version, inputs.Tones.CutoffOf(version), variant, opposite));
     }

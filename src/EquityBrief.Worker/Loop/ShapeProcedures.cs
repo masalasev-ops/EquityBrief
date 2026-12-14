@@ -38,16 +38,14 @@ public static class ShapeProcedures
         long proposal,
         Action<string> progress)
     {
-        static IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<ExitProcedures.Walked> trades) => [.. trades.Select(one => (one.Entry, one.Edge))];
-
-        var own = Units(current.Own);
+        var own = ExitProcedures.Units(current.Own);
         var proposals = new List<LoopProposalRead>();
 
         foreach (var (setting, value) in moves)
         {
             var change = LoopChange.OfShape(setting, value);
             var moved = walkAt(LoopChange.Moved(settings, change.Shape!));
-            var units = Units(moved.Own);
+            var units = ExitProcedures.Units(moved.Own);
             var words = change.Words();
 
             progress(FormattableString.Invariant($"walking the shape clock's move, {words}, over {moved.Listings.Count} listing(s)"));

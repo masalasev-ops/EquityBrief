@@ -56,7 +56,13 @@ public sealed record LoopProposalRow(
     int StableFolds,
     bool Passed,
     string? Finding = null,
-    string? Change = null);
+    string? Change = null)
+{
+    // How many trades the rule's walk and the change's left out because the paper accounts would refuse them, none on a test
+    // stored before the tester read the accounts' gates.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public LeftOutCounts? LeftOut { get; init; }
+}
 
 // The operator's word on a proposal or on a restore as the read surface stored it, with what the apply step did with it
 // once it answered: the run, family and proposal, approved or declined, the reason given, when, the apply's outcome, its

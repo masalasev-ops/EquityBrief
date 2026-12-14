@@ -114,7 +114,13 @@ public sealed record RuleTestRow(
     double? Trimmed,
     bool? Counts,
     bool Passed,
-    string? Why);
+    string? Why)
+{
+    // How many trades the rule it was read against and it left out because the paper accounts would refuse them, none on a test
+    // that counts such trades and on one not judged.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public Loop.LeftOutCounts? LeftOut { get; init; }
+}
 
 // One test year of one rule in that test: its units and total, and the side it was read against's.
 public sealed record RuleTestYearRow(string Family, string Rule, int Year, bool Complete, int Units, double Total, int ComparedUnits, double ComparedTotal);

@@ -170,7 +170,7 @@ public sealed partial class SinglePageApp
         html.Append($"<div class=\"tbl-wrap\"><table class=\"lm-table lm-narrow\"><thead><tr><th></th><th class=\"r\">The variant</th><th class=\"r\">{Escaped(RevisionView.Named(one.Revision))}, running since {Day(one.RevisionFrom)}</th></tr></thead><tbody>");
         html.Append($"<tr data-row=\"same\"><td>Same nights since {Day(one.Same.From)}, {(one.Book ? "points a month" : "per $1 risked")}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(Record(one.Book, one.Same))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(Record(one.Book, one.RunningSame))}</td></tr>");
         html.Append($"<tr data-row=\"long\"><td>Long history, chosen on 2005 to 2018, judged from 2019{(LongTestLine(one) is { } test ? $"<br><small data-part=\"long-test\">{Escaped(test)}</small>" : string.Empty)}</td><td class=\"r num\" data-h=\"The variant\">{Escaped(LongFigure(one.Book, one.Long))}</td><td class=\"r num\" data-h=\"{Escaped(RevisionView.Named(one.Revision))}\">{Escaped(LongFigure(one.Book, one.RunningLong))}</td></tr>");
-        html.Append($"</tbody></table></div><p class=\"lm-small\" data-part=\"conditions\">{Escaped(ConditionsLine(one))}</p></div>");
+        html.Append($"</tbody></table></div><p class=\"lm-small\" data-part=\"conditions\">{Escaped(ConditionsLine(one))}</p>{MarkRenderer.LeftOutLine(one.LeftOut)}</div>");
         html.Append($"<div data-part=\"picks\"><h4>What its picks looked like</h4><p>{Escaped(PicksLine(one))}</p></div>");
         var words = view.Words is not null && view.Words.TryGetValue(CaseKey(one.Index, one.Family, one.Variant), out var written) ? written : null;
 
@@ -196,9 +196,15 @@ public sealed partial class SinglePageApp
         var key = "case|" + one.Index + "|" + one.Family;
 
         html.Append($"<div class=\"loop-decision\" data-loop-key=\"{Escaped(key)}\"><div class=\"lm-buttons\">");
-        html.Append($"<form class=\"loop-press\" method=\"post\" action=\"{Escaped(action)}\" data-loop-key=\"{Escaped(key)}\"><input type=\"hidden\" name=\"variant\" value=\"{Escaped(one.Variant)}\"><input type=\"hidden\" name=\"press\" value=\"promote\"><button type=\"submit\"{disabled}>Promote</button></form>");
+
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        if (one.LeftOut is not null)
+        {
+            html.Append($"<form class=\"loop-press\" method=\"post\" action=\"{Escaped(action)}\" data-loop-key=\"{Escaped(key)}\"><input type=\"hidden\" name=\"variant\" value=\"{Escaped(one.Variant)}\"><input type=\"hidden\" name=\"press\" value=\"promote\"><button type=\"submit\"{disabled}>Promote</button></form>");
+        }
+
         html.Append($"<form class=\"loop-press\" method=\"post\" action=\"{Escaped(action)}\" data-loop-key=\"{Escaped(key)}\"><input type=\"hidden\" name=\"variant\" value=\"{Escaped(one.Variant)}\"><input type=\"hidden\" name=\"press\" value=\"keep\"><button type=\"submit\" class=\"btn-2\"{disabled}>Keep {Escaped(revision)}</button></form>");
-        html.Append($"</div><p class=\"lm-small\">{Escaped(PromoteLine(one.Revision))}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
+        html.Append($"</div><p class=\"lm-small\"{(one.LeftOut is null ? " data-decision=\"counts-refused\"" : string.Empty)}>{Escaped(one.LeftOut is null ? $"Promote is not offered. {EquityBrief.Core.Loop.LeftOutCounts.CountsThem}." : PromoteLine(one.Revision))}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
 
         return html.ToString();
     }

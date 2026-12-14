@@ -112,7 +112,10 @@ public partial class ReadSurface
             50,
             40,
             ["ABCD"],
-            ["ABCD", "EFGH"]);
+            ["ABCD", "EFGH"])
+        {
+            LeftOut = new LeftOutCounts(14, 9),
+        };
     }
 
     // On the operator's word of 2026-11-22, item 8: each long-history figure says which month's long test it comes from, with

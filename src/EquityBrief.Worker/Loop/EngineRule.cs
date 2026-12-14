@@ -30,7 +30,7 @@ public sealed record EngineRule(
     {
         IReadOnlyList<double?> ReadingsOf(int at) => readings.Of(rule.Listings[at].Name, rule.Listings[at].Bar, rule.Listings[at].Session);
 
-        IReadOnlyList<(int Entry, double? Edge)> own = [.. rule.Own.Select(one => (one.Entry, one.Edge))];
+        var own = ExitProcedures.Units(rule.Own);
 
         return new EngineRule(
             rule.Family,
@@ -42,7 +42,7 @@ public sealed record EngineRule(
             rule.Listings,
             ReadingsOf,
             own,
-            (change, model) => [.. rule.Hooked(change, ReadingsOf, model).Select(one => (one.Entry, one.Edge))],
+            (change, model) => ExitProcedures.Units(rule.Hooked(change, ReadingsOf, model)),
             LoopProcedures.Evidence,
             LoopProcedures.Reference(read, own),
             [.. rule.Own.Where(one => one.Exit is not null && one.Trade.Result is not null).Select(one => (read.Calendar[one.Exit!.Value], ExitProcedures.Path(read, rule.Closes, one)))]);

@@ -117,6 +117,7 @@ public sealed partial class MarkRenderer
         html.Append(CheckUpYears(proposal, change.Years));
         html.Append("</div><div class=\"cu-checks\"><h4>The four checks every change must pass</h4>");
         html.Append(CheckUpChecks(proposal));
+        html.Append(LeftOutLine(proposal.LeftOut));
         html.Append("</div></div>");
         html.Append(change.Sums);
         html.Append(change.Paper);

@@ -53,10 +53,10 @@ public partial class FixtureExpectations
     static void LoopRun(TemporaryStore store, string run, string index, string month) =>
         store.Execute($"INSERT INTO loop_run (run_id, month, index_code, through, started_at, ended_at, folds) VALUES ('{run}', '{month}', '{index}', '2026-10-08', '2026-10-09T12:00:00Z', '2026-10-09T12:01:00Z', 5);");
 
-    static void LoopProposed(TemporaryStore store, string run, string index, string family, string proposal, bool passed, string? change, int blocks = 19, double adjusted = 0.001) =>
+    static void LoopProposed(TemporaryStore store, string run, string index, string family, string proposal, bool passed, string? change, int blocks = 19, double adjusted = 0.001, bool counted = false) =>
         store.Execute(
-            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change) "
-            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{proposal.Replace("'", "''", StringComparison.Ordinal)}', 'the change', 'the rule today', 'risks', 400, {blocks}, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")});"));
+            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out) "
+            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{proposal.Replace("'", "''", StringComparison.Ordinal)}', 'the change', 'the rule today', 'risks', 400, {blocks}, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")}, {Reading.ReadSurface.LeftOut(null, counted)});"));
 
     static void LoopDecided(TemporaryStore store, string run, string index, string family, string proposal, string decision, string? reason = null) =>
         store.Execute($"INSERT INTO loop_decision (run_id, index_code, family, proposal, decision, reason, decided_at) VALUES ('{run}', '{index}', '{family}', '{proposal.Replace("'", "''", StringComparison.Ordinal)}', '{decision}', {(reason is null ? "NULL" : $"'{reason}'")}, '2026-10-09T15:00:00Z');");

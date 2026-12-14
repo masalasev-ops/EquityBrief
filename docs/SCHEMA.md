@@ -1207,6 +1207,8 @@ Grain: one row per run, index and family a search over the long history read.
 | `fund_units` | INTEGER | from migration 137, the trades of each test year's chosen setting the fund line reads, ended and with the fund held over their sessions |
 | `fund_edge` | REAL | from migration 137, their mean result less the index's own fund held over each trade's sessions in its risk; null where none is read |
 | `current_fund_edge` | REAL | from migration 137, the same over the rule's provisional setting's trades in the test years |
+| `rule_left_out` | INTEGER | from migration 211, how many of the rule's trades in the test years its walk left out because the paper accounts would refuse them; null on a search stored before, which counts such trades |
+| `change_left_out` | INTEGER | from migration 211, the same of the setting chosen or carried; null where `rule_left_out` is |
 
 Primary key: `run_id`, `index_code`, `family`.
 
@@ -4029,6 +4031,8 @@ Grain: one row per run, family and proposal tested.
 | `passed` | INTEGER | 1 where all four parts held and the proposal names a change |
 | `finding` | TEXT | from 17.5, an exit proposal's finding in words: the autopsy's figures where it read the rule's trades, and the exit's edge on the years it learned on against the rule's; null for any other proposal and one naming no change |
 | `change` | TEXT | from 17.9, JSON: the change in the form an approval applies it, a swing family's setting by its places on its sweep's grid with the grid's key and the stop floor a drift reads beside it, or the hooks a registration states; null where the procedure chose no setting and on a run written before 17.9 (see: An approved change is applied by the night's own build on the index it was approved on alone) |
+| `rule_left_out` | INTEGER | from migration 211, how many of the rule's trades in the years judged its walk left out because the paper accounts would refuse them; null on a test stored before, which counts such trades and whose change is not approved (see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike) |
+| `change_left_out` | INTEGER | from migration 211, the same of the change's walk; null where `rule_left_out` is |
 
 Primary key: `run_id`, `index_code`, `family`, `proposal`.
 
@@ -4163,6 +4167,8 @@ Grain: one row per per-rule test run, index, family and rule.
 | `history` | TEXT | from 23.7, from migration 135, `standing` for the month's test over the standing history, every row before it among them, or `long` for the monthly run's last step over the long history |
 | `fund_units` | INTEGER | from migration 138, on a long row the trades from its family's first test year the fund line reads; null on a standing row, a book's months and a walk handing no trade's last session |
 | `fund_edge` | REAL | from migration 138, their mean result less the index's own fund held over each trade's sessions in its risk, the second line beside the verdict against the benchmark; null where `fund_units` is |
+| `rule_left_out` | INTEGER | from migration 211, how many trades in the years judged the walk of what it was read against left out because the paper accounts would refuse them, nought for a benchmark; null on a test stored before, which counts such trades, and where the rule is not testable (see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike) |
+| `change_left_out` | INTEGER | from migration 211, the same of the rule's own walk; null where `rule_left_out` is |
 
 Primary key: `run_id`, `index_code`, `family`, `rule`.
 
@@ -4251,6 +4257,7 @@ Grain: one row per pooled run, family and kind, from migration 130.
 | `judged_from` | INTEGER | the year it was judged from where a rule it summed reads a release reading; null where every test year counted |
 | `carried_by` | TEXT | for a pass, the index whose units hold the largest paired total where the other indices' together stand at or under nothing; null otherwise |
 | `history` | TEXT | from 23.7, from migration 135, `standing` for a run over the standing history, every row before it among them, or `long` for one over the long history's per-rule runs |
+| `left_out` | TEXT | from migration 211, JSON: each index it summed with the `rule_left_out` and the `change_left_out` its rule's own test stored; null where any rule summed stored none and on a row before it |
 
 Primary key: `run_id`, `family`, `kind`.
 

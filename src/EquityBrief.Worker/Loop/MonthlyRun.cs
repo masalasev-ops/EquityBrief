@@ -137,7 +137,7 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
             (SELECT MAX(q.blocks) FROM loop_decision e
                 JOIN loop_proposal q ON q.run_id = e.run_id AND q.index_code = e.index_code AND q.family = e.family AND q.proposal = e.proposal
                 WHERE e.decision = 'declined' AND e.index_code = p.index_code AND e.family = p.family AND e.proposal = p.proposal AND e.run_id <> p.run_id
-                    AND COALESCE(q.change, '') = COALESCE(p.change, ''))
+                    AND COALESCE(q.change, '') = COALESCE(p.change, '')), p.rule_left_out, p.change_left_out
         FROM loop_proposal p WHERE p.run_id = $run_id ORDER BY p.family, p.proposal;";
 
     // From 20.8 a put proposal's test years, a rule's per-rule test of the month on an index with its test years, and the
@@ -322,7 +322,10 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
                         reader.GetInt32(15),
                         reader.GetInt64(16) == 1,
                         reader.IsDBNull(17) ? null : reader.GetString(17),
-                        reader.IsDBNull(18) ? null : reader.GetString(18)));
+                        reader.IsDBNull(18) ? null : reader.GetString(18))
+                    {
+                        LeftOut = LeftOutCounts.Of(reader.IsDBNull(20) ? null : reader.GetInt32(20), reader.IsDBNull(21) ? null : reader.GetInt32(21)),
+                    });
                 }
             }
 
@@ -357,6 +360,7 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
                     put++;
                     text.AppendLine(FormattableString.Invariant(
                         $"  {family.Key}: put to you, {one.Proposal}: {one.Words ?? "no change in words"}; its adjusted p {one.Adjusted:0.####} against {LoopGate.Bar:0.####}, better in {one.Better} of {one.Counted} counted years, over {one.Units} units in {one.Blocks} blocks."));
+                    text.AppendLine("    " + LeftOutCounts.Said(one.LeftOut) + ".");
 
                     // From 20.8 a change reading a release reading, its test years before the local model's cutoff and
                     // after it.

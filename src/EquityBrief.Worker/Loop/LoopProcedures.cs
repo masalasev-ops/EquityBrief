@@ -114,8 +114,9 @@ public static class LoopProcedures
     // The drift's stop floor in typical moves, as the runbook runs its search.
     public const double DriftStopFloor = 1;
 
-    // One trade a setting kept: its listing's session and the session it ended on, none while open, and the trade.
-    internal sealed record Walked(int Entry, int? Exit, FamilyTrade Trade)
+    // One trade a setting kept: its listing's session and the session it ended on, none while open, and the trade; and whether
+    // the walk left it out because the paper accounts would refuse it.
+    public sealed record Walked(int Entry, int? Exit, FamilyTrade Trade, bool LeftOut = false)
     {
         public double? Edge => Trade.Result is { } result && !double.IsNaN(Trade.Benchmark) ? result - Trade.Benchmark : null;
     }
@@ -191,7 +192,7 @@ public static class LoopProcedures
         var proposal = ChooseIn(read.AllFinished);
         var placeOf = settings.Select((setting, place) => (setting, place)).ToDictionary(pair => adapter.Grid.Key(pair.setting), pair => pair.place, StringComparer.Ordinal);
 
-        static IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<Walked> trades) => [.. trades.Select(one => (one.Entry, one.Edge))];
+        static GatedUnits Units(IReadOnlyList<Walked> trades) => GatedUnits.Of(trades, one => (one.Entry, one.Edge), one => one.LeftOut);
 
         static string FloorWords(double held) => held > 0 ? FormattableString.Invariant($", its stop held at least {held:0.##} typical move under the buy") : string.Empty;
 
@@ -263,9 +264,18 @@ public static class LoopProcedures
         var units = new List<PairedUnit>();
         var (currentResults, proposedResults) = (new List<double>(), new List<double>());
 
+        // What each side's walks left out over the same test years, none where any walk read does not say.
+        var (currentLeftOut, proposedLeftOut) = ((List<int>?)[], (List<int>?)[]);
+
+        static List<int>? With(List<int>? held, IReadOnlyList<int>? walked, LoopFold fold, IReadOnlyList<DateOnly> calendar) =>
+            held is null || walked is null ? null : [.. held, .. walked.Where(session => LoopFolds.Tests(fold, calendar[session]))];
+
         for (var at = 0; at < folds.Count; at++)
         {
             var fold = folds[at];
+
+            proposedLeftOut = With(proposedLeftOut, GatedUnits.LeftOutOf(chosen[at] ?? current), fold, calendar);
+            currentLeftOut = With(currentLeftOut, GatedUnits.LeftOutOf(current), fold, calendar);
 
             foreach (var (entry, edge) in (chosen[at] ?? current).Where(one => LoopFolds.Tests(fold, calendar[one.Entry]) && one.Edge is not null))
             {
@@ -280,7 +290,7 @@ public static class LoopProcedures
             }
         }
 
-        return new LoopEvidence(false, units, LoopJudge.Years(folds, calendar, units), currentResults, proposedResults);
+        return new LoopEvidence(false, units, LoopJudge.Years(folds, calendar, units), currentResults, proposedResults) { CurrentLeftOut = currentLeftOut, ProposedLeftOut = proposedLeftOut };
     }
 
     // The heavyweights' setting a fold chooses of the six: the best edge among those meeting the floors in proportion
@@ -298,7 +308,8 @@ public static class LoopProcedures
     }
 
     // A book's evidence: in each fold's year the months of the book its choice keeps, or the rule's own where it chose
-    // none, paired with the rule's months.
+    // none, paired with the rule's months. A book leaves out no holding, since it holds without a stop or places one at least
+    // three quarters of a typical day under the price paid, which neither of the accounts' gates refuses.
     public static LoopEvidence BookEvidence(
         IReadOnlyList<LoopFold> folds,
         IReadOnlyList<DateOnly> calendar,
@@ -328,22 +339,33 @@ public static class LoopProcedures
             }
         }
 
-        return new LoopEvidence(true, units, LoopJudge.Years(folds, calendar, units), currentResults, proposedResults);
+        return new LoopEvidence(true, units, LoopJudge.Years(folds, calendar, units), currentResults, proposedResults) { CurrentLeftOut = [], ProposedLeftOut = [] };
     }
 
     // A setting's trades over the whole history, kept where they clear the index's floors and gate, each result after
     // its round trip and its exit session beside it.
     // From 23.8 the long search hands the walk its own clear, the index's floors alone, since the profit gate's quarters
     // are not held over the long years.
-    internal static IReadOnlyList<Walked> Walk(LoopRead read, FamilySweepRunner.Adapter adapter, int[] setting, Func<SweepSeries, int, bool>? clears = null)
+    public static IReadOnlyList<Walked> Walk(LoopRead read,FamilySweepRunner.Adapter adapter, int[] setting, Func<SweepSeries, int, bool>? clears = null)
     {
         var tickers = read.Series.Select(one => one.Name.Ticker).ToArray();
         var held = new ConcurrentDictionary<(int Name, int Session), int>();
         var fills = new OpenFills(read.Series, read.Members);
 
-        // From 19.10 each trade and its benchmark are bought at the next session's open.
+        var leftOut = new ConcurrentDictionary<(int Name, int Session), bool>();
+
+        // From 19.10 each trade and its benchmark are bought at the next session's open; one the paper accounts would refuse is
+        // left out.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
         (double? Result, int Sessions) Exit(FamilyListing listing)
         {
+            if (RefusedTrades.AtTheOpen(read.Series[listing.Name], listing))
+            {
+                leftOut[(listing.Name, listing.Session)] = true;
+
+                return (null, 0);
+            }
+
             var walked = fills.Exit(adapter.Exit(listing), listing);
 
             held[(listing.Name, listing.Session)] = walked.Sessions;
@@ -368,7 +390,7 @@ public static class LoopProcedures
                     ? trade with { Result = result - IndexSweepRunner.CostInRisk(read.Series[listing.Name], listing, result, read.Companies, 1) }
                     : trade;
 
-                return new Walked(listing.Session, trade.Result is null ? null : listing.Session + held[(listing.Name, listing.Session)], costed);
+                return new Walked(listing.Session, trade.Result is null ? null : listing.Session + held[(listing.Name, listing.Session)], costed, leftOut.ContainsKey((listing.Name, listing.Session)));
             }),
         ];
     }

@@ -7,7 +7,18 @@ public sealed record LoopEvidence(
     IReadOnlyList<PairedUnit> Units,
     IReadOnlyList<LoopYear> Years,
     IReadOnlyList<double> CurrentResults,
-    IReadOnlyList<double> ProposedResults);
+    IReadOnlyList<double> ProposedResults)
+{
+    // The sessions over the test span each side's walk left a trade out on because the paper accounts would refuse it; none
+    // where a walk it was read from does not say, whose test is put to no one.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public IReadOnlyList<int>? CurrentLeftOut { get; init; }
+
+    public IReadOnlyList<int>? ProposedLeftOut { get; init; }
+
+    // How many each side left out, none where either side's walk does not say.
+    public LeftOutCounts? LeftOut => CurrentLeftOut is { } current && ProposedLeftOut is { } proposed ? new LeftOutCounts(current.Count, proposed.Count) : null;
+}
 
 // The tester's verdict on the proposals tested for one rule in one run, read together: each proposal's blocks over the
 // blocks any of them holds, a block a proposal holds nothing in summing to nothing for it, and the step-down over them
@@ -57,12 +68,18 @@ public static class LoopJudge
     {
         PairedUnit[] units = [.. evidence.Units.Where(unit => calendar[unit.Session].Year >= year)];
 
+        IReadOnlyList<int>? Since(IReadOnlyList<int>? sessions) => sessions is null ? null : [.. sessions.Where(session => calendar[session].Year >= year)];
+
         return new LoopEvidence(
             evidence.Book,
             units,
             [.. evidence.Years.Where(one => one.Year >= year)],
             [.. units.Where(unit => unit.Current is not null).Select(unit => unit.Current!.Value)],
-            [.. units.Where(unit => unit.Proposed is not null).Select(unit => unit.Proposed!.Value)]);
+            [.. units.Where(unit => unit.Proposed is not null).Select(unit => unit.Proposed!.Value)])
+        {
+            CurrentLeftOut = Since(evidence.CurrentLeftOut),
+            ProposedLeftOut = Since(evidence.ProposedLeftOut),
+        };
     }
 
     // Each test year's pair from the units entered in it: a unit counts for a side where that side holds a result in it.

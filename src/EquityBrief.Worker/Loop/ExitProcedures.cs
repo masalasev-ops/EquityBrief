@@ -31,7 +31,13 @@ public static class ExitProcedures
     public sealed record Walked(int Entry, int? Exit, FamilyTrade Trade, string End)
     {
         public double? Edge => Trade.Result is { } result && !double.IsNaN(Trade.Benchmark) ? result - Trade.Benchmark : null;
+
+        // Whether the walk left it out because the paper accounts would refuse it.
+        public bool LeftOut => End == RefusedTrades.End;
     }
+
+    // A walk's units with the sessions of the trades it left out.
+    public static GatedUnits Units(IEnumerable<Walked> trades) => GatedUnits.Of(trades, one => (one.Entry, one.Edge), one => one.LeftOut);
 
     // The menu's exits a fold ranks above the rule's own on the trades that ended before its year, read through its view,
     // the strongest first, each meeting the family floors in proportion to the years it learns on; a tie to the lower
@@ -113,8 +119,6 @@ public static class ExitProcedures
             [.. new FoldView<Walked>(read.AllFinished, own, one => read.Calendar[one.Entry], one => one.Exit is { } exit ? read.Calendar[exit] : null).Learning.Select(one => one.Trade)],
             nights).Edge ?? 0;
         var figures = PathAutopsy.Read([.. own.Where(one => one.Exit is not null && one.Trade.Result is not null).Select(one => Path(read, closes, one))]);
-
-        static IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<Walked> trades) => [.. trades.Select(one => (one.Entry, one.Edge))];
 
         var proposals = new List<LoopProposalRead>();
 
@@ -227,8 +231,17 @@ public static class ExitProcedures
         // signal ends is sold at the open after that close, and from 21.17 the benchmark's members are sold the same way.
         var fills = new OpenFills(read.Series, read.Members);
 
+        // A trade the paper accounts would refuse is left out of every walk the tester makes.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
         (double? Result, int Sessions) Exit(FamilyListing listing)
         {
+            if (RefusedTrades.AtTheOpen(read.Series[listing.Name], listing))
+            {
+                ended[(listing.Name, listing.Session)] = (0, RefusedTrades.End);
+
+                return (null, 0);
+            }
+
             if (exit is null)
             {
                 var walked = fills.Exit(adapter.Exit(listing), listing);

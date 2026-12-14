@@ -15068,3 +15068,77 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
             phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
             session of its own.
+
+### 24.62 - the tester leaves out the trades the paper accounts would refuse   2026-12-14
+
+Ordered:    the operator's go of 2026-12-14: "yes start building 24.62 now and merge when ready. I will tell when to run the
+            sweep and do 24.61" (see: The tester's stage is built and merged before phase 24's sign-off, and the take-profit
+            stage starts on the operator's word).
+Built:      - Every walk a change is judged by leaves out a trade whose stop sits under half a typical day below its buy and
+              one that opens at or under its stop, the rule's and the change's alike, over the whole history, both read
+              through the accounts' own function.
+              The walks, read off a search of the source for every walk a change is judged by: the families' and the grid's
+              (`ExitProcedures`, `LoopProcedures`), a rule under its plan (`PlannedListings`), the S&P 500's own pullback,
+              swings and dip on the tester's read (`IndexSweepRunner.OwnPullback`, `OwnSwing`, `Dip`), a rule's walk the
+              engines and the shapes read (`RuleWalk`, `EngineRule`, `ShapeProcedures`), the rankings' (`RankingWalk`), the buy
+              and sell points' (`PlanPointTest`, which the verdict pages' figures are worked by too) and the long search
+              (`LongSearch`). A check asserts each names the gates and that each of the ten places the tester makes a read of an
+              index's own sweeps asks it to leave the refused trades out.
+            - A trade left out spends its place on the night's list, moves no listing beneath it up and leaves its stock free
+              for the rule's later listings; a plan's order refused at a later fill holds its stock until the session before.
+              Read in the walk as no result over no session, which is how no pinned file a walk reaches through needed an edit.
+            - Each stored test holds how many trades the rule's walk and the change's left out, on one index and pooled
+              (migration 211), and the tester's line, the month's report, the Improvement loop, the long searches and the case
+              say both figures, or that the test counts such trades.
+            - The guard: Approve and Promote are not offered and an approval or a promotion posted is refused in those words,
+              the apply step answers such an approval refused, and the automatic setting adopts none.
+Not gated:  the rules' replay, the sweeps run by hand and the plan odds, which judge no change; the benchmarks, whose trades
+            no account makes; and the AI stock picker's rules, whose stops stand at 0.75 typical days or more, so none can be
+            placed too close.
+Before and after: both builds over a copy of the store each on C:, on the operator's yes of 2026-12-14, `loop-rules` on each
+            index for 2026-12, the store read once to copy it and both copies deleted after.
+            Both ended with no fault. A rule's result is its gain over the easy alternative summed over the test years, in times
+            its risk, and its odds are that luck alone did it. The trades left out are over the whole history walked, and a stock
+            they freed may be bought by a later listing, so the trades in the test years fall by fewer.
+
+            | Index | Rule | Left out | Trades | Result | Odds it is luck |
+            |---|---|---|---|---|---|
+            | S&P 500 | Pullback | 0 | 731 to 731 | +236.24 to +236.24 | 0.207 to 0.207 |
+            | S&P 500 | Breakout | 0 | 161 to 161 | +142.15 to +142.15 | 0.019 to 0.019 |
+            | S&P 500 | Earnings drift | 0 | 505 to 505 | -112.49 to -112.49 | 0.539 to 0.539 |
+            | S&P 500 | Short-term dip | 0 | 86 to 86 | +1.45 to +1.45 | 0.429 to 0.429 |
+            | S&P 400 | Pullback | 3 | 501 to 498 | +46.02 to +45.72 | 0.262 to 0.263 |
+            | S&P 400 | Breakout | 3 | 622 to 619 | +31.31 to +30.72 | 0.171 to 0.175 |
+            | S&P 400 | Earnings drift | 114 | 1,136 to 1,022 | +177.39 to +33.53 | 0.034 to 0.231 |
+            | S&P 400 | Short-term dip | 63 | 84 to 82 | +6.93 to +6.66 | 0.106 to 0.114 |
+            | S&P 600 | Pullback | 6 | 359 to 354 | +91.59 to +94.12 | 0.038 to 0.034 |
+            | S&P 600 | Breakout | 2 | 550 to 548 | +35.64 to +36.38 | 0.074 to 0.070 |
+            | S&P 600 | Earnings drift | 2 | 704 to 702 | +101.12 to +100.86 | 0.034 to 0.034 |
+            | S&P 600 | Short-term dip | 0 | 74 to 74 | +7.85 to +7.85 | 0.122 to 0.122 |
+
+            The Sector heavyweights, Quality at a fair price and the Fundamentals hold companies with no stop under half a
+            typical day, so none of their nine rules leaves a trade out or moves. Of the 220 rules and version choices walked, 79
+            moved and none changed whether it passed: one passed before and the same one after, the S&P 600's Fundamentals rule.
+            The S&P 400's drift is the one large move. Four fifths of its result came from trades whose stop sat so close that
+            each risked almost nothing, which no account would have placed.
+            Every rule's version stands unmoved, read off the register's own check; no pinned file is edited.
+Found:      an account reads a next-open order's stop for being too close from the night's close, while the stop is placed
+            from the price it filled at, so a buy opening far enough above the close is refused against the rule's own words.
+            The tester follows the words. Reported to the operator and not moved.
+Tests:      18 new. 4734 to 4752, read off the suite's own list.
+Mutated:    the rule, stated before the run: each thing the stage adds, one at a time, at the code that carries it. The two
+            gates at the open, the two on a waiting order, a trade left out holding its stock, the next listing moved up, the
+            index's own swings and its pullback not gated, one side's count read for the other's, the counts not stored, the
+            approval taken, the apply step applying it, the automatic setting adopting it, the promotion taken, the page
+            offering Approve and the case offering Promote. Sixteen red,
+            each restored byte for byte.
+Claims:     two new, 15.20's "What a test left out" and section 18's "A change whose test counts trades the paper accounts
+            would refuse". 1885 to 1887.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4752 of 4752 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1887 claims, 1887 passing, none out of scope and none unexamined, 1902 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    24.61 on the operator's word; three clean sweeps after a night in a row and one clean sweep of every page, which
+            phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.

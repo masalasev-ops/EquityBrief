@@ -66,6 +66,7 @@ public static class VersionChoices
     {
         var units = new List<(int Entry, double? Edge)>();
         var chosen = new List<int>();
+        List<int>? leftOut = [];
 
         for (var month = 0; month < monthStarts.Count; month++)
         {
@@ -75,9 +76,10 @@ public static class VersionChoices
 
             chosen.Add(at);
             units.AddRange(rules[at].Units.Where(unit => unit.Entry >= start && unit.Entry < end));
+            leftOut = leftOut is not null && GatedUnits.LeftOutOf(rules[at].Units) is { } own ? [.. leftOut, .. own.Where(entry => entry >= start && entry < end)] : null;
         }
 
-        return (units, chosen, Choose(rules, sessions, window, book));
+        return (GatedUnits.From(units, leftOut), chosen,Choose(rules, sessions, window, book));
     }
 
     // The first session of each month over a calendar, by its place.

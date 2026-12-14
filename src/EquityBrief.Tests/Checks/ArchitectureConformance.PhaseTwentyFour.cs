@@ -85,6 +85,7 @@ public partial class ArchitectureConformance
         ("24.38", [.. FixtureExpectations.FilingTextRows], []),
         ("24.44", [], []),
         ("24.59", [.. Reading.ReadSurface.PastPicksMovedRows, .. Reading.ReadSurface.PagesMadePlainRows], [.. Reading.ReadSurface.RetiredPastPicksRows]),
+        ("24.62", [.. Reading.ReadSurface.LeftOutRows], []),
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
@@ -275,6 +276,10 @@ public partial class ArchitectureConformance
         // the History page's parts and section 17's row of the Ledger page's verdict added, and the accounts' statement landing
         // as words in the rows of Accounts that stood.
         ("24.59", -43),
+
+        // What a change's test left out, two of two: the Loop page's row and section 18's row of a change whose test counts such
+        // trades, the tester's row gaining clauses where the plan counted a row.
+        ("24.62", 0),
     ];
 
     [Fact]
@@ -329,7 +334,8 @@ public partial class ArchitectureConformance
         Assert.Equal((total, 0, 0, total), (report.Claims.Count, report.Count(Verdict.OutOfScope), report.Count(Verdict.Unexamined), report.Count(Verdict.Pass)));
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
-        // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict.
-        Assert.Equal((1632, 1720, 1960, 1868), (before, low, high, actual));
+        // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict, and 1870 with what a
+        // change's test left out.
+        Assert.Equal((1632, 1720, 1960, 1870), (before, low, high, actual));
     }
 }

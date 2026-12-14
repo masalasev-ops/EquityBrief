@@ -110,7 +110,13 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
         // Where it was walked buying in a range, the side of the range a pick not bought opened on; none for every other.
         // see: Every buy at the next open carries a range from its last close, its widths chosen by test on the early years for each index
         public string? NotBought { get; init; }
+
+        // Whether the paper accounts would refuse it, so it buys nothing and stands as a pick offered and never filled.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public bool LeftOut { get; init; }
     }
+
+    public const string TooCloseWords = "its stop stands under half a typical day below its buy price";
 
     // From the 23.10 correction of 2026-11-13 a plan's fills over a group of setups: their mean move from the fill to the sale as
     // a fraction of the fill, the share of them that sold above their fill, and how many.
@@ -1407,9 +1413,20 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                     continue;
                 }
 
+                // An order its accounts would not place, its stop read from the price it buys at.
+                // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+                var ordered = level ?? closes[bar];
+
+                if (PlanPoints.StopOf(combination.Stop, ordered, ruleStop, zoneRead?.Stop, typical) is { } orderedStop && RefusedTrades.TooClose(ordered, orderedStop, typical))
+                {
+                    worked.Add(NotTaken(TooCloseWords) with { LeftOut = true });
+
+                    continue;
+                }
+
                 if (PlanPoints.StopOf(combination.Stop, fill.Price, ruleStop, zoneRead?.Stop, typical) is not { } stop || !(fill.Price > stop))
                 {
-                    worked.Add(NotTaken("its fill stands at or under its stop", fill.Price));
+                    worked.Add(NotTaken("its fill stands at or under its stop", fill.Price) with { LeftOut = true });
 
                     continue;
                 }

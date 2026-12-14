@@ -268,6 +268,24 @@ public sealed partial class IndexSweepRunner
             return (listed, [.. listed.Where(listing => Clears(Index, Series[listing.Name], listing.Bar, Income.GetValueOrDefault(Tickers[listing.Name]) ?? [], checkedFrom: ProfitFrom))]);
         }
 
+        // Whether its walks leave out the trades the paper accounts would refuse, which the tester's reads do: none of a
+        // listing left out is bought and no session of its stock's is held, so its place on the night's list is spent and the
+        // stock's later listings are bought.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public bool LeavesOut { get; private set; }
+
+        public OwnSwingRead LeavingOutRefused()
+        {
+            LeavesOut = true;
+
+            return this;
+        }
+
+        public bool LeftOut(FamilyListing listing) => LeavesOut && RefusedTrades.AtTheOpen(Series[listing.Name], listing);
+
+        (double? Result, int Sessions) Traded(FamilyListing listing, FamilySweepRunner.Adapter adapter) =>
+            LeftOut(listing) ? (null, 0) : Fills.Exit(adapter.Exit(listing), listing);
+
         // A setting's trades at the next open before costs, one open trade a stock, under the search's exits or another
         // adapter's; where a map is handed in, the sessions each trade was held are kept in it by its stock and the session
         // it was bought on.
@@ -281,7 +299,7 @@ public sealed partial class IndexSweepRunner
                 YearOf,
                 listing =>
                 {
-                    var walked = Fills.Exit(adapter.Exit(listing), listing);
+                    var walked = Traded(listing, adapter);
 
                     if (held is not null)
                     {
@@ -326,7 +344,7 @@ public sealed partial class IndexSweepRunner
                         continue;
                     }
 
-                    var (result, sessions) = Fills.Exit(Adapter.Exit(listing), listing);
+                    var (result, sessions) = Traded(listing, Adapter);
 
                     openUntil[listing.Name] = listing.Session + sessions;
                     kept.Add(new FamilyTrade(listing, YearOf(listing.Session), result, result is null ? double.NaN : Fills.Benchmark(Adapter.Benchmark(listing), listing)));
@@ -344,7 +362,7 @@ public sealed partial class IndexSweepRunner
                 listings,
                 Tickers,
                 YearOf,
-                listing => Fills.Exit(Adapter.Exit(listing), listing),
+                listing => Traded(listing, Adapter),
                 listing => Fills.Benchmark(Adapter.Benchmark(listing), listing),
                 skips);
 

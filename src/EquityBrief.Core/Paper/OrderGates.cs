@@ -1,3 +1,4 @@
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
 
 namespace EquityBrief.Core.Paper;
@@ -34,4 +35,12 @@ public static class OrderGates
 
     // Whether a buy's price is at or under the stop it carries.
     public static bool OpenedUnderItsStop(decimal buy, decimal? stop) => stop is { } floor && buy <= floor;
+
+    // The stop a plan's order is read against: the one the plan places from the price the order buys at, as its fill places it,
+    // and the stop the listing stored where the plan places none under the buy.
+    // see: A trade is sized from the price it buys at and an order from the price it buys at with the stop its plan places from it
+    public static decimal? StopFromTheBuy(PlanOrder order, decimal price, decimal? listed) =>
+        PlanPoints.StopOf(order.Stop, Statistic.FromPrice(price), order.RuleStop, order.ZoneStop, order.TypicalDay) is { } placed && placed < Statistic.FromPrice(price)
+            ? Statistic.ToPrice(placed)
+            : listed;
 }

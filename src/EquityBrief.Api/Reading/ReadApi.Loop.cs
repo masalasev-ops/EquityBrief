@@ -17,7 +17,7 @@ public sealed partial class ReadApi
         WHERE index_code = $index AND month = $month ORDER BY rowid DESC LIMIT 1;";
 
     const string LoopProposalsOf = @"
-        SELECT family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change
+        SELECT family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out
         FROM loop_proposal WHERE run_id = $run_id AND index_code = $index ORDER BY family, proposal;";
 
     const string LoopFindingsOf = @"
@@ -196,7 +196,10 @@ public sealed partial class ReadApi
                 reader.GetInt32(15),
                 reader.GetInt64(16) == 1,
                 reader.IsDBNull(17) ? null : reader.GetString(17),
-                reader.IsDBNull(18) ? null : reader.GetString(18)));
+                reader.IsDBNull(18) ? null : reader.GetString(18))
+            {
+                LeftOut = LeftOutCounts.Of(reader.IsDBNull(19) ? null : reader.GetInt32(19), reader.IsDBNull(20) ? null : reader.GetInt32(20)),
+            });
         }
 
         return rows;

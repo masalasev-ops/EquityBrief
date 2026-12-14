@@ -410,6 +410,22 @@ public sealed partial class IndexSweepRunner
                 return count > 0 ? sum / count : double.NaN;
             });
 
+        // Whether its walks leave out the trades the paper accounts would refuse, which the tester's reads do: none of a
+        // listing left out is bought and no session of its stock's is held.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public bool LeavesOut { get; private set; }
+
+        public DipRead LeavingOutRefused()
+        {
+            LeavesOut = true;
+
+            return this;
+        }
+
+        public bool LeftOut(FamilyListing listing) => LeavesOut && RefusedTrades.AtTheOpen(Series[listing.Name], listing);
+
+        static readonly Walked NotBought = new(null, 0, 0, null);
+
         // A setting's trades at the next open before costs, five a night in the family's order and one open trade a stock,
         // each walked by the rule's walk and priced at its own next open; where a map is handed in, the sessions to each
         // trade's sale are kept in it by its stock and its session.
@@ -423,7 +439,7 @@ public sealed partial class IndexSweepRunner
                 YearOf,
                 listing =>
                 {
-                    var walked = WalkOf(listing.Name, listing.Bar, exit, limit, stop, atTrigger);
+                    var walked = LeftOut(listing) ? NotBought : WalkOf(listing.Name, listing.Bar, exit, limit, stop, atTrigger);
 
                     if (held is not null)
                     {
@@ -536,7 +552,7 @@ public sealed partial class IndexSweepRunner
                 YearOf,
                 listing =>
                 {
-                    var walked = MenuWalkOf(listing.Name, listing.Bar, exit, limit, stop);
+                    var walked = LeftOut(listing) ? NotBought : MenuWalkOf(listing.Name, listing.Bar, exit, limit, stop);
 
                     if (held is not null)
                     {
@@ -738,7 +754,7 @@ public sealed partial class IndexSweepRunner
                 return 2;
             }
 
-            var tested = WalkForwardTester.Judge(laid, [OwnProcedures.Swing(laid, dip, output.WriteLine)]);
+            var tested = WalkForwardTester.Judge(laid, [OwnProcedures.Swing(laid, dip.LeavingOutRefused(), output.WriteLine)]);
 
             return Tested(indexCode, named, "short-term dip's search on its own history, run year by year,", inputs, laid, through, started, folder, tested, "The dip's grid crosses its drop, trend, exit, time limit and stop with its market setting as a dial, every trade walked by the rule's own walk and bought at the next open; each fold reads its own second stage over its own ten strongest settings, a level kept where it is higher in six of every eight of the fold's years, rounded up, with two of the last three, on six of the ten, and its survivors crossed, the fold choosing the stronger of its grid's choice and its crossings meeting the floors in proportion.");
         }

@@ -167,7 +167,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
 
     // The newest per-rule test on an index, by the order the runs were written.
     const string RuleTestsOn = @"
-        SELECT run_id, month, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why
+        SELECT run_id, month, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, rule_left_out, change_left_out
         FROM loop_rule WHERE index_code = $index AND run_id = (SELECT run_id FROM loop_rule WHERE index_code = $index AND history = $history ORDER BY rowid DESC LIMIT 1)
         ORDER BY rowid;";
 
@@ -403,7 +403,10 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
                     Optional(reader, 15),
                     Flag(reader, 16),
                     reader.GetInt64(17) == 1,
-                    reader.IsDBNull(18) ? null : reader.GetString(18)));
+                    reader.IsDBNull(18) ? null : reader.GetString(18))
+                {
+                    LeftOut = Core.Loop.LeftOutCounts.Of(Whole(reader, 19), Whole(reader, 20)),
+                });
             }
         }
 
