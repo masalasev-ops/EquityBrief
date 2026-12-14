@@ -15552,5 +15552,9 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             0 to 212 with none pending, schema version 212, against `data-ci` and never `data`; the phase report 69 tables,
             1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
+For 24.61:  the replay its entry owed ran over two copies of the store before that merge, the nights of 7 to 11 December 2026
+            under main's build and its own: 297 of 297 rule and account tables the same, no live account's trade different. Its
+            record is `20261214T202949Z-ee69513ec99a-a7c78b028b93.txt` under the data root's `replays`, named here because the
+            commit naming it in that entry did not reach the merge.
 Carried:    none of its own. The first off-peak run after the merge names 1 December's cards once and that night is not taken up
             again.
