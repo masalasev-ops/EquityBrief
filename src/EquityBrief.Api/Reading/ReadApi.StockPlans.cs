@@ -35,7 +35,7 @@ public sealed partial class ReadApi
 
         while (await reader.ReadAsync())
         {
-            nights.Add(new MetAgainNight(reader.GetString(0), Session(reader.GetString(1))));
+            nights.Add(new MetAgainNight(reader.GetString(0), Session(reader.GetString(1)), index));
         }
 
         return nights;

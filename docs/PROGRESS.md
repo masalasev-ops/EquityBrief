@@ -14986,3 +14986,21 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 24.58 - correction: a night the rules were met again names its index and what stood on that night   2026-12-13
+
+Found:      on a stock's page of two indexes, under Every time it qualified, every row named its index but the ones saying the
+            rules were met again, put to the operator while 945 was built and fixed on their word of 2026-12-13; read against
+            the code, such a row and a card's line also took the other index's order as the one standing. Found on PAYC while
+            fixing it: the rows of 25 and 27 Nov said "while its trade of 1 Dec was held", a trade not yet bought.
+Built:      the nights are read with their index, matched to that index's own orders and trades and named as the rows beside
+            them are; a night before the trade bought says its order was still waiting.
+Tests:      one new: a stock two indexes hold plans for, each rule met again on its own nights, one before its order bought,
+            and the same on a page of one index. 4732 to 4733, read off the suite's own list.
+Mutated:    the rule, stated before the run: each of the four things a row or a card's line reads, one at a time. The index out
+            of the row; the standing order of either index; the card's nights of either index; the night's order read as the
+            trade. Four red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.

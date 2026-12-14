@@ -53,7 +53,7 @@ public partial class ReadSurface
     }
 
     static StockPlansView StockOf(OrderStatusBook book, string? chosen = null, NearestNight? nearest = null) =>
-        StockPlans.Of("COP", book, 121m, [new MetAgainNight("pullback", new(2026, 12, 1))], nearest, chosen, state => state.Kind == OrderStatus.Waiting ? "Past orders like it filled 62% of the time." : null, "500");
+        StockPlans.Of("COP", book, 121m, [new MetAgainNight("pullback", new(2026, 12, 1), "GSPC")], nearest, chosen, state => state.Kind == OrderStatus.Waiting ? "Past orders like it filled 62% of the time." : null, "500");
 
     [Fact]
     public void EachPlanAndTradeOfAStockIsACardAndEveryTimeItWasPickedARow()
@@ -111,6 +111,38 @@ public partial class ReadSurface
         Assert.Contains("data-qualified=\"7\">7 times since 3 Nov.</p>", history, StringComparison.Ordinal);
         Assert.Equal(5, Regex.Matches(history[..history.IndexOf("<details", StringComparison.Ordinal)], "<tr data-plan-of=").Count);
         Assert.Contains("<details class=\"qualified-more\"><summary>2 earlier</summary>", history, StringComparison.Ordinal);
+    }
+
+    // K1, a stock two indexes hold plans for: the S&P 500's pullback listed it on 19 Nov and bought it on 24 Nov and the S&P 400's
+    // ordered it on 24 Nov, and the rules met it again, the 400's on 25 Nov and the 500's on 20 and 27 Nov. Each of those rows
+    // names its own index, as the rows beside it do, and reads its own index's order or trade as the one standing, the order on a
+    // night before it bought and the trade after; each card names the nights its own index's rule met it again and not the
+    // other's. On a page of one index no row names it.
+    // see: A stock's page names on each card the revision that placed it and its state, a replaced revision's trade running to its own exit
+    [Fact]
+    public void ANightTheRulesWereMetAgainNamesItsIndexOnAPageOfTwoAndReadsThatIndexsOwnPlan()
+    {
+        OrderStatus Of(string index, string name, DateOnly listed, string kind) => new(index, SetupNames.WhoOf("pullback", name), "K1", listed, kind) { Family = "pullback" };
+        var large = Of("GSPC", "S&P 500", new(2026, 11, 19), OrderStatus.Bought) with { BoughtOn = new(2026, 11, 24), Paid = 200m, Shares = 10 };
+        var middle = Of("MID", "S&P 400", new(2026, 11, 24), OrderStatus.Waiting) with { Price = 190m };
+        MetAgainNight[] again = [new("pullback", new(2026, 11, 20), "GSPC"), new("pullback", new(2026, 11, 25), "MID"), new("pullback", new(2026, 11, 27), "GSPC")];
+
+        StockPlansView Page(params OrderStatus[] states) => StockPlans.Of("K1", new OrderStatusBook(StockNight, true, states), 205m, [.. again.Where(night => states.Any(state => state.Index == night.Index))], null, null, _ => null, "400");
+        string[] Again(StockPlansView page) => [.. page.Every.Where(plan => plan.Flag == "met again").Select(plan => $"{plan.Rule} | {plan.What}")];
+
+        var both = Page(large, middle);
+
+        Assert.Equal(
+            [
+                "Bounce in an uptrend on the S&P 500 | Met the rules again while its trade of 24 Nov was held",
+                "Bounce in an uptrend on the S&P 400 | Met the rules again; its order of 24 Nov still waiting",
+                "Bounce in an uptrend on the S&P 500 | Met the rules again; its order of 19 Nov still waiting",
+            ],
+            Again(both));
+        Assert.Contains("met the rules again 27 Nov", both.Live.Single(plan => plan.Kind == OrderStatus.Bought).Placed, StringComparison.Ordinal);
+        Assert.Contains("met the rules again 25 Nov", both.Live.Single(plan => plan.Kind == OrderStatus.Waiting).Placed, StringComparison.Ordinal);
+        Assert.Equal(both.Every.Count, both.Every.Select(plan => plan.Key).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(["Bounce in an uptrend | Met the rules again; its order of 24 Nov still waiting"], Again(Page(middle)));
     }
 
     // COP on the S&P 500's pullback, whose revision 6 ran 1 to 20 Nov and revision 7 runs from 21 Nov: revision 6 bought it on 19
