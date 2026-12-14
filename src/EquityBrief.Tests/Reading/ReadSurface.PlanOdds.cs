@@ -28,4 +28,16 @@ public partial class ReadSurface
         Assert.DoesNotContain("data-odds", without, StringComparison.Ordinal);
         Assert.Contains("4.0% down", without, StringComparison.Ordinal);
     }
+
+    // Home's card of a book's buy says why it has no odds, and a card whose odds are not worked yet says nothing in their place.
+    // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+    [Fact]
+    public void HomesCardOfABooksBuySaysItHasNoOddsBecauseItHasNoTimeLimit()
+    {
+        string Drawn(string family) => new SinglePageApp().HomeRegion(
+            new MarkRenderer(), Day() with { Ideas = [new HomeIdea(family, "QLT", null, "Chosen.", 100m, 96m, 108m, false, null)], IdeasCount = 1, Watching = [] }, string.Empty);
+
+        Assert.Single(Blocks(Drawn(QualityRule.Name), "data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells at a reshuffle"));
+        Assert.DoesNotContain("data-odds-none", Drawn(SetupFamilies.Pullback), StringComparison.Ordinal);
+    }
 }

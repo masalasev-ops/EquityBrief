@@ -62,6 +62,23 @@ public static class PlanOdds
     public static int? CardTimeLimit(string family) =>
         family == Families.ImprovingRule.Name ? Families.ImprovingRule.Starting.Sessions : null;
 
+    // Whether a family's trades are a book's selling at its reshuffle, so its cards set no time limit and hold no odds.
+    // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+    public static bool SellsAtItsReshuffle(string family) => Ledger.BookSetups.IsBook(family) && CardTimeLimit(family) is null;
+
+    // The time limit a card's plan is read over: its order's where its rule placed one, else its own, else its family's.
+    public static int? TimeLimitOf(string? plan, int? cap, string family) =>
+        (PlanOrder.FromJson(plan) is { } order ? order.Cap : cap) is > 0 and var days ? days : CardTimeLimit(family);
+
+    // What a card with a stop and no time limit says in place of its odds: its book sells it at a reshuffle, or a limit it should
+    // have is not stored. None for a card with one.
+    public const string NoTimeLimit = "No odds for this card: it has no time limit, because it sells at a reshuffle and not after a set number of days.";
+
+    public const string TimeLimitMissing = "No odds for this card: it should have a time limit and none is stored, which is a fault.";
+
+    public static string? WhyNone(string family, int? limit) =>
+        (limit ?? CardTimeLimit(family)) is > 0 ? null : SellsAtItsReshuffle(family) ? NoTimeLimit : TimeLimitMissing;
+
     public const string RandomLabel = "If prices moved at random";
 
     public const string TooFew = "Too few past setups like this one to count";

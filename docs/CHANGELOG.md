@@ -7,6 +7,12 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - a card that can hold no odds says so once, at the 24.52 correction
+Authorised by: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+
+Added: a clause to the catalogue's row Plan odds desk with the run log among what it reads, the same in its matrix row; a clause to the row How a plan tends to end for what such a card says; and two sentences to the runbook's paragraph of that name.
+Why: a night whose cards were all books' was taken up again at every off-peak run and nothing was written for it.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md - selling at the take-profit during the day, at 24.61
 Authorised by: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop; Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once; Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
 
