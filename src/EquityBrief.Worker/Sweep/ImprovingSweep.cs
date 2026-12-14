@@ -255,7 +255,8 @@ public sealed class ImprovingLay
         Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null,
         (double Moves, double Multiple)? stops = null,
         bool half = false,
-        Core.Loop.TakeProfitPlacing placing = Core.Loop.TakeProfitPlacing.Turned)
+        Core.Loop.TakeProfitPlacing placing = Core.Loop.TakeProfitPlacing.Turned,
+        HoldingStep? during = null)
     {
         var trades = new List<HeavyweightTrade>();
         var chosen = new Dictionary<int, HeavyweightRebalance>();
@@ -326,8 +327,8 @@ public sealed class ImprovingLay
                 // From the operator's order of 2026-11-14 a close under its stop or at or above its take-profit, beside its
                 // filing exit.
                 // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-                if (!fell && held < setting.Sessions && session > entry && exits.TryGetValue(name, out var placed)
-                    && BookHalf.Step(tape.Close[name][session], tape.Close[name][entry], placed, half, halves.ContainsKey(name)) is var step
+                if ((during is not null || (!fell && held < setting.Sessions)) && session > entry && exits.TryGetValue(name, out var placed)
+                    && (during?.Invoke(name, entry, session, placed, halves.ContainsKey(name)) ?? BookHalf.Step(tape.Close[name][session], tape.Close[name][entry], placed, half, halves.ContainsKey(name))) is var step
                     && (step.Ended is not null || step.SoldHalf))
                 {
                     if (step.SoldHalf)
@@ -404,9 +405,9 @@ public sealed class ImprovingLay
 
     // One setting's book: its walk, each trade and its members bought at the open after its night and the trade charged
     // its round trip, and its months.
-    public ImprovingBook Book(ImprovingSweepSetting setting, bool soldUnderAverage = false, Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null, (double Moves, double Multiple)? stops = null, bool half = false, Core.Loop.TakeProfitPlacing placing = Core.Loop.TakeProfitPlacing.Turned)
+    public ImprovingBook Book(ImprovingSweepSetting setting, bool soldUnderAverage = false, Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null, (double Moves, double Multiple)? stops = null, bool half = false, Core.Loop.TakeProfitPlacing placing = Core.Loop.TakeProfitPlacing.Turned, DayExits? day = null)
     {
-        var (trades, chosen) = Walk(tape, filings, scores, setting, soldUnderAverage || setting.SoldUnderAverage, arrange, stops, half, placing);
+        var (trades, chosen) = Walk(tape, filings, scores, setting, soldUnderAverage || setting.SoldUnderAverage, arrange, stops, half, placing, day is null ? null : day.Step);
         var holdings = trades
             .Select(trade => new BookHolding(
                 trade.Entry,
@@ -418,7 +419,7 @@ public sealed class ImprovingLay
                 (from, to) => CutReturn(chosen[trade.Entry].Sectors[0].Cut, from, to, bought: from == trade.Entry)))
             .ToArray();
 
-        return new ImprovingBook(setting, trades, [.. trades.Select(trade => Costed(trade, chosen))], BookMonths.Edges(months, holdings));
+        return new ImprovingBook(setting, trades, [.. trades.Select(trade => Costed(trade, chosen))], BookMonths.Edges(months, day is null ? holdings : [.. trades.Zip(holdings, day.Read)]));
     }
 
     // A trade and its members at the open after its night, less its round trip where its stock holds a bar on both its

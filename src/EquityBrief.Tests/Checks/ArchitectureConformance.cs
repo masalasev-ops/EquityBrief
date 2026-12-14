@@ -1521,7 +1521,8 @@ public partial class ArchitectureConformance
         // Run page's board, the Loop page's three parts, a stock's tabs and the History page's parts. 391 with a rule's page's
         // four cards off the verdict sums. 392 with the picker's accounts' card. 393 with the loop's table beside the four checks.
         // 394 with what a change's test left out. 398 with the loop's tabs, its month in one line, its scatter and its pills.
-        Assert.Equal(398, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
+        // 399 with the decision on selling at the take-profit during the day.
+        Assert.Equal(399, screensTables.Sum(table => table.Body.Count(row => row.Count > 0)));
 
         // 110 from 104 at 6.1, which decomposed the name screen's fact strip into
         // the seven parts its row enumerates. The row's own subject goes with the
@@ -1728,7 +1729,8 @@ public partial class ArchitectureConformance
         // stock's tabs and the History page's parts. 761 with a rule's page's four cards off the verdict sums.
         // 762 with the picker's accounts' card. 763 with the loop's table beside the four checks.
         // 764 with what a change's test left out. 768 with the loop's tabs, its month in one line, its scatter and its pills.
-        Assert.Equal(768, inDocument.Length);
+        // 769 with the decision on selling at the take-profit during the day.
+        Assert.Equal(769, inDocument.Length);
 
         var written = Scope.ScreensKeys();
 

@@ -15467,3 +15467,55 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    the list of account trades that come out differently, read off the live store on the operator's word and shown
             before this merges; what the corrections above carry.
+
+### 24.61 - selling at the take-profit during the day, tested on the long history and traded on paper   2026-12-14
+
+Built:      - The walk, `DuringTheDay`: a day whose high reaches the take-profit sells at it, a day opening past it sells at the
+              open, a day whose range holds both the stop and the take-profit counts as the stop, and the stop keeps selling on a
+              close (see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop
+              and the take-profit counts as the stop). A buy made during a session takes profit that session only on its close.
+            - The long test: the verdict sums walk each running rule's two halves again selling during the day, over the picks
+              its close-based figure is over, with the same buys, stops, costs and benchmark, leaving out the trades the accounts
+              would refuse, at the rule's own take-profit and at each other level the tester reads, into `take_profit_day`. The
+              books walk beside the sweep's own walk, which their pins hold, so no pinned file is touched.
+            - The paper variants: the step `take-profit-paper`, after the order changes each night, enters one variant for each
+              live rule and one for the AI stock picker on each index, once, in a table of their own, and stores each trade listed
+              from that night on as the variant sold it and as its account did (see: Each live account has a paper variant selling
+              at the take-profit during the day, kept apart from the register and entered once).
+            - The pages: the case for promotion's entry draws both ways beside each other with the AI stock picker a row of its
+              own and the one control, the loop draws each rule's beside today's rule, and the report of the run of 6 Feb 2027
+              opens with the entry. The press is refused before that day and stored from it.
+Stores:     migration 212: `take_profit_day`, `take_profit_variant`, `take_profit_trade` and `take_profit_decision`, each append-only.
+Amended:    this checkpoint amends its own done condition, in these words: each running rule's long-test result on every index and
+            each variant's first paper night are read back off the live store after the merge, in an entry of their own, because
+            both stand in tables the merge's own migration creates and no run writes them before it. The rest of the condition
+            stands as written.
+The query:  the runbook's, under Selling at the take-profit during the day, reads each rule's two figures on every index.
+Replay:     no file a rule's version pins is touched, so no pin moves. The replay over two copies of the store the done condition
+            asks for runs on the operator's word before the merge and its record is named here.
+Looked:     the entry on the day before the run that decides it and on its day, and the loop's rule, over a constructed store at
+            1440 and a true 390 in both palettes, no page wider than its window and no console error: the control shut and
+            refused on the day before and open on the day. Two faults seen there and fixed: the counts ran into the sentence
+            before them, and the loop's rule said its label twice.
+Tests:      14 new. 4779 to 4793, read off the suite's own list. HHH of the sums' store, worked by hand, sold at its target of
+            150.44 on 6 August where its close sold it at 152.06, so 1.62 of the 7.10 it risked stands between the two figures.
+Mutated:    the rule, stated before the run: for each rule the stage adds, the one condition that makes it that rule, taken out or
+            turned round, sixteen in all: the high, the open past, both on one day for a trade and for a book, the stop on a
+            close, the buy during a session, the one round trip, the same picks, the variant entered once, its trades stored once,
+            its start, a book's stored stop, the press refused, the control drawn shut, the level that tests best and the month
+            whose report opens with it. Twelve were red at the first run. Two lived because the filter left out the test holding
+            them and were red with it in. Two lived over no case that could tell: a trade listed before its variant began and a
+            book's stored stop; a case of each was added and both were then red. Every file restored byte for byte.
+Claims:     1898, seven new, each at this checkpoint: the catalogue's and the matrix's row of the step, the four stores and the
+            decision's row of 15.27.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4793 of 4793 tests ran with none failed, migrations
+            0 to 212 with none pending, schema version 212, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Closed:     the list the 24.62 correction above owed before its merge: on the operator's word of 2026-12-14 its build and main's
+            each served the live store, read-only, and 300 pages were read from both, every rule, revision, variant, closed trade
+            and order on the three indices and the AI stock picker's pages. No trade, row or figure differs, so the list is
+            empty; the delayed quotes on Tonight alone moved between the two readings.
+Carried:    the two readings the amendment names; the accounts change how they sell only with the build made on the operator's
+            word of 6 Feb 2027; the case's and the loop's long figures read "Not tested yet" until the next verdict sums run.

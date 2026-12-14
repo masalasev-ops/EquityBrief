@@ -4533,7 +4533,7 @@ public sealed partial class SinglePageApp : IComponent
             region.Append("</div>");
             region.Append(Cards.Computed(
                 "What every change is measured against",
-                StrategyRule(family, reading, row.Chips, standing, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == family), laterLong?.GetValueOrDefault(family), own, run.Month)
+                StrategyRule(family, reading, row.Chips, standing, (longRead?.Points ?? []).FirstOrDefault(point => point.Family == family), laterLong?.GetValueOrDefault(family), own, run.Month, frame)
                     + "<details class=\"cu-measured\"><summary>The rule as the test measured it, in one sentence</summary>" + marks.LoopRule(family, own.FirstOrDefault()?.Current) + "</details>",
                 title: "Today's rule",
                 stamp: Cards.Night(night),

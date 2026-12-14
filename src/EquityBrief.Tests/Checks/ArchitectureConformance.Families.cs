@@ -478,9 +478,9 @@ public partial class ArchitectureConformance
         // and 1879 with the store of each rule's revisions, and 1883 with a rule's page's four cards off the verdict sums, and
         // 1884 with the picker's accounts' card, and 1885 with the loop's table beside the four checks, and 1887 with what a
         // change's test left out and the change whose test left out nothing, and 1891 with the Loop page's tabs, its month in
-        // one line, its changes placed and its strategies a pill each.
+        // one line, its changes placed and its strategies a pill each, and 1898 with selling at the take-profit during the day.
         Assert.Equal(
-            (789, 853, 6, 4, 855, 876, 1891),
+            (789, 853, 6, 4, 855, 876, 1898),
             (before, predicted, PhaseThirteenMoved[0].Rows.Length, PhaseThirteenMoved[1].Rows.Length, actual, now, total));
     }
 }

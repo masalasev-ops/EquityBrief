@@ -23,6 +23,20 @@ public static class TakeProfitDue
 
     public const string NotTrading = "Not trading yet";
 
+    // What the AI stock picker's long test cell says, its picks having no long history to walk.
+    public const string NoLongTest = "No long test: its picks begin in November 2026";
+
+    // Before the run the press is refused, and from it the operator's word is written; no account changes on the press itself,
+    // since the live accounts sell by the code the night is built from.
+    public const string Refused = "Nothing was decided: the run of 6 Feb 2027 decides it, so no press counts before that day.";
+
+    public const string Chosen = "Your word is stored: every account sells at the take-profit during the day. The accounts change with the build made on it, and until then they sell after a close as today.";
+
+    public const string KeptAsItIs = "Your word is stored: every account keeps selling after a close.";
+
+    // Whether a press of the entry's control counts on a day.
+    public static bool CanDecide(DateOnly day) => day >= DecidedAt;
+
     // Whether Home names the decision on a day: from two weeks before the run, while it is not decided.
     public static bool OnHome(DateOnly day, bool decided) => !decided && day >= HomeFrom;
 

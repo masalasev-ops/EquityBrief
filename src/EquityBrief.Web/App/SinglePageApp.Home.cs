@@ -112,6 +112,9 @@ public sealed record HomeView(
     // The New York day Home is drawn on, which the line naming a decision due reads; none draws no such line.
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
     public DateOnly? Today { get; init; }
+
+    // Whether the operator has given their word on selling at the take-profit during the day, which takes Home's line away.
+    public bool TakeProfitDecided { get; init; }
 }
 
 // The record of the public copy's uploads as the app's Home reads it, none where no run has written one, and the zone its
@@ -480,7 +483,7 @@ public sealed partial class SinglePageApp
         region.Append(Invariant($"<section class=\"card home-day\" data-headline=\"{(view.Running ? "running" : HomeMarket(view))}\"><div class=\"card-h\"><div><div class=\"lbl\">{Escaped(view.Night.ToString("dddd d MMM", CultureInfo.InvariantCulture))} · after the market closed</div><h2>{Escaped(HomeHeadline(view))}</h2></div><div>{stamp}</div></div><div class=\"card-b\">"));
         region.Append(Invariant($"<p class=\"card-summary\">{Escaped(HomeSummary(view))}</p>"));
         region.Append(HomeReachedLine(view.Reached, view.Reading));
-        region.Append(HomeDueLine(view.Today));
+        region.Append(HomeDueLine(view.Today, view.TakeProfitDecided));
 
         if (view.Share is { } share && view.Floor is { } floor)
         {

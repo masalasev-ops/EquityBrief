@@ -1,0 +1,139 @@
+namespace EquityBrief.Core.Loop;
+
+// How a trade selling at its take-profit during the day ended: the price its shares sold at weighted by their share, the
+// session that ended it, the session its last part sold on, how it ended, whether a price it takes profit at sold any part of
+// it during a day or at an open past it, and whether it ended on a day whose range held both its stop and its take-profit.
+public sealed record DayOutcome(double Sold, int Ended, int SoldOn, string End, bool InTheDay, bool HeldBoth);
+
+// A trade walked as a sell order at its take-profit would fill: a day opening at or past a price it takes profit at sells there
+// at the open; a day whose high reaches that price sells at it; and a day whose range holds both its stop and that price counts
+// as its stop, since the bar does not say which came first. Every other way out is the plan's own: the stop, the trail, the
+// bounce's reading and the time limit are read from the close and sell at the next open. A trade bought during a session, its
+// order waiting at a price, takes profit that session only where it closes at or past the price, since its high may have come
+// before the buy.
+// see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
+public static class DuringTheDay
+{
+    const double Nothing = 1e-9;
+
+    // How a walk names a trade its own account ended for a reason no price gives.
+    public const string OwnEnd = "its account's own";
+
+    public static DayOutcome? Walk(
+        ReadOnlySpan<double> opens,
+        ReadOnlySpan<double> highs,
+        ReadOnlySpan<double> lows,
+        ReadOnlySpan<double> closes,
+        int fillBar,
+        double fill,
+        bool atTheOpen,
+        double stop,
+        PlanSale sale,
+        int cap,
+        ReadOnlySpan<double> rsi = default,
+        (int Bar, double Price)? ownEnd = null)
+    {
+        if (!(fill > stop) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
+        {
+            return null;
+        }
+
+        var levels = sale.Staged.Where(level => level > fill).Order().ToArray();
+        var share = levels.Length > 0 ? 1.0 / (levels.Length + 1) : 1.0;
+        var parts = sale.Parts.Order().ToArray();
+        var (held, sold, next, part, highest) = (1.0, 0.0, 0, 0, fill);
+        var (halfAt, standing, kept, inTheDay) = (sale.HalfAt, stop, false, false);
+
+        for (var session = fillBar; session < closes.Length && session < fillBar + cap; session++)
+        {
+            var (open, high, low, close) = (opens[session], highs[session], lows[session], closes[session]);
+            var floor = sale.Trail is { } distance ? Math.Max(standing, highest - distance) : standing;
+            var raised = standing;
+            var both = false;
+
+            highest = Math.Max(highest, close);
+
+            // What a sell order waiting at a price sells at this session, none where the session does not reach it.
+            double? At(double level)
+            {
+                if (session > fillBar && open >= level)
+                {
+                    return open;
+                }
+
+                if (!(session == fillBar && !atTheOpen ? close >= level : high >= level))
+                {
+                    return null;
+                }
+
+                both |= low <= standing;
+
+                return low <= standing ? null : level;
+            }
+
+            var halving = false;
+
+            if (halfAt is { } half && session >= sale.TakeProfitFromBar && At(half) is { } halved)
+            {
+                (sold, held, halfAt, raised, halving, inTheDay) = (sold + (held / 2 * halved), held / 2, null, Math.Max(raised, fill), true, true);
+            }
+
+            while (next < levels.Length && At(levels[next]) is { } staged)
+            {
+                if (sale.KeepLast && halving && next == levels.Length - 1)
+                {
+                    (next, kept) = (levels.Length, true);
+
+                    break;
+                }
+
+                var taken = Math.Min(share, held);
+
+                (sold, held, next, inTheDay) = (sold + (taken * staged), held - taken, next + 1, true);
+            }
+
+            while (part < parts.Length && At(parts[part]) is { } parted)
+            {
+                var taken = part == parts.Length - 1 ? held : Math.Min(1.0 / parts.Length, held);
+
+                (sold, held, part, raised, inTheDay) = (sold + (taken * parted), held - taken, part + 1, Math.Max(raised, fill), true);
+            }
+
+            if (held > Nothing && sale.Target is { } target && (!sale.TargetIsTakeProfit || session >= sale.TakeProfitFromBar) && At(target) is { } whole)
+            {
+                (sold, held, inTheDay) = (sold + (held * whole), 0, true);
+            }
+
+            if (held <= Nothing)
+            {
+                return new DayOutcome(sold, session, session, PlanPoints.Reached, inTheDay, false);
+            }
+
+            // What its own account ended it for beside these, a book's reshuffle or a stock leaving its index: what is still held
+            // sells where the account sold it.
+            if (ownEnd is { } own && session >= own.Bar && !both)
+            {
+                return new DayOutcome(sold + (held * own.Price), session, Math.Min(session + 1, closes.Length - 1), OwnEnd, inTheDay, false);
+            }
+
+            var end = both || close < standing ? PlanPoints.Stopped
+                : sale.RsiAbove is { } level && session < rsi.Length && rsi[session] > level ? PlanPoints.Reached
+                : sale.Trail is not null && session > fillBar && close < floor ? PlanPoints.Trailed
+                : session == fillBar + cap - 1 ? levels.Length > 0 && next == levels.Length && !kept ? PlanPoints.Reached : PlanPoints.Timed
+                : null;
+
+            standing = raised;
+
+            if (end is null)
+            {
+                continue;
+            }
+
+            return session + 1 < opens.Length && opens[session + 1] > 0
+                ? new DayOutcome(sold + (held * opens[session + 1]), session, session + 1, end, inTheDay, both)
+                : null;
+        }
+
+        return null;
+    }
+}

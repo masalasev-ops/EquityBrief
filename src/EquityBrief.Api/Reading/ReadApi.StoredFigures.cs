@@ -18,6 +18,9 @@ public sealed partial class ReadApi
 
     const string StoredPlanPoint = "SELECT edge_per_pick, traded_edge_per_pick, later_edge_per_pick, traded_later_edge_per_pick FROM plan_point WHERE index_code = $one AND family = $two ORDER BY rowid DESC LIMIT 1;";
 
+    // The rule's own take-profit level of a half of its long test, as the newest sums run that walked it stored it.
+    const string StoredTakeProfitDay = "SELECT day_edge, close_edge FROM take_profit_day WHERE run_id = (" + EquityBrief.Data.PaperReads.NewestTakeProfitRun + ") AND index_code = $one AND family = $two AND half = $three AND level = 0;";
+
     const string StoredFailure = $"SELECT picks, losers, in_band, losers_in_band FROM research_failure WHERE run_id = (SELECT run_id FROM run_log WHERE {ResearcherWeeks} ORDER BY rowid DESC LIMIT 1) AND index_code = $one AND family = $two AND population = $three AND reading || '.' || highest = $four;";
 
     const string StoredReview = "SELECT closed FROM judge_review WHERE index_code = $one AND week = $two;";
@@ -109,6 +112,7 @@ public sealed partial class ReadApi
                 StoredFigures.Change => StoredChange,
                 StoredFigures.LongSearch => StoredLongSearch,
                 StoredFigures.PlanPoint => StoredPlanPoint,
+                StoredFigures.TakeProfitDay => StoredTakeProfitDay,
                 StoredFigures.Failure => StoredFailure,
                 StoredFigures.Review => StoredReview,
                 StoredFigures.Ideas => StoredIdeas,

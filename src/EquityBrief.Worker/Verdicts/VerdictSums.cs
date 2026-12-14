@@ -86,6 +86,9 @@ public sealed record VerdictLine(
 
     public VerdictPickingLine? Picking { get; init; }
 
+    // The half walked again selling at the take-profit during the day, none for the live line and a change the monthly run passed.
+    public DayHalf? Days { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -127,6 +130,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.VerdictYear, Touch.Insert),
             new StoreTouch(Store.VerdictMarket, Touch.Insert),
             new StoreTouch(Store.VerdictRevision, Touch.Insert),
+            new StoreTouch(Store.TakeProfitDay, Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
@@ -252,6 +256,10 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         VALUES (
             $run_id, $index_code, $family, $number, $first_session, $last_session, $changed, $why, $why_from, $next_changed,
             $trades, $closed, $result, $edge, $altered, $walked, $differing, $altered_words);";
+
+    const string InsertDay = @"
+        INSERT INTO take_profit_day (run_id, index_code, family, half, level, multiple, counted, close_edge, day_edge, in_the_day, held_both, left_out, unread)
+        VALUES ($run_id, $index_code, $family, $half, $level, $multiple, $counted, $close_edge, $day_edge, $in_the_day, $held_both, $left_out, $unread);";
 
     const string AppendRun = @"
         INSERT INTO run_log (
@@ -445,6 +453,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         {
             Units = half.Units,
             Years = VerdictSplits.Years(half),
+            Days = half.Days,
         };
     }
 
@@ -681,7 +690,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             var holdings = family == QualityRule.Name && live.FirstOrDefault(row => row.Candidate == rule) is { } row
                 ? QualityCandidate.SettingsOf(CandidateEvaluator.Read(row.Parameters)).Holdings
                 : PaperBooks.BookHoldings;
-            var (recent, longHalf) = VerdictWalks.BookHalves(longRead.Read, family, walk.Tape, walk.Book((exit.Moves, exit.Multiple), exit.Half, exit.Placing), holdings, rebuilt[family], output.WriteLine);
+            var (recent, longHalf) = VerdictWalks.BookHalves(longRead.Read, family, walk.Tape, walk.Book((exit.Moves, exit.Multiple), exit.Half, exit.Placing), holdings, rebuilt[family], output.WriteLine, (walk.Book, exit));
 
             lines.Add(Line(index, family, longHalf, fund, bills));
             lines.Add(Line(index, family, recent, fund, bills));
@@ -1025,6 +1034,18 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                             ("$value", Money.ToStorage(Value(week.Value))), ("$result", week.Result), ("$bill", week.Bill),
                         ]);
                 }
+            }
+
+            // A change the monthly run passed is walked as its rule is and not stored beside it, its exits being its rule's own.
+            foreach (var (level, place) in (VerdictLoop.IsChange(line.Family) ? [] : line.Days?.Levels ?? []).Select((level, place) => (level, place)))
+            {
+                rows += await ExecuteAsync(
+                    InsertDay,
+                    [
+                        ("$run_id", run.RunId), .. keys, ("$level", place), ("$multiple", level.Multiple), ("$counted", level.Counted),
+                        ("$close_edge", level.Close), ("$day_edge", level.Day), ("$in_the_day", level.InTheDay), ("$held_both", level.HeldBoth),
+                        ("$left_out", line.Days!.LeftOut), ("$unread", line.Days.Unread),
+                    ]);
             }
 
             foreach (var year in line.Years)

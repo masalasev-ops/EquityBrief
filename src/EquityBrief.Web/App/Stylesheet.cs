@@ -725,7 +725,7 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .cu-result[data-result='waiting'],.cu-result[data-result='Passed, waiting for you']{color:var(--warn);font-weight:600}
 .cu-open-link{text-decoration:none}
 .cu-does{font-size:17px;margin:0 0 12px}
-.cu-today{margin:0 0 14px}
+.cu-today{margin:0 0 14px} .cu-today[data-take-profit]{margin-top:16px} .tp-counts{display:block;margin-top:4px;color:var(--soft);font-size:12.5px}
 .cu-waiting{font-size:14px;color:var(--ink-2);margin:0 0 12px}
 .cu-group{border:1px solid var(--hair);border-radius:8px;padding:0 14px;margin:8px 0}
 .cu-group summary{padding:12px 0;cursor:pointer}

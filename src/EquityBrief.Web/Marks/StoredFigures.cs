@@ -29,6 +29,8 @@ public static partial class StoredFigures
 
     public const string LongTest = "loop_rule_year";
 
+    public const string TakeProfitDay = "take_profit_day";
+
     public const string Failure = "research_failure";
 
     public const string Review = "judge_review";

@@ -269,6 +269,9 @@ public partial class ReadSurface
             // The Loop page's tabs, its month in one line, its changes placed and its strategies a pill each.
             .. LoopRedesignRows,
 
+            // The decision on selling at the take-profit during the day.
+            .. TakeProfitEntryRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

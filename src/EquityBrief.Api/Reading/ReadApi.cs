@@ -873,6 +873,7 @@ public sealed partial class ReadApi : IComponent
             new StoreTouch(Store.ReleaseAnswerEdge, Touch.Read),
             new StoreTouch(Store.LoopDecision, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PromotionPress, Touch.Insert),
+            new StoreTouch(Store.TakeProfitDecision, Touch.Insert),
             new StoreTouch(Store.PickerVersion, Touch.Read),
             new StoreTouch(Store.Review, Touch.Read),
             new StoreTouch(Store.PickerPastCase, Touch.Read),
@@ -4189,6 +4190,10 @@ public sealed partial class ReadApi : IComponent
     const string InsertPress = @"
         INSERT INTO promotion_press (index_code, family, variant, press, undoes, month, pressed_at)
         VALUES ($index, $family, $variant, $press, $undoes, $month, $pressed_at);";
+
+    // The operator's word on selling at the take-profit during the day, the standing entry's one write.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    const string InsertTakeProfitWord = "INSERT INTO take_profit_decision (press, pressed_at) VALUES ($press, $pressed_at);";
 
     // From 24.39 the idea box's two writes, the words typed and a confirm of the line they were read into.
     // see: An idea typed in the box is read into one grammar line by the local model and joins the week's tests only on the operator's confirm
