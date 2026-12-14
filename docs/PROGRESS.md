@@ -15004,3 +15004,26 @@ Claims:     1885, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    none.
+
+### 20.1 - correction: the local run starts at neither slot on a Sunday   2026-12-13
+
+Found:      the operator's word of 2026-12-13: "THere should be no local run today on Sunday". The scheduler's late slot ran
+            every day, and every document and the Run page said both did, where the early slot already ran Monday to Friday.
+Built:      on their yes the late slot's task runs Monday to Saturday at 21:40 UTC, its next run read back as 14 Dec; the early
+            slot's stands at Monday to Friday, 12:05 UTC. The Run page's line before any run, the architecture, the runbook
+            with its registering commands, CLAUDE.md's layout, the script's comment and the guide say both slots' days.
+            The sweep of every page was moved the same day, on their word, to start on 20 Dec, its task and its Sunday hour
+            unchanged.
+Tests:      none new: the test of the Run page's region holds the new line. 4733 before and after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the page draws. The line said as every day again. One red, restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4733 of 4733 tests ran with none failed, migrations
+            0 to 210 with none pending, schema version 210, against `data-ci` and never `data`; the phase report 69 tables,
+            1885 claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
+            phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
+            session of its own.

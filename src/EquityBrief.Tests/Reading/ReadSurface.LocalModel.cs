@@ -38,9 +38,9 @@ public partial class ReadSurface
         async Task<string> Region() =>
             Regex.Match(WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/run/{night}")), LocalModelCard, RegexOptions.Singleline).Value;
 
-        // No run yet: the one line, naming each slot's start in UTC.
+        // No run yet: the one line, naming each slot's start in UTC and its days, neither of them a Sunday.
         Assert.Contains(
-            "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at 12:05 and 21:40 UTC each day, and by hand.</p>",
+            "<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at 12:05 UTC Monday to Friday, at 21:40 UTC Monday to Saturday, and by hand.</p>",
             await Region(),
             StringComparison.Ordinal);
 
