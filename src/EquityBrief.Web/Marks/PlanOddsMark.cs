@@ -81,6 +81,10 @@ public static class PlanOddsMark
         return html.Append("</div>").ToString();
     }
 
+    // What stands in the block's place on a card that holds no odds: why it holds none.
+    // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+    public static string None(string why) => $"<div class=\"odds\" data-odds-none><p class=\"rnote\">{WebUtility.HtmlEncode(why)}</p></div>";
+
     // One bar of 10 trades, each piece as wide as its count and naming itself as so many in 10, a piece of none left out;
     // beneath it the same pieces in words, which a narrow screen reads in place of the words inside them.
     static string Bar((int Take, int Time, int Stop) counts, bool takesProfit, bool soft)

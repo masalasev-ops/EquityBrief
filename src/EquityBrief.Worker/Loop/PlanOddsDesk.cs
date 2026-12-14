@@ -15,8 +15,10 @@ namespace EquityBrief.Worker.Loop;
 // How each card's plan tends to end, by code with no model and no request: for each card a night stored with a buy and a stop,
 // its plan put in the stock's typical daily moves that night, the past setups the reviewer matches as most like the pick walked
 // under that plan scaled to each case's own typical move, and the tally written once. It runs straight after the reviewer in
-// the off-peak run, over each index-night of the newest sessions whose cards hold no odds yet.
+// the off-peak run, over each index-night of the newest sessions whose cards hold no odds yet. A card that can hold none is
+// named with its reason on the night's own run row, and a night whose row names one is not worked again for it.
 // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
+// see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
 public sealed class PlanOddsDesk(
     IClock clock,
     string databaseFile,
@@ -35,7 +37,7 @@ public sealed class PlanOddsDesk(
             new StoreTouch(Store.LongSetup, Touch.Read),
             new StoreTouch(Store.LoopModel, Touch.Read),
             new StoreTouch(Store.PlanOdds, Touch.Read | Touch.Insert),
-            new StoreTouch(Store.RunLog, Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: []);
 
@@ -63,6 +65,12 @@ public sealed class PlanOddsDesk(
                                      AND held.family = card.family AND held.ticker = card.ticker)))
         ORDER BY card.session_date, card.index_code;";
 
+    // The night's own rows naming a card that holds no odds, by their run ids, which carry the index and the night.
+    const string Named = "SELECT run_id FROM run_log WHERE stage = $stage AND instr(detail, $words) > 0;";
+
+    // The words every reason for holding no odds is named with on the run log.
+    public const string HoldNone = "hold no odds";
+
     const string Written = "SELECT family, ticker FROM plan_odds WHERE index_code = $index AND session_date = $night AND pass = $pass;";
 
     // Every index-night of the newest nights whose odds were worked once from stored readings shorter than the list and not
@@ -84,14 +92,16 @@ public sealed class PlanOddsDesk(
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
-        VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows, 0, 0, '0', $detail);";
+        VALUES ($run_id, $stage, $started_at, $ended_at, $outcome, $rows, 0, 0, '0', $detail);";
 
     // One card's plan in the stock's typical daily moves that night, how its past setups ended under it and where they ended at
     // its time limit with no stop and no take-profit.
     public sealed record Row(string Family, string Ticker, double Typical, double StopMoves, double? TakeMoves, int Sessions, PastOdds Odds, (double Median, double Low, double High)? Ends = null);
 
-    // Every index-night of the newest nights whose cards hold no odds yet, oldest first; without the word each is printed and
-    // nothing written.
+    static string RunOf(string index, DateOnly night) => FormattableString.Invariant($"{Stage}-{index}-{night:yyyyMMdd}-");
+
+    // Every index-night of the newest nights whose cards hold no odds yet and whose run row names no card that can hold none,
+    // oldest first; without the word each is printed and nothing written.
     public async Task<int> PendingAsync(bool word, CancellationToken cancellation = default)
     {
         var pending = new List<(string Index, DateOnly Night)>();
@@ -111,6 +121,22 @@ public sealed class PlanOddsDesk(
             {
                 pending.Add((reader.GetString(0), Day(reader.GetString(1))));
             }
+
+            await using var naming = connection.CreateCommand();
+
+            naming.CommandText = Named;
+            naming.Parameters.AddWithValue("$stage", Stage);
+            naming.Parameters.AddWithValue("$words", HoldNone);
+
+            await using var rows = await naming.ExecuteReaderAsync(cancellation);
+            var named = new List<string>();
+
+            while (await rows.ReadAsync(cancellation))
+            {
+                named.Add(rows.GetString(0));
+            }
+
+            pending.RemoveAll(one => named.Any(run => run.StartsWith(RunOf(one.Index, one.Night), StringComparison.Ordinal)));
         }
 
         output.WriteLine(FormattableString.Invariant($"{Stage}: {pending.Count} index-night(s) of cards holding no odds"));
@@ -175,12 +201,14 @@ public sealed class PlanOddsDesk(
         }
 
         var started = clock.UtcNow;
-        var runId = FormattableString.Invariant($"{Stage}-{index}-{night:yyyyMMdd}-{started.UtcDateTime:yyyyMMddTHHmmssZ}");
+        var runId = RunOf(index, night) + started.UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
         var day = night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var cards = new List<(string Family, string Ticker, decimal Close, decimal? Stop, decimal? Target, int? Cap, string? Plan)>();
         var readings = new Dictionary<string, double?[]>(StringComparer.Ordinal);
         var rows = new List<Row>();
         var written = new HashSet<(string Family, string Ticker)>();
+        var unplaced = new List<string>();
+        (string Family, string Ticker, decimal Close, decimal? Stop, decimal? Target, int? Cap, string? Plan)[] timed = [];
 
         await using (var connection = new SqliteConnection(StoreConnection.For(databaseFile)))
         {
@@ -207,7 +235,8 @@ public sealed class PlanOddsDesk(
                 }
             }
 
-            output.WriteLine(FormattableString.Invariant($"{Stage}: the {DecisionCards.NameOf(index)}'s night of {day}: {cards.Count} card(s) with a buy, a stop and a time limit"));
+            timed = [.. cards.Where(card => PlanOdds.TimeLimitOf(card.Plan, card.Cap, card.Family) is not null)];
+            output.WriteLine(FormattableString.Invariant($"{Stage}: the {DecisionCards.NameOf(index)}'s night of {day}: {cards.Count} card(s) with a buy and a stop, {timed.Length} with a time limit"));
 
             if (!word || cards.Count == 0)
             {
@@ -259,20 +288,22 @@ public sealed class PlanOddsDesk(
                 }
             }
 
-            var walker = await (walkerOf ?? (async (code, token) => (await PlanPointTest.WalkerAsync(databaseFile, code, _ => { }, token)).Walker))(index, cancellation);
+            var asked = timed.Where(card => !written.Contains((card.Family, card.Ticker))).ToArray();
+            var walker = asked.Length == 0 ? null : await (walkerOf ?? (async (code, token) => (await PlanPointTest.WalkerAsync(databaseFile, code, _ => { }, token)).Walker))(index, cancellation);
 
-            foreach (var family in cards.Select(one => one.Family).Distinct(StringComparer.Ordinal))
+            foreach (var family in walker is null ? [] : asked.Select(one => one.Family).Distinct(StringComparer.Ordinal))
             {
                 var model = await StoredRidge.NewestAsync(connection, null, index, family, cancellation);
                 var matched = model is null ? [] : SimilarSetups.Readings(model);
                 var cases = model is null ? [] : await ReviewerDesk.CasesAsync(connection, index, family, night, cancellation);
 
-                foreach (var card in cards.Where(one => one.Family == family))
+                foreach (var card in asked.Where(one => one.Family == family))
                 {
-                    if (written.Contains((family, card.Ticker))
-                        || PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker.TypicalOn(card.Ticker, night), PlanOdds.CardTimeLimit(family)) is not { Typical: { } typical } plan
+                    if (PlanOdds.PlanOf(card.Plan, card.Close, card.Stop, card.Target, card.Cap, walker!.TypicalOn(card.Ticker, night), PlanOdds.CardTimeLimit(family)) is not { Typical: { } typical } plan
                         || PlanOdds.MovesOf(plan.Buy, plan.Stop, plan.Take, typical) is not { } moves)
                     {
+                        unplaced.Add($"{family} {card.Ticker}");
+
                         continue;
                     }
 
@@ -322,7 +353,8 @@ public sealed class PlanOddsDesk(
                 await insert.ExecuteNonQueryAsync(cancellation);
             }
 
-            var detail = FormattableString.Invariant($"{rows.Count} card(s), {rows.Count(one => one.Odds.Cases >= PlanOdds.Fewest)} with {PlanOdds.Fewest} or more past setups walked{(pass == Again ? ", worked again" : string.Empty)}");
+            var detail = FormattableString.Invariant($"{rows.Count} card(s), {rows.Count(one => one.Odds.Cases >= PlanOdds.Fewest)} with {PlanOdds.Fewest} or more past setups walked{(pass == Again ? ", worked again" : string.Empty)}")
+                + string.Concat(NamesOf(cards.Except(timed).Select(card => (card.Family, card.Ticker)), unplaced).Select(said => "; " + said));
 
             await using (var log = connection.CreateCommand())
             {
@@ -332,6 +364,7 @@ public sealed class PlanOddsDesk(
                 log.Parameters.AddWithValue("$stage", Stage);
                 log.Parameters.AddWithValue("$started_at", Instant(started));
                 log.Parameters.AddWithValue("$ended_at", Instant(clock.UtcNow));
+                log.Parameters.AddWithValue("$outcome", unplaced.Count > 0 || cards.Except(timed).Any(card => !PlanOdds.SellsAtItsReshuffle(card.Family)) ? "partial" : "ok");
                 log.Parameters.AddWithValue("$rows", rows.Count);
                 log.Parameters.AddWithValue("$detail", detail);
                 await log.ExecuteNonQueryAsync(cancellation);
@@ -342,6 +375,30 @@ public sealed class PlanOddsDesk(
         }
 
         return 0;
+    }
+
+    // Why each card left with no odds holds none: its book's reshuffle, counted; and by name a card that should have a time limit
+    // and stores none, and one whose plan sets no distance, each a fault in how the card was made.
+    static IEnumerable<string> NamesOf(IEnumerable<(string Family, string Ticker)> untimed, IReadOnlyList<string> unplaced)
+    {
+        var ones = untimed.ToArray();
+        var books = ones.Count(one => PlanOdds.SellsAtItsReshuffle(one.Family));
+        var missing = ones.Where(one => !PlanOdds.SellsAtItsReshuffle(one.Family)).Select(one => $"{one.Family} {one.Ticker}").ToArray();
+
+        if (books > 0)
+        {
+            yield return FormattableString.Invariant($"{books} {HoldNone}, having no time limit because their book sells them at a reshuffle");
+        }
+
+        if (missing.Length > 0)
+        {
+            yield return FormattableString.Invariant($"{missing.Length} {HoldNone} and should, their time limit missing: {string.Join(", ", missing)}");
+        }
+
+        if (unplaced.Count > 0)
+        {
+            yield return FormattableString.Invariant($"{unplaced.Count} {HoldNone} and should, no typical daily move or no stop under the buy stored: {string.Join(", ", unplaced)}");
+        }
     }
 
     static decimal Price(string text) => decimal.Parse(text, NumberStyles.Number, CultureInfo.InvariantCulture);

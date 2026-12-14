@@ -674,7 +674,13 @@ public sealed partial class MarkRenderer
             Figure("account", EquityBrief.Core.Paper.OrderChanges.OnYourAccountLabel, sized, ReferenceEquals(sizedOn, EquityBrief.Core.Cards.AccountSettings.Example) ? "on the example account" : null);
         }
 
-        return html.Append("</dl>").Append(odds is { } plan && entry.Group != PlanEntryView.Held ? PlanOddsMark.Block(plan) : string.Empty).ToString();
+        // A card that can hold no odds says why in their place: a book's, and one with a stop whose time limit is not stored.
+        // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+        var none = entry.Planless is not null || EquityBrief.Core.Loop.PlanOdds.SellsAtItsReshuffle(entry.Family) || card is { Stop: not null }
+            ? EquityBrief.Core.Loop.PlanOdds.WhyNone(entry.Family, cap)
+            : null;
+
+        return html.Append("</dl>").Append(entry.Group == PlanEntryView.Held ? string.Empty : odds is { } plan ? PlanOddsMark.Block(plan) : none is { } why ? PlanOddsMark.None(why) : string.Empty).ToString();
     }
 
     // The note a waiting order's take-profit row carries, as its card drew it before the operator's correction of 2026-11-24;

@@ -292,6 +292,95 @@ public partial class FixtureExpectations
         Assert.Contains("plan-odds: 0 index-night(s) of cards holding no odds", again.ToString(), StringComparison.Ordinal);
     }
 
+    // A night all of whose cards are books' selling at a reshuffle, and one whose pullback card lost its time limit beside a
+    // pullback card under no stop distance. The first loads no price history, writes one row saying both cards have no time
+    // limit, and is not taken up again; the second is marked partial with each faulty card named, and is not taken up again.
+    // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+    [Fact]
+    public async Task ACardThatCanHoldNoOddsIsNamedOnceWithItsReasonAndItsNightIsNotWorkedAgain()
+    {
+        var calendar = Enumerable.Range(0, 60).Select(at => new DateOnly(2010, 1, 4).AddDays(at)).ToArray();
+        var flat = SweepColumns.Series(new SweepName("FLT", [.. calendar.Select(session => new SweepBar(session, 101m, 99m, 100m, 1_000_000, 100m, 100m))], [(null, null)], []), calendar.Select((session, at) => (session, at)).ToDictionary(pair => pair.session, pair => pair.at));
+        var walker = new PlanPointTest.Walker([flat], calendar, new Dictionary<string, List<int>>(StringComparer.Ordinal) { ["FLT"] = [0] }, new Dictionary<DateOnly, double>(), new Dictionary<DateOnly, string>());
+        var loaded = new List<string>();
+
+        using var store = new TemporaryStore().Migrated();
+
+        store.Execute(
+            "INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan, held_again) VALUES " +
+            $"('MID', '2010-02-12', '{Core.Families.HeavyweightRule.Name}', 'HVY', 0, '100', '98', '104', 'Heavyweights', '{{}}', '[]', NULL, NULL, NULL, NULL, NULL), " +
+            $"('MID', '2010-02-12', '{Core.Families.QualityRule.Name}', 'QLT', 0, '100', '98', '104', 'Quality', '{{}}', '[]', NULL, NULL, NULL, NULL, NULL), " +
+            "('GSPC', '2010-02-13', 'pullback', 'LOST', 0, '100', '98', '104', 'The pullback', '{}', '[]', NULL, NULL, NULL, NULL, NULL), " +
+            "('GSPC', '2010-02-13', 'pullback', 'FLT', 1, '100', '100', '104', 'The pullback', '{}', '[]', NULL, 20, NULL, NULL, NULL);");
+
+        async Task<string> Pending(int hour)
+        {
+            var said = new StringWriter();
+            var clock = FixedClock.At(new DateTimeOffset(2010, 2, 14, hour, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates);
+
+            Assert.Equal(0, await new PlanOddsDesk(clock, store.DatabaseFile, store.Root, said, walkerOf: (index, _) =>
+            {
+                loaded.Add(index);
+
+                return Task.FromResult(walker);
+            }).PendingAsync(true));
+
+            return said.ToString();
+        }
+
+        Assert.Contains("plan-odds: 2 index-night(s) of cards holding no odds", await Pending(10), StringComparison.Ordinal);
+        Assert.Equal(["GSPC"], loaded);
+
+        string[] named =
+        [
+            "ok|0 card(s), 0 with 30 or more past setups walked; 2 hold no odds, having no time limit because their book sells them at a reshuffle",
+            "partial|0 card(s), 0 with 30 or more past setups walked; 1 hold no odds and should, their time limit missing: pullback LOST; 1 hold no odds and should, no typical daily move or no stop under the buy stored: pullback FLT",
+        ];
+
+        Assert.Equal(named, Query(store, "SELECT outcome || '|' || detail FROM run_log WHERE stage = 'plan-odds' ORDER BY outcome;"));
+
+        Assert.Contains("plan-odds: 0 index-night(s) of cards holding no odds", await Pending(11), StringComparison.Ordinal);
+        Assert.Equal(["GSPC"], loaded);
+        Assert.Equal(named, Query(store, "SELECT outcome || '|' || detail FROM run_log WHERE stage = 'plan-odds' ORDER BY outcome;"));
+
+        // Another index's night of the same day whose one card lost its time limit is still taken up, its row partial for that
+        // card alone.
+        store.Execute("INSERT INTO decision_card (index_code, session_date, family, ticker, place, entry, stop, target, rule, settings, lines, record, cap, trail, plan, held_again) VALUES ('SML', '2010-02-12', 'pullback', 'LOST', 0, '100', '98', '104', 'The pullback', '{}', '[]', NULL, NULL, NULL, NULL, NULL);");
+
+        Assert.Contains("plan-odds: 1 index-night(s) of cards holding no odds", await Pending(12), StringComparison.Ordinal);
+        Assert.Equal(
+            ["partial|0 card(s), 0 with 30 or more past setups walked; 1 hold no odds and should, their time limit missing: pullback LOST"],
+            Query(store, "SELECT outcome || '|' || detail FROM run_log WHERE stage = 'plan-odds' AND run_id LIKE 'plan-odds-SML-%';"));
+    }
+
+    // What a card with no odds says in their place, on Tonight's plan and on Home: a book's, why it has no time limit; a pullback
+    // card with a stop whose time limit is not stored, that it is a fault; and one with its limit stored neither.
+    // see: A card whose book sells at its reshuffle holds no odds and says so, and a card missing its time limit is reported
+    [Fact]
+    public void ACardWithNoTimeLimitSaysWhyItHasNoOdds()
+    {
+        Assert.Equal((PlanOdds.NoTimeLimit, PlanOdds.TimeLimitMissing), (PlanOdds.WhyNone(Core.Families.QualityRule.Name, null), PlanOdds.WhyNone("pullback", null)));
+        Assert.Null(PlanOdds.WhyNone("pullback", 20));
+        Assert.Null(PlanOdds.WhyNone(Core.Families.ImprovingRule.Name, null));
+
+        var night = new DateOnly(2026, 12, 1);
+        var book = new PlanlessBuyView(Core.Families.QualityRule.Name, Core.Families.QualityRule.Label, "QLT", null, "Chosen.", "7 of 9", 100m, "at its reshuffle", "#/tonight") { Stop = 96m, TakeProfit = new TakeProfitView(108m, TakeProfitSource.Risk) };
+        var article = new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [book], null, null).Single(), night, shown: true);
+
+        Assert.Contains("data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells at a reshuffle and not after a set number of days.</p>", article, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-odds>", article, StringComparison.Ordinal);
+
+        var fundamentals = new MarkRenderer().PlanArticle(Web.App.SinglePageApp.PlanEntries([], [], [book with { Family = Core.Families.ImprovingRule.Name }], null, null).Single(), night, shown: true);
+
+        Assert.DoesNotContain("data-odds-none", fundamentals, StringComparison.Ordinal);
+
+        string Pullback(int? cap) => new MarkRenderer().PlanArticle(
+            new PlanEntryView(PlanEntryView.New, "pullback", "LOST") { Card = new DecisionCardView("GSPC", night, "pullback", "LOST", "The pullback", 100m, 96m, 108m, [], null, Cap: cap), Close = 100m }, night, shown: true);
+
+        Assert.Contains("data-odds-none><p class=\"rnote\">No odds for this card: it should have a time limit and none is stored, which is a fault.</p>", Pullback(null), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-odds-none", Pullback(20), StringComparison.Ordinal);
+    }
+
     // The probable price row by hand. Six cases ending -2, -1, 0, 1, 2 and 4 typical moves from their buys: the median between
     // the third and fourth, 0.5; the 25th percentile a quarter of the way from -1 to 0 at the place 1.25, -0.75; the 75th three
     // quarters of the way from 1 to 2 at 3.75, 1.75. From a buy of $171.54 with a typical move of $2.40: $172.74, 1.20 up and

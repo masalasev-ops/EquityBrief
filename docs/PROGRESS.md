@@ -15522,3 +15522,34 @@ Closed:     the list the 24.62 correction above owed before its merge: on the op
             empty; the delayed quotes on Tonight alone moved between the two readings.
 Carried:    the two readings the amendment names; the accounts change how they sell only with the build made on the operator's
             word of 6 Feb 2027; the case's and the loop's long figures read "Not tested yet" until the next verdict sums run.
+
+### 24.52 - correction: a card that can hold no odds says why and its night is not worked again   2026-12-14
+
+Found:      each off-peak run took up the S&P 400's night of 1 December again, loaded about eight minutes of price history and wrote
+            nothing. Its fourteen cards are ten sector heavyweights and four of Quality at a fair price, which sell at a reshuffle
+            and set no time limit, so none can hold odds; the step asked for nights no card of which held any. The cards are
+            right and the step's question was not, and every reshuffle night with no other card would have done the same.
+Built:      on the operator's answer of 2026-12-14, "Record once that this card has no odds because it has no time limit, have the
+            page say so, and stop working it again. A card that should have a time limit and lacks one is reported, not
+            skipped." The plan odds step names on the night's own run row each card it leaves with no odds and why, loads no
+            history where no card of the night can hold any, and takes the night up no more. A card of any other setup with a stop
+            and no time limit, or with no distance to its stop, is named and its row reads `partial`. Tonight's plan and Home's
+            card say in the odds' place that the stock sells at a reshuffle and not after a set number of days, or that a time
+            limit is missing and that this is a fault (see: A card whose book sells at its reshuffle holds no odds and says so,
+            and a card missing its time limit is reported).
+No rule moved: no rule, register row, pin, pick, plan or account is touched, and no migration is added.
+Looked:     a sector heavyweight's plan over a constructed night at 1440 and a true 390 in both palettes, no page wider than its
+            window and no console error.
+Tests:      three new. 4793 to 4796, read off the suite's own list.
+Mutated:    the rule, stated before the run: each condition the correction adds, taken out or turned round, ten in all. Nine were
+            red at the first run. One lived, the row marked partial for a missing time limit, because the night that held such a
+            card held the other fault too; a night with that card alone was added and it was then red. Every file restored byte
+            for byte.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4796 of 4796 tests ran with none failed, migrations
+            0 to 212 with none pending, schema version 212, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    none of its own. The first off-peak run after the merge names 1 December's cards once and that night is not taken up
+            again.
