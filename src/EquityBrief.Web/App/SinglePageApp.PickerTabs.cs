@@ -78,7 +78,7 @@ public sealed partial class SinglePageApp
 
     public const string SeeItsTrades = "See its trades and every past night";
 
-    static string IndexQuery(UniverseChoice reading) => reading == Universes.Large ? string.Empty : "?" + Universes.Query + "=" + reading.Word;
+    static string IndexQuery(UniverseChoice reading) => "?" + Universes.Query + "=" + reading.Word;
 
     // Tonight's one line beneath its tiles: how many the picker picked on the index tonight, and the way to them; where its
     // newest run is of an earlier night, that it has not picked tonight's yet.

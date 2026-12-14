@@ -126,7 +126,7 @@ public partial class FixtureExpectations
 
         Assert.Equal((day.AddDays(1), false, true), (thursday.Day, thursday.Written, thursday.Current));
         Assert.Contains("<h1 class=\"rt-h\">Reached today</h1>", Read(thursday), StringComparison.Ordinal);
-        Assert.Contains($"href=\"#/reached?day=2026-12-02\"", Read(thursday), StringComparison.Ordinal);
+        Assert.Contains($"href=\"#/reached?day=2026-12-02&universe=500\"", Read(thursday), StringComparison.Ordinal);
         Assert.Equal((day, true, false, "AAA", OrderStatuses.NotRecordedLabel), (wednesday.Day, wednesday.Written, wednesday.Current, wednesday.Buys[0].Ticker, wednesday.Buys[0].Recorded!.Words));
         Assert.Contains("<span>Recorded by the night's run.</span>", shownWednesday, StringComparison.Ordinal);
         Assert.Contains("<h1 class=\"rt-h\">Reached on 2 Dec</h1>", shownWednesday, StringComparison.Ordinal);
@@ -209,7 +209,7 @@ public partial class FixtureExpectations
         Assert.Contains("aria-label=\"The trading day before, 2026-12-01\"", shown, StringComparison.Ordinal);
         Assert.Contains("<a class=\"np-newest\" href=\"#/reached?universe=400\">newest</a>", shown, StringComparison.Ordinal);
         Assert.Equal("#/reached?day=2026-12-02&universe=400", SinglePageApp.ReachedDayRoute(first, Universes.Mid));
-        Assert.Equal("#/reached", SinglePageApp.ReachedDayRoute(null, Universes.Large));
+        Assert.Equal("#/reached?universe=500", SinglePageApp.ReachedDayRoute(null, Universes.Large));
 
         // The page at a day's address, its index menu keeping the day, and both shells adding the index after it.
         store.Execute("INSERT INTO listing (ticker, session_date, reasons, fired_count, plan_at_listing, shadow_reasons) VALUES ('AAA', '2026-12-02', '[]', 0, '{}', '[]');");
@@ -223,7 +223,7 @@ public partial class FixtureExpectations
 
         foreach (var shell in new[] { new SinglePageApp().Shell("T"), SiteCopy.Shell(current, new Dictionary<string, string>()) })
         {
-            Assert.Contains("location.hash = route + (route.includes('?') ? '&' : '?') + 'universe=' + encodeURIComponent(universe.value);", shell, StringComparison.Ordinal);
+            Assert.Contains("location.hash = route + (route.includes('?') ? '&' : '?') + 'universe=' + encodeURIComponent(select.value);", shell, StringComparison.Ordinal);
         }
 
         // The copy: the current day and the 20 trading days before it, Thanksgiving left out, and its picker kept.

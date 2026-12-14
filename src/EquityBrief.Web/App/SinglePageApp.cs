@@ -522,9 +522,12 @@ public sealed partial class SinglePageApp : IComponent
           }
           return [{{{System.Text.Json.JsonSerializer.Serialize(OldAccountKeys)}}}.some(key => held.has(key)) ? '{{{PaperAccountsRoute}}}' : '{{{PaperOrdersRoute}}}', held.toString()];
         }
+        // Every address of the app opens, so a choice is carried to each that reads an index.
+        function carries() { return true; }
+        {{{IndexScript()}}}
         async function show() {
           drawing = true;
-          const hash = location.hash;
+          let hash = location.hash;
           const cut = hash.indexOf('?');
           let path = cut < 0 ? hash : hash.slice(0, cut);
           let query = cut < 0 ? '' : hash.slice(cut + 1);
@@ -557,6 +560,9 @@ public sealed partial class SinglePageApp : IComponent
             [path, query] = paperMoved(path, query);
             history.replaceState(null, '', path + (query ? '?' + query : ''));
           }
+          keepIndex();
+          hash = location.hash;
+          query = hash.indexOf('?') < 0 ? '' : hash.slice(hash.indexOf('?') + 1);
           let view = 'tonight';
           if (path === '{{{ReachedRoute}}}') {
             view = 'reached';
@@ -734,7 +740,7 @@ public sealed partial class SinglePageApp : IComponent
               const line = screen.querySelector('.page-earlier');
               const said = drawn.querySelector('.page-earlier');
               if (line && said) { line.replaceWith(said); }
-              if (now && next && next.outerHTML !== reachedShown) { reachedShown = next.outerHTML; now.replaceWith(next); lightReached(); }
+              if (now && next && next.outerHTML !== reachedShown) { reachedShown = next.outerHTML; now.replaceWith(next); carryLinks(); lightReached(); }
             } catch (error) { }
           }, {{{ReachedEvery}}});
         }
@@ -798,6 +804,7 @@ public sealed partial class SinglePageApp : IComponent
           // The index menu a screen reading an index draws stands in the bar, and a screen reading none leaves its place empty.
           const pick = screen.querySelector('label.universe-pick');
           document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
+          carryLinks();
           closeMenu();
           loopBadge();
           closeWarnings();
@@ -846,6 +853,7 @@ public sealed partial class SinglePageApp : IComponent
         }
         // An address of the list the page stands on moves its marks and draws nothing again; any other is drawn.
         addEventListener('hashchange', () => {
+          keepIndex();
           if (!ldTo(location.hash)) { show(); return; }
           if (scrolls[location.hash] != null) { scrollTo(0, scrolls[location.hash]); }
         });
@@ -1028,7 +1036,7 @@ public sealed partial class SinglePageApp : IComponent
           const chosen = event.target.closest ? event.target.closest('select[data-compare]') : null;
           if (chosen) { location.hash = chosen.getAttribute('data-compare') + '?version=' + encodeURIComponent(chosen.value); }
           const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-          if (universe) { const route = universe.getAttribute('data-universe-route'); location.hash = route + (route.includes('?') ? '&' : '?') + '{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
+          if (universe) { chooseIndex(universe); }
           // A choice kept in the link under its own key with every other key kept, its first choice the key's absence, a
           // choice inside a card keeping that card where it stood.
           const kept = event.target.closest ? event.target.closest('select[data-merge-key]') : null;

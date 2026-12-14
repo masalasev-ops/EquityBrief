@@ -295,7 +295,7 @@ public partial class ReadSurface
             Assert.DoesNotContain("The AI stock picker's picks", drawn, StringComparison.Ordinal);
         }
 
-        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"2\">The AI stock picker picked 2 tonight. <a href=\"#/picker\">See its picks</a></p>", tonight, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"#/picker/trades\">its own page</a>.</p>", paper, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"tonight\" data-picked=\"2\">The AI stock picker picked 2 tonight. <a href=\"#/picker?universe=500\">See its picks</a></p>", tonight, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"picker-line\" data-picker-line=\"paper\">The AI stock picker's trades are on <a href=\"#/picker/trades?universe=500\">its own page</a>.</p>", paper, StringComparison.Ordinal);
     }
 }

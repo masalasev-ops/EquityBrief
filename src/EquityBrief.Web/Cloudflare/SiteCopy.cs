@@ -560,7 +560,11 @@ public static partial class SiteCopy
             async function read(file) {
               try { const answer = await fetch(file); return answer.ok ? await answer.text() : null; } catch (error) { return null; }
             }
+            // The copy carries a choice only to a page it holds for that index.
+            function carries(address) { return held[canonical(address)] !== undefined; }
+            {{{SinglePageApp.IndexScript(route => files.Keys.Any(file => PathOf(file) == route || (SinglePageApp.IndexRoutesUnder.Contains(route) && file.StartsWith(route, StringComparison.Ordinal))))}}}
             async function show() {
+              keepIndex();
               const route = canonical(location.hash);
               const file = held[route];
               let markup = null;
@@ -580,6 +584,7 @@ public static partial class SiteCopy
               }
               const pick = screen.querySelector('label.universe-pick');
               document.getElementById('index-slot').replaceChildren(...(pick ? [pick] : []));
+              carryLinks();
               closeMenu();
               const named = head ? head.getAttribute('data-title') : null;
               document.title = (named ? named + ' · ' : '') + '{{{PublishedSite.Name}}}';
@@ -601,17 +606,17 @@ public static partial class SiteCopy
               reachedTimer = setInterval(async () => {
                 if (canonical(location.hash) !== route) { clearInterval(reachedTimer); return; }
                 const text = await read(file);
-                if (text !== null && text !== shown && screen.querySelector('section.reached')) { shown = text; screen.innerHTML = text; }
+                if (text !== null && text !== shown && screen.querySelector('section.reached')) { shown = text; screen.innerHTML = text; carryLinks(); }
               }, {{{SinglePageApp.ReachedEvery}}});
             }
             {{{SinglePageApp.WaitingScript}}}
             {{{SinglePageApp.PlansScript}}}
             {{{SinglePageApp.OpenNowScript}}}
-            addEventListener('hashchange', () => { if (!ldTo(location.hash)) { show(); } });
+            addEventListener('hashchange', () => { keepIndex(); if (!ldTo(location.hash)) { show(); } });
             // The index a screen reads, chosen in its own menu, opens that index's file of the same screen.
             document.addEventListener('change', (event) => {
               const universe = event.target.closest ? event.target.closest('select[data-universe-route]') : null;
-              if (universe) { const route = universe.getAttribute('data-universe-route'); location.hash = route + (route.includes('?') ? '&' : '?') + '{{{Universes.Query}}}=' + encodeURIComponent(universe.value); }
+              if (universe) { chooseIndex(universe); }
             });
             document.addEventListener('mouseover', placePop);
             document.addEventListener('focusin', placePop);

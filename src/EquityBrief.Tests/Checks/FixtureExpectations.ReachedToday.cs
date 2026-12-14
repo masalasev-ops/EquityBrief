@@ -283,10 +283,10 @@ public partial class FixtureExpectations
         Assert.Contains("Last checked at <b>10 am</b> · next check at 3 pm · 2 waiting orders and 2 open trades checked", page, StringComparison.Ordinal);
         Assert.Contains("1 Dec · Bounce in an uptrend", page, StringComparison.Ordinal);
         Assert.Contains("<i class=\"lamp amber\"", page, StringComparison.Ordinal);
-        Assert.Contains("href=\"#/plans/AAA\">See the plan</a>", page, StringComparison.Ordinal);
+        Assert.Contains("href=\"#/plans/AAA?universe=500\">See the plan</a>", page, StringComparison.Ordinal);
         // The trade opens the stock's one page with that trade shown.
         Assert.Contains("href=\"#/chart/BBB?plan=" + OrderStatuses.PlanWord("New high on the S&P 500", day.AddDays(-6)) + "\">See the trade</a>", page, StringComparison.Ordinal);
-        Assert.Equal("<p class=\"home-reached\" data-reached=\"2\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>2 stocks reached their price today. <a href=\"#/reached\">See Reached today</a></p>", SinglePageApp.HomeReachedLine(view, Universes.Large));
+        Assert.Equal("<p class=\"home-reached\" data-reached=\"2\"><i class=\"lamp\" style=\"--d:12px\" aria-hidden=\"true\"></i>2 stocks reached their price today. <a href=\"#/reached?universe=500\">See Reached today</a></p>", SinglePageApp.HomeReachedLine(view, Universes.Large));
 
         // At 3 pm AAA still reached: no second message for it.
         Assert.Equal(0, await new FillCheck(FixedClock.At(InNewYork(day, 15, 0), SessionZones.UnitedStates), store.DatabaseFile, quotes, phone).RunAsync(day, new TimeOnly(15, 0), watched, true, TextWriter.Null));

@@ -167,8 +167,8 @@ public partial class ReadSurface
         Assert.Contains("<div class=\"home-odds home-noloss\" data-no-loss=\"54\">The trade can no longer lose once the stock reaches about $54.00.</div>", page, StringComparison.Ordinal);
         Assert.Contains("The breakout rule has 3 of the 300 finished trades its record needs.", text, StringComparison.Ordinal);
         Assert.Contains("<div><span>Sell when</span><b class=\"stop\">its filings weaken</b></div>", page, StringComparison.Ordinal);
-        Assert.Contains("<a class=\"home-plan\" href=\"#/plans/AAA\">See the plan</a>", page, StringComparison.Ordinal);
-        Assert.Contains("<a href=\"#/plans\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"home-plan\" href=\"#/plans/AAA?universe=500\">See the plan</a>", page, StringComparison.Ordinal);
+        Assert.Contains("<a href=\"#/plans?universe=500\">See all 7 of the latest ideas with their full plans</a>", page, StringComparison.Ordinal);
         Assert.Contains(SinglePageApp.IdeasNote, text, StringComparison.Ordinal);
 
         // The past: the account's day, its ideas and those that made money, and the bars at 3.1% and 1.2%, the larger full.
@@ -176,13 +176,13 @@ public partial class ReadSurface
         Assert.Contains("Still early: each rule needs about 300 finished trades for a fair verdict.", text, StringComparison.Ordinal);
         Assert.Contains("+3.1%</b><div class=\"track\"><div class=\"fill ours\" style=\"width:100%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
         Assert.Contains("+1.2%</b><div class=\"track\"><div class=\"fill index\" style=\"width:38.7%\">", Regex.Replace(page, "</b></div>", "</b>"), StringComparison.Ordinal);
-        Assert.Contains("Every rule's account, its open and closed trades, on <a href=\"#/paper/accounts\">Paper trading's Accounts</a>", page, StringComparison.Ordinal);
+        Assert.Contains("Every rule's account, its open and closed trades, on <a href=\"#/paper/accounts?universe=500\">Paper trading's Accounts</a>", page, StringComparison.Ordinal);
 
         // How it works: each tile opening Tonight at its family's card; and the foot with the disclaimer beneath it.
         Assert.Equal(
-            ["#/plans?setup=pullback", "#/plans?setup=breakout", "#/plans?setup=drift", "#/plans?setup=improving"],
+            ["#/plans?universe=500&setup=pullback", "#/plans?universe=500&setup=breakout", "#/plans?universe=500&setup=drift", "#/plans?universe=500&setup=improving"],
             Regex.Matches(Regex.Match(page, "<div class=\"card-b home-learn\">.*?</section>", RegexOptions.Singleline).Value, "<a href=\"([^\"]+)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)));
-        Assert.Contains("<div class=\"home-foot\"><span>Want every number, every rule and every change to one being tested?</span><a class=\"go\" href=\"#/plans\">Open the full Plans page</a></div>", page, StringComparison.Ordinal);
+        Assert.Contains("<div class=\"home-foot\"><span>Want every number, every rule and every change to one being tested?</span><a class=\"go\" href=\"#/plans?universe=500\">Open the full Plans page</a></div>", page, StringComparison.Ordinal);
         Assert.EndsWith($"<p class=\"home-disclaimer\">{SinglePageApp.Disclaimer}</p></section>", page, StringComparison.Ordinal);
 
         // No word Home bans reaches the reader, the card's line in the operator's words of 2026-11-24, item 7, "Its setup's

@@ -87,7 +87,7 @@ public sealed partial class MarkRenderer
     public const string NewWords = "New";
 
     public static string PlanHref(string ticker, string universeWord) =>
-        PlanRoute + Uri.EscapeDataString(ticker) + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord));
+        PlanRoute + Uri.EscapeDataString(ticker) + "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord);
 
     // The groups' headings and filter words, in the list's order.
     static readonly (string Group, string Filter, string Heading)[] PlanGroups =
@@ -142,7 +142,7 @@ public sealed partial class MarkRenderer
         string AddressOf(PlanEntryView entry)
         {
             var href = asked?.Past is { } past
-                ? WithQuery(App.SinglePageApp.NightRoute + past.ToString("yyyy-MM-dd", Invariant) + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord)), "plan", entry.Ticker)
+                ? WithQuery(App.SinglePageApp.NightRoute + past.ToString("yyyy-MM-dd", Invariant) + "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord), "plan", entry.Ticker)
                 : PlanHref(entry.Ticker, universeWord);
 
             return first[entry.Ticker] == entry ? href : WithQuery(href, EntryKey, EntryWord(entry));
@@ -150,7 +150,7 @@ public sealed partial class MarkRenderer
 
         // The list's own address, and a filter's.
         var baseHref = (asked?.Past is { } pastNight ? App.SinglePageApp.NightRoute + pastNight.ToString("yyyy-MM-dd", Invariant) : App.SinglePageApp.TonightRoute)
-            + (universeWord == App.Universes.Large.Word ? string.Empty : "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord));
+            + "?" + App.Universes.Query + "=" + Uri.EscapeDataString(universeWord);
 
         // The stock's one page with this plan shown on it, the plain page on the read-only copy and for a plan its night named no
         // night of.
