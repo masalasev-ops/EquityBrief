@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html - the month's changes grouped by strategy under its pills, at the 24.63 correction
+Authorised by: The month's changes stand grouped by strategy under its pills and a search that found nothing is a name in its strategy's one line; A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured.
+
+Added: a clause to 15.20's row The tabs and the strip for a month tested more than once.
+Was, 15.20's row The month's changes: "from 24.59 a card beneath the changes still being judged: every change the month's run tried as one table; those that passed first and then by their chance of luck nearest the bar; each row its strategy opening that strategy's page at the change; the change in plain words; its chance of luck; the chance it needed; the full years it was better in; and its verdict; a change missing one check alone reading One check short and naming it; one missing more failed with how many it met; a search that found no change reading that there was nothing to change; a count of the rows above them with a choice of strategy that narrows them (see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill)"
+Was, figure 15.5's two lines of the month's changes: "Every change of the month, nearest the bar first" and "A strategy  ·  the change  ·  one in nn  ·  One check short: luck"
+Was, its list's third part: "every change of the month in one table;"
+
 ### 2026-12-14 - docs/BUILD_PLAN.md and docs/DECISIONS.md - phase 24's sign-off waits on one clean sweep of every page, at the 24.44 ruling
 Authorised by: Phase 24's sign-off waits on one clean sweep of every page over the commit its fresh session reviews.
 

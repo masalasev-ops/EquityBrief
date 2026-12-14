@@ -7,7 +7,7 @@ namespace EquityBrief.Web.App;
 
 // What every page of the Improvement loop stands under: the months an index holds a run for with each monthly run's dates, the
 // month chosen, and how many ideas the notebook holds on the index.
-public sealed record LoopFrame(IReadOnlyList<string> Months, IReadOnlyList<MonthlyRunState> Runs, string? Month = null, int? Ideas = null);
+public sealed record LoopFrame(IReadOnlyList<string> Months, IReadOnlyList<MonthlyRunState> Runs, string? Month = null, int? Ideas = null, string? EarlierRun = null);
 
 // The Improvement loop's frame, the same on every one of its pages: one row of tabs, and beneath it one strip holding when the
 // page was drawn, the decision due at the monthly run with its case, and the monthly run the pages read.
@@ -30,6 +30,9 @@ public sealed partial class SinglePageApp
     // The change a strategy's page opens at, as a row or a dot of the month names it.
     public const string ChangeKey = "change";
 
+    // The strategy whose changes the month's card draws alone, every strategy's where the address names none.
+    public const string MonthChangesKey = "changes";
+
     public static string CaseAtTakeProfit(UniverseChoice reading) =>
         $"{CaseRoute}?universe={reading.Word}&amp;{OpensAtKey}={TakeProfitDueAt}";
 
@@ -38,6 +41,12 @@ public sealed partial class SinglePageApp
     {
         var month = frame.Month is { } chosen && chosen != frame.Months.FirstOrDefault() ? "&amp;month=" + Uri.EscapeDataString(chosen) : string.Empty;
         var here = "?universe=" + reading.Word;
+
+        // An earlier run of the month drawn is kept by the tabs that read a run, its month with it.
+        if (frame.EarlierRun is { } earlier)
+        {
+            month = "&amp;month=" + Uri.EscapeDataString(frame.Month!) + "&amp;" + RunKey + "=" + Uri.EscapeDataString(earlier);
+        }
 
         yield return (LoopMonthTab, "This month", LoopRoute + here + month);
         yield return (LoopStrategyTab, "By strategy", LoopRoute + here + month + "&amp;strategy=" + Uri.EscapeDataString(strategy ?? LoopFamilies[0]));

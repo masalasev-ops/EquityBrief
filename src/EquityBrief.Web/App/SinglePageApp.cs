@@ -833,11 +833,12 @@ public sealed partial class SinglePageApp : IComponent
           const setupRow = setupCard && query.get('name') ? setupCard.querySelector('tr[data-ticker="' + CSS.escape(query.get('name')) + '"]') : null;
           const placed = keptPlace && Date.now() - keptPlace.at < 10000 ? screen.querySelector(keptPlace.find) : null;
           const placedCard = placed ? (keptPlace.self ? placed : placed.closest('section.card')) : null;
-          // The card a loop address opens at, and a change opened on its strategy's page, every fold around it opened.
+          // The card a loop address opens at, and each change opened on its strategy's page, every fold around them opened.
           const opens = screen.querySelector('section[data-opens-at]');
           const opensCard = opens ? screen.querySelector('section.card[data-card="' + CSS.escape(opens.getAttribute('data-opens-at')) + '"]') : query.get('{{{OpensAtKey}}}') ? document.getElementById(query.get('{{{OpensAtKey}}}')) || screen.querySelector('section.card[data-card="' + CSS.escape(query.get('{{{OpensAtKey}}}')) + '"]') : null;
-          const changeRow = query.get('strategy') && query.get('{{{ChangeKey}}}') ? screen.querySelector('details.loop-row[data-proposal="' + CSS.escape(query.get('{{{ChangeKey}}}')) + '"]') : null;
-          for (let around = changeRow; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; }
+          const changeRows = query.get('strategy') ? query.getAll('{{{ChangeKey}}}').map((named) => screen.querySelector('details.loop-row[data-proposal="' + CSS.escape(named) + '"]')).filter(Boolean) : [];
+          const changeRow = changeRows[0] || null;
+          for (const row of changeRows) { for (let around = row; around; around = around.parentElement ? around.parentElement.closest('details') : null) { around.open = true; } }
           if (statusRow) { statusRow.scrollIntoView({ block: 'start' }); }
           else if (!placed && (changeRow || opensCard) && (fresh || scrolls[hash] == null)) { (changeRow || opensCard).scrollIntoView({ block: 'start' }); }
           else if (placedCard) { scrollTo(0, placedCard.getBoundingClientRect().top + scrollY - keptPlace.top); }
@@ -1066,15 +1067,6 @@ public sealed partial class SinglePageApp : IComponent
           // A choice whose every option is an address opens the one chosen.
           const goto = event.target.closest ? event.target.closest('select[data-goto]') : null;
           if (goto) { location.hash = goto.value; }
-          // A table's rows shown for one strategy or for every one, the count beside the choice saying how many are.
-          const rowsOf = event.target.closest ? event.target.closest('select[data-filter-rows]') : null;
-          if (rowsOf) {
-            const table = rowsOf.getAttribute('data-filter-rows');
-            const rows = [...screen.querySelectorAll('tr[data-row-of="' + CSS.escape(table) + '"]')];
-            for (const row of rows) { row.hidden = rowsOf.value !== '' && row.getAttribute('data-family') !== rowsOf.value; }
-            const said = screen.querySelector('[data-filter-said="' + CSS.escape(table) + '"]');
-            if (said) { said.textContent = rows.filter((row) => !row.hidden).length + ' of ' + rows.length + ' shown'; }
-          }
           const kept = event.target.closest ? event.target.closest('select[data-merge-key]') : null;
           const keptCard = kept ? kept.closest('section.card[data-card]') : null;
           if (keptCard) { keepPlace(kept, 'section.card[data-card="' + CSS.escape(keptCard.getAttribute('data-card')) + '"]'); }
@@ -1261,7 +1253,7 @@ public sealed partial class SinglePageApp : IComponent
             return;
           }
           // A chip, a sector's tile or a column's heading keeps its card where it stood, found again by the card's mark.
-          const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .pager a.pg-btn, .vdetail .plan-foot a');
+          const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .month-pills a, .pager a.pg-btn, .vdetail .plan-foot a');
           const keeperCard = keeper ? keeper.closest('section.card[data-card]') : null;
           if (keeperCard) { keepPlace(keeper, 'section.card[data-card="' + CSS.escape(keeperCard.getAttribute('data-card')) + '"]'); }
           // A variant's row unfolding or folding stays where it stood in the window, found again by its own id.
@@ -4408,7 +4400,9 @@ public sealed partial class SinglePageApp : IComponent
         IReadOnlyDictionary<string, IReadOnlyList<LoopNearest>>? runs = null,
         IReadOnlyDictionary<string, EquityBrief.Core.Loop.PromotionLong>? laterLong = null,
         string survivors = "",
-        string longTests = "")
+        string longTests = "",
+        string? monthChanges = null,
+        IReadOnlyList<MonthTest>? monthTests = null)
     {
         static string Named(string word) => word switch
         {
@@ -4430,7 +4424,9 @@ public sealed partial class SinglePageApp : IComponent
         var heading = (shown is not null ? Named(shown) : onLong ? LoopPages.First(page => page.Part == LoopLongPart).Name : MarkRenderer.CheckUpName) + ": " + reading.Titled;
 
         // The address of a place on this page, for the index and the month drawn.
-        string Here(string query) => $"{LoopRoute}?universe={reading.Word}" + (run is null ? string.Empty : $"&amp;month={Uri.EscapeDataString(run.Month)}") + query;
+        var earlierRun = run is not null && monthTests is { Count: > 1 } && monthTests[0].Run.RunId != run.RunId ? run.RunId : null;
+
+        string Here(string query) => $"{LoopRoute}?universe={reading.Word}" + (run is null ? string.Empty : $"&amp;month={Uri.EscapeDataString(run.Month)}") + (earlierRun is null ? string.Empty : $"&amp;{RunKey}={Uri.EscapeDataString(earlierRun)}") + query;
 
         // A strategy's own page, opened at one of its changes where one is named.
         string To(string family, string? change) => Here("&amp;strategy=" + Uri.EscapeDataString(family) + (change is null ? string.Empty : "&amp;" + ChangeKey + "=" + Uri.EscapeDataString(change)));
@@ -4441,8 +4437,9 @@ public sealed partial class SinglePageApp : IComponent
             $"<span class=\"m-screen\">{Escaped(heading)}</span>",
             run is { } held ? Invariant($"Changes tried on years they never saw, the run for {held.Month} through the close of {held.Through:yyyy-MM-dd}") : "No tester run is stored for this index"));
         region.Append(selector);
-        region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month }, shown));
+        region.Append(LoopTop(reading, tab, (frame ?? new LoopFrame(months, monthlyRuns ?? [])) with { Month = run?.Month, EarlierRun = earlierRun }, shown));
         region.Append(MonthlyRunLine(run?.Month, monthlyRuns ?? []));
+        region.Append(RunAgainLine(reading, run, monthTests ?? []));
 
         if (run is null)
         {
@@ -4631,6 +4628,7 @@ public sealed partial class SinglePageApp : IComponent
             EquityBrief.Core.Loop.LoopProposalRow[] tried = [.. proposals.Where(one => LoopFamilies.Contains(one.Family, StringComparer.Ordinal))];
             var byFamily = tried.GroupBy(one => one.Family, StringComparer.Ordinal).ToDictionary(group => group.Key, group => (IReadOnlyList<EquityBrief.Core.Loop.LoopProposalRow>)[.. group], StringComparer.Ordinal);
             var month = MarkRenderer.FittedMonth(run.Month);
+            var tested = tried.Count(MarkRenderer.Changes);
 
             region.Append(Cards.Computed(
                 "The month in one line",
@@ -4677,8 +4675,8 @@ public sealed partial class SinglePageApp : IComponent
 
             region.Append(Cards.Computed(
                 MarkRenderer.CheckUpName,
-                marks.CheckUpMonthTable(run.Month, tried, To),
-                title: Invariant($"{month}'s run: {tried.Length} {(tried.Length == 1 ? "change" : "changes")}, nearest the bar first"),
+                marks.CheckUpMonthTable(run, tried, To, family => Here(family is null ? string.Empty : "&amp;" + MonthChangesKey + "=" + Uri.EscapeDataString(family)), monthChanges is not null && LoopFamilies.Contains(monthChanges, StringComparer.Ordinal) ? monthChanges : null),
+                title: Invariant($"{month}'s run: {tested} {(tested == 1 ? "change" : "changes")} tested, nearest the bar first"),
                 stamp: Cards.Night(night),
                 region: "loop-month"));
 

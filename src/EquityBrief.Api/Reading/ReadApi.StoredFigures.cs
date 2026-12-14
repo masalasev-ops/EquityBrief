@@ -24,6 +24,50 @@ public sealed partial class ReadApi
 
     const string StoredIdeas = "SELECT COUNT(*) AS shown FROM (SELECT id FROM idea_box LIMIT $shown);";
 
+    const string StoredRunChanges = "SELECT family, proposal, words IS NOT NULL, passed FROM loop_proposal WHERE run_id = $run AND index_code = $index;";
+
+    const string StoredRun = "SELECT 1 FROM loop_run WHERE run_id = $run AND index_code = $index;";
+
+    // A run's changes as its stored rows count them, for one strategy or for every one the loop's pages draw; none where the store
+    // holds no such run.
+    static async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>?> RunChangesAsync(SqliteConnection connection, string run, string index, string family)
+    {
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = StoredRun;
+        command.Parameters.AddWithValue("$run", run);
+        command.Parameters.AddWithValue("$index", index);
+
+        if (await command.ExecuteScalarAsync() is null)
+        {
+            return null;
+        }
+
+        command.CommandText = StoredRunChanges;
+
+        var rows = new List<(string Proposal, bool Tested, bool Passed)>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            var own = reader.GetString(0);
+
+            if (family == StoredFigures.WholeRun ? LoopDecisions.LoopFamilies.Contains(own, StringComparer.Ordinal) : own == family)
+            {
+                rows.Add((reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3)));
+            }
+        }
+
+        return new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            ["tested"] = [StoredFigures.Held(rows.Count(row => row.Tested))],
+            ["passed"] = [StoredFigures.Held(rows.Count(row => row.Tested && row.Passed))],
+            ["searches"] = [StoredFigures.Held(rows.Count(row => !row.Tested))],
+            ["found_nothing"] = [StoredFigures.Names(rows.Where(row => !row.Tested).Select(row => row.Proposal))],
+        };
+    }
+
     public async Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>> StoredFiguresAsync(IReadOnlyCollection<string> rows)
     {
         var held = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>(StringComparer.Ordinal);
@@ -45,6 +89,16 @@ public sealed partial class ReadApi
                 }
 
                 held[row] = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { ["running"] = [StoredFigures.Held(read.GetValueOrDefault(key[2])?.Figure)] };
+
+                continue;
+            }
+
+            if (key[0] == StoredFigures.RunChanges && key.Length > 3)
+            {
+                if (await RunChangesAsync(connection, key[1], key[2], key[3]) is { } counted)
+                {
+                    held[row] = counted;
+                }
 
                 continue;
             }

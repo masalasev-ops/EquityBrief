@@ -227,7 +227,7 @@ public partial class ReadSurface
         Assert.Contains("function keepPlace(control, find) {", shell, StringComparison.Ordinal);
         Assert.Contains("keptPlace = card ? { find: find, top: card.getBoundingClientRect().top, at: Date.now() } : null;", shell, StringComparison.Ordinal);
         Assert.Contains("keepPlace(rule, 'select[data-rule-choice=\"' + CSS.escape(rule.getAttribute('data-rule-choice')) + '\"]');", shell, StringComparison.Ordinal);
-        Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .pager a.pg-btn, .vdetail .plan-foot a');", shell, StringComparison.Ordinal);
+        Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .month-pills a, .pager a.pg-btn, .vdetail .plan-foot a');", shell, StringComparison.Ordinal);
         Assert.Contains("if (keeperCard) { keepPlace(keeper, 'section.card[data-card=\"' + CSS.escape(keeperCard.getAttribute('data-card')) + '\"]'); }", shell, StringComparison.Ordinal);
         Assert.Contains("if (searched) { keepPlace(form, 'section.card[data-card=\"' + CSS.escape(searched.getAttribute('data-card')) + '\"]'); }", shell, StringComparison.Ordinal);
 

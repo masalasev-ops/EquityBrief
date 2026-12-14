@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -26,6 +27,15 @@ public sealed partial class ReadApi
         KeptAsync(
             "paper-sources|" + code + "|" + night.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + (yours ? "yours" : "example"),
             () => EquityBrief.Core.Paper.PaperWork.SourcesAsync(Paper, code, name, large, night, yours));
+
+    // Each reason's record over every night the store holds, as Tonight and the Run page each draw it, worked once until the
+    // store is next written: it reads every listing's stored reasons.
+    public Task<IReadOnlyList<ReasonRecord>> ReasonRecordsAsync() =>
+        KeptAsync("reason-records", async () => RunScreen.Records(await ListingsAsync(), RunScreen.Resolved(await ForwardReturnsAsync())));
+
+    // Every stored session written before the earnings correction, read off the same rows and kept with them.
+    public Task<IReadOnlyList<DateOnly>> SessionsBeforeTheCorrectionAsync() =>
+        KeptAsync("sessions-before-the-correction", async () => TonightScreen.WrittenBeforeTheCorrection(await ListingsAsync()));
 
     static readonly ConcurrentDictionary<(string File, string What, DateTime Written), KeptAnswer> Answers = new();
 

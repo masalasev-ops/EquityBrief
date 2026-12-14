@@ -2621,7 +2621,10 @@ public sealed partial class ReadApi : IComponent
     }
 
     // The rule the evening's list was drawn by, the reasons where the store records none.
-    public async Task<IReadOnlyList<EquityBrief.Core.Filter.NearMissRow>> NearMissRowsAsync(string version)
+    public Task<IReadOnlyList<EquityBrief.Core.Filter.NearMissRow>> NearMissRowsAsync(string version) =>
+        KeptAsync("near-misses|" + version, () => ReadNearMissRowsAsync(version));
+
+    async Task<IReadOnlyList<EquityBrief.Core.Filter.NearMissRow>> ReadNearMissRowsAsync(string version)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();

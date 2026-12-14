@@ -746,7 +746,7 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .lt-count{font-size:11.5px;margin-left:4px;opacity:.8}
 .loop-strip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}
 .loop-strip p{margin:0;font-size:13px} .loop-strip .page-earlier{margin:0} .loop-strip .loop-due{background:var(--warn-fill);color:var(--ink);border-radius:6px;padding:5px 10px}
-.loop-runs select,.lp-filter select,.nb-choices select,.nb-choices input,.nb-choices button{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;min-height:34px;padding:0 10px}
+.loop-runs select,.nb-choices select,.nb-choices input,.nb-choices button{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;min-height:34px;padding:0 10px}
 .loop-monthly{margin:4px 0 0;font-size:13px;color:var(--soft)}
 .strategy-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
 .strategy-pills .fam-swatch{margin-right:6px}
@@ -776,7 +776,11 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .lp-mark{stroke:var(--surface);stroke-width:1;cursor:pointer} .lp-mark:hover{stroke:var(--ink);stroke-width:2}
 .lp-mark[data-family='pullback'],.strategy-pills a[data-family='pullback'] .fam-swatch{fill:var(--fam-pullback)} .lp-mark[data-family='breakout'],.strategy-pills a[data-family='breakout'] .fam-swatch{fill:var(--fam-breakout)} .lp-mark[data-family='drift'],.strategy-pills a[data-family='drift'] .fam-swatch{fill:var(--fam-drift)} .lp-mark[data-family='fundamentals'],.strategy-pills a[data-family='fundamentals'] .fam-swatch{fill:var(--fam-fundamentals)} .lp-mark[data-family='heavyweight'],.strategy-pills a[data-family='heavyweight'] .fam-swatch{fill:var(--fam-heavyweight)} .lp-mark[data-family='dip'],.strategy-pills a[data-family='dip'] .fam-swatch{fill:var(--fam-dip)} .lp-mark[data-family='quality'],.strategy-pills a[data-family='quality'] .fam-swatch{fill:var(--fam-quality)} .lp-mark[data-family='improving'],.strategy-pills a[data-family='improving'] .fam-swatch{fill:var(--fam-improving)}
 .lp-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px;align-items:start} .lp-pair>*{min-width:0}
-.lp-filter{margin:0 0 8px;font-size:13px;color:var(--ink-2)}
+.month-pills{margin:4px 0 6px}
+.month-group{margin:20px 0 0;padding:12px 0 0;border-top:2px solid var(--hair-2)}
+.month-group-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 6px;font-size:14px;color:var(--ink-2)} .month-group-head .fam-tag{font-size:14px;padding:3px 10px 3px 8px}
+.month-group .loop-month{table-layout:fixed;min-width:760px} .loop-month th:nth-child(1){width:42%} .loop-month th:nth-child(2){width:13%} .loop-month th:nth-child(3){width:12%} .loop-month th:nth-child(4){width:11%}
+.month-quiet{margin:8px 0 0;font-size:13.5px;line-height:1.5;color:var(--ink-2);max-width:900px}
 .lp-tenths{display:block} .lp-tenths line{stroke:var(--hair-2)} .lp-tenths rect.gain{fill:var(--up)} .lp-tenths rect.loss{fill:var(--down)} .lp-tenths-said{font-size:11.5px;color:var(--soft)}
 .cu-workings>summary .muted{font-size:13px;margin-left:6px}
 .stuck-misses{list-style:none;padding:0;margin:0} .lp-chain{display:grid;grid-template-columns:minmax(0,5fr) auto minmax(0,5fr) auto minmax(0,2fr);gap:10px;align-items:center;margin:0 0 18px}

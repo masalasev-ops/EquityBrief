@@ -15362,3 +15362,75 @@ Carried:    one clean sweep of every page over the main commit the fresh session
             on the operator's word, which phase 24's sign-off waits for; December's monthly test run again, and the rule a test measures shown over a copy of
             the store, each on the operator's word; 24.61 on the operator's word; phase 24's sign-off and phase 25's, each owed
             to a fresh session; phase 23's sign-off, owed and done later in a session of its own.
+
+### 24.63 - correction: the month's changes grouped by strategy under pills, a month tested again keeping its earlier run, and the Run page's time   2026-12-14
+
+Ordered:    the operator's order of 2026-12-14, word for word in `prompts/2026-12-14-24.63-changes-grouped-by-strategy-order.md`:
+            "it needs the same grouping by strategies in tab format or whatever" and "its the same sentence over and over
+            again"; and their first answer of the day, word for word in
+            `prompts/2026-12-14-24.0-answers-on-the-six-questions.md`: "the first one stays, marked as measured on the old
+            rules, and the page reads the new one".
+Found:      the sweep of every page over ce9943fe, 8:55 to 9:42 am ET: 3,758 pages, 41,448 checks, one finding, the Run page
+            opened at its line on the store's copy answering in 3.8 seconds. Sampled on the running page, about a quarter of
+            the time it was working went on every reason's record over every stored night, worked again at each drawing.
+Built:      - The month's changes stand under a row of pills, every strategy's first and then one a strategy with its count,
+              nought among them, the chosen one kept in the address. Each strategy's group opens on its count, its nearest
+              change, how many passed and a link to its page, then its tested changes, nearest the bar first. The searches that
+              found nothing are one line a strategy, each kind named once with its ranks and opening those searches' workings
+              (see:
+              The month's changes stand grouped by strategy under its pills and a search that found nothing is a name in its strategy's one line).
+            - The sweep reads each pill's count, each group's and each searches line off the stored rows of the run again.
+            - A month tested again reads its newest run. A line beneath the month's names each earlier test by its day with the
+              strategies whose old rules it measured, and opens it with its own changes under a line in red (see:
+              A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured).
+            - The opening card said every search was a change tested, 118 beside the 71 the card beneath counts. It says tried.
+            - The reasons' records, the sessions before the earnings correction, the near misses and the waiting variants are
+              each worked once until the store is written, by the same arithmetic, for the Run page and Tonight.
+Checked:    read back over a constructed store at 1440 and a true 390 in both palettes: all seven strategies and each pill on
+            each index, a strategy nothing was tried for, one whose searches all found nothing, the choice kept going back and
+            on a refresh, a kind's name opening its three searches, and the earlier run opened. No page ran past its width. Two
+            repairs came of looking: a name ending in s taking the apostrophe alone, and the heading wrapping evenly on a phone.
+No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
+Tests:      six new and five changed. 4770 to 4776, read off the suite's own list. The first full run was red on two, each
+            holding the script's list of the presses that keep their card where it stood, which the pills join.
+Mutated:    the rule, stated before the run: one of each rule the correction adds. A search drawn as a row; a pill counting its
+            searches; a pill drawing every strategy but its own; the groups out of their order; the searches' names read off
+            the changes; the sweep counting every row; the month's oldest run read; an earlier run marked by the rules that did
+            not move; the opening card's word; the reasons' records worked each time. Ten red, each restored byte for byte.
+Claims:     1891, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4776 of 4776 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the Run page's time, read by the next sweep of every page; the one card without odds, its cause put to the operator
+            before anything is built; the accounts' stop too close judged from the price paid, with the list of the trades it
+            changes; 24.61, which comes next; one clean sweep of every page over the main commit the fresh session reviews,
+            which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's
+            sign-off, owed and done later in a session of its own.
+
+### 24.63 - correction: the S&P 500's monthly test runs past its short-term dip   2026-12-14
+
+Found:      December's monthly test, run again on the operator's word, stopped at 10:58 am ET after 35 minutes on the S&P 500, its
+            first index, with "The given key 'windowSessions' was not present in the dictionary", and stored nothing. The
+            redesign of this checkpoint has the tester read what each of the index's swing rules trades off its live
+            registration, and that reading took every rule but the pullback for the breakout or the drift, so the dip, the last
+            of the four, was read as a drift and has no such parameter. January's run would have stopped the same way. No test
+            ran the whole monthly test with a live dip registered.
+Built:      a rule read on no sweep's grid, the dip's and the books', stands at the setting its approval stored, as it did before
+            the redesign (see: A monthly test measures the rule trading at its start and the page names the revision it measured).
+Looked:     the rest of the tester's path the redesign changed is the pullback's, the breakout's and the drift's, each past the
+            fault's place in the failed run's own log. The S&P 400's and 600's read nothing the redesign moved.
+No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
+Tests:      three new and one longer. 4776 to 4779, read off the suite's own list. The whole monthly test runs to its end over a
+            constructed history on each of the three indices with every family's live rule registered, and stores a change of
+            each of the four swing families.
+Mutated:    the rule, stated before the run: the one branch the correction adds, taken back to leave the dip where it was. Red on
+            two, the S&P 500's whole run ending on December's own fault; restored byte for byte.
+Claims:     1891, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4779 of 4779 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    December's seven commands, run again once this merges; what the correction above carries.

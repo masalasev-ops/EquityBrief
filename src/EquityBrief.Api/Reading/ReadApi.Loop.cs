@@ -1,5 +1,6 @@
 using System.Globalization;
 using EquityBrief.Core.Loop;
+using EquityBrief.Web.App;
 using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Api.Reading;
@@ -11,10 +12,10 @@ public sealed partial class ReadApi
 {
     const string LoopMonthsOf = "SELECT DISTINCT month FROM loop_run WHERE index_code = $index ORDER BY month DESC;";
 
-    // The newest run by the order the runs were written, as every read of the newest run is taken.
+    // A month's runs by the order they were written, the newest first, as every read of the newest run is taken.
     const string LoopRunOf = @"
         SELECT run_id, month, index_code, through, started_at, folds FROM loop_run
-        WHERE index_code = $index AND month = $month ORDER BY rowid DESC LIMIT 1;";
+        WHERE index_code = $index AND month = $month ORDER BY rowid DESC;";
 
     const string LoopProposalsOf = @"
         SELECT family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out
@@ -140,7 +141,10 @@ public sealed partial class ReadApi
         return months;
     }
 
-    public async Task<LoopRunRow?> LoopRunAsync(string index, string month)
+    public async Task<LoopRunRow?> LoopRunAsync(string index, string month) => (await LoopRunsAsync(index, month)).FirstOrDefault();
+
+    // Every run a month holds on an index, the newest first.
+    public async Task<IReadOnlyList<LoopRunRow>> LoopRunsAsync(string index, string month)
     {
         await using var connection = Open();
         await using var command = connection.CreateCommand();
@@ -149,17 +153,41 @@ public sealed partial class ReadApi
         command.Parameters.AddWithValue("$index", index);
         command.Parameters.AddWithValue("$month", month);
 
+        var runs = new List<LoopRunRow>();
+
         await using var reader = await command.ExecuteReaderAsync();
 
-        return await reader.ReadAsync()
-            ? new LoopRunRow(
+        while (await reader.ReadAsync())
+        {
+            runs.Add(new LoopRunRow(
                 reader.GetString(0),
                 reader.GetString(1),
                 reader.GetString(2),
                 DateOnly.ParseExact(reader.GetString(3), "yyyy-MM-dd", CultureInfo.InvariantCulture),
                 reader.GetString(4),
-                reader.GetInt32(5))
-            : null;
+                reader.GetInt32(5)));
+        }
+
+        return runs;
+    }
+
+    // A month's runs with the rules each measured, read only where the month was tested more than once.
+    // see: A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured
+    public async Task<IReadOnlyList<MonthTest>> MonthTestsAsync(IReadOnlyList<LoopRunRow> runs)
+    {
+        if (runs.Count < 2)
+        {
+            return [];
+        }
+
+        var read = new List<(LoopRunRow, DateOnly, IReadOnlyList<LoopProposalRow>)>();
+
+        foreach (var run in runs)
+        {
+            read.Add((run, clock.SessionDateAt(StampOf(run.StartedAt)), await LoopProposalsAsync(run)));
+        }
+
+        return SinglePageApp.MonthTests(read);
     }
 
     public async Task<IReadOnlyList<LoopProposalRow>> LoopProposalsAsync(LoopRunRow run)

@@ -22,7 +22,9 @@ public sealed partial class ReadApi
         GROUP BY w.id
         ORDER BY w.id;";
 
-    public async Task<IReadOnlyList<WaitingVariantRow>> WaitingVariantsAsync()
+    public Task<IReadOnlyList<WaitingVariantRow>> WaitingVariantsAsync() => KeptAsync("waiting-variants", ReadWaitingVariantsAsync);
+
+    async Task<IReadOnlyList<WaitingVariantRow>> ReadWaitingVariantsAsync()
     {
         var rows = new List<WaitingVariantRow>();
 
