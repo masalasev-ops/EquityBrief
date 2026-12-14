@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/BUILD_PLAN.md - the tester's stage, 24.62, planned at the 24.62 ruling
+The operator's ruling of 2026-12-13 (see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike). Added: 24.62's section, its claims, its visible output and its place ahead of 24.45.
+
+Was, the last of the claims still to come: "- about 3 at 24.61, the long test's rows, the paper variants' row and the case page's row of the take-profit decision."
+Was, the pair's end: "Their second order of that day adds 24.60d, and their third changes it, counting none."
+Was, the visible output's end: "At 24.61 each running rule's long test selling at the take-profit during the day beside its close-based result, its paper variant, and both on the case for promotion."
+Was, the 24.45 bullet: "and after the take-profit stage, 24.61, which their ruling of 2026-12-08 makes the first stage after the sign-off (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator); 24.44 does not wait for it"
+
 ### 2026-12-13 - .claude/rules/scripts.md - the forms of the newest entry's Verified line the phase report reads, at the 19.14 correction
 The phase report read one of the two forms the record writes, so no entry's figures were held from the pull request that began writing the other (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run).
 

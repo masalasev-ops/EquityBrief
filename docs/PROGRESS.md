@@ -14949,3 +14949,20 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    three clean sweeps after a night in a row and one clean sweep of every page on this build, which phase 24's sign-off
             waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done
             later in a session of its own.
+
+### 24.62 ruling - the tester leaves out the trades the paper accounts would refuse, planned and not built   2026-12-13
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answer of 2026-12-13, word for word in
+            `prompts/2026-12-13-24.0-stage-24.62-tester-leaves-out-refused-trades.md`: "Yes, the tester should leave out
+            trades my paper accounts would refuse, with its own decision. Do not build it now. Plan it so it is in place
+            before I am asked to accept any rule change, and tell me if that conflicts with the freeze to 6 Feb. Until then,
+            mark any proposed change that counts such trades, or tell me if the tool cannot show that yet."
+Ruled:      a decision of its own, and 24.62 in `BUILD_PLAN.md` after 24.61 and ahead of 24.45, with its done condition and a
+            guard that offers no change for approval whose test counted such trades. No conflict with the freeze found: no
+            rule's version pins the tester's walks, and an approval is refused until 2027-02-06 already. The tool cannot mark
+            such a change until the stage lands, since a test's totals are stored and its trades are not.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    24.62, to be built on the operator's word.
