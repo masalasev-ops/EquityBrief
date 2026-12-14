@@ -10,7 +10,10 @@ public sealed record PlacedIdea(string Index, string Family, string Line, string
 // The loop's state since the monthly run before the newest: the day it ran, how many ideas passed since, the nearest misses with
 // what the researcher tried next on each one's setup, how many of the researcher's weeks failed and ran, and the next week's
 // day.
-public sealed record StuckView(DateOnly? Since, int Passed, IReadOnlyList<(NearMissRow Miss, PlacedIdea? Next)> Nearest, int FailedWeeks, int Weeks, DateOnly NextWeek);
+//
+// Beside them what its tiles count: every near miss since, the bar the newest idea tested on the index had to clear, and the
+// researcher's weeks since the newest idea passed on it, none where none ever has.
+public sealed record StuckView(DateOnly? Since, int Passed, IReadOnlyList<(NearMissRow Miss, PlacedIdea? Next)> Nearest, int FailedWeeks, int Weeks, DateOnly NextWeek, int Misses = 0, double? Bar = null, int? WeeksSincePass = null);
 
 // Never stuck: where no idea has passed since the monthly run before the newest, the page says so and names the nearest misses,
 // those closest to the bar, each with the first idea the researcher placed on its setup and index after it was tested; and it
@@ -50,6 +53,6 @@ public static class NeverStuck
     }
 
     // The view over what the store holds since the monthly run before the newest.
-    public static StuckView Of(DateOnly? since, int passed, IReadOnlyList<NearMissRow> misses, IReadOnlyList<PlacedIdea> placed, int failedWeeks, int weeks, DateTimeOffset now) =>
-        new(since, passed, [.. Nearest(misses).Select(miss => (miss, NextFrom(miss, placed)))], failedWeeks, weeks, NextWeek(now));
+    public static StuckView Of(DateOnly? since, int passed, IReadOnlyList<NearMissRow> misses, IReadOnlyList<PlacedIdea> placed, int failedWeeks, int weeks, DateTimeOffset now, double? bar = null, int? weeksSincePass = null) =>
+        new(since, passed, [.. Nearest(misses).Select(miss => (miss, NextFrom(miss, placed)))], failedWeeks, weeks, NextWeek(now), misses.Count, bar, weeksSincePass);
 }

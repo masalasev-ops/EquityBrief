@@ -8,7 +8,7 @@ namespace EquityBrief.Api.Reading;
 public sealed partial class ReadApi
 {
     const string LongSearchesOn = @"
-        SELECT family, through, first_test_year, words, current_words, units, adjusted, better, counted, searches, passed, fund_edge, current_fund_edge, rule_left_out, change_left_out
+        SELECT family, through, first_test_year, words, current_words, units, adjusted, better, counted, searches, passed, fund_edge, current_fund_edge, rule_left_out, change_left_out, (SELECT MIN(started_at) FROM run_log WHERE run_log.run_id = long_search.run_id)
         FROM long_search WHERE rowid IN (SELECT MAX(rowid) FROM long_search WHERE index_code = $index GROUP BY family)
         ORDER BY family;";
 
@@ -48,6 +48,7 @@ public sealed partial class ReadApi
                     FundEdge = reader.IsDBNull(11) ? null : reader.GetDouble(11),
                     CurrentFundEdge = reader.IsDBNull(12) ? null : reader.GetDouble(12),
                     LeftOut = Core.Loop.LeftOutCounts.Of(reader.IsDBNull(13) ? null : reader.GetInt32(13), reader.IsDBNull(14) ? null : reader.GetInt32(14)),
+                    StartedAt = reader.IsDBNull(15) ? null : StampOf(reader.GetString(15)),
                 });
             }
         }

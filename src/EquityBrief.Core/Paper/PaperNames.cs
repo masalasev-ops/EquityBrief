@@ -8,12 +8,19 @@ namespace EquityBrief.Core.Paper;
 public static class PaperNames
 {
     // The one change a variant is named by.
-    public static ChangeLine? NamedChange(PaperAccountView variant) =>
-        variant.Differences.FirstOrDefault(change => change.Key != "hooks") ?? variant.Differences.FirstOrDefault();
+    public static ChangeLine? NamedChange(PaperAccountView variant) => NamedChange(variant.Differences);
 
-    // A variant named by its one change as a sentence.
-    public static string VariantName(PaperAccountView variant) =>
-        NamedChange(variant)?.Sentence ?? Capitalised((variant.Changes ?? variant.Name).Replace(" · ", "; ", StringComparison.Ordinal));
+    public static ChangeLine? NamedChange(IReadOnlyList<ChangeLine> differences) =>
+        differences.FirstOrDefault(change => change.Key != "hooks") ?? differences.FirstOrDefault();
+
+    // A variant named by its one change as a sentence, with what tells it from another of its family named by the same one.
+    // see: No two variants of a strategy are drawn under one name
+    public static string VariantName(PaperAccountView variant)
+    {
+        var named = NamedChange(variant)?.Sentence ?? Capitalised((variant.Changes ?? variant.Name).Replace(" · ", "; ", StringComparison.Ordinal));
+
+        return variant.Apart is { } apart && apart != named ? RuleSentences.Joined([named, apart]) : named;
+    }
 
     // The settings a variant differs in beside the one it is named by.
     public static IReadOnlyList<ChangeLine> AlsoDiffers(PaperAccountView variant) =>

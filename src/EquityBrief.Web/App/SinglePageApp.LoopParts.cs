@@ -5,8 +5,8 @@ namespace EquityBrief.Web.App;
 
 // The Improvement loop's pages of their own beside the month's: the researcher's week, your ideas, every idea ever tested and
 // the tests on the long history, each at the loop's address naming its part, listed in the menu under the Improvement loop and
-// linked from the foot of the month's page.
-// see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+// in the tabs every one of its pages stands under.
+// see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 public sealed partial class SinglePageApp
 {
     public const string LoopResearchPart = "research";
@@ -27,9 +27,9 @@ public sealed partial class SinglePageApp
 
     public static bool IsLoopPage(string? part) => part is not null && LoopPages.Any(page => page.Part == part);
 
-    // A page of its own: its name and index at the top, the index's choice, the way back to the month's page and its cards,
-    // which say their own words and keep each idea's line as tested.
-    public static string LoopPartPage(UniverseChoice reading, string selector, string part, string cards)
+    // A page of its own: its name and index at the top, the index's choice, the loop's tabs and strip and its cards, which say
+    // their own words and keep each idea's line as tested.
+    public static string LoopPartPage(UniverseChoice reading, string selector, string part, string cards, LoopFrame? frame = null)
     {
         var name = LoopPages.First(page => page.Part == part).Name;
         var heading = name + ": " + reading.Titled;
@@ -37,7 +37,7 @@ public sealed partial class SinglePageApp
 
         html.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", Escaped(LoopPages.First(page => page.Part == part).Holds)));
         html.Append(selector);
-        html.Append($"<p class=\"cu-back\"><a href=\"{LoopRoute}?universe={reading.Word}\" data-back>Back to the {Escaped(MarkRenderer.CheckUpName)}</a></p>");
+        html.Append(LoopTop(reading, part, frame ?? new LoopFrame([], [])));
 
         return ReaderText.Page(html.ToString()) + cards + "</section>";
     }

@@ -46,7 +46,7 @@ public partial class ReadSurface
 
         foreach (var (family, label) in new[] { (ImprovingRule.Name, ImprovingRule.Label), (DipRule.Name, SetupFamilies.Dips.Label), (QualityRule.Name, QualityRule.Label), (HeavyweightRule.Name, "Sector heavyweights") })
         {
-            Assert.Contains(">" + label + "<", Card(page, "loop-" + family), StringComparison.Ordinal);
+            Assert.Contains(">" + label + ": this month's changes, by where they came from<", Card(page, "loop-" + family), StringComparison.Ordinal);
         }
 
         // The fundamentals-first family's proposal, passing with a change, is drawn nowhere and put to no one.
@@ -54,7 +54,7 @@ public partial class ReadSurface
 
         // From 21.16 the dip's exit passed and states its change, which the dip's night reads: its finding is drawn with no
         // words saying it is not put.
-        var dip = Card(page, "loop-dip");
+        var dip = Card(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&strategy=dip")), "loop-workings");
 
         Assert.Contains("a target at 1.5 risks read more", dip, StringComparison.Ordinal);
         Assert.DoesNotContain("not put to you, since", dip, StringComparison.Ordinal);

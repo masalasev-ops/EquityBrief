@@ -194,7 +194,7 @@ public sealed partial class SinglePageApp
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
     public static string HomeDueLine(DateOnly? today, bool decided = false) =>
         today is { } day && EquityBrief.Core.Paper.TakeProfitDue.OnHome(day, decided)
-            ? Invariant($"<p class=\"home-due\" data-due=\"{EquityBrief.Core.Paper.TakeProfitDue.DecidedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">{Escaped(EquityBrief.Core.Paper.TakeProfitDue.HomeLine)} <a href=\"{CaseRoute}#take-profit-due\">See the case.</a></p>")
+            ? Invariant($"<p class=\"home-due\" data-due=\"{EquityBrief.Core.Paper.TakeProfitDue.DecidedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}\">{Escaped(EquityBrief.Core.Paper.TakeProfitDue.HomeLine)} <a href=\"{CaseRoute}?{OpensAtKey}={TakeProfitDueAt}\">See the case.</a></p>")
             : string.Empty;
 
     static string Short(DateOnly day) => day.ToString("d MMM", CultureInfo.InvariantCulture);

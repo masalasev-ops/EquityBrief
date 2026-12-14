@@ -5722,6 +5722,23 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed run a change whose test stored 31 and 6 left out drawn with both counts and its approval offered, one whose test stored none drawn as counting such trades and offered its decline alone, and over a constructed search each family's change drawn with its counts and, its counts taken away, as counting such trades",
             ByReadSurface),
+        // The Loop page's tabs, its month in one line, its changes placed and its strategies a pill each.
+        [CheckReach.Key(LoopPage, "The tabs and the strip")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store on each of the three indices the eight tabs read off every page of the loop in their order with the page's own marked and the index and the month kept in each address, the notebook's count held to its rows, the take-profit stage's line and the choice of monthly run with each run's month",
+            ByReadSurface),
+        [CheckReach.Key(LoopPage, "The month in one line")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed month the five steps of the funnel counted by hand, each strategy's row with its revision and since when, its searches and those that found nothing, its nearest change with its stored chance placed on the scale by hand and the bar's mark, its lead, its four checks met or missed and its nearest change of each run, a test of an earlier revision named in red, and a figure planted on the page found by the sweep",
+            ByReadSurface),
+        [CheckReach.Key(LoopPage, "Every change placed")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed month every real change a mark with its stored chance and lead and no search that tested none, the holding strategies' on a plot of their own, each mark opening its change on its strategy's page, and a planted figure found by the sweep",
+            ByReadSurface),
+        [CheckReach.Key(LoopPage, "One strategy at a time")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store each of the seven strategies on each of the three indices read back under its pills with its own marked, its rule today, its changes by where they came from, its nearest change by year and by run and its workings, a test of an earlier revision named in red, and every item of the ten pages as they stood found by its mark, one taken away shown to be missed",
+            ByReadSurface),
         [CheckReach.Key(FailureTable, "A change whose test counts trades the paper accounts would refuse")] = new Scoped(
             Verdict.Pass,
             "over constructed stores an approval and a Promote posted for a change whose test holds no count refused with the line's words and nothing written, its decline written and an approval of another change beside it written, and the case drawn with Keep alone",
@@ -8823,6 +8840,10 @@ internal static class Scope
         [CheckReach.Key("15.26 The AI stock picker", "Where each account's result came from")] = "25.11",
         [CheckReach.Key(LoopPage, "Beside the four checks")] = "25.12",
         [CheckReach.Key(LoopPage, "What a test left out")] = "24.62",
+        [CheckReach.Key(LoopPage, "The tabs and the strip")] = "24.63",
+        [CheckReach.Key(LoopPage, "The month in one line")] = "24.63",
+        [CheckReach.Key(LoopPage, "Every change placed")] = "24.63",
+        [CheckReach.Key(LoopPage, "One strategy at a time")] = "24.63",
         [CheckReach.Key("15.10 Run", "Is everything running")] = "24.59",
         [CheckReach.Key(LoopPage, "Still being judged")] = "24.59",
         [CheckReach.Key(LoopPage, "The month's changes")] = "24.59",

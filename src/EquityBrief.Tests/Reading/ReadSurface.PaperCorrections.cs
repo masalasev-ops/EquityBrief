@@ -50,7 +50,13 @@ public partial class ReadSurface
     {
         // What the system bought stands on the read-only copy alone, Accounts a statement.
         var paper = PaperPageOf(new PaperPageView([], [BlockTrade()], [], [], new PaperNotBought([]), [], null), new MarkRenderer { Copying = true });
-        var loop =WebUtility.HtmlDecode(ReaderText.Page(new MarkRenderer().LoopSummary([], family => family)));
+        var loop = WebUtility.HtmlDecode(ReaderText.Page(new MarkRenderer().LoopStrategies(
+            new EquityBrief.Core.Loop.LoopRunRow("run", "2026-10", "MID", new DateOnly(2026, 10, 1), "2026-10-01T12:00:00Z", 5),
+            [],
+            new Dictionary<string, IReadOnlyList<EquityBrief.Core.Loop.LoopProposalRow>>(),
+            new Dictionary<string, LoopStanding>(),
+            new Dictionary<string, IReadOnlyList<LoopNearest>>(),
+            (family, _) => family)));
 
         static IEnumerable<string> Doubled(string html) =>
             Regex.Matches(Regex.Replace(html, "<[^>]*>", "|"), @"\b([A-Za-z]{3,}) \1\b", RegexOptions.IgnoreCase).Select(match => match.Value);
@@ -58,7 +64,7 @@ public partial class ReadSurface
         Assert.Empty(Doubled(paper));
         Assert.Empty(Doubled(loop));
         Assert.Contains("the setup whose running revision bought it, in that setup's own account", paper, StringComparison.Ordinal);
-        Assert.Contains("What it does", loop, StringComparison.Ordinal);
+        Assert.Contains("Today's rule", loop, StringComparison.Ordinal);
     }
 
     // The breakout's live rule registered on 2026-11-03, its version's first session that day, and a replay under its version

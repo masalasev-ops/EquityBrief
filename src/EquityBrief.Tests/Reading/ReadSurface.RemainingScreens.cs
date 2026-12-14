@@ -245,14 +245,14 @@ public partial class ReadSurface
         Assert.Equal(
             ["pullback", "breakout", "drift", "improving", "dip", "heavyweight", "quality"],
             Regex.Matches(summary, "<tr data-family=\"([^\"]+)\" data-tested").Select(match => match.Groups[1].Value));
-        Assert.Contains("<tr data-family=\"pullback\" data-tested=\"2\" data-strongest=\"winners against losers, ranked 1\" data-put=\"winners against losers, ranked 1\">", summary, StringComparison.Ordinal);
+        Assert.Contains("<tr data-family=\"pullback\" data-tested=\"2\" data-strongest=\"winners against losers, ranked 1\" data-put=\"winners against losers, ranked 1\" data-stored=\"loop_proposal|", summary, StringComparison.Ordinal);
         Assert.Contains("href=\"#/loop?universe=400&month=2026-10&strategy=pullback\" data-family-page=\"pullback\"", summary, StringComparison.Ordinal);
 
         // The change put to you draws its presses in the card of what passed, and its strategy's line says it waits.
         Assert.Contains("class=\"loop-press\"", Card(page, "loop-passed"), StringComparison.Ordinal);
-        Assert.Contains("<td class=\"cu-result\" data-result=\"waiting\">Waiting for you</td>", Regex.Match(summary, "<tr data-family=\"pullback\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"cu-result\" data-result=\"none\">No change</td>", Regex.Match(summary, "<tr data-family=\"breakout\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
-        Assert.Contains("<td class=\"cu-result\" data-result=\"none\">Nothing tried</td>", Regex.Match(summary, "<tr data-family=\"drift\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"waiting\">Waiting for you</td>", Regex.Match(summary, "<tr data-family=\"pullback\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">No change</td>", Regex.Match(summary, "<tr data-family=\"breakout\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
+        Assert.Contains("<td class=\"cu-result\" data-h=\"This month\" data-result=\"none\">Nothing tried</td>", Regex.Match(summary, "<tr data-family=\"drift\".*?</tr>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
 
         // A strategy's full workings draw the strongest change's meter against the bar.
         Assert.Contains("data-adjusted=\"0.0001\" data-held=\"true\"", page, StringComparison.Ordinal);
@@ -270,7 +270,7 @@ public partial class ReadSurface
 
         // The Fundamentals family is a row and a card as every family is, its one proposal drawn from the run under its own
         // name and nothing said of a checkpoint.
-        Assert.Contains("<tr data-family=\"improving\" data-tested=\"1\" data-strongest=\"the grid\" data-put=\"none\">", summary, StringComparison.Ordinal);
+        Assert.Contains("<tr data-family=\"improving\" data-tested=\"1\" data-strongest=\"the grid\" data-put=\"none\" data-stored=\"loop_proposal|", summary, StringComparison.Ordinal);
         Assert.Contains("data-card=\"loop-improving\"", page, StringComparison.Ordinal);
         Assert.Single(Blocks(page, "<details class=\"loop-row\" data-family=\"improving\" data-proposal=\"the grid\">.*?</details>"));
         Assert.DoesNotContain("21.5", page, StringComparison.Ordinal);

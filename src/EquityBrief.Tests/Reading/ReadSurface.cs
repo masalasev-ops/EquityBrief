@@ -266,6 +266,9 @@ public partial class ReadSurface
             // What a change's test left out because the paper accounts would refuse it.
             .. LeftOutRows,
 
+            // The Loop page's tabs, its month in one line, its changes placed and its strategies a pill each.
+            .. LoopRedesignRows,
+
             // From 24.58 a plan's place in its list and a stock's one page.
             .. StockPageRows,
 

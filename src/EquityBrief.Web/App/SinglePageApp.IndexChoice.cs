@@ -8,7 +8,7 @@ public sealed partial class SinglePageApp
     // The addresses that read an index, whole and by how they begin.
     public static IReadOnlyList<string> IndexRoutes { get; } =
     [
-        HomeRoute, TonightRoute, ReachedRoute, LedgerRoute, LoopRoute, ReviewRoute, ResearchedRoute,
+        HomeRoute, TonightRoute, ReachedRoute, LedgerRoute, LoopRoute, CaseRoute, ReviewRoute, ResearchedRoute,
         PickerTabRoute, PickerTradesRoute, PickerNightsRoute, PickerLearnsRoute,
         PaperOrdersRoute, PaperAccountsRoute, PaperMineRoute,
     ];

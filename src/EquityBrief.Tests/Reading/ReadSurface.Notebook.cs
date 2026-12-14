@@ -36,28 +36,29 @@ public partial class ReadSurface
         var notebook = Blocks(small, "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
         Assert.Contains("<h2>Every idea ever tested</h2>", notebook, StringComparison.Ordinal);
-        // Folded closed under its counts, the passes said beneath and the rows paged twenty at a time.
-        // see: The notebook opens folded under its counts, its rows paged twenty at a time
-        Assert.Contains("<details class=\"fold notebook-fold\" data-notebook-fold><summary><span data-summary data-notebook=\"count\">2 ideas on the S&P 600 and 1 of your own that name no index yet: 1 near misses, 1 failed, 1 waiting.</span></summary>", notebook, StringComparison.Ordinal);
+        // Open under its counts and four questions, the passes said beneath and the rows paged twenty at a time.
+        // see: Every idea ever tested stands open on its own page, its counts first and a search and three choices narrowing it
+        Assert.Contains("<p data-summary data-notebook=\"count\">2 ideas on the S&P 600 and 1 of your own that name no index yet: 1 came one check short, 1 failed, 1 waiting to be tested.</p>", notebook, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-notebook-fold", notebook, StringComparison.Ordinal);
         Assert.Contains("<span data-count-of=\"notebook\" data-count=\"3\" data-count-shown=\"3\">Showing 1 to 3 of 3</span>, newest first, 20 a page.", notebook, StringComparison.Ordinal);
         Assert.DoesNotContain("notebook-paging", notebook, StringComparison.Ordinal);
 
         // Newest first by the day each was tested, or entered where no test dates it: the researcher's tested 20 Nov, the
         // operator's entered 15 Nov, the monthly run's tested 7 Nov.
-        Assert.Equal(["near miss", "waiting", "failed"], [.. Regex.Matches(notebook, "<tr data-verdict=\"([a-z ]+)\" data-row-of=\"notebook\">").Select(match => match.Groups[1].Value)]);
+        Assert.Equal(["near miss", "waiting", "failed"], [.. Regex.Matches(notebook, "<tr data-verdict=\"([a-z ]+)\" data-row-of=\"notebook\"[ >]").Select(match => match.Groups[1].Value)]);
         Assert.Contains("<td data-h=\"Tested\" class=\"num\">20 Nov 2026</td><td data-h=\"From\">The researcher</td>", notebook, StringComparison.Ordinal);
         // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
         Assert.Contains("<td data-h=\"The idea\">Pullbacks to support, S&P 600, only where against its sector over 1 month in the top 5 tenths of the index.<details class=\"idea-tested\" data-as-tested><summary>As tested</summary><code class=\"idea-line\">event pullback(600) · if [against its sector over 1 month] above tenth 5 · buy next open", notebook, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">+$0.11</td><td data-h=\"From 2019\" class=\"r num\">+$0.05</td><td data-h=\"Verdict and why\"><b>Near miss</b> Its result is unlikely to be luck (about 1 in 610); it needed odds under 1 in 1,040.</td>", notebook, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"From\">You</td><td data-h=\"The idea\">Keep the last part instead of selling it all.</td><td data-h=\"2005 to 2018\" class=\"r num\">not yet</td>", notebook, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">-</td><td data-h=\"From 2019\" class=\"r num\">-</td><td data-h=\"Verdict and why\"><b>Failed</b> Fell short on its own test.</td>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">+$0.11</td><td data-h=\"From 2019\" class=\"r num\">+$0.05</td><td data-h=\"Chance it is luck\" class=\"num\">About 1 in 620</td><td data-h=\"Verdict and why\"><b>One check short</b> Its result is unlikely to be luck (about 1 in 610); it needed odds under 1 in 1,040.</td>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"From\">You</td><td data-h=\"Strategy\"><span class=\"lm-small\">none named</span></td><td data-h=\"The idea\">Keep the last part instead of selling it all.</td><td data-h=\"2005 to 2018\" class=\"r num\">not yet</td>", notebook, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"2005 to 2018\" class=\"r num\">-</td><td data-h=\"From 2019\" class=\"r num\">-</td><td data-h=\"Chance it is luck\" class=\"num\">About 1 in 5</td><td data-h=\"Verdict and why\"><b>Failed</b> Fell short on its own test.</td>", notebook, StringComparison.Ordinal);
         Assert.DoesNotContain("An S&P 500 idea", notebook, StringComparison.Ordinal);
 
         // The S&P 500's page draws its own idea and the operator's, and an index holding none draws only the operator's.
         var large = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=500&part=notebook")), "<section class=\"card\" data-card=\"loop-notebook\">.*?</section>").Single();
 
         // Its pass is a search's over the long history, the kind that runs by itself, and the count says so.
-        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed (1 of them the kind that runs by itself), 1 waiting.</span>", large, StringComparison.Ordinal);
+        Assert.Contains("1 idea on the S&P 500 and 1 of your own that name no index yet: 1 passed (1 of them the kind that runs by itself), 1 waiting to be tested.</p>", large, StringComparison.Ordinal);
         Assert.Contains("<span data-count-of=\"notebook\" data-count=\"2\" data-count-shown=\"2\">Showing 1 to 2 of 2</span>", large, StringComparison.Ordinal);
 
         using var empty = new TemporaryStore().Migrated();

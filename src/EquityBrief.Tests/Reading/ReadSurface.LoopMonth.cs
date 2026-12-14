@@ -9,24 +9,25 @@ using EquityBrief.Web.Marks;
 namespace EquityBrief.Tests.Reading;
 
 // read-surface: the Improvement loop's opening read off its rendered page over a constructed store. The changes still being
-// judged stand first, an earlier month's pass drawn there only where a variant registered from it runs on paper; the month's
-// changes follow as one table, passed first and then nearest the bar; and the researcher's week, your ideas, every idea ever
-// tested and the tests on the long history each stand on a page of their own, linked from the opening and the menu.
-// see: The Improvement loop opens on the changes still being judged and then the month's changes as one table nearest the bar first
+// judged stand above the month's changes, an earlier month's pass drawn there only where a variant registered from it runs on
+// paper; the month's changes follow as one table, passed first and then nearest the bar; and the researcher's week, your
+// ideas, every idea ever tested and the tests on the long history each stand on a page of their own, a tab of every page.
+// see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 public partial class ReadSurface
 {
-    // A learned score's change whose test counted no year says it was no real test, its readings blank, and that it is tested
-    // again after their refill; a change with no score that counted no year, and a learned score's that counted its years,
-    // are verdicts as before.
-    // see: A learned score's change whose test counted no year says it was no real test, its readings blank, and is tested again after their refill
+    // A learned score's change whose own side held no trade says it was no real test, its readings blank, and that it is tested
+    // again after their refill; a change with no score is a verdict as before, and so is a learned score's that held trades,
+    // one counting no year among them, which says why no year could be counted.
+    // see: A learned score's change is said to be no real test only where its own side held no trade
     [Fact]
-    public void ALearnedScoresChangeTestedOverNoYearSaysItWasNoRealTestItsReadingsBlank()
+    public void ALearnedScoresChangeHoldingNoTradeSaysItWasNoRealTestAndOneHoldingTradesIsJudged()
     {
         const string Scored = "{\"hooks\":{\"score_return_twelve_less_one\":0.4,\"score_strength_twelve_less_one\":0.3,\"score_floor\":0.5}}";
         var blank = new LoopProposalRow("quality", "a learned score", "the change", "today", "points", 0, 19, null, false, false, 0, 0, null, false, null, 0, false, null, Scored);
         var plain = blank with { Proposal = "a wider floor", Change = "{\"hooks\":{\"floor\":2}}" };
-        var counted = blank with { Proposal = "a learned score counted", Counted = 4, Better = 1 };
-        var table = WebUtility.HtmlDecode(new MarkRenderer().CheckUpMonthTable("2026-12", [blank, plain, counted], family => "#/loop"));
+        var counted = blank with { Proposal = "a learned score counted", Units = 58, Counted = 4, Better = 1 };
+        var few = blank with { Proposal = "a learned score of few trades", Unit = "risks", Units = 41 };
+        var table = WebUtility.HtmlDecode(new MarkRenderer().CheckUpMonthTable("2026-12", [blank, plain, counted, few], (_, _) => "#/loop"));
 
         string Row(string proposal) => Regex.Match(table, $"<tr data-row-of=\"loop-month\" data-family=\"quality\" data-proposal=\"{Regex.Escape(proposal)}\".*?</tr>", RegexOptions.Singleline).Value;
 
@@ -36,6 +37,11 @@ public partial class ReadSurface
         Assert.Contains(">Failed: 0 of 4 checks met</b>", Row("a wider floor"), StringComparison.Ordinal);
         Assert.Contains(">Failed: 0 of 4 checks met</b>", Row("a learned score counted"), StringComparison.Ordinal);
         Assert.DoesNotContain(MarkRenderer.BlankReadingsWords, Row("a wider floor"), StringComparison.Ordinal);
+
+        // One that held trades and counted no year was tested, and says why none counted.
+        Assert.Contains("data-verdict=\"failed\"", Row("a learned score of few trades"), StringComparison.Ordinal);
+        Assert.Contains($"No full year held {LoopScreens.YearTrades} trades on each side, so no year could be counted.", Row("a learned score of few trades"), StringComparison.Ordinal);
+        Assert.DoesNotContain("No full year held", Row("a learned score counted"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,7 +53,8 @@ public partial class ReadSurface
 
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
-        // Five changes tried, the pass first, then the two near misses by their chance of luck, then the two that failed.
+        // Five searches, the pass first, then the two near misses by their chance of luck, then the two that found nothing better
+        // than today's rule, which tested no change.
         var rows = Regex.Matches(opening, "<tr data-row-of=\"loop-month\" data-family=\"([^\"]+)\" data-proposal=\"([^\"]+)\" data-verdict=\"([a-z]+)\">");
 
         Assert.Contains("data-count-of=\"loop-month\" data-count=\"5\"", opening, StringComparison.Ordinal);
@@ -58,14 +65,14 @@ public partial class ReadSurface
         Assert.Equal(
             ["the autopsy's exit, ranked 1", "the autopsy's exit, ranked 2"],
             rows.Skip(3).Select(row => row.Groups[2].Value).Order(StringComparer.Ordinal));
-        Assert.Equal(["passed", "near", "near", "failed", "failed"], rows.Select(row => row.Groups[3].Value));
+        Assert.Equal(["passed", "near", "near", "nothing", "nothing"], rows.Select(row => row.Groups[3].Value));
 
         // Each verdict in words, a near miss naming the one check it missed and a failure how many it met.
         Assert.Contains(">Passed</b>", opening, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Count(opening, $">{MarkRenderer.NearMissWords}: too likely to be luck</b>"));
-        Assert.Equal("One step short", MarkRenderer.NearMissWords);
-        Assert.Equal(2, Regex.Count(opening, ">Failed: 1 of 4 checks met</b>"));
-        Assert.Contains("<a href=\"#/loop?universe=400&month=2026-10&strategy=breakout\">", opening, StringComparison.Ordinal);
+        Assert.Equal("One check short", MarkRenderer.NearMissWords);
+        Assert.Equal(2, Regex.Count(opening, $"data-verdict=\"nothing\">{MarkRenderer.NothingToChange}</b>"));
+        Assert.Contains("<a href=\"#/loop?universe=400&month=2026-10&strategy=breakout&change=the%20grid\">", opening, StringComparison.Ordinal);
 
         // No earlier month passed a change, so the changes still being judged say none, and stand above the month's table.
         Assert.Contains("No change that passed an earlier month is still running on paper", opening, StringComparison.Ordinal);
@@ -110,7 +117,7 @@ public partial class ReadSurface
 
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
-        // The opening draws none of the four pages' cards and links each, the month kept.
+        // The opening draws none of the four pages' cards and links each by its tab.
         foreach (var card in new[] { "loop-research", "loop-stuck", "loop-idea-box", "loop-notebook", "loop-recipes", "loop-ranges", "loop-pullbacks" })
         {
             Assert.DoesNotContain($"data-card=\"{card}\"", opening, StringComparison.Ordinal);
@@ -118,10 +125,10 @@ public partial class ReadSurface
 
         foreach (var (part, _, _) in SinglePageApp.LoopPages)
         {
-            Assert.Contains($"href=\"#/loop?universe=400&month=2026-10&part={part}\"", opening, StringComparison.Ordinal);
+            Assert.Contains($"href=\"#/loop?universe=400&part={part}\" data-tab=\"{part}\">", opening, StringComparison.Ordinal);
         }
 
-        // Each page draws its own cards under its own name and the way back, and none of the month's.
+        // Each page draws its own cards under its own name with its tab marked, and none of the month's.
         foreach (var (part, cards) in new[] { (SinglePageApp.LoopResearchPart, new[] { "loop-research" }), (SinglePageApp.LoopIdeasPart, ["loop-idea-box"]), (SinglePageApp.LoopNotebookPart, ["loop-notebook"]) })
         {
             var drawn = WebUtility.HtmlDecode(await client.GetStringAsync($"/screens/loop?universe=400&part={part}"));
@@ -129,7 +136,8 @@ public partial class ReadSurface
 
             Assert.Contains($"data-shown=\"{part}\"", drawn, StringComparison.Ordinal);
             Assert.Contains($"{name}: ", drawn, StringComparison.Ordinal);
-            Assert.Contains("href=\"#/loop?universe=400\" data-back>", drawn, StringComparison.Ordinal);
+            Assert.Matches($"data-tab=\"{part}\" aria-current=\"page\">", drawn);
+            Assert.Contains("href=\"#/loop?universe=400\" data-tab=\"month\">", drawn, StringComparison.Ordinal);
             Assert.All(cards, card => Assert.Contains($"data-card=\"{card}\"", drawn, StringComparison.Ordinal));
             Assert.DoesNotContain("data-card=\"loop-month\"", drawn, StringComparison.Ordinal);
             Assert.DoesNotContain("data-card=\"loop-still\"", drawn, StringComparison.Ordinal);

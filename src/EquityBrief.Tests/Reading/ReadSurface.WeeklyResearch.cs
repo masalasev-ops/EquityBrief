@@ -41,7 +41,9 @@ public partial class ReadSurface
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
 
-        var research = Blocks(WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research")), "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var week = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=600&part=research"));
+        var research = Blocks(week, "<section class=\"card\" data-card=\"loop-research\">.*?</section>").Single();
+        var losers = Card(week, "loop-losers");
 
         Assert.Contains("<h2>What the researcher proposed</h2>", research, StringComparison.Ordinal);
         Assert.Contains("<p data-summary data-research=\"week\">The week of 29 Nov 2026 on the S&P 600: 3 ideas, 1 tested, 1 waiting, 1 already in the notebook.</p>", research, StringComparison.Ordinal);
@@ -59,9 +61,9 @@ public partial class ReadSurface
 
         // The pullback's failure list over the early years: rsi's lowest three tenths hold 30% of its picks and, by hand,
         // 210 of its 500 losers, 42%; its live list and every other setup's say none is listed.
-        Assert.Contains("Over 2005 to 2018, of 1,000 closed picks, 500 losers:", research, StringComparison.Ordinal);
-        Assert.Contains("<td data-h=\"Reading\">Momentum (RSI)</td><td data-h=\"Band\">its lowest three tenths</td><td data-h=\"Share of its losers\" class=\"r num\">42%</td><td data-h=\"Share of its picks\" class=\"r num\">30%</td><td data-h=\"Picks in the band\" class=\"r num\">300</td>", research, StringComparison.Ordinal);
-        Assert.Equal(7, Regex.Matches(research, "data-failures=\"(early|live)\">[^<]*: no reading holds 30 of its closed picks").Count);
+        Assert.Contains("Over 2005 to 2018, of 1,000 closed picks, 500 losers:", losers, StringComparison.Ordinal);
+        Assert.Contains("<td data-h=\"Reading\">Momentum (RSI)</td><td data-h=\"Band\">its lowest three tenths</td><td data-h=\"Share of its losers\" class=\"r num\">42%</td><td data-h=\"Share of its picks\" class=\"r num\">30%</td><td data-h=\"Picks in the band\" class=\"r num\">300</td>", losers, StringComparison.Ordinal);
+        Assert.Equal(7, Regex.Matches(losers, "data-failures=\"(early|live)\">[^<]*: no reading holds 30 of its closed picks").Count);
 
         // A week counted failed says so, and a store holding no week says the researcher has not run.
         store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('local-run-research-3', 'research', '2026-12-06T13:00:00Z', '2026-12-06T13:10:00Z', 'failed', 0, 72, 0, '0', 'failed: no answer');");

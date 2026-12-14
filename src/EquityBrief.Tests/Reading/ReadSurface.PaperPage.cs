@@ -784,10 +784,10 @@ public partial class ReadSurface
         // keeping the card where it stood; a name the link gives that is no family is read as none.
         var shell = new SinglePageApp().Shell("EquityBrief");
 
-        Assert.Contains("if (kept) { fresh = true; location.hash = merged(kept.getAttribute('data-merge-key'), kept.value === '' ? null : kept.value); }", shell, StringComparison.Ordinal);
+        Assert.Contains("const chosenAt = merged(kept.getAttribute('data-merge-key'), kept.value === '' ? null : kept.value);", shell, StringComparison.Ordinal);
         Assert.Contains("const keptCard = kept ? kept.closest('section.card[data-card]') : null;", shell, StringComparison.Ordinal);
         Assert.Contains("if (keptCard) { keepPlace(kept, 'section.card[data-card=\"' + CSS.escape(keptCard.getAttribute('data-card')) + '\"]'); }", shell, StringComparison.Ordinal);
-        Assert.True(shell.IndexOf("if (keptCard) { keepPlace(", StringComparison.Ordinal) < shell.IndexOf("if (kept) { fresh = true;", StringComparison.Ordinal), "the card's place is kept after the link moves");
+        Assert.True(shell.IndexOf("if (keptCard) { keepPlace(", StringComparison.Ordinal) < shell.IndexOf("const chosenAt = merged(kept", StringComparison.Ordinal), "the card's place is kept after the link moves");
         Assert.Contains("data-variants=\"pullback\" data-rule=\"pullback\">", WebUtility.HtmlDecode(await client.GetStringAsync("/screens/paper?variants=nothing&rule=nothing")), StringComparison.Ordinal);
     }
 

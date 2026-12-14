@@ -23,7 +23,7 @@ public partial class ReadSurface
         [.. Regex.Matches(page, "<label class=\"universe-pick\" data-universe=\"(\\d+)\"").Select(pick => pick.Groups[1].Value)];
 
     // The bar's links worked by hand: the entries that open a page reading an index, and those that open one reading none.
-    static readonly string[] BarReadingNone = ["#/loop/case", "#/queue", "#/watch", "#/history"];
+    static readonly string[] BarReadingNone = ["#/queue", "#/watch", "#/history"];
 
     [Fact]
     public async Task EveryLinkOfTheBarOpensItsPageOnTheIndexChosenThroughAPageThatReadsNone()

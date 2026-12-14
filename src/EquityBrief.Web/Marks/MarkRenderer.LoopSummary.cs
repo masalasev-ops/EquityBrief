@@ -56,31 +56,6 @@ public sealed partial class MarkRenderer
             ? "<span class=\"rule-chips\">" + string.Concat(chips.Select(chip => $"<span class=\"chip\">{Escaped(chip)}</span>")) + "</span>"
             : "<span class=\"degraded\" data-chips=\"none\">not read</span>";
 
-    // The opening page's list: a line a strategy in the one order, what it does, how many changes were tried and what the
-    // month came to, each opening the strategy's own page at the address the route gives.
-    public string LoopSummary(IReadOnlyList<LoopSummaryRow> rows, Func<string, string> route)
-    {
-        var html = new StringBuilder();
-
-        html.Append(Invariant, $"<div class=\"tbl-wrap\"><table class=\"loop-summary\" data-families=\"{rows.Count}\"><thead><tr><th>Strategy</th><th>What it does</th><th class=\"r\">Tried</th><th>This month</th></tr></thead><tbody>");
-
-        foreach (var row in rows)
-        {
-            var (result, kind) = CheckUpResult(row, row.Word);
-
-            html.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-tested=\"{row.Tested}\" data-strongest=\"{Escaped(row.Strongest?.Proposal ?? "none")}\" data-put=\"{Escaped(row.Put?.Proposal ?? "none")}\">");
-            html.Append(Invariant, $"<td><a class=\"cu-open-link\" href=\"{route(row.Family)}\" data-family-page=\"{Escaped(row.Family)}\"><span class=\"fam-tag\" data-family=\"{Escaped(row.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(row.Family)}\"></span>{Escaped(FamilyName(row.Family))}</span></a></td>");
-            html.Append($"<td>{Escaped(LoopPlain.Does(row.Family))}</td>");
-            html.Append(Invariant, $"<td class=\"r num\">{row.Tested}</td>");
-            html.Append($"<td class=\"cu-result\" data-result=\"{kind}\">{Escaped(result)}</td>");
-            html.Append("</tr>");
-        }
-
-        html.Append("</tbody></table></div>");
-
-        return html.ToString();
-    }
-
     // What stands between two figures of a row, so one never reads into the next however narrow the page.
     const string RowSeparator = "<span class=\"lr-sep\"> · </span>";
 

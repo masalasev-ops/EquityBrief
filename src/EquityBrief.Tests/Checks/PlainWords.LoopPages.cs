@@ -68,6 +68,7 @@ public partial class PlainWords
         }
 
         // A ticker written in capitals stands as it is, and a sentence holding no term is left alone.
+        Assert.Equal("A 251-day high, any range and the stop beneath.", ReaderText.Words("A 251-session high, ranges at Infinity and the stop beneath."));
         Assert.Equal("HELD rose and BOOK fell.", ReaderText.Words("HELD rose and BOOK fell."));
         Assert.Equal("Bought at the open after the night.", ReaderText.Words("Bought at the open after the night."));
 

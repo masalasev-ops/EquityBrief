@@ -350,6 +350,9 @@ public partial class ArchitectureConformance
 
         // And what a change's test left out because the paper accounts would refuse it.
         .. Reading.ReadSurface.LeftOutRows,
+
+        // And the Loop page's tabs, its month in one line, its changes placed and its strategies a pill each.
+        .. Reading.ReadSurface.LoopRedesignRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

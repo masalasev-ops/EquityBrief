@@ -86,6 +86,7 @@ public partial class ArchitectureConformance
         ("24.44", [], []),
         ("24.59", [.. Reading.ReadSurface.PastPicksMovedRows, .. Reading.ReadSurface.PagesMadePlainRows], [.. Reading.ReadSurface.RetiredPastPicksRows]),
         ("24.62", [.. Reading.ReadSurface.LeftOutRows], []),
+        ("24.63", [.. Reading.ReadSurface.LoopRedesignRows], []),
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
@@ -280,6 +281,10 @@ public partial class ArchitectureConformance
         // What a change's test left out, two of two: the Loop page's row and section 18's row of a change whose test counts such
         // trades, the tester's row gaining clauses where the plan counted a row.
         ("24.62", 0),
+
+        // The Improvement loop redesigned for a researcher, four of four: the tabs and the strip, the month in one line, every
+        // change placed and one strategy at a time.
+        ("24.63", 0),
     ];
 
     [Fact]
@@ -335,7 +340,7 @@ public partial class ArchitectureConformance
 
         // Stated, so a claim added or lost without being named here moves this rather than the sum. 1867 with Past picks'
         // claims taken out and the pages' new parts added, and 1868 with the Ledger page's verdict, and 1870 with what a
-        // change's test left out.
-        Assert.Equal((1632, 1720, 1960, 1870), (before, low, high, actual));
+        // change's test left out, and 1874 with the loop's tabs, its month in one line, its scatter and its pills.
+        Assert.Equal((1632, 1720, 1960, 1874), (before, low, high, actual));
     }
 }

@@ -22,17 +22,20 @@ public sealed partial class SinglePageApp
 
     public const string IdeaBoxLede = "Type an idea in plain words. The local model reads it into one line of the grammar once it is free, and shows what it understood. Nothing is tested until you confirm it; a confirmed idea is tested first in the next Sunday run.";
 
-    public string IdeaBoxRegion(IReadOnlyList<IdeaBoxView> ideas)
+    public string IdeaBoxRegion(IReadOnlyList<IdeaBoxView> ideas, UniverseChoice reading)
     {
         var html = new StringBuilder(ideas.Count == 0
             ? "<p class=\"empty\" data-ideas=\"none\" data-summary>No idea has been typed yet.</p>"
-            : MarkRenderer.CountsInWords(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-ideas=\"some\">Your newest {ideas.Count} idea(s), newest first.</p>")));
+            : MarkRenderer.CountsInWords(string.Create(CultureInfo.InvariantCulture, $"<p data-summary data-ideas=\"some\"{StoredFigures.Mark(StoredFigures.Ideas, ("shown", ideas.Count))}>Your newest {ideas.Count} idea(s), newest first.</p>")));
 
         html.Append(CultureInfo.InvariantCulture, $"<div class=\"idea-held idea-box\" data-idea-key=\"idea-box\"><form class=\"idea-press\" method=\"post\" action=\"{IdeaBoxRoute}\" data-idea-key=\"idea-box\"><label for=\"idea-words\">Your idea</label><textarea id=\"idea-words\" name=\"words\" rows=\"3\" maxlength=\"{IdeaBoxPrompt.MostCharacters}\" required></textarea><button type=\"submit\">Ask the model</button></form><p class=\"loop-said\" aria-live=\"polite\"></p></div>");
 
+        var here = LoopRoute + "?universe=" + reading.Word + "&amp;part=";
+        var recipes = $"<p class=\"lm-small\" data-recipes-at>Your reading recipes are listed under <a href=\"{here}{LoopLongPart}&amp;{OpensAtKey}=loop-recipes\">The long history</a>, in New readings on test.</p>";
+
         if (ideas.Count == 0)
         {
-            return Cards.Computed("The idea box", html.ToString(), title: "Your ideas", lede: Escaped(IdeaBoxLede), region: "loop-idea-box");
+            return Cards.Computed("The idea box", html + recipes, title: "Your ideas", lede: Escaped(IdeaBoxLede), region: "loop-idea-box");
         }
 
         html.Append("<ol class=\"idea-box-ideas\">");
@@ -60,7 +63,7 @@ public sealed partial class SinglePageApp
             }
             else if (StateOf(idea) == "tested")
             {
-                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))}</p>");
+                html.Append(CultureInfo.InvariantCulture, $"<p class=\"lm-small\"><b>{Escaped(VerdictWords(idea.Verdict!))}</b> {Escaped(EquityBrief.Web.Marks.ReaderText.Words(idea.Why ?? string.Empty))} <a href=\"{here}{LoopNotebookPart}\">Its row in Every idea tested</a></p>");
             }
 
             html.Append("<p class=\"loop-said\" aria-live=\"polite\"></p></li>");
@@ -68,7 +71,7 @@ public sealed partial class SinglePageApp
 
         html.Append("</ol>");
 
-        return Cards.Computed("The idea box", html.ToString(), title: "Your ideas", lede: Escaped(IdeaBoxLede), region: "loop-idea-box");
+        return Cards.Computed("The idea box", html + recipes, title: "Your ideas", lede: Escaped(IdeaBoxLede), region: "loop-idea-box");
     }
 
     // Where an idea stands: waiting for the model, read into nothing, refused, understood and waiting for the confirm,

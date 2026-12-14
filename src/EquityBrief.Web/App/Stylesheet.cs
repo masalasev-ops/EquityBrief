@@ -702,14 +702,11 @@ details.close-to-buy>summary{cursor:pointer;font-weight:600}
 .cu-key-rule,.cu-bars .cu-rule{background:var(--s3);fill:var(--s3)}
 .cu-key-change,.cu-bars .cu-new{background:var(--up);fill:var(--up)}
 .cu-bars{display:block;width:100%;max-width:480px;height:auto}
-@media (max-width:560px){
- .loop-summary thead{display:none}
- .loop-summary tr{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--hair)}
- .loop-summary td{display:block;border:0;padding:0}
- .loop-summary td:nth-child(2){grid-column:1 / -1;grid-row:2}
- .loop-summary td:nth-child(3){grid-column:1 / -1;grid-row:3;text-align:left;font-size:13px;color:var(--soft)}
- .loop-summary td:nth-child(3)::after{content:" changes tried"}
- .loop-summary td:nth-child(4){grid-column:2;grid-row:1;font-size:14px}
+@media (max-width:700px){
+ .lp-strategies thead{display:none}
+ .lp-strategies tr{display:block;padding:12px 0;border-bottom:1px solid var(--ink)}
+ .lp-strategies td{display:block;border:0;padding:4px 0;text-align:left}
+ .lp-strategies td[data-h]:not(:first-child)::before{content:attr(data-h);display:block;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 }
 .cu-axis{stroke:var(--hair-2);stroke-width:1}
 .cu-year{font:13px var(--sans);fill:var(--ink-2)}
@@ -741,6 +738,57 @@ li[data-met='false'] .cu-tick{color:var(--down)}
 .cu-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:14px 0 0}
 .cu-more-link{display:flex;flex-direction:column;gap:4px;border:1px solid var(--hair);border-radius:8px;background:var(--surface);padding:14px 16px;text-decoration:none;color:var(--ink)}
 .cu-more-link span{font-size:14px;color:var(--ink-2)}
+/* The Improvement loop: its tabs, its strip, its strategy pills, the month's funnel, the odds each change is placed by and
+   the scatter of every one. Each bar and dot stands on one scale, from even odds to 1 in 1,000. */
+.loop-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
+.loop-tabs a{font:500 13.5px var(--sans);color:var(--ink-2);text-decoration:none;border-radius:999px;padding:6px 13px}
+.loop-tabs a:hover{background:var(--hair)} .loop-tabs a[aria-current]{background:var(--ink);color:var(--page);font-weight:600}
+.lt-count{font-size:11.5px;margin-left:4px;opacity:.8}
+.loop-strip{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}
+.loop-strip p{margin:0;font-size:13px} .loop-strip .page-earlier{margin:0} .loop-strip .loop-due{background:var(--warn-fill);color:var(--ink);border-radius:6px;padding:5px 10px}
+.loop-runs select,.lp-filter select,.nb-choices select,.nb-choices input,.nb-choices button{font:500 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--hair-2);border-radius:6px;min-height:34px;padding:0 10px}
+.loop-monthly{margin:4px 0 0;font-size:13px;color:var(--soft)}
+.strategy-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 0}
+.strategy-pills .fam-swatch{margin-right:6px}
+.strategy-pills a{display:inline-flex;align-items:center;font:500 13px var(--sans);color:var(--ink);text-decoration:none;border:1px solid var(--hair-2);border-radius:999px;padding:5px 12px;background:var(--surface)}
+.strategy-pills a[aria-current]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+.loop-strategy-head{margin:14px 0 4px} .loop-strategy-head h3{font-size:24px;margin:0 0 4px} .loop-strategy-head .fam-tag{font-size:16px;vertical-align:2px} .loop-strategy-head p{margin:2px 0}
+.lp-funnel{display:flex;flex-wrap:wrap;margin:14px 0 0}
+.lp-step{flex:1 1 150px;background:var(--plot);padding:10px 14px;border-right:2px solid var(--surface)}
+.lp-step b{display:block;font:600 26px/1.1 var(--serif)} .lp-step span{font-size:12.5px;color:var(--ink-2)}
+.lp-step[data-step='passed']{background:var(--up-fill)} .lp-step[data-step='passed'] b{color:var(--up)}
+.lp-strategies td{vertical-align:top;font-size:13.5px} .lp-strategies th{white-space:normal}
+.lp-odds{position:relative;height:16px;min-width:150px;max-width:260px;background:var(--plot);border-radius:3px;margin-top:2px}
+.lp-fill{position:absolute;top:6px;left:0;height:4px;background:var(--stat-fill)}
+.lp-bar{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.lp-dot{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--stat)}
+.lp-axis{display:flex;justify-content:space-between;max-width:260px;font-size:10.5px;color:var(--soft)}
+.lp-odds-said{font-size:12.5px;color:var(--ink-2)}
+.lp-weeks{display:inline-flex;gap:3px;margin-right:4px} .lp-weeks i{width:18px;height:8px;border-radius:2px;background:var(--hair-2)} .lp-weeks i[data-held]{background:var(--stat)}
+.lp-checks{display:inline-flex;gap:3px} .lp-checks i{width:18px;height:18px;border-radius:3px;font:700 11px/18px var(--sans);text-align:center;font-style:normal}
+.lp-checks i[data-met='true']{background:var(--up-fill);color:var(--up)} .lp-checks i[data-met='false']{background:var(--down-fill);color:var(--down)}
+.lp-verdict{font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.lp-runs{display:block} .lp-runs polyline{fill:none;stroke:var(--stat);stroke-width:2} .lp-runs circle{fill:var(--stat)} .lp-runs-bar{stroke:var(--s3);stroke-dasharray:2 3}
+.lp-differs{color:var(--down);font-size:13px;font-weight:600;margin:6px 0 0}
+.lp-plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px} .lp-plots figure{margin:0;min-width:0} .lp-plots figcaption{font:600 13px var(--sans);margin:0 0 6px}
+.lp-scatter{display:block;width:100%;height:auto} .lp-scatter text{font:11px var(--sans);fill:var(--soft)} .lp-scatter .lp-bar-said{fill:var(--ink)}
+.lp-plot{fill:var(--plot)} .lp-passes{fill:var(--up-fill)} .lp-zero{stroke:var(--s3)} .lp-line{stroke:var(--ink);stroke-width:2}
+.lp-mark{stroke:var(--surface);stroke-width:1;cursor:pointer} .lp-mark:hover{stroke:var(--ink);stroke-width:2}
+.lp-mark[data-family='pullback'],.strategy-pills a[data-family='pullback'] .fam-swatch{fill:var(--fam-pullback)} .lp-mark[data-family='breakout'],.strategy-pills a[data-family='breakout'] .fam-swatch{fill:var(--fam-breakout)} .lp-mark[data-family='drift'],.strategy-pills a[data-family='drift'] .fam-swatch{fill:var(--fam-drift)} .lp-mark[data-family='fundamentals'],.strategy-pills a[data-family='fundamentals'] .fam-swatch{fill:var(--fam-fundamentals)} .lp-mark[data-family='heavyweight'],.strategy-pills a[data-family='heavyweight'] .fam-swatch{fill:var(--fam-heavyweight)} .lp-mark[data-family='dip'],.strategy-pills a[data-family='dip'] .fam-swatch{fill:var(--fam-dip)} .lp-mark[data-family='quality'],.strategy-pills a[data-family='quality'] .fam-swatch{fill:var(--fam-quality)} .lp-mark[data-family='improving'],.strategy-pills a[data-family='improving'] .fam-swatch{fill:var(--fam-improving)}
+.lp-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px;align-items:start} .lp-pair>*{min-width:0}
+.lp-filter{margin:0 0 8px;font-size:13px;color:var(--ink-2)}
+.lp-tenths{display:block} .lp-tenths line{stroke:var(--hair-2)} .lp-tenths rect.gain{fill:var(--up)} .lp-tenths rect.loss{fill:var(--down)} .lp-tenths-said{font-size:11.5px;color:var(--soft)}
+.cu-workings>summary .muted{font-size:13px;margin-left:6px}
+.stuck-misses{list-style:none;padding:0;margin:0} .lp-chain{display:grid;grid-template-columns:minmax(0,5fr) auto minmax(0,5fr) auto minmax(0,2fr);gap:10px;align-items:center;margin:0 0 18px}
+.lp-link{align-self:stretch;background:var(--plot);border-radius:6px;padding:10px 12px;min-width:0} .lp-link p{margin:4px 0} .lp-arrow{color:var(--soft);font-size:18px}
+.lp-opening p{margin:8px 0;max-width:none}
+.lp-hbar{display:block;height:7px;margin:2px 0;background:var(--stat)} .lp-hbar[data-today]{background:var(--s3)} .lp-hbar[data-loss]{background:var(--down)} .lp-hbar[data-today][data-loss]{background:var(--down-fill);box-shadow:inset 0 0 0 1px var(--down)} .lp-pairsaid{font-size:12.5px;white-space:nowrap}
+.range-table tr[data-in-use] td{background:var(--up-fill)}
+.lp-losers{border-top:1px solid var(--hair-2);padding:10px 0} .lp-losers h4{margin:0 0 4px;font-size:15px}
+@media (max-width:900px){.lp-chain{grid-template-columns:minmax(0,1fr)} .lp-arrow{justify-self:center;transform:rotate(90deg)}}
+.nb-asks{margin:0 0 12px} .nb-ask{text-decoration:none;color:var(--ink);gap:4px} .nb-ask:hover{box-shadow:inset 0 0 0 1px var(--hair-2)} .nb-ask span{font-size:13px;color:var(--ink-2)}
+.nb-choices{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 10px;font-size:13px;color:var(--ink-2)} .nb-choices form{display:flex;gap:6px;flex:1 1 280px} .nb-choices input{flex:1 1 auto;min-width:0}
+@media (max-width:640px){.loop-tabs{flex-wrap:nowrap;overflow-x:auto} .loop-tabs a{white-space:nowrap} .loop-strategy-head h3{font-size:20px} .loop-runs select,.nb-choices select{max-width:100%}}
 .loop-must{font-size:13px;color:var(--ink-2);margin:10px 0 0}
 .loop-row{border-top:1px solid var(--hair);padding:6px 0}
 .loop-row summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;cursor:pointer;font-size:14px}

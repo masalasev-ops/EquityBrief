@@ -348,8 +348,9 @@ public partial class ReadSurface
         // Stated in advance: the rule holding every select and the looks of the universe's picker, the run page's comparison
         // and from the 19.2 correction of 2026-10-13 the bar's index menu, four, and from the 19.4 correction of 2026-10-22
         // paper trading's two pickers of a family, which share one, five, and from 22.6 the setup cards' Showing list, six,
-        // and the Rule and Show bar Paper trading and Past picks share, seven.
-        Assert.Equal(7, rules.Length);
+        // and the Rule and Show bar Paper trading and Past picks share, seven, and the Improvement loop's monthly run, its
+        // month's strategy and the notebook's choices, which share one, eight.
+        Assert.Equal(8, rules.Length);
         Assert.True(widened.Length == 0, $"A rule gives a select a width of its own: {string.Join("; ", widened)}.");
 
         // The 22.6 correction: a flex item is no narrower than its widest content unless a rule lets it be, so the Showing

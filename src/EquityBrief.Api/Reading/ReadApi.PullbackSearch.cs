@@ -13,7 +13,7 @@ public sealed partial class ReadApi
         GROUP BY run_id ORDER BY MIN(id) DESC LIMIT 1;";
 
     const string PullbackSearchLines = @"
-        SELECT words, line, early_picks, early_edge, late_picks, late_edge, adjusted, verdict, why
+        SELECT words, line, early_picks, early_edge, late_picks, late_edge, adjusted, verdict, why, bar
         FROM notebook WHERE source = $source AND index_code = $index AND run_id = $run_id AND line LIKE $holds;";
 
     public async Task<PullbackSearchView?> PullbackSearchAsync(string index)
@@ -55,7 +55,7 @@ public sealed partial class ReadApi
             {
                 double? Figure(int column) => reader.IsDBNull(column) ? null : reader.GetDouble(column);
 
-                rows.Add(new PullbackSearchRow(reader.GetString(0), reader.IsDBNull(1) ? string.Empty : reader.GetString(1), reader.GetInt32(2), Figure(3), reader.GetInt32(4), Figure(5), Figure(6), reader.GetString(7), reader.GetString(8)));
+                rows.Add(new PullbackSearchRow(reader.GetString(0), reader.IsDBNull(1) ? string.Empty : reader.GetString(1), reader.GetInt32(2), Figure(3), reader.GetInt32(4), Figure(5), Figure(6), ReadAs(reader.GetString(7), Figure(3), Figure(5), Figure(6), Figure(9)), reader.GetString(8)));
             }
         }
 
@@ -66,5 +66,10 @@ public sealed partial class ReadApi
             rows.Count(row => row.Verdict == IdeaTester.Passed),
             rows.Count(row => row.Verdict == IdeaTester.NearMiss),
             [.. PullbackSearchView.Ordered(rows).Take(PullbackSearchView.Drawn)]);
+
+        // A setting that passed as stored, and every other by the one meaning of one check short.
+        // see: A near miss is exactly one check short, read off the stored checks and worded alike on every page
+        static string ReadAs(string verdict, double? early, double? late, double? adjusted, double? bar) =>
+            verdict == IdeaTester.Passed ? verdict : OneCheckShort.Idea(early, late, adjusted, bar) ? IdeaTester.NearMiss : IdeaTester.Failed;
     }
 }

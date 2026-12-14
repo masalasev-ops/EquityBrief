@@ -6,6 +6,7 @@ using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Web.App;
 using EquityBrief.Web.Cloudflare;
+using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
 
@@ -166,7 +167,8 @@ public static partial class SiteSweep
         Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null,
         Func<Task<bool>>? quiet = null,
         IReadOnlyList<(string Address, string Index)>? mainPages = null,
-        TimeSpan? drawnAgainPast = null)
+        TimeSpan? drawnAgainPast = null,
+        Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -270,7 +272,7 @@ public static partial class SiteSweep
             drawn[address] = page;
             order.Add(page);
 
-            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false);
+            var (onPage, made) = await CheckAsync(page, drawn, statuses, away: false, sums, timed: false, figures);
 
             Found(onPage);
             assertions += made;
@@ -480,7 +482,7 @@ public static partial class SiteSweep
     }
 
     // Each rule held on one page: its answer, its time, its counts, its states and its tokens.
-    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true)
+    public static async Task<(IReadOnlyList<SiteSweepFinding> Found, int Made)> CheckAsync(Drawn page, IReadOnlyDictionary<string, Drawn> drawn, Func<string, Task<OrderStatusBook?>> statuses, bool away = true, Func<string, Task<Web.Marks.VerdictSumsView?>>? sums = null, bool timed = true, Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null)
     {
         var found = new List<SiteSweepFinding>();
         var made = 2;
@@ -555,6 +557,16 @@ public static partial class SiteSweep
             }
 
             made += LoopSumsAssertions;
+        }
+
+        if (figures is not null && NamesStoredRows(page.Html))
+        {
+            foreach (var (kind, words) in StoredFigureFaults(page.Html, await figures([.. StoredFigures.Read(page.Html).Select(one => one.Row).Distinct(StringComparer.Ordinal)])))
+            {
+                Say(kind, words);
+            }
+
+            made += StoredFigureAssertions;
         }
 
         // A stock's chart page held to the record of every plan's state on all three indices: each plan inside its window drawn

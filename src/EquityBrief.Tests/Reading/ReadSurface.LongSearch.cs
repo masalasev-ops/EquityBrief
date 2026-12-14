@@ -12,6 +12,8 @@ namespace EquityBrief.Tests.Reading;
 // see: Every price family's traded plan's buy and sell points are tested over the long history and one combination is recommended a family an index
 public partial class ReadSurface
 {
+    const string LongPage = "/screens/loop?part=long";
+
     internal static string[] LongSearchPageRows => [CheckReach.Key(Scope.LoopPage, "The long history")];
 
     [Fact]
@@ -31,18 +33,18 @@ public partial class ReadSurface
 
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync(LongPage));
 
         string Row(string table, string family) => Regex.Replace(
             Regex.Match(Regex.Match(page, $"<table[^>]*data-table=\"{table}\".*?</table>", RegexOptions.Singleline).Value, $"<tr data-family=\"{family}\"[^>]*>(.*?)</tr>", RegexOptions.Singleline).Groups[1].Value,
-            "<[^>]+>",
+            "(?:<[^>]+>)+",
             "|");
 
         Assert.Contains("data-card=\"loop-long\"", page, StringComparison.Ordinal);
-        Assert.Equal("|Breakout||2008||a wider stop||against rule today||Left out, as your paper accounts would refuse them: 31 of the rule's trades and 6 of the change's.|||1,619||About 1 in 81||9 of 14||+0.400||today +0.100|||yes|", Row("long-search", "breakout"));
+        Assert.Equal("|Breakout|2008|rule today|a wider stop|Left out, as your paper accounts would refuse them: 31 of the rule's trades and 6 of the change's.|1,619|About 1 in 81|9 of 14|+0.400|the rule +0.100|Passed|", Row("long-search", "breakout"));
         Assert.Equal(string.Empty, Row("long-search", "drift"));
         // The page reads every stored word through the reader's phrases, sessions among them.
-        Assert.Equal("|Pullback||the second zone within 20 trading days, the rule's stop, the time limit alone||2,048||64%||+0.292||-0.135||+0.050||-0.020||+0.150||from 2019 -0.030||", Row("plan-points", "pullback"));
+        Assert.Equal("|Pullback|the second zone within 20 trading days, the rule's stop, the time limit alone|2,048|64%|+0.292| · today -0.135|+0.050| · today -0.020|+0.150|from 2019 -0.030|", Row("plan-points", "pullback"));
 
         // From the second 23.10 correction of 2026-11-13, item (g) of the operator's order: the figures from 2019 were also read
         // in choosing the plans on 2026-11-10, the stop's width and the entry's distance, so the note says they read high and that a
@@ -53,11 +55,23 @@ public partial class ReadSurface
         Assert.Contains("each plan's own record from the day it started trading is its real test", note, StringComparison.Ordinal);
         Assert.DoesNotContain("not picked on", page, StringComparison.Ordinal);
 
+        // The page opens on what it asks and links each of its cards, and a search it measured no revision for draws no note.
+        Assert.Equal(
+            ["loop-long", "loop-plans", "loop-ranges", "loop-pullbacks", "loop-recipes"],
+            Regex.Matches(Regex.Match(page, "<p data-contents>.*?</p>").Value, "&at=([a-z-]+)\"").Select(link => link.Groups[1].Value));
+        Assert.Contains("<b data-long-said>1 of 1 searches over the long history passed, and 1 of 1 strategies have a recommended way to buy and sell. None of it changes anything until you say so.</b>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("lp-differs", page, StringComparison.Ordinal);
+
+        // Each span's two stored figures are two bars on the table's one scale, the widest of the four, 0.292, at 90 wide.
+        var early = Regex.Match(page, "<td data-span=\"early\">.*?</td>").Value;
+
+        Assert.Contains("<i class=\"lp-hbar\" style=\"width:90px\"></i><i class=\"lp-hbar\" data-today data-loss style=\"width:41.6px\"></i>", early, StringComparison.Ordinal);
+
         // A search stored before the tester read the accounts' gates says that it counts such trades.
         store.Execute("UPDATE long_search SET rule_left_out = NULL, change_left_out = NULL;");
-        page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop"));
+        page = WebUtility.HtmlDecode(await client.GetStringAsync(LongPage));
 
-        Assert.Contains($"||{LeftOutCounts.CountsThem}.||", Row("long-search", "breakout"), StringComparison.Ordinal);
+        Assert.Contains($"|{LeftOutCounts.CountsThem}.|", Row("long-search", "breakout"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +80,7 @@ public partial class ReadSurface
         using var store = new TemporaryStore().Migrated();
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
-        var page = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop"));
+        var page = WebUtility.HtmlDecode(await client.GetStringAsync(LongPage));
 
         Assert.Contains("data-long-search=\"none\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-table=\"long-search\"", page, StringComparison.Ordinal);

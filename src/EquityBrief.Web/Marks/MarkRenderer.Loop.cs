@@ -50,7 +50,7 @@ public sealed partial class MarkRenderer
             : SignedFigure(unit == LoopPoints ? held * 100 : held, 2, LoopAmount(unit, held)) + (unit == LoopPoints ? " points" : string.Empty) + LoopOver(unit, units);
 
     // The same total with no markup, for a title or a tooltip.
-    static string LoopTotalSaid(string unit, double total, int units) =>
+    static string LoopTotalSaid(string unit, double total, int? units) =>
         LoopAmount(unit, total) + (unit == LoopPoints ? " points" : string.Empty) + LoopOver(unit, units);
 
     static string LoopAmount(string unit, double total) =>
@@ -77,7 +77,14 @@ public sealed partial class MarkRenderer
     public string LoopRule(string family, string? current) =>
         current is null
             ? $"<p class=\"degraded\" data-loop-rule=\"none\" data-family=\"{Escaped(family)}\">No procedure was tested for this family in this run, so no rule is read here.</p>"
-            : $"<p class=\"loop-rule\" data-family=\"{Escaped(family)}\" data-rule=\"{Escaped(current)}\"><b>The rule today.</b> {WithSignedFigures(Capitalised(current))}</p>";
+            : $"<p class=\"loop-rule\" data-family=\"{Escaped(family)}\" data-rule=\"{Escaped(current)}\"><b>The rule the test measured.</b> {WithSignedFigures(Capitalised(RuleMeasured(current)))}</p>";
+
+    // The rule a run measured in its stored words, without the swing filter's own count of its changes, which is no revision
+    // any page names.
+    static string RuleMeasured(string current) => StoredFilterVersion().Replace(current, string.Empty);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@" at version \d+")]
+    private static partial System.Text.RegularExpressions.Regex StoredFilterVersion();
 
     // What the autopsy read of a family's finished trades in the run, a line a figure, none where it read none.
     public string LoopFindings(string family, IReadOnlyList<LoopFindingRow> findings) =>
@@ -119,7 +126,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td>{Escaped(spread.Reading)}</td>");
             html.Append(Invariant, $"<td class=\"r num\">{spread.Units}: {spread.Winners} won, {spread.Losers} did not</td>");
             html.Append(Invariant, $"<td class=\"r num\">{Figure(spread.WinnersMedian, "0.####")}</td><td class=\"r num\">{Figure(spread.LosersMedian, "0.####")}</td>");
-            html.Append(Invariant, $"<td class=\"num\" data-deciles=\"{Escaped(deciles)}\">{drawn}</td></tr>");
+            html.Append(Invariant, $"<td class=\"num\" data-deciles=\"{Escaped(deciles)}\">{TenthBars(spread.Deciles)}<span class=\"lp-tenths-said\">{drawn}</span></td></tr>");
         }
 
         html.Append("</tbody></table></div></details>");
@@ -216,6 +223,12 @@ public sealed partial class MarkRenderer
     public const string LoopRestoreRoute = "/loop/restore/";
 
     static string DayOf(string instant) => instant.Length >= 10 ? instant[..10] : instant;
+
+    // A run in the reader's words: the day its identifier says it started, or the identifier where it says none.
+    static string RunSaid(string run) =>
+        DateTime.TryParseExact(run.Split('-')[^1], "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var started)
+            ? "the run of " + started.ToString("d MMM yyyy", Invariant)
+            : run;
 
     // The operator's word on one proposal: what was decided and what the apply step did with it; for a proposal of the
     // index's newest run that passed and states a change, the Approve and Decline presses, or why none is offered; and
@@ -347,9 +360,18 @@ public sealed partial class MarkRenderer
     static IEnumerable<(int Year, int Units, double Proposed, double Current)> YearsOf(LoopProposalRow proposal, IEnumerable<LoopTestRow> years) =>
         years.Where(year => year.Family == proposal.Family && year.Proposal == proposal.Proposal).Select(year => (year.Year, year.ProposedUnits, year.ProposedTotal, year.CurrentTotal));
 
+    // What stands now where an approval was applied and then withdrawn: the revision trading today where it began on or after
+    // the withdrawal, which put the earlier rule back, and otherwise that the approved change still runs until the next restart.
+    // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
+    // see: A withdrawn approval's row says what stands now
+    static string StandsNow(LoopDecisionRow one, DateOnly withdrawn, EquityBrief.Core.Paper.RevisionView? trading) =>
+        trading is not { } now ? "Not in force: the approval was withdrawn."
+        : now.From >= withdrawn ? $"Not in force. {FamilyName(one.Family)} runs {now.Name.ToLowerInvariant()}, trading since {EquityBrief.Core.Paper.RevisionView.Day(now.From)}, without this change."
+        : $"Withdrawn, and still running in {now.Name.ToLowerInvariant()} until the rules next restart, when the earlier rule runs again.";
+
     // Every decision on the index, newest first, with what the apply step did, and every setting approvals stored, each
     // family's newest first; none where neither holds a row.
-    public string LoopHistory(LoopDecided decided)
+    public string LoopHistory(LoopDecided decided, IReadOnlyDictionary<string, LoopStanding>? standings = null)
     {
         if (decided.Decisions.Count == 0 && decided.Settings.Count == 0)
         {
@@ -388,13 +410,14 @@ public sealed partial class MarkRenderer
                 var applied = one.Decision == LoopDecisions.Declined ? "nothing, as declined"
                     : one.Outcome switch
                     {
+                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DayOf(one.AppliedAt ?? string.Empty)}, when the store recorded: {one.Words}",
                         LoopDecisions.Applied => $"applied on {DayOf(one.AppliedAt ?? string.Empty)}: {one.Words}",
                         LoopDecisions.Refused => $"not applied: {one.Words}",
                         _ => "waiting for the next night",
                     };
 
                 html.Append($"<tr data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
-                html.Append($"<td class=\"num\">{Escaped(DayOf(one.DecidedAt))}</td><td>{Escaped(one.Family)}</td><td>{Escaped(Capitalised(one.Proposal))}, {Escaped(one.Run)}</td><td>{Escaped(word)}</td><td>{Escaped(applied)}</td></tr>");
+                html.Append($"<td class=\"num\">{Escaped(DayOf(one.DecidedAt))}</td><td>{FamilyMark(one.Family)}</td><td>{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</td><td>{Escaped(word)}</td><td>{Escaped(applied)}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
