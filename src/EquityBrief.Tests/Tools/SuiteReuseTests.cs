@@ -26,7 +26,7 @@ public class SuiteReuseTests
             Directory.CreateDirectory(Path.Combine(Root, "tools"));
             Directory.CreateDirectory(Path.Combine(Root, "bin"));
 
-            foreach (var script in new[] { "ci.sh", "ci.ps1", "verify-phase", "migrate", "migrate.ps1", "run-bash.ps1" })
+            foreach (var script in new[] { "ci.sh", "ci.ps1", "verify-phase", "migrate", "migrate.ps1", "run-bash.ps1", "merge" })
             {
                 File.Copy(Repository.Tool(script), Path.Combine(Root, "tools", script));
             }
@@ -44,8 +44,23 @@ public class SuiteReuseTests
                 + "if [ \"$1\" = test ]; then exit \"${SUITE_REUSE_TEST_EXIT:-0}\"; fi\n"
                 + "exit 0\n");
 
+            // The gh the merge step finds first: the pull request's files, its head on the remote and its branch as the test says
+            // them, and the merge written down and never made.
+            var hub = Path.Combine(Root, "bin", "gh");
+
+            File.WriteAllText(
+                hub,
+                "#!/usr/bin/env bash\n"
+                + "printf 'gh %s\\n' \"$*\" >> \"$SUITE_REUSE_LOG\"\n"
+                + "case \"$2\" in\n"
+                + "  diff) printf '%s\\n' \"$SUITE_REUSE_FILES\" ;;\n"
+                + "  view) printf '%s %s\\n' \"$SUITE_REUSE_HEAD\" \"$SUITE_REUSE_BRANCH\" ;;\n"
+                + "  merge) exit 9 ;;\n"
+                + "esac\n");
+
             if (!OperatingSystem.IsWindows())
             {
+                File.SetUnixFileMode(hub, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
                 File.SetUnixFileMode(fake, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
             }
 
@@ -105,6 +120,22 @@ public class SuiteReuseTests
             return host is null
                 ? Shell.Run(Bash, [script], Root, environment)
                 : Shell.Run(host, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], Root, environment);
+        }
+
+        // The merge step over a pull request of one, its files, its head on the remote and its branch as the test says them.
+        public ShellResult Merge(string files, string head, string branch)
+        {
+            File.WriteAllText(Log, "");
+
+            return Shell.Run(Bash, [Path.Combine(Root, "tools", "merge"), "7"], Root, new Dictionary<string, string>
+            {
+                ["PATH"] = Path.Combine(Root, "bin") + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
+                ["SUITE_REUSE_LOG"] = Log.Replace('\\', '/'),
+                ["SUITE_REUSE_FILES"] = files,
+                ["SUITE_REUSE_HEAD"] = head,
+                ["SUITE_REUSE_BRANCH"] = branch,
+                ["EquityBrief__DataRoot"] = "data-none",
+            });
         }
 
         // The verbs the test's dotnet was asked, in order.
@@ -208,6 +239,7 @@ public class SuiteReuseTests
 
         Assert.True(clean.ExitCode == 0, clean.Output);
         Assert.Equal(checkout.Commit + "\n", checkout.StampText());
+        Assert.Equal(checkout.Commit + " main\n", File.ReadAllText(Path.Combine(checkout.Root, ".git", "gates", "ci")));
         Assert.Contains("test EquityBrief.slnx --no-build --results-directory artifacts --logger trx;LogFileName=suite.trx", File.ReadAllText(checkout.Log), StringComparison.Ordinal);
 
         var failing = checkout.Script("ci.ps1", testExit: 1, host: host);
@@ -222,6 +254,74 @@ public class SuiteReuseTests
 
         Assert.True(dirty.ExitCode == 0, dirty.Output);
         Assert.Equal("", checkout.StampText());
+    }
+
+    // Each gate that passed over a clean tree leaves its commit and branch in a record every checkout of the repository reads,
+    // one that failed or ran over an edited tree leaves none, and the merge step takes a pull request only where its head on the
+    // remote is a commit both passed over, naming the two commits where it is not: a push that never arrived, a commit after the
+    // gates, and a gate not run. A pull request of documents alone is held to this machine's own branch.
+    // see: The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
+    [Fact]
+    public void TheMergeStepRefusesAHeadBothGatesDidNotRunOverAndNamesTheTwoCommits()
+    {
+        if (Tools() is not var (git, bash))
+        {
+            return;
+        }
+
+        using var checkout = new Checkout(git, bash);
+        const string Code = "src/EquityBrief.Core/Clock.cs\ndocs/PROGRESS.md";
+        const string Documents = "docs/PROGRESS.md\nCLAUDE.md\n.claude/rules/checks.md";
+        const string Other = "1111111111111111111111111111111111111111";
+        string Gate(string name) => Path.Combine(checkout.Root, ".git", "gates", name);
+        bool Merged() => File.ReadAllText(checkout.Log).Contains("gh pr merge 7 --merge --delete-branch --match-head-commit " + checkout.Commit, StringComparison.Ordinal);
+
+        checkout.Run("checkout", "-q", "-b", "the-branch");
+
+        // No gate run: refused, saying neither ran over anything.
+        var none = checkout.Merge(Code, checkout.Commit, "the-branch");
+
+        Assert.Equal(3, none.ExitCode);
+        Assert.Contains($"is {checkout.Commit}, the checkpoint script last ran green on the-branch over no commit and the phase report over no commit", none.Output, StringComparison.Ordinal);
+        Assert.False(Merged());
+
+        // A failing checkpoint script leaves no record, a green one its commit, and the merge still waits for the report.
+        Assert.Equal(1, checkout.Script("ci.sh", testExit: 1).ExitCode);
+        Assert.False(File.Exists(Gate("ci")));
+        Assert.Equal(0, checkout.Script("ci.sh").ExitCode);
+        Assert.Equal(checkout.Commit + " the-branch\n", File.ReadAllText(Gate("ci")));
+
+        var half = checkout.Merge(Code, checkout.Commit, "the-branch");
+
+        Assert.Equal(3, half.ExitCode);
+        Assert.Contains($"over {checkout.Commit} and the phase report over no commit", half.Output, StringComparison.Ordinal);
+
+        Assert.Equal(0, checkout.Script("verify-phase").ExitCode);
+        Assert.Equal(checkout.Commit + " the-branch\n", File.ReadAllText(Gate("report")));
+
+        // Both over the head: the merge is asked for, at that commit alone.
+        checkout.Merge(Code, checkout.Commit, "the-branch");
+        Assert.True(Merged(), File.ReadAllText(checkout.Log));
+
+        // The head on the remote another commit than the gates': refused, both named, nothing merged.
+        var moved = checkout.Merge(Code, Other, "the-branch");
+
+        Assert.Equal(3, moved.ExitCode);
+        Assert.Contains($"the head of pull request 7 on the remote is {Other} and both gates ran green over {checkout.Commit}", moved.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("gh pr merge", File.ReadAllText(checkout.Log), StringComparison.Ordinal);
+
+        // Documents alone: the branch's own commit merges with no gate's record of it, another is refused naming both.
+        checkout.Dirty();
+        checkout.Script("ci.sh");
+        Assert.Single(File.ReadAllLines(Gate("ci")));
+        checkout.CommitTheStray();
+        checkout.Merge(Documents, checkout.Commit, "the-branch");
+        Assert.True(Merged(), File.ReadAllText(checkout.Log));
+
+        var behind = checkout.Merge(Documents, Other, "the-branch");
+
+        Assert.Equal(3, behind.ExitCode);
+        Assert.Contains($"on the remote is {Other} and this machine's the-branch is at {checkout.Commit}", behind.Output, StringComparison.Ordinal);
     }
 
     [Fact]

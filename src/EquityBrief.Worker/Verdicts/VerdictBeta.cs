@@ -1,6 +1,10 @@
+using System.Globalization;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
+using EquityBrief.Core.Sweep;
+using EquityBrief.Data;
+using Microsoft.Data.Sqlite;
 
 namespace EquityBrief.Worker.Verdicts;
 
@@ -39,6 +43,68 @@ public static class VerdictBetas
         var values = System.Text.Json.JsonSerializer.Deserialize<double?[]>(readings) ?? [];
 
         return Place < values.Length && values[Place] is { } beta && double.IsFinite(beta) ? beta : null;
+    }
+
+    const string BarsTo = @"
+        SELECT session_date, high, low, close, volume, open, raw_close FROM bar
+        WHERE ticker = $ticker AND session_date <= $night ORDER BY session_date DESC LIMIT $count;
+    ";
+
+    // A stock's beta on a night its readings hold none of use for, worked by the ledger's own function over the year of the
+    // stock's stored prices to the night, a year the store falls short of reaching back into the pulled history as the night
+    // reads it, against its index's own series; none where the stock holds no price on the night or the year is short or
+    // holds a gap.
+    // see: A pick whose night holds no usable beta reading has it worked by the ledger's own function from the stored prices
+    public static async Task<double?> WorkedAsync(SqliteConnection connection, string ticker, DateOnly night, IReadOnlyList<(DateOnly Session, double Close)> market, CancellationToken cancellation)
+    {
+        var bars = new List<SweepBar>();
+
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = BarsTo;
+            command.Parameters.AddWithValue("$ticker", ticker);
+            command.Parameters.AddWithValue("$night", night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$count", FactorReadings.YearBars);
+
+            await using var reader = await command.ExecuteReaderAsync(cancellation);
+
+            while (await reader.ReadAsync(cancellation))
+            {
+                bars.Add(new SweepBar(
+                    DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Money.FromStorage(reader.GetString(1)),
+                    Money.FromStorage(reader.GetString(2)),
+                    Money.FromStorage(reader.GetString(3)),
+                    reader.GetInt64(4),
+                    Money.FromStorage(reader.GetString(5)),
+                    reader.IsDBNull(6) ? 0m : Money.FromStorage(reader.GetString(6))));
+            }
+        }
+
+        if (bars.Count == 0 || bars[0].Session != night)
+        {
+            return null;
+        }
+
+        bars.Reverse();
+
+        if (bars.Count < FactorReadings.YearBars)
+        {
+            bars.InsertRange(0, await Indices.IndexFamilies.BeforeTheYearAsync(connection, null, ticker, bars[0], FactorReadings.YearBars - bars.Count, cancellation));
+        }
+
+        // A year missing a session inside it is read by nothing, the exchange's table saying which day was one.
+        // see: Bars are never interpolated
+        for (var at = 1; at < bars.Count; at++)
+        {
+            if (bars[at - 1].Session >= Core.Bars.ExchangeClosures.CoveredFrom && bars[at].Session <= Core.Bars.ExchangeClosures.CoveredThrough
+                && Core.Bars.ExchangeClosures.SessionsBetween(bars[at - 1].Session, bars[at].Session).Count != 0)
+            {
+                return null;
+            }
+        }
+
+        return FactorReadings.Beta(bars, bars.Count - 1, market, FactorReadings.YearBars - 1) is { } beta && double.IsFinite(beta) ? beta : null;
     }
 
     // A closed pick's result after beta, none where the fund holds no close on or before either session.

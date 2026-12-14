@@ -88,6 +88,7 @@ public partial class ArchitectureConformance
         ("24.62", [.. Reading.ReadSurface.LeftOutRows], []),
         ("24.63", [.. Reading.ReadSurface.LoopRedesignRows], []),
         ("24.61", [.. Reading.ReadSurface.TakeProfitDayRows], []),
+        ("24.64", [], []),
     ];
 
     // The rows the document gains after phase 24's report, named beside its pair and never counted in it: the verdict sums,
@@ -290,6 +291,9 @@ public partial class ArchitectureConformance
         // Selling at the take-profit during the day, seven of three: the paper step's catalogue and matrix rows, its four stores
         // and the decision's entry on the case for promotion, where the plan counted the stores as one row and the step as none.
         ("24.61", 4),
+
+        // The corrections before the sign-off's sweep, none as counted: each a clause of a row that stands.
+        ("24.64", 0),
     ];
 
     [Fact]

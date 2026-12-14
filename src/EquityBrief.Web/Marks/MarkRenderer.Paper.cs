@@ -920,11 +920,20 @@ public sealed partial class MarkRenderer
             + (rest.Count == 0 ? string.Empty : NotBoughtLine(rest, reshuffled, family));
     }
 
+    // A reason's stocks in the order their picks stand, each named once, one listed on more nights than one with how many.
+    static string NotBoughtStocks(IReadOnlyList<(string Ticker, DateOnly Listed)> stocks) =>
+        string.Join(", ", stocks.GroupBy(stock => stock.Ticker, StringComparer.Ordinal).Select(one =>
+        {
+            DateOnly[] nights = [.. one.Select(stock => stock.Listed).Distinct().Order()];
+
+            return Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(one.Key)}\" title=\"listed {string.Join(", ", nights.Select(DayOf))}\">{Escaped(one.Key)}</a>{(nights.Length > 1 ? Formatted($" ({nights.Length} nights)") : string.Empty)}");
+        }));
+
     static string NotBoughtLine(PaperNotBought unbought, int reshuffled = 0, string? family = null) =>
         unbought.Count == 0
             ? "<p class=\"paper-unbought\" data-unbought=\"0\">Every stock these rules listed was bought.</p>"
             : Formatted($"<p class=\"paper-unbought\" data-unbought=\"{unbought.Count}\"{(family is null ? string.Empty : Formatted($" data-family=\"{Escaped(family)}\""))}>{(family is null ? string.Empty : Formatted($"<b>{Escaped(OwnAccount(family))}.</b> "))}Not bought: ")
-                + string.Join("; ", unbought.Reasons.Select(reason => Formatted($"<span class=\"pu-reason\" data-count=\"{reason.Stocks.Count}\">{reason.Stocks.Count} {(reason.Stocks.Count == 1 ? "pick" : "picks")}, {Escaped(reason.Why)}{(reshuffled > 0 && reason.Why == EquityBrief.Core.Cards.PaperAccount.Waiting ? Formatted($", {reshuffled} of them the monthly books' reshuffle") : string.Empty)}: {string.Join(", ", reason.Stocks.Select(stock => Formatted($"<a href=\"#/chart/{Uri.EscapeDataString(stock.Ticker)}\" title=\"listed {DayOf(stock.Listed)}\">{Escaped(stock.Ticker)}</a>")))}</span>")))
+                + string.Join("; ", unbought.Reasons.Select(reason => Formatted($"<span class=\"pu-reason\" data-count=\"{reason.Stocks.Count}\">{reason.Stocks.Count} {(reason.Stocks.Count == 1 ? "pick" : "picks")}, {Escaped(reason.Why.TrimEnd('.'))}{(reshuffled > 0 && reason.Why == EquityBrief.Core.Cards.PaperAccount.Waiting ? Formatted($", {reshuffled} of them the monthly books' reshuffle") : string.Empty)}: {NotBoughtStocks(reason.Stocks)}</span>")))
                 + ".</p>";
 
     // One account's listings waiting on the next session's open, as to buy: its setup's name, each stock linking to its chart,

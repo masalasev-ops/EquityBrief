@@ -72,6 +72,17 @@ run_suite() {
   return $code
 }
 
+# The commit every step passed over, kept beside the repository's own objects where every checkout of it reads the same
+# record, with the branch it was on, so tools/merge can hold a pull request's head on the remote to it.
+# see: The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
+record_the_gate() {
+  if [ -n "$started" ] && [ "$started" = "$(clean_commit)" ]; then
+    gates="$(git rev-parse --git-common-dir)/gates"
+    mkdir -p "$gates"
+    printf '%s %s\n' "$started" "$(git branch --show-current)" >> "$gates/ci"
+  fi
+}
+
 step "drop the store"  drop_store
 step "restore"         dotnet restore EquityBrief.slnx
 step "build"           dotnet build EquityBrief.slnx --no-restore
@@ -81,6 +92,8 @@ step "migrate again"   ./tools/migrate
 # The site sweep over the suite's constructed night, a step of its own so a finding fails the gate by name.
 # see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules
 step "site sweep"      dotnet test src/EquityBrief.Tests --no-build --nologo --filter "FullyQualifiedName=EquityBrief.Tests.Checks.FixtureExpectations.TheWorkersSweepOverTheConstructedNightIsKeptClean"
+
+record_the_gate
 
 printf '\nci: green\n'
 exit 0

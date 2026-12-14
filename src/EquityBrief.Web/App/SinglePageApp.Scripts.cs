@@ -120,6 +120,17 @@ public sealed partial class SinglePageApp
         document.addEventListener('click', (event) => {
           if (event.target.closest && event.target.closest('[data-oc-print]')) { window.print(); }
         });
+        // A code in its field, copied by a press and said so for two seconds.
+        document.addEventListener('click', (event) => {
+          const field = event.target.closest ? event.target.closest('[data-copy]') : null;
+          if (!field) { return; }
+          event.preventDefault();
+          const text = field.getAttribute('data-copy');
+          const done = () => { field.setAttribute('data-copied', ''); setTimeout(() => { field.removeAttribute('data-copied'); }, 2000); };
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, () => {}); return; }
+          const area = document.createElement('textarea');
+          area.value = text; document.body.appendChild(area); area.select(); const copied = document.execCommand('copy'); area.remove(); if (copied) { done(); }
+        });
     """;
 
     // A stock's one page: where it was opened from put into its address, the list it was opened from kept for its steps, a card's

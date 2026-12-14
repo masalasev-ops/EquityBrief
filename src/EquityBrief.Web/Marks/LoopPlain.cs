@@ -163,7 +163,7 @@ public static class LoopPlain
             return "Looked for something better and found nothing to change";
         }
 
-        var words = ReaderText.Words(stored);
+        var words = ReaderText.Words(App.IdeaWords.WithoutCode(stored));
 
         if (words.StartsWith(AlsoRequires, StringComparison.Ordinal))
         {

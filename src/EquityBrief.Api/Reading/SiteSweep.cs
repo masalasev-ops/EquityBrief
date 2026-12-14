@@ -924,11 +924,13 @@ public static partial class SiteSweep
     ];
 
     // The words a page draws that no page should: "not sized" on an order, a plus or minus doubled, NaN, undefined, null, a
-    // dollar sign with no figure and a dollar figure of four digits or more without its thousands comma. The words of a link out
+    // dollar sign with no figure, a dollar figure of four digits or more without its thousands comma and a code of twelve or
+    // more hexadecimal characters outside a field that copies it. The words of a link out
     // of the app are a publisher's own title, "If You Invested $1000 in MasterCard a Decade Ago", and are left out.
     public static IEnumerable<string> Leftovers(string html)
     {
-        var text = Visible(Quoted().Replace(Titles().Replace(html, " "), " "));
+        var own = Quoted().Replace(Titles().Replace(html, " "), " ");
+        var text = Visible(own);
 
         foreach (var (pattern, said) in TokenRules)
         {
@@ -936,6 +938,16 @@ public static partial class SiteSweep
             {
                 yield return $"it draws \"{Around(text, match)}\": {said}";
             }
+        }
+
+        // A commit's or a fingerprint's code in the page's words or beneath the pointer, outside a field that copies it.
+        // see: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does
+        var outside = Web.Marks.CopyFields.Without(own);
+        var worded = Visible(outside) + " " + string.Join(" ", Pointed().Matches(Hidden().Replace(outside, " ")).Select(one => WebUtility.HtmlDecode(one.Groups["title"].Value)));
+
+        if (Code().Match(worded) is { Success: true } code)
+        {
+            yield return $"it draws \"{Around(worded, code)}\": a code outside a field that copies it";
         }
     }
 
@@ -1130,6 +1142,12 @@ public static partial class SiteSweep
     // see: The sweep's checks of a page's words leave the text it quotes from a release and its own findings as written
     [GeneratedRegex("<q\\b[^>]*>.*?</q>|<(?<tag>p|ul|li|blockquote)\\b[^>]*\\b(?:class=\"[^\"]*\\b(?:guidance-passage|release-opening)\\b[^\"]*\"|data-kind=\"[^\"]*\" data-index=\"[^\"]*\")[^>]*>.*?</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex Quoted();
+
+    [GeneratedRegex(Web.Marks.CopyFields.Code, RegexOptions.CultureInvariant)]
+    private static partial Regex Code();
+
+    [GeneratedRegex("<[^>]*\\btitle=\"(?<title>[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex Pointed();
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();

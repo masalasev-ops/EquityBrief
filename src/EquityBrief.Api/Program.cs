@@ -5662,9 +5662,16 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
     // The two banners tell the operator what to look at in the app and name its own pages, the Ledger among them, which the
     // read-only copy may not, so the copy draws neither.
     // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
-    if (copying || drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
+    if (drawn is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult { ResponseContent: { } content } page)
     {
         return drawn;
+    }
+
+    // Every code the page draws, a commit's or a fingerprint's, stands in a field that copies it.
+    // see: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does
+    if (copying)
+    {
+        return run ? Results.Content(CopyFields.Drawn(content), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode) : drawn;
     }
 
     var proofs = await read.PicksProofsAsync();
@@ -5727,8 +5734,8 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, reach => MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKeyOf(reach)));
 
     return run
-        ? Results.Content(marked + MarkRenderer.StatusBoard(board), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode)
-        : marked.Length == 0 ? drawn : Results.Content(marked + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
+        ? Results.Content(CopyFields.Drawn(marked + MarkRenderer.StatusBoard(board)), page.ContentType, System.Text.Encoding.UTF8, page.StatusCode)
+        : marked.Length == 0 ? drawn : Results.Content(CopyFields.Drawn(marked) + content, page.ContentType, System.Text.Encoding.UTF8, page.StatusCode);
 }
 
 // The night the Run page drew, as its headline states it: handed over by the page where it read it, and read off the named

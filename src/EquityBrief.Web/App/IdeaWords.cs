@@ -27,6 +27,10 @@ public static partial class IdeaWords
     [GeneratedRegex(@" (?=[0-9a-f]*[0-9])[0-9a-f]{16}\b")]
     private static partial Regex Fingerprint();
 
+    // A change's stored words without the code the tester keeps after a fitted score's name.
+    // see: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does
+    public static string WithoutCode(string words) => Fingerprint().Replace(words, string.Empty);
+
     [GeneratedRegex(@"\b[Rr]eached 1 in ([\d,]+), the bar 1 in ([\d,]+)\.?")]
     private static partial Regex Reached();
 
@@ -43,7 +47,7 @@ public static partial class IdeaWords
     // Words an idea's grammar wrote, with each reading named plainly and its bands of tenths said plainly.
     public static string Plain(string words)
     {
-        words = Fingerprint().Replace(words, string.Empty);
+        words = WithoutCode(words);
 
         var named = Word().Replace(words, match =>
         {
@@ -70,9 +74,9 @@ public static partial class IdeaWords
 
     // A dip change's key as the monthly run stores it, each dial at its level and the market setting by its place among the
     // index's levels, said in the words a dip rule's name carries; a key naming a dial the dip does not read, or a market place
-    // the index does not hold, is left as it stands.
+    // the index does not hold, is left as it stands. A fitted score's name goes without the code the tester stores after it.
     // see: Every idea on the Improvement loop's pages is said in plain words first, its readings named plainly and its grammar line kept as tested
-    public static string DipKeys(string words, string? index) => DipKey().Replace(words, match =>
+    public static string DipKeys(string words, string? index) => DipKey().Replace(WithoutCode(words), match =>
     {
         var dials = new Dictionary<string, double>(StringComparer.Ordinal);
 

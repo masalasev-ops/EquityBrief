@@ -18,6 +18,11 @@
 # migration applies none. A run waiting for its time or for another run is no
 # writer until ten minutes before its own work, but for a merge carrying a
 # migration.
+#
+# It is refused too while the pull request's head on the remote is not the commit
+# both gates ran green over on this machine, naming the two, so a push that never
+# arrived merges nothing; one of documents alone is held to this machine's own
+# branch instead, since its gate may be a part of the suite.
 set -euo pipefail
 
 # see: A script is read whole before it runs, so an edit to it never reaches a run already going
@@ -53,12 +58,47 @@ if ! files="$(gh pr diff "$number" --name-only)" || grep -q '^src/EquityBrief\.D
     migrating="--migrating"
 fi
 
+# see: The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
+if ! viewed="$(gh pr view "$number" --json headRefOid,headRefName --jq '.headRefOid + " " + .headRefName')" || [ -z "$viewed" ]; then
+    echo "merge: refused, the head of pull request $number on the remote could not be read" >&2
+    exit 3
+fi
+
+head="${viewed%% *}"
+branch="${viewed#* }"
+gates="$(git rev-parse --git-common-dir)/gates"
+
+# Whether a gate passed over the head, and the newest commit of the branch it did pass over.
+passed() { [ -f "$gates/$1" ] && grep -q "^$head " "$gates/$1"; }
+newest() { [ ! -f "$gates/$1" ] || awk -v branch="$branch" '$2 == branch { commit = $1 } END { print commit }' "$gates/$1"; }
+
+if [ -n "$files" ] && ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+    here="$(git rev-parse --verify --quiet "refs/heads/$branch" || true)"
+
+    if [ "$here" != "$head" ]; then
+        echo "merge: refused, the head of pull request $number on the remote is $head and this machine's $branch is at ${here:-no commit}; push the branch, then merge" >&2
+        exit 3
+    fi
+elif ! passed ci || ! passed report; then
+    checked="$(newest ci)"
+    reported="$(newest report)"
+
+    if [ -n "$checked" ] && [ "$checked" = "$reported" ]; then
+        echo "merge: refused, the head of pull request $number on the remote is $head and both gates ran green over $checked; push that commit, or run both gates over the head" >&2
+    else
+        echo "merge: refused, the head of pull request $number on the remote is $head, the checkpoint script last ran green on $branch over ${checked:-no commit} and the phase report over ${reported:-no commit}; run both gates over the head" >&2
+    fi
+
+    exit 3
+fi
+
 if ! dotnet run --project src/EquityBrief.Worker -- writers $migrating; then
     echo "merge: refused while a writer runs, named above; merge once it has finished" >&2
     exit 3
 fi
 
-gh pr merge "$number" --merge --delete-branch
+# GitHub itself refuses where the head moved since it was read above.
+gh pr merge "$number" --merge --delete-branch --match-head-commit "$head"
 git checkout main
 git pull --ff-only
 

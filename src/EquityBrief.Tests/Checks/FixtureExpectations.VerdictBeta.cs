@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using EquityBrief.Core.Ledger;
+using EquityBrief.Core.Prices;
 using EquityBrief.Core.Providers;
 using EquityBrief.Tests.Harness;
 using EquityBrief.Worker.Verdicts;
@@ -11,7 +12,8 @@ namespace EquityBrief.Tests.Checks;
 // pick's beta its reading on its night and its result after beta, a pick that is no trade and one holding no reading left
 // out of both lines, the second counted; and over a constructed store a run reading each closed pick's beta off the
 // readings held for its night under the catalogue's version now or a history row under the version before, one read under
-// another version, and a night's row under the version before, counted as holding none.
+// another version, and a night's row under the version before, read by neither; and a night whose readings hold none of
+// use worked from the stock's stored prices, as the same line worked here by its definition gives it.
 // see: A pick's beta is its ledger reading on its night, and its result after beta takes its fund's move times that beta
 // see: A pick's beta is read off a history row of the readings version before, its beta within a thousandth of today's
 public partial class FixtureExpectations
@@ -184,6 +186,94 @@ public partial class FixtureExpectations
         Assert.Equal([FormattableString.Invariant($"2|{closed.Count - 2}")], Query(store, $"SELECT beta_picks || '|' || no_beta FROM verdict_account WHERE run_id = '{second}' AND half = 'recent';"));
         Assert.Equal(1.0, SumsReal(store, $"SELECT beta FROM verdict_account WHERE run_id = '{second}' AND half = 'recent';")!.Value, 15);
         Assert.Equal([$"{closed[0]}|1.5", $"{closed[1]}|0.5"], Query(store, $"SELECT listed || '|' || ticker || '|' || beta FROM verdict_trade WHERE run_id = '{second}' AND beta IS NOT NULL ORDER BY ordinal;"));
+
+        // The year before the store's own put in, the index's and the third pick's pulled: the night whose row neither version's
+        // list gives a beta has it worked from the stored prices, and no figure of the row under the version before is read.
+        var (night, stock) = (closed[2].Split('|')[0], closed[2].Split('|')[1]);
+        var start = SumsText(sessions[0]);
+        var opening = Query(store, $"SELECT close FROM bar WHERE ticker = '{stock}' AND session_date = '{start}';").Single();
+        DateOnly[] yearBefore = [.. Enumerable.Range(0, 365).Select(day => new DateOnly(2019, 1, 1).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))];
+
+        store.Execute("INSERT INTO pulled_bar (ticker, session_date, open, high, low, close, raw_close, volume, pull) VALUES "
+            + string.Join(", ", yearBefore.Select((day, at) => (day, Close: SumsCents(40m + (at % 9)))).Append((sessions[0], opening)).Select(one => $"('{stock}', '{SumsText(one.Item1)}', '{one.Item2}', '{one.Item2}', '{one.Item2}', '{one.Item2}', '{one.Item2}', 1000, 'p1')")) + ";");
+        store.Execute("INSERT INTO long_market_bar (series, session_date, open, high, low, close, run_id) VALUES "
+            + string.Join(", ", yearBefore.Select((day, at) => (day, Close: SumsCents(2900m + (10 * (at % 7))))).Select(one => $"('{EquityBrief.Worker.Loop.PlanPointTest.Market}', '{SumsText(one.day)}', '{one.Close}', '{one.Close}', '{one.Close}', '{one.Close}', 'r')")) + ";");
+
+        Assert.Equal(0, await new VerdictSums(SumsClock(14), store.DatabaseFile, store.Root, feed).RunAsync(proof: false, new StringWriter()));
+
+        const string third = "verdict-sums-20261221T150000Z";
+        double[] Closes(string sql) => [.. Query(store, sql).Select(Real)];
+        double[] Moves(double[] closes) => [.. closes.Skip(1).Zip(closes, (after, prior) => (after / prior) - 1)];
+        var own = Moves(Closes($"SELECT close FROM (SELECT session_date, close FROM bar WHERE ticker = '{stock}' AND session_date <= '{night}' UNION ALL SELECT session_date, close FROM pulled_bar WHERE ticker = '{stock}' AND session_date < '{start}' ORDER BY session_date DESC LIMIT 252) ORDER BY session_date;"));
+        var on = Moves(Closes($"SELECT close FROM (SELECT session_date, close FROM long_market_bar WHERE series = '{EquityBrief.Worker.Loop.PlanPointTest.Market}' AND session_date <= '{night}' ORDER BY session_date DESC LIMIT 252) ORDER BY session_date;"));
+        var slope = own.Zip(on, (one, other) => (one - own.Average()) * (other - on.Average())).Sum() / on.Sum(other => Math.Pow(other - on.Average(), 2));
+
+        Assert.Equal(251, own.Length);
+        Assert.Equal(slope, SumsReal(store, $"SELECT beta FROM verdict_trade WHERE run_id = '{third}' AND listed = '{night}' AND ticker = '{stock}';")!.Value, 9);
+        Assert.Equal((1.5, 0.5), (SumsReal(store, $"SELECT beta FROM verdict_trade WHERE run_id = '{third}' AND ticker = '{closed[0].Split('|')[1]}' AND listed = '{closed[0].Split('|')[0]}';"), SumsReal(store, $"SELECT beta FROM verdict_trade WHERE run_id = '{third}' AND ticker = '{closed[1].Split('|')[1]}' AND listed = '{closed[1].Split('|')[0]}';")));
+    }
+
+    // A stock moving half as far again as its index each session, a year of sessions to the night with the odd one set apart so
+    // the slope is no round figure, held to a slope worked here from the two return series: from the stored year, from a stored
+    // year that starts late with the sessions before it pulled at another scale, and none where a session is missing, where the
+    // stock holds no price on the night and where the year is short.
+    // see: A pick whose night holds no usable beta reading has it worked by the ledger's own function from the stored prices
+    [Fact]
+    public async Task ABetaWorkedFromTheStoredPricesIsTheSlopeOfTheStocksReturnsOnItsIndexsOverTheYear()
+    {
+        using var store = new TemporaryStore().Migrated();
+        DateOnly[] sessions = [.. Enumerable.Range(0, 400).Select(day => new DateOnly(2025, 11, 3).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && EquityBrief.Core.Bars.ExchangeClosures.IsSession(day)).Take(253)];
+        var night = sessions[^1];
+        var index = new double[sessions.Length];
+        var stock = new decimal[sessions.Length];
+
+        (index[0], stock[0]) = (5_000, 100m);
+
+        for (var at = 1; at < sessions.Length; at++)
+        {
+            var move = 0.01 * Math.Sin(at);
+
+            index[at] = index[at - 1] * (1 + move);
+            stock[at] = Math.Round(stock[at - 1] * (1 + Statistic.ToPrice((1.5 * move) + (at % 7 == 0 ? 0.004 : -0.0005))), 4, MidpointRounding.AwayFromZero);
+        }
+
+        void Bars(string table, string ticker, IEnumerable<int> at, decimal scale)
+        {
+            var (columns, tail) = table == "bar" ? ("source, observed_at", "'eod', '2026-12-01T22:00:00Z'") : ("pull", "'p1'");
+
+            foreach (var one in at)
+            {
+                var close = (stock[one] * scale).ToString(CultureInfo.InvariantCulture);
+
+                store.Execute($"INSERT INTO {table} (ticker, session_date, open, high, low, close, volume, raw_close, {columns}) VALUES ('{ticker}', '{sessions[one]:yyyy-MM-dd}', '{close}', '{close}', '{close}', '{close}', 1000, '{close}', {tail});");
+            }
+        }
+
+        Bars("bar", "WHOLE", Enumerable.Range(1, 252), 1m);
+        Bars("bar", "LATE", Enumerable.Range(60, 193), 1m);
+        Bars("pulled_bar", "LATE", Enumerable.Range(0, 100), 2m);
+        Bars("bar", "GAP", Enumerable.Range(0, 253).Where(at => at != 130), 1m);
+        Bars("bar", "SHORT", Enumerable.Range(60, 193), 1m);
+        Bars("bar", "AWAY", Enumerable.Range(0, 252), 1m);
+
+        (DateOnly Session, double Close)[] market = [.. sessions.Select((session, at) => (session, index[at]))];
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={store.DatabaseFile};Mode=ReadOnly");
+        await connection.OpenAsync();
+
+        Task<double?> Worked(string ticker) => VerdictBetas.WorkedAsync(connection, ticker, night, market, default);
+
+        // The slope by its definition, the covariance over the variance, worked here from the 251 pairs of returns.
+        double[] own = [.. Enumerable.Range(2, 251).Select(at => Statistic.FromPrice(stock[at]) / Statistic.FromPrice(stock[at - 1]) - 1)];
+        double[] on = [.. Enumerable.Range(2, 251).Select(at => index[at] / index[at - 1] - 1)];
+        var slope = own.Zip(on, (one, other) => (one - own.Average()) * (other - on.Average())).Sum() / on.Sum(other => Math.Pow(other - on.Average(), 2));
+
+        Assert.InRange(slope, 1.4, 1.6);
+        Assert.Equal(slope, (await Worked("WHOLE"))!.Value, 9);
+        Assert.Equal(slope, (await Worked("LATE"))!.Value, 9);
+        Assert.Null(await Worked("GAP"));
+        Assert.Null(await Worked("SHORT"));
+        Assert.Null(await Worked("AWAY"));
     }
 
     static double Real(string text) => double.Parse(text, CultureInfo.InvariantCulture);
