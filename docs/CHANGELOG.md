@@ -14,6 +14,7 @@ Was, the last of the claims still to come: "- about 3 at 24.61, the long test's 
 Was, the pair's end: "Their second order of that day adds 24.60d, and their third changes it, counting none."
 Was, the visible output's end: "At 24.61 each running rule's long test selling at the take-profit during the day beside its close-based result, its paper variant, and both on the case for promotion."
 Was, the 24.45 bullet: "and after the take-profit stage, 24.61, which their ruling of 2026-12-08 makes the first stage after the sign-off (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator); 24.44 does not wait for it"
+Was, in 24.62's walks as first written: "the registered rules' tests and the pooled test, the long test and the long search", which named two components the stage does not build.
 
 ### 2026-12-13 - CLAUDE.md, docs/ARCHITECTURE.html and docs/RUNBOOK.md - the local run's two slots run on no Sunday, at the 20.1 correction
 The operator's word of 2026-12-13: "THere should be no local run today on Sunday", and yes to the late slot's task running Monday to Saturday. The early slot's task already ran Monday to Friday alone, which no document said.

@@ -14963,6 +14963,8 @@ Ruled:      a decision of its own, and 24.62 in `BUILD_PLAN.md` after 24.61 and 
             guard that offers no change for approval whose test counted such trades. No conflict with the freeze found: no
             rule's version pins the tester's walks, and an approval is refused until 2027-02-06 already. The tool cannot mark
             such a change until the stage lands, since a test's totals are stored and its trades are not.
+Found:      this pull request's first full run was red on one test of 4733: the stage's text named two components by their
+            catalogue names, which reads as the stage building them. The text says what each tests instead.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
             request, with the figures it states.
 Carried:    24.62, to be built on the operator's word.
