@@ -15408,3 +15408,29 @@ Carried:    the Run page's time, read by the next sweep of every page; the one c
             changes; 24.61, which comes next; one clean sweep of every page over the main commit the fresh session reviews,
             which phase 24's sign-off waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's
             sign-off, owed and done later in a session of its own.
+
+### 24.63 - correction: the S&P 500's monthly test runs past its short-term dip   2026-12-14
+
+Found:      December's monthly test, run again on the operator's word, stopped at 10:58 am ET after 35 minutes on the S&P 500, its
+            first index, with "The given key 'windowSessions' was not present in the dictionary", and stored nothing. The
+            redesign of this checkpoint has the tester read what each of the index's swing rules trades off its live
+            registration, and that reading took every rule but the pullback for the breakout or the drift, so the dip, the last
+            of the four, was read as a drift and has no such parameter. January's run would have stopped the same way. No test
+            ran the whole monthly test with a live dip registered.
+Built:      a rule read on no sweep's grid, the dip's and the books', stands at the setting its approval stored, as it did before
+            the redesign (see: A monthly test measures the rule trading at its start and the page names the revision it measured).
+Looked:     the rest of the tester's path the redesign changed is the pullback's, the breakout's and the drift's, each past the
+            fault's place in the failed run's own log. The S&P 400's and 600's read nothing the redesign moved.
+No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
+Tests:      three new and one longer. 4776 to 4779, read off the suite's own list. The whole monthly test runs to its end over a
+            constructed history on each of the three indices with every family's live rule registered, and stores a change of
+            each of the four swing families.
+Mutated:    the rule, stated before the run: the one branch the correction adds, taken back to leave the dip where it was. Red on
+            two, the S&P 500's whole run ending on December's own fault; restored byte for byte.
+Claims:     1891, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4779 of 4779 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    December's seven commands, run again once this merges; what the correction above carries.

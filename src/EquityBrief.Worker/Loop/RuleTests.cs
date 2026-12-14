@@ -957,8 +957,8 @@ public static class RuleTests
 
     // What a swing rule of the S&P 500 stands at as its live registration states it, the rule the night trades: the pullback's
     // hooks and plan on top of the setting an approval stored, and the breakout's or the drift's places on its grid with its
-    // floor under the stop and its hooks. A family with no live rule, and one stating a level off the grid or a switch of the
-    // market's, stands at the setting the approval stored.
+    // floor under the stop and its hooks. A family whose rule is read on no grid, the dip and the books among them, one with no live
+    // rule, and one stating a level off the grid or a switch of the market's, stands at the setting the approval stored.
     // see: A monthly test measures the rule trading at its start and the page names the revision it measured
     public static LoopChange? LargeStanding(string family, RegisterRow? live, LoopChange? approved)
     {
@@ -972,6 +972,11 @@ public static class RuleTests
         if (family == SetupFamilies.Pullback)
         {
             return OwnHooksOn(approved, p);
+        }
+
+        if (family is not (BreakoutRule.Name or DriftRule.Name))
+        {
+            return approved;
         }
 
         var (grid, values, floor) = GridOf(family, p);
