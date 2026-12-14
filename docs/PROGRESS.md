@@ -15334,3 +15334,31 @@ Carried:    the sweep of every page run again once this is merged; December's mo
             sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for; phase 24's
             sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a session of its
             own.
+
+### 24.44 ruling - phase 24's sign-off waits on one clean sweep of every page   2026-12-14
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's ruling of 2026-12-14, word for word in `prompts/2026-12-14-24.44-sign-off-sweep-ruling.md`: "I dont
+            know why it needs 3 nights of sweeeep for sign off. That makes no sense."
+Found:      the finishing order asked from 2026-12-09 for three nights in a row of clean sweeps and gave the operator's order
+            of 2026-12-08 as its source, which says "Then tonight's sweep on the current build is the one that counts." The
+            same words stand in the order for 24.60 of 2026-12-09, and an answer of 2026-12-13 counted them again beside one
+            sweep of every page. The rule asked for more than was ordered on 2026-12-08, and it is the defect.
+Ruled:      the sign-off waits on one clean sweep of every page over the main commit the fresh session reviews, and nothing
+            more; the sweep after each night keeps running, and a finding is fixed as a correction and resets no count; a merge
+            restarts nothing, and anything merged after the commit reviewed is outside that sign-off (see:
+            Phase 24's sign-off waits on one clean sweep of every page over the commit its fresh session reviews).
+Changed:    the finishing order, 24.60a's section and phase 25's order in `BUILD_PLAN.md`, and the clause of the decision that
+            built the tester's stage ahead of the sign-off.
+Corrects:   the 22 entries of this record that state the three nights or a count of them, from 24.0's planning amendment of
+            2026-12-09 for 24.60 to 24.63's correction of 2026-12-14, in their Queue, Ruled and Carried lines. No entry is
+            edited, this record being append only; each reads from here on as one clean sweep of every page over the commit
+            the session reviews.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over 489c482d, the code main carries at 42c4906c, as 24.63's
+            correction above states them; this ruling is documents alone, and its tree ran the filtered list of the checks
+            reading the record, 209 of 209.
+Carried:    one clean sweep of every page over the main commit the fresh session reviews, Sunday's own or one started by hand
+            on the operator's word, which phase 24's sign-off waits for; December's monthly test run again, and the rule a test measures shown over a copy of
+            the store, each on the operator's word; 24.61 on the operator's word; phase 24's sign-off and phase 25's, each owed
+            to a fresh session; phase 23's sign-off, owed and done later in a session of its own.

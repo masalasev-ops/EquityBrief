@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/BUILD_PLAN.md and docs/DECISIONS.md - phase 24's sign-off waits on one clean sweep of every page, at the 24.44 ruling
+Authorised by: Phase 24's sign-off waits on one clean sweep of every page over the commit its fresh session reviews.
+
+Was, the finishing order: "then 24.44's sign-off by a fresh session, after three nights in a row of clean sweeps on the current build; the take-profit stage, 24.61, on the operator's word;"
+Was, 24.60a's section: "on the operator's answer of 2026-12-08 as they restated it on 2026-12-09; the take-profit stage,"
+Was, phase 25's order, rule 2: "2. Nothing merges until phase 24 is signed off, because a merge changes the build and restarts the three clean nights the sign-off waits on."
+Was, the ruling of 2026-12-11 beneath that order: "It sets rule 2 aside: 25.0 to 25.6 merge"
+Was, the decision The tester's stage is built and merged before phase 24's sign-off, and the take-profit stage starts on the operator's word: "and the three nights of clean sweeps the sign-off waits for are counted on the build it makes."
+
 ### 2026-12-14 - docs/ARCHITECTURE.html - the running rule's own long result in its own unit, at the 24.63 correction
 Repairs: By strategy and the case page read a running rule's result over the long history off the side its benchmark stands on, and drew a holding strategy's as a share of its money under a points unit.
 
