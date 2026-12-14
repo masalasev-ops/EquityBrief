@@ -84,6 +84,15 @@ public partial class FixtureExpectations
             AuditLines(AuditAccount(AccountAudit.RuleAccount, [Took(close, 100)])));
         Assert.Empty(AuditLines(AuditAccount(AccountAudit.RuleAccount, [Took(close with { Listed = Nov(30) }, 100)])));
 
+        // Bought at the open at $50 over a stop of $49, the same breach read from the price paid; its plan set at a close of $52
+        // is no part of it, and one opening at $51 is none.
+        var paid = close with { OrderPrice = null, Planned = 52m };
+
+        Assert.Equal(
+            [$"{Audited} | CLOSE | 2026-12-01 | No order whose stop is under half a typical day below its buy (from 1 Dec 2026) | stop $49.00 under a buy of $50.00, a typical day 4.00"],
+            AuditLines(AuditAccount(AccountAudit.RuleAccount, [Took(paid, 100)])));
+        Assert.Empty(AuditLines(AuditAccount(AccountAudit.RuleAccount, [Took(paid with { Buy = 51m }, 100)])));
+
         // Bought at $44 on 2 Dec with its stop at $45; bought on 1 Dec, before the gate began, nothing.
         var under = AuditTrade("UNDER", Nov(30), Dec(2), 44m, 45m);
 

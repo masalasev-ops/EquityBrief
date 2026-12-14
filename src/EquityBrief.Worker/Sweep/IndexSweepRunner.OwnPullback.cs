@@ -281,7 +281,7 @@ public sealed partial class IndexSweepRunner
                         continue;
                     }
 
-                    var atTheOpen = at != steppedAt && RefusedTrades.AtTheOpen(close, close - (plan.StopMoves * one.Atr[bar]), one.Atr[bar], OpenFills.OpenAfter(one, bar));
+                    var atTheOpen = at != steppedAt && RefusedTrades.AtTheOpen(close - (plan.StopMoves * one.Atr[bar]), one.Atr[bar], OpenFills.OpenAfter(one, bar));
 
                     for (var exit = 0; exit < SweepAxes.Exits; exit++)
                     {

@@ -198,8 +198,8 @@ public partial class ReadSurface
         const string Variant = "pullback on the S&P 400, a stop 3 typical days under";
         var listed = new DateOnly(2026, 11, 13);
         var bought = new DateOnly(2026, 11, 23);
-        var mtn = new PaperTrade("MTN", bought, 145.00m, 149.06m, null, null, null, 1, Listed: listed, Target: 163.99m);
-        EquityBrief.Core.Loop.PlanOrder Order(string entry, int stop) => new("words", entry, 147.5, 10, EquityBrief.Core.Loop.PlanPoints.TypicalStop(stop), 140, null, 4.4375, null, [], null, null, 63);
+        var mtn = new PaperTrade("MTN", bought, 145.00m, 149.06m, null, null, null, 1, Planned: 152.61m, Listed: listed, Target: 163.99m);
+        EquityBrief.Core.Loop.PlanOrder Order(string entry, int stop) => new("words", entry, entry == EquityBrief.Core.Loop.PlanPoints.NextOpen ? null : 147.5, 10, EquityBrief.Core.Loop.PlanPoints.TypicalStop(stop), 140, null, 4.4375, null, [], null, null, 63);
         PlannedTradeRow Row(string owner, string entry, int stop) => new(owner, "MID", "pullback", "MTN", listed, 1, 152.61m, 149.06m, null, null, 10, Order(entry, stop), bought, 145.00m, false, null, null, null);
         PlannedTradeRow[] rows = [Row(Variant, "1.13 typical days under the close", 3), Row("the live pullback rule, revision 2", "1.13 typical days under the close", 4)];
         var head = new PaperAccountSource("list-pullback", "pullback", PaperAccountView.Live, "Live", "words", null, false, [], bought, Listed: "the live pullback rule, revision 3")
@@ -216,8 +216,16 @@ public partial class ReadSurface
         Assert.Equal(127.25m, Assert.Single(accounts[0].Earlier!).Trade.Stop!.Value);
         Assert.Equal(131.6875m, Assert.Single(accounts[1].Earlier!).Trade.Stop!.Value);
 
+        // Waiting at $147.50, its order carries that price and the stop its plan places from it, 4 typical days under, $129.75.
+        Assert.Equal((147.50m, 129.75m), (Assert.Single(accounts[0].Earlier!).Trade.OrderPrice!.Value, Assert.Single(accounts[0].Earlier!).Trade.OrderStop!.Value));
+
         PlannedTradeRow[] atTheOpen = [Row(Variant, "1.13 typical days under the close", 3), Row("the live pullback rule, revision 2", EquityBrief.Core.Loop.PlanPoints.NextOpen, 4)];
         var walked = Assert.Single(PlannedTrades.Accounts([head], atTheOpen)[0].Earlier!).Trade;
+
+        // Bought at the open, it names no price on its night, whatever its night closed at.
+        // see: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
+        Assert.Equal(((decimal?)null, (decimal?)null), (walked.OrderPrice, walked.OrderStop));
+
         var rules = new AccountOrders(SetupNames.WhoOf("pullback", "S&P 400"), false, [], [], "pullback") { EarlierWalked = [new PaperTaken(walked, 65, null)] };
         var state = Assert.Single(OrderStatuses.Of(new IndexOrders("MID", "S&P 400", atTheOpen, [rules], [], new Dictionary<string, decimal>(StringComparer.Ordinal)), UntakenNight, true), one => one.Ticker == "MTN");
 

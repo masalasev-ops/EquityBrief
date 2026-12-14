@@ -1413,11 +1413,9 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                     continue;
                 }
 
-                // An order its accounts would not place, its stop read from the price it buys at.
+                // An order its accounts would not place, its stop read from the level it waits at.
                 // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
-                var ordered = level ?? closes[bar];
-
-                if (PlanPoints.StopOf(combination.Stop, ordered, ruleStop, zoneRead?.Stop, typical) is { } orderedStop && RefusedTrades.TooClose(ordered, orderedStop, typical))
+                if (level is { } ordered && PlanPoints.StopOf(combination.Stop, ordered, ruleStop, zoneRead?.Stop, typical) is { } orderedStop && RefusedTrades.TooClose(ordered, orderedStop, typical))
                 {
                     worked.Add(NotTaken(TooCloseWords) with { LeftOut = true });
 
@@ -1427,6 +1425,13 @@ public sealed class PlanPointTest(IClock clock, string databaseFile, string data
                 if (PlanPoints.StopOf(combination.Stop, fill.Price, ruleStop, zoneRead?.Stop, typical) is not { } stop || !(fill.Price > stop))
                 {
                     worked.Add(NotTaken("its fill stands at or under its stop", fill.Price) with { LeftOut = true });
+
+                    continue;
+                }
+
+                if (RefusedTrades.TooClose(fill.Price, stop, typical))
+                {
+                    worked.Add(NotTaken(TooCloseWords, fill.Price) with { LeftOut = true });
 
                     continue;
                 }

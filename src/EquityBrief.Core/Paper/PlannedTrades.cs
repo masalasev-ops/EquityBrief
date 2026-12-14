@@ -59,7 +59,7 @@ public static class PlannedTrades
         var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.ToArray());
 
         static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row) =>
-            trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row) ?? trade.Planned };
+            trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
 
         // A family's variants fill the same stock on the same night under plans of their own, so an earlier revision's trade
         // reads the plan of the account that keeps it, else its live rule's, and a variant's only where no other filled.

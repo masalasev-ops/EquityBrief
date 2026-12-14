@@ -7,29 +7,30 @@ using EquityBrief.Worker.Sweep;
 namespace EquityBrief.Worker.Loop;
 
 // The trades the tester's walks leave out because the paper accounts would refuse them: one whose stop sits under half a
-// typical day below the price its order buys at, and one that opens at or under its stop, each read by the accounts' own
-// function. A trade left out holds no result and no session of its stock's, so a walk spends its place on the night's list,
-// moves no listing beneath it up and leaves the stock free for the rule's later listings.
+// typical day below the price its order waits at or the price it pays, and one that opens at or under its stop, each read by
+// the accounts' own function. A trade left out holds no result and no session of its stock's, so a walk spends its place on the
+// night's list, moves no listing beneath it up and leaves the stock free for the rule's later listings.
 // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
 public static class RefusedTrades
 {
     // How a walk names the end of a trade it left out.
     public const string End = "left out";
 
-    // A buy at the next open, its stop read against its night's close, the price its order is listed at, and against the open
-    // it buys at; a stop or a typical day that is not known refuses nothing, as it refuses nothing in an account.
-    public static bool AtTheOpen(double close, double stop, double typical, double? open) =>
+    // A buy at the next open, its stop read against the open it pays; a stop, a typical day or an open that is not known refuses
+    // nothing, as it refuses nothing in an account.
+    // see: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
+    public static bool AtTheOpen(double stop, double typical, double? open) =>
         double.IsFinite(stop)
-        && (TooClose(close, stop, typical)
-            || (open is { } bought && double.IsFinite(bought) && OrderGates.OpenedUnderItsStop(Statistic.ToPrice(bought), Statistic.ToPrice(stop))));
+        && open is { } bought
+        && double.IsFinite(bought)
+        && (TooClose(bought, stop, typical) || OrderGates.OpenedUnderItsStop(Statistic.ToPrice(bought), Statistic.ToPrice(stop)));
 
     public static bool AtTheOpen(SweepSeries one, FamilyListing listing) =>
-        AtTheOpen(listing.Entry, listing.Stop, listing.Move, OpenFills.OpenAfter(one, listing.Bar));
+        AtTheOpen(listing.Stop, listing.Move, OpenFills.OpenAfter(one, listing.Bar));
 
-    // A buy a plan places: its stop placed from the price it buys at, the plan's level or the night's close where it names
-    // none, and placed again from the price it fills at. The sessions the stock waited on the order before it was refused,
-    // nought for one never placed or refused at the next open; none where the accounts would take it, or where the plan itself
-    // buys nothing.
+    // A buy a plan places: where it waits at a level its stop placed from that level, and every buy's placed from the price it
+    // fills at. The sessions the stock waited on the order before it was refused, nought for one never placed or refused at the
+    // next open; none where the accounts would take it, or where the plan itself buys nothing.
     public static int? Waited(PlanOrder order, double close, double listedStop, ReadOnlySpan<double> opens, ReadOnlySpan<double> lows, ReadOnlySpan<double> closes, int pick)
     {
         if (order.PlacesNoPrice() || !double.IsFinite(close))
@@ -37,10 +38,9 @@ public static class RefusedTrades
             return null;
         }
 
-        var price = Statistic.ToPrice(order.Level ?? close);
         decimal? listed = double.IsFinite(listedStop) ? Statistic.ToPrice(listedStop) : null;
 
-        if (OrderGates.StopTooClose(price, OrderGates.StopFromTheBuy(order, price, listed), order.TypicalDay))
+        if (order.Level is { } level && Statistic.ToPrice(level) is var price && OrderGates.StopTooClose(price, OrderGates.StopFromTheBuy(order, price, listed), order.TypicalDay))
         {
             return 0;
         }
@@ -52,7 +52,8 @@ public static class RefusedTrades
 
         var placed = PlanPoints.StopOf(order.Stop, filled.Price, order.RuleStop, order.ZoneStop, order.TypicalDay);
 
-        return placed is { } stop && double.IsFinite(stop) && OrderGates.OpenedUnderItsStop(Statistic.ToPrice(filled.Price), Statistic.ToPrice(stop))
+        return placed is { } stop && double.IsFinite(stop)
+            && (TooClose(filled.Price, stop, order.TypicalDay) || OrderGates.OpenedUnderItsStop(Statistic.ToPrice(filled.Price), Statistic.ToPrice(stop)))
             ? Math.Max(0, filled.Bar - pick - 1)
             : null;
     }

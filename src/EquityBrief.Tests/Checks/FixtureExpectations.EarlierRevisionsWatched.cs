@@ -132,6 +132,7 @@ public partial class FixtureExpectations
             [
                 new PaperTaken(mtn, 39, null), new PaperTaken(cart, 60, null), new PaperTaken(ktos, 20, null),
                 new PaperTaken(cart with { Ticker = "CASH" }, 0, PaperAccount.UnderTheCash), new PaperTaken(cart with { Ticker = "HELD" }, 0, PaperAccount.HeldAlready), new PaperTaken(cart with { Ticker = "UNDR" }, 0, OrderGates.OpenedUnder),
+                new PaperTaken(cart with { Ticker = "NEAR" }, 0, OrderGates.BoughtTooClose),
             ],
             Revisions = MidCapRevisions,
         };
@@ -155,6 +156,7 @@ public partial class FixtureExpectations
                 $"CASH, {PullbackOnTheMidCaps}: not bought under revision 1: no cash at the open",
                 $"HELD, {PullbackOnTheMidCaps}: not bought under revision 1: it holds this stock already",
                 $"UNDR, {PullbackOnTheMidCaps}: not bought under revision 1: it opened at or under its stop, so it bought nothing",
+                $"NEAR, {PullbackOnTheMidCaps}: not bought under revision 1: its stop is under half a typical day from the price it would have paid, so it bought nothing",
             ],
             unbought.Select(change => change.Words));
         Assert.All(unbought, change => Assert.Equal(OrderChanges.RuleOf(PullbackOnTheMidCaps) + " under revision 1", change.Row!.Rule));

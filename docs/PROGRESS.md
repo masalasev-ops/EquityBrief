@@ -15434,3 +15434,36 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    December's seven commands, run again once this merges; what the correction above carries.
+
+### 24.62 - correction: a stop read for being too close from the price paid   2026-12-14
+
+Found:      a rule's account read whether a trade's stop stood under half a typical day below its buy from the night's close,
+            while the stop it read was the one the plan placed from the price paid at the next open. A stock opening well over
+            its close was refused over a stop it stood clear of, and one opening near its stop was bought. The sign-off review
+            put it to the operator, whose answer of 2026-12-14 is in
+            `prompts/2026-12-14-24.0-answers-on-the-six-questions.md`: "Yes. Before merging, list every account trade that comes
+            out differently. If it moves a pin, the replay passes before it merges." (see: An account reads a stop for being too
+            close from the price it pays, and an order waiting at a price is also read from that price before it is placed)
+Built:      each account, its audit and the tester's walks read a trade from the price it pays. An order waiting at a price its
+            plan sets is also read from that price on its night, with the stop the plan places from it, and is not placed where
+            the two stand too close, as before. An order buying at the open names no price on its night, so its card says
+            nothing; where its stop stands too close under the open the account buys nothing, and the day's orders and To remove
+            say "its stop is under half a typical day from the price it would have paid, so it bought nothing".
+Moves:      the tester reads the same two functions, so a monthly test run after this merge leaves out and keeps some other
+            trades than December's, whose runs stand on the reading before it. No rule picks, lists or plans otherwise: no
+            rule's file, register row, pin or version is touched, and no migration is added.
+Left:       the rule page's line naming the gate keeps the operator's words, "places no order whose stop is under half a typical
+            day from its buy price"; the first night each gate holds stands.
+Tests:      none new and seven longer, so 4779 stands, read off the suite's own list.
+Mutated:    the rule, stated before the run: each reading the correction adds or moves, put back or taken out, one at a time,
+            eleven in all. Nine were red at the first run. Two lived, a waiting order read with the stop of its fill rather than
+            of its own price and the card of an order at the open, each over a case that could not tell the two apart; a case
+            that can was added to each and both were then red. Every file restored byte for byte.
+Claims:     1891, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4779 of 4779 tests ran with none failed, migrations
+            0 to 211 with none pending, schema version 211, against `data-ci` and never `data`; the phase report 69 tables,
+            1891 claims, 1891 passing, none out of scope and none unexamined, 1906 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the list of account trades that come out differently, read off the live store on the operator's word and shown
+            before this merges; what the corrections above carry.

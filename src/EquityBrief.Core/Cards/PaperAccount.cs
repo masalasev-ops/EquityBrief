@@ -62,12 +62,14 @@ public sealed record PaperTrade(
 
     public decimal? RestSale { get; init; }
 
-    // A plan's trade's typical daily move and the price its order buys at, which the gate on a stop too close to its buy reads;
-    // none for a trade no plan placed.
+    // A plan's trade's typical daily move, which the gate on a stop too close to its buy reads, and for an order that waited at a
+    // price that price and the stop its plan places from it; none for an order buying at the open and a trade no plan placed.
     // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
     public double? TypicalDay { get; init; }
 
     public decimal? OrderPrice { get; init; }
+
+    public decimal? OrderStop { get; init; }
 
     // From 21.9 the share of the account's risk setting the trade is sized at: half on a night its rule's graded exposure
     // held one of its two switches, and the whole otherwise.
@@ -187,13 +189,10 @@ public static partial class PaperAccount
 
         static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
 
-        static bool StopTooClose(PaperTrade trade) =>
-            trade.ListedOn >= Paper.OrderGates.TooCloseFrom && Paper.OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay);
-
         // The first night whose order the account places none of for a stock it holds or waits on that night, and every order it
         // could have placed, bought or not.
         DateOnly? ordersFrom = oneHoldingFrom is { } holdingFrom ? (holdingFrom > Paper.OrderChanges.OneHoldingFrom ? holdingFrom : Paper.OrderChanges.OneHoldingFrom) : null;
-        var orders = (ordersFrom is null ? [] : trades.Where(trade => !StopTooClose(trade)).Select(trade => new PaperOrder(trade.Ticker, trade.ListedOn, trade.Bought)).Concat(unbought ?? []))
+        var orders = (ordersFrom is null ? [] : trades.Where(trade => !Paper.OrderGates.NeverPlaced(trade)).Select(trade => new PaperOrder(trade.Ticker, trade.ListedOn, trade.Bought)).Concat(unbought ?? []))
             .ToLookup(order => order.Ticker, StringComparer.Ordinal);
 
         // Whether the account placed no order for a stock on a night: it held the stock that night, or waited on an earlier order
@@ -224,10 +223,11 @@ public static partial class PaperAccount
                     continue;
                 }
 
-                // An order whose stop sits too close under its buy price is never placed, and a buy at or under its stop buys
-                // nothing.
+                // An order waiting at a price its stop sits too close under is never placed; a buy at or under its stop buys
+                // nothing, and nor does one whose stop sits too close under the price it pays.
                 // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
-                if (StopTooClose(trade))
+                // see: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
+                if (Paper.OrderGates.NeverPlaced(trade))
                 {
                     taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.TooClose));
 
@@ -237,6 +237,13 @@ public static partial class PaperAccount
                 if (trade.Bought >= Paper.OrderGates.OpenedUnderFrom && Paper.OrderGates.OpenedUnderItsStop(trade.Buy, trade.Stop))
                 {
                     taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.OpenedUnder));
+
+                    continue;
+                }
+
+                if (Paper.OrderGates.PaysTooClose(trade))
+                {
+                    taken.Add(new PaperTaken(trade, 0, Paper.OrderGates.BoughtTooClose));
 
                     continue;
                 }

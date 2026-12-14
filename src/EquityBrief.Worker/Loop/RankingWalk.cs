@@ -27,7 +27,7 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
     {
         // Whether the paper accounts would refuse it: bought at the next open, its stop as its night placed it.
         // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
-        public bool Refused => RefusedTrades.AtTheOpen(Entry, Stop, RiskMoves is { } moves && moves > 0 ? (Entry - Stop) / moves : 0, Fill);
+        public bool Refused => RefusedTrades.AtTheOpen(Stop, RiskMoves is { } moves && moves > 0 ? (Entry - Stop) / moves : 0, Fill);
     }
 
     static readonly string Setups =
