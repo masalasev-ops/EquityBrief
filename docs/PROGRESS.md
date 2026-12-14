@@ -15029,3 +15029,42 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
             phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
             session of its own.
+
+### 24.62 ruling - the tester's stage is built before the take-profit stage   2026-12-14
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answer of 2026-12-13, asked whether 24.62 should move ahead of 24.61: "yes build 24.62 first."
+Ruled:      24.62 is the first stage after phase 24's sign-off and 24.61 the next, so the take-profit's long test is walked once,
+            leaving out the trades the accounts would refuse (see: The tester leaves out the refused trades before the
+            take-profit stage's long test runs). `BUILD_PLAN.md`'s order, 24.61 and 24.62 say so.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    24.62, then 24.61, then 24.45.
+
+### 12.3 - correction: a built copy Windows will not move into place is asked again, in all seven scripts   2026-12-14
+
+Found:      the off-peak run of 2026-12-14 04:10 UTC, put right on the operator's word "Fix the off peak". It built main's
+            copy at 0da191f3 and stopped with "mv: cannot move ... Permission denied": Windows refused the one move of the
+            finished build to its own name, so no step ran. The night and the five other scripts that build a copy made the
+            same single move. The drain's own copy met the same refusal on 2026-10-06 and has asked again since the 11.1
+            correction. What held the copy was not found: six copies built and moved one after another afterwards were
+            moved at the first ask.
+Built:      one function in `tools/nights-keep`, which all seven scripts move their copy by: a refused move is asked again a
+            second apart, 120 times in all, the try it was made on written to the job's log; one refused every time ends
+            the run with the system's words, and the copy never stands half made under its own name.
+Tests:      one new, over a system refusing the move never, twice, 119 times and always, and on Windows over a file held
+            open inside the copy; one widened to hold each script to the function. 4733 to 4734, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: each thing a refused move rests on, one at a time, and one script's own call.
+            Asked once; asked 200 times; no wait; a move refused every time going on; the off-peak run moving its copy
+            itself. Five red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4734 of 4734 tests ran with none failed, migrations
+            0 to 210 with none pending, schema version 210, against `data-ci` and never `data`; the phase report 69 tables,
+            1885 claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
+            phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
+            session of its own.

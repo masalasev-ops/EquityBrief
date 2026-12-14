@@ -1,7 +1,7 @@
 namespace EquityBrief.Tests.Tools;
 
-// tools/nights-keep, which the seven scripts building the main checkout's commit call once their copy is built or reused
-// and touched: three folders under the data root's folder of nights kept, this run's copy, the one night.build names and
+// tools/nights-keep, which the seven scripts building the main checkout's commit call to move a built copy into place, asked
+// again where the system refuses the move, and once their copy is built or reused and touched: three folders under the data root's folder of nights kept, this run's copy, the one night.build names and
 // the most recently touched besides those, every other copy and a stale partial removed, a copy that cannot be removed
 // named on stderr with the run carried on, and nothing outside the folder touched. The operator's ruling of 2026-10-25,
 // item 4.
@@ -18,6 +18,25 @@ public class NightsKeepTests
     // The helper sourced and called as a script calls it, over the folders named.
     static ShellResult Keep(string bash, string copies, string copy, string build) =>
         Shell.Run(bash, ["-c", ". \"$1\" && keep_nights \"$2\" \"$3\" \"$4\"", "keep", Forward(Repository.Tool("nights-keep")), Forward(copies), Forward(copy), Forward(build)]);
+
+    const string Place = "place_night \"$copy.partial\" \"$copy\"";
+
+    // The move called as a script calls it, over a system refusing it the number of times given: each ask writes a line to
+    // the file named and each wait one beside it, and no wait is slept.
+    static ShellResult Placed(string bash, string copy, string asks, int refusals) =>
+        Shell.Run(
+            bash,
+            [
+                "-c",
+                "set -e; . \"$1\"; sleep() { echo \"$1\" >> \"$asks.waits\"; }; "
+                + "mv() { echo asked >> \"$asks\"; if [ \"$(wc -l < \"$asks\")\" -le \"$refusals\" ]; then echo 'Permission denied' >&2; return 1; fi; command mv \"$@\"; }; "
+                + "copy=\"$2\"; asks=\"$3\"; refusals=\"$4\"; " + Place + "; echo went on",
+                "place",
+                Forward(Repository.Tool("nights-keep")),
+                Forward(copy),
+                Forward(asks),
+                refusals.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ]);
 
     static string Forward(string path) => path.Replace('\\', '/');
 
@@ -114,17 +133,91 @@ public class NightsKeepTests
     }
 
     [Fact]
-    public void EachOfTheSevenScriptsKeepsTheFolderOfNightsOnceItsCopyIsTouchedAndBeforeTheWorkerStarts()
+    public async Task ABuiltCopyTheSystemWillNotMoveIsAskedAgainASecondApartAndOneRefusedEveryTimeEndsTheRun()
+    {
+        var bash = Shell.Bash();
+
+        if (bash is null)
+        {
+            Assert.False(OperatingSystem.IsWindows(), "Windows machines here carry a bash.");
+            return;
+        }
+
+        using var root = new TemporaryDirectory();
+
+        string Copy(string commit)
+        {
+            var copy = Path.Combine(root.Path, commit);
+
+            Directory.CreateDirectory(copy + ".partial");
+            File.WriteAllText(Path.Combine(copy + ".partial", "built.txt"), commit);
+
+            return copy;
+        }
+
+        // Each case: the refusals before the move is allowed, the asks made and the waits of one second between them.
+        foreach (var (commit, refusals, asks) in new[] { ("aaaaaaaaaaaa", 0, 1), ("bbbbbbbbbbbb", 2, 3), ("cccccccccccc", 119, 120) })
+        {
+            var copy = Copy(commit);
+            var counted = Path.Combine(root.Path, commit + ".asks");
+            var placed = Placed(bash, copy, counted, refusals);
+
+            Assert.True(placed.ExitCode == 0, placed.Output);
+            Assert.Equal(commit, File.ReadAllText(Path.Combine(copy, "built.txt")));
+            Assert.False(Directory.Exists(copy + ".partial"));
+            Assert.Equal(asks, File.ReadAllLines(counted).Length);
+            Assert.Equal(Enumerable.Repeat("1", refusals), refusals == 0 ? [] : File.ReadAllLines(counted + ".waits"));
+            Assert.Equal(refusals == 0 ? "" : $"nights: the copy moved into place on try {asks}", placed.StandardError.Trim());
+            Assert.Equal("went on", placed.StandardOutput.Trim());
+        }
+
+        // Refused every time: 120 asks, the reason said in the system's own words, the script ended before its next line and
+        // no copy under its own name for another run to start from.
+        var held = Copy("dddddddddddd");
+        var all = Path.Combine(root.Path, "dddddddddddd.asks");
+        var refused = Placed(bash, held, all, int.MaxValue);
+
+        Assert.Equal(1, refused.ExitCode);
+        Assert.Equal(120, File.ReadAllLines(all).Length);
+        Assert.Equal("nights: the copy was not moved into place in 120 tries: Permission denied", refused.StandardError.Trim());
+        Assert.Equal("", refused.StandardOutput.Trim());
+        Assert.False(Directory.Exists(held));
+
+        // On Windows a file held open inside the copy refuses the move as it does on the machine, and the move is made once
+        // it is let go, the waits slept.
+        if (OperatingSystem.IsWindows())
+        {
+            var open = Copy("eeeeeeeeeeee");
+            var file = new FileStream(Path.Combine(open + ".partial", "built.txt"), FileMode.Open, FileAccess.Read, FileShare.None);
+            var placing = Task.Run(() => Shell.Run(bash, ["-c", "set -e; . \"$1\"; place_night \"$2.partial\" \"$2\"", "place", Forward(Repository.Tool("nights-keep")), Forward(open)]));
+
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            Assert.False(placing.IsCompleted, "The move was not refused while a file in the copy was held open.");
+            await file.DisposeAsync();
+
+            var made = await placing;
+
+            Assert.True(made.ExitCode == 0, made.Output);
+            Assert.StartsWith("nights: the copy moved into place on try ", made.StandardError, StringComparison.Ordinal);
+            Assert.Equal("eeeeeeeeeeee", File.ReadAllText(Path.Combine(open, "built.txt")));
+        }
+    }
+
+    [Fact]
+    public void EachOfTheSevenScriptsPlacesItsCopyOnceBuiltAndKeepsTheFolderOfNightsOnceItIsTouchedAndBeforeTheWorkerStarts()
     {
         foreach (var script in Scripts)
         {
             var text = File.ReadAllText(Repository.Tool(script));
-            var touched = text.IndexOf("touch \"$copy\"", StringComparison.Ordinal);
             var sourced = text.IndexOf(". \"$root/tools/nights-keep\"", StringComparison.Ordinal);
+            var built = text.IndexOf("dotnet build \"$copy.partial/", StringComparison.Ordinal);
+            var placed = text.IndexOf(Place, StringComparison.Ordinal);
+            var touched = text.IndexOf("touch \"$copy\"", StringComparison.Ordinal);
             var called = text.IndexOf(Call, StringComparison.Ordinal);
             var worker = text.IndexOf("dotnet \"$built\"", StringComparison.Ordinal);
 
-            Assert.True(touched > 0 && sourced > touched && called > sourced && worker > called, $"{script} does not keep the folder of nights between touching its copy and starting the worker.");
+            Assert.True(sourced > 0 && built > sourced && placed > built && touched > placed, $"{script} does not move its built copy into place through tools/nights-keep.");
+            Assert.True(called > touched && worker > called, $"{script} does not keep the folder of nights between touching its copy and starting the worker.");
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, System.Text.RegularExpressions.Regex.Escape(Call)));
         }
 

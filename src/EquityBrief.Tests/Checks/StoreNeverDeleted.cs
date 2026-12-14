@@ -271,7 +271,7 @@ public class StoreNeverDeleted
         // removes its own refusal note and a partial or stale build copy under the data root's folder of
         // nights; the ledger's build script, the local run's script, the monthly run's script, the off-peak run's script
         // the verdict sums' script and the sweep of every page's each remove a partial or stale copy of their commit in the same
-        // folder; tools/nights-keep, which the seven call, removes every folder there but the three it keeps, and refuses any folder not named nights; the
+        // folder; tools/nights-keep, which the seven call, moves a built copy into place there, removes every folder there but the three it keeps, and refuses any folder not named nights; the
         // phase report removes its own artifacts, the suite's result and its stamp among them only where it runs the
         // suite itself; and from the replay fix the replay's script removes its two copies whole, made by the worker in a
         // folder outside the data root that held no copy before; and from the 24.57 correction of 2026-12-04 the script the
@@ -282,27 +282,21 @@ public class StoreNeverDeleted
                 "ci.ps1: Step \"drop the store\"  { if (Test-Path data-ci) { Remove-Item -Recurse -Force data-ci } }",
                 "ci.sh: rm -rf data-ci",
                 "ledger-build: rm -rf \"$copy\" \"$copy.partial\"",
-                "ledger-build: mv \"$copy.partial\" \"$copy\"",
                 "localrun: rm -rf \"$copy\" \"$copy.partial\"",
-                "localrun: mv \"$copy.partial\" \"$copy\"",
                 "monthly: rm -rf \"$copy\" \"$copy.partial\"",
-                "monthly: mv \"$copy.partial\" \"$copy\"",
                 "nightly: rm -f \"$data/night.refused\"",
                 "nightly: rm -f \"$data/night.refused\"",
                 "nightly: rm -rf \"$copy\" \"$copy.partial\"",
-                "nightly: mv \"$copy.partial\" \"$copy\"",
+                "nights-keep: until refused=\"$(mv \"$partial\" \"$copy\" 2>&1)\"; do",
                 "nights-keep: rm -rf \"$folder\" 2>/dev/null || echo \"nights: could not remove $folder\" >&2",
                 "offpeak: rm -rf \"$copy\" \"$copy.partial\"",
-                "offpeak: mv \"$copy.partial\" \"$copy\"",
                 "replay: rm -rf \"$copies\"",
                 "schedule: mv -f \"$new\" \"$kept/tasks\"",
                 "scheduled: rm -f \"$logs\"/*.clean.log",
                 "scheduled: find \"$logs\" -maxdepth 1 -type f -name '*.log' -mtime +30 -exec rm -f {} +",
                 "scheduled: mv \"$log\" \"$logs/$started.clean.log\"",
                 "site-sweep: rm -rf \"$copy\" \"$copy.partial\"",
-                "site-sweep: mv \"$copy.partial\" \"$copy\"",
                 "verdict-sums: rm -rf \"$copy\" \"$copy.partial\"",
-                "verdict-sums: mv \"$copy.partial\" \"$copy\"",
                 "verify-phase: rm -f artifacts/phase-report.html artifacts/phase-report.json",
                 "verify-phase: rm -f artifacts/suite.trx artifacts/suite.commit artifacts/phase-report.html artifacts/phase-report.json",
             ],

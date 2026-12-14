@@ -149,6 +149,8 @@ if [ -f "$root/tools/schedule" ]; then
     EquityBrief__DataRoot="$data" bash "$root/tools/schedule" started nightly > /dev/null 2>&1 < /dev/null &
 fi
 
+. "$root/tools/nights-keep"
+
 if [ -z "$built" ]; then
     started=$SECONDS
     rm -rf "$copy" "$copy.partial"
@@ -156,7 +158,7 @@ if [ -z "$built" ]; then
     git archive "$commit" | tar -x -C "$copy.partial"
     dotnet build "$copy.partial/src/EquityBrief.Worker" -c Release --nologo -v quiet
     dotnet build "$copy.partial/src/EquityBrief.Api" -c Release --nologo -v quiet
-    mv "$copy.partial" "$copy"
+    place_night "$copy.partial" "$copy"
     built="$(worker_in "$copy")"
 
     if [ -z "$built" ]; then
@@ -177,7 +179,6 @@ if [ -z "$(surface_in "$copy")" ]; then
 fi
 
 touch "$copy"
-. "$root/tools/nights-keep"
 keep_nights "$copies" "$copy" "$data/night.build"
 printf '%s\n' "$commit" > "$data/night.build"
 
