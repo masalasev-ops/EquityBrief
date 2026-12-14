@@ -15506,6 +15506,9 @@ Mutated:    the rule, stated before the run: for each rule the stage adds, the o
             whose report opens with it. Twelve were red at the first run. Two lived because the filter left out the test holding
             them and were red with it in. Two lived over no case that could tell: a trade listed before its variant began and a
             book's stored stop; a case of each was added and both were then red. Every file restored byte for byte.
+First run:  `tools/ci.ps1` was red on five tests before the run below, each a check doing its work: the entry's word for the AI
+            stock picker's running one was one the loop's pages may not say, on three; and the new press was not among those the
+            page guard counts or the site sweep makes, on two. The word is changed and the press joins both.
 Claims:     1898, seven new, each at this checkpoint: the catalogue's and the matrix's row of the step, the four stores and the
             decision's row of 15.27.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below

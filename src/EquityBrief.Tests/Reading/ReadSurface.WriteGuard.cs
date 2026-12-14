@@ -45,11 +45,11 @@ public partial class ReadSurface
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        // Twenty-one, stated in advance: the passes, the quote, the analysts, the ratings, the night's resume, the withdraw, the
+        // Twenty-two, stated in advance: the passes, the quote, the analysts, the ratings, the night's resume, the withdraw, the
         // write now, the off-peak run's start, the watch and unwatch, the account, the taken, not taken and exit presses, the Loop page's decide and restore,
         // the marking page's confirm, from 24.17 the case for promotion's Promote and Keep, from 24.39 the idea box's ask and
-        // confirm, and from 24.33 a picker version's Promote and Stop.
-        Assert.Equal(21, writes.Length);
+        // confirm, from 24.33 a picker version's Promote and Stop, and from 24.61 the word on selling at the take-profit during the day.
+        Assert.Equal(22, writes.Length);
 
         using var bare = host.Server.CreateClient();
 
@@ -73,7 +73,7 @@ public partial class ReadSurface
             }
         }
 
-        Assert.Equal(0L, Count(store, "loop_decision") + Count(store, "session_mark") + Count(store, "research_request") + Count(store, "taken_trade") + Count(store, "idea_box") + Count(store, "idea_box_confirm") + Count(store, "picker_version_press"));
+        Assert.Equal(0L, Count(store, "loop_decision") + Count(store, "session_mark") + Count(store, "research_request") + Count(store, "taken_trade") + Count(store, "idea_box") + Count(store, "idea_box_confirm") + Count(store, "picker_version_press") + Count(store, "take_profit_decision"));
 
         // The browser a person presses with is let through to the route, which answers as it always did.
         Assert.True(WriteGuard.FromAPersonsBrowser(PageFactory.PageAgent));

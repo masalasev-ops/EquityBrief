@@ -436,7 +436,7 @@ public sealed partial class SinglePageApp
 
             var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
 
-            html.Append($"<tr data-family=\"{TakeProfitVariants.Picker}\"><td data-h=\"Setup\">The AI stock picker</td><td data-h=\"Running revision\">The version running</td><td data-h=\"Long test, selling after a close\">{Escaped(TakeProfitDue.NoLongTest)}</td>");
+            html.Append($"<tr data-family=\"{TakeProfitVariants.Picker}\"><td data-h=\"Setup\">The AI stock picker</td><td data-h=\"Running revision\">As it picks now</td><td data-h=\"Long test, selling after a close\">{Escaped(TakeProfitDue.NoLongTest)}</td>");
             html.Append($"<td data-h=\"Paper record, selling after a close\">{Escaped(picker.Paper is { } kept && PromotionRule.Record(false, kept.Close, kept.Starts, on) is { Closed: > 0 } made ? Record(false, made) : "none yet")}</td>");
             html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"no-long-test\">{Escaped(TakeProfitDue.NoLongTest)}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(picker)}>{TakeProfitPaper(picker, on)}</td></tr>");
             html.Append("</tbody></table></div>");
