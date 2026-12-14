@@ -5725,7 +5725,7 @@ internal static class Scope
         // The Loop page's tabs, its month in one line, its changes placed and its strategies a pill each.
         [CheckReach.Key(LoopPage, "The tabs and the strip")] = new Scoped(
             Verdict.Pass,
-            "over a constructed store on each of the three indices the eight tabs read off every page of the loop in their order with the page's own marked and the index and the month kept in each address, the notebook's count held to its rows, the take-profit stage's line and the choice of monthly run with each run's month",
+            "over a constructed store on each of the three indices the eight tabs read off every page of the loop in their order with the page's own marked and the index and the month kept in each address, the notebook's count held to its rows, the take-profit stage's line and the choice of monthly run with each run's month, and a month tested again reading its newest run with the earlier one named by its day and the old rules it measured and opened with its own changes, a month tested once saying nothing of it",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "The month in one line")] = new Scoped(
             Verdict.Pass,
@@ -5990,7 +5990,7 @@ internal static class Scope
             ByReadSurface),
         [CheckReach.Key(LoopPage, "The month's changes")] = new Scoped(
             Verdict.Pass,
-            "over a constructed run the table read back with the change that passed first, then a near miss naming its one missed check, then a failure counting the checks it met, each with its luck, the luck it needed and its years, its count of rows matching the rows drawn",
+            "over a constructed run on each index every stored row read back once, a tested change as a row of its own strategy with the change that passed first, then a near miss naming its one missed check, then a failure counting the checks it met, each with its luck, the luck it needed and its years, and a search that found nothing named in its strategy's line by its kind and rank; each pill's count its group's rows, the card's two counts the funnel's, each pill's own address drawing its strategy alone, a strategy with nothing tried saying so, and the sweep finding a count, a row or a name that differs from the stored rows",
             ByReadSurface),
         [CheckReach.Key(LoopPage, "The loop's own pages")] = new Scoped(
             Verdict.Pass,

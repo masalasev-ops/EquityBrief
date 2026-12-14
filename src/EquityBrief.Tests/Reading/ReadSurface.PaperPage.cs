@@ -525,7 +525,7 @@ public partial class ReadSurface
 
         // Each tab, chip and select in a card keeps the card where it stood, and the tabs and chips wrap; the trades stand
         // folded under every rule's running revision, open where a chip or a tab is chosen.
-        Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .pager a.pg-btn, .vdetail .plan-foot a');", new SinglePageApp().Shell("EquityBrief"), StringComparison.Ordinal);
+        Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .month-pills a, .pager a.pg-btn, .vdetail .plan-foot a');", new SinglePageApp().Shell("EquityBrief"), StringComparison.Ordinal);
         Assert.Contains(".paper-tabs,.paper-chips{display:flex;flex-wrap:wrap;", Stylesheet.Css, StringComparison.Ordinal);
         Assert.Contains("<details class=\"paper-bought-fold\"><summary>", page, StringComparison.Ordinal);
         Assert.Contains("<details class=\"paper-bought-fold\" open><summary>", breakout, StringComparison.Ordinal);

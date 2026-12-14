@@ -216,7 +216,7 @@ public partial class ReadSurface
         ("", [
             "data-due=\"2027-02-06\"", "data-monthly=\"2026-10\"", "data-card=\"loop-headline\"", "data-card=\"loop-passed\"", "data-card=\"loop-still\"", "data-card=\"loop-summary\"", "data-families=\"7\"",
             "data-part=\"gate\"", "data-part=\"stable\"", "data-part=\"trimmed\"", "data-part=\"counts\"", "data-loop-sums", "data-paper-since=", "data-left-out=\"14 9\"", "data-decision=\"frozen\"",
-            "data-card=\"loop-month\"", "data-row-of=\"loop-month\"", "data-month-counts", "data-card=\"loop-decisions\"", "data-card=\"loop-alarm\"", "data-card=\"loop-survivors\"", "data-guide", "data-words",
+            "data-card=\"loop-month\"", "data-row-of=\"loop-month loop-month-breakout\"", "data-month-pills", "data-month-group=\"breakout\"", "data-search=\"winners against losers, ranked 1\"", "data-untried", "data-month-counts", "data-card=\"loop-decisions\"", "data-card=\"loop-alarm\"", "data-card=\"loop-survivors\"", "data-guide", "data-words",
         ]),
         ("&strategy=breakout", [
             "data-tried=\"1\"", "data-passed=\"0\"", "data-card=\"loop-rule\"", "data-rule-results", "data-result=\"early\"", "data-result=\"late\"", "data-result=\"units\"", "class=\"rule-chips\"", "data-waiting=", "data-pooled-line",

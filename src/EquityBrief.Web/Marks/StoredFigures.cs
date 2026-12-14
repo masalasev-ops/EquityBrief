@@ -17,6 +17,12 @@ public static partial class StoredFigures
 
     public const string Change = "loop_proposal";
 
+    // A run's changes counted for one strategy or for every one the page draws: how many it tested, how many of them passed, how
+    // many searches found nothing better than today's rule, and the names of those.
+    public const string RunChanges = "loop_run_changes";
+
+    public const string WholeRun = "all";
+
     public const string LongSearch = "long_search";
 
     public const string PlanPoint = "plan_point";
@@ -38,9 +44,16 @@ public static partial class StoredFigures
     public static string Mark(string row, params (string Column, double? Figure)[] figures) =>
         $" data-stored=\"{WebUtility.HtmlEncode(row)}\" data-figures=\"{string.Join(";", figures.Select(one => one.Column + "=" + Held(one.Figure)))}\"";
 
+    // The same for a row a page draws in words, each figure as it is held.
+    public static string MarkHeld(string row, params (string Column, string Held)[] figures) =>
+        $" data-stored=\"{WebUtility.HtmlEncode(row)}\" data-figures=\"{WebUtility.HtmlEncode(string.Join(";", figures.Select(one => one.Column + "=" + one.Held)))}\"";
+
+    // Stored names as one figure, in one order whichever order they are read in.
+    public static string Names(IEnumerable<string> names) => string.Join("|", names.Order(StringComparer.Ordinal));
+
     public static IReadOnlyList<StoredFigure> Read(string html) =>
     [
-        .. StoredMark().Matches(html).SelectMany(mark => mark.Groups["figures"].Value
+        .. StoredMark().Matches(html).SelectMany(mark => WebUtility.HtmlDecode(mark.Groups["figures"].Value)
             .Split(';', StringSplitOptions.RemoveEmptyEntries)
             .Select(one => one.Split('=', 2))
             .Select(one => new StoredFigure(WebUtility.HtmlDecode(mark.Groups["row"].Value), one[0], one.Length > 1 ? one[1] : string.Empty))),

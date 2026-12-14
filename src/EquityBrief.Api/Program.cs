@@ -2674,9 +2674,7 @@ async Task<IResult> TonightScreenAsync(
     // over every night the store holds rather than over this one, for the
     // reason the run page states: it is a property of the reason and not of the
     // evening.
-    var records = RunScreen.Records(
-        await read.ListingsAsync(),
-        RunScreen.Resolved(await read.ForwardReturnsAsync()));
+    var records = await read.ReasonRecordsAsync();
 
     // On a night the families drew: each family's card, the shared list of stocks a single gate short under
     // any setup, and the line the page opens them on.
@@ -5014,7 +5012,11 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     var months = await read.LoopMonthsAsync(reading.Code);
     var asked = request.Query["month"].FirstOrDefault();
     var month = months.Contains(asked ?? string.Empty, StringComparer.Ordinal) ? asked : months.FirstOrDefault();
-    var run = month is null ? null : await read.LoopRunAsync(reading.Code, month);
+    // The month's newest run, or an earlier one of it the address names.
+    // see: A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured
+    var monthRuns = month is null ? [] : await read.LoopRunsAsync(reading.Code, month);
+    var namedRun = request.Query[SinglePageApp.RunKey].FirstOrDefault();
+    var run = monthRuns.FirstOrDefault(one => one.RunId == namedRun) ?? monthRuns.FirstOrDefault();
     var proposals = run is null ? [] : await read.LoopProposalsAsync(run);
     var tests = run is null ? [] : await read.LoopTestsAsync(run);
     var findings = run is null ? [] : await read.LoopFindingsAsync(run);
@@ -5188,7 +5190,7 @@ app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRender
     var onMonth = loopPart != SinglePageApp.LoopLongPart;
     var sums = run is null || !onMonth ? null : await read.VerdictSumsAsync(reading.Code);
 
-    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests), "text/html; charset=utf-8");
+    return Results.Content(page.LoopRegion(marks, night, reading, selector, months, run, proposals, tests, findings, spreads, models, ranks, new EquityBrief.Web.Marks.LoopDecided(decisions, settings, alarms, newest, cutoff, tests, registered, read.FrozenUntil()), chips, choices, pooled, longRead, request.Query["strategy"].FirstOrDefault(), loopPart, await read.MonthlyRunsAsync(), paperSince, still, run is not null && onMonth, sums, await LoopFrameAsync(read, reading), standings, runs.ToDictionary(one => one.Key, one => (IReadOnlyList<EquityBrief.Web.Marks.LoopNearest>)one.Value, StringComparer.Ordinal), laterLong, loopPart == SinglePageApp.LoopLongPart ? string.Empty : page.SurvivorsRegion(reading, survivors), longTests, request.Query[SinglePageApp.MonthChangesKey].FirstOrDefault(), await read.MonthTestsAsync(monthRuns)), "text/html; charset=utf-8");
 });
 
 // The Loop's badge in the menu: the proposals each index's newest run puts to the operator that hold no word yet.
@@ -5443,7 +5445,8 @@ app.MapGet("/screens/run/{night?}", async (
     // The store's copies as their own rows state them, read once for the checklist's two items and the line beneath it.
     var storeCopy = RunScreen.StoreCopy(await read.StoreBackupsAsync(), store.DataRoot, clock.UtcNow);
     var stages = RunScreen.Stages(log);
-    var records = RunScreen.Records(everyListing, RunScreen.Resolved(returns));
+    var records = await read.ReasonRecordsAsync();
+    var stale = await read.StaleNamesAsync(index, dated);
     var flips = await read.LabelReturnsAsync();
 
     // How the night went, from its own run log rows, and the market and the funnel it drew, each read
@@ -5505,7 +5508,7 @@ app.MapGet("/screens/run/{night?}", async (
             RunScreen.Tracks(records),
             RunScreen.BaseRates(returns),
             RunScreen.Nights(everyListing),
-            await read.StaleNamesAsync(index, dated),
+            stale,
             RunScreen.Refused(await read.RefusedDocumentsAsync(dated)),
             RunScreen.FellBack(await read.FellBackAsync(dated)),
             RunScreen.Harness(PhaseReport(builder, checkout)),
@@ -5561,7 +5564,7 @@ app.MapGet("/screens/run/{night?}", async (
                 // The quotes the name pages asked for in the night's own session, against the day's cap.
                 RegularSession.On(dated, clock.SessionZone) is { } quoted ? await read.QuoteRunsAsync(quoted.Open, quoted.Close) : null),
             worries: RunScreen.Worries(
-                await read.StaleNamesAsync(index, dated),
+                stale,
                 how,
                 RunScreen.Refused(await read.RefusedDocumentsAsync(dated)),
                 RunScreen.FellBack(await read.FellBackAsync(dated)),
@@ -5617,7 +5620,7 @@ app.MapGet("/screens/run/{night?}", async (
             listedByFilter: await read.ListRuleAsync(dated) == ListRules.Filter,
             // From 19.5 the sessions written before a correction, folded here once the notice is past its age.
             // see: A correction notice older than thirty days by the newest session it affects is folded onto the Run page
-            oldCorrections: TonightScreen.WrittenBeforeTheCorrection(everyListing.Where(listing => listing.SessionDate <= dated)),
+            oldCorrections: [.. (await read.SessionsBeforeTheCorrectionAsync()).Where(session => session <= dated)],
             // From 19.11 every page's time since the read surface started, kept in memory alone.
             routeTimes: times.Slowest(),
             routeTimesSince: times.Since),

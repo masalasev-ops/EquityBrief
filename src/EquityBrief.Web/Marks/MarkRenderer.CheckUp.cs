@@ -75,7 +75,7 @@ public sealed partial class MarkRenderer
         var html = new StringBuilder();
 
         html.Append(Formatted($"<div class=\"cu-open\" data-state=\"{kind}\" data-waiting=\"{state.Waiting}\"><h3 class=\"cu-head\" data-summary>{Escaped(headline)}</h3><p class=\"cu-beneath\">{Escaped(beneath)}</p></div>"));
-        html.Append(Formatted($"<p class=\"lm-small\" data-month-counts data-tried=\"{state.Tried}\" data-put=\"{state.Put}\" data-strategies=\"{state.Setups}\">{Counted(state.Tried, "change", "changes")} tested, {state.Put} put to you, {Counted(state.Setups, "strategy", "strategies")} checked. The next check-up is on {LongDay(state.Next)}.</p>"));
+        html.Append(Formatted($"<p class=\"lm-small\" data-month-counts data-tried=\"{state.Tried}\" data-put=\"{state.Put}\" data-strategies=\"{state.Setups}\">{Counted(state.Tried, "change", "changes")} tried, {state.Put} put to you, {Counted(state.Setups, "strategy", "strategies")} checked. The next check-up is on {LongDay(state.Next)}.</p>"));
 
         return html.ToString();
     }

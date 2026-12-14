@@ -41,6 +41,42 @@ public static class LoopPlain
                         ? ExitGroup
                         : SettingsGroup;
 
+    // A search as a sentence names it, with its rank among the searches of its kind, none where its kind runs once.
+    // see: The month's changes stand grouped by strategy under its pills and a search that found nothing is a name in its strategy's one line
+    public static (string Name, int? Rank) SearchOf(string proposal)
+    {
+        var ranked = Regex.Match(proposal, @"^(?<kind>.+), ranked (?<rank>\d+)$", RegexOptions.CultureInvariant);
+        var kind = ranked.Success ? ranked.Groups["kind"].Value : proposal;
+        int? rank = ranked.Success ? int.Parse(ranked.Groups["rank"].Value, CultureInfo.InvariantCulture) : null;
+
+        return (kind switch
+        {
+            "winners against losers" => "what the winning picks had in common",
+            "the autopsy's exit" => "different selling rules",
+            "the idea generator" => "ideas from the AI model",
+            ExposureVariant.Proposal => "more or fewer picks by two market checks",
+            SixSettings.DesignA => "different settings of its first design",
+            SixSettings.DesignB => "different settings of its second design",
+            _ when IsScore(kind) => ScoreKind(kind) + (kind.Contains("lowest two fifths", StringComparison.Ordinal) ? " with the lowest two fifths skipped"
+                : kind.Contains("lowest fifth", StringComparison.Ordinal) ? " with the lowest fifth skipped"
+                : " setting the order"),
+            _ when kind.StartsWith("the grid", StringComparison.Ordinal) => "different settings of its rule",
+            _ when kind.StartsWith("design (a)", StringComparison.Ordinal) => "different settings of its first design",
+            _ when kind.StartsWith("design (b)", StringComparison.Ordinal) => "different settings of its second design",
+            _ => ReaderText.Words(kind),
+        }, rank);
+    }
+
+    // Ranks as a sentence says them: "3", "1 and 2", "1 to 5" where they run on, "1, 3 and 4" where they do not.
+    public static string Ranks(IReadOnlyList<int> ranks)
+    {
+        var said = ranks.Order().Select(rank => rank.ToString(CultureInfo.InvariantCulture)).ToArray();
+
+        return said.Length < 3 ? string.Join(" and ", said)
+            : ranks.Max() - ranks.Min() == said.Length - 1 ? said[0] + " to " + said[^1]
+            : string.Join(", ", said[..^1]) + " and " + said[^1];
+    }
+
     // A stored chance as one in so many: "Likely luck" at one in two or worse, "Not measured" where the run read none.
     public static string Luck(double? adjusted)
     {

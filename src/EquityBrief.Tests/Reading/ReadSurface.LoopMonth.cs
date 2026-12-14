@@ -10,7 +10,7 @@ namespace EquityBrief.Tests.Reading;
 
 // read-surface: the Improvement loop's opening read off its rendered page over a constructed store. The changes still being
 // judged stand above the month's changes, an earlier month's pass drawn there only where a variant registered from it runs on
-// paper; the month's changes follow as one table, passed first and then nearest the bar; and the researcher's week, your
+// paper; the month's changes follow under their strategies, passed first and then nearest the bar; and the researcher's week, your
 // ideas, every idea ever tested and the tests on the long history each stand on a page of their own, a tab of every page.
 // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 public partial class ReadSurface
@@ -27,9 +27,9 @@ public partial class ReadSurface
         var plain = blank with { Proposal = "a wider floor", Change = "{\"hooks\":{\"floor\":2}}" };
         var counted = blank with { Proposal = "a learned score counted", Units = 58, Counted = 4, Better = 1 };
         var few = blank with { Proposal = "a learned score of few trades", Unit = "risks", Units = 41 };
-        var table = WebUtility.HtmlDecode(new MarkRenderer().CheckUpMonthTable("2026-12", [blank, plain, counted, few], (_, _) => "#/loop"));
+        var table = WebUtility.HtmlDecode(new MarkRenderer().CheckUpMonthTable(new LoopRunRow("run", "2026-12", "MID", new DateOnly(2026, 12, 4), "2026-12-05T12:00:00Z", 5), [blank, plain, counted, few], (_, _) => "#/loop", _ => "#/loop"));
 
-        string Row(string proposal) => Regex.Match(table, $"<tr data-row-of=\"loop-month\" data-family=\"quality\" data-proposal=\"{Regex.Escape(proposal)}\".*?</tr>", RegexOptions.Singleline).Value;
+        string Row(string proposal) => Regex.Match(table, $"<tr data-row-of=\"loop-month loop-month-quality\" data-row-key=\"[^\"]*\" data-family=\"quality\" data-proposal=\"{Regex.Escape(proposal)}\".*?</tr>", RegexOptions.Singleline).Value;
 
         Assert.Contains("data-verdict=\"not-tested\"", Row("a learned score"), StringComparison.Ordinal);
         Assert.Contains($">{MarkRenderer.BlankReadingsWords}</b> <span class=\"row-note\">{MarkRenderer.BlankReadingsAgain}</span>", Row("a learned score"), StringComparison.Ordinal);
@@ -45,7 +45,7 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public async Task TheMonthsChangesStandInOneTableNearestTheBarFirstBeneathTheChangesStillBeingJudged()
+    public async Task TheMonthsChangesStandNearestTheBarFirstUnderTheirStrategiesBeneathTheChangesStillBeingJudged()
     {
         using var store = CheckUpStore();
         using var host = new Host(store.Root, BeforeTheFreeze);
@@ -53,25 +53,20 @@ public partial class ReadSurface
 
         var opening = WebUtility.HtmlDecode(await client.GetStringAsync("/screens/loop?universe=400"));
 
-        // Five searches, the pass first, then the two near misses by their chance of luck, then the two that found nothing better
-        // than today's rule, which tested no change.
-        var rows = Regex.Matches(opening, "<tr data-row-of=\"loop-month\" data-family=\"([^\"]+)\" data-proposal=\"([^\"]+)\" data-verdict=\"([a-z]+)\">");
+        // Three changes tested, the pullback's pass first and its near miss beneath it, then the breakout's, though the breakout's is
+        // the nearer of the two misses, since a strategy stands where its nearest change does.
+        var rows = Regex.Matches(opening, "<tr data-row-of=\"loop-month loop-month-[a-z]+\" data-row-key=\"[^\"]*\" data-family=\"([^\"]+)\" data-proposal=\"([^\"]+)\" data-verdict=\"([a-z]+)\">");
 
-        Assert.Contains("data-count-of=\"loop-month\" data-count=\"5\"", opening, StringComparison.Ordinal);
-        Assert.Equal(5, rows.Count);
-        Assert.Equal(
-            ["winners against losers, ranked 1", "the grid", "the learned score, ordering the list"],
-            rows.Take(3).Select(row => row.Groups[2].Value));
-        Assert.Equal(
-            ["the autopsy's exit, ranked 1", "the autopsy's exit, ranked 2"],
-            rows.Skip(3).Select(row => row.Groups[2].Value).Order(StringComparer.Ordinal));
-        Assert.Equal(["passed", "near", "near", "nothing", "nothing"], rows.Select(row => row.Groups[3].Value));
+        Assert.Contains("data-count-of=\"loop-month\" data-count=\"3\"", opening, StringComparison.Ordinal);
+        Assert.Equal(["winners against losers, ranked 1", "the learned score, ordering the list", "the grid"], rows.Select(row => row.Groups[2].Value));
+        Assert.Equal(["passed", "near", "near"], rows.Select(row => row.Groups[3].Value));
 
         // Each verdict in words, a near miss naming the one check it missed and a failure how many it met.
         Assert.Contains(">Passed</b>", opening, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Count(opening, $">{MarkRenderer.NearMissWords}: too likely to be luck</b>"));
         Assert.Equal("One check short", MarkRenderer.NearMissWords);
-        Assert.Equal(2, Regex.Count(opening, $"data-verdict=\"nothing\">{MarkRenderer.NothingToChange}</b>"));
+        Assert.DoesNotContain("Looked for something better and found nothing to change", opening, StringComparison.Ordinal);
+        Assert.Contains("different selling rules</a> (ranked 1 and 2)", opening, StringComparison.Ordinal);
         Assert.Contains("<a href=\"#/loop?universe=400&month=2026-10&strategy=breakout&change=the%20grid\">", opening, StringComparison.Ordinal);
 
         // No earlier month passed a change, so the changes still being judged say none, and stand above the month's table.
