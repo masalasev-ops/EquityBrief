@@ -176,6 +176,10 @@ public sealed class RuleWalk(
         return new RuleListing(listing.Name, listing.Bar, listing.Session, result is null ? null : listing.Session + sessions, edge);
     }
 
+    // A listing the paper accounts would refuse as the engines read one, with no edge to learn from.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    static RuleListing LeftOut(FamilyListing listing) => new(listing.Name, listing.Bar, listing.Session, null, null);
+
     // The setting a family stands at in words: its own words with the hooks an approval set, where it set any.
     static string WordsOf(string words, IReadOnlyDictionary<string, double> hooks) =>
         RuleHooks.Of(hooks).Words() is { } hooked ? words + "; " + hooked : words;
@@ -215,6 +219,11 @@ public sealed class RuleWalk(
             if (planned is not null)
             {
                 return PlannedUnit(read, planned, listing);
+            }
+
+            if (RefusedTrades.AtTheOpen(read.Series[listing.Name], listing))
+            {
+                return LeftOut(listing);
             }
 
             var (result, sessions) = exit is null ? adapter.Exit(listing) : Menu(listing);
@@ -300,6 +309,11 @@ public sealed class RuleWalk(
             if (planned is not null)
             {
                 return PlannedUnit(read, planned, listing);
+            }
+
+            if (RefusedTrades.AtTheOpen(read.Series[listing.Name], listing))
+            {
+                return LeftOut(listing);
             }
 
             var (result, sessions) = exit is null ? own.Adapter.Exit(listing) : Menu(listing);
@@ -448,7 +462,11 @@ public sealed class RuleWalk(
                     var (result, benchmark, sessions) = Own(listing);
 
                     openUntil[listing.Name] = listing.Session + sessions;
-                    walked.Add(new ExitProcedures.Walked(listing.Session, result is null ? null : listing.Session + sessions, new FamilyTrade(listing, YearOf(listing.Session), result, benchmark), string.Empty));
+                    walked.Add(new ExitProcedures.Walked(
+                        listing.Session,
+                        result is null ? null : listing.Session + sessions,
+                        new FamilyTrade(listing, YearOf(listing.Session), result, benchmark),
+                        own.LeftOut(plans[places[(listing.Name, listing.Session)]].Plan, exit) ? RefusedTrades.End : string.Empty));
                     taken++;
                 }
             }
@@ -551,7 +569,14 @@ public sealed class RuleWalk(
             var held = new System.Collections.Concurrent.ConcurrentDictionary<(int Name, int Session), int>();
             var trades = dip.Costed(under is null ? dip.AtOpen(chosen, setting, held, perNight: most) : dip.AtOpenUnder(chosen, setting, under, held, most), 1);
 
-            return [.. trades.Select(trade => new ExitProcedures.Walked(trade.Listing.Session, trade.Result is null ? null : trade.Listing.Session + held[(trade.Listing.Name, trade.Listing.Session)], trade, string.Empty))];
+            return
+            [
+                .. trades.Select(trade => new ExitProcedures.Walked(
+                    trade.Listing.Session,
+                    trade.Result is null ? null : trade.Listing.Session + held[(trade.Listing.Name, trade.Listing.Session)],
+                    trade,
+                    dip.LeftOut(trade.Listing) ? RefusedTrades.End : string.Empty)),
+            ];
         }
 
         RuleListing Unit(FamilyListing listing)
@@ -724,9 +749,18 @@ public sealed class RuleWalk(
         ExitProcedures.Walked Of(IdeaTrade trade, int sessions, string end) =>
             new(trade.Listing.Session, trade.Result is null ? null : trade.Listing.Session + sessions, new FamilyTrade(PlanOf(trade.Listing), trade.Listing.Year, Costed(trade.Listing, trade.Result), trade.Benchmark), end);
 
+        // A listing the paper accounts would refuse, bought at the next open as every listing walked here is.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        bool Refused(IdeaListing listing) => RefusedTrades.AtTheOpen(series[listing.Name], PlanOf(listing));
+
         // The base's own exit read off the plan its candidate carries, as the ideas' run reads it.
         (double? Result, int Sessions, double Benchmark) OwnExit(IdeaListing listing)
         {
+            if (Refused(listing))
+            {
+                return (null, 0, double.NaN);
+            }
+
             var plan = listing.Plan;
             double? result = plan.Code[ownExit] is SweepPlanOutcomes.Win or SweepPlanOutcomes.Loss or SweepPlanOutcomes.Unresolved && !float.IsNaN(plan.Multiple[ownExit])
                 ? plan.Multiple[ownExit]
@@ -743,6 +777,11 @@ public sealed class RuleWalk(
         // A listing's trade under an exit of the menu and the same plan under it on every member that session.
         (double? Result, int Sessions, string End, double Benchmark) MenuExit(IdeaListing listing, ExitChoice exit)
         {
+            if (Refused(listing))
+            {
+                return (null, 0, RefusedTrades.End, double.NaN);
+            }
+
             var (name, bar) = (listing.Name, listing.Bar);
             var move = series[name].Atr[bar];
             var entry = closes[name][bar];
@@ -838,7 +877,7 @@ public sealed class RuleWalk(
 
             if (exit is null)
             {
-                return [.. SweepIdeas.Walk(kept, tickers, most, OwnExit, order).Select(trade => Of(trade, trade.Listing.Plan.Ends[ownExit], string.Empty))];
+                return [.. SweepIdeas.Walk(kept, tickers, most, OwnExit, order).Select(trade => Refused(trade.Listing) ? Of(trade, 0, RefusedTrades.End) : Of(trade, trade.Listing.Plan.Ends[ownExit], string.Empty))];
             }
 
             var ended = new Dictionary<(int Name, int Session), (int Sessions, string End)>();

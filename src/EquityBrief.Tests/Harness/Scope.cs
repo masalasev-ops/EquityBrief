@@ -5717,6 +5717,15 @@ internal static class Scope
             Verdict.Pass,
             "over a constructed month and a constructed sums run the table read back beneath the four checks of the change put this month with the change's and today's rule's rows as they are stored, a change still being judged whose today's rule is not walked saying why, one holding no line saying so, the page before any run saying none is worked out yet, the rest of the page the same over two runs differing in every figure, and the sweep finding a planted figure differing from its row on either side",
             ByReadSurface),
+        // What a change's test left out because the paper accounts would refuse it, and the change whose test did not.
+        [CheckReach.Key(LoopPage, "What a test left out")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed run a change whose test stored 31 and 6 left out drawn with both counts and its approval offered, one whose test stored none drawn as counting such trades and offered its decline alone, and over a constructed search each family's change drawn with its counts and, its counts taken away, as counting such trades",
+            ByReadSurface),
+        [CheckReach.Key(FailureTable, "A change whose test counts trades the paper accounts would refuse")] = new Scoped(
+            Verdict.Pass,
+            "over constructed stores an approval and a Promote posted for a change whose test holds no count refused with the line's words and nothing written, its decline written and an approval of another change beside it written, and the case drawn with Keep alone",
+            ByReadSurface),
         // Past picks gone, its address opening Accounts.
         [CheckReach.Key("15.21 Paper trading", "Past picks' old address")] = new Scoped(
             Verdict.Pass,
@@ -8813,6 +8822,7 @@ internal static class Scope
         [CheckReach.Key("15.21 Paper trading", "Where its result came from")] = "25.10",
         [CheckReach.Key("15.26 The AI stock picker", "Where each account's result came from")] = "25.11",
         [CheckReach.Key(LoopPage, "Beside the four checks")] = "25.12",
+        [CheckReach.Key(LoopPage, "What a test left out")] = "24.62",
         [CheckReach.Key("15.10 Run", "Is everything running")] = "24.59",
         [CheckReach.Key(LoopPage, "Still being judged")] = "24.59",
         [CheckReach.Key(LoopPage, "The month's changes")] = "24.59",

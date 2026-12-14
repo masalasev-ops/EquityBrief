@@ -7,6 +7,17 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md, docs/RUNBOOK.md and docs/SCHEMA.md - the tester leaves out the trades the paper accounts would refuse, at 24.62
+Authorised by: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike; The tester's stage is built and merged before phase 24's sign-off, and the take-profit stage starts on the operator's word
+
+Added: section 13.12's paragraph on the trades both sides leave out; section 15.20's row "What a test left out"; section 18's row "A change whose test counts trades the paper accounts would refuse"; the seven columns of SCHEMA's `long_search`, `loop_proposal`, `loop_rule` and `loop_pooled`; and the runbook's sentence on what a run's line and its rows say.
+Was, the tester's catalogue row: ending at "worked on the night from the sessions before it and the night's own readings)".
+Was, section 15.27's "A case": "each condition met or not with its count; its picks a night against the revision's"
+Was, the stores: the loop proposals' "and whether it passed, and from 17.5 an exit proposal's finding in words"; the rule tests' "and the year its verdict was judged from where it reads a release reading"; the pooled verdicts' "the year it was judged from and the index that carried a pass"; the long searches' "and each test year, searched or carried"
+Was, the runbook's report: "with its change in words, or that none passed,"
+Was, the finishing order: "then 24.44's sign-off by a fresh session, after three nights in a row of clean sweeps on the current build; then 24.62, on their answer of 2026-12-13 (see: The tester leaves out the refused trades before the take-profit stage's long test runs); then the take-profit stage, 24.61; and 24.45 after it."
+Was, 24.62's opening: "the first stage after phase 24's sign-off on their answer of the same day, ahead of 24.61 and 24.45 (see: The tester leaves out the refused trades before the take-profit stage's long test runs), merged before the first monthly run"
+
 ### 2026-12-13 - docs/BUILD_PLAN.md - the tester's stage, 24.62, built before the take-profit stage, at the 24.62 ruling
 The operator's answer of 2026-12-13 (see: The tester leaves out the refused trades before the take-profit stage's long test runs).
 

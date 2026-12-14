@@ -40,6 +40,13 @@ public static class OwnProcedures
         IReadOnlyList<FamilyTrade> NightsRule(ConcurrentDictionary<(int Name, int Session), int>? held = null);
 
         int[][] Strongest(IReadOnlyList<(int[] Setting, FamilyFigures Figures)> read, int tradesHeld = SweepDials.TradesHeld);
+
+        // Whether its walks leave out the trades the paper accounts would refuse, which the tester's reads do, and whether a
+        // listing is one of them.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        bool LeavesOut => false;
+
+        bool LeftOut(FamilyListing listing) => false;
     }
 
     public const string SwingGrid = "the grid with the market check and its second stage, at the next open";
@@ -49,8 +56,8 @@ public static class OwnProcedures
     public const string DesignB = "design (b)'s full grid, at the next open";
 
     // One trade a setting kept over the whole history: its listing's session, the session it ended on, none while open,
-    // and the trade after its round trip.
-    public sealed record Walked(int Entry, int? Exit, FamilyTrade Trade)
+    // and the trade after its round trip; and whether the walk left it out because the paper accounts would refuse it.
+    public sealed record Walked(int Entry, int? Exit, FamilyTrade Trade, bool LeftOut = false)
     {
         public double? Edge => Trade.Result is { } result && !double.IsNaN(Trade.Benchmark) ? result - Trade.Benchmark : null;
     }
@@ -122,7 +129,7 @@ public static class OwnProcedures
             {
                 var held = new ConcurrentDictionary<(int Name, int Session), int>();
 
-                walks[key] = walked = Kept(own.TradesUnder(setting, levels, held), held);
+                walks[key] = walked = Kept(own, own.TradesUnder(setting, levels, held), held);
             }
 
             return walked;
@@ -132,7 +139,7 @@ public static class OwnProcedures
 
         var first = settings.Select(setting => Walk(setting, [])).ToArray();
         var nightsHeld = new ConcurrentDictionary<(int Name, int Session), int>();
-        var current = Kept(live is null ? own.NightsRule(nightsHeld) : own.TradesUnder(live.Setting, live.Levels, nightsHeld), nightsHeld);
+        var current = Kept(own, live is null ? own.NightsRule(nightsHeld) : own.TradesUnder(live.Setting, live.Levels, nightsHeld), nightsHeld);
 
         SwingChoice? ChooseIn(LoopFold fold)
         {
@@ -206,7 +213,8 @@ public static class OwnProcedures
 
         var proposal = ChooseIn(read.AllFinished);
 
-        static IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<Walked> walked) => [.. walked.Select(one => (one.Entry, one.Edge))];
+        IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<Walked> walked) =>
+            own.LeavesOut ? GatedUnits.Of(walked, one => (one.Entry, one.Edge), one => one.LeftOut) : [.. walked.Select(one => (one.Entry, one.Edge))];
 
         string Words(SwingChoice choice) => KeyOf(grid, choice.Setting, choice.Levels);
 
@@ -231,8 +239,8 @@ public static class OwnProcedures
     }
 
     // A walk's trades with the session each ended on, none while open.
-    static IReadOnlyList<Walked> Kept(IReadOnlyList<FamilyTrade> trades, ConcurrentDictionary<(int Name, int Session), int> held) =>
-        [.. trades.Select(trade => new Walked(trade.Listing.Session, trade.Result is null ? null : trade.Listing.Session + held[(trade.Listing.Name, trade.Listing.Session)], trade))];
+    static IReadOnlyList<Walked> Kept(IOwnSwing own, IReadOnlyList<FamilyTrade> trades, ConcurrentDictionary<(int Name, int Session), int> held) =>
+        [.. trades.Select(trade => new Walked(trade.Listing.Session, trade.Result is null ? null : trade.Listing.Session + held[(trade.Listing.Name, trade.Listing.Session)], trade, own.LeftOut(trade.Listing)))];
 
     static double? Change(double? without, double? with) => without is { } before && with is { } after ? after - before : null;
 
@@ -251,8 +259,8 @@ public static class OwnProcedures
     public const string PullbackSearch = "the search over nine dials with the market check and its second stage, at the next open";
 
     // One trade a pullback setting kept: the session listed, the session it ended on and its edge after its round trip,
-    // none where no benchmark was read.
-    public sealed record PulledBack(int Entry, int End, double? Edge);
+    // none where no benchmark was read; and whether the walk left it out because the paper accounts would refuse it.
+    public sealed record PulledBack(int Entry, int End, double? Edge, bool LeftOut = false);
 
     // What a fold of the pullback chose: a point of the search's space, the levels read with it, and its figures over the
     // years the fold learned on.
@@ -348,8 +356,9 @@ public static class OwnProcedures
         return SweepMeasures.Of(tally.SumsOf(0), tally.NightsOf(0), nights);
     }
 
-    // A setting's trades over the whole history, one open trade a stock, each the walk counts a result for.
-    public static IReadOnlyList<PulledBack> Trades(IReadOnlyList<SweepPick> picks, SweepDesign design, DialSetting setting, ConditionSetting conditions)
+    // A setting's trades over the whole history, one open trade a stock, each the walk counts a result for, and where the
+    // read it walks leaves out the trades the paper accounts would refuse each of those, with no edge.
+    public static IReadOnlyList<PulledBack> Trades(IReadOnlyList<SweepPick> picks, SweepDesign design, DialSetting setting, ConditionSetting conditions, Func<SweepPlanOutcomes, int, bool>? leftOut = null)
     {
         var exit = design.ExitIndex;
         var stopFloor = SweepStages.StopFloor(setting);
@@ -372,6 +381,13 @@ public static class OwnProcedures
             var plan = pick.Plan;
 
             openUntil = pick.Session + plan.Ends[exit];
+
+            if (leftOut?.Invoke(plan, exit) == true)
+            {
+                trades.Add(new PulledBack(pick.Session, openUntil, null, LeftOut: true));
+
+                continue;
+            }
 
             if (plan.Code[exit] is SweepPlanOutcomes.Win or SweepPlanOutcomes.Loss or SweepPlanOutcomes.Unresolved && !float.IsNaN(plan.Multiple[exit]) && plan.IsATradeAt(exit, stopFloor))
             {
@@ -498,12 +514,14 @@ public static class OwnProcedures
         {
             var under = levels.Count == 0 ? plain : own.Under(levels);
 
-            return Trades(under.Picks, under.Held, own.SettingUnder(point, levels), space.Conditions(point));
+            return Trades(under.Picks, under.Held, own.SettingUnder(point, levels), space.Conditions(point), own.LeftOut);
         }
 
         // A trade still open when the history ends is no unit, as a swing family's open trade is none.
         IReadOnlyList<(int Entry, double? Edge)> Units(IReadOnlyList<PulledBack> trades) =>
-            [.. trades.Where(one => one.End < newest).Select(one => (one.Entry, one.Edge))];
+            own.LeavesOut
+                ? GatedUnits.Of(trades.Where(one => one.End < newest), one => (one.Entry, one.Edge), one => one.LeftOut)
+                : [.. trades.Where(one => one.End < newest).Select(one => (one.Entry, one.Edge))];
 
         var folds = new List<(LoopFold Fold, PullbackChoice? Choice)>();
 

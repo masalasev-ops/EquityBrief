@@ -80,8 +80,8 @@ public partial class ReadSurface
 
     static void Tested(TemporaryStore store, string run, string index, string family, string proposal, double adjusted, bool passed, string? change, int better = 3, int counted = 4) =>
         store.Execute(
-            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change) "
-            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{Literal(proposal)}', 'the change', 'the {family} rule today', 'risks', 400, 19, {adjusted.ToString("R", CultureInfo.InvariantCulture)}, {(passed ? 1 : 0)}, 1, {counted}, {better}, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")});"));
+            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out) "
+            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{Literal(proposal)}', 'the change', 'the {family} rule today', 'risks', 400, 19, {adjusted.ToString("R", CultureInfo.InvariantCulture)}, {(passed ? 1 : 0)}, 1, {counted}, {better}, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")}, 14, 9);"));
 
     static void RuleTested(TemporaryStore store, string family, string rule, string standing, bool passed, string? why = null) =>
         store.Execute(

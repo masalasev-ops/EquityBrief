@@ -159,8 +159,8 @@ public partial class ReadSurface
     // A passing proposal of the S&P 400's October run stating a condition, in the words given.
     static void PassingCondition(TemporaryStore store, string family, string proposal, string words, string column, double adjusted) =>
         store.Execute(
-            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change) "
-            + FormattableString.Invariant($"VALUES ('{OctoberRun}', 'MID', '{family}', '{proposal}', '{words}', 'the {family} rule today', 'risks', 400, 19, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, 1, NULL, '{Condition(column, 1)}');"));
+            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out) "
+            + FormattableString.Invariant($"VALUES ('{OctoberRun}', 'MID', '{family}', '{proposal}', '{words}', 'the {family} rule today', 'risks', 400, 19, {adjusted}, 1, 1, 4, 3, 1.5, 1, 0.1, 3, 1, NULL, '{Condition(column, 1)}', 14, 9);"));
 
     [Fact]
     public async Task TheLoopPageAndItsPressesHoldBackAProposalReadingAReleaseReadingWhoseYearsFromTheCutoffStandAtNothingOrUnder()

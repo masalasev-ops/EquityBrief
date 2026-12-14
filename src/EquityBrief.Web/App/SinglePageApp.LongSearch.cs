@@ -13,6 +13,11 @@ public sealed record LongSearchRow(string Family, string Through, int FirstTestY
     public double? FundEdge { get; init; }
 
     public double? CurrentFundEdge { get; init; }
+
+    // How many trades the rule's walk and the change's left out because the paper accounts would refuse them, none on a search
+    // that counts such trades.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public EquityBrief.Core.Loop.LeftOutCounts? LeftOut { get; init; }
 }
 
 // One price family's newest recommended buy and sell points on an index beside the traded plan's, over the years no setting
@@ -67,7 +72,7 @@ public sealed partial class SinglePageApp
             {
                 var would = row.Words is null ? "no setting was good enough" : row.Words.Contains('=', StringComparison.Ordinal) ? "a different combination of this strategy's settings" : row.Words;
 
-                body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\" data-passed=\"{(row.Passed ? "yes" : "no")}\"><td>{Escaped(FamilyLabel(row.Family))}</td><td class=\"n\">{row.FirstTestYear}</td><td{(row.Words is { } stored && stored.Contains('=', StringComparison.Ordinal) ? $" title=\"{Escaped(stored)}\"" : string.Empty)}>{Escaped(would)}<br><span class=\"muted\">against {Escaped(row.Current)}</span></td><td class=\"n\">{row.Units:N0}</td><td class=\"n\">{Escaped(Marks.LoopPlain.Luck(row.Adjusted))}</td><td class=\"n\">{row.Better} of {row.Counted}</td><td class=\"n\">{Edge(row.FundEdge)}<br><span class=\"muted\">today {Edge(row.CurrentFundEdge)}</span></td><td>{(row.Passed ? "yes" : "no")}</td></tr>"));
+                body.Append(Invariant($"<tr data-family=\"{Escaped(row.Family)}\" data-passed=\"{(row.Passed ? "yes" : "no")}\"><td>{Escaped(FamilyLabel(row.Family))}</td><td class=\"n\">{row.FirstTestYear}</td><td{(row.Words is { } stored && stored.Contains('=', StringComparison.Ordinal) ? $" title=\"{Escaped(stored)}\"" : string.Empty)}>{Escaped(would)}<br><span class=\"muted\">against {Escaped(row.Current)}</span>{(row.Words is null ? string.Empty : Marks.MarkRenderer.LeftOutLine(row.LeftOut))}</td><td class=\"n\">{row.Units:N0}</td><td class=\"n\">{Escaped(Marks.LoopPlain.Luck(row.Adjusted))}</td><td class=\"n\">{row.Better} of {row.Counted}</td><td class=\"n\">{Edge(row.FundEdge)}<br><span class=\"muted\">today {Edge(row.CurrentFundEdge)}</span></td><td>{(row.Passed ? "yes" : "no")}</td></tr>"));
             }
 
             body.Append("</tbody></table></div>");

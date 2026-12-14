@@ -39,6 +39,12 @@ public sealed record PromotionCaseView(
     // see: A variant that came from a change the monthly run passed is named as such, with the run's result where no per-rule test reads it
     [System.Text.Json.Serialization.JsonIgnore]
     public LoopPass? Passed { get; init; }
+
+    // How many trades the long test left out of the running revision's walk and the variant's because the paper accounts would
+    // refuse them, none where that test counts such trades; a stored case holding none reads the same figures as before.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LeftOutCounts? LeftOut { get; init; }
 }
 
 // One running revision on an index as the table under the cases reads it, with each variant beside it, and for a book its
@@ -72,7 +78,8 @@ public static class PromotionCases
         IReadOnlyList<RuleTestYearRow> longYears,
         DateOnly night,
         IReadOnlyDictionary<string, (double Own, double Book)>? ownExits = null,
-        (string Month, string Run)? longTest = null)
+        (string Month, string Run)? longTest = null,
+        IReadOnlyList<RuleTestRow>? longRules = null)
     {
         var sources = accountSources.ToDictionary(account => account.Key, StringComparer.Ordinal);
         var sessions = accountSessions ?? [];
@@ -123,7 +130,11 @@ public static class PromotionCases
                     Tonight(source.Trades, night),
                     Tonight(sources[head.Key].Trades, night),
                     judged is null ? null : longTest?.Month,
-                    judged is null ? null : longTest?.Run) { Passed = variant.Passed });
+                    judged is null ? null : longTest?.Run)
+                {
+                    Passed = variant.Passed,
+                    LeftOut = judged is null ? null : longRules?.FirstOrDefault(rule => rule.Family == variant.Family && rule.Rule == source.Tested)?.LeftOut,
+                });
             }
 
             rows.Add(new PromotionRowView(

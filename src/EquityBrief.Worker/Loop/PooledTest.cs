@@ -40,7 +40,7 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
     const string RunsOfTheMonth = "SELECT index_code, run_id, MAX(rowid) FROM loop_rule WHERE month = $month AND history = $history GROUP BY index_code;";
 
     const string RulesOfTheRun = @"
-        SELECT family, rule, standing, unit, cap, span, through, judged_from, why
+        SELECT family, rule, standing, unit, cap, span, through, judged_from, why, rule_left_out, change_left_out
         FROM loop_rule WHERE run_id = $run_id AND index_code = $index ORDER BY rowid;";
 
     const string UnitsOfTheRun = @"
@@ -50,8 +50,8 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
     const string Register = "SELECT candidate, parameters FROM candidate_register ORDER BY id;";
 
     const string InsertPooled = @"
-        INSERT INTO loop_pooled (run_id, month, family, kind, indices, rules, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, judged_from, carried_by, history)
-        VALUES ($run_id, $month, $family, $kind, $indices, $rules, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $passed, $judged_from, $carried_by, $history);";
+        INSERT INTO loop_pooled (run_id, month, family, kind, indices, rules, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, judged_from, carried_by, history, left_out)
+        VALUES ($run_id, $month, $family, $kind, $indices, $rules, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $passed, $judged_from, $carried_by, $history, $left_out);";
 
     const string AppendRun = @"
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
@@ -148,7 +148,7 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
                 continue;
             }
 
-            var rows = new List<(string Family, string Rule, string Standing, string Unit, int? Cap, int? Span, string? Through, int? From, string? Why)>();
+            var rows = new List<(string Family, string Rule, string Standing, string Unit, int? Cap, int? Span, string? Through, int? From, string? Why, LeftOutCounts? LeftOut)>();
 
             await using (var command = Command(connection, RulesOfTheRun, [("$run_id", run), ("$index", index)]))
             await using (var reader = await command.ExecuteReaderAsync(cancellation))
@@ -164,7 +164,8 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
                         reader.IsDBNull(5) ? null : reader.GetInt32(5),
                         reader.IsDBNull(6) ? null : reader.GetString(6),
                         reader.IsDBNull(7) ? null : reader.GetInt32(7),
-                        reader.IsDBNull(8) ? null : reader.GetString(8)));
+                        reader.IsDBNull(8) ? null : reader.GetString(8),
+                        LeftOutCounts.Of(reader.IsDBNull(9) ? null : reader.GetInt32(9), reader.IsDBNull(10) ? null : reader.GetInt32(10))));
                 }
             }
 
@@ -235,7 +236,10 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
                         Day(row.Through!),
                         row.From,
                         units.GetValueOrDefault((row.Family, row.Rule)) ?? [],
-                        kind));
+                        kind)
+                    {
+                        LeftOut = row.LeftOut,
+                    });
                 }
             }
         }
@@ -294,6 +298,7 @@ public sealed class PooledTest(IClock clock, string databaseFile, string dataRoo
                 ("$judged_from", Or(verdict.JudgedFrom)),
                 ("$carried_by", Or(verdict.CarriedBy)),
                 ("$history", history),
+                ("$left_out", Or(verdict.LeftOut is { } leftOut ? JsonSerializer.Serialize(leftOut.Select(one => new { index = one.Index, rule = one.Counts.Rule, change = one.Counts.Change })) : null)),
             ], cancellation);
         }
 

@@ -41,7 +41,8 @@ public sealed partial class ReadApi
 
     // From 24.23 a press of Promote, Keep or Undo on a case, written as the operator's word for the next night to answer and
     // never edited. Inside the rule freeze every press is refused with nothing written. Promote stands only on a variant whose
-    // case stands at the newest monthly run, one waiting a setup an index; Keep is recorded and changes nothing; Undo names a
+    // case stands at the newest monthly run and whose long test left out the trades the paper accounts would refuse, one waiting a
+    // setup an index; Keep is recorded and changes nothing; Undo names a
     // promotion of the setup, waiting or applied. The night's own build writes the swap at its start, so the line says the
     // night it runs from.
     // see: A promotion swaps a running revision and its variant at the start of the next night that runs, each carrying its own record
@@ -89,6 +90,12 @@ public sealed partial class ReadApi
             if (standing is null)
             {
                 return new RequestWritten(false, $"Nothing was promoted: {NoCase}.");
+            }
+
+            // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+            if (standing.LeftOut is null)
+            {
+                return new RequestWritten(false, $"Nothing was promoted. {LeftOutCounts.CountsThem}.");
             }
 
             if (states.Any(state => state.Answer is null && state.UndoneBy is null))

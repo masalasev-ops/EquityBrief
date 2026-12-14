@@ -44,7 +44,7 @@ public sealed partial class WalkForwardTester
             ? read.Inputs
             : await longHistory.ReadAsync(global::EquityBrief.Worker.Indices.IndexFamilies.LargeIndex, through, null, cancellation);
         var market = await LongSeriesAsync(longHistory, history, [Sweep.IndexSweepRunner.DipFund(read.Index), Core.Families.MarketCloses.Vix], through, cancellation);
-        var dipRead = Sweep.IndexSweepRunner.DipRead.Of(read, large, market);
+        var dipRead = Sweep.IndexSweepRunner.DipRead.Of(read, large, market).LeavingOutRefused();
         var (setting, levels) = dipRead.SettingOf(parameters);
 
         return (new LongDip(dipRead, setting, levels, "the dip rule at " + Dips.DipRules.Short(((Core.Candidates.DipCandidate)evaluator).SettingOf(parameters), read.Index)), null);

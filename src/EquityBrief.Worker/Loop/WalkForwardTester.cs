@@ -120,8 +120,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     ";
 
     const string InsertProposal = @"
-        INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change)
-        VALUES ($run_id, $index_code, $family, $proposal, $words, $current_words, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $detectable, $stable_folds, $passed, $finding, $change);
+        INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out)
+        VALUES ($run_id, $index_code, $family, $proposal, $words, $current_words, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $detectable, $stable_folds, $passed, $finding, $change, $rule_left_out, $change_left_out);
     ";
 
     const string InsertReference = @"
@@ -178,6 +178,10 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     // passes only where its total edge is above the ridge score's proposal of its kind.
     public sealed record Tested(LoopProposalRead Proposal, LoopVerdict Verdict, bool? BeatsRidge = null)
     {
+        // How many trades the rule and the change left out over the years the verdict was judged on.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public LeftOutCounts? LeftOut { get; init; }
+
         public bool Passed => Verdict.Passes && Proposal.Words is not null && BeatsRidge != false;
     }
 
@@ -350,7 +354,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                     && RuleTests.ReadsOwnSweep(pullbackEvaluator, Core.Candidates.CandidateEvaluator.Read(pullbackLive.Parameters)))
                 {
                     output.WriteLine($"{Verb}: reading the {DecisionCards.NameOf(index)}'s pullback as its own search reads it, for its live rule stating a level the extended grid's walk does not read");
-                    ownPullback = await IndexSweepRunner.OwnPullbackRead.ReadAsync(read, await LargeReadAsync(), history, through, output.WriteLine, cancellation);
+                    ownPullback = (await IndexSweepRunner.OwnPullbackRead.ReadAsync(read, await LargeReadAsync(), history, through, output.WriteLine, cancellation)).LeavingOutRefused();
                     ownPullback.Charge(1);
                 }
 
@@ -405,7 +409,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             // A live rule stating a level the extended grid's walk does not read is walked over its sweep's own reading.
             var p = RuleTests.Unversioned(Core.Candidates.CandidateEvaluator.Read(live.Parameters));
             var own = Core.Candidates.CandidateEvaluators.Find(live.Evaluator) is Core.Candidates.IndexRuleCandidate evaluator && RuleTests.ReadsOwnSweep(evaluator, p)
-                ? await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, evaluator is Core.Candidates.IndexDriftCandidate ? p.GetValueOrDefault(Core.Candidates.IndexDriftCandidate.StopFloorParameter) : 0, cancellation)
+                ? (await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, evaluator is Core.Candidates.IndexDriftCandidate ? p.GetValueOrDefault(Core.Candidates.IndexDriftCandidate.StopFloorParameter) : 0, cancellation)).LeavingOutRefused()
                 : null;
 
             AddLive(family, RuleTests.LiveSwingWalk(read, family, live, own, readings, trees));
@@ -418,7 +422,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         // see: The monthly loop proposes for seven families on every index where their rule stands, and the fundamentals-first family leaves it with the night
         if (LiveOn(standingRules, index, DipRule.Name) is { } dipLive)
         {
-            var dipRead = IndexSweepRunner.DipRead.Of(read, await LargeReadAsync(), await history.SeriesOfAsync([IndexSweepRunner.DipFund(index), MarketCloses.Vix], through, cancellation));
+            var dipRead = IndexSweepRunner.DipRead.Of(read, await LargeReadAsync(), await history.SeriesOfAsync([IndexSweepRunner.DipFund(index), MarketCloses.Vix], through, cancellation)).LeavingOutRefused();
             var parameters = Core.Candidates.DipCandidate.Renamed(Core.Candidates.CandidateEvaluator.Read(dipLive.Parameters));
             var evaluator = Core.Candidates.CandidateEvaluators.Find(dipLive.Evaluator)!;
             var hooks = LoopRegistrations.HooksOf(evaluator, parameters);
@@ -680,8 +684,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     ";
 
     const string InsertRule = @"
-        INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge)
-        VALUES ($run_id, $month, $index_code, $family, $rule, $standing, $words, $against, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $passed, $why, $cap, $span, $through, $judged_from, $history, $fund_units, $fund_edge);
+        INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge, rule_left_out, change_left_out)
+        VALUES ($run_id, $month, $index_code, $family, $rule, $standing, $words, $against, $unit, $units, $blocks, $adjusted, $gate, $stable, $counted, $better, $trimmed, $counts, $passed, $why, $cap, $span, $through, $judged_from, $history, $fund_units, $fund_edge, $rule_left_out, $change_left_out);
     ";
 
     // From 23.2 each unit of a walked rule's evidence over the test years, which the pooled step sums across the indices.
@@ -699,8 +703,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
     // its own run, so an index's newest run holds every line once.
     // see: A long test run again for its month goes on from the families its index's newest run did not reach and carries every verdict that run judged
     const string CarryRules = @"
-        INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge)
-        SELECT $run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge
+        INSERT INTO loop_rule (run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge, rule_left_out, change_left_out)
+        SELECT $run_id, month, index_code, family, rule, standing, words, against, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, passed, why, cap, span, through, judged_from, history, fund_units, fund_edge, rule_left_out, change_left_out
         FROM loop_rule WHERE run_id = $carried AND index_code = $index_code AND (why IS NULL OR why <> $not_reached) ORDER BY rowid;
     ";
 
@@ -1029,7 +1033,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             ? IndexSweepRunner.DipRead.Of(
                 read,
                 await LargeReadAsync(),
-                seriesOf is null ? await history.SeriesOfAsync([IndexSweepRunner.DipFund(index), MarketCloses.Vix], through, cancellation) : await seriesOf([IndexSweepRunner.DipFund(index), MarketCloses.Vix]))
+                seriesOf is null ? await history.SeriesOfAsync([IndexSweepRunner.DipFund(index), MarketCloses.Vix], through, cancellation) : await seriesOf([IndexSweepRunner.DipFund(index), MarketCloses.Vix])).LeavingOutRefused()
             : null;
         var tones = await TonesAsync(read, cancellation);
 
@@ -1051,7 +1055,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                 foreach (var (family, stopFloor) in swingsNeeded)
                 {
                     output.WriteLine(FormattableString.Invariant($"{RulesVerb}: reading the {DecisionCards.NameOf(index)}'s {family} as its own sweep reads it{(stopFloor > 0 ? $", its stop held at least {stopFloor:0.##} typical move under the buy" : string.Empty)}, for the rules stating a level the extended grid's walk does not read"));
-                    swings[(family, stopFloor)] = await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf);
+                    swings[(family, stopFloor)] = (await IndexSweepRunner.OwnSwingRead.ReadAsync(read, await LargeReadAsync(), family, history, through, stopFloor, cancellation, seriesOf)).LeavingOutRefused();
                 }
 
                 IndexSweepRunner.OwnPullbackRead? pullback = null;
@@ -1059,7 +1063,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                 if (pullbackNeeded)
                 {
                     output.WriteLine($"{RulesVerb}: reading the {DecisionCards.NameOf(index)}'s pullback as its own search reads it, for the rules stating a level the extended grid's walk does not read");
-                    pullback = await IndexSweepRunner.OwnPullbackRead.ReadAsync(read, await LargeReadAsync(), history, through, output.WriteLine, cancellation, seriesOf);
+                    pullback = (await IndexSweepRunner.OwnPullbackRead.ReadAsync(read, await LargeReadAsync(), history, through, output.WriteLine, cancellation, seriesOf)).LeavingOutRefused();
                     pullback.Charge(1);
                 }
 
@@ -1211,6 +1215,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
         one.Why is { } why
             ? $"{one.Rule.Family}, {one.Rule.Rule}: not testable, {why}; {RuleVerdict.Judged}"
             : FormattableString.Invariant($"{one.Rule.Family}, {one.Rule.Rule}: {(one.Passed ? "passed" : "did not pass")} against {one.Against}; {(one.Verdict!.Adjusted is { } p ? FormattableString.Invariant($"adjusted p {p:0.####} against {LoopGate.Bar:0.####}") : FormattableString.Invariant($"{one.Verdict.Blocks} block(s), under the floor of {EquityBrief.Core.Returns.Blocks.Floor}"))}; better in {one.Verdict.Better} of {one.Verdict.Counted} counted year(s); {one.Verdict.Units} {one.Rule.Unit} unit(s){(one.Verdict.Counts ? string.Empty : ", short of the count")}")
+                + (one.LeftOut is { } leftOut ? FormattableString.Invariant($"; left out {leftOut.Change} of its own trades the paper accounts would refuse and {leftOut.Rule} of what it is read against") : string.Empty)
                 + (!longRun ? string.Empty : FundLineWords(one));
 
     // From the 23.7 correction the long test's second line beside a verdict, or that its walk gives none.
@@ -1324,6 +1329,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                 ("$history", history),
                 ("$fund_units", Or(one.FundUnits)),
                 ("$fund_edge", Or(one.FundEdge)),
+                ("$rule_left_out", Or(one.LeftOut?.Rule)),
+                ("$change_left_out", Or(one.LeftOut?.Change)),
             ], cancellation);
 
             foreach (var (unit, at) in (one.Evidence?.Units ?? []).Select((unit, at) => (unit, at)))
@@ -1608,7 +1615,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             }
         }
 
-        return [.. proposals.Select(proposal => new Tested(proposal, verdicts[proposal]))];
+        return [.. proposals.Select(proposal => new Tested(proposal, verdicts[proposal]) { LeftOut = Judged(proposal).LeftOut })];
     }
 
     // The run, its proposals and their test years, in one transaction under the drain's lock.
@@ -1643,7 +1650,7 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
             ("$folds", folds),
         ], cancellation);
 
-        foreach (var (proposal, verdict) in tested.Select(one => (one.Proposal, one.Verdict)))
+        foreach (var (proposal, verdict, leftOut) in tested.Select(one => (one.Proposal, one.Verdict, one.LeftOut)))
         {
             await ExecuteAsync(connection, transaction, InsertProposal,
             [
@@ -1668,6 +1675,8 @@ public sealed partial class WalkForwardTester(IClock clock, string databaseFile,
                 ("$passed", verdict.Passes && proposal.Words is not null ? 1 : 0),
                 ("$finding", (object?)proposal.Finding ?? DBNull.Value),
                 ("$change", (object?)proposal.Change?.Json ?? DBNull.Value),
+                ("$rule_left_out", (object?)leftOut?.Rule ?? DBNull.Value),
+                ("$change_left_out", (object?)leftOut?.Change ?? DBNull.Value),
             ], cancellation);
 
             foreach (var (fold, chosen) in proposal.Folds)

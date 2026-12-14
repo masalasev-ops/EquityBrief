@@ -347,6 +347,9 @@ public partial class ArchitectureConformance
         .. Reading.ReadSurface.VerdictPageRows,
         .. Reading.ReadSurface.PickerSumsRows,
         .. Reading.ReadSurface.LoopSumsRows,
+
+        // And what a change's test left out because the paper accounts would refuse it.
+        .. Reading.ReadSurface.LeftOutRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

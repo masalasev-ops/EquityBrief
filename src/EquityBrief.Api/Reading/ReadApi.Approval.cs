@@ -30,9 +30,10 @@ public sealed partial class ReadApi
         SELECT family, period, trades, edge, edge_floor, counted, under, streak, flagged, reference FROM loop_alarm
         WHERE index_code = $index ORDER BY family, period;";
 
-    // A proposal a decision names, whether it passed, its change and its blocks, beside the index's newest run.
+    // A proposal a decision names, whether it passed, its change and its blocks, beside the index's newest run, and how many
+    // trades each side's walk left out.
     const string ProposalToDecide = @"
-        SELECT p.passed, p.change, p.blocks, (SELECT r.run_id FROM loop_run r WHERE r.index_code = p.index_code ORDER BY r.rowid DESC LIMIT 1)
+        SELECT p.passed, p.change, p.blocks, (SELECT r.run_id FROM loop_run r WHERE r.index_code = p.index_code ORDER BY r.rowid DESC LIMIT 1), p.rule_left_out, p.change_left_out
         FROM loop_proposal p WHERE p.run_id = $run_id AND p.index_code = $index AND p.family = $family AND p.proposal = $proposal;";
 
     const string DecidedOf = "SELECT COUNT(*) FROM loop_decision WHERE run_id = $run_id AND index_code = $index AND family = $family AND proposal = $proposal;";
@@ -225,21 +226,26 @@ public sealed partial class ReadApi
 
     // The operator's word on a proposal of the index's newest run. Refused for a run that is not the index's newest, a
     // proposal the run does not hold, a second word on one proposal, an approval of a proposal that did not pass or states
-    // no change, of a change no apply could apply, of a second change to a family in one run, or of a change declined
+    // no change, of one whose test counts trades the paper accounts would refuse, of a change no apply could apply, of a second change to a family in one run, or of a change declined
     // before and not put again, and a decline giving no reason.
     public async Task<RequestWritten> DecideAsync(string index, string run, string family, string proposal, bool approve, string? reason)
     {
         await using var connection = Open();
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync();
 
-        (bool Passed, string? Change, int Blocks, string? Newest)? named = null;
+        (bool Passed, string? Change, int Blocks, string? Newest, LeftOutCounts? LeftOut)? named = null;
 
         await using (var reading = Command(connection, transaction, ProposalToDecide, [("$run_id", run), ("$index", index), ("$family", family), ("$proposal", proposal)]))
         await using (var reader = await reading.ExecuteReaderAsync())
         {
             if (await reader.ReadAsync())
             {
-                named = (reader.GetInt64(0) == 1, reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetInt32(2), reader.IsDBNull(3) ? null : reader.GetString(3));
+                named = (
+                    reader.GetInt64(0) == 1,
+                    reader.IsDBNull(1) ? null : reader.GetString(1),
+                    reader.GetInt32(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    LeftOutCounts.Of(reader.IsDBNull(4) ? null : reader.GetInt32(4), reader.IsDBNull(5) ? null : reader.GetInt32(5)));
             }
         }
 
@@ -287,6 +293,12 @@ public sealed partial class ReadApi
             await transaction.CommitAsync();
 
             return new RequestWritten(true, "Declined, with your reason. It changes nothing, and the proposal is put to you again only once a later run reads a new complete block and it passes with that block.");
+        }
+
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        if (held is { Passed: true, Change: not null, LeftOut: null })
+        {
+            return new RequestWritten(false, $"Nothing was approved. {LeftOutCounts.CountsThem}. Decline still records your reason.");
         }
 
         if (FrozenUntil() is not null)

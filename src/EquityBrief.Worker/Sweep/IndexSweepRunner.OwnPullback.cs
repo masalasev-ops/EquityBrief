@@ -248,6 +248,59 @@ public sealed partial class IndexSweepRunner
             }
         }
 
+        readonly HashSet<(SweepPlanOutcomes Plan, int Exit)> refused = [];
+
+        // Whether the plans the paper accounts would refuse are left out of what it hands a walk, which the tester's reads are.
+        public bool LeavesOut { get; private set; }
+
+        // The read with every plan the paper accounts would refuse entered by none and holding its stock through no session, so
+        // a walk spends its place on the night's list and buys the stock's later listings: a plan bought at the next open read
+        // against its close and that open, and the stepped plan against the fill its walk found.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public OwnPullbackRead LeavingOutRefused()
+        {
+            if (LeavesOut)
+            {
+                return this;
+            }
+
+            LeavesOut = true;
+
+            var steppedAt = SweepCandidate.PlanAt(PlanRule.Ladder, default);
+
+            foreach (var candidate in Pool)
+            {
+                var one = Laid.Series[candidate.Name];
+                var bar = BarOf(candidate);
+                var close = Statistic.FromPrice(one.Bars[bar].Close);
+
+                for (var at = 0; at < candidate.Plans.Length; at++)
+                {
+                    if (candidate.Plans[at] is not { } plan)
+                    {
+                        continue;
+                    }
+
+                    var atTheOpen = at != steppedAt && RefusedTrades.AtTheOpen(close, close - (plan.StopMoves * one.Atr[bar]), one.Atr[bar], OpenFills.OpenAfter(one, bar));
+
+                    for (var exit = 0; exit < SweepAxes.Exits; exit++)
+                    {
+                        if (atTheOpen || (at == steppedAt && plan.FillMoves[exit] < Core.Paper.OrderGates.LeastStopMoves))
+                        {
+                            refused.Add((plan, exit));
+                            plan.Code[exit] = SweepPlanOutcomes.NeverEntered;
+                            plan.Multiple[exit] = float.NaN;
+                            plan.Ends[exit] = 0;
+                        }
+                    }
+                }
+            }
+
+            return this;
+        }
+
+        public bool LeftOut(SweepPlanOutcomes plan, int exit) => refused.Contains((plan, exit));
+
         // The design and the picks a set of levels reads together, the provisional floors, gate and hold where none of them
         // sets its own; a market level read in place of the index's own breadth places each candidate by its breadth for
         // the picks alone.

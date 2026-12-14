@@ -21,15 +21,21 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
 {
     // A setup as the walk reads it: the audit's edge is the score audit's, its edge after the cost the night stored or its
     // edge where none was stored, and the walk's is its edge less its round trip from the published table where the night
-    // stored none.
-    public sealed record Setup(string Ticker, DateOnly Session, DateOnly? Ended, bool Settled, double? AuditEdge, double? WalkEdge, double Entry, double Stop, double?[] Readings);
+    // stored none; with the stop's distance in its member's typical moves and the next open it is bought at, each none where
+    // the ledger holds none.
+    public sealed record Setup(string Ticker, DateOnly Session, DateOnly? Ended, bool Settled, double? AuditEdge, double? WalkEdge, double Entry, double Stop, double?[] Readings, double? RiskMoves = null, double? Fill = null)
+    {
+        // Whether the paper accounts would refuse it: bought at the next open, its stop as its night placed it.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        public bool Refused => RefusedTrades.AtTheOpen(Entry, Stop, RiskMoves is { } moves && moves > 0 ? (Entry - Stop) / moves : 0, Fill);
+    }
 
     static readonly string Setups =
-        "SELECT ticker, session_date, ended_on, settled, edge, edge_after_cost, result, cost, entry, stop, company_value, "
+        "SELECT ticker, session_date, ended_on, settled, edge, edge_after_cost, result, cost, entry, stop, company_value, risk_moves, fill, "
         + string.Join(", ", LedgerReadings.All.Select(reading => reading.Column))
         + " FROM setup WHERE index_code = $index AND family = $family AND session_date >= $from ORDER BY session_date, ticker;";
 
-    const int ReadingsFrom = 11;
+    const int ReadingsFrom = 13;
 
     // The families a ranking variant is offered for: the gated swing families and the dip.
     public static IReadOnlyList<string> Families { get; } = [SetupFamilies.Pullback, BreakoutRule.Name, DriftRule.Name, DipRule.Name];
@@ -80,7 +86,9 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
                 edge is { } beat && result is { } made && afterCost is { } after ? beat - (made - after) : null,
                 entry,
                 stop,
-                readings));
+                readings,
+                reader.IsDBNull(11) ? null : reader.GetDouble(11),
+                reader.IsDBNull(12) ? null : Statistic.FromPrice(Money.FromStorage(reader.GetString(12)))));
         }
 
         return new RankingWalk(index, family, read);
@@ -88,10 +96,11 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
 
     // The walk over the sessions from one day to another under the hooks given, a ranking by the score holding its ranker
     // and one by the expected value handed the figure: each trade at the place of its session in the calendar given, with
-    // the walk's edge.
+    // the walk's edge, and one the paper accounts would refuse left out with its stock free.
     public IReadOnlyList<(int Entry, double? Edge)> Walk(RuleHooks hooks, IReadOnlyDictionary<DateOnly, int> places, DateOnly from, DateOnly through, Func<Setup, double?>? expected = null)
     {
         var kept = new List<(int Entry, double? Edge)>();
+        var leftOut = new List<int>();
         var holding = new Dictionary<string, DateOnly?>(StringComparer.Ordinal);
 
         foreach (var night in setups.Where(setup => setup.Session >= from && setup.Session <= through && places.ContainsKey(setup.Session)).GroupBy(setup => setup.Session))
@@ -108,12 +117,19 @@ public sealed class RankingWalk(string index, string family, IReadOnlyList<Ranki
                     continue;
                 }
 
+                if (setup.Refused)
+                {
+                    leftOut.Add(places[setup.Session]);
+
+                    continue;
+                }
+
                 holding[setup.Ticker] = setup.Ended;
                 kept.Add((places[setup.Session], setup.WalkEdge));
             }
         }
 
-        return kept;
+        return new GatedUnits(kept, leftOut);
     }
 
     // The walk in each fold's year by that fold's score, or by the expected value of the setups like each matched among

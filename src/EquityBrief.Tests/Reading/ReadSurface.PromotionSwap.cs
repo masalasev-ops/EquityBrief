@@ -33,7 +33,7 @@ public partial class ReadSurface
         var worked = await PaperWork.WorkAsync(reads, "GSPC", "S&P 500", true, CaseNight, null);
         var rows = PromotionCases.Rows("GSPC", "S&P 500", worked.Sources, worked.Views, worked.Sessions, [], CaseNight);
         var one = rows.SelectMany(row => row.Variants).Single(view => view.Variant == RuleRegister.Slug(ProvisionalBreakout));
-        var standing = one with { Conditions = new PromotionConditions(true, true, true) };
+        var standing = one with { Conditions = new PromotionConditions(true, true, true), LeftOut = new LeftOutCounts(14, 9) };
         var figures = PromotionCases.Figures(standing);
 
         store.Execute(

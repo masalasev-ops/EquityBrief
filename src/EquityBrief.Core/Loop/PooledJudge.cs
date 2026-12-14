@@ -20,7 +20,12 @@ public sealed record PooledRule(
     DateOnly Through,
     int? JudgedFrom,
     IReadOnlyList<PooledUnit> Units,
-    string? Kind = null);
+    string? Kind = null)
+{
+    // How many trades its own test left out of each side because the paper accounts would refuse them, none where it says none.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    public LeftOutCounts? LeftOut { get; init; }
+}
 
 // One verdict across the indices: the family, the kind it reads, its family's own rules or a kind of change, the indices
 // and the rules it summed, the gate's and the screens' verdict, the year it was judged from, and for a pass the one index
@@ -35,6 +40,9 @@ public sealed record PooledVerdict(
     string? CarriedBy)
 {
     public bool Passed => Verdict.Passes;
+
+    // Each index's own test's left-out trades, in the indices' order, none where any rule summed says none.
+    public IReadOnlyList<(string Index, LeftOutCounts Counts)>? LeftOut { get; init; }
 }
 
 // The one verdict across the three indices. Each family's live or provisional rules on the indices, each keeping its own
@@ -116,7 +124,10 @@ public static class PooledJudge
             [.. set.Rules.Select(rule => rule.Rule)],
             judged[at],
             evidences[at].From,
-            judged[at].Passes ? CarriedBy(set.Rules, evidences[at].From) : null));
+            judged[at].Passes ? CarriedBy(set.Rules, evidences[at].From) : null)
+        {
+            LeftOut = set.Rules.All(rule => rule.LeftOut is not null) ? [.. set.Rules.Select(rule => (rule.Index, rule.LeftOut!))] : null,
+        });
     }
 
     // The summed evidence of rules on several indices: every unit of each from the year its verdict is judged from, the

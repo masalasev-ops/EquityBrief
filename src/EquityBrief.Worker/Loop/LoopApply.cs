@@ -79,7 +79,7 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
 
     // Every approved decision the step has not answered, oldest first.
     const string Approved = @"
-        SELECT d.run_id, d.index_code, d.family, d.proposal, p.change
+        SELECT d.run_id, d.index_code, d.family, d.proposal, p.change, p.rule_left_out, p.change_left_out
         FROM loop_decision d
         LEFT JOIN loop_proposal p ON p.run_id = d.run_id AND p.index_code = d.index_code AND p.family = d.family AND p.proposal = d.proposal
         LEFT JOIN loop_applied a ON a.run_id = d.run_id AND a.index_code = d.index_code AND a.family = d.family AND a.proposal = d.proposal
@@ -89,14 +89,16 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
 
     // Each index's newest run's proposals that passed and hold no decision, in families that hold no approval and no
     // applied change in the run, the strongest by its adjusted p-value first, with the blocks a decline of the same
-    // proposal on an earlier run read, which the automatic setting alone reads.
+    // proposal on an earlier run read, which the automatic setting alone reads; one whose test counts trades the paper
+    // accounts would refuse is left out.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
     const string Undecided = @"
         SELECT p.run_id, p.index_code, p.family, p.proposal, p.change, p.blocks,
             (SELECT MAX(q.blocks) FROM loop_decision e
                 JOIN loop_proposal q ON q.run_id = e.run_id AND q.index_code = e.index_code AND q.family = e.family AND q.proposal = e.proposal
                 WHERE e.decision = 'declined' AND e.index_code = p.index_code AND e.family = p.family AND e.proposal = p.proposal AND COALESCE(q.change, '') = COALESCE(p.change, ''))
         FROM loop_proposal p
-        WHERE p.passed = 1
+        WHERE p.passed = 1 AND p.rule_left_out IS NOT NULL AND p.change_left_out IS NOT NULL
             AND p.run_id = (SELECT r.run_id FROM loop_run r WHERE r.index_code = p.index_code ORDER BY r.rowid DESC LIMIT 1)
             AND NOT EXISTS (SELECT 1 FROM loop_decision d WHERE d.run_id = p.run_id AND d.index_code = p.index_code AND d.family = p.family AND (d.proposal = p.proposal OR d.decision = 'approved'))
             AND NOT EXISTS (SELECT 1 FROM loop_applied a WHERE a.run_id = p.run_id AND a.index_code = p.index_code AND a.family = p.family AND (a.proposal = p.proposal OR a.outcome = 'applied'))
@@ -123,8 +125,9 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
         INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail)
         VALUES ($run_id, $stage, $started_at, $ended_at, 'ok', $rows_written, 0, 0, '0', $detail);";
 
-    // One proposal waiting for its answer, and whether it waits on the automatic setting rather than an approval.
-    sealed record Waiting(string Run, string Index, string Family, string Proposal, string? Change, bool Automatic);
+    // One proposal waiting for its answer, whether it waits on the automatic setting rather than an approval, and whether its
+    // test counts trades the paper accounts would refuse, which a restore's never does, having none.
+    sealed record Waiting(string Run, string Index, string Family, string Proposal, string? Change, bool Automatic, bool CountsRefused = false);
 
     // The step run by hand: the S&P 400's and 600's changes alone, the S&P 500's left for the night, which alone registers
     // one.
@@ -147,7 +150,7 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
 
         await foreach (var row in RowsAsync(connection, null, Approved, [], cancellation))
         {
-            waiting.Add(new Waiting(row.GetString(0), row.GetString(1), row.GetString(2), row.GetString(3), row.IsDBNull(4) ? null : row.GetString(4), false));
+            waiting.Add(new Waiting(row.GetString(0), row.GetString(1), row.GetString(2), row.GetString(3), row.IsDBNull(4) ? null : row.GetString(4), false, row.GetString(0) != LoopDecisions.RestoreRun && (row.IsDBNull(5) || row.IsDBNull(6))));
         }
 
         // On the automatic setting, the strongest of a family's undecided passing proposals in its index's newest run, one
@@ -183,6 +186,15 @@ public sealed class LoopApply(IClock clock, string databaseFile, string? adopt =
         {
             answered.AddRange(waiting.Select(one => (one, false, RuleFreezeDates.ApprovalRefused, (LoopChange?)null)));
             waiting.Clear();
+        }
+
+        // An approval of a change whose test counts trades the paper accounts would refuse is answered refused, its family left
+        // as it stands.
+        // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+        if (answers)
+        {
+            answered.AddRange(waiting.Where(one => one.CountsRefused).Select(one => (one, false, LeftOutCounts.CountsThem, (LoopChange?)null)));
+            waiting.RemoveAll(one => one.CountsRefused);
         }
 
         // The S&P 500's breakout and drift, each registered as the family's live rule with its setting written beside the

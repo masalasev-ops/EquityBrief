@@ -22,6 +22,9 @@ public sealed class PlannedListings(LoopRead read, PlanCombination plan, string 
 
     public PlanCombination Plan => plan;
 
+    // Whether the listing's order is one the paper accounts would refuse.
+    public bool LeftOut(FamilyListing listing) => Of(listing).End == RefusedTrades.End;
+
     public (double? Result, int Sessions, string End) Of(FamilyListing listing) =>
         walked.GetOrAdd((listing.Name, listing.Bar), _ => Walked(listing));
 
@@ -91,9 +94,19 @@ public sealed class PlannedListings(LoopRead read, PlanCombination plan, string 
         return (order, PlanHook.Walk(order, opens, lows, closes, listing.Bar, order.RsiAbove is null ? default : PlanPoints.RsiOf(closes)));
     }
 
+    // A listing whose order the paper accounts would refuse is left out of the walk, its stock waited on no later than the
+    // session before it was refused.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
     (double? Result, int Sessions, string End)? NotFilled(FamilyListing listing, PlanOrder order, PlanTradeState state)
     {
-        var rest = Math.Max(1, PricesOf(listing.Name).Closes.Length - listing.Bar);
+        var (opens, lows, closes) = PricesOf(listing.Name);
+
+        if (RefusedTrades.Waited(order, listing.Entry, listing.Stop, opens, lows, closes, listing.Bar) is { } waited)
+        {
+            return (null, waited, RefusedTrades.End);
+        }
+
+        var rest = Math.Max(1, closes.Length - listing.Bar);
 
         if (state.Waiting)
         {

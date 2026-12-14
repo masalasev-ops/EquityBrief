@@ -44,10 +44,14 @@ public partial class ReadSurface
     static void Run(TemporaryStore store, string run, string index, string month) =>
         store.Execute($"INSERT INTO loop_run (run_id, month, index_code, through, started_at, ended_at, folds) VALUES ('{run}', '{month}', '{index}', '2026-10-08', '2026-10-09T12:00:00Z', '2026-10-09T12:01:00Z', 5);");
 
-    static void Proposed(TemporaryStore store, string run, string index, string family, string proposal, bool passed, string? change, int blocks = 19) =>
+    static void Proposed(TemporaryStore store, string run, string index, string family, string proposal, bool passed, string? change, int blocks = 19, LeftOutCounts? leftOut = null, bool counted = false) =>
         store.Execute(
-            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change) "
-            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{Literal(proposal)}', 'the change', 'the {family} rule today', 'risks', 400, {blocks}, 0.001, 1, 1, 4, 3, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")});"));
+            "INSERT INTO loop_proposal (run_id, index_code, family, proposal, words, current_words, unit, units, blocks, adjusted, gate, stable, counted, better, trimmed, counts, detectable, stable_folds, passed, finding, change, rule_left_out, change_left_out) "
+            + FormattableString.Invariant($"VALUES ('{run}', '{index}', '{family}', '{Literal(proposal)}', 'the change', 'the {family} rule today', 'risks', 400, {blocks}, 0.001, 1, 1, 4, 3, 1.5, 1, 0.1, 3, {(passed ? 1 : 0)}, NULL, {(change is null ? "NULL" : $"'{change}'")}, {LeftOut(leftOut, counted)});"));
+
+    // The two counts a test stores, or the nothing a test that counted such trades stored.
+    internal static string LeftOut(LeftOutCounts? leftOut, bool counted) =>
+        counted ? "NULL, NULL" : FormattableString.Invariant($"{leftOut?.Rule ?? 14}, {leftOut?.Change ?? 9}");
 
     static void Decided(TemporaryStore store, string run, string index, string family, string proposal, string decision, string? reason = null) =>
         store.Execute($"INSERT INTO loop_decision (run_id, index_code, family, proposal, decision, reason, decided_at) VALUES ('{run}', '{index}', '{family}', '{Literal(proposal)}', '{decision}', {(reason is null ? "NULL" : $"'{reason}'")}, '2026-10-09T15:00:00Z');");

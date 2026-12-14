@@ -831,7 +831,21 @@ public static class SchemaMigrations
         new Migration(208, "rebuild verdict_trade so a live account's picks stand beside each half's, the AI stock picker's accounts' among them; every row copied across", VerdictTradeTakesLivePicks),
         new Migration(209, "create plan_state, every plan's and trade's state as the night's order changes worked it, one row a plan, read by every page", CreatePlanState),
         new Migration(210, "add what each site sweep reached to site_sweep, the main pages or every page; no row moves and each kept before reads every page", AddSweepReach),
+        new Migration(211, "add to each stored test of a change how many trades the rule's walk and the change's left out because the paper accounts would refuse them; no row moves and each kept before says neither", AddLeftOutCounts),
     ];
+
+    // How many trades each side of a stored test left out, on the proposals' tests, the registered rules' tests and the long
+    // history's searches, and on the tests across the indices each index's own, as its rules' tests stored them. A row kept
+    // before the columns holds none, which says its walks read no such gate. The tables' triggers stand and no row moves.
+    // see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike
+    const string AddLeftOutCounts = @"
+        ALTER TABLE loop_proposal ADD COLUMN rule_left_out INTEGER;
+        ALTER TABLE loop_proposal ADD COLUMN change_left_out INTEGER;
+        ALTER TABLE loop_rule ADD COLUMN rule_left_out INTEGER;
+        ALTER TABLE loop_rule ADD COLUMN change_left_out INTEGER;
+        ALTER TABLE long_search ADD COLUMN rule_left_out INTEGER;
+        ALTER TABLE long_search ADD COLUMN change_left_out INTEGER;
+        ALTER TABLE loop_pooled ADD COLUMN left_out TEXT;";
 
     // What a kept site sweep reached: the main pages the work after the night sweeps, or every page. A row kept before the column
     // reads every page, which is what each sweep before it drew of its newest night. The table's triggers stand and no row moves.

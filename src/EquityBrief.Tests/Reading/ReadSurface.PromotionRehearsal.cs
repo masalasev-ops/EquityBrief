@@ -48,7 +48,7 @@ public partial class ReadSurface
             .Where(view => worked.Sources.Single(source => source.Key == view.Variant).Trades.Count > 0)
             .OrderBy(view => view.Family, StringComparer.Ordinal)
             .First();
-        var standing = one with { Conditions = new PromotionConditions(true, true, true) };
+        var standing = one with { Conditions = new PromotionConditions(true, true, true), LeftOut = new LeftOutCounts(14, 9) };
         var figures = PromotionCases.Figures(standing);
 
         Execute(database, "INSERT INTO promotion_case (month, index_code, family, variant, night, figures, figures_key, stored_at, run_id) VALUES ('2027-02', 'GSPC', $family, $variant, $night, $figures, $key, '2027-02-06T13:00:00Z', 'rehearsal') ON CONFLICT DO NOTHING;",
