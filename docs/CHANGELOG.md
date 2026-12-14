@@ -7,6 +7,26 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-13 - docs/BUILD_PLAN.md - the tester's stage, 24.62, planned at the 24.62 ruling
+The operator's ruling of 2026-12-13 (see: The tester leaves out every trade the paper accounts would refuse, in the rule and the change alike). Added: 24.62's section, its claims, its visible output and its place ahead of 24.45.
+
+Was, the last of the claims still to come: "- about 3 at 24.61, the long test's rows, the paper variants' row and the case page's row of the take-profit decision."
+Was, the pair's end: "Their second order of that day adds 24.60d, and their third changes it, counting none."
+Was, the visible output's end: "At 24.61 each running rule's long test selling at the take-profit during the day beside its close-based result, its paper variant, and both on the case for promotion."
+Was, the 24.45 bullet: "and after the take-profit stage, 24.61, which their ruling of 2026-12-08 makes the first stage after the sign-off (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator); 24.44 does not wait for it"
+Was, in 24.62's walks as first written: "the registered rules' tests and the pooled test, the long test and the long search", which named two components the stage does not build.
+
+### 2026-12-13 - CLAUDE.md, docs/ARCHITECTURE.html and docs/RUNBOOK.md - the local run's two slots run on no Sunday, at the 20.1 correction
+The operator's word of 2026-12-13: "THere should be no local run today on Sunday", and yes to the late slot's task running Monday to Saturday. The early slot's task already ran Monday to Friday alone, which no document said.
+
+Was, in CLAUDE.md's layout: "the local run, at its two slots every day and by hand"
+Was, in the architecture's row of the local run: "at two slots a day outside the night, as a process of its own, and by hand"
+Was, in the architecture's paragraph on it: "at two slots a day in UTC: an early one at 12:05, after the second off-peak run, that asks nothing after 21:30, and a late one at 21:40 that asks nothing after 22:50"
+Was, in the runbook's list of scripts: "what the scheduler calls at its two slots, 12:05 and 21:40 UTC every day, and what writes a reading version or reads"
+Was, in the runbook's account of it: "at two slots a day in UTC: the early slot at 12:05, after the second off-peak run, asking nothing after 21:30; and the late slot at 21:40, asking nothing after 22:50"
+Was, under Scheduling it: "Every day at 12:05 and 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is, two tasks since each slot is a form of its own:", its two triggers `New-ScheduledTaskTrigger -Daily -At 8:05am` and `New-ScheduledTaskTrigger -Daily -At 5:40pm`
+Was, on macOS: "and the script runs a slot at 12 and 21 UTC alone:", its line reading the hour and the minute and no day.
+
 ### 2026-12-13 - .claude/rules/scripts.md - the forms of the newest entry's Verified line the phase report reads, at the 19.14 correction
 The phase report read one of the two forms the record writes, so no entry's figures were held from the pull request that began writing the other (see: An entry states the figures its verifying run measures before that run, and the phase report holds them to the run).
 

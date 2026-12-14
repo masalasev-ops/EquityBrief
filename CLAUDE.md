@@ -66,7 +66,7 @@ Do not read the whole corpus. It is small on purpose and it is still larger than
                   merge  merge.ps1   merge a pull request and apply the migrations it carries
                   nightly  nightly.ps1   what the scheduler calls, not run by CI
                   ledger-build  ledger-build.ps1   build the setup ledger's history by hand
-                  localrun  localrun.ps1   the local run, at its two slots every day and by hand
+                  localrun  localrun.ps1   the local run, at its two slots, neither on a Sunday, and by hand
                   monthly  monthly.ps1   the monthly run, on the first Saturday of the month
                   verdict-sums  verdict-sums.ps1   the verdict sums, on Saturdays and after each monthly run
                   site-sweep  site-sweep.ps1   the sweep of every page, on Sundays and by hand

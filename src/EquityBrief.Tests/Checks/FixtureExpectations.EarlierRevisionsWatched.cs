@@ -229,4 +229,58 @@ public partial class FixtureExpectations
 
         Assert.Equal([Still(PullbackOnTheMidCaps), Still(driftWho)], Lines(Row(PullbackOnTheMidCaps, running), Row(driftWho, drift), Row(highWho, high), Row(PullbackOnTheMidCaps, earlier), Row(pickerWho, picked)));
     }
+
+    // The picker of the S&P 400 holds KTOS from three nights, each read over its take-profit of $50 during 9 Dec, and it closed at
+    // $51. The picker's walk marks no night an exit fired on. The pick that sells whole there sells at tomorrow's open, the one
+    // that sells half there and trails the rest sells half, and the one whose half sold on 7 Dec still holds the rest: none is a
+    // difference. A rule's trade its account did not set to sell on the same close still is.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    [Fact]
+    public void APickersTradeClosedAtItsTakeProfitSellsAtTomorrowsOpenAndIsNoDifference()
+    {
+        var night = new DateOnly(2026, 12, 9);
+        var who = OrderChanges.Picker + " on the S&P 400";
+        PaperTrade Held(DateOnly listed) => new("KTOS", listed.AddDays(1), 45m, 42m, null, null, null, 1, Listed: listed, Target: 50m);
+        var whole = Held(new(2026, 12, 1));
+        var half = Held(new(2026, 12, 2)) with { Trail = 3m };
+        var halved = Held(new(2026, 12, 3)) with { Trail = 3m, HalfSoldOn = new DateOnly(2026, 12, 7), HalfSale = 50.20m };
+        var rule = Held(new(2026, 12, 1));
+        var index = new IndexOrders("MID", "S&P 400", [], [new(PullbackOnTheMidCaps, false, [rule], [], "pullback") { Walked = [new PaperTaken(rule, 20, null)] }], [], new Dictionary<string, decimal>(StringComparer.Ordinal) { ["KTOS"] = 51m })
+        {
+            PickerAccounts = [new PickerAccountOrders(who, [.. new[] { whole, half, halved }.Select(trade => new PickerOrder("KTOS", trade.ListedOn, null, trade, null, null) { Shares = 20 })])],
+        };
+        ReachedRow Row(string account, PaperTrade trade) => new("MID", ReachChecks.TakeProfit, account, "KTOS", trade.ListedOn, 50m, 51.20m, new TimeOnly(10, 0));
+
+        var summary = OrderChanges.Of(night, night.AddDays(-1), [index], [], [Row(who, whole), Row(who, half), Row(who, halved), Row(PullbackOnTheMidCaps, rule)]);
+
+        Assert.Equal(
+            ["sells at tomorrow's open", "half of it sells at tomorrow's open", "half sold on Mon 7 Dec, the rest still held"],
+            summary.Of(OrderChanges.RoseOver).Select(change => change.Words[(change.Words.IndexOf("at or over it: ", StringComparison.Ordinal) + "at or over it: ".Length)..]));
+        Assert.EndsWith(OrderChanges.NotSetToSell, Assert.Single(summary.Of(OrderChanges.Differs)).Words, StringComparison.Ordinal);
+    }
+
+    // A book's own reason for a sale reads as a sentence in each place that says it after a price: SN, sold from Quality on 3 Dec
+    // as it left the S&P 400, in the night's order changes, in its state, in a state an earlier night stored with the reason
+    // after "on", and on its page. A walk's own reasons stand after "on" as they did, and no reason a book stores is left there.
+    [Fact]
+    public void ABooksOwnReasonForASaleReadsAsASentenceWhereverTheSaleIsSaid()
+    {
+        var night = new DateOnly(2026, 12, 3);
+        var who = SetupNames.WhoOf("quality", "S&P 400");
+        var trade = new PaperTrade("SN", new DateOnly(2026, 11, 17), 100m, null, night, 104m, null, 1, Listed: new DateOnly(2026, 11, 16), Outcome: EquityBrief.Core.Books.OwnExit.LeftTheIndex);
+        var index = new IndexOrders("MID", "S&P 400", [], [new(who, true, [trade], [], "quality") { Walked = [new PaperTaken(trade, 10, null)] }], [], new Dictionary<string, decimal>(StringComparer.Ordinal));
+        var state = Assert.Single(OrderStatuses.Of(index, night, true));
+        var stored = state with { StoredWords = "Sold on 3 Dec at $104.00, 10 shares, on left the index" };
+
+        Assert.Equal($"SN, {who}: sold at $104.00 as it left the index, +4.0%", Assert.Single(OrderChanges.Of(night, night.AddDays(-1), [index], []).Of(OrderChanges.Sold)).Words);
+        Assert.Equal("Sold on 3 Dec at $104.00, 10 shares, as it left the index", state.Words);
+        Assert.Equal(state.Words, stored.Words);
+        Assert.Equal(
+            "Bought 17 Nov at $100.00, sold 3 Dec at $104.00 as it left the index",
+            Assert.Single(StockPlans.Of("SN", new OrderStatusBook(night, true, [state]), 104m, [], null, null, _ => null, "400").Every).What);
+
+        Assert.Equal(
+            ["on its stop", "on its trailing stop of $41.00", "on a close under its stop", "on its take-profit", "on its time limit", "as it no longer qualified", "as it was no longer the leader", "as its score fell", "on a close under its 200-day average"],
+            new[] { "its stop", "its trailing stop of $41.00", RuleWording.TakeProfit.UnderItsStop, RuleWording.TakeProfit.TookProfit, ImprovingRule.TimeLimit, EquityBrief.Core.Books.OwnExit.NoLongerQualifies, EquityBrief.Core.Books.OwnExit.NoLongerTheLeader, ImprovingRule.ScoreFell, RuleWording.ImprovingRule.UnderItsAverage }.Select(OrderChanges.SoldOn));
+    }
 }

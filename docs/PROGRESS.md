@@ -14949,3 +14949,83 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    three clean sweeps after a night in a row and one clean sweep of every page on this build, which phase 24's sign-off
             waits for; phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done
             later in a session of its own.
+
+### 24.62 ruling - the tester leaves out the trades the paper accounts would refuse, planned and not built   2026-12-13
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's answer of 2026-12-13, word for word in
+            `prompts/2026-12-13-24.0-stage-24.62-tester-leaves-out-refused-trades.md`: "Yes, the tester should leave out
+            trades my paper accounts would refuse, with its own decision. Do not build it now. Plan it so it is in place
+            before I am asked to accept any rule change, and tell me if that conflicts with the freeze to 6 Feb. Until then,
+            mark any proposed change that counts such trades, or tell me if the tool cannot show that yet."
+Ruled:      a decision of its own, and 24.62 in `BUILD_PLAN.md` after 24.61 and ahead of 24.45, with its done condition and a
+            guard that offers no change for approval whose test counted such trades. No conflict with the freeze found: no
+            rule's version pins the tester's walks, and an approval is refused until 2027-02-06 already. The tool cannot mark
+            such a change until the stage lands, since a test's totals are stored and its trades are not.
+Found:      this pull request's first full run was red on one test of 4733: the stage's text named two components by their
+            catalogue names, which reads as the stage building them. The text says what each tests instead.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    24.62, to be built on the operator's word.
+
+### 24.53 - correction: the AI stock picker's trade closed at its take-profit sells at tomorrow's open, and a book's sale reads as a sentence   2026-12-13
+
+Found:      two wording faults put to the operator while 945 was built, and their word of 2026-12-13: "yes fix the wording
+            faults". The order changes named a picker's trade that closed at or over its take-profit as one its account did
+            not set to sell, since the picker's walk marks no night an exit fired on, and the picker does sell it. And a
+            book's own reason for a sale stood after "on": SN, "sold 1 Dec at $240.42 on left the index".
+Built:      a picker's trade is read off its close: the whole sells at tomorrow's open, half of it does where the plan trails
+            the rest, and one whose half has sold says when. Every reason a book stores has its words after a price, said from
+            one table by the order changes, an order's state and a stock's page; a state an earlier night stored is said the
+            same way as it is drawn, and no stored row is edited.
+Tests:      two new: the picker's three trades beside a rule's that still is a difference, and SN's sale in each of its four
+            places with nine reasons read. 4730 to 4732, read off the suite's own list.
+Mutated:    the rule, stated before the run: each line a wording rests on, one at a time in its test. The picker's branch out;
+            its half and its whole exchanged; its sold half unread; the stored state as stored; the state, the page and the
+            order changes each back to "on". Seven red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 24.58 - correction: a night the rules were met again names its index and what stood on that night   2026-12-13
+
+Found:      on a stock's page of two indexes, under Every time it qualified, every row named its index but the ones saying the
+            rules were met again, put to the operator while 945 was built and fixed on their word of 2026-12-13; read against
+            the code, such a row and a card's line also took the other index's order as the one standing. Found on PAYC while
+            fixing it: the rows of 25 and 27 Nov said "while its trade of 1 Dec was held", a trade not yet bought.
+Built:      the nights are read with their index, matched to that index's own orders and trades and named as the rows beside
+            them are; a night before the trade bought says its order was still waiting.
+Tests:      one new: a stock two indexes hold plans for, each rule met again on its own nights, one before its order bought,
+            and the same on a page of one index. 4732 to 4733, read off the suite's own list.
+Mutated:    the rule, stated before the run: each of the four things a row or a card's line reads, one at a time. The index out
+            of the row; the standing order of either index; the card's nights of either index; the night's order read as the
+            trade. Four red, each restored byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull
+            request, with the figures it states.
+Carried:    none.
+
+### 20.1 - correction: the local run starts at neither slot on a Sunday   2026-12-13
+
+Found:      the operator's word of 2026-12-13: "THere should be no local run today on Sunday". The scheduler's late slot ran
+            every day, and every document and the Run page said both did, where the early slot already ran Monday to Friday.
+Built:      on their yes the late slot's task runs Monday to Saturday at 21:40 UTC, its next run read back as 14 Dec; the early
+            slot's stands at Monday to Friday, 12:05 UTC. The Run page's line before any run, the architecture, the runbook
+            with its registering commands, CLAUDE.md's layout, the script's comment and the guide say both slots' days.
+            The sweep of every page was moved the same day, on their word, to start on 20 Dec, its task and its Sunday hour
+            unchanged.
+Tests:      none new: the test of the Run page's region holds the new line. 4733 before and after, read off the suite's own
+            list.
+Mutated:    the rule, stated before the run: the one line the page draws. The line said as every day again. One red, restored
+            byte for byte.
+Claims:     1885, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4733 of 4733 tests ran with none failed, migrations
+            0 to 210 with none pending, schema version 210, against `data-ci` and never `data`; the phase report 69 tables,
+            1885 claims, 1885 passing, none out of scope and none unexamined, 1900 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    three clean sweeps after a night in a row and one clean sweep of every page, which phase 24's sign-off waits for;
+            phase 24's sign-off and phase 25's, each owed to a fresh session; phase 23's sign-off, owed and done later in a
+            session of its own.

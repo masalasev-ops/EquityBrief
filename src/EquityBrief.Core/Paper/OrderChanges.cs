@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EquityBrief.Core.Cards;
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Prices;
 
@@ -786,18 +787,24 @@ public static class OrderChanges
     // and one that closed at or over it sells at tomorrow's open, and neither is a difference; only one that closed at or over
     // it and that its account neither sold nor set to sell is named where the night and the check differ. A trade is read off
     // its own account, by who placed it and the night that listed it, so no other account's sale of the same stock, an earlier
-    // revision's among them, silences its line.
+    // revision's among them, silences its line. The picker's walk keeps no night its exit fired on, so its trade is read off
+    // that close, which is what sells it.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
     {
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
         {
             IndexOrders[] on = [.. indices.Where(index => index.Index == row.Index)];
+            PaperTrade[] picked =
+            [
+                .. on.SelectMany(index => PickerAccountsOf(index).Where(picker => picker.Who == row.Who).SelectMany(picker => picker.Orders).Where(pick => pick.NotBought is null && pick.Skipped is null).Select(pick => pick.Trade).OfType<PaperTrade>())
+                    .Where(trade => trade.Ticker == row.Ticker && trade.ListedOn == row.Listed),
+            ];
             PaperTrade[] trades =
             [
-                .. on.SelectMany(index => index.Accounts.Where(account => account.Who == row.Who).SelectMany(account => account.EveryTaken())
-                    .Concat(PickerAccountsOf(index).Where(picker => picker.Who == row.Who).SelectMany(picker => picker.Orders).Where(pick => pick.NotBought is null && pick.Skipped is null).Select(pick => pick.Trade).OfType<PaperTrade>()))
+                .. on.SelectMany(index => index.Accounts.Where(account => account.Who == row.Who).SelectMany(account => account.EveryTaken()))
                     .Where(trade => trade.Ticker == row.Ticker && trade.ListedOn == row.Listed),
+                .. picked,
             ];
 
             if (trades.Any(trade => trade.Ended == night && trade.Sale is not null))
@@ -818,6 +825,10 @@ public static class OrderChanges
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, under its take-profit: still held");
             }
+            else if (picked.Length > 0)
+            {
+                yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {PickerSells(picked[0], night)}");
+            }
             else if (trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
@@ -828,6 +839,13 @@ public static class OrderChanges
             }
         }
     }
+
+    // What a picker's trade does after a close at or over its take-profit: a plan selling the whole sells at tomorrow's open; one
+    // selling half there and trailing the rest sells half, and holds the rest where its half has sold already.
+    static string PickerSells(PaperTrade trade, DateOnly night) =>
+        trade.HalfSoldOn is { } sold && sold <= night ? $"half sold on {Day(sold)}, the rest still held"
+        : trade.Trail is not null ? "half of it sells at tomorrow's open"
+        : "sells at tomorrow's open";
 
     // A trade with no take-profit says how it sells instead: its stop raised as the price climbs, its own exit signal, or its
     // time limit.
@@ -853,7 +871,7 @@ public static class OrderChanges
         var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
         var sold = revision is null ? SoldAt : "sold " + Under(revision) + " at $";
 
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} on {SoldWhy(trade, book, raised)}, {made:+0.0;-0.0;0.0}%");
+        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} {SoldOn(SoldWhy(trade, book, raised))}, {made:+0.0;-0.0;0.0}%");
     }
 
     // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2".
@@ -889,6 +907,32 @@ public static class OrderChanges
             ? $"its take-profit for half, at ${Price(half)} on {Day(halfOn)}, and {why} for the rest" + (trade.RestSale is { } rest ? $", at ${Price(rest)}" : string.Empty)
             : why;
     }
+
+    // A book's own reasons for a sale, as its store keeps them, that "sold at $x on" does not read before, each with the words
+    // that do.
+    static readonly (string Reason, string Words)[] BookReasons =
+    [
+        (RuleWording.IndexFamilies.LeftTheIndex, "as it left the index"),
+        (RuleWording.IndexFamilies.NoLongerTheLeader, "as it was no longer the leader"),
+        (RuleWording.IndexFamilies.NoLongerBought, "as it was no longer among those it buys"),
+        (RuleWording.IndexFamilies.RuleRetired, "as its rule retired"),
+        (RuleWording.QualityFamily.NoLongerQualifies, "as it no longer qualified"),
+        (RuleWording.QualityFamily.OnAFiling, "as a filing dropped its score"),
+        (RuleWording.QualityFamily.UnderItsAverage, "on a close under its 200-day average"),
+        (ImprovingRule.ScoreFell, "as its score fell"),
+        (ImprovingRule.TimeLimit, "on its time limit"),
+        (RuleWording.TakeProfit.TookProfit, "on its take-profit"),
+    ];
+
+    // Why a sale came as a sentence says it after its price: "on its stop", "as it left the index".
+    public static string SoldOn(string why) =>
+        BookReasons.Where(one => one.Reason == why).Select(one => one.Words).FirstOrDefault() ?? "on " + why;
+
+    // A sale's stored words with such a reason after "on" said as SoldOn says it, for a record a night wrote before it did.
+    public static string SaleAsDrawn(string words) =>
+        BookReasons.FirstOrDefault(one => words.EndsWith(", on " + one.Reason, StringComparison.Ordinal)) is { Reason: { } reason } found
+            ? words[..^("on " + reason).Length] + found.Words
+            : words;
 
     public const string RulesHeading = "The rules' orders";
 

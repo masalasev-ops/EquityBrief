@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What the scheduler calls at the local run's two slots, as shipped 12:05Z and 21:40Z every day, and what runs the
-# local run by hand. Runs it from a clean copy of the committed code, as tools/offpeak does: main's own commit, read
+# What the scheduler calls at the local run's two slots, as shipped 12:05Z Monday to Friday and 21:40Z Monday to
+# Saturday, and what runs the local run by hand. Runs it from a clean copy of the committed code, as tools/offpeak does: main's own commit, read
 # from the main branch with no fetch whatever branch the checkout is on, exported whole with `git archive` into the
 # data root's folder of nights, one folder a commit, built once in Release and reused where a night built that commit
 # already; the data root and the secrets file are the checkout's, each named by absolute path, so the copy never

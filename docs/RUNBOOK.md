@@ -259,7 +259,8 @@ CLAUDE.md's repository layout gives each script under `tools/` one line. Where i
                   ledger-build  ledger-build.ps1   build the setup ledger's history by hand from a
                                  clean copy of the main checkout's commit, as a night is built
                   localrun  localrun.ps1   the local run, what the scheduler calls at its two slots, 12:05
-                                 and 21:40 UTC every day, and what writes a reading version or reads
+                                 UTC Monday to Friday and 21:40 UTC Monday to Saturday, and what
+                                 writes a reading version or reads
                                  the stored releases twice by hand, from a clean copy of the main
                                  checkout's commit
                   monthly  monthly.ps1   the monthly run, what the scheduler calls on the first Saturday
@@ -1722,7 +1723,7 @@ Load it with `launchctl load ~/Library/LaunchAgents/dev.equitybrief.verdict-sums
 
 ### The local run
 
-From 20.1 the local model reads documents for the rules in a process of its own, never inside the night, at two slots a day in UTC: the early slot at 12:05, after the second off-peak run, asking nothing after 21:30; and the late slot at 21:40, asking nothing after 22:50 and writing its row by 22:55, before the night's window (see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers). It is built from a clean copy of main's own commit as the off-peak run is, and each form runs the worker's `local-run` verb:
+From 20.1 the local model reads documents for the rules in a process of its own, never inside the night, at two slots in UTC: the early slot from Monday to Friday at 12:05, after the second off-peak run, asking nothing after 21:30; and the late slot from Monday to Saturday at 21:40, asking nothing after 22:50 and writing its row by 22:55, before the night's window (see: The local run is a process of its own at two slots outside the night and refuses any model file or prompt but its pin, whatever runtime answers). It is built from a clean copy of main's own commit as the off-peak run is, and each form runs the worker's `local-run` verb:
 
 ```
 tools/localrun.ps1 --slot early
@@ -1824,7 +1825,7 @@ each check and each `loop-links` run for MID and SML as for GSPC. The file migra
 
 The local profile carries three settings for it, under the worker's `LocalModel` profiles: `ModelFile`, the model's file by its path under LM Studio's models folder; `ModelsFolder`, empty for `.lmstudio/models` under the machine's own home folder; and `KnowledgeCutoff`, the model's cutoff from its maker's card as a date, 2025-01-31 for Gemma 4, which every figure split before and after the cutoff reads. From the 20.1 correction of 2026-10-19 it carries a fourth, `StructuredOutput`, `json`: the structured output LM Studio's saved settings for the model held when pin 3's history read started, which LM Studio applies to every request for the model whatever the request asks (see: The local run refuses to start where LM Studio's saved structured output for the model differs from the one its history read started under). Before it reads anything every run reads the setting off the file LM Studio keeps for the model under `.internal` in its home beside the models folder, and comes to `setting differs`, asking nothing, where LM Studio's model settings now hold another: set it back in LM Studio's settings for the model, or write a new pin with this setting changed beside it, before the next run. A run that cannot read the file says so on its row with the setting the read started under and goes on.
 
-**Scheduling it.** Every day at 12:05 and 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is, two tasks since each slot is a form of its own:
+**Scheduling it.** From Monday to Friday at 12:05 UTC and from Monday to Saturday at 21:40 UTC, each start boundary pinned in UTC as the night's is, its output kept as every job's is, two tasks since each slot is a form of its own. Neither runs on a Sunday, on the operator's word of 2026-12-13: no night runs to read what it would, the SEC takes in no filing at the weekend, Saturday's late slot reads what was filed late on Friday and Monday's early one reads Friday's whole index again, and Sunday is the research run's:
 
 ```powershell
 $root     = 'E:\Stock Analysis  Tool Ideas\EquityBrief'
@@ -1834,18 +1835,18 @@ $settings = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable `
 $early    = New-ScheduledTaskAction -Execute 'powershell.exe' `
               -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot early`"" `
               -WorkingDirectory $root
-$at       = New-ScheduledTaskTrigger -Daily -At 8:05am
+$at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At 8:05am
 $at.StartBoundary = '2026-10-19T12:05:00Z'
 Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun early' -Action $early -Trigger $at -Settings $settings
 $late     = New-ScheduledTaskAction -Execute 'powershell.exe' `
               -Argument "-NoProfile -ExecutionPolicy Bypass -Command `"& '$root\tools\scheduled.ps1' localrun --slot late`"" `
               -WorkingDirectory $root
-$at       = New-ScheduledTaskTrigger -Daily -At 5:40pm
+$at       = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday,Saturday -At 5:40pm
 $at.StartBoundary = '2026-10-19T21:40:00Z'
 Register-ScheduledTask -TaskPath '\EquityBrief\' -TaskName 'EquityBrief localrun late' -Action $late -Trigger $at -Settings $settings
 ```
 
-On macOS the job runs every hour at five past and twenty to, and the script runs a slot at 12 and 21 UTC alone:
+On macOS the job runs every hour at five past and twenty to, and the script runs a slot at 12 and 21 UTC alone, on its slot's days:
 
 ```xml
 <!-- ~/Library/LaunchAgents/dev.equitybrief.localrun.plist -->
@@ -1855,7 +1856,7 @@ On macOS the job runs every hour at five past and twenty to, and the script runs
   <array>
     <string>/bin/bash</string>
     <string>-lc</string>
-    <string>h="$(date -u +%H)"; m="$(date -u +%M)"; if [ "$h" = 12 ] &amp;&amp; [ "$m" -lt 40 ]; then s=early; elif [ "$h" = 21 ] &amp;&amp; [ "$m" -ge 40 ]; then s=late; else exit 0; fi; exec "$HOME/EquityBrief/tools/scheduled" localrun --slot "$s"</string>
+    <string>h="$(date -u +%H)"; m="$(date -u +%M)"; d="$(date -u +%u)"; if [ "$h" = 12 ] &amp;&amp; [ "$m" -lt 40 ] &amp;&amp; [ "$d" -le 5 ]; then s=early; elif [ "$h" = 21 ] &amp;&amp; [ "$m" -ge 40 ] &amp;&amp; [ "$d" -le 6 ]; then s=late; else exit 0; fi; exec "$HOME/EquityBrief/tools/scheduled" localrun --slot "$s"</string>
   </array>
   <key>StartCalendarInterval</key>
   <array>

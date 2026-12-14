@@ -28,7 +28,7 @@ public sealed partial class MarkRenderer
     {
         if (runs.Count == 0)
         {
-            return FormattableString.Invariant($"<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at {LocalSlots.EarlyStart:HH:mm} and {LocalSlots.LateStart:HH:mm} UTC each day, and by hand.</p>");
+            return FormattableString.Invariant($"<p class=\"local-runs\" data-runs=\"0\">The local model has not run yet. It runs at {LocalSlots.EarlyStart:HH:mm} UTC Monday to Friday, at {LocalSlots.LateStart:HH:mm} UTC Monday to Saturday, and by hand.</p>");
         }
 
         var rows = string.Join(string.Empty, runs.Select(run =>
