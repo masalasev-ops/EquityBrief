@@ -52,6 +52,45 @@ public partial class FixtureExpectations
         // placed and buys.
         Assert.Null(WalkedOnce(mo with { Stop = 74.10m }).Skipped);
         Assert.Null(WalkedOnce(new PaperTrade("DXC", OrderGates.OpenedUnderFrom, 13.7033m, 10.98m, null, null, null, 1, Listed: OrderGates.TooCloseFrom) { TypicalDay = 0.6803, OrderPrice = 13.7033m }).Skipped);
+
+        // An order buying at the open is read from the price it pays. A close of 50 with its stop at 49.60 and a typical day of 2,
+        // the stop 0.40 under the close: opening at 51 the stop is 1.40 under the price paid and it buys, and opening at 50.50 it is
+        // 0.90 under and buys nothing. A close of 52 over the same stop opening at 50.50 buys nothing either, though its stop was
+        // 2.40 under the close.
+        var open = new PaperTrade("OPEN", OrderGates.OpenedUnderFrom, 51m, 49.60m, null, null, null, 1, Planned: 50m, Listed: OrderGates.TooCloseFrom) { TypicalDay = 2.0 };
+
+        Assert.Null(WalkedOnce(open).Skipped);
+        Assert.Null(WalkedOnce(open with { Buy = 50.60m }).Skipped);
+        Assert.Equal((0L, OrderGates.BoughtTooClose), (WalkedOnce(open with { Buy = 50.50m }).Shares, WalkedOnce(open with { Buy = 50.50m }).Skipped));
+        Assert.Equal(OrderGates.BoughtTooClose, WalkedOnce(open with { Buy = 50.50m, Planned = 52m }).Skipped);
+        Assert.Null(WalkedOnce(open with { Buy = 50.50m, Listed = new DateOnly(2026, 11, 30) }).Skipped);
+
+        // An order waiting at 50 whose plan places its stop a typical day of 2 under the price paid, filled on an open of 49.20:
+        // read at its own price and at the one it pays, each with the stop placed from it, so it buys.
+        var waited = new PaperTrade("WAIT", OrderGates.OpenedUnderFrom, 49.20m, 47.20m, null, null, null, 1, Listed: OrderGates.TooCloseFrom) { TypicalDay = 2.0, OrderPrice = 50m, OrderStop = 48m };
+
+        Assert.Null(WalkedOnce(waited).Skipped);
+
+        // The same order whose plan places its stop at 49.10, 0.90 under the price it waits at, was never placed, though the stop
+        // placed from the open it would have filled on sits 1.00 under that open and 1.80 under its own price.
+        var close = waited with { Stop = 48.20m, OrderStop = 49.10m };
+
+        Assert.True(OrderGates.NeverPlaced(close));
+        Assert.False(OrderGates.PaysTooClose(close));
+        Assert.Equal(OrderGates.TooClose, WalkedOnce(close).Skipped);
+
+        // One never placed leaves its stock free for the next order; one placed and refused at the open was waited on until then.
+        Assert.True(OrderGates.NeverPlaced(mo));
+        Assert.False(OrderGates.NeverPlaced(open with { Buy = 50.50m }));
+        Assert.True(OrderGates.PaysTooClose(open with { Buy = 50.50m }));
+
+        // The day's orders say the running walk bought none of it and why, the row To remove draws holding the reason.
+        var refused = new AccountOrders("Bounce in an uptrend on the S&P 500", false, [], [], "pullback") { Walked = [WalkedOnce(open with { Buy = 50.50m })] };
+        var line = Assert.Single(OrderChanges.Of(open.Bought, OrderGates.TooCloseFrom, [new IndexOrders("GSPC", "S&P 500", [], [refused], [], new Dictionary<string, decimal>(StringComparer.Ordinal))]).Of(OrderChanges.Ended));
+
+        Assert.Equal("OPEN, Bounce in an uptrend on the S&P 500: Not bought in your account: its stop is under half a typical day from the price it would have paid, so it bought nothing", line.Words);
+        Assert.Contains(RemoveReasons.Every, one => one.Reason == line.Row!.Note);
+
         Assert.True(OrderGates.StopTooClose(74.95m, 74.80m, 1.70));
         Assert.False(OrderGates.StopTooClose(74.95m, 74.10m, 1.70));
         Assert.False(OrderGates.StopTooClose(74.95m, 74.80m, null));
@@ -73,11 +112,15 @@ public partial class FixtureExpectations
         Assert.Empty(Night(74.80).Of(OrderChanges.NewOrders));
         Assert.Equal(["MO"], Night(74.10).Of(OrderChanges.NewOrders).Select(line => line.Ticker));
 
-        DecisionCardView Card(double stop) => CardScreen.View(new DecisionCardRow("GSPC", night, SetupFamilies.Pullback, "MO", 1, 76.28m, (decimal)stop, null, "the rule", "{}", "[]", null, Cap: 10) { Plan = Order(stop).Json() }, CardContext.None);
+        DecisionCardView Card(double stop, bool waits = true) => CardScreen.View(new DecisionCardRow("GSPC", night, SetupFamilies.Pullback, "MO", 1, 76.28m, (decimal)stop, null, "the rule", "{}", "[]", null, Cap: 10) { Plan = (waits ? Order(stop) : Order(stop) with { Entry = PlanPoints.NextOpen, Level = null, Window = 0 }).Json() }, CardContext.None);
 
         Assert.Equal(OrderGates.TooClose, Card(74.80).NotPlaced);
         Assert.Contains("<p class=\"card-not-placed\" data-not-placed>Not placed: its stop is too close to its buy price</p>", new MarkRenderer().DecisionCard(Card(74.80)), StringComparison.Ordinal);
         Assert.Null(Card(74.10).NotPlaced);
+
+        // The same plan buying at the open names no price on its night, so its card says nothing of it, its stop 0.38 under the
+        // close of 76.28 or not.
+        Assert.Null(Card(75.90, waits: false).NotPlaced);
     }
 
     sealed class SilentPhone : IPhoneMessageFeed

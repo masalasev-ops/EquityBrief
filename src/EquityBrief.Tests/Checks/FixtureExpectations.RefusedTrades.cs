@@ -25,7 +25,7 @@ public partial class FixtureExpectations
     // is 2 and half of it 1, each opening the session after at its own price.
     static readonly (string Ticker, decimal Open, double Stop)[] RefusedStocks =
     [
-        // Its stop 0.99 under the close, nearer than half a typical day: refused.
+        // Its stop 0.99 under the open it pays, nearer than half a typical day: refused.
         ("NEAR", 100m, 99.01),
         // Exactly half a typical day under it: taken.
         ("HALF", 100m, 99),
@@ -33,8 +33,8 @@ public partial class FixtureExpectations
         ("UNDR", 96.5m, 97),
         // Opening at its stop exactly: refused.
         ("ATST", 97m, 97),
-        // Opening a cent above it: taken.
-        ("OVER", 97.01m, 97),
+        // Opening exactly half a typical day above it: taken.
+        ("OVER", 98m, 97),
         // Sixth on the night's list, past the five a night keeps.
         ("SIXT", 100m, 97),
     ];
@@ -88,26 +88,31 @@ public partial class FixtureExpectations
     [Fact]
     public void ATradeIsLeftOutWhereItsStopIsUnderHalfATypicalDayOrItsOpenAtOrUnderItsStopAndNowhereElse()
     {
-        // A close of 100 and a typical day of 2: the stop 0.99 under it is refused and 1 under it is not, whatever the open.
-        Assert.True(RefusedTrades.AtTheOpen(100, 99.01, 2, 100));
-        Assert.False(RefusedTrades.AtTheOpen(100, 99, 2, 100));
+        // An open of 100 and a typical day of 2: the stop 0.99 under it is refused and 1 under it is not. The night's close is no
+        // part of it, so a stop 0.50 under a close of 99.51 is taken where the stock opens at 100.01.
+        Assert.True(RefusedTrades.AtTheOpen(99.01, 2, 100));
+        Assert.False(RefusedTrades.AtTheOpen(99, 2, 100));
+        Assert.False(RefusedTrades.AtTheOpen(99.01, 2, 100.01));
 
-        // A stop of 97: an open of 96.50 and one of 97 are refused, one of 97.01 is not.
-        Assert.True(RefusedTrades.AtTheOpen(100, 97, 2, 96.5));
-        Assert.True(RefusedTrades.AtTheOpen(100, 97, 2, 97));
-        Assert.False(RefusedTrades.AtTheOpen(100, 97, 2, 97.01));
+        // A stop of 97: an open of 96.50 and one of 97 are refused, one a cent under half a typical day above it, and one at half is
+        // not.
+        Assert.True(RefusedTrades.AtTheOpen(97, 2, 96.5));
+        Assert.True(RefusedTrades.AtTheOpen(97, 2, 97));
+        Assert.True(RefusedTrades.AtTheOpen(97, 2, 97.99));
+        Assert.False(RefusedTrades.AtTheOpen(97, 2, 98));
 
-        // A stop, a typical day or an open that is not known refuses nothing.
-        Assert.False(RefusedTrades.AtTheOpen(100, double.NaN, 2, 96));
-        Assert.False(RefusedTrades.AtTheOpen(100, 99.01, 0, 100));
-        Assert.False(RefusedTrades.AtTheOpen(100, 97, 2, null));
+        // A stop, a typical day or an open that is not known refuses nothing, and with no typical day an open at the stop is.
+        Assert.False(RefusedTrades.AtTheOpen(double.NaN, 2, 96));
+        Assert.False(RefusedTrades.AtTheOpen(99.01, 0, 100));
+        Assert.False(RefusedTrades.AtTheOpen(97, 2, null));
+        Assert.True(RefusedTrades.AtTheOpen(97, 0, 97));
 
         // Each is the accounts' own answer over the same prices.
-        foreach (var (stop, open) in new[] { (99.01m, 100m), (99m, 100m), (97m, 96.5m), (97m, 97m), (97m, 97.01m) })
+        foreach (var (stop, open) in new[] { (99.01m, 100m), (99m, 100m), (97m, 96.5m), (97m, 97m), (97m, 97.99m), (97m, 98m) })
         {
             Assert.Equal(
-                OrderGates.StopTooClose(100m, stop, 2) || OrderGates.OpenedUnderItsStop(open, stop),
-                RefusedTrades.AtTheOpen(100, (double)stop, 2, (double)open));
+                OrderGates.StopTooClose(open, stop, 2) || OrderGates.OpenedUnderItsStop(open, stop),
+                RefusedTrades.AtTheOpen((double)stop, 2, (double)open));
         }
 
         // Every stop a book, an idea or a plan states in typical days, and each the AI stock picker's menu holds, stands at least
@@ -118,8 +123,8 @@ public partial class FixtureExpectations
 
     // A plan buying under the close at 98 with a typical day of 2, its stop read from the price it waits for: at 97.50, half a
     // point under, it is never placed; at 96 it waits, and a stock falling past it to open at 95.50 on the third session is
-    // refused there, the stock waited on for the two sessions before; opening at 96.50 it is taken; and one never coming down
-    // is no refusal.
+    // refused there, the stock waited on for the two sessions before; opening at 96.50, half a point over its stop, it is
+    // refused as too close, and at 97, half a typical day over it, taken; and one never coming down is no refusal.
     [Fact]
     public void AWaitingOrderIsLeftOutWhereItsStopIsTooCloseToItsLevelOrItFillsAtOrUnderItsStop()
     {
@@ -138,7 +143,8 @@ public partial class FixtureExpectations
         Assert.Null(Waited(97, 100, 99));
         Assert.Equal(2, Waited(96, 95.5, 95));
         Assert.Equal(2, Waited(96, 96, 95));
-        Assert.Null(Waited(96, 96.5, 95));
+        Assert.Equal(2, Waited(96, 96.5, 95));
+        Assert.Null(Waited(96, 97, 95));
         Assert.Null(Waited(96, 100, 99));
     }
 
@@ -162,10 +168,10 @@ public partial class FixtureExpectations
         Assert.All(ExitMenu.Swing.Where(exit => exit.Kind is ExitKind.Time or ExitKind.Target or ExitKind.HalfTarget), exit =>
             Assert.Equal(RefusedKept.Where(one => one.Contains("40", StringComparison.Ordinal)), Said(ExitProcedures.Walk(read, adapter, closes, listings, exit)).Where(one => one.Contains("40", StringComparison.Ordinal))));
 
-        // What is kept is worked as it was: OVER bought at 97.01 and sold flat at 100 over the risk of 3, less its round trip.
+        // What is kept is worked as it was: OVER bought at 98 and sold flat at 100 over the risk of 3, less its round trip.
         var over = own.Single(one => one.Trade.Listing.Name == 4);
 
-        Assert.Equal((2.99 / 3) - IndexSweepRunner.CostInRisk(read.Series[4], listings[4], 2.99 / 3, read.Companies, 1), over.Trade.Result!.Value, 9);
+        Assert.Equal((2.0 / 3) - IndexSweepRunner.CostInRisk(read.Series[4], listings[4], 2.0 / 3, read.Companies, 1), over.Trade.Result!.Value, 9);
 
         // The grid's walk of a setting keeps the same trades.
         var grid = LoopProcedures.Walk(read, adapter, [], (_, _) => true);

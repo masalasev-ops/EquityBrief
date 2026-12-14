@@ -153,10 +153,11 @@ public static class CardScreen
             HeldAgain = HeldAgainView.Of(row.HeldAgain) is { } heldAgain
                 ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry, Ended = row.HeldTrade?.Ended }
                 : null,
-            // see: No order is placed whose stop sits under half a typical day below its buy price, and a buy opening at or under its stop buys nothing
+            // An order buying at the open is read against the price it pays, which its night's card cannot say.
+            // see: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
             NotPlaced = row.Night >= EquityBrief.Core.Paper.OrderGates.TooCloseFrom
                 && sizedEntry is { } buyAt
-                && EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan) is { } placing
+                && EquityBrief.Core.Loop.PlanOrder.FromJson(row.Plan) is { Level: not null } placing
                 && EquityBrief.Core.Paper.OrderGates.StopTooClose(buyAt, stopDrawn, placing.TypicalDay)
                     ? EquityBrief.Core.Paper.OrderGates.TooClose
                     : null,

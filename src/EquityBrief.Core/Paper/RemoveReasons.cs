@@ -26,6 +26,7 @@ public static class RemoveReasons
         (Judge.PickerAccounts.NoCashOrder, false),
         (Judge.PickerAccounts.HeldAlreadyOrder, false),
         ("Not bought in your account: " + OrderGates.OpenedUnder, false),
+        ("Not bought in your account: " + OrderGates.BoughtTooClose, false),
         (RuleWording.TradeFills.NoNextSession, false),
         (RuleWording.TradeFills.NoOpen, false),
         (RuleWording.TradeFills.NoRisk, false),
@@ -78,6 +79,11 @@ public static class RemoveReasons
         if (Is("Not bought in your account: " + OrderGates.OpenedUnder))
         {
             return $"It opened at or under its stop on {on}, so the rule bought nothing. {Cancel}";
+        }
+
+        if (Is("Not bought in your account: " + OrderGates.BoughtTooClose))
+        {
+            return $"Its stop was under half a typical day from the price it would have paid on {on}, so the rule bought nothing. {Cancel}";
         }
 
         if (Is(RuleWording.TradeFills.NoNextSession))

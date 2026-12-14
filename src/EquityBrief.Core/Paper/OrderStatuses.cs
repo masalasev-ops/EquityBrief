@@ -439,6 +439,7 @@ public static class OrderStatuses
         PaperAccount.UnderTheCash => NoFreeCash,
         PaperAccount.HeldAlready => "the account holds this stock already",
         OrderGates.OpenedUnder => "it opened at or under its stop",
+        OrderGates.BoughtTooClose => "its stop was under half a typical day from the price it would have paid",
         OrderGates.TooClose => "its stop was too close to its buy price, so it was not placed",
         _ => why,
     };

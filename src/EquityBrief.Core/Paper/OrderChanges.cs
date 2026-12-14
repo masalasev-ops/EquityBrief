@@ -435,7 +435,7 @@ public static class OrderChanges
                 };
             }
 
-            foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder && one.Trade.Bought == night))
+            foreach (var skipped in account.Walked.Where(one => one.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder or OrderGates.BoughtTooClose && one.Trade.Bought == night))
             {
                 yield return new OrderChange(Ended, index.Index, account.Who, skipped.Trade.Ticker, $"{skipped.Trade.Ticker}, {account.Who}: {NotBoughtWords(skipped.Skipped!)}")
                 {
@@ -459,7 +459,7 @@ public static class OrderChanges
                         Row = FilledRow(RuleOf(account.Who) + " " + Under(revision), trade, taken.Shares),
                     };
                 }
-                else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder)
+                else if (taken.Skipped is PaperAccount.UnderTheCash or PaperAccount.HeldAlready or OrderGates.OpenedUnder or OrderGates.BoughtTooClose)
                 {
                     yield return new OrderChange(Ended, index.Index, account.Who, trade.Ticker, $"{trade.Ticker}, {account.Who}: {NotBoughtUnder(revision, taken.Skipped)}")
                     {

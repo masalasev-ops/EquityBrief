@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html - a stop read for being too close from the price paid, at the 24.62 correction
+Authorised by: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
+
+Was, 13.12: "The tester reads both through the function the accounts read them by, at the price and the stop the rule's plan places its order with, and leaves such a trade out of the rule's walk and of the change's alike over the whole history".
+Added: a clause to section 15's order changes row for an order buying at the open.
+Why: the accounts read a next-open order's stop from the night's close while the stop was placed from the price it filled at, as 24.62's entry reported.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html - the month's changes grouped by strategy under its pills, at the 24.63 correction
 Authorised by: The month's changes stand grouped by strategy under its pills and a search that found nothing is a name in its strategy's one line; A month tested again reads its newest run and keeps each earlier one marked with the old rules it measured.
 

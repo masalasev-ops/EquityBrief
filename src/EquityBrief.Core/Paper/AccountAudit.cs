@@ -166,9 +166,13 @@ public static partial class AccountAudit
                 yield return At(trade, trade.Bought, Cash, null, FormattableString.Invariant($"cost {Dollars(cost)} with {Dollars(cash)} in cash"));
             }
 
-            if (trade.ListedOn >= OrderGates.TooCloseFrom && OrderGates.StopTooClose(trade.OrderPrice ?? trade.Buy, trade.Stop, trade.TypicalDay))
+            if (OrderGates.NeverPlaced(trade))
             {
-                yield return At(trade, trade.ListedOn, StopTooClose, OrderGates.TooCloseFrom, FormattableString.Invariant($"stop {Dollars2(trade.Stop!.Value)} under a buy of {Dollars2(trade.OrderPrice ?? trade.Buy)}, a typical day {trade.TypicalDay:0.00}"));
+                yield return At(trade, trade.ListedOn, StopTooClose, OrderGates.TooCloseFrom, FormattableString.Invariant($"stop {Dollars2((trade.OrderStop ?? trade.Stop)!.Value)} under a buy of {Dollars2(trade.OrderPrice!.Value)}, a typical day {trade.TypicalDay:0.00}"));
+            }
+            else if (OrderGates.PaysTooClose(trade))
+            {
+                yield return At(trade, trade.ListedOn, StopTooClose, OrderGates.TooCloseFrom, FormattableString.Invariant($"stop {Dollars2(trade.Stop!.Value)} under a buy of {Dollars2(trade.Buy)}, a typical day {trade.TypicalDay:0.00}"));
             }
 
             if (trade.Bought >= OrderGates.OpenedUnderFrom && OrderGates.OpenedUnderItsStop(trade.Buy, trade.Stop))
