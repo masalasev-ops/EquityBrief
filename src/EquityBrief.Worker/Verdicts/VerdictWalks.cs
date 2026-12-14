@@ -37,6 +37,10 @@ public sealed record VerdictPick(
     string? NoTrade = null,
     int? BookHoldings = null)
 {
+    // The pick walked again selling at its take-profit during the day, none where it was bought nowhere or its plan did not walk
+    // again as its test walked it.
+    public DayRead? Day { get; init; }
+
     // The plan it was bought on as the benchmark enters it on every member, none where its walk places it nowhere.
     public VerdictPlace? Place { get; init; }
 
@@ -70,6 +74,9 @@ public sealed record VerdictHalf(
 
     public IReadOnlyList<(DateOnly Listed, double? Edge)> Units { get; init; } = [];
 
+    // The half selling at the take-profit during the day, none for the live line and a half not walked.
+    public DayHalf? Days { get; init; }
+
     public static VerdictHalf Unwalked(string half, string why) => new(half, [], null, 0, [], new Dictionary<(string, DateOnly), decimal>(), why);
 
     // The half's trades as the account takes them, a session's buys in their stocks' order.
@@ -84,7 +91,7 @@ public sealed record VerdictHalf(
 // test years, a result past 20 risks either way counted as none. It reads the store and writes nothing.
 // see: Each live rule's history is walked as one account at one per cent a trade and a tenth in one stock
 // see: A price family's record box draws the long test's years to 2018 beside its record from 2019, the long box saying it is being rebuilt until the long ledger is
-public static class VerdictWalks
+public static partial class VerdictWalks
 {
     // The family's setups from 2019 as the test of the buy and sell points reads them.
     const string Setups = @"
@@ -154,6 +161,9 @@ public static class VerdictWalks
         var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
         var picks = new List<VerdictPick>();
         var offered = new List<double?>();
+        var days = new List<(double? Edge, DayRead? Read)>();
+        var levels = LevelsOf(plan);
+        var leftOut = 0;
         var units = new List<(DateOnly Listed, double? Edge)>();
 
         for (var one = 0; one < setups.Count; one++)
@@ -172,7 +182,9 @@ public static class VerdictWalks
 
             offered.Add(pick.Filled && pick.Result is not null ? pick.Edge : null);
             units.Add((setups[one].Session, offered[^1]));
-            picks.Add(RecentPick(setups[one], walked, pick, plan, calendar, names, prices, closes));
+            picks.Add(RecentPick(setups[one], walked, pick, plan, levels, calendar, names, prices, closes));
+            days.Add((offered[^1], picks[^1].Day));
+            leftOut += walked.LeftOut ? 1 : 0;
         }
 
         progress(FormattableString.Invariant($"{VerdictWait.Verb}: {offered.Count} pick(s) of the {family} offered from {LongLedger.StandingFrom.Year} under {plan.Words}, {picks.Count - offered.Count} not yet ended"));
@@ -183,12 +195,12 @@ public static class VerdictWalks
             MeanEdge(offered),
             offered.Count,
             [.. calendar.Where(session => session >= LongLedger.StandingFrom && session <= through)],
-            closes) { Units = units };
+            closes) { Units = units, Days = DaysOver(levels, days, asNothing: true, leftOut) };
     }
 
     // A pick offered from 2019: its figures as the walk worked them, its fill read again from its stock's prices as the walk
     // read it, its sale the session its walk ended on, and the risk its result is in the rule's own plan at the pick's close.
-    static VerdictPick RecentPick(PlanPointTest.FlaggedSetup setup, PlanPointTest.Worked worked, PlanPick pick, PlanCombination plan, DateOnly[] calendar, Dictionary<string, List<int>> names, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes)
+    static VerdictPick RecentPick(PlanPointTest.FlaggedSetup setup, PlanPointTest.Worked worked, PlanPick pick, PlanCombination plan, IReadOnlyList<double?> levels, DateOnly[] calendar, Dictionary<string, List<int>> names, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes)
     {
         double? benchmark = pick.Result is { } made && pick.Edge is { } over ? made - over : null;
         var figures = new VerdictPick(setup.Ticker, setup.Session, null, null, pick.Result, benchmark, pick.Edge, null, null, null);
@@ -198,19 +210,19 @@ public static class VerdictWalks
             return figures with { NoTrade = worked.Words };
         }
 
-        if (Placed(setup, calendar, names, prices.Series) is not { } placed)
+        if (Placed(setup, calendar, names, prices.Series) is not { } found)
         {
             return figures with { NoTrade = NotReadAgain };
         }
 
-        var (name, bar) = placed;
+        var (name, bar) = found;
         var one = prices.Series[name];
         var (opens, lows, shut) = prices.Of(name);
-        var found = plan.Entry == PlanPoints.FirstPullback
+        var filled = plan.Entry == PlanPoints.FirstPullback
             ? PlanPoints.PullbackFillOf(shut, opens, bar, plan.Window)
             : PlanPoints.FillOf(opens, lows, bar, worked.Level, plan.Window);
 
-        if (found is not { } fill || fill.Price != worked.Fill)
+        if (filled is not { } fill || fill.Price != worked.Fill)
         {
             return figures with { NoTrade = NotReadAgain };
         }
@@ -222,6 +234,7 @@ public static class VerdictWalks
         var dip = setup.Family == Core.Families.DipRule.Name;
         double? target = dip ? null : setup.Target * factor;
         double? trail = dip ? null : setup.Trail * factor;
+        var order = PlanTrades.Place(plan, setup.Family, one, bar, setup.Stop * factor, target, trail, setup.Cap);
 
         Hold(closes, one, fill.Bar, ended);
 
@@ -229,6 +242,9 @@ public static class VerdictWalks
         {
             Place = typical > 0 && risk > 0
                 ? new VerdictPlace(Array.BinarySearch(calendar, setup.Session), risk / typical, target is { } aim ? (aim - shut[bar]) / risk : null, trail is { } held ? held / typical : null, setup.Cap, plan)
+                : null,
+            Day = order is not null && worked.Stop is { } placed
+                ? DayOf(order, levels, one, (opens, lows, shut), (fill.Bar, fill.Price, placed, fill.Bar + pick.Sessions), risk, result, benchmark)
                 : null,
             Bought = one.Bars[fill.Bar].Session,
             Sold = one.Bars[ended].Session,
@@ -398,6 +414,8 @@ public static class VerdictWalks
         var prices = new Prices(read.Series);
         var closes = new Dictionary<(string Ticker, DateOnly Session), decimal>();
         var picks = new List<VerdictPick>();
+        var levels = LevelsOf(plan ?? Traded);
+        var leftOut = 0;
 
         foreach (var trade in walked.Walked)
         {
@@ -405,11 +423,16 @@ public static class VerdictWalks
 
             if (counts(listed))
             {
-                picks.Add(LongPick(read, trade, listed, plan, family, prices, closes, outlying));
+                picks.Add(LongPick(read, trade, listed, plan, levels, family, prices, closes, outlying));
+                leftOut += trade.LeftOut ? 1 : 0;
             }
         }
 
-        return new VerdictHalf(half, picks, MeanEdge(edges), edges.Length, sessions, closes) { Units = units };
+        return new VerdictHalf(half, picks, MeanEdge(edges), edges.Length, sessions, closes)
+        {
+            Units = units,
+            Days = DaysOver(levels, [.. picks.Where(pick => pick.Edge is not null).Select(pick => (pick.Edge, pick.Day))], asNothing: false, leftOut),
+        };
     }
 
     // A live book's two halves, its holdings walked at the exit it trades as its record box reads it: from 2019, its holdings
@@ -424,7 +447,8 @@ public static class VerdictWalks
         (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months) book,
         int holdings,
         bool rebuilt,
-        Action<string> progress)
+        Action<string> progress,
+        (LiveBookWalk Walk, BookExit Exit)? again = null)
     {
         var index = read.Index;
         var first = LongTest.FirstTestYear(family, index);
@@ -452,6 +476,13 @@ public static class VerdictWalks
             : !rebuilt
                 ? VerdictHalf.Unwalked(VerdictHalf.Long, Rebuilding)
                 : Half(VerdictHalf.Long, new DateOnly(first, 1, 1), LongLedger.Through, first, LongLedger.Through.Year);
+
+        if (again is { } asked)
+        {
+            var days = BookDays(read, tape, asked.Walk, asked.Exit, book.Months, (judged, int.MaxValue), (first, LongLedger.Through.Year));
+
+            (recent, longHalf) = (recent with { Days = days[0] }, longHalf.Why is null ? longHalf with { Days = days[1] } : longHalf);
+        }
 
         return (recent, longHalf);
     }
@@ -492,7 +523,7 @@ public static class VerdictWalks
     // A trade of the long walk: its figures as the walk worked them, a result past 20 risks either way none; its fill read
     // again as the walk read it, under the plan the rule stands at where it stands at one and at the next open otherwise; its
     // sale the session its walk ended on; and the risk its result is in, its listing's close less its stop.
-    static VerdictPick LongPick(LoopRead read, ExitProcedures.Walked trade, DateOnly listed, PlanCombination? plan, string family, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes, bool setsApart = true)
+    static VerdictPick LongPick(LoopRead read, ExitProcedures.Walked trade, DateOnly listed, PlanCombination? plan, IReadOnlyList<double?> levels, string family, Prices prices, Dictionary<(string Ticker, DateOnly Session), decimal> closes, bool setsApart = true)
     {
         var listing = trade.Trade.Listing;
         var one = read.Series[listing.Name];
@@ -512,22 +543,23 @@ public static class VerdictWalks
 
         var (opens, lows, shut) = prices.Of(listing.Name);
         (int Bar, double Price, int Ended)? held = null;
+        double? placed = null;
+        double? target = listing.Trails || double.IsNaN(listing.Target) ? null : listing.Target;
+        var order = PlanTrades.Place(plan ?? Traded, family, one, listing.Bar, listing.Stop, target, listing.Trails ? listing.Trail : null, listing.Cap)
+            ?? PlanTrades.Unplaced(plan ?? Traded, listing.Stop, listing.Cap);
 
         if (plan is not null)
         {
-            double? target = listing.Trails || double.IsNaN(listing.Target) ? null : listing.Target;
-            var order = PlanTrades.Place(plan, family, one, listing.Bar, listing.Stop, target, listing.Trails ? listing.Trail : null, listing.Cap)
-                ?? PlanTrades.Unplaced(plan, listing.Stop, listing.Cap);
             var state = PlanHook.Walk(order, opens, lows, shut, listing.Bar, order.RsiAbove is null ? default : PlanPoints.RsiOf(shut));
 
             if (state is { FillBar: { } bar, Fill: { } price, Outcome: { } outcome } && listing.Session + bar - listing.Bar + outcome.Sessions == exit)
             {
-                held = (bar, price, bar + outcome.Sessions);
+                (held, placed) = ((bar, price, bar + outcome.Sessions), state.Stop);
             }
         }
         else if (OpenFills.OpenAfter(one, listing.Bar) is { } price && IndexNightRead.BarOf(one, exit) is >= 0 and var ended)
         {
-            held = (listing.Bar + 1, price, ended);
+            (held, placed) = ((listing.Bar + 1, price, ended), listing.Stop);
         }
 
         if (held is not { } kept || kept.Ended < kept.Bar || kept.Ended >= one.Bars.Length)
@@ -546,6 +578,7 @@ public static class VerdictWalks
             Place = typical > 0 && risk > 0
                 ? new VerdictPlace(listing.Session, risk / typical, listing.Trails || !double.IsFinite(listing.Target) ? null : (listing.Target - listing.Entry) / risk, listing.Trails ? listing.Trail / typical : null, listing.Cap, plan ?? Traded)
                 : null,
+            Day = placed is { } stop ? DayOf(order, levels, one, (opens, lows, shut), (bought, fill, stop, sold), risk, result, benchmark) : null,
             Bought = one.Bars[bought].Session,
             Sold = one.Bars[sold].Session,
             Buy = Price(fill),

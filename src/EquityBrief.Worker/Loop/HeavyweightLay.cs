@@ -160,19 +160,29 @@ public sealed class HeavyweightLay
 
     // One setting's book over the whole history: its rebalances read as the six settings' search reads them, its holdings
     // walked, each after its round trip, and its months.
-    public HeavyweightBook Book(HeavyweightSixSetting setting, bool designA, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned)
+    public HeavyweightBook Book(HeavyweightSixSetting setting, bool designA, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned, DayExits? day = null)
     {
         var rebalances = HeavyweightSix.RebalancesOf(setting, read.Calendar, months).ToDictionary(
             session => session,
             session => designA
                 ? HeavyweightSix.ReadA(tape, sessions[session], setting, names, ClearsOn)
                 : HeavyweightSix.ReadB(tape, session, setting, leading, industryOf, SectorOf, ClearsOn));
-        var trades = HeavyweightSweep.Walk(tape, rebalances, designA ? setting.Leaders!.Exit : HeavyweightExit.Drop, (from, to) => every.GetOrAdd((from, to), span => HeavyweightSweep.EveryMember(tape, span.From, span.To)), stops, half, placing);
+        var trades = Walked(rebalances, designA ? setting.Leaders!.Exit : HeavyweightExit.Drop, stops, half, placing, day);
 
-        return new HeavyweightBook(setting, trades, [.. trades.Select(Costed)], BookMonths.Edges(months, Holdings(trades, rebalances)));
+        return new HeavyweightBook(setting, trades, [.. trades.Select(Costed)], BookMonths.Edges(months, Holdings(trades, rebalances, day)));
     }
 
+    // A book's holdings walked under its exits: at the close as the sweep walks them, or with a day's exits given, sold at their
+    // take-profit during the day.
+    List<HeavyweightTrade> Walked(IReadOnlyDictionary<int, HeavyweightRebalance> rebalances, HeavyweightExit exit, (double Moves, double Multiple)? stops, bool half, TakeProfitPlacing placing, DayExits? day) =>
+        day is not null && stops is { } asked
+            ? DayBooks.Walk(tape, rebalances, exit, asked, half, placing, day.Step)
+            : HeavyweightSweep.Walk(tape, rebalances, exit, (from, to) => every.GetOrAdd((from, to), span => HeavyweightSweep.EveryMember(tape, span.From, span.To)), stops, half, placing);
+
     // Each holding as its months read it, a holding a half exit sold half of counting that half at its own close.
+    BookHolding[] Holdings(IReadOnlyList<HeavyweightTrade> trades, IReadOnlyDictionary<int, HeavyweightRebalance> rebalances, DayExits? day) =>
+        day is null ? Holdings(trades, rebalances) : [.. trades.Zip(Holdings(trades, rebalances), day.Read)];
+
     BookHolding[] Holdings(IReadOnlyList<HeavyweightTrade> trades, IReadOnlyDictionary<int, HeavyweightRebalance> rebalances) =>
     [
         .. trades.Select(trade => new BookHolding(
@@ -188,7 +198,7 @@ public sealed class HeavyweightLay
     // A book at one of the sweep's own settings over the whole history, as the night's book reads it: on the S&P 500
     // every member at each rebalance of the setting's period, and on the S&P 400 or 600 the members clearing the index's
     // floors and gate; its holdings walked under the setting's exit, each after its round trip, and its months.
-    public HeavyweightBook BookOf(HeavyweightSetting setting, string words, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned)
+    public HeavyweightBook BookOf(HeavyweightSetting setting, string words, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned, DayExits? day = null)
     {
         var large = read.Index == WalkForwardTester.LargeIndex;
         var rebalances = HeavyweightSweep.Rebalances(read.Calendar, read.FirstScored, setting.Period).ToDictionary(
@@ -200,9 +210,9 @@ public sealed class HeavyweightLay
 
                 return HeavyweightSweep.Read(kept, setting, names);
             });
-        var trades = HeavyweightSweep.Walk(tape, rebalances, setting.Exit, (from, to) => every.GetOrAdd((from, to), span => HeavyweightSweep.EveryMember(tape, span.From, span.To)), stops, half, placing);
+        var trades = Walked(rebalances, setting.Exit, stops, half, placing, day);
 
-        return new HeavyweightBook(new HeavyweightSixSetting(0, words, false, IndexQuality.Profit, false, setting), trades, [.. trades.Select(Costed)], BookMonths.Edges(months, Holdings(trades, rebalances)));
+        return new HeavyweightBook(new HeavyweightSixSetting(0, words, false, IndexQuality.Profit, false, setting), trades, [.. trades.Select(Costed)], BookMonths.Edges(months, Holdings(trades, rebalances, day)));
     }
 
     // Whether a member clears a quality and a multiple of the index's dollar volume floor on a session.
@@ -281,11 +291,11 @@ public sealed class HeavyweightLay
     // A book over the whole history from the rebalances read at a setting of either full grid: its holdings walked under
     // the exit named, each bought at the open after its rebalance with its size cut each member from its own open after
     // it and after its round trip, as the sweeps on the index's own history score them, and its months.
-    public HeavyweightBook BookFrom(IReadOnlyDictionary<int, HeavyweightRebalance> rebalances, HeavyweightExit exit, string words, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned)
+    public HeavyweightBook BookFrom(IReadOnlyDictionary<int, HeavyweightRebalance> rebalances, HeavyweightExit exit, string words, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned, DayExits? day = null)
     {
-        var trades = HeavyweightSweep.Walk(tape, rebalances, exit, (from, to) => every.GetOrAdd((from, to), span => HeavyweightSweep.EveryMember(tape, span.From, span.To)), stops, half, placing);
+        var trades = Walked(rebalances, exit, stops, half, placing, day);
 
-        return new HeavyweightBook(new HeavyweightSixSetting(0, words, false, IndexQuality.Profit, false), trades, [.. trades.Select(trade => AtTheOpenAfterCost(trade, rebalances))], BookMonths.Edges(months, Holdings(trades, rebalances)));
+        return new HeavyweightBook(new HeavyweightSixSetting(0, words, false, IndexQuality.Profit, false), trades, [.. trades.Select(trade => AtTheOpenAfterCost(trade, rebalances))], BookMonths.Edges(months, Holdings(trades, rebalances, day)));
     }
 
     // A holding and its size cut at the open after its rebalance, less its round trip where its stock holds a bar on both

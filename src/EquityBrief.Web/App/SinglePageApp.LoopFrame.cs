@@ -7,7 +7,15 @@ namespace EquityBrief.Web.App;
 
 // What every page of the Improvement loop stands under: the months an index holds a run for with each monthly run's dates, the
 // month chosen, and how many ideas the notebook holds on the index.
-public sealed record LoopFrame(IReadOnlyList<string> Months, IReadOnlyList<MonthlyRunState> Runs, string? Month = null, int? Ideas = null, string? EarlierRun = null);
+public sealed record LoopFrame(IReadOnlyList<string> Months, IReadOnlyList<MonthlyRunState> Runs, string? Month = null, int? Ideas = null, string? EarlierRun = null)
+{
+    // The newest night, each of the index's accounts selling at the take-profit during the day, and the operator's word on it.
+    public DateOnly? Night { get; init; }
+
+    public IReadOnlyList<EquityBrief.Core.Paper.TakeProfitAccount> TakeProfit { get; init; } = [];
+
+    public EquityBrief.Core.Paper.TakeProfitWord? TakeProfitWord { get; init; }
+}
 
 // The Improvement loop's frame, the same on every one of its pages: one row of tabs, and beneath it one strip holding when the
 // page was drawn, the decision due at the monthly run with its case, and the monthly run the pages read.
@@ -70,11 +78,17 @@ public sealed partial class SinglePageApp
         }
 
         html.Append("</nav><div class=\"loop-strip\" data-loop-strip><span class=\"drawn-slot\" data-drawn-slot></span>");
-        html.Append(Invariant($"<p class=\"loop-due\" data-due=\"{Cards.Day(EquityBrief.Core.Paper.TakeProfitDue.DecidedAt)}\"><b>{Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title)}.</b> <a href=\"{CaseAtTakeProfit(reading)}\">See the case.</a></p>"));
+        html.Append(Invariant($"<p class=\"loop-due\" data-due=\"{Cards.Day(EquityBrief.Core.Paper.TakeProfitDue.DecidedAt)}\"><b>{Escaped(DueWords(frame.TakeProfitWord))}.</b> <a href=\"{CaseAtTakeProfit(reading)}\">See the case.</a></p>"));
         html.Append(RunPicker(reading, current, frame, strategy));
 
         return html.Append("</div>").ToString();
     }
+
+    // The decision as the strip names it, due until the operator's word is given and their word from then.
+    static string DueWords(EquityBrief.Core.Paper.TakeProfitWord? word) =>
+        word is not { } given ? EquityBrief.Core.Paper.TakeProfitDue.Title
+        : given.DuringTheDay ? "You chose that every account sells at the take-profit during the day"
+        : "You chose that every account keeps selling after a close";
 
     // The monthly run the pages read, each choice opening the page drawn on that run, or the month where the page drawn reads no
     // run of its own.
@@ -103,7 +117,7 @@ public sealed partial class SinglePageApp
 
     // What the rule a strategy runs today is, in settings, with its stored results on the long history, the trades the test read
     // and how its trades typically went, and in red where the run measured another.
-    string StrategyRule(string family, UniverseChoice index, IReadOnlyList<string> chips, LoopStanding? standing, PlanPointRow? plan, PromotionLong? later, IReadOnlyList<LoopProposalRow> own, string run)
+    string StrategyRule(string family, UniverseChoice index, IReadOnlyList<string> chips, LoopStanding? standing, PlanPointRow? plan, PromotionLong? later, IReadOnlyList<LoopProposalRow> own, string run, LoopFrame? frame = null)
     {
         var book = EquityBrief.Core.Ledger.BookSetups.IsBook(family);
         var html = new StringBuilder();
@@ -135,6 +149,12 @@ public sealed partial class SinglePageApp
         }
 
         html.Append($"</div><p class=\"lm-small\">Today's rule was picked on these same test years, so a change reads lower against it than it would against a rule picked elsewhere.</p>");
+
+        // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
+        if (frame?.TakeProfit.FirstOrDefault(one => one.Account == family) is { } selling)
+        {
+            html.Append($"<div class=\"cu-today\" data-take-profit=\"{Escaped(family)}\"><h4>{EquityBrief.Core.Paper.TakeProfitVariants.Label}</h4><p>{TakeProfitLong(selling)}</p><p>{Escaped(EquityBrief.Core.Paper.TakeProfitSaid.Paper(selling, frame.Night ?? DateOnly.MaxValue))} <a href=\"{CaseAtTakeProfit(index)}\">See the case.</a></p></div>");
+        }
 
         return html.ToString();
 

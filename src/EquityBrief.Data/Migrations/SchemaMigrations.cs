@@ -832,7 +832,89 @@ public static class SchemaMigrations
         new Migration(209, "create plan_state, every plan's and trade's state as the night's order changes worked it, one row a plan, read by every page", CreatePlanState),
         new Migration(210, "add what each site sweep reached to site_sweep, the main pages or every page; no row moves and each kept before reads every page", AddSweepReach),
         new Migration(211, "add to each stored test of a change how many trades the rule's walk and the change's left out because the paper accounts would refuse them; no row moves and each kept before says neither", AddLeftOutCounts),
+        new Migration(212, "create take_profit_day, take_profit_variant, take_profit_trade and take_profit_decision: selling at the take-profit during the day on the long test and on paper, and the operator's word on it", CreateTakeProfitDay),
     ];
+
+    // Selling at the take-profit during the day, beside selling after a close: each half of each live rule's long test at each
+    // take-profit level, as the sums run walked it; the paper variants, one an account, each entered once; each variant's trades
+    // and its live account's, each stored once ended; and the operator's word at the monthly run that decides it. No row of any is
+    // updated or deleted, the triggers refusing both.
+    // see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
+    // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
+    const string CreateTakeProfitDay = @"
+        CREATE TABLE take_profit_day (
+            run_id       TEXT NOT NULL,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            family       TEXT NOT NULL,
+            half         TEXT NOT NULL CHECK (half IN ('long', 'recent')),
+            level        INTEGER NOT NULL CHECK (level >= 0),
+            multiple     REAL,
+            counted      INTEGER NOT NULL CHECK (counted >= 0),
+            close_edge   REAL,
+            day_edge     REAL,
+            in_the_day   INTEGER NOT NULL CHECK (in_the_day >= 0),
+            held_both    INTEGER NOT NULL CHECK (held_both >= 0),
+            left_out     INTEGER CHECK (left_out >= 0),
+            unread       INTEGER NOT NULL CHECK (unread >= 0),
+            PRIMARY KEY (run_id, index_code, family, half, level)
+        ) STRICT;
+
+        CREATE TRIGGER take_profit_day_takes_inserts_alone_on_change BEFORE UPDATE ON take_profit_day
+        BEGIN SELECT RAISE(ABORT, 'take_profit_day takes inserts alone.'); END;
+
+        CREATE TRIGGER take_profit_day_takes_inserts_alone_on_delete BEFORE DELETE ON take_profit_day
+        BEGIN SELECT RAISE(ABORT, 'take_profit_day takes inserts alone.'); END;
+
+        CREATE TABLE take_profit_variant (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            account      TEXT NOT NULL,
+            starts       TEXT NOT NULL,
+            run_id       TEXT NOT NULL,
+            UNIQUE (index_code, account)
+        ) STRICT;
+
+        CREATE TRIGGER take_profit_variant_takes_inserts_alone_on_change BEFORE UPDATE ON take_profit_variant
+        BEGIN SELECT RAISE(ABORT, 'take_profit_variant takes inserts alone.'); END;
+
+        CREATE TRIGGER take_profit_variant_takes_inserts_alone_on_delete BEFORE DELETE ON take_profit_variant
+        BEGIN SELECT RAISE(ABORT, 'take_profit_variant takes inserts alone.'); END;
+
+        CREATE TABLE take_profit_trade (
+            variant_id   INTEGER NOT NULL REFERENCES take_profit_variant (id),
+            ticker       TEXT NOT NULL,
+            listed       TEXT NOT NULL,
+            side         TEXT NOT NULL CHECK (side IN ('day', 'close')),
+            bought       TEXT NOT NULL,
+            buy          TEXT NOT NULL,
+            ended_on     TEXT NOT NULL,
+            sold_on      TEXT NOT NULL,
+            sale         TEXT NOT NULL,
+            result       REAL NOT NULL,
+            ended_by     TEXT NOT NULL,
+            in_the_day   INTEGER NOT NULL CHECK (in_the_day IN (0, 1)),
+            held_both    INTEGER NOT NULL CHECK (held_both IN (0, 1)),
+            run_id       TEXT NOT NULL,
+            PRIMARY KEY (variant_id, ticker, listed, side)
+        ) STRICT;
+
+        CREATE TRIGGER take_profit_trade_takes_inserts_alone_on_change BEFORE UPDATE ON take_profit_trade
+        BEGIN SELECT RAISE(ABORT, 'take_profit_trade takes inserts alone.'); END;
+
+        CREATE TRIGGER take_profit_trade_takes_inserts_alone_on_delete BEFORE DELETE ON take_profit_trade
+        BEGIN SELECT RAISE(ABORT, 'take_profit_trade takes inserts alone.'); END;
+
+        CREATE TABLE take_profit_decision (
+            id           INTEGER PRIMARY KEY,
+            press        TEXT NOT NULL CHECK (press IN ('day', 'close')),
+            pressed_at   TEXT NOT NULL
+        ) STRICT;
+
+        CREATE TRIGGER take_profit_decision_takes_inserts_alone_on_change BEFORE UPDATE ON take_profit_decision
+        BEGIN SELECT RAISE(ABORT, 'take_profit_decision takes inserts alone.'); END;
+
+        CREATE TRIGGER take_profit_decision_takes_inserts_alone_on_delete BEFORE DELETE ON take_profit_decision
+        BEGIN SELECT RAISE(ABORT, 'take_profit_decision takes inserts alone.'); END;";
 
     // How many trades each side of a stored test left out, on the proposals' tests, the registered rules' tests and the long
     // history's searches, and on the tests across the indices each index's own, as its rules' tests stored them. A row kept

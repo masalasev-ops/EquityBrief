@@ -1248,6 +1248,9 @@ static async Task<int> AfterNightRun(string[] args)
     using (RunningWork.Begin(store.DataRoot, RunningWork.AfterNight, waited: true))
     {
         written = await OrderChangesAfter(session, word: true);
+
+        // see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once
+        await new EquityBrief.Worker.Paper.TakeProfitPaper(clock, store.DatabaseFile, store.DataRoot).RunAsync(session, Console.Out);
     }
 
     using (RunningWork.Waiting(store.DataRoot, RunningWork.AfterNight))

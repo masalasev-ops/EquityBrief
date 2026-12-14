@@ -50,7 +50,7 @@ public partial class FixtureExpectations
 
     static string ExitChange(int exit) => LoopChange.OfHooks(new Dictionary<string, double>(StringComparer.Ordinal) { [RuleHooks.ExitParameter] = exit }).Json;
 
-    static void LoopRun(TemporaryStore store, string run, string index, string month) =>
+    internal static void LoopRun(TemporaryStore store, string run, string index, string month) =>
         store.Execute($"INSERT INTO loop_run (run_id, month, index_code, through, started_at, ended_at, folds) VALUES ('{run}', '{month}', '{index}', '2026-10-08', '2026-10-09T12:00:00Z', '2026-10-09T12:01:00Z', 5);");
 
     static void LoopProposed(TemporaryStore store, string run, string index, string family, string proposal, bool passed, string? change, int blocks = 19, double adjusted = 0.001, bool counted = false) =>

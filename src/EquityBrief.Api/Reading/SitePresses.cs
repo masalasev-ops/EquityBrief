@@ -54,6 +54,7 @@ public static class SitePresses
             new("approving a rule's change", SinglePageApp.LoopDecidePostRoute + $"{index}/{NoRule}/{NoRule}", Form(("proposal", NoRule), ("decision", "approve"))),
             new("approving a rule's restore", SinglePageApp.LoopRestorePostRoute + $"{index}/{NoRule}/0", Form()),
             new("promoting a variant", SinglePageApp.CasePostRoute + $"{index}/{NoRule}", Form(("variant", NoRule))),
+            new("deciding how every account takes profit", SinglePageApp.TakeProfitPostRoute, Form(("press", NoRule))),
             new("promoting a picker version", SinglePageApp.PickerPressRoute + $"{index}/{int.MaxValue}", Form()),
             new("asking the model to read an idea", SinglePageApp.IdeaBoxRoute, Form(("words", string.Empty))),
             new("confirming an idea", SinglePageApp.IdeaConfirmRoute + "0", Form()),

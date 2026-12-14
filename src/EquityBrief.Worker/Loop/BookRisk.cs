@@ -182,7 +182,7 @@ public static class BookRisk
 
     // Each live book on the index and its walk at a stop and take-profit or at none, the trades costed and the months, built as the
     // per-rule test builds it; a live S&P 400 or 600 heavyweights rule off its design's six settings is named with no walk.
-    public static IEnumerable<(string Family, string Rule, HeavyweightTape? Tape, Func<(double Moves, double Multiple)?, bool, TakeProfitPlacing, (IReadOnlyList<HeavyweightTrade> Costed, IReadOnlyList<(int Opens, double? Edge)> Months)>? Book)> LiveBooks(
+    public static IEnumerable<(string Family, string Rule, HeavyweightTape? Tape, LiveBookWalk? Book)> LiveBooks(
         IReadOnlyList<RegisterRow> standing, string index, HeavyweightLay heavyweights, QualityLay? quality, ImprovingLay? improving)
     {
         foreach (var row in standing.Where(row => FamilyRecords.IsLive(row.Candidate)).OrderBy(row => row.Id))
@@ -196,9 +196,9 @@ public static class BookRisk
                     var setting = RuleTests.SettingOf(p);
                     var words = row.Rule;
 
-                    yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing) =>
+                    yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing, day) =>
                     {
-                        var book = heavyweights.BookOf(setting, words, stops, half, placing);
+                        var book = heavyweights.BookOf(setting, words, stops, half, placing, day);
 
                         return (book.Costed, book.Months);
                     });
@@ -219,9 +219,9 @@ public static class BookRisk
                             : heavyweights.RebalancesB(own.Window, own.Industries, own.Members, own.Quality, own.Floors);
                         var exit = own.Setting?.Exit ?? HeavyweightExit.Drop;
 
-                        yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing) =>
+                        yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing, day) =>
                         {
-                            var book = heavyweights.BookFrom(rebalances, exit, own.Key, stops, half, placing);
+                            var book = heavyweights.BookFrom(rebalances, exit, own.Key, stops, half, placing, day);
 
                             return (book.Costed, book.Months);
                         });
@@ -232,9 +232,9 @@ public static class BookRisk
                     }
                     else
                     {
-                        yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing) =>
+                        yield return (HeavyweightRule.Name, row.Candidate, heavyweights.Tape, (stops, half, placing, day) =>
                         {
-                            var book = heavyweights.Book(six, designA, stops, half, placing);
+                            var book = heavyweights.Book(six, designA, stops, half, placing, day);
 
                             return (book.Costed, book.Months);
                         });
@@ -247,9 +247,9 @@ public static class BookRisk
                 {
                     var setting = QualityCandidate.SettingsOf(p);
 
-                    yield return (QualityRule.Name, row.Candidate, quality.Tape, (stops, half, placing) =>
+                    yield return (QualityRule.Name, row.Candidate, quality.Tape, (stops, half, placing, day) =>
                     {
-                        var book = quality.Book(setting, stops: stops, half: half, placing: placing);
+                        var book = quality.Book(setting, stops: stops, half: half, placing: placing, day: day);
 
                         return (book.Costed, book.Months);
                     });
@@ -260,9 +260,9 @@ public static class BookRisk
                 {
                     var setting = ImprovingCandidate.SettingsOf(p);
 
-                    yield return (ImprovingRule.Name, row.Candidate, improving.Tape, (stops, half, placing) =>
+                    yield return (ImprovingRule.Name, row.Candidate, improving.Tape, (stops, half, placing, day) =>
                     {
-                        var book = improving.Book(setting, stops: stops, half: half, placing: placing);
+                        var book = improving.Book(setting, stops: stops, half: half, placing: placing, day: day);
 
                         return (book.Costed, book.Months);
                     });

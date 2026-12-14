@@ -344,6 +344,13 @@ public partial class ComponentAccess
         CheckReach.Key(Scope.MatrixTable, "Verdict sums"),
     ];
 
+    // The paper variants selling at the take-profit during the day.
+    internal static string[] TakeProfitPaperRows =>
+    [
+        CheckReach.Key(Scope.CatalogueTable, "Take-profit paper"),
+        CheckReach.Key(Scope.MatrixTable, "Take-profit paper"),
+    ];
+
     // The 24.19 correction's step that registers or walks the background variants waiting for a slot.
     internal static string[] WaitingVariantRows =>
     [
@@ -607,6 +614,7 @@ public partial class ComponentAccess
             .. SiteSweepKeeperRows,
             .. ReviewerDeskRows,
             .. VerdictSumsRows,
+            .. TakeProfitPaperRows,
 
             // The 3.1 correction, the chart's averages from the history pulled before the store's year.
             CheckReach.Key(Scope.CatalogueTable, "Chart averager"),

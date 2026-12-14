@@ -3910,6 +3910,7 @@ async Task<IResult> HomeAsync(
         // see: Reached today keeps a day's rows until the next trading day's first check, with what the night recorded for each and a picker for any earlier day
         Reached = copying || pastNight is not null ? null : await read.ReachedAsync(reading.Code, app.Services.GetRequiredService<IClock>().UtcNow, app.Services.GetRequiredService<IClock>().SessionZone, settings: StatusSettings()),
         Today = copying ? null : app.Services.GetRequiredService<IClock>().SessionDateAt(app.Services.GetRequiredService<IClock>().UtcNow),
+        TakeProfitDecided = !copying && await read.TakeProfitWordAsync() is not null,
 
         // From the operator's order of 2026-11-14 the cards of the stocks a setup's rules met again while a trade holds them.
         HeldAgain = heldAgain,
@@ -4744,7 +4745,28 @@ app.MapGet("/screens/loop/case", async (HttpRequest request, ReadApi read, Singl
     var (tested, passed) = await read.IdeasTestedAsync();
     var (presses, answers) = await read.PromotionSwapsAsync();
 
-    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers)), within, selector, await LoopFrameAsync(read, within)), "text/html; charset=utf-8");
+    return Results.Content(page.CaseRegion(new PromotionPageView(night, read.FrozenUntil(), rows, tested, passed, await read.CaseWordsAsync(), EquityBrief.Core.Paper.PromotionSwaps.States(presses, answers)) { TakeProfit = new(await read.TakeProfitAccountsAsync(), await read.TakeProfitWordAsync(), read.TakeProfitCanBeDecided) }, within, selector, await LoopFrameAsync(read, within)), "text/html; charset=utf-8");
+});
+
+// The operator's word on selling at the take-profit during the day, refused before the monthly run that decides it.
+// see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+app.MapPost(SinglePageApp.TakeProfitPostRoute, async (HttpRequest request, ReadApi read) =>
+{
+    if (!FromAPage(request))
+    {
+        return Refused("nothing was decided");
+    }
+
+    var form = request.HasFormContentType ? await request.ReadFormAsync() : null;
+
+    if (form?["press"].ToString() is not (EquityBrief.Core.Paper.TakeProfitVariants.DuringTheDay or EquityBrief.Core.Paper.TakeProfitVariants.AfterAClose) || form is null)
+    {
+        return Said(false, "Nothing was decided: the press named neither way of selling.");
+    }
+
+    var written = await read.DecideTakeProfitAsync(form["press"].ToString() == EquityBrief.Core.Paper.TakeProfitVariants.DuringTheDay);
+
+    return Said(written.Written, written.Line);
 });
 
 // The AI judge's weekly reviews of the picker under the Improvement loop, for the index the bar's menu reads, newest first.
@@ -4977,7 +4999,12 @@ app.MapGet("/screens/ledger", async (HttpRequest request, ReadApi read, MarkRend
 // how many ideas its notebook holds.
 // see: The Improvement loop stands on one row of tabs and opens on the month in one line, one strategy at a time by its pill
 static async Task<LoopFrame> LoopFrameAsync(ReadApi read, UniverseChoice reading) =>
-    new(await read.LoopMonthsAsync(reading.Code), await read.MonthlyRunsAsync(), Ideas: await read.NotebookCountAsync(reading.Code));
+    new(await read.LoopMonthsAsync(reading.Code), await read.MonthlyRunsAsync(), Ideas: await read.NotebookCountAsync(reading.Code))
+    {
+        Night = await read.NewestNightAsync(),
+        TakeProfit = [.. (await read.TakeProfitAccountsAsync()).Where(account => account.Index == reading.Code)],
+        TakeProfitWord = await read.TakeProfitWordAsync(),
+    };
 
 app.MapGet("/screens/loop", async (HttpRequest request, ReadApi read, MarkRenderer marks, SinglePageApp page, StoreLocation store) =>
 {

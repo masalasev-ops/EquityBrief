@@ -180,7 +180,8 @@ public sealed class QualityLay
         Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null,
         (double Moves, double Multiple)? stops = null,
         bool half = false,
-        TakeProfitPlacing placing = TakeProfitPlacing.Turned)
+        TakeProfitPlacing placing = TakeProfitPlacing.Turned,
+        HoldingStep? during = null)
     {
         var trades = new List<HeavyweightTrade>();
         var rebalances = new Dictionary<int, HeavyweightRebalance>();
@@ -225,7 +226,7 @@ public sealed class QualityLay
                     End(name, session - 1, QualityFamily.LeftTheIndex);
                 }
                 else if (session > open[name] && exits.TryGetValue(name, out var placed) && !double.IsNaN(tape.Close[name][session])
-                    && BookHalf.Step(tape.Close[name][session], tape.Close[name][open[name]], placed, half, halves.ContainsKey(name)) is var step
+                    && (during?.Invoke(name, open[name], session, placed, halves.ContainsKey(name)) ?? BookHalf.Step(tape.Close[name][session], tape.Close[name][open[name]], placed, half, halves.ContainsKey(name))) is var step
                     && (step.Ended is not null || step.SoldHalf))
                 {
                     if (step.SoldHalf)
@@ -301,9 +302,9 @@ public sealed class QualityLay
 
     // One setting's book: its walk, each holding and its members bought at the open after its reshuffle and the holding
     // charged its round trip, and its months.
-    public QualityBook Book(QualitySettings setting, bool soldUnderAverage = false, Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned)
+    public QualityBook Book(QualitySettings setting, bool soldUnderAverage = false, Func<int, IReadOnlyList<int>, IReadOnlyList<int>>? arrange = null, (double Moves, double Multiple)? stops = null, bool half = false, TakeProfitPlacing placing = TakeProfitPlacing.Turned, DayExits? day = null)
     {
-        var (trades, rebalances) = Walk(tape, reshuffles, readings, filings, setting, soldUnderAverage || setting.SoldUnderAverage, arrange, stops, half, placing);
+        var (trades, rebalances) = Walk(tape, reshuffles, readings, filings, setting, soldUnderAverage || setting.SoldUnderAverage, arrange, stops, half, placing, day is null ? null : day.Step);
         var holdings = trades
             .Select(trade => new BookHolding(
                 trade.Entry,
@@ -315,7 +316,7 @@ public sealed class QualityLay
                 (from, to) => CutReturn(rebalances[trade.Entry].Sectors[0].Cut, from, to, bought: from == trade.Entry)))
             .ToArray();
 
-        return new QualityBook(setting, trades, [.. trades.Select(trade => Costed(trade, rebalances))], BookMonths.Edges(reshuffles, holdings));
+        return new QualityBook(setting, trades, [.. trades.Select(trade => Costed(trade, rebalances))], BookMonths.Edges(reshuffles, day is null ? holdings : [.. trades.Zip(holdings, day.Read)]));
     }
 
     // A holding and its members at the open after its reshuffle, less its round trip where its stock holds a bar on both

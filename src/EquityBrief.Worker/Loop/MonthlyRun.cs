@@ -4,6 +4,7 @@ using EquityBrief.Core.Components;
 using EquityBrief.Core.Configuration;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Time;
 using EquityBrief.Data;
 using EquityBrief.Worker.Cards;
@@ -63,6 +64,9 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
             new StoreTouch(Store.LoopRuleYear, Touch.Read),
             new StoreTouch(Store.LoopDecision, Touch.Read),
             new StoreTouch(Store.ReadingPin, Touch.Read),
+            new StoreTouch(Store.TakeProfitDay, Touch.Read),
+            new StoreTouch(Store.TakeProfitVariant, Touch.Read),
+            new StoreTouch(Store.TakeProfitTrade, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: []);
@@ -273,6 +277,15 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
             if (await command.ExecuteScalarAsync(cancellation) is string day)
             {
                 cutoff = DateOnly.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
+
+        // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+        if (month == TakeProfitDue.DecidedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
+        {
+            foreach (var line in TakeProfitSaid.Report(await new PaperReads(databaseFile).TakeProfitAccountsAsync(), clock.SessionDateAt(clock.UtcNow)))
+            {
+                text.AppendLine(line);
             }
         }
 

@@ -13,11 +13,18 @@ public sealed record CaseWordsLine(string For, string Against, string Model, Dat
 // A variant's words: the newest answer, and the earlier ones kept as the case's history, newest first.
 public sealed record CaseWordsView(CaseWordsLine Newest, IReadOnlyList<CaseWordsLine> Earlier);
 
+// The decision on selling at the take-profit during the day: each account's long test and paper records, the operator's newest
+// word, and whether a press counts today.
+public sealed record TakeProfitEntryView(IReadOnlyList<TakeProfitAccount> Accounts, TakeProfitWord? Word, bool CanBeDecided);
+
 // The case for promotion's page: the night it is read for, the day the rule freeze ends while the day falls inside it, every
 // running revision with its variants, the ideas the monthly runs have tested to date with those that passed, and the local
 // model's words over each stored case by its variant, and from 24.23 each Promote pressed with its state.
 public sealed record PromotionPageView(DateOnly? Night, DateOnly? FrozenUntil, IReadOnlyList<PromotionRowView> Rows, int Tested, int Passed, IReadOnlyDictionary<string, CaseWordsView>? Words = null, IReadOnlyList<EquityBrief.Core.Paper.PromotionState>? Promotions = null)
 {
+    // What the decision due at the monthly run is read from, none given drawing every account as not tested and not trading.
+    public TakeProfitEntryView TakeProfit { get; init; } = new([], null, false);
+
     // The night a press waiting now runs from: the session after the newest night, named again each time the page is read.
     public DateOnly? NextNight => Night is { } night ? EquityBrief.Core.Paper.PromotionSwaps.NextNight(night) : null;
 
@@ -76,7 +83,7 @@ public sealed partial class SinglePageApp
         // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
         region.Append(Cards.Computed(
             "Improvement loop · " + CaseName,
-            TakeProfitDueBody(view.Rows),
+            TakeProfitDueBody(view.Rows, view.TakeProfit, view.Night),
             title: Escaped(EquityBrief.Core.Paper.TakeProfitDue.Title),
             lede: Escaped(TakeProfitDueLede),
             region: "take-profit-due",
@@ -395,29 +402,86 @@ public sealed partial class SinglePageApp
             : string.Create(CultureInfo.InvariantCulture, $"{Signed(figure)} over {record.Closed} closed");
 
     // What the decision due at the monthly run is, said over its entry.
-    public const string TakeProfitDueLede = "Today every account sells at the next open after a close at or above its take-profit. At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways: selling during the day fills in once its long test has run and its paper variant trades, and the press that decides it is drawn here from that run.";
+    public const string TakeProfitDueLede = "Today every account sells at the next open after a close at or above its take-profit. At the run of 6 Feb 2027 you decide whether every account, the AI stock picker's among them, sells at the take-profit during the day instead, as a sell order at a broker would. Beside each running revision stand its long test and its paper record both ways. A day whose range held both the stop and the take-profit counts as the stop, and the stop itself still sells after a close.";
 
-    // Each index's running revisions, each with its long test and its paper record selling after a close, beside selling at the
-    // take-profit during the day, not tested and not trading until its long test and its paper variant are built.
-    public static string TakeProfitDueBody(IReadOnlyList<PromotionRowView> rows)
+    public const string TakeProfitPostRoute = "/loop/take-profit";
+
+    // What a paper variant's record is read with, so neither is read as the whole of its account's.
+    public const string TakeProfitPaperReads = "The long test's two figures are over the same trades, after what each would have cost and against its index. The paper figures are before costs, over the trades listed since the variant started, its account's beside it. A book's variant buys a stock again only when its book does, and the AI stock picker has no long test because its picks begin in November 2026.";
+
+    // Each index's accounts, its running revisions and the AI stock picker: each one's long test and paper record selling after a
+    // close, beside selling at the take-profit during the day; then the one control that decides it for every account.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    public static string TakeProfitDueBody(IReadOnlyList<PromotionRowView> rows, TakeProfitEntryView? entry = null, DateOnly? night = null)
     {
+        var read = entry ?? new TakeProfitEntryView([], null, false);
+        var on = night ?? DateOnly.MaxValue;
         var html = new StringBuilder();
 
-        foreach (var index in rows.Where(row => row.Revision is not null).GroupBy(row => row.IndexName))
+        TakeProfitAccount AccountOf(string index, string account) =>
+            read.Accounts.FirstOrDefault(one => one.Index == index && one.Account == account) ?? new TakeProfitAccount(index, account, [], [], null);
+
+        foreach (var index in rows.Where(row => row.Revision is not null).GroupBy(row => (row.Index, row.IndexName)))
         {
-            html.Append($"<h3 class=\"lm-h\">{Escaped(index.Key)}</h3><div class=\"tbl-wrap\"><table class=\"lm-table tp-due\" data-index=\"{Escaped(index.Key)}\"><thead><tr><th>Setup</th><th>Running revision</th><th>Long test, selling after a close</th><th>Paper record, selling after a close</th><th>Long test, selling during the day</th><th>Paper record, selling during the day</th></tr></thead><tbody>");
+            html.Append($"<h3 class=\"lm-h\">{Escaped(index.Key.IndexName)}</h3><div class=\"tbl-wrap\"><table class=\"lm-table tp-due\" data-index=\"{Escaped(index.Key.IndexName)}\"><thead><tr><th>Setup</th><th>Running revision</th><th>Long test, selling after a close</th><th>Paper record, selling after a close</th><th>Long test, selling during the day</th><th>Paper record, selling during the day</th></tr></thead><tbody>");
 
             foreach (var row in index)
             {
+                var account = AccountOf(row.Index, row.Family);
+
                 html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
                 html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, row.Long))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
-                html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"untested\">{EquityBrief.Core.Paper.TakeProfitDue.NotTested}</td><td data-h=\"Paper record, selling during the day\" data-during=\"not-trading\">{EquityBrief.Core.Paper.TakeProfitDue.NotTrading}</td></tr>");
+                html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}>{(account.Long.Count + account.Recent.Count == 0 ? TakeProfitDue.NotTested : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
             }
 
+            var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
+
+            html.Append($"<tr data-family=\"{TakeProfitVariants.Picker}\"><td data-h=\"Setup\">The AI stock picker</td><td data-h=\"Running revision\">As it picks now</td><td data-h=\"Long test, selling after a close\">{Escaped(TakeProfitDue.NoLongTest)}</td>");
+            html.Append($"<td data-h=\"Paper record, selling after a close\">{Escaped(picker.Paper is { } kept && PromotionRule.Record(false, kept.Close, kept.Starts, on) is { Closed: > 0 } made ? Record(false, made) : "none yet")}</td>");
+            html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"no-long-test\">{Escaped(TakeProfitDue.NoLongTest)}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(picker)}>{TakeProfitPaper(picker, on)}</td></tr>");
             html.Append("</tbody></table></div>");
         }
 
-        return html.Length > 0 ? html.ToString() : "<p class=\"degraded\">No running revision is stored yet.</p>";
+        return html.Length > 0
+            ? $"{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}"
+            : "<p class=\"degraded\">No running revision is stored yet.</p>";
+    }
+
+    static string TakeProfitTested(TakeProfitAccount account) => $" data-during=\"{(account.Long.Count + account.Recent.Count == 0 ? "untested" : "tested")}\"";
+
+    static string TakeProfitTrading(TakeProfitAccount account) => $" data-during=\"{(account.Paper is null ? "not-trading" : "trading")}\"";
+
+    // The long test selling during the day: each half's sentence against its close-based figure, and its counts beneath.
+    static string TakeProfitLong(TakeProfitAccount account)
+    {
+        var marks = string.Concat(new[] { ("long", account.Long), ("recent", account.Recent) }.Select(half =>
+            half.Item2.FirstOrDefault(level => level.Level == 0) is { } own
+                ? $"<span{StoredFigures.Mark(StoredFigures.Row(StoredFigures.TakeProfitDay, account.Index, account.Account, half.Item1), ("day_edge", own.Day), ("close_edge", own.Close))}></span>"
+                : string.Empty));
+
+        return $"{marks}{Escaped(string.Join(" ", TakeProfitSaid.Long(account)))}<small class=\"tp-counts\">{Escaped(string.Join(" ", TakeProfitSaid.Counts(account)))}</small>";
+    }
+
+    static string TakeProfitPaper(TakeProfitAccount account, DateOnly night) =>
+        account.Paper is null ? TakeProfitDue.NotTrading : $"<b>{TakeProfitVariants.Label}.</b> {Escaped(TakeProfitSaid.Paper(account, night))}";
+
+    // The one press the decision takes, for every account at once: refused until the monthly run that decides it, and the word
+    // given stated over it.
+    static string TakeProfitControl(TakeProfitEntryView entry)
+    {
+        var disabled = entry.CanBeDecided ? string.Empty : " disabled";
+        var due = TakeProfitDue.DecidedAt;
+        var word = entry.Word is { } given
+            ? $"<p data-take-profit-word=\"{(given.DuringTheDay ? TakeProfitVariants.DuringTheDay : TakeProfitVariants.AfterAClose)}\"><b>Pressed on {Day(EquityBrief.Core.Time.SessionZones.NewYorkDay(given.At))}.</b> {Escaped(given.DuringTheDay ? TakeProfitDue.Chosen : TakeProfitDue.KeptAsItIs)}</p>"
+            : string.Empty;
+
+        string Form(string press, string words, string look) =>
+            $"<form class=\"loop-press\" method=\"post\" action=\"{TakeProfitPostRoute}\" data-loop-key=\"take-profit\"><input type=\"hidden\" name=\"press\" value=\"{press}\"><button type=\"submit\"{look}{disabled}>{words}</button></form>";
+
+        return $"<div class=\"loop-decision\" data-loop-key=\"take-profit\" data-take-profit-control=\"{(entry.CanBeDecided ? "open" : "refused")}\">{word}<div class=\"lm-buttons\">"
+            + Form(TakeProfitVariants.DuringTheDay, "Sell at the take-profit during the day", string.Empty)
+            + Form(TakeProfitVariants.AfterAClose, "Keep selling after a close", " class=\"btn-2\"")
+            + $"</div><p class=\"lm-small\">{Escaped(entry.CanBeDecided ? "One press decides it for every account, the AI stock picker's among them. Your newest press is the one that stands." : $"Refused until the monthly run of {Day(due)}. One press then decides it for every account, the AI stock picker's among them.")}</p><p class=\"loop-said\" aria-live=\"polite\"></p></div>";
     }
 
     static string LongFigure(bool book, PromotionLong? figure) =>

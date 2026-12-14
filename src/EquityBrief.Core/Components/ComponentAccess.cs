@@ -317,6 +317,12 @@ public enum Store
     VerdictMarket,
     // Each live rule's revisions with what changed going into each and why, as the newest sums run worked them.
     VerdictRevision,
+    // Selling at the take-profit during the day: each live rule's long test as the newest sums run worked it, the paper variants
+    // with their trades and their live accounts' over the same nights, and the operator's word on it, which no rule reads.
+    TakeProfitDay,
+    TakeProfitVariant,
+    TakeProfitTrade,
+    TakeProfitDecision,
     // Every plan's and trade's state on each index as the night's order changes worked it, one row a plan.
     PlanState,
     RunLog,

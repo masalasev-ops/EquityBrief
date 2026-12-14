@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/RUNBOOK.md - selling at the take-profit during the day, at 24.61
+Authorised by: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop; Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once; Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+
+Was, 15.27's row Every running revision against its variants, its last clause, now a row of its own naming what stands in each cell: "and from 24.59 above them a standing entry titled "Due at the run of 6 Feb 2027: every account sells at the take-profit during the day, like a broker order"; in it a table an index naming each setup's running revision beside its long-test result and its paper record selling after a close and the same two selling during the day; the last two reading "Not tested yet" and "Not trading yet" until the stage that builds the long test and the paper variants; the promote control that run enables coming with that stage; and the Loop page carrying the entry's title with a link to it, the run's report opening with it (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator)".
+Added: the catalogue's and the matrix's row Take-profit paper, the verdict sums' store in its row and the case's readers in theirs; a paragraph of 13.17 and a clause of its last; a clause of 15.20's row One strategy at a time; section 16's rows of the four stores; SCHEMA's four tables and their writers; and the runbook's paragraph with the query.
+Why: the entry said both ways were still to come, and 24.61 fills them.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html - a stop read for being too close from the price paid, at the 24.62 correction
 Authorised by: An account reads a stop for being too close from the price it pays, and an order waiting at a price is also read from that price before it is placed
 

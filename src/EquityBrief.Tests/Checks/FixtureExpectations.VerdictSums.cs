@@ -48,6 +48,7 @@ public partial class FixtureExpectations
         "src/EquityBrief.Core/Verdicts/VerdictWait.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSums.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictWalks.cs",
+        "src/EquityBrief.Worker/Verdicts/VerdictWalks.TakeProfitDay.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictProof.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictSplits.cs",
         "src/EquityBrief.Worker/Verdicts/VerdictBeta.cs",
@@ -473,8 +474,31 @@ public partial class FixtureExpectations
         Assert.Equal(0L, Scalar(store, $"SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}' AND half <> 'recent';"));
         Assert.Equal(["account|53", "fund|53"], Query(store, $"SELECT line, COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}' GROUP BY line ORDER BY line;"));
         Assert.Equal(
-            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}');"),
+            Scalar(store, $"SELECT (SELECT COUNT(*) FROM treasury_bill WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_account WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_trade WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_week WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_year WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_market WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM verdict_revision WHERE run_id = '{firstRun}') + (SELECT COUNT(*) FROM take_profit_day WHERE run_id = '{firstRun}');"),
             Scalar(store, $"SELECT rows_written FROM run_log WHERE run_id = '{firstRun}';"));
+
+        // The half walked again selling at the take-profit during the day is stored beside it, its figure after a close the record
+        // box's own since every pick walked again, and no half the run did not walk stores one. The plan names no multiple to take
+        // profit at, so it has one level, and the rule's own target is what it sells at during a day. Worked by hand, the pick
+        // of 30 July bought at 142.62 over a stop 7.10 under it aims at 150.44, which the high of 6 August reaches, where its
+        // close first past it on the 10th sold it at the next open of 152.06: 1.62 less, over the 7.10 it risked.
+        // see: A take-profit during the day fills at its price or at an open past it, and a day holding both the stop and the take-profit counts as the stop
+        var level = Assert.Single(recent.Days!.Levels);
+
+        Assert.Equal(0, recent.Days.Unread);
+        Assert.Equal(recent.Edge!.Value, level.Close!.Value, 12);
+
+        var reached = Assert.Single(recent.Picks, pick => pick.Ticker == "HHH").Day!;
+
+        Assert.Equal(1.62 / 7.10, reached.Close!.Value - reached.Levels[0]!.Edge!.Value, 9);
+        Assert.Equal(5, level.InTheDay);
+        Assert.Equal(recent.Picks.Where(pick => pick.Day is not null).Sum(pick => pick.Day!.Levels[0]!.Edge!.Value) / 11, level.Day!.Value, 12);
+        Assert.All(recent.Picks.Where(pick => pick.Day is { } day && !day.Levels[0]!.InTheDay), pick => Assert.Equal(pick.Edge!.Value, pick.Day!.Levels[0]!.Edge!.Value, 12));
+        Assert.Equal(
+            [FormattableString.Invariant($"GSPC|pullback|recent|0|{recent.Counted}|5|0|0|{recent.Days.LeftOut}")],
+            Query(store, $"SELECT index_code, family, half, level, counted, in_the_day, held_both, unread, left_out FROM take_profit_day WHERE run_id = '{firstRun}';"));
+        Assert.Equal(recent.Edge!.Value, SumsReal(store, $"SELECT close_edge FROM take_profit_day WHERE run_id = '{firstRun}';")!.Value, 12);
+        Assert.Equal(level.Day.Value, SumsReal(store, $"SELECT day_edge FROM take_profit_day WHERE run_id = '{firstRun}';")!.Value, 12);
 
         // A second run a week on stores no bill again and asks the Treasury each year, the one refused before among them.
         Assert.Equal(0, await new VerdictSums(SumsClock(7), store.DatabaseFile, store.Root, fixture).RunAsync(proof: false, new StringWriter()));
@@ -497,7 +521,7 @@ public partial class FixtureExpectations
         Assert.Equal(1L, Scalar(store, $"SELECT COUNT(*) FROM verdict_account WHERE run_id = '{thirdRun}' AND half = 'recent' AND sharpe IS NOT NULL;"));
 
         // Every table of the sums refuses an update and a delete.
-        foreach (var table in new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week" })
+        foreach (var table in new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "take_profit_day" })
         {
             Assert.ThrowsAny<SqliteException>(() => store.Execute($"UPDATE {table} SET run_id = 'moved';"));
             Assert.ThrowsAny<SqliteException>(() => store.Execute($"DELETE FROM {table};"));
@@ -506,7 +530,7 @@ public partial class FixtureExpectations
         // A proof run writes its page under the data root and no row of the store.
         string Counts() => string.Join(
             "|",
-            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "verdict_revision", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
+            new[] { "treasury_bill", "verdict_account", "verdict_trade", "verdict_week", "verdict_year", "verdict_market", "verdict_revision", "take_profit_day", "run_log" }.Select(table => Scalar(store, $"SELECT COUNT(*) FROM {table};").ToString(CultureInfo.InvariantCulture)));
 
         var before = Counts();
         var proof = new StringWriter();

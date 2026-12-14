@@ -2647,6 +2647,21 @@ dotnet run --project src/EquityBrief.Worker -- fill-odds --index GSPC --word
 
 The off-peak run writes the newest night's order changes where no run wrote any, `order-changes --missing`, as its first step and before the next open (see: The night's order changes are written whatever the picker's process meets, and the off-peak run writes a night no run wrote); by hand it writes nothing where a run already wrote them.
 
+**Selling at the take-profit during the day, from 24.61.** Nothing is run by hand for it. The work after the night runs the `take-profit-paper` stage straight after the order changes: it enters each live account's variant once, stores each trade of the variants and of their accounts once ended, and writes one row on the run log naming how many of each (see: Each live account has a paper variant selling at the take-profit during the day, kept apart from the register and entered once). The long test selling during the day is walked by `verdict-sums` beside each rule's own halves, so it is refreshed on Saturdays and after each monthly run. Each rule's two figures on every index, as the case for promotion's entry draws them, are read with:
+
+```sql
+SELECT index_code, family, half, multiple, counted, close_edge, day_edge, left_out
+FROM take_profit_day
+WHERE level = 0 AND run_id = (
+    SELECT run_id FROM run_log
+    WHERE stage = 'verdict-sums' AND outcome IN ('ok', 'partial')
+      AND EXISTS (SELECT 1 FROM take_profit_day AS held WHERE held.run_id = run_log.run_id)
+    ORDER BY rowid DESC LIMIT 1)
+ORDER BY index_code, family, half;
+```
+
+The operator's press on the case for promotion is refused until 6 Feb 2027 and stored from then; the accounts change with the build made on it (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator).
+
 **The site sweep, from 24.56.** Once the work after the night has kept the night's picks proof it runs the worker's `site-sweep`, which starts the read surface built in the night's copy with the same verb: the surface draws the main pages inside its own process and no other, each index's thirteen screens as first opened, the nine all three share and each running rule's own page, following no link and making no press, holds each to the sweep's rules, says how many of their counts and links lead to a page it does not draw and so were not checked, and keeps its result under the data root as `site-sweep.json`, and the worker stores it as the night's row of `site_sweep`, a night whose sweep left no result for it as not run, and sends one phone message where it was not clean and a topic is saved; past 4 hours the sweep's process is stopped and the night kept as not run (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules) (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own). The Run page's board keeps it a row of its own beside the sweep of every page's, and Home and the Run page open on a banner for each whose findings stand: the sweep of every page's stay until a newer one has finished clean. By hand the sweep is the one of every page, the newest night's and the twenty before it, as after a merge that changes pages, from `main` and while nothing else runs:
 
 ```

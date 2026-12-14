@@ -5810,6 +5810,35 @@ internal static class Scope
             Verdict.Pass,
             "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, a constructed book's four revisions worked by hand, each walked change's answer counted off its setups by hand, each revision's trades and result read against the rule page's earlier revisions table over the same accounts, and over a constructed store a revision with no reason line stored reading no reason recorded",
             ByMigration),
+        // Selling at the take-profit during the day: the paper step, its stores and the decision's entry on the case for promotion.
+        [CheckReach.Key(CatalogueTable, "Take-profit paper")] = new Scoped(
+            Verdict.Pass,
+            "the class declares the variants, the trades, the bars and the books' holdings it reads and the variants, the trades and the run log it writes, each reconciled against the row; and over constructed stores each live account entered once, its trades and its account's stored once ended at figures worked by hand, and every other table as it was before the step ran",
+            ByAccess),
+        [CheckReach.Key(MatrixTable, "Take-profit paper")] = new Scoped(
+            Verdict.Pass,
+            "every cell of the row is asserted against the declaration, the blanks included",
+            ByAccess),
+        [CheckReach.Key(StoresTable, "Take-profit long tests")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store a walked half's level stored under its run, its figure after a close the record box's own and one pick's two sales worked by hand",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Take-profit variants")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over constructed stores each live account entered once on the first night and again on none after it",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Take-profit trades")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over constructed stores each ended trade of a variant and of its account stored once at the sale and the result worked by hand",
+            ByMigration),
+        [CheckReach.Key(StoresTable, "Take-profit decisions")] = new Scoped(
+            Verdict.Pass,
+            "the table's columns and types are asserted against SCHEMA.md, an update and a delete refused, and over a constructed store no press written the day before the run that decides it and each written from it",
+            ByMigration),
+        [CheckReach.Key("15.27 The case for promotion", "The decision on selling at the take-profit during the day")] = new Scoped(
+            Verdict.Pass,
+            "over a constructed store the entry read back above every running revision with both ways of selling beside each other, the level that tests better, what was left out and the nights on paper, and the AI stock picker's row; its control drawn unpressable and refused the day before the run that decides it, written from that day with the newest press over it; and the run's report opening with it",
+            ByReadSurface),
         [CheckReach.Key(LimitsTable, "The live line's wait")] = new Scoped(
             Verdict.Pass,
             "an account's figures over a constructed year held back a week short of the wait and drawn at it, worked by hand, and the figure read off the document against its constant",
@@ -8820,6 +8849,7 @@ internal static class Scope
         [CheckReach.Key("15.27 The case for promotion", "Every running revision against its variants")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "A case")] = "24.17",
         [CheckReach.Key("15.27 The case for promotion", "No case")] = "24.17",
+        [CheckReach.Key("15.27 The case for promotion", "The decision on selling at the take-profit during the day")] = "24.61",
         [CheckReach.Key("15.29 The AI judge's review", "The newest week")] = "24.34",
         [CheckReach.Key("15.29 The AI judge's review", "Earlier weeks")] = "24.34",
         [CheckReach.Key("15.29 The AI judge's review", "No review yet")] = "24.34",
