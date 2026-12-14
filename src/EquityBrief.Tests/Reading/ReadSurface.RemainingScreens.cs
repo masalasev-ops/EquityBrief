@@ -334,12 +334,13 @@ public partial class ReadSurface
     }
 
     [Fact]
-    public void TheLearnedScoreIsNamedByTheMonthItWasFittedWithItsHashUnderThePointer()
+    public void TheLearnedScoreIsNamedByTheMonthItWasFittedWithItsHashDrawnNowhere()
     {
         var proposals = new[] { new LoopProposalRow("pullback", RidgeScore.Proposal + ", ranked 1", "the score", "today", "risks", 400, 19, 0.5, false, false, 4, 1, 0.1, true, 0.1, 2, false) };
         var drawn = new MarkRenderer().LoopScore("pullback", proposals, new LoopModelRow("pullback", new DateOnly(2026, 9, 1), 1200, "a1b2c3d4e5f6", "the weights"), [], "2026-10");
 
-        Assert.Contains("data-hash=\"a1b2c3d4e5f6\" title=\"a1b2c3d4e5f6\"><b>The learned score, fitted October 2026.</b>", drawn, StringComparison.Ordinal);
+        Assert.Contains("data-hash=\"a1b2c3d4e5f6\"><b>The learned score, fitted October 2026.</b>", drawn, StringComparison.Ordinal);
+        Assert.DoesNotContain("a1b2c3d4e5f6", System.Text.RegularExpressions.Regex.Replace(drawn, " data-hash=\"[^\"]*\"", string.Empty), StringComparison.Ordinal);
     }
 
     [Fact]

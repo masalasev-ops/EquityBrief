@@ -15599,7 +15599,7 @@ The merge:  the checkpoint script and the phase report each record the commit th
             the remote is not the commit its gates ran over, and names both).
 No rule moved: no rule, register row, pin, pick, plan, order or account is touched, no stored row is changed and no migration is
             added.
-Tests:      seven new, and two gain what they hold. 4796 to 4803, read off the suite's own list.
+Tests:      seven new, and three gain what they hold. 4796 to 4803, read off the suite's own list.
 Mutated:    sixteen, the rule chosen before the run being that for each thing the stage adds the condition that makes it so is taken
             out or turned round: a change's words kept with their code; the sweep exempting no field and reading no title; no
             code put in a field; a stock named once a pick; the check reading an order its account did not take as bought; no

@@ -245,7 +245,7 @@ public partial class FixtureExpectations
             {
                 var close = (stock[one] * scale).ToString(CultureInfo.InvariantCulture);
 
-                store.Execute($"INSERT INTO {table} (ticker, session_date, open, high, low, close, volume, raw_close, {columns}) VALUES ('{ticker}', '{sessions[one]:yyyy-MM-dd}', '{close}', '{close}', '{close}', '{close}', 1000, '{close}', {tail});");
+                store.Execute($"INSERT INTO {table} (ticker, session_date, open, high, low, close, volume, raw_close, {columns}) VALUES ('{ticker}', '{SumsText(sessions[one])}', '{close}', '{close}', '{close}', '{close}', 1000, '{close}', {tail});");
             }
         }
 
