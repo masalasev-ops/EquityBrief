@@ -15316,7 +15316,9 @@ Built:      - A running rule's result over the long history was read off the sid
 No rule moved: no rule's file, register row, pin, pick, order or account is touched, and no migration is added.
 Measured:   the year-back read over constructed rows of the store's size, 600 stocks on two nights: 1.54 seconds before and 0.53
             after, the same rows. The pages' own times are the next sweep's to read.
-Tests:      four new and three widened. 4766 to 4770, read off the suite's own list.
+Tests:      four new and three widened. 4766 to 4770, read off the suite's own list. The first full run was red on one test:
+            the architecture's sentence on the result was written with commas, which made each of its clauses a claim of its
+            own. It is reworded.
 Mutated:    the rule, stated before the run: each thing the correction adds, one at a time. An answer let go by the store's
             write time; an ask not counted; a late bar read as a refetch; a refetch not looked for; a book left as a share; the
             benchmark's side read for the live rule; a variant's side first; the unit read off the month; the sweep reading
