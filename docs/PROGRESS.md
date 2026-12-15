@@ -15897,3 +15897,40 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main, on the operator's word, serving phase 24's sign-off and phase 25's;
             phase 25's sign-off, owed to a fresh session.
+
+### 24.63 - correction: an earlier night's pages held by the page opened, the picker's accounts walked once, and a night's stored stops held to its pages   2026-12-15
+
+Found:      by the sweep of every page over 772954ca, run by hand on the operator's word from 11:32 am to 12:51 pm ET on 15 Dec:
+            3,842 pages, 42,673 checks, 162 findings. 116 were the stop and the take-profit of 22 open holdings of the sector
+            heavyweights and Quality at a fair price, drawn as their books sell them and held to the state the night of 14 Dec
+            stored before the correction that reads them. 46 were pages past 3 seconds: 45 an earlier night's Home, Plans or Run
+            as drawn from nothing, which no reader waits for, and Paper trading's Accounts on the S&P 400 at 3.0 seconds.
+Ordered:    by the operator on 15 Dec, word for word in `prompts/2026-12-15-24.63-clean-sweep-fixes-order.md`.
+Built:      - Each earlier night's Home, Plans and Run is held to 3 seconds by the page opened, as Run and the three Homes are, its
+              drawing time kept as information, one line a kind of page and an index (see: An earlier night's Home, Plans and
+              Run are held to 3 seconds by the page opened as Run and the Homes are).
+            - Found while building it: the sweep never opened an earlier night's Run, since no page it follows links one, and held
+              it by its drawing alone. It now opens every night's three pages and holds each to every rule. The 21 nights' Run
+              pages, read from the operator's surface, were put through those rules first: none was found.
+            - The AI stock picker's view of an index, a thousand random accounts among what it walks, is worked once for Home,
+              Accounts and the picker's own pages until the store is next written, where each drawing walked it again (see: The
+              AI stock picker's accounts are walked once for every page that draws them until the store is next written).
+            - No code changes for the 116. A night's order changes run in the suite over a holding storing both store both, every
+              page drawing it states both, and the sweep finds nothing; the same page held to a state storing neither is found
+              twice, as the 116 were. They clear once a night has run on the merged main.
+No figure moved: nothing stored changes, no migration, and no rule, register row, pin, pick, order or trade is touched.
+Tests:      four new. 4825 to 4829, read off the suite's own list. The fixture's expectations are the night's rows and none moves, so
+            none is added.
+Mutated:    the rule, stated before the run: each thing the correction adds or leans on taken out, each held by its own test. The
+            sweep opening no earlier night's page; the fastest night named as the slowest; the picker's view kept under a name
+            leaving its night out; the state stored with no book's stop; a night's page the sweep never opened held by no drawing;
+            the picker's view walked again for every page. Six red, each restored. Not mutated: the sweep's verb handing the
+            nights' pages to the sweep, whose loss leaves each held by its drawing again, as before.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4829 of 4829 tests ran with none failed, migrations
+            0 to 215 with none pending, schema version 215, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main once a night has run on it, on the operator's word; phase 24's
+            sign-off and phase 25's, owed to a fresh session.

@@ -35,17 +35,34 @@ public static partial class SiteSweep
     // Each drawn past the limit is drawn again once nothing else runs and held by that second drawing, its first kept beside it; a
     // sweep stopped short says each slow by its first drawing, since it never drew it again.
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
-    public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main, IReadOnlyList<(string Address, TimeSpan Took)> again, bool alone, bool stopped) =>
+    // A night's Home, Plans or Run opened by its date answers from its drawing as Run and the Homes do, so each the sweep opened is
+    // held as they are; one it did not open is held by its drawing again.
+    // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+    public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main, IReadOnlyList<(string Address, TimeSpan Took)> again, bool alone, bool stopped, IReadOnlySet<string> opened) =>
     [
-        .. DrawnAgainAsked(main).Select(address => main.First(one => one.Address == address)).Select(one => stopped
+        .. DrawnAgainAsked(main, opened).Select(address => main.First(one => one.Address == address)).Select(one => stopped
             ? new SiteSweepFinding(NameOf(one.Address), IndexOf(one.Address, string.Empty), FilterOf(one.Address), SiteSweepResult.Slow,
                 string.Create(CultureInfo.InvariantCulture, $"it took {one.Took.TotalSeconds:0.0} seconds as first drawn after the night, past the {Limit.TotalSeconds:0} allowed, and the sweep stopped before drawing it again"))
             : Timed(AsDrawn(one), again.Where(drawn => drawn.Address == one.Address).Select(drawn => (TimeSpan?)drawn.Took).FirstOrDefault(), alone)),
     ];
 
-    // The main screens drawn again once nothing else runs: each past the limit as first drawn, Run and the Homes aside.
-    public static IReadOnlyList<string> DrawnAgainAsked(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
-        [.. main.Where(one => one.Took > Limit && !HeldByTheirAnswer.Contains(one.Address)).Select(one => one.Address).Distinct(StringComparer.Ordinal)];
+    // The main screens drawn again once nothing else runs: each past the limit as first drawn, Run and the Homes aside and each
+    // night's page the sweep opened by its date.
+    public static IReadOnlyList<string> DrawnAgainAsked(IReadOnlyList<(string Address, TimeSpan Took)> main, IReadOnlySet<string> opened) =>
+        [.. main.Where(one => one.Took > Limit && !HeldByTheirAnswer.Contains(one.Address) && !(OfANight(one.Address) && opened.Contains(one.Address))).Select(one => one.Address).Distinct(StringComparer.Ordinal)];
+
+    // A night's Home, Plans or Run as its address names it by its date.
+    static bool OfANight(string address) =>
+        NightIn().IsMatch(SiteCopy.PathOf(address))
+        && (address.StartsWith(SinglePageApp.HomeNightRoute, StringComparison.Ordinal)
+            || address.StartsWith(SinglePageApp.NightRoute, StringComparison.Ordinal)
+            || address.StartsWith(SinglePageApp.RunRoute, StringComparison.Ordinal));
+
+    // Each of them among the main screens drawn, with the index it draws, which the sweep of every page opens whether or not a
+    // page it follows links it: no page but the Run page itself links an earlier night's Run.
+    // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+    public static IReadOnlyList<(string Address, string Index)> NightsPages(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
+        [.. main.Where(one => OfANight(one.Address)).Select(one => (one.Address, IndexOf(one.Address, Universes.Large.Name)))];
 
     static Drawn AsDrawn((string Address, TimeSpan Took) one) =>
         new(one.Address, IndexOf(one.Address, string.Empty), FilterOf(one.Address), 200, string.Empty, one.Took, false);
@@ -69,7 +86,8 @@ public static partial class SiteSweep
     public static IReadOnlyList<string> HeldByTheirAnswer { get; } =
         [.. Universes.Offered.Select(index => OnIndex(SinglePageApp.HomeRoute, index)), SiteCopy.Canonical(SinglePageApp.RunRoute)];
 
-    // How long each of Run and the Homes took to draw in the background after the night, as information.
+    // How long each of Run and the Homes took to draw in the background after the night, as information; and for each night's
+    // pages opened by its date one line an index, the slowest night's drawing of how many, so eighty pages are four or five lines.
     public static IReadOnlyList<SiteSweepFinding> DrawnTimes(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
     [
         .. main.Where(one => HeldByTheirAnswer.Contains(one.Address)).Select(one => new SiteSweepFinding(
@@ -78,6 +96,15 @@ public static partial class SiteSweep
             FilterOf(one.Address),
             SiteSweepResult.Drawn,
             string.Create(CultureInfo.InvariantCulture, $"drawn in the background after the night in {one.Took.TotalSeconds:0.0} seconds"))),
+        .. main.Where(one => OfANight(one.Address))
+            .GroupBy(one => (Page: SiteSweepResult.NameOf(NameOf(one.Address)), Index: IndexOf(one.Address, Universes.Large.Name)))
+            .Select(nights => (nights.Key.Index, Slowest: nights.MaxBy(one => one.Took), Count: nights.Count()))
+            .Select(nights => new SiteSweepFinding(
+                NameOf(nights.Slowest.Address),
+                nights.Index,
+                FilterOf(nights.Slowest.Address),
+                SiteSweepResult.Drawn,
+                string.Create(CultureInfo.InvariantCulture, $"{nights.Count} {(nights.Count == 1 ? "night" : "nights")} drawn in the background after the night, the slowest, of {DateOnly.ParseExact(NightIn().Match(nights.Slowest.Address).Value, "yyyy-MM-dd", CultureInfo.InvariantCulture):d MMM}, in {nights.Slowest.Took.TotalSeconds:0.0} seconds"))),
     ];
 
     // A page answering with a drawing made before the last job that wrote the store finished, so a page answering at once is never
@@ -191,7 +218,8 @@ public static partial class SiteSweep
         Func<Task<bool>>? quiet = null,
         IReadOnlyList<(string Address, string Index)>? mainPages = null,
         TimeSpan? drawnAgainPast = null,
-        Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null)
+        Func<IReadOnlyCollection<string>, Task<IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>>>? figures = null,
+        IReadOnlyList<(string Address, string Index)>? nightsPages = null)
     {
         var drawn = new Dictionary<string, Drawn>(StringComparer.Ordinal);
         var order = new List<Drawn>();
@@ -223,6 +251,13 @@ public static partial class SiteSweep
         }
 
         foreach (var (address, index) in mainPages ?? MainPages(new Dictionary<string, IReadOnlyList<string>>()))
+        {
+            Enqueue(address, index);
+        }
+
+        // Each night's Home, Plans and Run by its date, which a sweep of the main pages draws none of.
+        // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+        foreach (var (address, index) in mainPages is null ? nightsPages ?? [] : [])
         {
             Enqueue(address, index);
         }

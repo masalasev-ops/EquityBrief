@@ -92,6 +92,48 @@ public partial class ReadSurface
         Assert.NotSame(once, await read.UniverseAsync("SML", day));
     }
 
+    // The AI stock picker's view of an index, every account of it walked, is built once for every page that asks for the same one:
+    // a second ask is answered with the first, and one for another index, account, night, part or for the read-only copy builds
+    // its own. Written to since, the store is read again.
+    // see: The AI stock picker's accounts are walked once for every page that draws them until the store is next written
+    [Fact]
+    public async Task ThePickersViewIsBuiltOnceForEveryPageThatAsksForTheSameOne()
+    {
+        using var store = new TemporaryStore().Migrated();
+        var read = new ReadApi(store.DatabaseFile, FixedClock.At(new DateTimeOffset(2090, 1, 3, 0, 0, 0, TimeSpan.Zero), SessionZones.UnitedStates));
+        var example = EquityBrief.Core.Cards.AccountSettings.Example;
+        var day = new DateOnly(2026, 11, 18);
+        var built = 0;
+
+        Task<EquityBrief.Web.App.JudgeView> Ask(string code = "GSPC", EquityBrief.Core.Cards.AccountSettings? settings = null, bool withRules = true, DateOnly? night = null, bool tiles = true, bool copying = false) =>
+            read.PickerViewAsync(code, settings ?? example, withRules, night, tiles, copying, () =>
+            {
+                built++;
+
+                return Task.FromResult(new EquityBrief.Web.App.JudgeView(night, null, null, [], null!, string.Empty, null, [], [], [], null, 0) { Index = code });
+            });
+
+        var first = await Ask();
+
+        Assert.Same(first, await Ask());
+        Assert.Equal(1, built);
+
+        EquityBrief.Web.App.JudgeView[] others =
+        [
+            await Ask("MID"), await Ask(settings: example with { Size = 50_000m }), await Ask(withRules: false), await Ask(night: day), await Ask(night: day.AddDays(1)), await Ask(tiles: false), await Ask(copying: true),
+        ];
+
+        Assert.Equal(8, built);
+        Assert.Equal(8, others.Append(first).Distinct(ReferenceEqualityComparer.Instance).Count());
+        Assert.Same(first, await Ask());
+
+        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome) VALUES ('a-write', 'a-stage', '2090-01-01T00:00:00Z', '2090-01-01T00:00:00Z', 'ok');");
+        File.SetLastWriteTimeUtc(store.DatabaseFile, File.GetLastWriteTimeUtc(store.DatabaseFile).AddSeconds(5));
+
+        Assert.NotSame(first, await Ask());
+        Assert.Equal(9, built);
+    }
+
     // The rows that are one answer whatever night asks, read once through the read surface and each time by the worker's reader.
     [Fact]
     public async Task TheRegisterTheReplaysAndTheSessionsAreReadOnceUntilTheStoreIsWritten()

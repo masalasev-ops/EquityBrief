@@ -1,7 +1,9 @@
+using EquityBrief.Api.Reading;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Paper;
 using EquityBrief.Data;
 using EquityBrief.Tests.Harness;
+using EquityBrief.Web.App;
 using Xunit;
 
 namespace EquityBrief.Tests.Reading;
@@ -66,6 +68,53 @@ public partial class ReadSurface
         // A trade no book holds sells at the next open after the close past either, as before.
         Assert.Equal("sells at the next open after a close below $28.73 or at or above $51.12", OrderChanges.Exits(chym with { BookHoldings = null }));
         Assert.Equal("it places no stop and no take-profit; its book sells it at a reshuffle", OrderChanges.Exits(chym with { Target = null, ExitStop = null }));
+    }
+
+    // M2, bought by the S&P 400's sector heavyweights at their rebalance of 2 Oct with the book's stop of 41.25 and take-profit of
+    // 67.50, still open on 5 Oct. The night's order changes store both in its state, every page drawing it states both, and a sweep
+    // of every page finds no exit drawn otherwise than its account's. The same page held to a night that stored neither is found at
+    // each of the two, which is what a sweep reads until a night has run on a build that stores them.
+    // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+    // see: The sweep holds every stop and take-profit a page states of a trade to the exits its account's walk sells it by
+    [Fact]
+    public async Task ANightStoresABookHoldingsStopAndTakeProfitAndEveryPageDrawingItAgrees()
+    {
+        using var store = SweptNight();
+        var day = DateOnly.Parse(StatesDay, System.Globalization.CultureInfo.InvariantCulture);
+        var listed = DateOnly.Parse(IndexNight, System.Globalization.CultureInfo.InvariantCulture);
+        var clock = EquityBrief.Core.Time.SystemClock.ForUnitedStatesSessions();
+
+        store.Execute("UPDATE index_heavyweight_holding SET stop = '41.25', take_profit = '67.5' WHERE index_code = 'MID' AND ticker = 'M2';");
+        store.Execute($"INSERT OR REPLACE INTO bar (ticker, session_date, open, high, low, close, raw_close, volume, source, observed_at) VALUES ('M2', '{StatesDay}', '50', '51', '49', '50.4', '50.4', 1000, 'eod', '{StatesDay}T22:00:00Z');");
+        await new EquityBrief.Worker.Paper.OrderChangesRun(clock, store.DatabaseFile, store.Root, new QuietPhone()).RunAsync(day, word: true, TextWriter.Null);
+
+        var book = await new ReadApi(store.DatabaseFile, clock).OrderStatusesAsync("MID", day, AccountSettings.Example);
+        var held = Assert.Single(book.States, state => state.Ticker == "M2" && state.Family == EquityBrief.Core.Families.HeavyweightRule.Name);
+
+        Assert.True(book.Recorded);
+        Assert.Equal((OrderStatus.Bought, listed, 41.25m, 67.5m), (held.Kind, held.Listed, held.Stop!.Value, held.TakeProfit!.Value));
+
+        var sweep = await SweepAsync(store);
+        var key = System.Net.WebUtility.HtmlEncode(OrderStatuses.Key(held.Who, "M2", listed));
+        var rule = SinglePageApp.PaperRuleRoute + EquityBrief.Core.Families.HeavyweightRule.Name + "?universe=400";
+        var drawing = sweep.Pages.Where(page => page.Html.Contains($"data-exits-of=\"{key}\"", StringComparison.Ordinal)).ToArray();
+
+        Assert.Contains(drawing, page => page.Address == rule);
+        Assert.All(drawing.Where(page => page.Newest), page => Assert.Contains($"data-exits-of=\"{key}\" data-exit-stop=\"41.25\" data-exit-take-profit=\"67.50\"", page.Html, StringComparison.Ordinal));
+        Assert.DoesNotContain(sweep.Findings, finding => finding.Kind == SiteSweepResult.States);
+
+        // Accounts, which draws the AI stock picker's accounts, asked for its view through the one kept until the store is written.
+        // see: The AI stock picker's accounts are walked once for every page that draws them until the store is next written
+        Assert.Contains(new ReadApi(store.DatabaseFile, clock).KeptNow(), what => what.StartsWith("picker-view|MID|", StringComparison.Ordinal) && what.Contains("|rules|", StringComparison.Ordinal));
+
+        var before = new OrderStatusBook(day, true, [.. book.States.Select(state => state == held ? state with { Stop = null, TakeProfit = null } : state)]);
+
+        Assert.Equal(
+            [
+                $"the open trade M2 of {IndexNight}, {held.Who} is drawn with its stop at $41.25, and its account sells it by none",
+                $"the open trade M2 of {IndexNight}, {held.Who} is drawn with its take-profit at $67.50, and its account sells it by none",
+            ],
+            SiteSweep.Exits(drawing.First(page => page.Address == rule).Html, before).Distinct().ToArray());
     }
 
     // A fill check watches a book's holding at the stop and the take-profit its book's exit placed, and Reached today says what
