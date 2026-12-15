@@ -15703,6 +15703,10 @@ Built:      - The Run page's row is read by the app alone, which opens it, and a
               found all 37 open holdings of those live books on the three indices storing both and none closed under its stop
               on 14 Dec. Each reader now reads both, and a book holding's order line says it sells at the close (see: A book
               holding's stop and take-profit sell at the close past them, and its order line says so).
+            - The 24.66 ruling's second commit, 3bbab3c3, replaced five lines of the build plan without changing the
+              changelog and merged before the check ran over it, so `changelog-reconciles` failed on main. Its entry is
+              written late, naming the commit whole, and the check names the commit with its reason and passes it only while
+              that entry stands and while the commit still owes one.
 Measured:   with nothing else running on the operator's surface, Marking drawn anew in 1.4 to 1.5 seconds, Researched in 0.26
             to 0.45, the S&P 400's in 0.18, History in 0.07 and chart A in 0.79; the sweep's 19.3 and 12.7 were the first
             drawing in its own new process, which holds the main screens to that time.
@@ -15710,8 +15714,8 @@ No rule moved: no rule, register row, pin, pick, order, stored trade or book's e
 Tests:      three new and one longer. 4810 to 4813, read off the suite's own list.
 Mutated:    the rule, stated before the run: each thing the correction adds taken out, one at a time. The key keeping the row;
             the redraw's file held in the surface folder; the wait answering at once; the sweep leaving its line out; the
-            heavyweights' reader and Quality's each reading no stop; a book's order line saying the next open. Seven red, each
-            restored. Not mutated: the surface holding its file while it draws, which no test's surface does.
+            heavyweights' reader and Quality's each reading no stop; a book's order line saying the next open; the late
+            changelog entry's heading naming no commit. Eight red, each restored. Not mutated: the surface holding its file while it draws, which no test's surface does.
 Claims:     1898, none new.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
             stated before that run: all seven steps, 0 warnings, 0 errors, 4813 of 4813 tests ran with none failed, migrations
