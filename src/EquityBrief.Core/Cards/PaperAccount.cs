@@ -94,8 +94,13 @@ public sealed record PaperTrade(
 // see: An account buys only what it ordered, so a pick of a stock it held or waited on that night is never bought by its walk
 public readonly record struct PaperOrder(string Ticker, DateOnly Listed, DateOnly Decided);
 
-// What became of one trade in an account: the shares it bought, none where it was skipped, and why it was skipped.
-public sealed record PaperTaken(PaperTrade Trade, long Shares, string? Skipped);
+// What became of one trade in an account: the shares it bought, none where it was skipped, and why it was skipped; and
+// whether it was bought while the account held the stock and so is left out of the rule's results.
+// see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+public sealed record PaperTaken(PaperTrade Trade, long Shares, string? Skipped)
+{
+    public bool LeftOut { get; init; }
+}
 
 // An account's walk: its value at the close of each session, each trade as the account took or skipped it, how many were
 // taken, skipped and uncosted, its return and its worst drop from a high, the fund's return over the same sessions or the
@@ -125,6 +130,14 @@ public sealed record PaperWalk(
     public decimal Invested { get; init; }
 
     public int Open { get; init; }
+
+    // What the account holds at its last session, its cash and its open trades at their marks, and what the trades left out of
+    // its rule's results made or lost; its values, return, worst drop and each session's return are its results, which count
+    // without them.
+    // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+    public decimal? Held { get; init; }
+
+    public decimal LeftOut { get; init; }
 }
 
 // A paper account walked when a page is read, from the stored trades and the account file: each trade sized off the
@@ -179,13 +192,22 @@ public static partial class PaperAccount
         Func<string, DateOnly, decimal?> close,
         Func<DateOnly, decimal?>? fund = null,
         DateOnly? oneHoldingFrom = null,
-        IReadOnlyList<PaperOrder>? unbought = null)
+        IReadOnlyList<PaperOrder>? unbought = null,
+        bool leaveOutHeldTwice = false)
     {
         var cash = account.Size;
         var open = new List<(PaperTrade Trade, long Shares)>();
         var taken = new List<PaperTaken>();
         var values = new List<(DateOnly, decimal)>();
         DateOnly? markedFrom = null;
+
+        // A rule's trade bought while its account held the stock stays in the account, its cash spent and its sale paid in, and
+        // what it made or lost is taken out of each session's value, which is the rule's results.
+        // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+        var twice = new HashSet<PaperTrade>(ReferenceEqualityComparer.Instance);
+        var leftOutSold = 0m;
+        var leftOutOpen = 0m;
+        var holds = account.Size;
 
         static decimal Half(PaperTrade trade, long shares) => trade.RoundTrip is { } trip ? shares * trip / 2m : 0m;
 
@@ -210,6 +232,11 @@ public static partial class PaperAccount
             {
                 cash += (position.Shares * position.Trade.Sale!.Value) - Half(position.Trade, position.Shares);
                 open.Remove(position);
+
+                if (twice.Contains(position.Trade))
+                {
+                    leftOutSold += (position.Shares * (position.Trade.Sale!.Value - position.Trade.Buy)) - (2m * Half(position.Trade, position.Shares));
+                }
             }
 
             foreach (var trade in trades.Where(trade => trade.Bought == session).OrderBy(trade => trade.Place).ThenBy(trade => trade.Ticker, StringComparer.Ordinal))
@@ -272,13 +299,25 @@ public static partial class PaperAccount
                     continue;
                 }
 
+                var again = leaveOutHeldTwice && open.Any(position => position.Trade.Ticker == trade.Ticker);
+
                 cash -= cost;
-                taken.Add(new PaperTaken(trade, plan.Shares, null));
+                taken.Add(new PaperTaken(trade, plan.Shares, null) { LeftOut = again });
+
+                if (again)
+                {
+                    twice.Add(trade);
+                }
 
                 // A trade bought and ended on one session is sold at once.
                 if (trade.Ended == session && trade.Sale is { } sale)
                 {
                     cash += (plan.Shares * sale) - Half(trade, plan.Shares);
+
+                    if (again)
+                    {
+                        leftOutSold += (plan.Shares * (sale - trade.Buy)) - (2m * Half(trade, plan.Shares));
+                    }
                 }
                 else
                 {
@@ -289,16 +328,26 @@ public static partial class PaperAccount
             var marked = true;
             var value = cash;
 
+            leftOutOpen = 0m;
+
             foreach (var (trade, shares) in open)
             {
+                var mark = shares * trade.Buy;
+
                 if (close(trade.Ticker, session) is { } now && trade.MarkedAt is var then && then > 0m)
                 {
-                    value += shares * trade.Buy * (now / then);
+                    mark = shares * trade.Buy * (now / then);
                 }
                 else
                 {
-                    value += shares * trade.Buy;
                     marked = false;
+                }
+
+                value += mark;
+
+                if (twice.Contains(trade))
+                {
+                    leftOutOpen += mark - (shares * trade.Buy) - Half(trade, shares);
                 }
             }
 
@@ -311,7 +360,8 @@ public static partial class PaperAccount
                 markedFrom ??= session;
             }
 
-            values.Add((session, value));
+            holds = value;
+            values.Add((session, value - leftOutSold - leftOutOpen));
         }
 
         var peak = account.Size;
@@ -341,6 +391,8 @@ public static partial class PaperAccount
             Cash = cash,
             Invested = open.Sum(position => position.Shares * position.Trade.Buy),
             Open = open.Count,
+            Held = holds,
+            LeftOut = leftOutSold + leftOutOpen,
         };
     }
 

@@ -4015,7 +4015,7 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLoc
 
             ruleTrades.AddRange(accounts.Views
                 .Where(view => view.Head && view.Walk is not null)
-                .SelectMany(view => view.Walk!.Trades.Where(one => one.Skipped is null && one.Trade.Bought >= first))
+                .SelectMany(view => view.Walk!.Trades.Where(one => one.Skipped is null && !one.LeftOut && one.Trade.Bought >= first))
                 .Select(one => (one.Trade.Ticker, one.Trade.Bought, EquityBrief.Core.Judge.JudgeAccounts.ResultOf(one.Trade))));
         }
 

@@ -833,6 +833,7 @@ public static class SchemaMigrations
         new Migration(210, "add what each site sweep reached to site_sweep, the main pages or every page; no row moves and each kept before reads every page", AddSweepReach),
         new Migration(211, "add to each stored test of a change how many trades the rule's walk and the change's left out because the paper accounts would refuse them; no row moves and each kept before says neither", AddLeftOutCounts),
         new Migration(212, "create take_profit_day, take_profit_variant, take_profit_trade and take_profit_decision: selling at the take-profit during the day on the long test and on paper, and the operator's word on it", CreateTakeProfitDay),
+        new Migration(213, "rebuild picker_version so a version made from the running version with its account's stocks struck out is admitted; every row copied across", PickerHeldDropped),
     ];
 
     // Selling at the take-profit during the day, beside selling after a close: each half of each live rule's long test at each
@@ -6686,6 +6687,41 @@ public static class SchemaMigrations
             readings      TEXT NOT NULL,
             PRIMARY KEY (ticker, session_date)
         ) STRICT;
+    ";
+
+    // A picker version made from the running version with its account's stocks struck out admitted among what a version is
+    // made from: the versions rebuilt, their triggers dropped with them, their rows copied across first in the order written,
+    // the month's lessons each carries among them, and the triggers made again on the new table.
+    // see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+    const string PickerHeldDropped = @"
+        CREATE TABLE picker_version_rebuilt (
+            id           INTEGER PRIMARY KEY,
+            index_code   TEXT NOT NULL CHECK (index_code IN ('GSPC', 'MID', 'SML')),
+            made         INTEGER NOT NULL,
+            rule_line    TEXT,
+            cuts         TEXT,
+            tested       TEXT,
+            parent_id    INTEGER,
+            made_from    TEXT NOT NULL CHECK (made_from IN ('rule', 'lessons', 'past cases', 'held dropped')),
+            notebook_id  INTEGER,
+            made_on      TEXT NOT NULL,
+            run_id       TEXT NOT NULL,
+            written_at   TEXT NOT NULL,
+            lesson_id    INTEGER,
+            UNIQUE (index_code, made)
+        ) STRICT;
+
+        INSERT INTO picker_version_rebuilt (id, index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at, lesson_id)
+        SELECT id, index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at, lesson_id
+        FROM picker_version ORDER BY id;
+
+        DROP TABLE picker_version;
+        ALTER TABLE picker_version_rebuilt RENAME TO picker_version;
+
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_change BEFORE UPDATE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+        CREATE TRIGGER picker_version_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version
+        BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
     ";
 
     public static int LatestVersion => All.Max(migration => migration.Version);

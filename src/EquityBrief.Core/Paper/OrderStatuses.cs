@@ -83,7 +83,7 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
     // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
     public bool BoughtAgain { get; init; }
 
-    public string? AgainNote => BoughtAgain ? OrderStatuses.AgainWords : null;
+    public string? AgainNote => BoughtAgain ? OrderStatuses.AgainLeftOut : null;
 
     // The revision of its rule that listed it, "Revision 7", and whether a later revision has replaced that one; none for an
     // account no revision starts.
@@ -148,6 +148,12 @@ public static class OrderStatuses
 
     // What every page says of a second trade of a stock its account held already.
     public const string AgainWords = "Bought again while the account already held this stock";
+
+    // What every page says beside it: the rule's results count without it.
+    // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+    public const string LeftOutWords = "left out of the rule's results";
+
+    public const string AgainLeftOut = AgainWords + "; " + LeftOutWords;
 
     // The key a page marks an order's or a trade's element with beside its state, which the picks proof reads back: who
     // placed it, its stock and the night that placed it.

@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/RUNBOOK.md - the second trades left out of the rule's results and the picker's version striking out its account's stocks, at 24.65
+Authorised by: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results; The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+
+Was, SCHEMA's `made_from` of `picker_version`: "`rule`, `lessons` or, from migration 183, `past cases`, constrained in the table"; SCHEMA's paragraph on who writes and reads `plan_state`, its last sentence: "No rule reads it."; and the plan's line in the claims estimate: "none at 24.64, whose corrections land as clauses of rows that stand."
+Added: plan states among what the Judge picker reads, in the catalogue, with a clause on the version it runs; the Judge version desk's word and its clause; a clause to the rows Picker versions, A rule's card on Accounts, Every trade open now and A version made from its lessons; section 24.65 of the plan, its line in the claims estimate, whose last line closed on 24.64, and its place in the finishing order; and the runbook's paragraph on `picker-held-dropped`.
+Why: the operator ruled the pullback's two second trades out of its results and ordered a picker version on paper that strikes out its account's stocks.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/RUNBOOK.md - the corrections before the sign-off's sweep, at 24.64
 Authorised by: No page draws a code of twelve or more hexadecimal characters outside a field that copies it, and the sweep fails one that does; A pick whose night holds no usable beta reading has it worked by the ledger's own function from the stored prices; The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
 

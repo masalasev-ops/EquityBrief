@@ -15615,3 +15615,43 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    the operator's word on MO's and MSCI's second trades and on the picker's repeat picks; the beta lines read back once
             the verdict sums have run; the sweep of every page, which waits for the operator's word.
+
+### 24.65 - the second trades left out of the rule's results, and the picker's version striking out its account's stocks   2026-12-14
+
+Ordered:    by the operator on 2026-12-14 in answer to 24.64's two questions, word for word in
+            `prompts/2026-12-14-24.65-second-trades-left-out-and-held-dropped-answers.md`.
+Second trades: a rule's or book's account walk marks a trade it bought while it held the stock and takes what that trade made
+            or lost out of each session's value; its cash, its open trades, every order and every size stand as traded, so the
+            pullback's cash and its seven picks refused for cash are as stored. Its values, return, worst fall and chart, the
+            revisions' records, the case for promotion, the take-profit stage's comparison and the Saturday sums' live line
+            count without the trade. The statement draws it where it did with "left out of the rule's results" beside "Bought
+            again while the account already held this stock", and the row carries the line saying what such trades made or
+            lost, so it still adds up (see: A second trade a rule's account bought of a stock it held stays in the account and
+            is left out of the rule's results). The operator's own account and the picker's accounts mark none. No stored row
+            changes; MO's and MSCI's second trades leave the pullback's results as the pages next read them.
+Picker:     a version on paper made from each index's running version, by `picker-held-dropped --word` on the operator's word,
+            and the versions' table rebuilt by migration 213 to admit it with every row copied across. Each night after the
+            running version it takes that version's marks less what its own account holds or waits on in the newest order states,
+            and asks again only the second-round questions a struck stock won a place in and those its changed winners pass
+            into, each group as the running version formed it, reusing every other answer (see: The picker's paper version
+            striking out its account's stocks reuses the running version's answers and asks again only the groups they passed
+            through). Not made yet: making it writes the store and waits for the operator's word.
+No rule moved: no rule, register row, pin, pick, plan, order or stored trade is touched.
+Tests:      seven new, and two hold the new words. 4803 to 4810, read off the suite's own list.
+Mutated:    sixteen, the rule chosen before the run being that for each thing the stage adds the condition that makes it so is taken
+            out or turned round: the walk's values keeping the trade, and marking every trade; the statement adding up without the
+            line, its return and its account now from the results; the operator's own account leaving trades out; the line and a
+            closed row's words not drawn; a question reused though its members changed, one asked again for a struck stock it did
+            not rank, the later round pooled afresh, and a later question never asked again; a sold trade struck, and the newest
+            night read under any settings; the maker writing the past cases' kind; and the rebuilt table refusing the new kind.
+            Every one went red, each in the test written for it. One case was added after the first ten, since no test told a
+            group kept as formed from the winners pooled afresh. Not mutated: the picker's own run of the version, which asks the
+            local model and no test runs.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4810 of 4810 tests ran with none failed, migrations
+            0 to 213 with none pending, schema version 213, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the operator's word to make the picker's new versions; the sweep of every page found 4 pages slow over 3,831, so
+            phase 24's sign-off still waits on a clean one.

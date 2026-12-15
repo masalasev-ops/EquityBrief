@@ -28,6 +28,11 @@ public sealed record JudgeSlot(string Index, JudgeStanding Standing, int Made)
     // The lessons a version made from the month's lessons carries into its round-two ask, none on any other.
     // see: The picker learns from its closed picks once a month for each index, and its lessons make a version that runs on paper
     public IReadOnlyList<string>? Lessons { get; init; }
+
+    // Whether it is the running version with the stocks its own account holds or waits on struck out, reusing the running
+    // version's answers.
+    // see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+    public bool HeldDropped { get; init; }
 }
 
 // From 24.24 the picker's night, run once for each index on that index's members alone. Each index's running version runs

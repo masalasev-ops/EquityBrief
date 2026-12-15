@@ -99,6 +99,11 @@ public static class PaperBooks
     // The operator's own account's key.
     public const string YouKey = "you";
 
+    // Whether an account's walk leaves a trade it bought while it held the stock out of its results: every rule's and book's
+    // account, and never the operator's own.
+    // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+    public static bool LeavesOutHeldTwice(string standing) => standing != PaperAccountView.You;
+
     // The name the S&P 500's page list's trades are kept under, beside each family's name.
     public const string PageList = "list";
 
@@ -242,7 +247,7 @@ public static class PaperBooks
                     PaperTrade[] trades = [.. revision.Select(one => one.Trade)];
                     var from = trades.Min(trade => trade.Bought);
 
-                    return (revision.Key, PaperAccount.Walk(held with { PositionCap = PaperAccount.AccountCap }, trades, [.. sessions.Where(session => session >= from && session <= night)], close, oneHoldingFrom: OrderChanges.OneHoldingFrom));
+                    return (revision.Key, PaperAccount.Walk(held with { PositionCap = PaperAccount.AccountCap }, trades, [.. sessions.Where(session => session >= from && session <= night)], close, oneHoldingFrom: OrderChanges.OneHoldingFrom, leaveOutHeldTwice: true));
                 }),
         ];
     }
@@ -1007,7 +1012,7 @@ public static class PaperBooks
             // A trade listed from the night the rule binds, of a stock the account holds, is not bought.
             // see: No account holds one stock twice or places an order for a stock it holds or waits on
             var walked = settings is { } held && account.Since is { } from
-                ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought)
+                ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: LeavesOutHeldTwice(account.Standing))
                 : null;
             var ended = account.Trades.Count(one => one.Trade.Ended is not null);
             var months = account.Since is { } first ? RuleVerdict.MonthsBetween(first, night) : 0;

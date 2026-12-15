@@ -47,6 +47,10 @@ public sealed record VerdictLine(
     // trade of it.
     public int Taken => Walk?.Taken ?? 0;
 
+    // The trades its account bought while it held the stock, which its results count without.
+    // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+    public int LeftOut => Walk?.Trades.Count(one => one.LeftOut) ?? 0;
+
     public int NoCash => Walk?.Trades.Count(one => one.Skipped == PaperAccount.UnderTheCash) ?? 0;
 
     public int Skipped => Walk?.Trades.Count(one => one.Skipped is { } why && why != PaperAccount.UnderTheCash) ?? 0;
@@ -54,7 +58,7 @@ public sealed record VerdictLine(
     public int NoTrade => Rows.Count(row => row.Pick.NoTrade is not null);
 
     // The picks the line lists: a half's every pick, and the live account's every trade.
-    public int Picks => Half == VerdictHalf.Live ? Walk?.Trades.Count ?? 0 : Rows.Count;
+    public int Picks => Half == VerdictHalf.Live ? Walk?.Trades.Count(one => !one.LeftOut) ?? 0 : Rows.Count;
 
     // What the half's mean is over, its record a year at a time, and its record split by its index against its 200-day
     // average on each pick's night, the series read named; none for the live line.

@@ -41,6 +41,13 @@ public static class PickerVersions
     // How a version made from the past cases reads on its page.
     public const string PastCasesWords = "Picks as the running version does, with one line added to each stock's facts in its second round: how past setups like it ended.";
 
+    // A version made from the running version with the stocks its own account holds or waits on struck out: it reuses the
+    // running version's answers each night and asks again only the rankings such a stock won a place in.
+    // see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+    public const string FromHeldDropped = "held dropped";
+
+    public const string HeldDroppedWords = "Picks as the running version does, with each stock its own account holds or has an order waiting for struck out of its second round, and only the rankings such a stock won a place in asked again.";
+
     public const string QueuedNotRun = "queued, not run";
 
     // The live closed picks a running version needs before the failing check reads it.

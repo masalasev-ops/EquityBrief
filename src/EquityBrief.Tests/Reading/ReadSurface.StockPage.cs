@@ -183,7 +183,7 @@ public partial class ReadSurface
             Live(18).Notes);
 
         Assert.Equal("Bought 27 Nov by Pullback revision 7 · still held", Live(25).Placed);
-        Assert.Equal([OrderStatuses.AgainWords + "."], Live(25).Notes);
+        Assert.Equal([OrderStatuses.AgainLeftOut + "."], Live(25).Notes);
 
         var sold = Assert.Single(stock.Sold);
 
@@ -194,7 +194,7 @@ public partial class ReadSurface
         var cards = WebUtility.HtmlDecode(new MarkRenderer().StockPlans(stock));
 
         Assert.Contains("<p class=\"sk-note\" data-note data-as-worded>Its stop is only $0.15 under its buy; orders placed from 1 Dec refuse a stop this close.</p>", cards, StringComparison.Ordinal);
-        Assert.Contains($"<p class=\"sk-note\" data-note data-as-worded>{OrderStatuses.AgainWords}.</p>", cards, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"sk-note\" data-note data-as-worded>{OrderStatuses.AgainLeftOut}.</p>", cards, StringComparison.Ordinal);
         Assert.True(cards.IndexOf("Sold 12 Nov at $95.00", StringComparison.Ordinal) > cards.IndexOf("Bought 27 Nov by Pullback revision 7", StringComparison.Ordinal));
         Assert.Contains("Bought again while the account already held this stock", ReaderText.Page(cards), StringComparison.Ordinal);
     }

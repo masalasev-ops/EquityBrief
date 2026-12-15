@@ -745,7 +745,7 @@ Grain: one row per run, account settings, index and place, one plan's or trade's
 
 Primary key: `run_id`, `account_size`, `risk_percent`, `position_cap`, `index_code`, `place`. Indexed on `session_date`, `index_code`, `run_id`.
 
-**Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The night writes it under the operator's account settings, and under the example account's the read-only copy draws where the two differ. The read surface's one read of every order's state reads the newest run of the newest night at or before its day under the settings it is asked for: the day's own night as stored, or while that night has not finished writing the newest night's with each order still waiting read as not recorded yet; a night before the record began, or settings no night stored, is worked by the one function as before. No rule reads it.
+**Inserted by the order changes alone, and never updated or deleted, its triggers refusing both.** The night writes it under the operator's account settings, and under the example account's the read-only copy draws where the two differ. The read surface's one read of every order's state reads the newest run of the newest night at or before its day under the settings it is asked for: the day's own night as stored, or while that night has not finished writing the newest night's with each order still waiting read as not recorded yet; a night before the record began, or settings no night stored, is worked by the one function as before. No rule reads it. From 24.65 the AI stock picker reads the newest run at or before its night under the operator's account settings for the stocks a version striking out its account's stocks holds or has an order waiting for, waiting and bought alone (see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through).
 
 ### fill_check
 Grain: one row per run of the 4:30 pm check and waiting order it read, from migration 178 at 24.47 (see: The fill check asks EODHD's live quotes after the close on its own run, one request a page of symbols).
@@ -3839,7 +3839,7 @@ Grain: one row per picker version an index's rule made, from 24.33.
 | `cuts` | TEXT | the cut points between each of its rule's readings' tenths its test read over 2005 to 2018, as JSON |
 | `tested` | TEXT | each closed trade's result per $1 risked over its tested years in the order it closed, as JSON |
 | `parent_id` | INTEGER | the row of the index's newest rule version before it, null on the first |
-| `made_from` | TEXT | `rule`, `lessons` or, from migration 183, `past cases`, constrained in the table |
+| `made_from` | TEXT | `rule`, `lessons`, from migration 183 `past cases`, or from migration 213 `held dropped`, the running version with the stocks its account holds or waits on struck out, constrained in the table (see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through) |
 | `notebook_id` | INTEGER | the notebook's row of its rule's test |
 | `made_on` | TEXT | the day it was made, from which it stands on paper |
 | `run_id` | TEXT | the Sunday run that made it |
