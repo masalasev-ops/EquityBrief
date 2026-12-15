@@ -15665,12 +15665,17 @@ Ordered:    the operator's order of 2026-12-14, word for word in `prompts/2026-1
             on. It is merged after the commit that sign-off reviews and falls outside it."
 Ruled:      a decision of its own, and 24.66 in `BUILD_PLAN.md` after 24.65, ahead of 24.45, with its done condition (see: Stops
             and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by
-            them before the run of 6 Feb 2027). The widened trail's settings and its reading of a rough day are proposed in the
-            section and walked only once the operator approves them.
+            them before the run of 6 Feb 2027). The widened trail's settings and its reading of a rough day were proposed in the
+            section.
+Answered:   the operator's answers of 2026-12-15, word for word in `prompts/2026-12-15-24.66-answers-on-the-plan.md`: the
+            books tested as the section has them, each book's stop walked as well selling at the next open; the widened trail
+            approved as proposed, the first stored VIX close stated and the earlier half choosing it from no session it cannot
+            read; today's trail kept as the baseline, risen from closes, and the new ones risen from the highs before the day;
+            the AI stock picker's setting from its index's rules' earlier halves together, its own trades reported and choosing
+            nothing.
 Found:      the books sell today at the close of a day that closes under the stop their own exit placed, so the section tests
             their stop during the day as it does a rule's, and the trail is their new way out. The AI stock picker holds no long
-            history, so the section has its walk read its own trades and its chosen setting be the one its index's rules'
-            earlier halves rank best together.
+            history, so the section has its chosen setting be the one its index's rules' earlier halves rank best together.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over b03db93d, the tree 24.65 merged as 0b1ce495, whose code
             this pull request does not change; over this entry the checks that read the documents, filtered, 209 of 209 passed.
-Carried:    24.66, to be built after the one clean sweep of every page, on the operator's approval of the widened trail.
+Carried:    24.66, to be built after the one clean sweep of every page.
