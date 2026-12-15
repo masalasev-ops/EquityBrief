@@ -1700,3 +1700,295 @@ Version 1, which picked across the three indexes, belongs to no index and is not
 
 **After it:** its pull request is opened and merges with both gates green over its tree, the merge applying any migration it carries. The sums job's first run on the store follows, on the operator's word. Phase 25's sign-off is a fresh session's.
 
+## Phase 26: the pages
+
+**Visible output at 26.1.** The bar on every page, a stock's page included: the index menu, a ranked search and a status light standing for the machine's warnings. The operator opens any page over the copy as soon as the stage is built, and on 5152 once it merges.
+
+**What this phase is for.** The site audit of 2026-12-14, `prompts/2026-12-14-site-audit-and-frontend-proposal.html`, found the pages mostly correct and hard to read. Ten problems repeat across the site, and each earlier fix was made on one page while the same problem stayed on the others. Each fault is fixed here on every page at once by one shared piece, and the site sweep then checks for it. The page reworks the pieces leave come after, then the new screens from the operator's mockups. The order, its rulings, the operator's answers and their corrections, all of 2026-12-15, are kept word for word in `prompts/2026-12-15-26.0-phase-26-the-pages-plan-order.md`.
+
+**The operator's rulings, restated so the corpus holds them.**
+1. Phase 26 is the pages. What the roadmap of 2026-12-04 listed as phase 26, with the operator's four backend ideas, is phase 27 (see: The pages are phase 26, and its old list with four backend ideas becomes phase 27).
+2. It is planned and built ahead of the sign-offs of phases 23, 24 and 25, which stay owed and which no stage discharges (see: Phase 26 is planned and built ahead of three owed sign-offs, discharging none of them).
+3. One name for each strategy on every page: Bounce in an uptrend, Breakout, Strong earnings, Short-term dip, Fundamentals, Sector heavyweights, Quality at a fair price, and "Statistics only, no AI" for the trained partner. The older rule, on the Ledger and Run alone, is "Fundamentals, the earlier rule", both rows kept (see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds).
+4. The machine's warnings stand behind a status light in the bar that opens Run's list, with none on the read-only copy and none on Home or another reading page (see: A status light in the bar stands for the machine's warnings, and no reading page draws one).
+5. Run draws the machine's health once whatever index is chosen, each index's night beneath it (see: The Run page draws the machine's health once, with the chosen index's night beneath it).
+6. The index menu and the search stand in the bar on every page. Choosing an index on Queue, Watch list, History or Marking stays on the page and the next page opened uses it; on a stock's page it opens Home (see: The index menu and the search stand in the bar on every page, a stock's page showing its own index) (see: The search puts the exact ticker first and shows at most eight).
+7. Plans keeps its layout. Its findings were put to the operator one by one, and all four needing a word were approved: each repeated explanation said once, past cases in plain words, "strategy" for "setup", and a plan drawn when it is opened.
+8. Every grouped row stays reachable, and nothing else a page shows is hidden, folded, moved or removed (see: A repeated explanation is said once and a grouped row opens to every row it holds).
+9. A new screen is built only from a mockup the operator places in `prompts/` (see: A new screen is built only from the operator's mockup).
+10. No rule, order, account, pin or stored row changes, and no paid call is made.
+
+**What the planning pass found.** Every page was opened on 2026-12-15, 124 page loads at 1440 in the light palette on the live surface over `main` at 6a134594, and 32 of them at a true 390 in the dark one. None failed to draw and none is wider than its screen. Since the audit:
+- The fingerprints, the warning that stocks differ and MET's card on Plans are gone, and the Watch list's Added column is whole. Accounts draws Breakout's row with why it bought nothing, and Pullback's row says what MO's and MSCI's second trades are left out for. Run's list of what needs a look stands on every index, its detail on the S&P 500 alone. The search stands in the bar at 1440 cut to "Find a", and inside the Menu under 1280 pixels.
+- PR 963 and PR 964 merged after the pages were opened. The first draws the books' figures in points a holding and their cards in a book's own words. The second holds an earlier night's Home, Plans and Run to 3 seconds as opened and walks the picker's accounts once. Neither does a stage's work, and each stage is built on `main` with both in it.
+- The sweep of every page the two sign-offs wait on ran on 2026-12-15 over 772954ca and was not clean: 162 findings, 116 of them the stops and take-profits of 22 books' holdings, which clear once a night has run on the merged `main`, and 46 slow pages, which PR 964 answers.
+
+New findings, each built by the stage named:
+
+| Finding | Stage |
+|---|---|
+| CHYM's held trade, opened on 2026-12-15 on the build holding PR 960: Accounts draws its $28.73 stop and $51.12 take-profit, and its stock page says "no price stop, sells by its rule", since that page draws the record the night of 2026-12-14 stored before PR 960. Read again after the next night, and fixed only if the two still differ | 26.10 |
+| CHYM's cost is $4,542 on its card and in Accounts' list of every trade and $4,544 in Accounts' open trades; its card says it sells at the next open after a close below its stop, a line fixed on every card, while a book sells at that close | 26.10 |
+| CHYM's waiting order reads 230 shares on its card and 231 in the plan beneath, neither saying that one is the rule's account and the other the example account | 26.10 |
+| MET's list of qualifying nights says "Not bought by 11 Dec: limit" | 26.6 |
+| A stock's dated page holds 22,000 words and 834 dates in the stored form | 26.3 and 26.16 |
+| Page headings that differ from the menu: "Run evidence", "Setup ledger", "Report queue", "The universe" and the picker's pages; "Your decisions" and "The safety alarm" are menu entries that open This month | 26.2 |
+| Strategy names in lower case inside sentences, as "Placed 30 Nov by pullback" | 26.2 |
+| This month lists more than 60 readings in one paragraph and in one table cell | 26.13 |
+| Run's list at 390 in the dark palette shades its rows in uneven blocks | 26.12 |
+| More repeated sentences: "Measured on its own below." 51 times on one page, "The same stocks still qualify." 37, the line on no cash 12 | 26.9 |
+
+**How it is built.** In the worktree `E:\Stock Analysis  Tool Ideas\EquityBrief-phase-26` beside the checkout, with two spaces between "Analysis" and "Tool" as on disk, cut from `main`. One branch, one commit and one pull request a stage, `main` merged in before each.
+- **The main checkout's track carries on beside it:** the sweep, 24.66 and 24.45. Before a build or a test run the session checks that track is running none, and nothing is started by hand while one of the five runs goes (see: Nothing started by hand runs while the night or the picker or the proof or the sweep or a fill check runs).
+- **No stage merges before the sign-off sweep.** From 26.1 on, none merges until the one clean sweep that the sign-offs of phases 24 and 25 wait on has passed, so the commit they review carries no phase 26 code. Until then a finished stage waits with both gates green, the next is cut from its branch, and the operator opens it over the copy. Once the sweep passes they merge in order, each with `main` merged in and both gates run again over the new tree. 26.0 is documents alone and is not held (see: No stage of phase 26 merges before the clean sweep that the sign-offs of phases 24 and 25 wait on has passed).
+- **The merge.** Each pull request, 26.0's included, merges only while the main checkout is on `main` with nothing uncommitted and no writer runs, by `tools/merge` run from the main checkout, the worktree letting go of the branch first. The session asks the main track for that moment, or the operator, and goes on with the next stage meanwhile. After each merge 5152 is restarted on a Release build whose stamped commit is the merged one (see: A phase 26 pull request merges only while the main checkout is on main with nothing uncommitted and no writer runs).
+- **One copy of the store.** It stands on C:, made once while nothing writes and deleted at 26.21, and serves every stage's read-back, sweep and screenshots, never while one of the five runs goes (see: One copy of the store serves every stage of phase 26 on the operator's one word). When `main` merged into a stage's branch carries a migration the copy does not hold, as 24.66's will, the copy is migrated before that stage's read-back, sweep and screenshots, `tools/migrate` running from the worktree with its data root named as the copy and never the live store.
+- **Names are drawn and never stored.** One of the files holding a strategy's label is covered by the dip's pin, so no label is edited there: the drawn names stand in a new file no pin covers, the writers keep the words they store and the pages translate them as they read.
+- **Words someone else wrote stand as written,** and the checks pass over them: a company's release, a news headline, a model's own reasons and reports, the operator's ideas. No prompt changes for wording.
+
+**What every stage's "the phase's conditions" means,** beside CLAUDE.md's nine:
+1. `tools/ci.ps1` and `tools/verify-phase.ps1` are green over its exact tree.
+2. A sweep of every page over the copy, with nothing else running, is clean under every check standing at that stage: figures, links, wording and size. The times it prints are not counted, since the copy stands on a faster disk than the live store (see: A page's drawing time is held to 3 seconds on the live surface alone and never over a copy).
+3. Screenshots of its pages at 1440 and a true 390 in both palettes are taken and looked at.
+4. Each check it adds has a planted failure in the suite that turns it red.
+5. No pinned file is edited, asserted by a test, and the copy's rule, order and account rows count the same before and after.
+6. The read-only copy's own checks pass, and the reader's two checks pass where `ARCHITECTURE.html` or `HOW_IT_WORKS.html` changed.
+
+**After each merge** every main page and the stage's own pages are opened on 5152 over the live store one at a time with nothing else running, each drawn anew. A page over 3 seconds is reported as a finding of that stage, with its time, and corrected under that stage's number.
+
+**The limits,** each approved by the operator with this plan, each a row of section 17 from the stage that builds its check, and each held by the sweep (see: The sweep holds every page to readable wording, each check with a stated limit):
+
+| Check | Limit | Page loads failing on 2026-12-15, of 124 |
+|---|---|---|
+| Repeated rows | 5 or more rows of one table reading the same once numbers, dates, tickers and company names are set aside, with at least 3 words left | 23 |
+| Repeated sentences | a sentence of 25 characters or more, ending in a full stop, 3 or more times on a page; a label or a table header is no sentence | 96 |
+| Page size | 600 KB as it opens | 15 |
+| Word count | 20,000 words as it opens | 15 |
+| Table header | 30 characters, the definition behind a hover | 72 |
+| Page heading | 80 characters, a heading a model wrote left out | 34 |
+| Search results | 8 | does not apply |
+| Code words, raw probabilities, dates in the stored form, UTC and old names | none | 113 for the dates alone |
+
+One exception is stated. CLAUDE.md's hard rule asks each pick's card to say its record is the rule's and not the stock's chance, so that sentence is allowed once on each card.
+
+**What is the operator's.** A press on Run for each task they paused; the mockups of 26.17 to 26.20, all four placed on 2026-12-15; and, with 26.18's mockup, what the trades with no stored odds count as in its likely figure. No spend.
+
+### 26.0 Planning
+Writes this section, section 20's row for the phase, the planning entry and the decisions the stages cite. Builds nothing.
+
+Decisions written here, each name with at most one comma:
+- The pages are phase 26, and its old list with four backend ideas becomes phase 27
+- Phase 26 is planned and built ahead of three owed sign-offs, discharging none of them
+- No stage of phase 26 merges before the clean sweep that the sign-offs of phases 24 and 25 wait on has passed
+- One copy of the store serves every stage of phase 26 on the operator's one word
+- A page's drawing time is held to 3 seconds on the live surface alone and never over a copy
+- A phase 26 pull request merges only while the main checkout is on main with nothing uncommitted and no writer runs
+- A status light in the bar stands for the machine's warnings, and no reading page draws one
+- A task the operator paused reads so on the Run page and leaves the light until it is switched on
+- The index menu and the search stand in the bar on every page, a stock's page showing its own index
+- The search puts the exact ticker first and shows at most eight
+- Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+- Every chance is drawn as about 1 in N beside the odds it needs
+- The sweep holds every page to readable wording, each check with a stated limit
+- A repeated explanation is said once and a grouped row opens to every row it holds
+- A fold past a page's limit is drawn when it is opened, and the sweep opens it
+- The Run page draws the machine's health once, with the chosen index's night beneath it
+- A new screen is built only from the operator's mockup
+- A finished trade's account is written by the local model from figures code supplies
+
+**Done when** every decision the stages cite resolves; every finding of the audit stands in the mapping below against a stage or with why it is not built; section 20 carries one row for every phase this plan holds; the reader's two checks pass over `ARCHITECTURE.html`; and `tools/ci.ps1` is green over the exact tree, a documents-only change. Committed as `Phase 26 / 26.0 - planning: the pages`, its PROGRESS entry opening "Not a checkpoint entry" and carrying the three sign-offs as owed.
+
+### 26.1 The bar on every page
+**Builds.**
+- **The index menu,** drawn by the bar itself on every page. Closed it reads "S&P 500"; open, each choice keeps its size and member count. A stock's page shows the stock's own index.
+- **The search,** in place of the browser's own list: the exact ticker, then tickers starting with what is typed, then a word of the company's name starting with it, then any other match, A to Z within each. At most 8, each with its ticker, short name and index. The arrow keys and Enter work, Enter on an exact ticker opens it, nothing shows before typing, and no match gives one line. On the Watch list a result adds the stock, as today. On a phone it stands in the bar's second row beside the index menu.
+- **The status light:** "All running" or "3 need a look", in words as well as colour, counted off Run's own list and opening it.
+- **Paused by the operator:** each task's row on Run gets a press, "I paused this". The row then reads "Paused by you since 12 Dec" and does not count on the light until the task is switched on again. The press writes a file under the data root, not a row of the store, and does not touch Windows' scheduler.
+- **The warnings** leave Home, Plans, Run's top and every other page, each already a row of Run's list. The line about the public copy being behind moves to its row there. A page whose own figures may be wrong keeps one line, on that page alone.
+- **The read-only copy:** the index menu and a search over the stocks it holds, with no light.
+- **The sweep's checks:** a page without the index menu, the search or the light fails, as does a reading page drawing a warning of the machine's.
+
+**Done when** the search's order, its limit of 8, its keys and its empty line are asserted over a constructed index; the light's count equals Run's list over a constructed store with a paused task, a failed one and one switched on again; the copy holds the menu and the search and no light; each warning a page drew before stands as a row of Run's list; and the phase's conditions hold.
+
+**The operator can open** any page, a stock's included.
+
+### 26.2 One name for each strategy, and headings that match the menu
+**Builds.** The eight names and "Fundamentals, the earlier rule" from one list, drawn by one piece with each strategy's colour, and the second map in Home's code taken out. "Tonight" as a page's name goes. Each page's heading carries its menu entry's words, and the two This month entries open at parts with those headings. **The sweep's checks:** an old name on a page; a heading that is not its menu entry's words.
+
+**Done when** every page drawing a strategy over a constructed store holds one of the nine names and no other, the Ledger and Run holding both Fundamentals rows; each stored word maps to one name, asserted over every word the writers store; each menu entry opens a page or a part headed with its words; and the phase's conditions hold.
+
+### 26.3 Dates, times, money and units
+**Builds.** One form each on every page: "11 Dec 2026", "Fri 11 Dec", "3:00 pm ET", "$629.38", "+1.2%", "$0.10 per $1 risked". It covers the night pickers drawing a date twice, the "Computed for" badges, "The run for 2026-12", and Orders' "100,000 dollars, 1 per cent". **The sweep's checks:** a date in the stored form or a time in UTC; a price with no dollar sign, or "dollars" and "per cent" written out.
+
+**Done when** each form is worked by hand over a date either side of a daylight saving change, a price, a loss and a gain; no page over the constructed store draws a stored form outside a field that copies it; and the phase's conditions hold.
+
+### 26.4 Luck
+**Builds.** "about 1 in 12, needs about 1 in 240" with a small scale, everywhere a chance is drawn (see: Every chance is drawn as about 1 in N beside the odds it needs). Pullback's long history names the check it failed, read from the stored checks. **The sweep's check:** a raw probability.
+
+**Done when** the words and the scale are worked by hand for a chance that meets the odds it needs, one that does not and one too small to state; every page drawing a chance draws it through the one piece; and the phase's conditions hold.
+
+### 26.5 Hover meanings and short headers
+**Builds.** One piece shows a word's or a header's meaning on hover, on keyboard focus or on a tap, fed by each page's glossary, which stays. Headers shorten on the Ledger, the Improvement loop, Universe, the Watch list, Orders and Accounts, and long headings shorten with the detail beneath. **The sweep's check:** a table header past 30 characters or a page heading past 80.
+
+**Done when** each shortened header's whole former wording stands in its meaning; a meaning opens by pointer, by key and by tap in a browser; and the phase's conditions hold.
+
+### 26.6 Plain words
+**Builds.** On every page, from one list:
+
+| Word today | Word drawn |
+|---|---|
+| setup, family | strategy for the rule, past case for an example, pick for the night's |
+| walked, not walked | followed day by day, not followed |
+| the swing filter | the price checks |
+| the tester | the four checks |
+| book | the strategy's account |
+| the grammar | the list of changes the system can try |
+| 20th hundredth | higher than 20% of them |
+| member-sessions | stock-days |
+| the within-night null's 95th percentile | what shuffling the same nights' picks reached 1 time in 20 |
+| paid lane, local lane | paid model, local model |
+| finding(s), session(s), look(s) | the word counted: 1 finding, 2 findings |
+| GSPC, MID, SML; AAN_old | S&P 500, 400, 600; AAN, an earlier listing |
+| a filing's file name, a collection's code | the filing's tables, the history collected on 25 Oct |
+| a missing value drawn as "null" or "limit" | what is missing, or why, in words |
+
+Revision, variant, version, Sharpe ratio, beta and VIX stay, each with its meaning. Run's commit codes stay in their copy fields. It covers Plans' past cases and its two headings, Queue's steps and log lines, the Watch list's reasons, Marking's codes, and "if nothing has done in 0 s". **The sweep's check:** a word of the list's first column.
+
+**Done when** each row of the list is asserted on a page that drew it; a text a model or a company wrote holding one of the words draws unchanged and is no finding; and the phase's conditions hold.
+
+### 26.7 The page's status line and its empty states
+**Builds.** One line in place of the four or five above each page of the loop: "December's run, tested again 14 Dec, earlier runs", "Drawn just now" joining it. The take-profit's date becomes a badge. The monthly run's picker stands only on pages reading that run, and the judge's review keeps its week picker. A strategy with nothing to show says so and why, so Accounts lists all 7 and the researcher's week names Sector heavyweights. **The sweep's checks:** more than one status line; a list of strategies missing one without saying why.
+
+**Done when** each page of the loop draws one status line holding every fact the lines it replaces held; Accounts over a constructed store with two strategies empty lists all 7, each empty one with why; and the phase's conditions hold.
+
+### 26.8 Found nothing, and grouped history
+**Builds.** One line names every search that tested no change, on By strategy and the researcher's week as This month does now. Rows sharing a key are grouped with a count, newest first, every row inside: analysts' actions by firm, Queue's settled list by outcome, the picker's picks not bought by reason, Run's repeated rows. Every idea tested counts the searches that tested nothing apart from the ideas. **The sweep's check:** repeated rows.
+
+**Done when** over a constructed store the rows inside each group equal the rows drawn before it was grouped, one by one; the two counts of Every idea tested add to the stored count; and the phase's conditions hold.
+
+### 26.9 Each explanation said once
+**Builds.** An explanation is said at the top of its list with the same words on hover at each card: Plans, night by night, the picker's trades, the case, This month, Orders and a stock's page. The sentence the hard rule asks of each pick's card stays once on each card. **The sweep's check:** repeated sentences.
+
+**Done when** each explanation taken from a card stands whole at its list's top and on that card's hover, asserted one by one; every pick's card still says its record is the rule's and not the stock's chance; and the phase's conditions hold.
+
+### 26.10 One state everywhere
+**Builds.** The sweep holds each stock and strategy to the same state, stop, take-profit, shares and cost on Plans, its own page, Orders, Accounts, Home and the picker's trades. A plan sized on the example account says so. "Press Taken" becomes "I bought this". The 10% and 20% caps are explained, neither changed. A book's holding says on its stock page's card that it sells at the close past its stop or take-profit, and one cost is drawn for one trade, saying whether it holds the trading cost. CHYM's stop and take-profit are read again on its stock page and fixed only if they still differ from Accounts. **The sweep's check:** the same state everywhere.
+
+**Done when** a planted difference in each of the five facts on each of the six pages is found by the sweep; a swing rule's holding and a book's each say how their own account sells, worked over a constructed store; CHYM's page is read back and what it draws is stated in the entry; and the phase's conditions hold.
+
+### 26.11 The trade cards
+After 24.66 has merged, whose two wordings they carry; until it has, the stages after this one go ahead.
+
+**Builds.** The audit's sketch as one piece on a stock's page, the accounts' trades and the picker's trades: bought when and at what price, sold when, at what price and why. Each card names its index and links to its row on that index.
+
+**Done when** a trade sold on its stop, on its take-profit, on its time limit and at a reshuffle each read as their account sold them over a constructed store; every link opens its row on its own index; and the phase's conditions hold.
+
+### 26.12 Run
+**Builds.** The machine's health drawn once whatever index is chosen: the pages' times, the reports' costs, the local model's runs and the monthly run. The chosen index's night beneath it. Times in ET and log lines in words. The uneven rows on a phone evened.
+
+**Done when** the health drawn is the same on each of the three indexes over a constructed store and the night beneath it is the index's own; every figure Run drew before is still drawn; and the phase's conditions hold.
+
+### 26.13 The Improvement loop
+**Builds.** By strategy's full workings to the search layout in `prompts/2026-12-13-improvement-loop-redesign-mockup.html`: what was proposed, why, the four checks in words, the years. Today's rule headed once. Readings by tenth as ten small bars. The nearest-miss chains' parts separated. The picker's twelve plan tables as one with a choice of plan. "Your decisions" and "Still being judged" as lists, and This month's readings as a list.
+
+**Done when** each figure the workings drew before stands in the new layout, asserted one by one over a constructed run; each choice of plan draws its own table's figures; and the phase's conditions hold.
+
+### 26.14 Paper trading
+**Builds.** On the rule pages one small timeline of the four windows of years, and the year tables as bars with the sign and colour in place of "Better" and "Worse". "Its monthly test: within luck" explained. The account form gets a menu entry under Paper trading, "Account size and risk".
+
+**Done when** each bar's figure equals its stored year over a constructed rule; the form opens from the menu and saves as it did; and the phase's conditions hold.
+
+### 26.15 A stock's page, the picker and Home
+**Builds.** Each qualifying night links to that night's Plans. "Entry check" is headed once. "I bought this" moves from the glossary's fold to beside the plan. The picker's comparison with the rules moves up beside its record. Home's qualifying checks in plain words, each threshold on hover.
+
+**Done when** each link opens its own night; the press records a trade as it did; each threshold on hover equals the one its rule reads; and the phase's conditions hold.
+
+### 26.16 Heavy pages
+**Builds.** Night by night shows 10 nights a page, its facts drawn when a night is opened. Plans sends a plan when it is opened. Analysts' history, a stock's news, the Ledger's folds and Run's steps are drawn when opened. Marking and History are paged. The sweep opens and checks every fold drawn this way, and the read-only copy keeps them whole (see: A fold past a page's limit is drawn when it is opened, and the sweep opens it). **The sweep's checks:** page size and word count.
+
+**Done when** no page of the copy is past 600 KB or 20,000 words as it opens; each fold opened draws what it drew whole, asserted over a constructed store; a wrong figure planted inside a fold is found by the sweep; and the phase's conditions hold.
+
+### 26.17 What changed since yesterday
+**Builds.** The card of `prompts/2026-12-15-26.17-what-changed-mockup.html`, second on Home under the market's line: what every account bought and sold, the orders placed and ended, and the stops raised between the newest two nights, with the day's result of closed and open trades beside the index. **Reads** `plan_state` for the newest two nights, `order_change`, `trail_stop` and the accounts' statement. Nothing it needs is missing from the store.
+
+**Done when** each group's lines are worked by hand over a constructed night and the one before it, and again over a night with nothing to report; the day's result equals Accounts'; the sweep finds a planted line that no stored row holds; and the phase's conditions hold.
+
+### 26.18 Where the open trades stand
+**Builds.** The card of `prompts/2026-12-15-26.18-open-trades-mockup.html`, first on Accounts: every open trade drawn between its stop and its take-profit, grouped by strategy, with what they come to at their stops, as likely and at their take-profits, the three always together. **Reads** `plan_state` for prices, stops, take-profits and shares, `plan_odds`, and each company's sector. **Missing from the store:** odds for the strategies that sell at a reshuffle. As the mockup draws it, they count at their price now and the likely figure says how many trades it covers, unless the operator chooses one of the mockup's other two ways before the stage starts.
+
+**Done when** the three figures and each trade's place are worked by hand over constructed trades, one with no odds among them; the likely figure says how many trades it covers; each price equals Accounts'; and the phase's conditions hold.
+
+### 26.19 What is coming up
+**Builds.** The card of `prompts/2026-12-15-26.19-coming-up-mockup.html`, second on Accounts: the next 10 trading days for every stock an account holds or waits to buy, with the earnings reports, the ex-dividend dates, the time limits ending, the orders' last days and the reshuffles; a stock's page draws its own lines from the same source. **Reads** `calendar`, the estimated report date the pages already draw, each trade's time limit, each order's last day and the exchange's holidays. Nothing it needs is missing from the store.
+
+**Done when** each kind of date is worked by hand over constructed trades with a holiday between; an estimated report date says it is estimated; a day with nothing due says so; and the phase's conditions hold.
+
+### 26.20 Replay a finished trade
+**Builds.** The page of `prompts/2026-12-15-26.20-replay-mockup.html`, opened from any closed trade: the prices day by day with the buy, the stop, the take-profit and the sale, a slider that steps a day at a time, the day-by-day table, and an account in words of what happened. **Reads** the stored prices, `plan_state`, `trade_fill` and `trail_stop`. **Missing from the store:** the account, built here.
+
+**The account.** A table of its own, one row a finished trade, added only and never changed. The local model writes it at the existing 4:40 pm run, Monday to Saturday, newest trade first, stopping before the night and well clear of the picker at 2:05 am. Code supplies every figure and each sentence is held to them as a report's is, with up to three retries, after which the page says no account could be written. Its prompt has a pin of its own, so the readings' pin does not move. No paid call (see: A finished trade's account is written by the local model from figures code supplies). Phase 27's trade memory reads this table.
+
+**Done when** the days, the prices and why it sold are worked by hand over a constructed trade whose stop rose; an account stating a figure the code did not supply is refused and, on its last retry, stored as not written; a second run writes no second row for a trade; the readings' pin stands unmoved; the table is declared in SCHEMA with its one writer; and the phase's conditions hold.
+
+### 26.21 Both gates, the sweep and the screenshots
+**Builds.** The phase's closing entry, and a check-off of every finding of the audit against its stage.
+
+**Done when** both gates are green over the tree; one sweep of every page over the copy is clean but for its times; the screenshots of every main page and each new screen at 1440 and a true 390 in both palettes are taken; every finding in the mapping below is ticked or said not to be built; and the copy is deleted and the space it freed is stated.
+
+**After it:** every main page and each new screen is timed on 5152. Phase 26's sign-off is a fresh session's.
+
+**Plans' findings, one by one.**
+
+| Finding | The operator's word | Stage |
+|---|---|---|
+| MET has an order on one page and none on another | corrected on 2026-12-14, nothing to build | held by 26.10 |
+| Two names in one cell | the one-name ruling | 26.2 |
+| Explanations repeated 17 and 27 times | approved on 2026-12-15 | 26.9 |
+| "The base-10 logarithm of the mean of close times volume" | approved on 2026-12-15 | 26.6 |
+| "setup" in two headings | approved on 2026-12-15 | 26.6 |
+| 930 KB and 72,000 words on the S&P 400 | approved on 2026-12-15, a plan sent when opened | 26.16 |
+
+**Every finding of the audit, and where it is built,** in the audit's order.
+
+| Section | Findings |
+|---|---|
+| Needs you now | the backup paused 26.1; MO and MSCI done at 24.65; MET's warning done in PR 957; the picker's repeat picks done at 24.65; exits at the next open 24.66's; fingerprints done in PR 957 |
+| Ten repeating problems | 1: 26.1. 2: 26.2. 3: 26.3. 4: 26.6. 5: 26.8 and 26.9. 6: 26.4 and 26.10, the search 26.1. 7: 26.2. 8: 26.16. 9: 26.7. 10: 26.5 |
+| Home | warnings 26.1; the title's date and the night picker 26.3; checks in plain words 26.3 and 26.15; one name 26.2 |
+| Reached today | the partner's name 26.2; the picker's label 26.3 |
+| Universe | headers 26.5; the search 26.1 |
+| Orders | the name 26.2; money 26.3 |
+| Accounts | two stocks twice, done and kept as the operator ruled; the caps 26.10; "Tonight" 26.2; 5 rules shown 26.7; mixed money and dates 26.3; the monthly test's column 26.14; "setup" in folds 26.6; its time 26.16 |
+| Rules | MO's line kept as the operator ruled; the failed check named 26.4; the four windows, and better and worse 26.14 |
+| Your trades and Account | "Press Taken" 26.10; the menu entry 26.14 |
+| Latest picks | the wording and the past cases' words 26.6; the comparison moved up 26.15 |
+| Its trades | "At risk" and why it sold 24.66's, the cards 26.11; beta done; picks not bought grouped 26.8 |
+| Night by night | its weight 26.16; "0 in common" every night is a true count and stays as drawn |
+| What it learns | the long heading 26.5 |
+| This month | dates 26.3; "not walked" 26.9; the status lines 26.7; "Tonight's buys" 26.2 |
+| By strategy | the heading drawn twice 26.13; "p 0.0561" 26.4; old sentences 26.6 and 26.13; fingerprints done, dates 26.3; ten searches 26.8; tenths as bars 26.13; the null's percentile 26.6; the next check-up's date 26.3 |
+| The researcher's week | the losers' card 26.7 and 26.8; chains 26.13; "grammar" 26.6 |
+| Your ideas | the wording 26.6 |
+| Every idea tested | its count 26.8; one name 26.2 |
+| The long history | one name 26.2; twelve tables 26.13 |
+| The case | "a book, its setup's" 26.6; its time 26.16 |
+| The judge's review | the run's picker 26.7 |
+| Researched | dates 26.3; its time 26.16 |
+| Queue | step names, log lines and lanes 26.6; 23 repeats 26.8 |
+| Watch list | the search in the bar 26.1; reasons and "session(s)" 26.6; the column cut off no longer happens |
+| Run | the light 26.1; the index 26.12; UTC 26.3, codes and logs 26.6; its weight 26.16 |
+| Ledger | the old name 26.2, words 26.6; headers 26.5 |
+| History and Marking | "finding(s)" and codes 26.6; long tables 26.16 |
+| A stock's page | its index named and linked 26.11; the index menu 26.1; the link to Plans 26.15; MET done, held by 26.10; two names 26.2; firms' actions 26.8; file names 26.6; dates 26.3, "Entry check" and the buy form 26.15; its weight 26.16; trade cards 26.11 |
+| Shared pieces | the light 26.1; the name 26.2; the date and money 26.3; luck 26.4; hover 26.5; the status line and the empty state 26.7; found nothing and grouped history 26.8 |
+| Readability checks | all nine: 26.2 two, 26.3, 26.4, 26.6, 26.8, 26.9, 26.10 and 26.16 |
+| New screens | the search 26.1; hover 26.5; what changed 26.17; open trades 26.18; coming up 26.19; replay 26.20; winners nothing picked not built here |
+
+**Not built in phase 26, and why.**
+- **Winners nothing picked.** Nothing stores each month's biggest risers, whether any strategy or the picker flagged them, or their readings beforehand. Phase 27 builds those sums and then the screen, on the operator's word.
+- **Exits during the day, "At risk if sold at its stop" and why a trade sold** are 24.66's.
+- **Making the two caps one** would change an account. They are explained instead.
+- **MO's and MSCI's second trades** are kept on every page, as the operator ruled on 2026-12-14.
+
+**What phase 27 holds,** planned by a pass of its own: crash protection, the industry cap, the trade journal, the evening digest, the broker import, the sums behind missed winners with their screen, choosing picks when cash runs out, trade memory on 26.20's table, and more ways of selling.
+

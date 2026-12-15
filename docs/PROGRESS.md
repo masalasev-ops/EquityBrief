@@ -15934,3 +15934,80 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main once a night has run on it, on the operator's word; phase 24's
             sign-off and phase 25's, owed to a fresh session.
+
+### 26.0 planning - phase 26 planned: the pages, each repeated fault fixed on every page at once and held by the sweep, ahead of three owed sign-offs   2026-12-15
+
+Not a checkpoint entry. It lands 26.0, the pass that plans phase 26, and builds none of it.
+Queue:      done, phase 24's stages to 24.65 but 24.45, 24.61 and its sign-off, and phase 25's to 25.13 but its sign-off; in
+            progress on the main checkout's track, the clean sweep, then 24.66 and 24.45; beside it, this pass, in the
+            worktree `EquityBrief-phase-26`; next, 26.1 on the operator's word.
+Ordered:    by the operator on 15 Dec, the order, their answers to eight questions and two rounds of corrections, each word
+            for word in `prompts/2026-12-15-26.0-phase-26-the-pages-plan-order.md`. The specification is the site audit of 14
+            Dec, `prompts/2026-12-14-site-audit-and-frontend-proposal.html`.
+Ruled:      the operator's rulings, word for word:
+            - "Phase 26 is the pages. Today's phase 26 list (crash protection, the industry cap, the trade journal, the
+              evening digest, the broker import) and my four backend ideas (the sums behind missed winners, choosing picks when
+              cash runs out, trade memory, more ways of selling) become phase 27. Write the decision that moves them; the
+              passages naming phase 26 for them stand as written."
+            - "It is planned and built now, ahead of the sign-offs of phases 24, 25 and 23, which stay owed and are discharged
+              by no stage of it. Its own worktree and branch from main, never the night's checkout. Each stage merges by its
+              own pull request once both gates are green over its exact tree, main merged in before each. The main checkout's
+              track (the sweep, 24.66, 24.45) carries on beside it, and nothing merges while a writer runs."
+            - "One name for each strategy on every page: Bounce in an uptrend, Breakout, Strong earnings, Short-term dip,
+              Fundamentals, Sector heavyweights, Quality at a fair price, and Statistics only, no AI for the trained partner."
+            - "Machine warnings: a status light in the bar for me, opening Run's list; nothing on the read-only copy; warnings
+              removed from Home and the other reading pages."
+            - "Run draws the machine's health once whatever index is chosen, each index's night beneath it."
+            - "The index menu and the search box are in the bar on every page, a stock's page included. The search is ranked:
+              the exact ticker first, then tickers starting with what is typed, then a word of the company's name, then any
+              match. At most 8 results, and nothing shown before typing."
+Answered:   the operator's answers, word for word:
+            - The older rule: "Fundamentals, the earlier rule. Both rows stay on the Ledger and Run, each named so neither can
+              be taken for the other."
+            - A task paused on purpose: "A press on Run".
+            - The index menu on a page reading no index: "stay on the page. The menu shows the choice and the next page opened
+              uses it; Queue, Watch list, History and Marking keep their place."
+            - The copy of the store: "One copy, one word for the phase".
+            - Plans' four findings: "Say repeated explanations once, Past cases in plain words, "Strategy" instead of "setup",
+              Draw a plan when you open it".
+            - Winners nothing picked: "Phase 27, with its sums. Listed in phase 26 as not built, with what it needs."
+            - Replaying a finished trade: "Both, the account written at 4:40 pm. Every figure in an account comes from code and
+              passes the claim check as the reports do. Phase 27's trade memory builds on this same table rather than a second
+              one."
+            - The search on the read-only copy: "Yes, over the stocks it holds".
+Corrected:  by the operator, the plan's first two versions, word for word:
+            - "CHYM's stop. PR 960 (merged 15 Dec) made every page draw the books' stored stops, and CHYM's holding now shows
+              $28.73 and $51.12. Open CHYM's page again on the current main and drop "the answer is 24.66's". What stays for
+              26.10 is whatever still differs, such as $4,542 on its card against $4,544 on Accounts."
+            - "No stage from 26.1 on merges until the one clean sweep that the sign-offs of phases 24 and 25 wait on has
+              passed. That way the commit those sign-offs review carries no phase 26 code. The planning pull request is
+              documents only and is not held."
+            - "A copy on C: does not time pages the way the live store on E:'s spinning disk does, so a page can pass 3 seconds
+              on the copy and fail live. Wording and size checks may run on the copy. Hold the 3-second limit to the live
+              surface on 5152 after each merge, and report any page over it as a finding of that stage."
+            - "When main merged into the phase 26 branch carries a migration (24.66 will), the copy is migrated before that
+              stage's read-back, sweep and screenshots."
+            - "A phase 26 pull request merges only while the main checkout is on main with nothing uncommitted and no writer
+              runs, with tools/merge run from the main checkout and the worktree letting go of the branch first. Ask the main
+              track for that moment rather than waiting on it in a loop. Record it as a decision in place of the one removed.
+              After each merge, 5152 is restarted on a Release build whose stamped commit is the merged one, as today."
+Planned:    `BUILD_PLAN.md`'s phase 26 section, 26.0 to 26.21, with every finding of the audit against its stage or why it is
+            not built, and Plans' findings one by one; `ARCHITECTURE.html` section 20's row; eighteen decisions. Every limit
+            the new checks hold stands in the section with its number, approved with the plan.
+Measured:   read-only, every page opened on 15 Dec from the live surface over main at 6a134594: 124 page loads at 1440 in the
+            light palette and 32 at a true 390 in the dark one, every one drawn and none wider than its screen. Of the 124,
+            23 repeat rows past the limit, 96 repeat a sentence, 21 are past the page size or the word count, 72 hold a table
+            header too long, 34 a page heading too long, and 113 draw a date as it is stored. No provider was called, no model
+            was asked and no row was written.
+Found:      - CHYM's stock page draws no stop where Accounts draws $28.73, since it reads the record the night of 14 Dec
+              stored before PR 960. It is read again after the night of 15 Dec.
+            - The off-peak run's task was found switched off at 2:05 am ET on 15 Dec. Whether that was on purpose is the
+              operator's to say.
+            - The four mockups 26.17 to 26.20 need stand in `prompts/`, placed on 15 Dec. 26.18's asks the operator what the
+              trades with no stored odds count as.
+            - `CHANGELOG.md` takes no entry, since this pass takes no line out of any spec.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures stated before that run: all seven steps, 0
+            warnings, 0 errors, 4829 of 4829 tests ran with none failed, migrations 0 to 215 with none pending, against
+            `data-ci` and never `data`. This pass is documents alone, so `tools/verify-phase.ps1` did not run.
+Carried:    phase 23's sign-off, phase 24's and phase 25's, each owed to a fresh session and discharged by no stage of phase
+            26; the one clean sweep of every page, on the operator's word, before which no stage from 26.1 on merges.
