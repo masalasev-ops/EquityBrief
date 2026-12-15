@@ -846,9 +846,13 @@ public static class OrderChanges
 
     // A trade with no take-profit says how it sells instead: its stop raised as the price climbs, its own exit signal, or its
     // time limit.
+    // A book's holding sells at the close past its stop or its take-profit, as its book sells it, and never at the next open.
+    // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
     public static string Exits(PaperTrade trade) =>
         (trade.Stop ?? trade.ExitStop, trade.Target) switch
         {
+            ({ } stop, { } target) when trade.BookHoldings is not null => $"sells at the close of a day that closes below ${Price(stop)} or at or above ${Price(target)}",
+            ({ } stop, null) when trade.BookHoldings is not null => $"sells at the close of a day that closes below ${Price(stop)}, with no take-profit",
             ({ } stop, { } target) => $"sells at the next open after a close below ${Price(stop)} or at or above ${Price(target)}",
             ({ } stop, null) when trade.Trail is not null => $"sells at the next open after a close below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
             ({ } stop, null) when trade.Exit is not null => $"sells at the next open after a close below ${Price(stop)} or on its own exit signal, with no take-profit",

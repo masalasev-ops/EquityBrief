@@ -126,15 +126,19 @@ public static class MainScreens
     }
 
     // The name one screen's drawing is kept under: its path and its query, less the S&P 500 named, which is the index a screen
-    // naming none draws.
+    // naming none draws, and less each key the app alone reads once the page is drawn, which draws the same page.
     public static string KeyOf(string path, string? query)
     {
         var pairs = (query ?? string.Empty).TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Where(pair => pair != Universes.Query + "=" + Universes.Large.Word)
+            .Where(pair => !AppAlone.Contains(pair.Split('=')[0], StringComparer.Ordinal))
             .ToArray();
 
         return path.TrimEnd('/') + (pairs.Length == 0 ? string.Empty : "?" + string.Join("&", pairs));
     }
+
+    // The keys of a screen's address the server never reads: the Run page's row, which the app opens on the page it was handed.
+    public static IReadOnlyList<string> AppAlone { get; } = [EquityBrief.Web.Marks.MarkRenderer.StatusRowKey];
 
     // What a drawing stands on: the newest write to any file of the data root's own folder, the store among them, or to the
     // phase report, the step an off-peak run is on, and the day. None while the exchange's session is open, when a page may draw a live quote, so every page is

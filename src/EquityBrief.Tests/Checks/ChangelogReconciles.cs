@@ -17,6 +17,12 @@ public class ChangelogReconciles
 {
     const string Changelog = "docs/CHANGELOG.md";
 
+    // The commits that deleted a spec line without the file and merged before the check was run over them, each with why.
+    internal static readonly (string Commit, string Why)[] WrittenLate =
+    [
+        ("3bbab3c30ccf32d4b1aa877186f512c5e5cd58c9", "the operator's answers on 24.66's plan folded into the build plan, its checks run over the documents before the commit was made"),
+    ];
+
     // An entry heading, which is what the file's own format section specifies.
     // The template inside the fenced block is not one, so the date is required.
     const string EntryHeading = @"^### [0-9]{4}-[0-9]{2}-[0-9]{2} ";
@@ -157,6 +163,19 @@ public class ChangelogReconciles
         // a spec line, not the commits. A run where that number is zero has
         // asserted nothing, so it is stated rather than folded into the total.
         Assert.True(deleting >= 1, $"{deleting} commits deleted a spec line, expected at least 1.");
+
+        // A commit whose entry was written late stands named here with its reason, since history is not rewritten: it passes
+        // only while an entry naming it whole stands in the changelog, and its name stands only while it still deleted a spec
+        // line without the file, so the exemption cannot outlive what it exempts or pass a commit owing nothing.
+        var changelog = Corpus.Read(Changelog);
+
+        foreach (var (commit, why) in WrittenLate)
+        {
+            Assert.True(offenders.Contains(commit, StringComparer.Ordinal), $"{commit} is named as written late ({why}) but is no commit owing an entry.");
+            Assert.True(changelog.Contains("written late for commit " + commit, StringComparison.Ordinal), $"{commit} is named as written late ({why}) and no entry of {Changelog} names it.");
+        }
+
+        offenders.RemoveAll(commit => WrittenLate.Any(late => late.Commit == commit));
 
         // The message says what a deletion is, because the commits that trip
         // this are usually not the ones that removed anything. git counts a

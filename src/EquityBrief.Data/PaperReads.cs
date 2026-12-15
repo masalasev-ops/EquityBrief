@@ -130,14 +130,15 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static readonly string IndexRuleTradesOn = $"SELECT t.candidate, t.family, t.ticker, t.session_date, t.place, t.entry, t.stop, {SoldOn}, f.result, t.target, t.trail, t.cap, t.cost, t.exit, t.risk_moves, t.ended_on, {FillColumns} FROM index_rule_trade t {Filled("index_rule_trade", "t", "t.index_code", "t.candidate", "session_date")} WHERE t.index_code = $index ORDER BY t.session_date, t.place;";
 
     // Each holding in one column order after its account: its stock, rebalance, close, end, result at its fill, round
-    // trip, sector and the reason its book sold it, a book keeping no round trip read as none.
-    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, {FillColumns} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    // trip, sector, the reason its book sold it, and the stop and take-profit its book's exit placed, a book keeping no
+    // round trip read as none and a holding bought before its book placed them reading none of either.
+    static readonly string PageBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, {FillColumns} FROM heavyweight_holding h {Filled("heavyweight_holding", "h", "'GSPC'", "''", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, {FillColumns} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string RuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, NULL, h.sector, h.reason, h.stop, h.take_profit, {FillColumns} FROM heavyweight_rule_holding h {Filled("heavyweight_rule_holding", "h", "'GSPC'", "h.candidate", "entered_on")} ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, {FillColumns} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexBookOn = $"SELECT '', h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, {FillColumns} FROM index_heavyweight_holding h {Filled("index_heavyweight_holding", "h", "h.index_code", "''", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
-    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, {FillColumns} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
+    static readonly string IndexRuleBooksOn = $"SELECT h.candidate, h.ticker, h.entered_on, h.entry_close, h.ended_on, f.result, h.cost, h.sector, h.reason, h.stop, h.take_profit, {FillColumns} FROM index_heavyweight_rule_holding h {Filled("index_heavyweight_rule_holding", "h", "h.index_code", "h.candidate", "entered_on")} WHERE h.index_code = $index ORDER BY h.entered_on, h.sector, h.ticker;";
 
     // From 22.11 every holding of the quality family on an index, under its rule's name and the provisional rule's under
     // the page's list, in the holdings' column order with the book its rule keeps and the fill its own step stored at the
@@ -146,7 +147,7 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
     static readonly string QualityBooksOn =
         $"SELECT CASE WHEN h.rule = '{PaperBooks.Provisional}' THEN '{PageList} {QualityRule.Name}' ELSE h.rule END, h.ticker, h.chosen_on, h.buy_close, h.ended_on, h.result, h.cost / 100.0, NULL, " +
         "CASE WHEN h.end_reason = 'open' THEN NULL ELSE h.end_reason END, " +
-        "(SELECT json_extract(n.settings, '$.holdings') FROM quality_night n WHERE n.rule = h.rule AND n.index_code = h.index_code AND n.session_date = h.chosen_on), " +
+        "(SELECT json_extract(n.settings, '$.holdings') FROM quality_night n WHERE n.rule = h.rule AND n.index_code = h.index_code AND n.session_date = h.chosen_on), h.stop, h.take_profit, " +
         "h.fill, h.bought_on, (SELECT b.open FROM bar b WHERE b.ticker = h.ticker AND b.session_date = h.bought_on), NULL, NULL, h.edge / 100.0 " +
         "FROM quality_holding h WHERE h.index_code = $index ORDER BY h.chosen_on, h.ticker;";
 
@@ -265,11 +266,16 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
                 FiredOn = DayAt(reader, 15),
             });
 
+        // A holding's stop and take-profit as its book's exit placed them, which every page draws it sold by.
+        // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed
+        // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
         static PaperRow Holding(SqliteDataReader reader, string account) =>
             Fill(reader, new(account, HeavyweightRule.Name, reader.GetString(1), Day(reader.GetString(2)), 0, Money.FromStorage(reader.GetString(3)), null, DayAt(reader, 4), Optional(reader, 5), true, null, Optional(reader, 6))
             {
                 Sector = reader.IsDBNull(7) ? null : reader.GetString(7),
                 Reason = reader.IsDBNull(8) ? null : reader.GetString(8),
+                ExitStop = PriceAt(reader, 9),
+                Target = PriceAt(reader, 10),
             });
 
         if (large)
@@ -297,6 +303,8 @@ public sealed partial class PaperReads(string databaseFile) : IPaperReads, IComp
         {
             Reason = reader.IsDBNull(8) ? null : reader.GetString(8),
             BookSize = reader.IsDBNull(9) ? null : reader.GetInt32(9),
+            ExitStop = PriceAt(reader, 10),
+            Target = PriceAt(reader, 11),
         }));
 
         // A holding's stop and take-profit as its exit placed them, which its orders name.
