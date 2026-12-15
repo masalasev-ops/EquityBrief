@@ -24,14 +24,16 @@ public sealed partial class MarkRenderer
     // they are and what the rest wait on or why they never will be; a row a run wrote before it counted them says the next run
     // counts them, and never that a trade is still to be compared.
     // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
-    public static string AgainstOthers(VerdictRevisionView row, bool book)
+    public static string AgainstOthers(VerdictRevisionView row, string family)
     {
         if (row.Closed == 0)
         {
             return "None closed yet";
         }
 
-        var said = row.Edge is { } edge ? Compared(edge, "per $1 risked", book) + " than the index's other stocks bought the same way, " : null;
+        var said = row.Edge is { } edge
+            ? (IsBook(family) ? PerHolding(edge) + " than " + BookStocks(family) + " over the same days, " : Compared(edge, "per $1 risked") + " than the index's other stocks bought the same way, ")
+            : null;
 
         return (said, row.Compared) switch
         {
@@ -42,10 +44,16 @@ public sealed partial class MarkRenderer
         };
     }
 
-    static string AgainstOthersCell(VerdictRevisionView row, bool book) =>
+    static bool IsBook(string family) => EquityBrief.Core.Ledger.BookSetups.IsBook(family);
+
+    // The stocks a book's holding is compared with over the days it was owned.
+    static string BookStocks(string family) =>
+        family == EquityBrief.Core.Families.HeavyweightRule.Name ? "its own sector's largest stocks" : "the index's stocks";
+
+    static string AgainstOthersCell(VerdictRevisionView row, string family) =>
         row.Closed == 0
-            ? Escaped(AgainstOthers(row, book))
-            : FormattableString.Invariant($"<span data-record-count data-closed=\"{row.Closed}\" data-compared=\"{(row.Compared is { } counted ? counted.Compared.ToString(Invariant) : "none")}\" data-waiting=\"{(row.Compared is { } waiting ? waiting.Waiting.ToString(Invariant) : "none")}\">{Escaped(AgainstOthers(row, book))}</span>");
+            ? Escaped(AgainstOthers(row, family))
+            : FormattableString.Invariant($"<span data-record-count data-closed=\"{row.Closed}\" data-compared=\"{(row.Compared is { } counted ? counted.Compared.ToString(Invariant) : "none")}\" data-waiting=\"{(row.Compared is { } waiting ? waiting.Waiting.ToString(Invariant) : "none")}\">{Escaped(AgainstOthers(row, family))}</span>");
 
     public const string AccountTitle = "If you had followed it as an account";
 
@@ -54,6 +62,9 @@ public sealed partial class MarkRenderer
     public const string YearsTitle = "Year by year, and in rising and falling markets";
 
     public const string YearsSummary = "Each year's picks against buying the index's other stocks the same way on the same days, per $1 risked, so a few great years cannot hide many poor ones.";
+
+    static string BookYearsSummary(string family) =>
+        FormattableString.Invariant($"Each year's months against {BookStocks(family)} over the same days, in percentage points a month, so a few great years cannot hide many poor ones.");
 
     // Why the years from 2019 count more picks than the rule bought: the record box over the same years counts a pick that came
     // to no trade as nothing made, and the years sum to its count.
@@ -69,6 +80,8 @@ public sealed partial class MarkRenderer
 
     public const string HeldAgainstSector = "Its holdings are already compared with their own sector's largest stocks, so this is its record above.";
 
+    const string NotWalkedHalf = "Not walked as an account";
+
     static readonly (string Half, string Words)[] Halves = [(VerdictHalves.Long, "2005 to 2018, the long test"), (VerdictHalves.Recent, "2019 to now")];
 
     // The title of the history card, naming the revision running now.
@@ -80,7 +93,6 @@ public sealed partial class MarkRenderer
     public static string HistoryCard(PaperPageView page, PaperAccountView head, PaperLink link)
     {
         var stored = page.Sums?.Of(head.Family)?.Revisions ?? [];
-        var book = head.Unit == LoopPoints;
         var html = new StringBuilder(CardSummary(HistorySummary));
         RevisionView[] revisions = [.. head.Revisions.Where(revision => revision.Running), .. head.Revisions.Where(revision => !revision.Running).Reverse()];
 
@@ -112,7 +124,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : AgainstOthersCell(row, book))}</td>"));
+            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : AgainstOthersCell(row, head.Family))}</td>"));
             html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td>"));
             html.Append(FormattableString.Invariant($"<td><a href=\"{Escaped(href)}\">Open its trades</a></td></tr>"));
         }
@@ -127,18 +139,18 @@ public sealed partial class MarkRenderer
 
         if (page.Sums?.Of(head.Family) is not { } sums)
         {
-            return CardSummary(AccountSummary(null)) + NotYet();
+            return CardSummary(AccountSummary(head.Family, null)) + NotYet();
         }
 
         var fund = sums.Accounts.FirstOrDefault()?.Fund ?? "SPY";
 
-        html.Append(CardSummary(AccountSummary(fund)));
+        html.Append(CardSummary(AccountSummary(head.Family, fund)));
         html.Append("<p class=\"sh-line\" data-dividends>Both without dividends.</p>");
         html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-account-card data-family=\"{Escaped(head.Family)}\"><thead><tr><th></th>{string.Concat(Halves.Select(half => "<th>" + Escaped(half.Words) + "</th>"))}</tr></thead><tbody>"));
 
         string Cells(Func<VerdictAccountView, string> cell) =>
             string.Concat(Halves.Select(half => sums.Half(half.Half) is { } account
-                ? FormattableString.Invariant($"<td data-half=\"{half.Half}\" data-state=\"{Escaped(account.State)}\">{(account.State == VerdictHalves.Rebuilding ? BeingRebuilt : account.State != VerdictHalves.Walked ? "Not walked as an account" : Escaped(cell(account)))}</td>")
+                ? FormattableString.Invariant($"<td data-half=\"{half.Half}\" data-state=\"{Escaped(account.State)}\">{(account.State == VerdictHalves.Rebuilding ? BeingRebuilt : account.State != VerdictHalves.Walked ? NotWalkedHalf : Escaped(cell(account)))}</td>")
                 : FormattableString.Invariant($"<td data-half=\"{half.Half}\" data-state=\"none\">Not worked out yet</td>")));
 
         html.Append("<tr data-row=\"sharpe\"><td>Sharpe ratio against Treasury bills</td>").Append(Cells(one => FormattableString.Invariant($"{Ratio(one.Sharpe)} ({one.Fund}: {Ratio(one.FundSharpe)})"))).Append("</tr>");
@@ -146,8 +158,8 @@ public sealed partial class MarkRenderer
             ? FormattableString.Invariant($"{Fallen(fall)}, from its high on {RevisionView.Day(one.FallHigh!.Value)} to its low on {RevisionView.Day(one.FallLow!.Value)} ({one.Fund}: {(one.FundFall is { } fundFall ? Fallen(fundFall) : "none")})")
             : "It never fell below a high")).Append("</tr>");
         html.Append("<tr data-row=\"back\"><td>Back to that high</td>").Append(Cells(one => one.Fall is null ? "-"
-            : one.FallBack is not null ? FormattableString.Invariant($"{one.FallWeeks} weeks after the low ({one.Fund}: {(one.FundFallWeeks is { } weeks ? weeks + " weeks" : "none")})")
-            : FormattableString.Invariant($"Not back yet, {one.FallWeeks} weeks after the low"))).Append("</tr>");
+            : one.FallBack is not null ? FormattableString.Invariant($"{WeeksSaid(one.FallWeeks ?? 0)} after the low ({one.Fund}: {(one.FundFallWeeks is { } weeks ? WeeksSaid(weeks) : "none")})")
+            : FormattableString.Invariant($"Not back yet, {WeeksSaid(one.FallWeeks ?? 0)} after the low"))).Append("</tr>");
         html.Append("<tr data-row=\"taken\"><td>Trades it took</td>").Append(Cells(one => FormattableString.Invariant($"{one.Taken}, and {one.NoCash} it had no cash for"))).Append("</tr>");
         html.Append("</tbody></table></div>");
         html.Append(FormattableString.Invariant($"<p class=\"sh-line\">{Escaped(SharpeSaid)}</p>"));
@@ -169,12 +181,12 @@ public sealed partial class MarkRenderer
     {
         if (page.Sums?.Of(head.Family) is not { } sums)
         {
-            return CardSummary(YearsSummary) + NotYet();
+            return CardSummary(IsBook(head.Family) ? BookYearsSummary(head.Family) : YearsSummary) + NotYet();
         }
 
-        var book = head.Unit == LoopPoints;
+        var book = IsBook(head.Family);
         var per = book ? "percentage points a month" : "per $1 risked";
-        var html = new StringBuilder(CardSummary(YearsSummary));
+        var html = new StringBuilder(CardSummary(book ? BookYearsSummary(head.Family) : YearsSummary));
 
         foreach (var (half, words) in Halves)
         {
@@ -247,7 +259,7 @@ public sealed partial class MarkRenderer
             return CardSummary(SourcesSummary) + NotYet();
         }
 
-        var book = head.Unit == LoopPoints;
+        var book = IsBook(head.Family) ? head.Family : null;
         var html = new StringBuilder(CardSummary(SourcesSummary));
         var index = IndexOfFund(sums.Accounts.FirstOrDefault()?.Fund ?? "SPY");
 
@@ -255,7 +267,7 @@ public sealed partial class MarkRenderer
 
         string Cells(Func<VerdictAccountView, string> cell) =>
             string.Concat(Halves.Select(half => sums.Half(half.Half) is { } account
-                ? FormattableString.Invariant($"<td data-half=\"{half.Half}\">{(account.State == VerdictHalves.Rebuilding ? BeingRebuilt : Escaped(cell(account)))}</td>")
+                ? FormattableString.Invariant($"<td data-half=\"{half.Half}\">{(account.State == VerdictHalves.Rebuilding ? BeingRebuilt : account.State != VerdictHalves.Walked ? NotWalkedHalf : Escaped(cell(account)))}</td>")
                 : FormattableString.Invariant($"<td data-half=\"{half.Half}\">Not worked out yet</td>")));
 
         html.Append("<tr><td>" + Escaped(BetaRow) + "</td>").Append(Cells(one => BetaSaid(one, index))).Append("</tr>");
@@ -290,18 +302,32 @@ public sealed partial class MarkRenderer
         ? FormattableString.Invariant($"{beta:0.00}: its picks moved {beta:0.00} times as much as {index} on average. The index itself is 1.")
         : "No pick holds a beta reading";
 
-    static string AfterBetaSaid(VerdictAccountView one, bool book) => one.AfterBeta is { } after
-        ? FormattableString.Invariant($"{Compared(after, "per $1 risked", book)} than {one.Fund} made over the same days at that jumpiness, against {(one.RecordEdge is { } edge ? Compared(edge, string.Empty, book) : "none")} than the index's other stocks bought the same way.")
+    static string AfterBetaSaid(VerdictAccountView one, string? book = null) => (one.AfterBeta, book) switch
+    {
+        (null, _) => "None read",
+        ({ } after, null) => FormattableString.Invariant($"{Compared(after, "per $1 risked")} than {one.Fund} made over the same days at that jumpiness, against {(one.RecordEdge is { } edge ? Compared(edge, string.Empty) : "none")} than the index's other stocks bought the same way."),
+        ({ } after, { } family) => FormattableString.Invariant($"{PerHolding(after)} than {one.Fund} made over the same days at that jumpiness. {MonthsSaid(one, family)}"),
+    };
+
+    static string SectorSaid(VerdictAccountView one, string? book = null) => (one.SectorWhy, one.SectorEdge, book) switch
+    {
+        ({ }, _, _) => HeldAgainstSector,
+        (_, null, _) => "None read",
+        (_, { } sector, null) => FormattableString.Invariant($"{Compared(sector, "per $1 risked")} than the index's other stocks in the same sector, bought and sold the same way on the same days, against {(one.EveryEdge is { } every ? Compared(every, string.Empty) : "none")} than every other stock."),
+        (_, { } sector, { } family) => FormattableString.Invariant($"{PerHolding(sector)} than the index's other stocks in the same sector over the same days, against {(one.EveryEdge is { } every ? PerHolding(every) : "none")} than {BookStocks(family)}."),
+    };
+
+    static string PickingSaid(VerdictAccountView one, string index, string? book = null) => one.PickingShare is { } share
+        ? FormattableString.Invariant($"{share * 100:0}% of its picks rose more than {index}'s middle stock over the days they were owned")
+            + (book is { } family
+                ? ". " + MonthsSaid(one, family)
+                : FormattableString.Invariant($"; its trades made {(one.RecordEdge is { } edge ? Compared(edge, "per $1 risked") : "none")} than the other stocks bought the same way."))
         : "None read";
 
-    static string SectorSaid(VerdictAccountView one, bool book) => one.SectorWhy is not null ? HeldAgainstSector
-        : one.SectorEdge is { } sector
-            ? FormattableString.Invariant($"{Compared(sector, "per $1 risked", book)} than the index's other stocks in the same sector, bought and sold the same way on the same days, against {(one.EveryEdge is { } every ? Compared(every, string.Empty, book) : "none")} than every other stock.")
-            : "None read";
-
-    static string PickingSaid(VerdictAccountView one, string index, bool book) => one.PickingShare is { } share
-        ? FormattableString.Invariant($"{share * 100:0}% of its picks rose more than {index}'s middle stock over the days they were owned; its trades made {(one.RecordEdge is { } edge ? Compared(edge, "per $1 risked", book) : "none")} than the other stocks bought the same way.")
-        : "None read";
+    // A book's record beside a figure worked a holding at a time: its own months, in points a month.
+    static string MonthsSaid(VerdictAccountView one, string family) => one.RecordEdge is { } edge
+        ? FormattableString.Invariant($"Its record above is {Compared(edge, string.Empty, true)} than {BookStocks(family)}.")
+        : "Its record above holds no month yet.";
 
     // The picks left out of the beta lines and the same-sector line, each counted, a line each where any is.
     static string CountedApart(VerdictAccountView account, string opening)
@@ -321,8 +347,11 @@ public sealed partial class MarkRenderer
         return html.ToString();
     }
 
-    static string AccountSummary(string? fund) =>
-        "Every trade the rule would have bought, walked as one account: 1% of the account risked a trade, at most 10% of it in one stock, and no buy without the cash for it."
+    static string AccountSummary(string family, string? fund) =>
+        "Every trade the rule would have bought, walked as one account: "
+        + (IsBook(family)
+            ? "an equal share of the account in each stock, split across the most stocks the rule can own at once, and no buy without the cash for it."
+            : "1% of the account risked a trade, at most 10% of it in one stock, and no buy without the cash for it.")
         + (fund is null ? string.Empty : FormattableString.Invariant($" Beside it, {fund}, {IndexOfFund(fund)}'s fund, bought and kept over the same weeks."));
 
     static string NotYet() => FormattableString.Invariant($"<p class=\"degraded\" data-sums=\"none\">{Escaped(NotWorkedOut)}</p>");
@@ -330,7 +359,14 @@ public sealed partial class MarkRenderer
     static string Stamp(VerdictSumsView sums) =>
         FormattableString.Invariant($"<p class=\"plan-foot\" data-sums-run=\"{Escaped(sums.RunId)}\">Worked out on {RevisionView.Day(sums.WorkedOn)} from the store as it stood that day.</p>");
 
-    // A figure against another in words: how far above or below it, and per what; a book's in percentage points a month.
+    static string WeeksSaid(int weeks) => FormattableString.Invariant($"{weeks} {(weeks == 1 ? "week" : "weeks")}");
+
+    // A book's figure over its holdings, stored as a share of each one's buy, in percentage points a holding.
+    static string PerHolding(double share) =>
+        FormattableString.Invariant($"{Math.Abs(share) * 100:0.00} percentage points a holding {(share >= 0 ? "more" : "less")}");
+
+    // A figure against another in words: how far above or below it, and per what; a book's over its months, stored in
+    // percentage points a month.
     public static string Compared(double figure, string per, bool book = false) => book
         ? FormattableString.Invariant($"{Math.Abs(figure):0.00} percentage points a month {(figure >= 0 ? "more" : "less")}")
         : FormattableString.Invariant($"${Math.Abs(figure):0.00} {(figure >= 0 ? "more" : "less")} {per}").TrimEnd();

@@ -886,7 +886,7 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td>{Escaped(Capitalised(closed?.Said ?? PaperAccount.NoResult))}<span class=\"pb-day\">{(closed?.Held is { } kept ? Formatted($"held {kept} {(kept == 1 ? "session" : "sessions")}") : string.Empty)}{(trade.Past switch { EquityBrief.Core.Ledger.FillPast.Stop => "; " + PaperAccount.OpenedUnderStop, EquityBrief.Core.Ledger.FillPast.Target => "; " + PaperAccount.OpenedOverTarget, _ => string.Empty })}</span></td>");
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");
             html.Append(closed?.Edge is { } edge
-                ? Formatted($"<td class=\"r num\">{(book ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
+                ? Formatted($"<td class=\"r num\">{(IsBook(trade.Family) ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
                 : closed?.Uncompared is { } never
                     ? Formatted($"<td class=\"r\" data-uncompared=\"{Escaped(never)}\"><span class=\"degraded\">not compared: {Escaped(EquityBrief.Core.Paper.Uncompared.Because(never, 1))}</span></td>")
                     : "<td class=\"r\"><span class=\"degraded\">not read yet</span></td>");
@@ -1331,10 +1331,10 @@ public sealed partial class MarkRenderer
         return Formatted($"<figure class=\"luck\" data-place=\"{luck.Place.ToString("R", Invariant)}\" title=\"{said}\"><svg class=\"luck-scale\" viewBox=\"0 0 {Wide} 40\" role=\"img\" aria-label=\"{Escaped(luck.Zone)}, {said}\"><rect class=\"ls-easily\" x=\"0\" y=\"7\" width=\"{Number(easily - 2)}\" height=\"10\" rx=\"5\"></rect><rect class=\"ls-maybe\" x=\"{Number(easily)}\" y=\"7\" width=\"{Number(maybe - 2)}\" height=\"10\"></rect><rect class=\"ls-real\" x=\"{Number(easily + maybe)}\" y=\"7\" width=\"{Number(real)}\" height=\"10\" rx=\"5\"></rect><circle class=\"ls-mark\" cx=\"{Number(mark)}\" cy=\"12\" r=\"7\"></circle><text class=\"ls-word\" x=\"0\" y=\"34\">{Escaped(PaperAccount.EasilyLuck)}</text><text class=\"ls-word\" x=\"{Number(easily)}\" y=\"34\">{Escaped(PaperAccount.MaybeLuck)}</text><text class=\"ls-word\" x=\"{Number(Wide)}\" y=\"34\" text-anchor=\"end\">{Escaped(PaperAccount.Real)}</text></svg></figure>");
     }
 
-    // What a book's holdings are read against: the sector heavyweights' their size cut, and from 22.11 Quality at a fair
-    // price's the index's stocks over the same days.
+    // What a book's holdings are read against: the sector heavyweights' their size cut, and every other book's the index's
+    // stocks over the same days.
     static string BookAgainst(string family, string whose) =>
-        family == EquityBrief.Core.Families.QualityRule.Name ? "the index's stocks over the same days" : whose + " size cut";
+        family == EquityBrief.Core.Families.HeavyweightRule.Name ? whose + " size cut" : "the index's stocks over the same days";
 
     // The scorecard's half since it went live: its progress toward the count a verdict reads as a bar with where it counts
     // from, and its mean edge so far, not evidence yet until the count is met; a provisional rule's saying it keeps none.

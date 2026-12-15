@@ -7,6 +7,14 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a book's figures over its holdings drawn in points a holding, at the 25.10 correction
+Was, How a rule reached its revision: "the result of its compared trades against the index's other stocks bought the same way; how many of its closed trades that is over"
+Was, If you had followed it as an account: "at 1% of it risked a trade and at most a tenth of it in one stock over the long test's years to 2018 and over 2019 on"
+Was, Where its result came from: no clause for a book
+Was, BUILD_PLAN 25.10's on-screen wording: "A book reads "percentage points a month" where a swing rule reads "per $1 risked"."
+Now: each says which of a book's figures are worked a holding at a time and which a month at a time, the stocks a book is compared with, and that its account buys an equal share in each stock.
+Why: the defect it repairs: a book's history, its result after beta and its same-sector line are stored as a share of each holding's buy and were drawn as that share with "percentage points a month" after it, a hundred times too small and named as the wrong thing.
+
 ### 2026-12-15 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/BUILD_PLAN.md - every closed trade compared or saying why it never will be, at the 25.10 correction
 Authorised by: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will; A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it; Every book's size cut is read in the spelling its own index stores it in
 

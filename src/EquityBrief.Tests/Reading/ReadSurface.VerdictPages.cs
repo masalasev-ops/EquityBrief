@@ -205,6 +205,72 @@ public partial class ReadSurface
         Assert.Equal("<span data-record-count data-closed=\"1\" data-compared=\"none\" data-waiting=\"none\">Its one closed trade holds no comparison in this run. The next run says why</span>", Against(1, null));
     }
 
+    // A book's figures are stored two ways, its holdings' as a share of each one's buy and its months' in percentage points a
+    // month, and each is drawn in its own words beside the stocks that book is compared with. Worked by hand: -0.056345 of a
+    // buy is 5.63 points, 0.0675 is 6.75, -0.0151 is 1.51, 0.0204 is 2.04, and -0.3568 is points a month as it stands.
+    [Theory]
+    [InlineData("quality", "the index's stocks")]
+    [InlineData("improving", "the index's stocks")]
+    [InlineData("heavyweight", "its own sector's largest stocks")]
+    public void ABooksFiguresOverItsHoldingsAreDrawnInPointsAHoldingAndItsMonthsInPointsAMonth(string family, string stocks)
+    {
+        var head = new PaperAccountView("list-" + family, family, PaperAccountView.Live, "Live", "words", "not tested", null, "points", [], null, 0, 0, null, new DateOnly(2026, 11, 16), Progress: new PaperProgress(1, 36, 1 / 36.0, -0.0151, 1))
+        {
+            Revisions = [new RevisionView(1, new DateOnly(2026, 11, 16), null, null)],
+        };
+        var walked = new VerdictAccountView("recent", "walked", null, new DateOnly(2019, 1, 2), new DateOnly(2026, 12, 4), 8, -0.3568, 5, 0, 413, 0.31, 0.277, new DateOnly(2020, 1, 17), new DateOnly(2020, 3, 16), new DateOnly(2020, 3, 23), 1, "SPY", 0.72, 0.337, 20, 0.93, 0, 0.0675, 5, 0, -0.0151, 0.0204, null, 5, 0.34);
+        var sums = new VerdictSumsView("verdict-sums-20261205T140000Z", new DateOnly(2026, 12, 5), new Dictionary<string, VerdictFamilyView>(StringComparer.Ordinal)
+        {
+            [family] = new(
+                [walked with { Half = "long", State = "not walked", AfterBeta = null, Beta = null }, walked],
+                [new VerdictYearView("recent", 2023, 12, -0.25, "worse", true)],
+                [],
+                [new VerdictRevisionView(1, new DateOnly(2026, 11, 16), null, "Its first settings", FirstWhy, null, null, 7, 3, -1.5, -0.056345, "first", "Its first revision", new(3, 3, new Dictionary<string, int>()))]),
+        });
+        var page = new PaperPageView([head], [], [], [], new PaperNotBought([]), [], null) { Sums = sums };
+
+        Assert.Contains($"5.63 percentage points a holding less than {stocks} over the same days, over 3 of 3 closed trades", Words(MarkRenderer.HistoryCard(page, head, new PaperLink("500", Rule: family))), StringComparison.Ordinal);
+
+        var sources = Words(MarkRenderer.SourcesCard(page, head));
+
+        Assert.Contains("6.75 percentage points a holding more than SPY made over the same days at that jumpiness. Its record above is 0.36 percentage points a month less than " + stocks + ".", sources, StringComparison.Ordinal);
+        Assert.Contains("1.51 percentage points a holding less than the index's other stocks in the same sector over the same days, against 2.04 percentage points a holding more than " + stocks + ".", sources, StringComparison.Ordinal);
+        Assert.Contains("34% of its picks rose more than the S&P 500's middle stock over the days they were owned. Its record above is 0.36 percentage points a month less than " + stocks + ".", sources, StringComparison.Ordinal);
+        Assert.DoesNotContain("No pick holds a beta reading", sources, StringComparison.Ordinal);
+        Assert.Contains("Not walked as an account", sources, StringComparison.Ordinal);
+
+        var years = Words(MarkRenderer.YearsCard(page, head));
+
+        Assert.Contains($"Each year's months against {stocks} over the same days, in percentage points a month", years, StringComparison.Ordinal);
+        Assert.Contains("0.25 percentage points a month less", years, StringComparison.Ordinal);
+        Assert.DoesNotContain("per $1 risked", years, StringComparison.Ordinal);
+
+        var account = Words(MarkRenderer.AccountCard(page, head));
+
+        Assert.Contains("an equal share of the account in each stock", account, StringComparison.Ordinal);
+        Assert.DoesNotContain("1% of the account risked", account, StringComparison.Ordinal);
+        Assert.Contains("1 week after the low (SPY: 20 weeks)", account, StringComparison.Ordinal);
+        Assert.Contains("-1.51 points a holding more than " + (family == "heavyweight" ? "its size cut" : "the index's stocks over the same days"), Words(new MarkRenderer().HowItHasDone(page, head)), StringComparison.Ordinal);
+    }
+
+    // A book's closed trade draws its comparison in points though its own exit placed it a stop, and a swing rule's in risks.
+    [Theory]
+    [InlineData("heavyweight", "-1.51 points")]
+    [InlineData("improving", "-1.51 points")]
+    [InlineData("breakout", "-0.02 risks")]
+    public void TheClosedTradesDrawABooksComparisonInPointsThoughItHasAStop(string family, string said)
+    {
+        var trade = new PaperBoughtView("list-" + family, family, "T1", "T One", new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 17), 100m, 95m, 110m, false, 63, new DateOnly(2026, 11, 20), null, new PaperEnded(94m, -1.2, -0.06, "closed under its stop", 3, -0.0151), [], null);
+        var page = new PaperPageView([], [], [trade], [], new PaperNotBought([]), [], null);
+
+        var row = Regex.Match(new MarkRenderer().PaperBought(page, new PaperLink("500", Closed: true)), "<tr data-ticker=\"T1\".*?</tr>", RegexOptions.Singleline).Value;
+
+        Assert.EndsWith(" " + said + " ", Words(row), StringComparison.Ordinal);
+    }
+
+    // What a fragment says with its markup taken out.
+    static string Words(string html) => Regex.Replace(WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ")), "\\s+", " ");
+
     // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
     // two hours after its 9 am start on Saturday 5 December, each said on the Run page and on Home.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run

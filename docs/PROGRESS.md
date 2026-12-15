@@ -15853,3 +15853,47 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    one clean sweep of every page over the merged main, on the operator's word, serving phase 24's sign-off and phase 25's;
             phase 25's sign-off, owed to a fresh session.
+
+### 25.10 - correction: a book's figures over its holdings drawn in points a holding, and its cards in a book's own words   2026-12-15
+
+Found:      reading the pages of the correction above once it was merged. The three sets of holdings' history cards said, of a
+            holding behind by 5.63 points, "0.06 percentage points a month less".
+Why:        a book's figures are stored two ways. Its history, its result after beta, its same-sector line and the comparison with
+            every stock beside it are worked a holding at a time and stored as a share of each holding's buy. Its record, its
+            years and its two sides of the 200-day average are worked a month at a time and stored in points a month. The cards
+            drew all of them as points a month, so the first kind read a hundred times too small and named the wrong thing.
+Read off the store, read-only, on the sums' first run: the S&P 400's Quality, revision 3, -0.056345; the S&P 500's Quality after
+            beta from 2019, -0.0241; its record from 2019, -0.3568, in points a month as its record box draws it.
+Built:      1. Each figure worked a holding at a time reads "5.63 percentage points a holding less", and each worked a month at a
+               time reads points a month as it did.
+            2. Each names the stocks that book is compared with, the index's stocks or for the sector heavyweights their own
+               sector's largest stocks, where every card said the index's other stocks.
+            3. The closed trades' list drew a book's comparison in risks once its own exit had placed it a stop: a sector
+               heavyweight 0.88 points behind read "-0.01 per $1 risked". It reads points for a book and risks for a swing rule.
+            4. The account card said every rule risks 1% a trade; a book's says it buys an equal share in each stock, as its walk
+               does. The years card's opening line said "per $1 risked" over a book's points a month.
+            5. A half not walked said "No pick holds a beta reading" on the fourth card; it says it is not walked as an account, as
+               the second card does. "1 weeks" reads "1 week". Improving business is compared with the index's stocks, where two
+               lines of its record said its size cut.
+Right as they were: the proof page, which says "per $1 bought"; the Loop's table, where no book's change is walked; the AI stock
+            picker's card, which holds no book.
+Corrects the entry above: it said the S&P 500's Pullback's trades from before its plan say why they are not compared "in the list of
+            closed trades at once". That list draws the running revisions' trades alone and none of those is one of them. Their
+            reason and their count are drawn in the rule's history card, from the next sums run.
+No figure moved: nothing stored changes, no migration, and no rule, pin, pick, order or trade is touched.
+Tests:      six new, read off the suite's own list: the three books' figures on the four cards and in the scorecard, worked by
+            hand, and the closed trades' comparison of two books and a swing rule. 4819 to 4825.
+            The fixture's expectations are the sums' figures and none moves, so none is added.
+Mutated:    the rule, stated before the run: each thing the correction changed put back as it was, each held by its own test. A
+            holding's share drawn as it is stored; the result after beta in points a month; the same-sector line in points a month;
+            the sector heavyweights said against the index's stocks; a closed holding with a stop drawn in risks; a book's years
+            opened per $1 risked; a book's account said to risk 1% a trade; a half not walked said to hold no reading; one week said
+            as weeks; improving business said against a size cut. Ten red, each restored.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4825 of 4825 tests ran with none failed, migrations
+            0 to 215 with none pending, schema version 215, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main, on the operator's word, serving phase 24's sign-off and phase 25's;
+            phase 25's sign-off, owed to a fresh session.
