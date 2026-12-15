@@ -15838,7 +15838,8 @@ On the store: the comparisons of items 1 and 2 are written by the next night. A 
             stored rows say "None of its 7 closed trades holds a comparison in this run. The next run says why" until the next.
 Tests:      five new and six longer, over a trade in each table a rule's account reads on each index worked by hand in
             `expectations/compared.json`. One fails where any rule's or book's closed trade on any index holds no comparison
-            after the fill step. 4814 to 4819, read off the suite's own list.
+            after the fill step. 4814 to 4819, read off the suite's own list. The first full run was red on one test, the list of
+            every source reading an index's members, which now names the dips' comparison.
 Mutated:    the rule, stated before the run: each thing the correction adds taken out, each held by its own test. The second
             spelling unread; the dips' comparisons unwritten; a dip compared before its sessions pass; a pick from before the plan
             said to wait; a comparison no stock could make said to wait; the count naming every closed trade as compared; the
