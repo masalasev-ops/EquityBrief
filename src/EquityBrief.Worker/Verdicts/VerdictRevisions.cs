@@ -229,7 +229,7 @@ public static class VerdictRevisions
             .Where(one => NotBought(one.Trade) is null)
             .ToArray();
         var running = view.Walk is { } walk
-            ? walk.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result)).ToArray()
+            ? walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result)).ToArray()
             : [.. source.Trades.Where(one => source.Takes(one.Trade)).Select(one => (one.Trade, one.Result))];
         var counted = new Dictionary<string, (int, int, double?, double?)>(StringComparer.Ordinal);
 

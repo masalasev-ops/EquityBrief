@@ -256,7 +256,7 @@ public partial class ReadSurface
         var states = OrderStatuses.Of(index, UntakenNight, true);
 
         Assert.Equal(Says, OrderStatuses.AgainWords);
-        Assert.Equal([("MO", new DateOnly(2026, 11, 25)), ("MSCI", new DateOnly(2026, 11, 24))], states.Where(state => state.AgainNote == Says).Select(state => (state.Ticker, state.Listed)).Order());
+        Assert.Equal([("MO", new DateOnly(2026, 11, 25)), ("MSCI", new DateOnly(2026, 11, 24))], states.Where(state => state.AgainNote == OrderStatuses.AgainLeftOut).Select(state => (state.Ticker, state.Listed)).Order());
         Assert.Equal(7, states.Count(state => state.Kind is OrderStatus.Bought or OrderStatus.Sold));
 
         // The night still being written keeps the mark on a trade an earlier night recorded.
@@ -309,7 +309,7 @@ public partial class ReadSurface
         // The stock's own plans.
         var plans = StockPlans.Of("MSCI", book, 620m, [], null, null, _ => null, "500").Every;
 
-        Assert.Contains(plans, plan => plan.Listed == new DateOnly(2026, 11, 24) && plan.What!.EndsWith(". " + Says, StringComparison.Ordinal));
+        Assert.Contains(plans, plan => plan.Listed == new DateOnly(2026, 11, 24) && plan.What!.EndsWith(". " + OrderStatuses.AgainLeftOut, StringComparison.Ordinal));
         Assert.DoesNotContain(plans, plan => plan.Listed == new DateOnly(2026, 11, 17) && plan.What!.Contains(Says, StringComparison.Ordinal));
     }
 

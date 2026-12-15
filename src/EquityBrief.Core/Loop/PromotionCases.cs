@@ -181,7 +181,7 @@ public static class PromotionCases
     // no walk ran.
     static IReadOnlyList<(PaperTrade Trade, double? Result)> Bought(PaperAccountView view, PaperAccountSource source) =>
         view.Walk is { } walk
-            ? [.. walk.Trades.Where(one => one.Skipped is null).Select(one => (one.Trade, source.Trades.FirstOrDefault(own => own.Trade == one.Trade).Result))]
+            ? [.. walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(own => own.Trade == one.Trade).Result))]
             : source.Trades;
 
     static int Listed(PaperAccountSource source, DateOnly from, DateOnly night) =>

@@ -30,21 +30,31 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
         SELECT v.id, v.made, v.rule_line, v.cuts, v.tested FROM picker_version_event e JOIN picker_version v ON v.index_code = e.index_code AND v.made = e.made
         WHERE e.index_code = $index AND e.standing = 'running' ORDER BY e.id DESC LIMIT 1;";
 
-    const string HeldPastCases = "SELECT COUNT(*) FROM picker_version WHERE index_code = $index AND made_from = 'past cases';";
+    const string HeldKind = "SELECT COUNT(*) FROM picker_version WHERE index_code = $index AND made_from = $from;";
 
-    const string InsertPastCases = @"
+    const string InsertFromRunning = @"
         INSERT INTO picker_version (index_code, made, rule_line, cuts, tested, parent_id, made_from, notebook_id, made_on, run_id, written_at)
-        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, $tested, $parent, 'past cases', NULL, $made_on, $run, $at)
+        VALUES ($index, (SELECT COALESCE(MAX(made), 0) + 1 FROM picker_version WHERE index_code = $index), $rule, $cuts, $tested, $parent, $from, NULL, $made_on, $run, $at)
         RETURNING made;";
 
     // Each index's version made from the past cases, once: its running
     // version, the first picker where no event names another, with each stock's past-case line added to its round-two sheet,
     // standing on paper from the day it is made. Without the word it states what it would make and makes nothing.
     // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
-    public async Task<IReadOnlyList<(string Index, int Made)>> MakePastCasesAsync(bool word, TextWriter output, CancellationToken cancellation = default)
+    public Task<IReadOnlyList<(string Index, int Made)>> MakePastCasesAsync(bool word, TextWriter output, CancellationToken cancellation = default) =>
+        MakeFromRunningAsync(PickerVersions.FromPastCases, "picker-past-cases-", "with the past-case line", word, output, cancellation);
+
+    // Each index's version striking out its account's stocks, once: its running version, reusing that version's answers each
+    // night and asking again only the rankings a stock its own account holds or waits on won a place in, standing on paper from
+    // the day it is made. Without the word it states what it would make and makes nothing.
+    // see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+    public Task<IReadOnlyList<(string Index, int Made)>> MakeHeldDroppedAsync(bool word, TextWriter output, CancellationToken cancellation = default) =>
+        MakeFromRunningAsync(PickerVersions.FromHeldDropped, "picker-held-dropped-", "with its account's stocks struck out", word, output, cancellation);
+
+    async Task<IReadOnlyList<(string Index, int Made)>> MakeFromRunningAsync(string from, string prefix, string with, bool word, TextWriter output, CancellationToken cancellation)
     {
         var made = new List<(string, int)>();
-        var runId = "picker-past-cases-" + clock.UtcNow.UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
+        var runId = prefix + clock.UtcNow.UtcDateTime.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
         var day = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var at = clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 
@@ -57,12 +67,13 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
             await using (var held = connection.CreateCommand())
             {
                 held.Transaction = transaction;
-                held.CommandText = HeldPastCases;
+                held.CommandText = HeldKind;
                 held.Parameters.AddWithValue("$index", index);
+                held.Parameters.AddWithValue("$from", from);
 
                 if (Convert.ToInt64(await held.ExecuteScalarAsync(cancellation), CultureInfo.InvariantCulture) > 0)
                 {
-                    output.WriteLine($"{Stage}: the {index} index holds its version made from the past cases already");
+                    output.WriteLine($"{Stage}: the {index} index holds its version made from the {(from == PickerVersions.FromPastCases ? from : "running version " + with)} already");
                     continue;
                 }
             }
@@ -83,7 +94,7 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
                 }
             }
 
-            output.WriteLine(FormattableString.Invariant($"{Stage}: the {index} index's running version {running.Made} with the past-case line, {(word ? "made" : "to make")} on paper from {day}"));
+            output.WriteLine(FormattableString.Invariant($"{Stage}: the {index} index's running version {running.Made} {with}, {(word ? "made" : "to make")} on paper from {day}"));
 
             if (!word)
             {
@@ -93,8 +104,9 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
             await using var insert = connection.CreateCommand();
 
             insert.Transaction = transaction;
-            insert.CommandText = InsertPastCases;
+            insert.CommandText = InsertFromRunning;
             insert.Parameters.AddWithValue("$index", index);
+            insert.Parameters.AddWithValue("$from", from);
             insert.Parameters.AddWithValue("$rule", running.Rule);
             insert.Parameters.AddWithValue("$cuts", running.Cuts);
             insert.Parameters.AddWithValue("$tested", running.Tested);
@@ -126,7 +138,7 @@ public sealed class JudgeVersionDesk(IClock clock, string databaseFile) : ICompo
             command.Parameters.AddWithValue("$started", at);
             command.Parameters.AddWithValue("$ended", clock.UtcNow.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
             command.Parameters.AddWithValue("$rows", made.Count);
-            command.Parameters.AddWithValue("$detail", string.Join("; ", made.Select(one => FormattableString.Invariant($"{one.Item1} version {one.Item2} made from the past cases"))));
+            command.Parameters.AddWithValue("$detail", string.Join("; ", made.Select(one => FormattableString.Invariant($"{one.Item1} version {one.Item2} made from the {(from == PickerVersions.FromPastCases ? from : "running version " + with)}"))));
             await command.ExecuteNonQueryAsync(cancellation);
         }
 

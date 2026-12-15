@@ -181,6 +181,11 @@ public static class VerdictProof
             if (!picker)
             {
                 Row(page, "Trades it took", FormattableString.Invariant($"{line.Taken}, and {line.NoCash} it had no cash for"), string.Empty);
+
+                if (line.LeftOut > 0)
+                {
+                    Row(page, "Left out of its results", FormattableString.Invariant($"{line.LeftOut} bought again while its account already held the stock"), string.Empty);
+                }
             }
 
             Row(page, "Its weeks before a Sharpe ratio and a worst fall are drawn", Whole(VerdictArithmetic.LiveLineWait), string.Empty);

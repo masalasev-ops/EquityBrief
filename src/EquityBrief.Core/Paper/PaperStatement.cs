@@ -12,6 +12,10 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
 {
     public string? Version { get; init; }
 
+    // Whether its account bought it while it held the stock, so it is left out of the rule's results.
+    // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+    public bool LeftOut { get; init; }
+
     public decimal Result => Worth - Cost;
 
     // The price a share stands at: its sale, or while open its buy moved by its stock's closes since, so a split moves nothing.
@@ -22,16 +26,20 @@ public sealed record StatementTrade(PaperTrade Trade, long Shares, decimal Cost,
 
 // An account as a statement: what it started with, what it holds now, its free cash and each trade its walk bought, read
 // apart from the walk's own sums so the two are held to each other. What it started with, plus its closed trades' results,
-// plus its open trades' results, is what it holds now; and its cash plus what its open trades are worth is what it holds now.
-// A statement that misses either by more than a cent does not add up.
+// plus its open trades' results, plus what the trades left out of the rule's results made or lost, is what it holds now; and
+// its cash plus what its open trades are worth is what it holds now. A statement that misses either by more than a cent does
+// not add up. Its closed and open results and its return count without the trades left out.
 // see: Each rule's account is drawn as a statement whose rows add up, and a row that does not is marked and fails the sweep
+// see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
 public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, IReadOnlyList<StatementTrade> Trades, double? Fund = null)
 {
     public const decimal Tolerance = 0.01m;
 
-    public decimal Closed => Trades.Where(trade => !trade.Open).Sum(trade => trade.Result);
+    public decimal Closed => Trades.Where(trade => !trade.Open && !trade.LeftOut).Sum(trade => trade.Result);
 
-    public decimal OpenResult => Trades.Where(trade => trade.Open).Sum(trade => trade.Result);
+    public decimal OpenResult => Trades.Where(trade => trade.Open && !trade.LeftOut).Sum(trade => trade.Result);
+
+    public decimal LeftOut => Trades.Where(trade => trade.LeftOut).Sum(trade => trade.Result);
 
     public decimal InOpen => Trades.Where(trade => trade.Open).Sum(trade => trade.Worth);
 
@@ -39,9 +47,9 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
 
     public int ClosedCount => Trades.Count(trade => !trade.Open);
 
-    public bool AddsUp => Math.Abs(Started + Closed + OpenResult - Now) <= Tolerance && Math.Abs(Cash + InOpen - Now) <= Tolerance;
+    public bool AddsUp => Math.Abs(Started + Closed + OpenResult + LeftOut - Now) <= Tolerance && Math.Abs(Cash + InOpen - Now) <= Tolerance;
 
-    public double? Return => Started > 0m ? Statistic.FromRatio((Now / Started) - 1m) : null;
+    public double? Return => Started > 0m ? Statistic.FromRatio(((Now - LeftOut) / Started) - 1m) : null;
 
     // An account's statement off its walk: each trade the walk bought, sold where the walk sold it, on a session it walked, and
     // marked as the walk marks it at its last session otherwise.
@@ -59,7 +67,7 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
 
             if (trade.Ended is { } ended && ended >= trade.Bought && walked.Contains(ended) && trade.Sale is { } sale)
             {
-                trades.Add(new StatementTrade(trade, taken.Shares, cost, (taken.Shares * sale) - half, false, true) { Version = version });
+                trades.Add(new StatementTrade(trade, taken.Shares, cost, (taken.Shares * sale) - half, false, true) { Version = version, LeftOut = taken.LeftOut });
 
                 continue;
             }
@@ -68,10 +76,10 @@ public sealed record PaperStatement(decimal Started, decimal Now, decimal Cash, 
                 ? taken.Shares * trade.Buy * (now / then)
                 : null;
 
-            trades.Add(new StatementTrade(trade, taken.Shares, cost, worth ?? taken.Shares * trade.Buy, true, worth is not null) { Version = version });
+            trades.Add(new StatementTrade(trade, taken.Shares, cost, worth ?? taken.Shares * trade.Buy, true, worth is not null) { Version = version, LeftOut = taken.LeftOut });
         }
 
-        return new PaperStatement(started, walk.Values.Count > 0 ? walk.Values[^1].Value : started, walk.Cash, trades, walk.FundReturn);
+        return new PaperStatement(started, walk.Values.Count > 0 ? walk.Held ?? walk.Values[^1].Value : started, walk.Cash, trades, walk.FundReturn);
     }
 
     // Several accounts as one statement: what each started with, holds and has free added, and every trade of each.

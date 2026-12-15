@@ -46,7 +46,7 @@ public sealed partial class MarkRenderer
             return string.Empty;
         }
 
-        var value = all.Walk.Values.Count > 0 ? all.Walk.Values[^1].Value : 0m;
+        var value = all.Walk.Values.Count > 0 ? all.Walk.Held ?? all.Walk.Values[^1].Value : 0m;
         var money = all.Walk.Invested > 0m ? FormattableString.Invariant($" ${all.Walk.Invested:#,0} is invested and ${value - all.Walk.Invested:#,0} is cash.") : string.Empty;
 
         return FormattableString.Invariant($"<p class=\"running-line\" data-as-worded data-open=\"{all.Open}\">Following every running revision at once: {(all.Walk.Return is { } made ? FormattableString.Invariant($"{(made >= 0 ? "up" : "down")} {Math.Abs(made) * 100:0.0}%") : "no return yet")} since {all.Since:d MMM}, with {all.Open} {(all.Open == 1 ? "trade" : "trades")} open. {Escaped(fund?.Fund ?? "The index's fund")} over the same days: {(all.Walk.FundReturn is { } fundMade ? PaperPercent(fundMade) : "not read")}.{money}</p>");
@@ -166,7 +166,7 @@ public sealed partial class MarkRenderer
         }
 
         html.Append(RevisionTiles(running ? head : null, trades, waiting, revision?.Name.ToLowerInvariant(), running ? [.. HeldNow(page, head).Where(trade => trade.Version is not null)] : []));
-        html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainWords)}.</p>") : string.Empty);
+        html.Append(HeldTwice(running ? HeldNow(page, head) : trades) is { } twice ? FormattableString.Invariant($"<p class=\"plan-foot\" data-held-twice{ReaderText.AsWordedMark}>{Escaped(twice)}. {Escaped(EquityBrief.Core.Paper.OrderStatuses.AgainLeftOut)}.</p>") : string.Empty);
 
         using var tags = running ? RevisionTags.Use(link.Universe, page.Revisions) : null;
 
@@ -235,7 +235,8 @@ public sealed partial class MarkRenderer
 
         if (head?.Walk is { } walk && walk.Values.Count > 0)
         {
-            html.Append(FormattableString.Invariant($"<div data-tile=\"account\"><b>${walk.Values[^1].Value:#,0}</b><span>Account now, {(walk.Return is { } made ? PaperPercent(made) : "no return yet")}{(head.Since is { } since ? FormattableString.Invariant($" since {since:d MMM}") : string.Empty)}</span></div>"));
+            // see: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results
+            html.Append(FormattableString.Invariant($"<div data-tile=\"account\"><b>${walk.Held ?? walk.Values[^1].Value:#,0}</b><span>Account now, {(walk.Return is { } made ? PaperPercent(made) : "no return yet")}{(head.Since is { } since ? FormattableString.Invariant($" since {since:d MMM}") : string.Empty)}{(walk.LeftOut != 0m ? ", its return counted without the trades " + EquityBrief.Core.Paper.OrderStatuses.LeftOutWords : string.Empty)}</span></div>"));
             html.Append(FormattableString.Invariant($"<div data-tile=\"fund\"><b>{(walk.FundReturn is { } fund ? PaperPercent(fund) : "not read")}</b><span>The index's fund over the same days</span></div>"));
 
             // The account as its last session left it, as each picker account's header states it.

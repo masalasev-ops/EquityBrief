@@ -2826,6 +2826,15 @@ dotnet run --project src/EquityBrief.Worker -- picker-past-cases --word
 
 Without `--word` it prints each index's version it would make. The line's cases are the index's members on every session whose walk ends before the night, matched on the trained partner's ten most important readings for the index, each walked under a 2-week plan taking profit at 2 times the risk until the index's version trades a rule of its own, and each line is written to `picker_past_case` with every pick's (see: The picker's past-case line walks a 2-week plan at 2 times the risk until its index has a version of its own, matched on the partner's ten most important readings). The search builds each index's pool and walker once a night inside the picker's own process under the local model's lock; the version with the line is a second local model run each night on each index.
 
+**The picker's version striking out its account's stocks, from 24.65.** Each index's version made from its running version with its account's stocks struck out is made once, on the operator's word, and stands on paper from the day it is made, after migration 213 rebuilt `picker_version` to admit it with every row copied across (see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through):
+
+```
+dotnet run --project src/EquityBrief.Worker -c Release -- picker-held-dropped
+dotnet run --project src/EquityBrief.Worker -c Release -- picker-held-dropped --word
+```
+
+Without `--word` it prints each index's version it would make and writes nothing. Run it by hand when no other writer runs. From the next picker run each such version runs after its index's running version, strikes out of that version's marks every stock its own account holds or has an order waiting for as the night's order states left them, and asks again only the second-round questions a struck stock won a place in and the later ones a changed winner passes into, reusing every other stored answer; its run's detail says how many it reused and asked and which stocks it struck out. On the night of 11 Dec the running versions asked about half of their 64 questions in the second round, so this adds a few questions a night where asking the whole second round again would add about 32, at about 2.5 minutes a question. Where the running version did not finish its second round, or no night stored its account's orders, the version is written as not run with why.
+
 **The buy range's widths, from 24.29.**
 
 ```

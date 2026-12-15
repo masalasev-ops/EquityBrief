@@ -91,6 +91,7 @@ public sealed partial class JudgePicker(
             new StoreTouch(Store.PartnerRun, Touch.Read),
             new StoreTouch(Store.PartnerCell, Touch.Read),
             new StoreTouch(Store.PickerPastCase, Touch.Read | Touch.Insert),
+            new StoreTouch(Store.PlanState, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Insert),
         ],
         Feeds: [Feed.LocalModel]);
@@ -162,6 +163,9 @@ public sealed partial class JudgePicker(
         VALUES ($run, $stage, $started, $ended, $outcome, $rows, $calls, 0, '0', $detail);";
 
     sealed record Member(string Index, string Ticker, string Row, string Sheet, string? Name);
+
+    // Each index's running version's marks and second round as it asked them tonight.
+    readonly Dictionary<string, (IReadOnlyList<Member> Marked, IReadOnlyList<IReadOnlyList<RankedGroup<Member>>> Rounds, IReadOnlyList<string>? Lessons)> ran = new(StringComparer.Ordinal);
 
     sealed record Asked(string Round, int Batch, int Attempt, string Outcome, string? Cause, string? Answer, string? Model, DateTimeOffset At);
 
@@ -377,7 +381,9 @@ public sealed partial class JudgePicker(
             {
                 var run = RunOf(runId, slot);
 
-                outcomes.Add(await IndexAsync(connection, run, slot, members, day, seed, deadline, pin, cancellation));
+                outcomes.Add(slot.HeldDropped && slot.Standing != JudgeStanding.Running
+                    ? await HeldDroppedAsync(connection, run, slot, members, day, seed, deadline, pin, cancellation)
+                    : await IndexAsync(connection, run, slot, members, day, seed, deadline, pin, cancellation));
 
                 // A pin written by an index's run is the pin the next index asks under.
                 if (pin.JudgePin is null && await ScalarAsync(connection, PinOfRun, [("$run", run)], cancellation) is long written)
@@ -456,6 +462,14 @@ public sealed partial class JudgePicker(
             }
         }
 
+        // A version striking out its account's stocks that runs its index has no running version's answers to reuse, so it asks its
+        // whole second round over its marks less those stocks.
+        // see: The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
+        if (slot.HeldDropped && stopped is null && await HeldOrWaitingAsync(connection, slot, day, cancellation) is { } held)
+        {
+            marked = [.. marked.Where(member => !held.Contains(member.Ticker))];
+        }
+
         // A version made from the past cases reads each marked stock's past-case line on its round-two sheet, worked
         // by code before the sheet is shown.
         // see: The picker's round-two sheet carries one past-case line a stock, worked by code under its version's own plan
@@ -468,6 +482,7 @@ public sealed partial class JudgePicker(
 
         var ranking = JudgePrompt.Ranked(marked.Count);
         IReadOnlyList<(Member Member, JudgeChoice Choice)> ranked = [];
+        var rounds = new List<IReadOnlyList<RankedGroup<Member>>>();
 
         if (stopped is null && ranking > 0)
         {
@@ -481,6 +496,9 @@ public sealed partial class JudgePicker(
                 var final = pool.Count <= JudgePrompt.SheetsPerAsk;
                 var groups = final ? [pool] : Even(pool, JudgePrompt.SheetsPerAsk);
                 var winners = new List<(Member, JudgeChoice)>();
+                var formed = new List<RankedGroup<Member>>();
+
+                rounds.Add(formed);
 
                 foreach (var group in groups)
                 {
@@ -512,7 +530,11 @@ public sealed partial class JudgePicker(
                             if (cause is null)
                             {
                                 read = true;
-                                winners.AddRange(picks.Select(pick => (group[labels.ToList().IndexOf(pick.Label)], pick)));
+
+                                (Member, JudgeChoice)[] won = [.. picks.Select(pick => (group[labels.ToList().IndexOf(pick.Label)], pick))];
+
+                                winners.AddRange(won);
+                                formed.Add(new RankedGroup<Member>(group, count, ask, won));
                             }
                         }
 
@@ -550,7 +572,23 @@ public sealed partial class JudgePicker(
             return await EndAsync(connection, run, slot, day, seed, started, outcome, stopped, pin, members.Count, marked.Count, asked, failed, [], cancellation);
         }
 
-        var quarter = JudgePrompt.Quarter(marked.Count);
+        // The running version's marks and second round as it asked them, which the version striking out its account's stocks
+        // reuses the same night.
+        if (slot.Standing == JudgeStanding.Running)
+        {
+            ran[slot.Index] = (marked, rounds, slot.Lessons);
+        }
+
+        return await FinishAsync(connection, run, slot, day, seed, started, pin, members.Count, marked.Count, asked, failed, ranked, null, deadline, cancellation);
+    }
+
+    // An index's picks from its ranked list: each priced and stored, a pick refused for the facts it named or priced at nothing
+    // skipped, and the best quarter of the marked the first of those stored in the order ranked.
+    async Task<JudgeRunOutcome> FinishAsync(
+        SqliteConnection connection, string run, JudgeSlot slot, string day, int seed, DateTimeOffset started, PinRead pin, int screened, int marked,
+        List<Asked> asked, int failed, IReadOnlyList<(Member Member, JudgeChoice Choice)> ranked, string? note, DateTimeOffset deadline, CancellationToken cancellation)
+    {
+        var quarter = JudgePrompt.Quarter(marked);
         var rows = new List<JudgePickRow>();
         var unpriced = new List<string>();
         var refusedPicks = new List<string>();
@@ -589,8 +627,13 @@ public sealed partial class JudgePicker(
         }
 
         var said = rows.Count == 0
-            ? marked.Count == 0 ? NoneMarked : refusedPicks.Count > 0 ? "every pick the model made was refused" : "no pick could be stored"
+            ? marked == 0 ? NoneMarked : refusedPicks.Count > 0 ? "every pick the model made was refused" : "no pick could be stored"
             : null;
+
+        if (note is not null)
+        {
+            said = note + (said is null ? string.Empty : "; " + said);
+        }
 
         if (refusedPicks.Count > 0)
         {
@@ -617,7 +660,7 @@ public sealed partial class JudgePicker(
             }
         }
 
-        return await EndAsync(connection, run, slot, day, seed, started, rows.Count > 0 ? Picked : NonePicked, said, pin, members.Count, marked.Count, asked, failed, rows, cancellation, deadline);
+        return await EndAsync(connection, run, slot, day, seed, started, rows.Count > 0 ? Picked : NonePicked, said, pin, screened, marked, asked, failed, rows, cancellation, deadline);
     }
 
     static string NameOf(JudgeSlot slot) => OwnStepCandidate.NameOf(slot.Index);

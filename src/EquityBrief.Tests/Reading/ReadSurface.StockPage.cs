@@ -183,7 +183,7 @@ public partial class ReadSurface
             Live(18).Notes);
 
         Assert.Equal("Bought 27 Nov by Pullback revision 7 · still held", Live(25).Placed);
-        Assert.Equal([OrderStatuses.AgainWords + "."], Live(25).Notes);
+        Assert.Equal([OrderStatuses.AgainLeftOut + "."], Live(25).Notes);
 
         var sold = Assert.Single(stock.Sold);
 

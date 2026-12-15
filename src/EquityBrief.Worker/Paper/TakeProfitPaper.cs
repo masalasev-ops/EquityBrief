@@ -189,7 +189,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
 
                     var half = source.Book && HalfOf(worked.Read.Register, source.Words, BookExits.Of(view.Family, index));
 
-                    foreach (var taken in view.Walk!.Trades.Where(one => one.Skipped is null && one.Trade.ListedOn >= starts))
+                    foreach (var taken in view.Walk!.Trades.Where(one => one.Skipped is null && !one.LeftOut && one.Trade.ListedOn >= starts))
                     {
                         var trade = taken.Trade;
                         var planned = worked.Read.Planned.FirstOrDefault(row => row.Live && row.Family == view.Family && row.Ticker == trade.Ticker && row.Listed == trade.ListedOn);

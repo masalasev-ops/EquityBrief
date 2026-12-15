@@ -52,6 +52,7 @@ public sealed partial class JudgePicker
                     Cuts = row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)),
                     PastCases = row.GetString(4) is PickerVersions.FromPastCases or PickerVersions.FromLessons,
                     Lessons = row.IsDBNull(5) ? null : JsonSerializer.Deserialize<string[]>(row.GetString(5)),
+                    HeldDropped = row.GetString(4) == PickerVersions.FromHeldDropped,
                 };
             }
         }
@@ -67,7 +68,7 @@ public sealed partial class JudgePicker
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts, bool PastCases, IReadOnlyList<string>? Lessons)>();
+        var versions = new Dictionary<(string Index, int Made), (string? Rule, IReadOnlyDictionary<string, double[]>? Cuts, bool PastCases, IReadOnlyList<string>? Lessons, bool HeldDropped)>();
 
         await foreach (var row in Read(connection, Versions, [], cancellation))
         {
@@ -75,7 +76,8 @@ public sealed partial class JudgePicker
                 row.IsDBNull(2) ? null : row.GetString(2),
                 row.IsDBNull(3) ? null : JsonSerializer.Deserialize<Dictionary<string, double[]>>(row.GetString(3)),
                 row.GetString(4) is PickerVersions.FromPastCases or PickerVersions.FromLessons,
-                row.IsDBNull(5) ? null : JsonSerializer.Deserialize<string[]>(row.GetString(5)));
+                row.IsDBNull(5) ? null : JsonSerializer.Deserialize<string[]>(row.GetString(5)),
+                row.GetString(4) == PickerVersions.FromHeldDropped);
         }
 
         var standing = await StandingsAsync(connection, day, cancellation);
@@ -128,7 +130,7 @@ public sealed partial class JudgePicker
         var queued = new List<JudgeSlot>();
 
         JudgeSlot SlotOf(string index, JudgeStanding stands, int made) =>
-            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts, PastCases = held.PastCases, Lessons = held.Lessons } : new JudgeSlot(index, stands, made);
+            versions.TryGetValue((index, made), out var held) ? new JudgeSlot(index, stands, made) { Rule = held.Rule, Cuts = held.Cuts, PastCases = held.PastCases, Lessons = held.Lessons, HeldDropped = held.HeldDropped } : new JudgeSlot(index, stands, made);
 
         foreach (var index in JudgeNight.Indices)
         {

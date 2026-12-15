@@ -418,7 +418,7 @@ public static class JudgeScreen
             string[] mine = rule is null ? [] : [.. rule.Parts().Skip(1)];
             string[] theirParts = parentRule is null ? [] : [.. parentRule.Parts().Skip(1)];
 
-            return new PickerVersionView(stored.Made, standing, rule?.Words ?? PickerVersions.LessonsWords, line, stored.ParentMade, parent, stored.MadeOn)
+            return new PickerVersionView(stored.Made, standing, rule?.Words ?? (stored.MadeFrom == PickerVersions.FromHeldDropped ? PickerVersions.HeldDroppedWords : PickerVersions.LessonsWords), line, stored.ParentMade, parent, stored.MadeOn)
             {
                 Lessons = stored.Lessons,
                 EarlyTrades = stored.EarlyTrades,
@@ -471,6 +471,7 @@ public static class JudgeScreen
                 return new JudgePaperVersion(
                     stored.Made,
                     stored.RuleLine is { } ruled && Core.Loop.PickerRules.Parse(ruled).Rule is { } rule ? "picks from the stocks a rule of its own finds each night. " + rule.Words
+                        : stored.MadeFrom == PickerVersions.FromHeldDropped ? PickerVersions.HeldDroppedWords
                         : stored.Lessons is { Count: > 0 } ? PickerVersions.LessonsWords
                         : PickerVersions.PastCasesWords,
                     stored.MadeOn,
