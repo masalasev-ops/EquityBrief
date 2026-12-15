@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/BUILD_PLAN.md - stops and a trailing stop that sell during the day, planned and not built, at the 24.66 ruling
+Authorised by: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
+
+Was, the plan's line in the claims estimate: "none at 24.65, whose changes land as clauses of rows that stand."
+Added: section 24.66 of the plan, its line in the claims estimate, whose last line closed on 24.65, and its place in the finishing order.
+Why: the operator ordered stops and a trailing stop that sell during the day tested on the long history and traded on paper, as a stage of phase 24 built after the sign-off's sweep.
+
 ### 2026-12-14 - docs/ARCHITECTURE.html, docs/SCHEMA.md, docs/BUILD_PLAN.md and docs/RUNBOOK.md - the second trades left out of the rule's results and the picker's version striking out its account's stocks, at 24.65
 Authorised by: A second trade a rule's account bought of a stock it held stays in the account and is left out of the rule's results; The picker's paper version striking out its account's stocks reuses the running version's answers and asks again only the groups they passed through
 
