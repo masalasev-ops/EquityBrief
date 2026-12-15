@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - an earlier night's Home, Plans and Run held by the page opened, and the AI stock picker's accounts walked once, at the 24.63 correction
+Authorised by: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are; The AI stock picker's accounts are walked once for every page that draws them until the store is next written
+
+Was, the site sweep keeper's row in the component catalogue: "kept among its findings for later as information (see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later), and every page it asks"
+Was, the paragraph on screens answering from their drawings, its last sentence: "An address naming a row of the Run page, which the app alone reads to open that row, is answered from the Run page's own drawing rather than drawn again."
+Was, the site sweep's `findings` note in SCHEMA: "the kind `drawn` is Run's or a Home's drawing time after the night, kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended), and from the 24.63 correction"
+Added: each earlier night's three pages opened by the sweep of every page and held by the page opened, their drawing times one line a kind of page and an index; and the picker's view of an index worked once for every page that draws it until the store is next written.
+Why: the operator's order of 2026-12-15 to build the fixes put to them after the sweep over 772954ca, 45 of whose 46 slow pages were an earlier night's as drawn from nothing, which no reader waits for, and whose last was Accounts walking the picker's accounts on every draw.
+
 ### 2026-12-15 - docs/ARCHITECTURE.html and docs/BUILD_PLAN.md - a book's figures over its holdings drawn in points a holding, at the 25.10 correction
 Was, How a rule reached its revision: "the result of its compared trades against the index's other stocks bought the same way; how many of its closed trades that is over"
 Was, If you had followed it as an account: "at 1% of it risked a trade and at most a tenth of it in one stock over the long test's years to 2018 and over 2019 on"

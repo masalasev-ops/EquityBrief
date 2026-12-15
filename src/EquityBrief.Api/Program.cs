@@ -3986,16 +3986,18 @@ static IReadOnlyList<FamilyCardView> WithRecords(IReadOnlyList<FamilyCardView> c
 // see: Every page reads the state of an order or trade from one read of the accounts, and no page works it out for itself
 async Task<EquityBrief.Web.App.JudgeView> JudgeViewAsync(ReadApi read, StoreLocation store, UniverseChoice within, bool withRules = true, DateOnly? drawnNight = null, bool tiles = false)
 {
-    var built = await JudgeBuiltAsync(read, store, within, withRules, drawnNight, tiles);
+    var settings = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
+
+    // see: The AI stock picker's accounts are walked once for every page that draws them until the store is next written
+    var built = await read.PickerViewAsync(within.Code, settings, withRules, drawnNight, tiles, copying, () => JudgeBuiltAsync(read, settings, within, withRules, drawnNight, tiles));
 
     return await read.NewestNightAsync() is { } newest
         ? JudgeScreen.Stated(built, await read.OrderStatusesAsync(within.Code, newest, StatusSettings()), within.Name)
         : built;
 }
 
-async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, StoreLocation store, UniverseChoice within, bool withRules = true, DateOnly? drawnNight = null, bool tiles = false)
+async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBrief.Core.Cards.AccountSettings settings, UniverseChoice within, bool withRules, DateOnly? drawnNight, bool tiles)
 {
-    var settings = (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
     var runs = await read.JudgeRunsAsync();
     var picks = await read.JudgePicksAsync();
     var newest = await read.NewestNightAsync();
@@ -5972,12 +5974,15 @@ if (copyServer is not null && sweeping)
             read.VerdictSumsAsync,
             QuietAsync,
             mainPages,
-            figures: read.StoredFiguresAsync);
+            figures: read.StoredFiguresAsync,
+            nightsPages: SiteSweep.NightsPages(main));
 
-        // Each main screen past the limit as first drawn, Run and the Homes aside, drawn again once nothing else runs and held to the
-        // limit by that drawing, as every other page is by its second answer.
+        // Each main screen past the limit as first drawn, Run and the Homes aside and each night's page opened by its date, drawn
+        // again once nothing else runs and held to the limit by that drawing, as every other page is by its second answer.
         // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
-        var askedAgain = SiteSweep.DrawnAgainAsked(main);
+        // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+        var opened = sweep.Pages.Select(page => page.Address).ToHashSet(StringComparer.Ordinal);
+        var askedAgain = SiteSweep.DrawnAgainAsked(main, opened);
         IReadOnlyList<(string Address, TimeSpan Took)> again = [];
         var alone = true;
 
@@ -5988,7 +5993,7 @@ if (copyServer is not null && sweeping)
             (again, _) = await RedrawMainScreensAsync(() => false, askedAgain, drawnAgain: true);
         }
 
-        var drawnSlow = SiteSweep.DrawnSlow(main, again, alone, sweep.Stopped is not null);
+        var drawnSlow = SiteSweep.DrawnSlow(main, again, alone, sweep.Stopped is not null, opened);
         var drawnTimes = SiteSweep.DrawnTimes(main);
         var later = SiteSweep.Later(main, sweep.Pages);
 

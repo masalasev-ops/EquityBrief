@@ -28,6 +28,15 @@ public sealed partial class ReadApi
             "paper-sources|" + code + "|" + night.DayNumber.ToString(CultureInfo.InvariantCulture) + "|" + (yours ? "yours" : "example"),
             () => EquityBrief.Core.Paper.PaperWork.SourcesAsync(Paper, code, name, large, night, yours));
 
+    // The AI stock picker's view of an index as one kind of page draws it, every account of it walked once until the store is next
+    // written: Home, Paper trading's Accounts and each of the picker's own pages ask for it on every draw, under each filter and
+    // each page of a list. Everything the build is handed that the store does not hold is in the name.
+    // see: The AI stock picker's accounts are walked once for every page that draws them until the store is next written
+    public Task<EquityBrief.Web.App.JudgeView> PickerViewAsync(string code, EquityBrief.Core.Cards.AccountSettings settings, bool withRules, DateOnly? drawnNight, bool tiles, bool copying, Func<Task<EquityBrief.Web.App.JudgeView>> build) =>
+        KeptAsync(
+            string.Create(CultureInfo.InvariantCulture, $"picker-view|{code}|{settings}|{(withRules ? "rules" : "no-rules")}|{drawnNight?.DayNumber}|{(tiles ? "tiles" : "no-tiles")}|{(copying ? "copy" : "app")}"),
+            build);
+
     // Each reason's record over every night the store holds, as Tonight and the Run page each draw it, worked once until the
     // store is next written: it reads every listing's stored reasons.
     public Task<IReadOnlyList<ReasonRecord>> ReasonRecordsAsync() =>

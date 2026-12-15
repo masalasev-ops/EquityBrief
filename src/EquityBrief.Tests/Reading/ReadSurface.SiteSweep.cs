@@ -26,7 +26,7 @@ public partial class ReadSurface
 
     // The sweep over a store as the surface draws it in the suite, every page asked of the suite's own host, each answer passed
     // through the change a test plants in it; every page, or the main pages alone as the work after the night asks for them.
-    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null)
+    internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null)
     {
         using var host = new Host(store.Root);
         using var client = host.CreateClient();
@@ -58,7 +58,8 @@ public partial class ReadSurface
             stopFor: stopFor,
             mainPages: mainPages ? await read.MainPagesAsync(newest!.Value, EquityBrief.Core.Cards.AccountSettings.Example) : null,
             drawnAgainPast: drawnAgainPast,
-            figures: read.StoredFiguresAsync);
+            figures: read.StoredFiguresAsync,
+            nightsPages: nights is null ? null : SiteSweep.NightsPages(nights));
     }
 
     // The S&P 400's night of 5 Oct with M1 bought and its order changes written: a new order of M2 sized and placed by the
@@ -395,22 +396,22 @@ public partial class ReadSurface
         ];
 
         Assert.Equal(["#/", "#/?universe=400", "#/?universe=600", "#/run/"], SiteSweep.HeldByTheirAnswer);
-        Assert.Equal(["#/marking", "#/plans?universe=600"], SiteSweep.DrawnAgainAsked(main));
+        Assert.Equal(["#/marking", "#/plans?universe=600"], SiteSweep.DrawnAgainAsked(main, NoneOpened));
 
         (string, TimeSpan)[] again = [("#/marking", TimeSpan.FromSeconds(1.4)), ("#/plans?universe=600", TimeSpan.FromSeconds(3.6))];
-        var found = SiteSweep.DrawnSlow(main, again, alone: true, stopped: false);
+        var found = SiteSweep.DrawnSlow(main, again, alone: true, stopped: false, NoneOpened);
 
         Assert.Equal([SiteSweepResult.Drawn, SiteSweepResult.Slow], found.Select(finding => finding.Kind));
         Assert.Equal("Marking: it took 21.5 seconds as first drawn after the night, and 1.4 seconds with nothing else running", SiteSweepResult.Line(found[0]));
         Assert.Equal("it took 3.6 seconds to answer with nothing else running, past the 3 allowed, and 3.7 seconds as first drawn after the night", found[1].Words);
         Assert.Equal("S&P 600", found[1].Index);
 
-        var notAgain = SiteSweep.DrawnSlow(main, [again[0]], alone: false, stopped: false);
+        var notAgain = SiteSweep.DrawnSlow(main, [again[0]], alone: false, stopped: false, NoneOpened);
 
         Assert.Equal("it took 21.5 seconds as first drawn after the night, and 1.4 seconds while another run still went on", notAgain[0].Words);
         Assert.Equal("it took 3.7 seconds as first drawn after the night, past the 3 allowed, and did not answer when drawn again", notAgain[1].Words);
 
-        var stopped = SiteSweep.DrawnSlow(main, [], alone: true, stopped: true);
+        var stopped = SiteSweep.DrawnSlow(main, [], alone: true, stopped: true, NoneOpened);
 
         Assert.All(stopped, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
         Assert.Equal("it took 21.5 seconds as first drawn after the night, past the 3 allowed, and the sweep stopped before drawing it again", stopped[0].Words);
@@ -430,6 +431,72 @@ public partial class ReadSurface
         Assert.Equal("it took 21.5 seconds as first drawn after the night, past the 10 kept for later", later[3].Words);
         Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([found[0], .. drawn, .. later]));
         Assert.Equal(SiteSweepResult.Found, SiteSweepResult.OutcomeOf([.. found, .. drawn, .. later]));
+    }
+
+    static readonly HashSet<string> NoneOpened = new(StringComparer.Ordinal);
+
+    // A night's Home, Plans and Run opened by its date, past the limit as drawn after the night, are held by the page opened and
+    // never drawn again, as Run and the Homes are; one the sweep did not open is drawn again, and so is every other main screen
+    // whatever it opened. Their drawings are one line a kind of page and an index, its slowest night named with how many.
+    // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+    [Fact]
+    public void ANightsPagesOpenedByTheirDateAreHeldByTheirAnswerAndTheirDrawingsAreOneLineAKind()
+    {
+        (string, TimeSpan)[] main =
+        [
+            ("#/run/2026-11-20", TimeSpan.FromSeconds(9.2)), ("#/run/2026-11-23", TimeSpan.FromSeconds(4.6)), ("#/home/2026-11-20", TimeSpan.FromSeconds(7.3)),
+            ("#/night/2026-11-20?universe=400", TimeSpan.FromSeconds(6.4)), ("#/night/2026-11-23?universe=400", TimeSpan.FromSeconds(2.1)), ("#/marking", TimeSpan.FromSeconds(4)),
+        ];
+        var opened = main.Select(one => one.Item1).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(["#/marking"], SiteSweep.DrawnAgainAsked(main, opened));
+        Assert.Equal(["Marking (#/marking)"], SiteSweep.DrawnSlow(main, [], alone: true, stopped: false, opened).Select(finding => finding.Page));
+
+        opened.Remove("#/run/2026-11-20");
+
+        Assert.Equal(["#/run/2026-11-20", "#/marking"], SiteSweep.DrawnAgainAsked(main, opened));
+
+        Assert.Equal(
+            [("#/run/2026-11-20", "S&P 500"), ("#/run/2026-11-23", "S&P 500"), ("#/home/2026-11-20", "S&P 500"), ("#/night/2026-11-20?universe=400", "S&P 400"), ("#/night/2026-11-23?universe=400", "S&P 400")],
+            SiteSweep.NightsPages(main));
+
+        var drawn = SiteSweep.DrawnTimes(main);
+
+        Assert.All(drawn, finding => Assert.Equal(SiteSweepResult.Drawn, finding.Kind));
+        Assert.Equal(
+            [
+                "Run, S&P 500: 2 nights drawn in the background after the night, the slowest, of 20 Nov, in 9.2 seconds",
+                "An earlier night's Home, S&P 500: 1 night drawn in the background after the night, the slowest, of 20 Nov, in 7.3 seconds",
+                "An earlier night's Plans, S&P 400: 2 nights drawn in the background after the night, the slowest, of 20 Nov, in 6.4 seconds",
+            ],
+            drawn.Select(SiteSweepResult.Line));
+    }
+
+    // Each night's Home, Plans and Run among the main screens is opened by the sweep of every page whether or not a page it
+    // follows links it, and held as any page is: a word the code keeps on an earlier night's Run, which no page followed links, is
+    // found and its time is its answer's. A sweep of the main pages opens none of them.
+    // see: An earlier night's Home, Plans and Run are held to 3 seconds by the page opened as Run and the Homes are
+    [Fact]
+    public async Task TheSweepOfEveryPageOpensEachNightsHomePlansAndRun()
+    {
+        using var store = SweptNight();
+        const string Earlier = "#/run/" + IndexNight;
+        (string, TimeSpan)[] main = [("#/", TimeSpan.FromSeconds(1)), (Earlier, TimeSpan.FromSeconds(9)), ("#/home/" + IndexNight, TimeSpan.FromSeconds(9)), ("#/night/" + IndexNight + "?universe=400", TimeSpan.FromSeconds(9))];
+
+        Task<(int, string)> Planted(string route, int status, string body) =>
+            Task.FromResult((status, route.StartsWith("/screens/run/" + IndexNight, StringComparison.Ordinal) ? body + "<p>small_over_large</p>" : body));
+
+        Assert.DoesNotContain((await SweepAsync(store)).Pages, page => page.Address == Earlier);
+
+        var sweep = await SweepAsync(store, Planted, nights: main);
+
+        Assert.All(main, one => Assert.Contains(sweep.Pages, page => page.Address == one.Item1 && page.Status == 200));
+        Assert.Contains(sweep.Findings, finding => finding.Kind == SiteSweepResult.Tokens && finding.Page == $"Run ({Earlier})" && finding.Index == "S&P 500");
+        Assert.Empty(SiteSweep.DrawnAgainAsked(main, sweep.Pages.Select(page => page.Address).ToHashSet(StringComparer.Ordinal)));
+
+        var mainAlone = await SweepAsync(store, Planted, mainPages: true, nights: main);
+
+        Assert.DoesNotContain(mainAlone.Pages, page => page.Address == Earlier || page.Address.StartsWith("#/home/", StringComparison.Ordinal));
     }
 
     // A page answering with a drawing made before the last job finished is a fault; one drawn in the job's last second or after it
