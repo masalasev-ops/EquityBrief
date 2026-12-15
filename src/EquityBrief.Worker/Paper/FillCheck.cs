@@ -248,7 +248,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             yield return new Watched(index, ReachChecks.TakeProfit, who, trade.Ticker, listed, trade.Bought, target);
         }
 
-        if ((raised ?? trade.Stop) is { } stop)
+        // A book's holding at the stop its book's exit placed, as at its take-profit.
+        // see: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
+        if ((raised ?? trade.Stop ?? trade.ExitStop) is { } stop)
         {
             yield return new Watched(index, ReachChecks.Stop, who, trade.Ticker, listed, trade.Bought, stop);
         }

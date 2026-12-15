@@ -15725,3 +15725,35 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    the sweep of every page run again on the operator's word; whether the main screens are held by their first drawing
             in the sweep's new process, as the 25 others were, on the operator's word; a book holding still said elsewhere to
             sell at the next open, the architecture's row of every open trade among them; phase 24's sign-off.
+
+### 24.63 - correction: the main screens drawn again, a book's holding at the close on Reached today, and the merge guard on documents alone   2026-12-15
+
+Ordered:    by the operator's answers 1 to 3 of 15 Dec, word for word in
+            `prompts/2026-12-15-24.63-main-pages-wording-and-merge-guard-answers.md`.
+Built:      - Each main screen but Run and the three Homes drawn past 3 seconds after the night is drawn anew once every other
+              run has ended, and held to 3 seconds by that drawing, both times in its words; every page first drawn past 10
+              seconds is a finding of a new kind, later, which fails nothing and is listed on the Run page under its own
+              heading (see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first
+              drawn past 10 seconds is kept for later).
+            - Found while fixing the next-open wording: once PR 960 read the books' take-profits, the fill check watched each
+              book's holding at it, and Reached today would have said one closed at or over it sells at tomorrow's open. The
+              fill check now watches a book's holding at its stored stop as well, and Reached today, a stock's page and
+              Accounts say it sells at that close; the architecture's rows say the same (see: A fill check watches a book's
+              holding at its stop and its take-profit, and Reached today says it sells at that close).
+            - `tools/merge` refuses a pull request of documents alone unless the checkpoint script ran green over its head on
+              the remote, naming the head and the commit the script last ran green over (see: A pull request of documents
+              alone merges only where the checkpoint script ran green over its head on the remote).
+No rule moved: no rule, register row, pin, pick, order, stored trade or book's exit is touched, and no migration is added.
+Tests:      one new and two longer. 4813 to 4814, read off the suite's own list.
+Mutated:    the rule, stated before the run: each thing the correction adds taken out, one at a time. A main screen held by its
+            first drawing; no page kept for later; a page kept for later failing the sweep; a book's holding worded as a
+            rule's trade on Reached today; the fill check leaving a book's stop out; the merge taking documents alone with no
+            run of the checkpoint script over the head. Six red, each restored. Not mutated: the sweep drawing a main screen
+            again from its kept drawing rather than anew, which no test's surface reaches.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4814 of 4814 tests ran with none failed, migrations
+            0 to 213 with none pending, schema version 213, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the sweep of every page over the merged main, on the operator's word of 15 Dec; phase 24's sign-off.

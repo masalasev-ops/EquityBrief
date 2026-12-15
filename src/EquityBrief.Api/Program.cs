@@ -337,8 +337,9 @@ app.Use(async (context, next) =>
 
 // Every main screen drawn one after another where anything it was drawn from has been written since, with how long each took.
 // The rows read for one night's screens are let go once its last, the Run page, is drawn, and those read for the screens the
-// menu opens are kept, since every plan of the newest night reads them. Where only some are named, those alone are drawn.
-async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, IReadOnlyList<string>? only = null)
+// menu opens are kept, since every plan of the newest night reads them. Where only some are named, those alone are drawn. Drawn
+// again, each is drawn anew and timed, its drawing kept as it stood, which is the sweep's second timing of a main screen.
+async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, IReadOnlyList<string>? only = null, bool drawnAgain = false)
 {
     // The operator's surface says it draws them under a file of its own, which a sweep waits on before it times a page; the
     // sweep's own drawing is the one it times.
@@ -384,7 +385,17 @@ async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)>
 
         try
         {
-            await pages.RedrawAsync(MainScreens.KeyOf(path, query), () => DrawAsync(drawn.Endpoint, path, new QueryString(query.Length == 0 ? null : query), drawn.Values));
+            Task<PageCache.Drawing> Draw() => DrawAsync(drawn.Endpoint, path, new QueryString(query.Length == 0 ? null : query), drawn.Values);
+
+            // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+            if (drawnAgain)
+            {
+                await Draw();
+            }
+            else
+            {
+                await pages.RedrawAsync(MainScreens.KeyOf(path, query), Draw);
+            }
         }
         catch (Exception)
         {
@@ -5963,17 +5974,32 @@ if (copyServer is not null && sweeping)
             mainPages,
             figures: read.StoredFiguresAsync);
 
-        var drawnSlow = SiteSweep.DrawnSlow(main);
-        var drawnTimes = SiteSweep.DrawnTimes(main);
+        // Each main screen past the limit as first drawn, Run and the Homes aside, drawn again once nothing else runs and held to the
+        // limit by that drawing, as every other page is by its second answer.
+        // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+        var askedAgain = SiteSweep.DrawnAgainAsked(main);
+        IReadOnlyList<(string Address, TimeSpan Took)> again = [];
+        var alone = true;
 
-        foreach (var finding in drawnSlow.Concat(drawnTimes))
+        if (askedAgain.Count > 0 && sweep.Stopped is null)
+        {
+            alone = await QuietAsync();
+            Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {askedAgain.Count} main screens past {SiteSweep.Limit.TotalSeconds:0} seconds as first drawn, drawn again {(alone ? SiteSweep.Alone : SiteSweep.NotAlone)}"));
+            (again, _) = await RedrawMainScreensAsync(() => false, askedAgain, drawnAgain: true);
+        }
+
+        var drawnSlow = SiteSweep.DrawnSlow(main, again, alone, sweep.Stopped is not null);
+        var drawnTimes = SiteSweep.DrawnTimes(main);
+        var later = SiteSweep.Later(main, sweep.Pages);
+
+        foreach (var finding in drawnSlow.Concat(drawnTimes).Concat(later))
         {
             Console.WriteLine($"{SiteSweep.Verb}: {finding.Kind}: {SiteSweepResult.Line(finding)}");
         }
 
-        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings, .. drawnTimes, redraw];
+        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings, .. drawnTimes, .. later, redraw];
 
-        result = new SiteSweepResult(swept, worked, SiteSweepResult.OutcomeOf(findings), sweep.Pages.Count, sweep.Assertions + main.Count, findings);
+        result = new SiteSweepResult(swept, worked, SiteSweepResult.OutcomeOf(findings), sweep.Pages.Count, sweep.Assertions + main.Count + again.Count, findings);
     }
 
     await app.StopAsync();

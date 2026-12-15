@@ -259,7 +259,7 @@ public class SuiteReuseTests
     // Each gate that passed over a clean tree leaves its commit and branch in a record every checkout of the repository reads,
     // one that failed or ran over an edited tree leaves none, and the merge step takes a pull request only where its head on the
     // remote is a commit both passed over, naming the two commits where it is not: a push that never arrived, a commit after the
-    // gates, and a gate not run. A pull request of documents alone is held to this machine's own branch.
+    // gates, and a gate not run. A pull request of documents alone is held to the checkpoint script alone over its head.
     // see: The merge step refuses a pull request whose head on the remote is not the commit its gates ran over, and names both
     [Fact]
     public void TheMergeStepRefusesAHeadBothGatesDidNotRunOverAndNamesTheTwoCommits()
@@ -310,18 +310,30 @@ public class SuiteReuseTests
         Assert.Contains($"the head of pull request 7 on the remote is {Other} and both gates ran green over {checkout.Commit}", moved.Output, StringComparison.Ordinal);
         Assert.DoesNotContain("gh pr merge", File.ReadAllText(checkout.Log), StringComparison.Ordinal);
 
-        // Documents alone: the branch's own commit merges with no gate's record of it, another is refused naming both.
+        // Documents alone: refused until the checkpoint script ran green over the head, naming both commits, with no phase
+        // report asked for; a head on the remote the script did not run over is refused the same way.
+        // see: A pull request of documents alone merges only where the checkpoint script ran green over its head on the remote
+        var gated = checkout.Commit;
+
         checkout.Dirty();
         checkout.Script("ci.sh");
         Assert.Single(File.ReadAllLines(Gate("ci")));
         checkout.CommitTheStray();
+
+        var ungated = checkout.Merge(Documents, checkout.Commit, "the-branch");
+
+        Assert.Equal(3, ungated.ExitCode);
+        Assert.Contains($"pull request 7 is documents alone, its head on the remote is {checkout.Commit} and the checkpoint script last ran green on the-branch over {gated}", ungated.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("gh pr merge", File.ReadAllText(checkout.Log), StringComparison.Ordinal);
+
+        Assert.Equal(0, checkout.Script("ci.sh").ExitCode);
         checkout.Merge(Documents, checkout.Commit, "the-branch");
         Assert.True(Merged(), File.ReadAllText(checkout.Log));
 
         var behind = checkout.Merge(Documents, Other, "the-branch");
 
         Assert.Equal(3, behind.ExitCode);
-        Assert.Contains($"on the remote is {Other} and this machine's the-branch is at {checkout.Commit}", behind.Output, StringComparison.Ordinal);
+        Assert.Contains($"its head on the remote is {Other} and the checkpoint script last ran green on the-branch over {checkout.Commit}", behind.Output, StringComparison.Ordinal);
     }
 
     [Fact]

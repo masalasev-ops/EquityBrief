@@ -274,8 +274,8 @@ public partial class FixtureExpectations
 
         Assert.Contains("data-group=\"buy\"", page, StringComparison.Ordinal);
         Assert.Contains("data-group=\"take-profit\"", page, StringComparison.Ordinal);
-        Assert.Contains("<b>Below its stop now</b><span>Fell under its stop during the day. The account sells only after a close below it, at the next open.</span>", page, StringComparison.Ordinal);
-        Assert.Contains("<b>Reached its take-profit</b><span>Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open.</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>Below its stop now</b><span>Fell under its stop during the day. The account sells only after a close below it, at the next open; a book's holding sells at that close.</span>", page, StringComparison.Ordinal);
+        Assert.Contains("<b>Reached its take-profit</b><span>Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open; a book's holding sells at that close.</span>", page, StringComparison.Ordinal);
 
         // Before the 4:30 pm check reads the close, each exit says the close decides it.
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(page, "<td data-at-close=\"none\">Not closed yet: the close decides</td>").Count);
