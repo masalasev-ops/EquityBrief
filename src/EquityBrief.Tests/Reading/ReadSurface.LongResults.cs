@@ -128,7 +128,7 @@ public partial class ReadSurface
         Assert.Same(first, await Ask());
 
         store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome) VALUES ('a-write', 'a-stage', '2090-01-01T00:00:00Z', '2090-01-01T00:00:00Z', 'ok');");
-        File.SetLastWriteTimeUtc(store.DatabaseFile, DateTime.UtcNow.AddSeconds(5));
+        File.SetLastWriteTimeUtc(store.DatabaseFile, File.GetLastWriteTimeUtc(store.DatabaseFile).AddSeconds(5));
 
         Assert.NotSame(first, await Ask());
         Assert.Equal(9, built);
