@@ -1,3 +1,5 @@
+using EquityBrief.Core.Paper;
+
 namespace EquityBrief.Web.Marks;
 
 // The halves and states the sums store a line under, as their rows spell them.
@@ -56,7 +58,8 @@ public sealed record VerdictYearView(string Half, int Year, int Picks, double? E
 // One side of a half's picks against its index's 200-day average on each pick's night, the series read and its picks' mean.
 public sealed record VerdictMarketView(string Half, string Side, string Series, int Picks, double? Edge);
 
-// One revision of a rule's history as the sums lined it.
+// One revision of a rule's history as the sums lined it, with how many of its closed trades its comparison covers and why
+// the rest are not in it; none on a row a run wrote before it counted them.
 public sealed record VerdictRevisionView(
     int Number,
     DateOnly First,
@@ -70,7 +73,8 @@ public sealed record VerdictRevisionView(
     double? Result,
     double? Edge,
     string Altered,
-    string AlteredWords);
+    string AlteredWords,
+    ComparedCount? Compared = null);
 
 // A family's rows of one sums run on an index.
 public sealed record VerdictFamilyView(

@@ -83,6 +83,10 @@ public sealed record PaperTrade(
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
     public decimal? ExitStop { get; init; }
 
+    // Why its comparison with the index's other stocks never comes, none while it holds one or waits on it.
+    // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
+    public string? Uncompared { get; init; }
+
     // The trade as its account sells it, which every page draws: a book holding whose own exit placed a stop carries that stop,
     // the one the account's walk sells it by, where the walk's sizing reads none.
     // see: Every page draws the stop an account sells a trade by, a book holding's the one its own exit placed

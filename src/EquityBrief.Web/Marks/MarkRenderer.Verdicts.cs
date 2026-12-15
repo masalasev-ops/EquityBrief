@@ -20,10 +20,32 @@ public sealed partial class MarkRenderer
 
     public const string HistoryFoot = "A revision that altered no trade is still a revision: its settings or its code changed, but over the nights it ran it bought exactly what the one before it would have. A trade an earlier revision bought stays with that revision and sells by its plan.";
 
-    // A closed trade's comparison with the index's other stocks waits on their walks under its plan, so a revision can hold
-    // closed trades none of which the night has compared yet.
-    public static string NotComparedYet(int closed) =>
-        closed == 1 ? "Its one closed trade is not compared yet" : FormattableString.Invariant($"None of its {closed} closed trades is compared yet");
+    // A revision's closed trades against the index's other stocks: its mean over the trades compared, how many of those closed
+    // they are and what the rest wait on or why they never will be; a row a run wrote before it counted them says the next run
+    // counts them, and never that a trade is still to be compared.
+    // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
+    public static string AgainstOthers(VerdictRevisionView row, bool book)
+    {
+        if (row.Closed == 0)
+        {
+            return "None closed yet";
+        }
+
+        var said = row.Edge is { } edge ? Compared(edge, "per $1 risked", book) + " than the index's other stocks bought the same way, " : null;
+
+        return (said, row.Compared) switch
+        {
+            (null, { } counted) => counted.None(),
+            (not null, { } counted) => said + counted.Over(),
+            (null, _) => (row.Closed == 1 ? "Its one closed trade holds no comparison in this run" : FormattableString.Invariant($"None of its {row.Closed} closed trades holds a comparison in this run")) + ". The next run says why",
+            _ => said + FormattableString.Invariant($"over those compared of its {row.Closed} closed {(row.Closed == 1 ? "trade" : "trades")}. The next run counts them"),
+        };
+    }
+
+    static string AgainstOthersCell(VerdictRevisionView row, bool book) =>
+        row.Closed == 0
+            ? Escaped(AgainstOthers(row, book))
+            : FormattableString.Invariant($"<span data-record-count data-closed=\"{row.Closed}\" data-compared=\"{(row.Compared is { } counted ? counted.Compared.ToString(Invariant) : "none")}\" data-waiting=\"{(row.Compared is { } waiting ? waiting.Waiting.ToString(Invariant) : "none")}\">{Escaped(AgainstOthers(row, book))}</span>");
 
     public const string AccountTitle = "If you had followed it as an account";
 
@@ -31,7 +53,11 @@ public sealed partial class MarkRenderer
 
     public const string YearsTitle = "Year by year, and in rising and falling markets";
 
-    public const string YearsSummary = "Each year's closed trades against buying the index's other stocks the same way on the same days, per $1 risked, so a few great years cannot hide many poor ones.";
+    public const string YearsSummary = "Each year's picks against buying the index's other stocks the same way on the same days, per $1 risked, so a few great years cannot hide many poor ones.";
+
+    // Why the years from 2019 count more picks than the rule bought: the record box over the same years counts a pick that came
+    // to no trade as nothing made, and the years sum to its count.
+    public const string EveryPickCounted = "Each year from 2019 counts every pick the rule's record counts. A pick whose order never filled, or whose trade holds no result, made nothing and counts as $0.00.";
 
     public const string YearsFoot = "The 200-day average is the average of the index's last 200 closes on the night the rule picked the stock.";
 
@@ -86,7 +112,7 @@ public sealed partial class MarkRenderer
             html.Append(FormattableString.Invariant($"<td>{Escaped(!revision.Running && next?.Changed is { } changed ? Capitalised(changed) + "." : "-")}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{trades.Length}</td>"));
             html.Append(FormattableString.Invariant($"<td class=\"r num\">{(ended.Length > 0 ? Escaped(PerRisk(ended.Average())) + " risked" : "none closed")}</td>"));
-            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : row.Edge is { } against && row.Closed > 0 ? "<span data-record-count>" + Escaped(Compared(against, "per $1 risked", book) + FormattableString.Invariant($" than the index's other stocks bought the same way, over {row.Closed} closed")) + "</span>" : row.Closed > 0 ? "<span data-record-count>" + Escaped(NotComparedYet(row.Closed)) + "</span>" : "None closed yet")}</td>"));
+            html.Append(FormattableString.Invariant($"<td data-edge=\"{(row?.Edge is { } edge ? edge.ToString("R", Invariant) : "none")}\">{(row is null ? notYet : AgainstOthersCell(row, book))}</td>"));
             html.Append(FormattableString.Invariant($"<td data-altered=\"{Escaped(row?.Altered ?? "none")}\">{(row is null ? notYet : Escaped(row.AlteredWords))}</td>"));
             html.Append(FormattableString.Invariant($"<td><a href=\"{Escaped(href)}\">Open its trades</a></td></tr>"));
         }
@@ -168,10 +194,11 @@ public sealed partial class MarkRenderer
                 continue;
             }
 
+            var picks = !book && half == VerdictHalves.Recent;
             VerdictYearView[] years = [.. sums.Years.Where(year => year.Half == half)];
             VerdictMarketView[] sides = [.. sums.Markets.Where(side => side.Half == half)];
 
-            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : "Trades closed")}</th><th>Against the other stocks, {Escaped(per)}</th><th>Better or worse</th></tr></thead><tbody>"));
+            html.Append(FormattableString.Invariant($"<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl\" data-years data-family=\"{Escaped(head.Family)}\" data-half=\"{half}\"><thead><tr><th>Year</th><th class=\"r\">{(book ? "Months" : picks ? "Picks" : "Trades closed")}</th><th>Against the other stocks, {Escaped(per)}</th><th>Better or worse</th></tr></thead><tbody>"));
 
             foreach (var year in years)
             {
@@ -181,6 +208,11 @@ public sealed partial class MarkRenderer
             var complete = years.Where(year => year.Complete).ToArray();
 
             html.Append(FormattableString.Invariant($"</tbody></table></div><p class=\"sh-line\" data-better=\"{complete.Count(year => year.Call == "better")}\" data-complete=\"{complete.Length}\">Better in {complete.Count(year => year.Call == "better")} of {complete.Length} complete years.</p>"));
+
+            if (picks)
+            {
+                html.Append(FormattableString.Invariant($"<p class=\"sh-line\" data-picks-counted>{Escaped(EveryPickCounted)}</p>"));
+            }
 
             if (sides.Length > 0)
             {
@@ -197,7 +229,7 @@ public sealed partial class MarkRenderer
                         _ => "No 200-day average that night",
                     };
 
-                    html.Append(FormattableString.Invariant($"<tr data-side=\"{Escaped(side.Side)}\"><td>{Escaped(said)}</td><td class=\"r num\">{side.Picks} {(book ? "months" : "trades")}</td><td>{(side.Edge is { } edge ? Escaped(Compared(edge, per, book)) : "none")}</td></tr>"));
+                    html.Append(FormattableString.Invariant($"<tr data-side=\"{Escaped(side.Side)}\"><td>{Escaped(said)}</td><td class=\"r num\">{side.Picks} {(book ? "months" : picks ? "picks" : "trades")}</td><td>{(side.Edge is { } edge ? Escaped(Compared(edge, per, book)) : "none")}</td></tr>"));
                 }
 
                 html.Append("</tbody></table></div>");

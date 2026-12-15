@@ -33,6 +33,12 @@ public sealed record FillOutcome(IReadOnlyList<FillCount> Sources)
     public int NoRisk => Sources.Sum(one => one.NoRisk);
 
     public int Selling => Sources.Sum(one => one.Selling);
+
+    // The ended short-term dips this run compared with the index's other stocks, and those waiting on the sessions those
+    // stocks' trades need.
+    public int DipsCompared { get; init; }
+
+    public int DipsWaiting { get; init; }
 }
 
 // The fill step. A trade is bought at the open of the session after the night that listed it, and every stored trade's
@@ -51,8 +57,10 @@ public sealed record FillOutcome(IReadOnlyList<FillCount> Sources)
 // at written beside them; its cap's or a time exit's close stands, and one whose sale's open is not stored yet holds no
 // result until it is. From 21.17 the benchmark's members are sold the same way, each walked again from its own bars under
 // the trade's plan and sold at its own open after the close that ended it, the benchmark waiting while any member's sale
-// does. It reads the store and writes its own table and its run log row, asks for nothing and calls no model, and moves
-// no rule's version, since no source a rule pins changes.
+// does. A short-term dip is bought, sold and stored by its own step, so of a dip it works the comparison alone and writes
+// it beside the fill and the sale that step stored. It reads the store and writes its own table and its run log row, asks
+// for nothing and calls no model, and moves no rule's version, since no source a rule pins changes.
+// see: A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it
 // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
 // see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it
 // see: Every swing trade is judged against a benchmark whose members are sold as the trade is, and no rule's version moves because of it
@@ -73,6 +81,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
             new StoreTouch(Store.HeavyweightRuleHolding, Touch.Read),
             new StoreTouch(Store.IndexHeavyweightHolding, Touch.Read),
             new StoreTouch(Store.IndexHeavyweightRuleHolding, Touch.Read),
+            new StoreTouch(Store.DipTrade, Touch.Read),
             new StoreTouch(Store.ForwardReturn, Touch.Read),
             new StoreTouch(Store.TradeFill, Touch.Read | Touch.Insert | Touch.Update),
             new StoreTouch(Store.RunLog, Touch.Insert),
@@ -83,7 +92,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
 
     public const string LargeIndex = "GSPC";
 
-    // The tables a trade is stored in, in the order the step reads them.
+    // The tables holding the trades the step prices, in the order it reads them; a dip's own step prices its trades.
     public static IReadOnlyList<string> Sources { get; } =
     [
         "family_trade", "index_family_trade", "index_rule_trade", "rule_pick",
@@ -233,7 +242,30 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
         var evaluators = registered.GroupBy(row => row.Candidate, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last().Evaluator, StringComparer.Ordinal);
 
+        // The ended dips holding no comparison, worked before the write begins so no lock is held while their members are walked.
+        var dips = (await DipComparisons.EndedAsync(connection, cancellation))
+            .Where(dip => only is null
+                ? again || !(standing.TryGetValue((DipComparisons.Source, dip.Index, dip.Rule, dip.Ticker, dip.Session), out var held) && held.Result == dip.Result)
+                : only.Contains((DipComparisons.Source, dip.Index, dip.Rule, dip.Ticker, dip.Session)))
+            .ToArray();
+        var compared = await DipComparisons.WorkedAsync(connection, [.. dips.Where(dip => DipComparisons.IsReady(dip, calendar))], calendar, cancellation);
+
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellation);
+
+        foreach (var dip in compared)
+        {
+            await ExecuteAsync(connection, transaction, UpsertFill,
+            [
+                ("$source", DipComparisons.Source), ("$index", dip.Trade.Index), ("$owner", dip.Trade.Rule), ("$ticker", dip.Trade.Ticker),
+                ("$session", Stamp(dip.Trade.Session)), ("$filled_on", Stamp(dip.Trade.BoughtOn)), ("$fill", Money.ToStorage(dip.Trade.Fill)),
+                ("$past", dip.Trade.Past is { } opened ? opened : DBNull.Value), ("$result", dip.Trade.Result),
+                ("$benchmark", dip.Benchmark is { } mean ? mean : DBNull.Value), ("$members", dip.Members),
+                ("$edge", dip.Edge is { } edge ? edge : DBNull.Value), ("$reason", DBNull.Value),
+                ("$sold_on", Stamp(dip.Trade.EndedOn)), ("$sale", Money.ToStorage(dip.Trade.Sale)), ("$filled_at", filledAt),
+            ], cancellation);
+
+            written++;
+        }
 
         foreach (var trade in due)
         {
@@ -387,7 +419,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
                 ("$past", fill?.Past is { } past ? past : DBNull.Value),
                 ("$result", fill?.Result is { } result ? result : DBNull.Value),
                 ("$benchmark", fill?.Benchmark is { } benchmark ? benchmark : DBNull.Value),
-                ("$members", fill is { Members: > 0 } ? fill.Members : DBNull.Value),
+                ("$members", fill is { Members: > 0 } ? fill.Members : fill is { Result: not null } && trade.Benchmark is not null ? 0 : DBNull.Value),
                 ("$edge", fill?.Edge is { } edge ? edge : DBNull.Value),
                 ("$reason", reason is null ? DBNull.Value : reason),
                 ("$sold_on", sale?.On is { } soldOn && sale.Result is not null ? Stamp(soldOn) : DBNull.Value),
@@ -398,7 +430,11 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
             written++;
         }
 
-        var outcome = new FillOutcome([.. Sources.Select(source => new FillCount(source, counts[source][0], counts[source][1], counts[source][2], counts[source][3], counts[source][4], counts[source][5], counts[source][6]))]);
+        var outcome = new FillOutcome([.. Sources.Select(source => new FillCount(source, counts[source][0], counts[source][1], counts[source][2], counts[source][3], counts[source][4], counts[source][5], counts[source][6]))])
+        {
+            DipsCompared = compared.Count,
+            DipsWaiting = dips.Length - compared.Count,
+        };
 
         await ExecuteAsync(connection, transaction, AppendRun,
         [
@@ -420,7 +456,10 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
     // plan put up no risk, those waiting on their next session, those an earlier night priced in full, and from 21.14 those
     // ended on a close's signal whose sale waits on the open after it.
     public static string Detail(FillOutcome outcome) => FormattableString.Invariant(
-        $"{outcome.Filled} trade(s) priced at the next session's open, {outcome.NoNextSession} whose stock holds no bar on its next session, {outcome.NoOpen} with no open on it, {outcome.NoRisk} whose plan put up no risk at its close, {outcome.Waiting} buying at the next open, {outcome.Standing} standing as priced before, {outcome.Selling} selling at the next open");
+        $"{outcome.Filled} trade(s) priced at the next session's open, {outcome.NoNextSession} whose stock holds no bar on its next session, {outcome.NoOpen} with no open on it, {outcome.NoRisk} whose plan put up no risk at its close, {outcome.Waiting} buying at the next open, {outcome.Standing} standing as priced before, {outcome.Selling} selling at the next open")
+        + (outcome.DipsCompared + outcome.DipsWaiting > 0
+            ? FormattableString.Invariant($", {outcome.DipsCompared} short-term dip(s) compared with the index's other stocks and {outcome.DipsWaiting} waiting on their sessions")
+            : string.Empty);
 
     // A trade is priced again while it holds no row, or while its own figures have arrived since its row was written: a
     // result, or a benchmark, that its row holds none of.
@@ -627,7 +666,9 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
 
-        return (await TradesAsync(connection, cancellation)).Any(stored => Key(stored) == trade);
+        return trade.Source == DipComparisons.Source
+            ? (await DipComparisons.EndedAsync(connection, cancellation)).Any(dip => (dip.Index, dip.Rule, dip.Ticker, dip.Session) == (trade.Index, trade.Owner, trade.Ticker, trade.Session))
+            : (await TradesAsync(connection, cancellation)).Any(stored => Key(stored) == trade);
     }
 
     async Task<Dictionary<(string, string, string, string, DateOnly), (double? Result, double? Benchmark, string? Reason)>> StandingAsync(SqliteConnection connection, CancellationToken cancellation)
@@ -725,6 +766,9 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         return trades;
     }
 
+    // A holding's size cut's stocks. The S&P 500's books name each member's stock `ticker` and the S&P 400's and 600's `Ticker`,
+    // and each reads its own spelling back every night, so both are read here.
+    // see: Every book's size cut is read in the spelling its own index stores it in
     static IReadOnlyList<string> CutOf(SqliteDataReader reader, int at)
     {
         if (reader.IsDBNull(at))
@@ -735,7 +779,7 @@ public sealed class TradeFiller(IClock clock, string databaseFile) : IComponent
         using var document = JsonDocument.Parse(reader.GetString(at));
 
         return [.. document.RootElement.EnumerateArray()
-            .Select(member => member.ValueKind == JsonValueKind.Object && member.TryGetProperty("ticker", out var ticker) ? ticker.GetString() : member.ValueKind == JsonValueKind.String ? member.GetString() : null)
+            .Select(member => member.ValueKind == JsonValueKind.Object && (member.TryGetProperty("ticker", out var ticker) || member.TryGetProperty("Ticker", out ticker)) ? ticker.GetString() : member.ValueKind == JsonValueKind.String ? member.GetString() : null)
             .OfType<string>()];
     }
 

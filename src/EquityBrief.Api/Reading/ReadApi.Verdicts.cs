@@ -1,4 +1,5 @@
 using System.Globalization;
+using EquityBrief.Core.Paper;
 using EquityBrief.Web.Marks;
 using Microsoft.Data.Sqlite;
 
@@ -30,7 +31,7 @@ public sealed partial class ReadApi
 
     const string SumsRevisions = @"
         SELECT family, number, first_session, last_session, changed, why, why_from, next_changed, trades, closed, result, edge,
-               altered, altered_words
+               altered, altered_words, compared, never_compared
         FROM verdict_revision WHERE run_id = $run_id AND index_code = $index ORDER BY family, number;";
 
     sealed record SumsAnswer(VerdictSumsView? View);
@@ -139,7 +140,8 @@ public sealed partial class ReadApi
             Real(reader, 10),
             Real(reader, 11),
             reader.GetString(12),
-            reader.GetString(13)))));
+            reader.GetString(13),
+            reader.IsDBNull(14) ? null : ComparedCount.FromStored(reader.GetInt32(9), reader.GetInt32(14), reader.GetString(15))))));
 
         var families = accounts.Select(one => one.Family).Concat(revisions.Select(one => one.Family)).Distinct(StringComparer.Ordinal).ToDictionary(
             family => family,
