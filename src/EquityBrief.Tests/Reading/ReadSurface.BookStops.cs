@@ -67,4 +67,32 @@ public partial class ReadSurface
         Assert.Equal("sells at the next open after a close below $28.73 or at or above $51.12", OrderChanges.Exits(chym with { BookHoldings = null }));
         Assert.Equal("it places no stop and no take-profit; its book sells it at a reshuffle", OrderChanges.Exits(chym with { Target = null, ExitStop = null }));
     }
+
+    // A fill check watches a book's holding at the stop and the take-profit its book's exit placed, and Reached today says what
+    // the close decided for it as its book sells it, at that close, where a rule's trade sells at tomorrow's open.
+    // see: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
+    [Fact]
+    public void AFillCheckWatchesABookHoldingAtItsStopAndTakeProfitAndReachedTodaySaysItSellsAtThatClose()
+    {
+        var chym = new PaperTrade("CHYM", new DateOnly(2026, 12, 2), 34.68m, null, null, null, 0m, 0, 20, Listed: new DateOnly(2026, 12, 1)) { Target = 51.1182m, ExitStop = 28.7339m };
+        var book = SetupNames.WhoOf(EquityBrief.Core.Families.HeavyweightRule.Name, "S&P 400");
+        var watched = EquityBrief.Worker.Paper.FillCheck.RuleTradeWatched("MID", book, chym, null, []);
+
+        Assert.Equal([(Core.Quotes.ReachChecks.TakeProfit, 51.1182m), (Core.Quotes.ReachChecks.Stop, 28.7339m)], watched.Select(one => (one.Kind, one.Price)));
+        Assert.True(SetupNames.IsBook(book));
+        Assert.All(SetupNames.Books, family => Assert.True(SetupNames.IsBook(SetupNames.WhoOf(family, "S&P 600"))));
+        Assert.False(SetupNames.IsBook(SetupNames.WhoOf(EquityBrief.Core.Families.SetupFamilies.Pullback, "S&P 400")));
+
+        EquityBrief.Web.App.ReachedRowView Row(string who, string kind, decimal price, decimal? close) =>
+            new(kind, who, "CHYM", null, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 2), price, price, new TimeOnly(10, 0), false) { Close = close };
+
+        var rule = SetupNames.WhoOf(EquityBrief.Core.Families.SetupFamilies.Pullback, "S&P 400");
+
+        Assert.Equal("Closed at $52.00, at or over it: sells at that close", Row(book, Core.Quotes.ReachChecks.TakeProfit, 51.1182m, 52m).ClosedWords);
+        Assert.Equal("Closed at $28.10, under it: sells at that close", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, 28.1m).ClosedWords);
+        Assert.Equal("Closed at $29.00, at or over its stop: still held", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, 29m).ClosedWords);
+        Assert.EndsWith("sells only at a close below it, at that close", Row(book, Core.Quotes.ReachChecks.Stop, 28.7339m, null).TradeWords);
+        Assert.Equal("Closed at $52.00, at or over it: sells at tomorrow's open", Row(rule, Core.Quotes.ReachChecks.TakeProfit, 51.1182m, 52m).ClosedWords);
+        Assert.EndsWith("sells only after a close below it, at the next open", Row(rule, Core.Quotes.ReachChecks.Stop, 28.7339m, null).TradeWords);
+    }
 }

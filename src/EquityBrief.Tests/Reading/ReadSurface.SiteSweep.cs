@@ -377,12 +377,16 @@ public partial class ReadSurface
         Assert.Equal("$950, $12,500, $1,234,567 and $1,000.25", EquityBrief.Web.Marks.MarkRenderer.DollarsGrouped("$950, $12,500, $1234567 and $1000.25"));
     }
 
-    // Each main screen but Run and the three Homes whose drawing after the night took past the limit is a slow finding of its
-    // own, worded as drawn; one drawn within it is none, whatever its answer took. Run's and each Home's drawing, the four of last
-    // night's sweep, are each kept as information whatever they took, and a sweep finding them alone is clean.
+    // Each main screen but Run and the three Homes whose drawing after the night took past the limit is drawn again, and held to
+    // the limit by that second drawing with its first beside it: slow only where the second is past it too or it did not draw
+    // again, and slow by its first where the sweep stopped before drawing it again; one first drawn within it is not drawn again.
+    // Run's and each Home's drawing, the four of last night's sweep, are each kept as information whatever they took. Every page
+    // first drawn past 10 seconds, a main screen by its drawing and any other by its first answer, is kept for later once at its
+    // slowest, which fails nothing.
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
+    // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     [Fact]
-    public void AMainScreenDrawnPastTheLimitIsASlowFindingAndRunAndTheHomesAreInformation()
+    public void AMainScreenDrawnPastTheLimitIsHeldByItsDrawingAgainAndAPageFirstDrawnPastTenSecondsIsKeptForLater()
     {
         (string, TimeSpan)[] main =
         [
@@ -391,21 +395,41 @@ public partial class ReadSurface
         ];
 
         Assert.Equal(["#/", "#/?universe=400", "#/?universe=600", "#/run/"], SiteSweep.HeldByTheirAnswer);
+        Assert.Equal(["#/marking", "#/plans?universe=600"], SiteSweep.DrawnAgainAsked(main));
 
-        var found = SiteSweep.DrawnSlow(main);
+        (string, TimeSpan)[] again = [("#/marking", TimeSpan.FromSeconds(1.4)), ("#/plans?universe=600", TimeSpan.FromSeconds(3.6))];
+        var found = SiteSweep.DrawnSlow(main, again, alone: true, stopped: false);
 
-        Assert.Equal(2, found.Count);
-        Assert.All(found, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
-        Assert.Equal("Marking: it took 21.5 seconds to draw after the night, past the 3 allowed", SiteSweepResult.Line(found[0]));
+        Assert.Equal([SiteSweepResult.Drawn, SiteSweepResult.Slow], found.Select(finding => finding.Kind));
+        Assert.Equal("Marking: it took 21.5 seconds as first drawn after the night, and 1.4 seconds with nothing else running", SiteSweepResult.Line(found[0]));
+        Assert.Equal("it took 3.6 seconds to answer with nothing else running, past the 3 allowed, and 3.7 seconds as first drawn after the night", found[1].Words);
         Assert.Equal("S&P 600", found[1].Index);
+
+        var notAgain = SiteSweep.DrawnSlow(main, [again[0]], alone: false, stopped: false);
+
+        Assert.Equal("it took 21.5 seconds as first drawn after the night, and 1.4 seconds while another run still went on", notAgain[0].Words);
+        Assert.Equal("it took 3.7 seconds as first drawn after the night, past the 3 allowed, and did not answer when drawn again", notAgain[1].Words);
+
+        var stopped = SiteSweep.DrawnSlow(main, [], alone: true, stopped: true);
+
+        Assert.All(stopped, finding => Assert.Equal(SiteSweepResult.Slow, finding.Kind));
+        Assert.Equal("it took 21.5 seconds as first drawn after the night, past the 3 allowed, and the sweep stopped before drawing it again", stopped[0].Words);
 
         var drawn = SiteSweep.DrawnTimes(main);
 
         Assert.Equal(4, drawn.Count);
         Assert.All(drawn, finding => Assert.Equal(SiteSweepResult.Drawn, finding.Kind));
         Assert.Equal("drawn in the background after the night in 44.7 seconds", drawn.Single(finding => finding.Page.StartsWith("Run", StringComparison.Ordinal)).Words);
-        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf(drawn));
-        Assert.Equal(SiteSweepResult.Found, SiteSweepResult.OutcomeOf([.. found, .. drawn]));
+
+        SiteSweep.Drawn Asked(string address, double seconds) => new(address, "S&P 500", string.Empty, 200, string.Empty, TimeSpan.FromSeconds(seconds), true);
+
+        var later = SiteSweep.Later(main, [Asked("#/marking", 0.1), Asked("#/chart/A", 12.3), Asked("#/chart/B", 9.9)]);
+
+        Assert.Equal(["Run", "Home", "Home", "Marking", "A"], later.Select(finding => SiteSweepResult.NameOf(finding.Page).Split(' ')[0]));
+        Assert.All(later, finding => Assert.Equal(SiteSweepResult.Later, finding.Kind));
+        Assert.Equal("it took 21.5 seconds as first drawn after the night, past the 10 kept for later", later[3].Words);
+        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([found[0], .. drawn, .. later]));
+        Assert.Equal(SiteSweepResult.Found, SiteSweepResult.OutcomeOf([.. found, .. drawn, .. later]));
     }
 
     // A page answering with a drawing made before the last job finished is a fault; one drawn in the job's last second or after it

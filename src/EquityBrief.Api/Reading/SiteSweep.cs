@@ -32,14 +32,37 @@ public static partial class SiteSweep
     // own time: the sweep then asks them from their drawings, which answer at once, so the draw is the wait a screen opened before
     // it finishes gives. Run and the Homes are held by the page opened, and their drawing's time is kept as information.
     // see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended
-    public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
+    // Each drawn past the limit is drawn again once nothing else runs and held by that second drawing, its first kept beside it; a
+    // sweep stopped short says each slow by its first drawing, since it never drew it again.
+    // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+    public static IReadOnlyList<SiteSweepFinding> DrawnSlow(IReadOnlyList<(string Address, TimeSpan Took)> main, IReadOnlyList<(string Address, TimeSpan Took)> again, bool alone, bool stopped) =>
     [
-        .. main.Where(one => one.Took > Limit && !HeldByTheirAnswer.Contains(one.Address)).Select(one => new SiteSweepFinding(
-            NameOf(one.Address),
-            IndexOf(one.Address, string.Empty),
-            FilterOf(one.Address),
-            SiteSweepResult.Slow,
-            string.Create(CultureInfo.InvariantCulture, $"it took {one.Took.TotalSeconds:0.0} seconds to draw after the night, past the {Limit.TotalSeconds:0} allowed"))),
+        .. DrawnAgainAsked(main).Select(address => main.First(one => one.Address == address)).Select(one => stopped
+            ? new SiteSweepFinding(NameOf(one.Address), IndexOf(one.Address, string.Empty), FilterOf(one.Address), SiteSweepResult.Slow,
+                string.Create(CultureInfo.InvariantCulture, $"it took {one.Took.TotalSeconds:0.0} seconds as first drawn after the night, past the {Limit.TotalSeconds:0} allowed, and the sweep stopped before drawing it again"))
+            : Timed(AsDrawn(one), again.Where(drawn => drawn.Address == one.Address).Select(drawn => (TimeSpan?)drawn.Took).FirstOrDefault(), alone)),
+    ];
+
+    // The main screens drawn again once nothing else runs: each past the limit as first drawn, Run and the Homes aside.
+    public static IReadOnlyList<string> DrawnAgainAsked(IReadOnlyList<(string Address, TimeSpan Took)> main) =>
+        [.. main.Where(one => one.Took > Limit && !HeldByTheirAnswer.Contains(one.Address)).Select(one => one.Address).Distinct(StringComparer.Ordinal)];
+
+    static Drawn AsDrawn((string Address, TimeSpan Took) one) =>
+        new(one.Address, IndexOf(one.Address, string.Empty), FilterOf(one.Address), 200, string.Empty, one.Took, false);
+
+    // The first drawing after the night past which a page is listed to be made faster later, which fails nothing.
+    public static readonly TimeSpan LaterPast = TimeSpan.FromSeconds(10);
+
+    // Each page, a main screen by its drawing after the night and every other by its first answer, whose first time is past the
+    // bound for later, a page named once at its slowest.
+    // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+    public static IReadOnlyList<SiteSweepFinding> Later(IReadOnlyList<(string Address, TimeSpan Took)> main, IReadOnlyList<Drawn> pages) =>
+    [
+        .. main.Select(AsDrawn).Concat(pages.Where(page => page.Status == 200))
+            .Where(page => page.Took > LaterPast)
+            .GroupBy(page => page.Address, StringComparer.Ordinal)
+            .Select(page => page.MaxBy(one => one.Took)!)
+            .Select(page => Finding(page, SiteSweepResult.Later, string.Create(CultureInfo.InvariantCulture, $"it took {page.Took.TotalSeconds:0.0} seconds as first drawn after the night, past the {LaterPast.TotalSeconds:0} kept for later"))),
     ];
 
     // Run and each index's Home, whose drawing after the night re-adds every night the store holds.

@@ -86,9 +86,13 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // The counts and links of a sweep of the main pages that lead to a page it does not draw: neither held nor found.
     public const string NotChecked = "not checked";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn, NotChecked];
+    // A page whose first drawing after the night took past the bound for later, kept to make faster and never a fault.
+    // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+    public const string Later = "later";
 
-    static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or NotChecked;
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Tokens, Links, Stale, Slow, Drawn, Later, NotChecked];
+
+    static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
     // Every finding but the background drawing times and what was not checked, which are information.
     public IReadOnlyList<SiteSweepFinding> Raised => [.. Findings.Where(finding => !Informs(finding))];
@@ -234,6 +238,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),
         (Drawn, "How long pages took to draw after the night", "Run and each Home are drawn in the background once a job finishes, and the page opened answers from that drawing at once; a page past 3 seconds as first drawn after the night is timed again once nothing else runs, and held to 3 seconds by that time. This is information, not a fault."),
+        (Later, "Pages slow to draw the first time, to make faster later", "A page took more than 10 seconds the first time it was drawn after the night, with the disk cold. It is held to 3 seconds by its time drawn again with nothing else running, so this fails nothing; it is listed to be made faster later."),
     ];
 
     // The findings grouped by kind in the order of the words above; what was not checked is one line of its own beside them.

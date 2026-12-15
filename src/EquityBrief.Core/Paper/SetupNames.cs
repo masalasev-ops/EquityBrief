@@ -23,4 +23,11 @@ public static class SetupNames
 
     // Who placed an order, as the order changes name it: the setup in plain words and its index.
     public static string WhoOf(string family, string index) => ShortOf(family) + " on the " + index;
+
+    // The families whose account is a book, which sells a holding at the close of the day past its stop or its take-profit, and
+    // whether an account named as the order changes name it is one.
+    // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
+    public static IReadOnlyList<string> Books { get; } = [HeavyweightRule.Name, QualityRule.Name, ImprovingRule.Name];
+
+    public static bool IsBook(string who) => Books.Any(family => who.StartsWith(ShortOf(family) + " on the ", StringComparison.Ordinal));
 }

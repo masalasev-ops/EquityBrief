@@ -51,6 +51,7 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
     public string? ClosedWords => Close is not { } closed || HeldSince is null || Recorded is { Sold: true }
         ? null
+        : Book ? BookClosedWords(closed)
         : Kind switch
         {
             ReachChecks.TakeProfit => closed >= Price
@@ -72,8 +73,23 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     // see: A take-profit or stop a check saw is stated on the stock's page and on Accounts as on Reached today until the night records it
     public string? TradeWords => Kind switch
     {
-        ReachChecks.TakeProfit => $"Rose past its take-profit at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? "sells only after a close at or above it, at the next open"),
-        ReachChecks.Stop => $"Fell under its stop at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? "sells only after a close below it, at the next open"),
+        ReachChecks.TakeProfit => $"Rose past its take-profit at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? (Book ? "sells only at a close at or above it, at that close" : "sells only after a close at or above it, at the next open")),
+        ReachChecks.Stop => $"Fell under its stop at the {ReachChecks.Words(Slot)} check · ${Figures.Price(Price)} · " + (ClosedWords ?? (Book ? "sells only at a close below it, at that close" : "sells only after a close below it, at the next open")),
+        _ => null,
+    };
+
+    // A book's holding, which its book sells at the close of the day past its stop or its take-profit and never at the next open.
+    // see: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
+    public bool Book => EquityBrief.Core.Paper.SetupNames.IsBook(Who);
+
+    string? BookClosedWords(decimal closed) => Kind switch
+    {
+        ReachChecks.TakeProfit => closed >= Price
+            ? $"Closed at ${Figures.Price(closed)}, at or over it: sells at that close"
+            : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
+        ReachChecks.Stop => closed < Price
+            ? $"Closed at ${Figures.Price(closed)}, under it: sells at that close"
+            : $"Closed at ${Figures.Price(closed)}, at or over its stop: still held",
         _ => null,
     };
 }
@@ -137,7 +153,7 @@ public sealed partial class SinglePageApp
     // see: Reached today says which check saw a price reached and what an order placed before the open paid beside the price at the check
     public const string CheckSees = "A check sees the day's low and high so far, not the time they happened.";
 
-    public const string TwoPrices = "Order filled at is what an order placed before the open paid, and what the paper accounts record. Price at the check is what the stock traded at when the check read it. The accounts sell only at the next open after a close past the stop or the take-profit.";
+    public const string TwoPrices = "Order filled at is what an order placed before the open paid, and what the paper accounts record. Price at the check is what the stock traded at when the check read it. The accounts sell only at the next open after a close past the stop or the take-profit; a book's holding sells at that close.";
 
     public const string FilledHeading = "Order filled at";
 
@@ -378,11 +394,12 @@ public sealed partial class SinglePageApp
             ? $"{named} ${Figures.Price(figure)}"
             : $"{named} ${Figures.Price(row.Price)}" + (seen is not null && row.Seen is { } at ? $" · {seen} ${Figures.Price(at)}" : string.Empty);
 
-    // What the take-profit and stop groups say: an exit sells only on a close past it, at the next open.
+    // What the take-profit and stop groups say: an exit sells only on a close past it, at the next open, and a book's at that close.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
-    public const string TakeProfitMeaning = "Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open.";
+    // see: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
+    public const string TakeProfitMeaning = "Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open; a book's holding sells at that close.";
 
-    public const string StopMeaning = "Fell under its stop during the day. The account sells only after a close below it, at the next open.";
+    public const string StopMeaning = "Fell under its stop during the day. The account sells only after a close below it, at the next open; a book's holding sells at that close.";
 
     public const string AtTheCloseHeading = "At the close";
 

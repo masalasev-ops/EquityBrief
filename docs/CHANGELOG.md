@@ -7,6 +7,31 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a main screen held by its drawing again with nothing else running, and a page first drawn past 10 seconds kept for later, at the 24.63 correction
+Authorised by: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
+
+Was, the site sweep keeper's row in the component catalogue: "every screen to 3 seconds and a main screen by its drawing after the night as well as by its answer but Run and each index's Home, held by the page opened with each one's drawing time kept among its findings as information, counted in no total and listed on the Run page, and every page it asks"
+Was, the site sweep's `findings` note in SCHEMA: "and when that ended (see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended), and the kind `not checked`"
+Added: a main screen drawn past 3 seconds drawn again once nothing else runs and held by that drawing, its first kept beside it; and the kind `later`, a page whose first drawing took past 10 seconds, kept as information.
+Why: the operator's answer 1 of 2026-12-15, after the sweep over 0b1ce495 held 25 main screens to their first drawing in the sweep's own new process.
+
+### 2026-12-15 - docs/ARCHITECTURE.html - a book's holding said to sell at the close on Accounts and Reached today, at the 24.63 correction
+Authorised by: A fill check watches a book's holding at its stop and its take-profit, and Reached today says it sells at that close
+
+Was, Every trade open now on Accounts: "its stop and its take-profit or how its rule sells it, each said as selling at the next open after a close past it (see: Every take-profit and stop sells at the next open after a close past it, and every page says so); and its result so far"
+Was, The checks on Reached today: "and that the accounts sell only at the next open after a close past the stop or the take-profit (see: Every take-profit and stop sells at the next open after a close past it, and every page says so); and from the operator's answers of 2026-11-30"
+Was, Reached its take-profit: "the line "Rose past its take-profit during the day. The account sells only after a close at or above it, at the next open."" and "or "Closed at $x, at or over it: sells at tomorrow's open"; read from"
+Was, Below its stop now: "with the words "Fell under its stop during the day. The account sells only after a close below it, at the next open."" and "or "Closed at $x, at or over its stop: still held"; read as"
+Added: a book's holding selling at the close of the day past its stop or its take-profit on each row, watched at both by the fill check, with the words Reached today draws for it before and after the close.
+Why: the operator's answer 2 of 2026-12-15; once the books' holdings read their take-profits, the fill check watched them and Reached today would have said one sells at tomorrow's open.
+
+### 2026-12-15 - docs/RUNBOOK.md - a pull request of documents alone held to the checkpoint script over its head, at the 24.63 correction
+Authorised by: A pull request of documents alone merges only where the checkpoint script ran green over its head on the remote
+
+Was, the merge's account of the gates' record: "A pull request of documents alone is held to this machine's own branch instead."
+Added: that it is held to the checkpoint script alone, green over its head on the remote, a refusal naming both commits.
+Why: the operator's answer 3 of 2026-12-15; commit 3bbab3c3 of the 24.66 ruling merged with no run of the checkpoint script over it.
+
 ### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the sweep waiting for the operator's surface to stop drawing, and the Run page's row answered from its drawing, at the 24.63 correction
 Authorised by: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
 
