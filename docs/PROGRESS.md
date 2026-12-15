@@ -15637,7 +15637,7 @@ Picker:     a version on paper made from each index's running version, by `picke
             striking out its account's stocks reuses the running version's answers and asks again only the groups they passed
             through). Not made yet: making it writes the store and waits for the operator's word.
 No rule moved: no rule, register row, pin, pick, plan, order or stored trade is touched.
-Tests:      seven new, and three hold the new words. 4803 to 4810, read off the suite's own list.
+Tests:      seven new, and two hold the new words. 4803 to 4810, read off the suite's own list.
 Mutated:    sixteen, the rule chosen before the run being that for each thing the stage adds the condition that makes it so is taken
             out or turned round: the walk's values keeping the trade, and marking every trade; the statement adding up without the
             line, its return and its account now from the results; the operator's own account leaving trades out; the line and a
