@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/BUILD_PLAN.md - every closed trade compared or saying why it never will be, at the 25.10 correction
+Authorised by: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will; A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it; Every book's size cut is read in the spelling its own index stores it in
+
+Was, the trade filler's reads in the component catalogue: "index heavyweight holdings, index heavyweight rule holdings, forward returns, trade fills", and its row ending: "a trade's result its sale less its buy at those prices (see: A live order, stop or take-profit is compared with the session's prices as they traded, a split alone moving it)"
+Was, the trade fills' row in what is stored: "its result and edge sold there"
+Was, How a rule reached its revision: "its closed trades' result against the index's other stocks bought the same way"
+Was, Year by year: "each half's closed trades a year a row against the index's other stocks bought the same way"
+Was, SCHEMA's `source` of `trade_fill`: "`index_heavyweight_rule_holding` or `forward_return`"; its `members`: "how many members that move was averaged over, null where none was"; its paragraph naming neither the dip's trades nor the spelling of a size cut; and `verdict_revision` holding no `compared` and no `never_compared`
+Was, BUILD_PLAN 25.10's history card: "over x closed" or "None closed yet"; and its years card: "Each year's closed trades against buying the index's other stocks the same way on the same days" over the column "Trades closed"
+Added: the dip's comparison, the two spellings read, the count of closed trades compared with why the rest are not, and the years from 2019 said as picks.
+Why: the operator's order of 2026-12-15 on the review of phase 25 before its sign-off.
+
 ### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - a main screen held by its drawing again with nothing else running, and a page first drawn past 10 seconds kept for later, at the 24.63 correction
 Authorised by: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
 

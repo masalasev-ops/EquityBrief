@@ -10,7 +10,8 @@ namespace EquityBrief.Api.Reading;
 
 // A rule's own page held to the newest finished sums run's rows: each of its four cards drawn, each half's state and figures
 // as its row stores them, its live line's weeks and weeks to go adding to the wait, its year rows summing to its sides and to
-// the stored years, and no revision reading that no reason was recorded.
+// the stored years, no revision reading that no reason was recorded, and each revision's closed trades compared and still to
+// be as its row counts them.
 // see: The verdict sums run weekly and after each monthly run as a job of their own, and store every figure the pages draw
 // see: A revision's reason is a committed line citing the decision, entry or approval it came from
 public static partial class SiteSweep
@@ -25,7 +26,9 @@ public static partial class SiteSweep
     ];
 
     // The assertions one rule's own page makes.
-    public const int SumsAssertions = 6;
+    public const int SumsAssertions = 7;
+
+    static string Whole(int count) => count.ToString(CultureInfo.InvariantCulture);
 
     // A rule's own page: its running revision drawn, and no variant's or earlier revision's page, which links back to it.
     public static bool IsRulePage(string html) =>
@@ -110,6 +113,14 @@ public static partial class SiteSweep
                 && edge.Groups["edge"].Value != (row.Edge is { } figure ? figure.ToString("R", CultureInfo.InvariantCulture) : "none"))
             {
                 yield return (SiteSweepResult.Money, string.Create(CultureInfo.InvariantCulture, $"revision {number} draws its result against the other stocks as {edge.Groups["edge"].Value} where its stored row holds {(row.Edge is { } held ? held.ToString("R", CultureInfo.InvariantCulture) : "none")}"));
+            }
+
+            if (ComparedMark().Match(revision.Groups["cells"].Value) is { Success: true } count
+                && sums?.Revisions.FirstOrDefault(one => one.Number == number)?.Compared is { } counted
+                && (count.Groups["closed"].Value, count.Groups["compared"].Value, count.Groups["waiting"].Value) is var drawnCount
+                && drawnCount != (Whole(counted.Closed), Whole(counted.Compared), Whole(counted.Waiting)))
+            {
+                yield return (SiteSweepResult.Counts, $"revision {Whole(number)} draws {drawnCount.Item2} of {drawnCount.Item1} closed trades compared and {drawnCount.Item3} still to be, where its stored row holds {Whole(counted.Compared)} of {Whole(counted.Closed)} and {Whole(counted.Waiting)}");
             }
         }
     }
@@ -257,4 +268,7 @@ public static partial class SiteSweep
 
     [GeneratedRegex("data-edge=\"(?<edge>[^\"]*)\"")]
     private static partial Regex EdgeMark();
+
+    [GeneratedRegex("data-closed=\"(?<closed>[^\"]*)\" data-compared=\"(?<compared>[^\"]*)\" data-waiting=\"(?<waiting>[^\"]*)\"")]
+    private static partial Regex ComparedMark();
 }

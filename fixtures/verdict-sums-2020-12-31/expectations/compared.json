@@ -1,0 +1,26 @@
+{
+  "derivation": "Worked by hand. Three constructed stocks, each closing at 100 with a range of 2 for 21 sessions, so a typical move of 2, then four sessions stated below. Each trade is listed on the 21st session at 100 with its stop two typical moves under it at 96, so 4 is risked, and bought at the next session's open. The dip sold on its first close above the close before, within 3 sessions: AAA closes 98, 101 and 103, so its second session closes above its first and it sells at the third session's open of 102, (102 - 99) / 4 = 0.75; BBB closes 99, 98 and 97, never above the close before, so it sells at its third session's close, (97 - 100) / 4 = -0.75; CCC closes at 95 on its first session, under its stop of 96, and sells at the next open of 94, (94 - 101) / 4 = -1.75. Their mean is (0.75 - 0.75 - 1.75) / 3 = -0.583333, so AAA's 0.75 stands 1.333333 above it. The dip under a plan of the next open, the rule's stop and 3 sessions alone: AAA is kept to its third session's close of 103, (103 - 99) / 4 = 1; BBB and CCC end as before; the mean is (1 - 0.75 - 1.75) / 3 = -0.5, so AAA's 1 stands 1.5 above it. A book's holding of AAA bought on the same night and sold 1 per cent over that night's close: bought at the open of 99, 1 per cent under the close, it made 0.01 + 0.01 = 0.02; its size cut of BBB, opening level, and CCC, opening 1 per cent over, returned -0.02 at the close, so at their opens -0.02 - (0 + 0.01) / 2 = -0.025, and the holding stands 0.045 above it. The words are written from the operator's order of 2026-12-15, items 3 and 4.",
+  "bars": {
+    "AAA": [[99, 98], [99, 101], [102, 103], [103, 103]],
+    "BBB": [[100, 99], [99, 98], [98, 97], [97, 97]],
+    "CCC": [[101, 95], [94, 94], [94, 94], [94, 94]]
+  },
+  "dip": {
+    "unplanned": {"result": 0.75, "benchmark": -0.583333, "members": 3, "edge": 1.333333},
+    "planned": {"result": 1, "benchmark": -0.5, "members": 3, "edge": 1.5}
+  },
+  "holding": {"result": 0.02, "benchmark": -0.025, "members": 2, "edge": 0.045},
+  "closedTrades": {"GSPC": 5, "MID": 5, "SML": 5},
+  "words": [
+    {"closed": 7, "compared": 3, "never": {}, "words": "over 3 of 7 closed trades, 4 not compared yet"},
+    {"closed": 5, "compared": 5, "never": {}, "words": "over 5 of 5 closed trades"},
+    {"closed": 1, "compared": 1, "never": {}, "words": "over 1 of 1 closed trade"},
+    {"closed": 9, "compared": 3, "never": {"no plan": 2}, "words": "over 3 of 9 closed trades, 4 not compared yet, 2 not compared because they were bought before the rule had a plan to compare with"},
+    {"closed": 4, "compared": 2, "never": {"no stock": 1, "no trade": 1}, "words": "over 2 of 4 closed trades, 1 not compared because none of the index's other stocks could be bought and sold the same way, 1 not compared because the rule kept no trade of its own on it"},
+    {"closed": 7, "compared": 0, "never": {}, "words": "None of its 7 closed trades is compared yet"},
+    {"closed": 1, "compared": 0, "never": {}, "words": "Its one closed trade is not compared yet"},
+    {"closed": 1, "compared": 0, "never": {"no plan": 1}, "words": "Its one closed trade is not compared, because it was bought before the rule had a plan to compare with"},
+    {"closed": 12, "compared": 0, "never": {"no plan": 12}, "words": "None of its 12 closed trades is compared, because they were bought before the rule had a plan to compare with"},
+    {"closed": 3, "compared": 0, "never": {"no plan": 1}, "words": "None of its 3 closed trades is compared: 2 not compared yet, 1 not compared because it was bought before the rule had a plan to compare with"}
+  ]
+}

@@ -87,6 +87,9 @@ public sealed record PaperRow(
     // A book holding's stop as its own exit placed it, which its orders name and its sizing never reads.
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
     public decimal? ExitStop { get; init; }
+
+    // Why its comparison never comes, none while it holds one or waits on it.
+    public string? Uncompared { get; init; }
 }
 
 // What paper trading reads of a stock on the night: its company as the membership names it, its typical move and its

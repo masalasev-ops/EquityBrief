@@ -599,8 +599,9 @@ public static class PaperBooks
                 Short: isLive ? "Live rule" : "Provisional rule",
                 Changes: chips.Count > 0 ? string.Join(TabJoint, chips.Select(chip => chip.Words)) : null);
             var cells = pageCells.Where(cell => cell.Family == family).ToArray();
-            IReadOnlyList<(PaperTrade, double?)> trades = pageList ? PageTrades(cells, [.. rows.Where(row => live is not null && row.Account == live.Candidate)]) : Of(rows.Where(head.Keeps));
             var registrations = RuleRegister.Registrations(family, large, indexName, register);
+            IReadOnlyList<CandidateRow> lineage = [.. registrations.Where(row => FamilyRecords.IsLive(row.Candidate))];
+            IReadOnlyList<(PaperTrade, double?)> trades = pageList ? PageTrades(cells, live is null ? [] : OwnRows(lineage, rows), PlanFrom(lineage)) : Of(rows.Where(head.Keeps));
 
             head = head with { Unfilled = pageList ? PageUnfilled(cells, trades) : Unfilled(rows.Where(head.Keeps)) };
 
@@ -609,8 +610,6 @@ public static class PaperBooks
             var first = pageList
                 ? cells.Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null).Select(cell => (DateOnly?)cell.Night).Min()
                 : rows.Where(head.Keeps).Select(row => (DateOnly?)row.Bought).Min();
-
-            IReadOnlyList<CandidateRow> lineage = [.. registrations.Where(row => FamilyRecords.IsLive(row.Candidate))];
 
             // The S&P 500's swing heads read the page list, which every version of the family keeps, and no earlier words.
             accounts.Add(live is not null
@@ -866,7 +865,7 @@ public static class PaperBooks
             row.Book ? row.Reason : null,
             row.Exit,
             row.RiskMoves,
-            FiredOn: row.FiredOn) { ExitStop = row.ExitStop }, row.Result)),
+            FiredOn: row.FiredOn) { ExitStop = row.ExitStop, Uncompared = row.Edge is null ? row.Uncompared : null }, row.Result)),
     ];
 
     // The stocks a list or a book kept that no fill bought: waiting on their next session's open, or holding none for the
@@ -877,8 +876,10 @@ public static class PaperBooks
     // The S&P 500's page list of one swing family as its trades: every trade but a repeat listing, one with no outcome
     // stored and one not filled at its next session's open, each bought at its fill and sold where its result puts it, in
     // the order its night listed them, with its edge read off its live rule's own trade of the same stock and night where
-    // that rule keeps one, and how it ended in the words its stored outcome reads as.
-    static IReadOnlyList<(PaperTrade, double?)> PageTrades(IEnumerable<PickCell> cells, IReadOnlyList<PaperRow> own) =>
+    // that rule keeps one, and how it ended in the words its stored outcome reads as. Where the rule kept none its
+    // comparison never comes: the rule keeps no trade of its own while it states no plan to buy and sell by.
+    // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
+    static IReadOnlyList<(PaperTrade, double?)> PageTrades(IEnumerable<PickCell> cells, IReadOnlyList<PaperRow> own, DateOnly? planFrom) =>
     [
         .. cells
             .Where(cell => cell.RepeatOf is null && cell.Status != PickStates.Missing && cell.Buy is not null && cell.FilledOn is not null)
@@ -911,8 +912,27 @@ public static class PaperBooks
                     _ => null,
                 },
                 FiredOn: cell.FiredOn,
-                FiredWhy: cell.FiredWords), cell.Result))),
+                FiredWhy: cell.FiredWords)
+                {
+                    Uncompared = WhyUncompared(cell.Ticker, cell.Night, own, planFrom),
+                }, cell.Result))),
     ];
+
+    // Why a page's pick is never compared: its rule's own trade's reason where the rule kept one, none while that trade holds
+    // or waits on its comparison, and otherwise that the rule stated no plan on its night or kept no trade on it.
+    public static string? WhyUncompared(string ticker, DateOnly night, IReadOnlyList<PaperRow> own, DateOnly? planFrom) =>
+        own.FirstOrDefault(row => row.Ticker == ticker && row.Bought == night) is { } kept
+            ? kept.Edge is null ? kept.Uncompared : null
+            : planFrom is { } from && night >= from ? Uncompared.NoTrade : Uncompared.NoPlan;
+
+    // The trades the family's live registrations kept under each of their names, the newest registration's first, so a stock
+    // and night two kept reads the newer's.
+    static IReadOnlyList<PaperRow> OwnRows(IReadOnlyList<CandidateRow> lineage, IReadOnlyList<PaperRow> rows) =>
+        [.. lineage.OrderByDescending(row => row.RegisteredAt).ThenByDescending(row => row.Id).Select(row => row.Candidate).Distinct(StringComparer.Ordinal).SelectMany(name => rows.Where(row => row.Account == name))];
+
+    // The first session a live registration of the family stated a plan to buy and sell by, none where none has.
+    public static DateOnly? PlanFrom(IReadOnlyList<CandidateRow> lineage) =>
+        lineage.Where(row => RuleHooks.Of(CandidateEvaluator.Read(row.Parameters)).Plan is not null).Select(row => (DateOnly?)StartOf(row)).Min();
 
     // The S&P 500's page list's trades no fill bought, a repeat listing and one with no outcome stored left out; from the
     // operator's correction of 2026-11-24, item 2, a stock the account already holds in a trade bought on an earlier night and

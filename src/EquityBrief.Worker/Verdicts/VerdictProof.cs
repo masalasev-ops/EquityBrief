@@ -84,8 +84,9 @@ public static class VerdictProof
                 page.Append("<tr><td>").Append(one.Number.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(Day(one.From)).Append("</td><td>")
                     .Append(Day(one.Until)).Append("</td><td class=\"words\">").Append(Html(one.Changed)).Append("</td><td class=\"words\">").Append(Html(one.Why))
                     .Append("</td><td class=\"words\">").Append(Html(one.WhyFrom ?? string.Empty)).Append("</td><td class=\"words\">").Append(Html(one.Next ?? "-"))
-                    .Append("</td><td>").Append(one.Trades.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(one.Closed.ToString(CultureInfo.InvariantCulture))
-                    .Append("</td><td>").Append(Result(one.Result)).Append("</td><td>").Append(Result(one.Edge)).Append("</td><td class=\"words\">")
+                    .Append("</td><td>").Append(one.Trades.ToString(CultureInfo.InvariantCulture)).Append("</td><td>").Append(one.Closed.Closed.ToString(CultureInfo.InvariantCulture))
+                    .Append("</td><td>").Append(Result(one.Result)).Append("</td><td>").Append(Result(one.Edge))
+                    .Append(one.Closed.Closed == 0 ? string.Empty : Html(one.Edge is null ? " " + one.Closed.None() : " " + one.Closed.Over())).Append("</td><td class=\"words\">")
                     .Append(Html(one.AlteredWords)).Append("</td></tr>\n");
             }
 

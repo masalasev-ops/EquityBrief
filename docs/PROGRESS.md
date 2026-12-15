@@ -15757,3 +15757,98 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    the sweep of every page over the merged main, on the operator's word of 15 Dec; phase 24's sign-off.
+
+### 25.13 ruling - the results of the sums' first run on the store and of the checks by hand, written late   2026-12-15
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's order of 2026-12-15, item 6, word for word in
+            `prompts/2026-12-15-25.10-every-trade-compared-order.md`: "The results entry: write the first sums run and the hand
+            checks into PROGRESS, as its own dated entry naming what it records late."
+Late:       the 25.13 ruling of 2026-12-11 carried "each result of the runs above, stated in an entry of its own". The runs were
+            made on 12 Dec and no entry stated them until this one.
+The run:    `tools/verdict-sums.ps1`, run `verdict-sums-20261212T054416Z`, ended ok, 12:44 to 6:05 am Eastern on 12 Dec: 172,285
+            rows, being 77 accounts, 140,143 trades, 26,096 weeks, 284 years, 123 market sides, 75 revisions and 5,487 Treasury
+            bills from 2005-01-03 to 2026-12-11.
+By hand:    each read off the store read-only after it.
+            - 25.1: the S&P 500's Pullback from 2019, Sharpe ratio 0.0764 and SPY's 0.7241, each worked again from the stored
+              weeks and SPY's from its own closes as well, the same to 13 figures; none of its 415 weeks holding a bill other
+              than the Treasury's; its worst fall -31.1% from 2021-11-03 to 2023-03-15 read on daily closes, -30.8% over the
+              weeks' alone; its mean over every pick 0.7256 to 2018 and 0.0882 from 2019, the record box's own figures. The bills
+              of 2008, 2015 and 2023 equal the Treasury's published files.
+            - 25.2: the S&P 400's Quality at a fair price, its worst falls 28.3% and 18.8% on daily closes against 28.2% and 17.6%
+              over its weeks; each live line's weeks equal its rows.
+            - 25.3: the S&P 500's Pullback in 2015, 146 trades at +$0.53, worked again the same. 2022 stored 240 picks at -$0.41
+              and my reading of its trades gave 175 at -$0.56: both hold, as the next entry's item 5 shows.
+            - 25.4: DIS on 2024-01-03, beta 1.0808 as its reading holds it and its result after beta 0.7848, worked again the same.
+            - 25.5: FITB on 2024-06-03, Financials as its company files it; ODP on 2010-01-05, Consumer Discretionary.
+            - 25.6: AOS on 2026-03-02, its move -14.58%, worked again the same. The middle member's move stored -5.326%; my check
+              read -5.335% on 12 Dec and left it unexplained. Read again on 15 Dec: my check left out the five members whose bars
+              the history tables hold and counted three companies twice, BK beside BNY, EQR beside VMRK and PARA beside PSKY, each
+              renamed since. Over the 502 others counted once it is -0.05325590756783638, the stored figure to its last digit.
+            - 25.7: no revision of the 75 reads No reason recorded; the S&P 500's Pullback's seven listed against the register.
+            - 25.8: the twelve picker accounts read, their first sessions 23 Nov, 30 Nov and 1 Dec and their weeks 3, 2 and 2.
+            - 25.9: the one change passed on paper, the learned score on the S&P 500's Quality, stored as not walked with its reason.
+Pages:      each of the 25 pages answered in under 2 seconds; 100 screenshots read at 1440 and a true 390 in both palettes, the
+            Loop's blank until the 24.59 correction of 12 Dec drew it again. The sweep at 1b1053fa, 7:28 to 8:13 am Eastern: 127
+            findings, 20 of them phase 25's, the count of closed trades with no mark, corrected at 25.10 that day.
+Found by them and left wrong until the next entry: 24 of the 75 revision rows held closed trades and no comparison. The 25.10
+            correction of 12 Dec on those rows read every missing comparison as one the night would still write; for the
+            short-term dip, the S&P 400's and 600's heavyweight books and the S&P 500's Pullback's revisions 1 to 6 none would.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying the newest entry of this pull request,
+            with the figures it states.
+Carried:    none.
+
+### 25.10 - correction: every closed trade compared with the index's other stocks, or saying why it never will be   2026-12-15
+
+Ordered:    by the operator on 2026-12-15, items 1 to 6, word for word in
+            `prompts/2026-12-15-25.10-every-trade-compared-order.md`.
+Built:      1. The S&P 400's and 600's heavyweight books: the fill step reads a book's size cut under `ticker` and `Ticker`, so the
+               stored rows are read as they stand and nothing the books write moves. 74 sold holdings were compared with none:
+               12 and 11 on the pages' books and 17 and 34 on the rules'. The live alarm's read of those two books, which waits
+               until every holding of a quarter is compared, can now read one (see: Every book's size cut is read in the
+               spelling its own index stores it in).
+            2. The short-term dip: the fill step works each ended dip's comparison, the same plan bought on every stock its index
+               held that night and sold as its rule sells, through the walks the rule's test calls, and writes it among the
+               fills beside the buy and sale its own step stored. It waits until the sessions the plan can hold a stock have
+               passed. The dip's own table is read and never written (see: A short-term dip's trade is compared by the fill step
+               and no rule, pick or trade moves because of it).
+            3. The S&P 500's Pullback from before its plan: its closed trades say "not compared: it was bought before the rule had
+               a plan to compare with", in the list of closed trades at once and with their count in its history.
+            4. The count: "over 3 of 7 closed trades, 4 not compared yet", with the count and the reason of any that never will
+               be; a count in the cell that differs from its stored row is a finding of the sweep (see: A closed trade holds its
+               comparison or the reason it never will and no page says yet of one that never will).
+Where Pullback's earlier trades go uncompared: the rule's plan is first stated by its registration of 2026-11-15, revision 7 from
+            2026-11-16. `src/EquityBrief.Worker/Cards/RuleCards.cs` line 418 keeps a pick as the rule's own trade, the row a
+            comparison is worked on, only where the rule states a plan, and line 167 compares only a kept trade holding one. So
+            the 23 closed trades of revisions 1 to 6, listed from 25 Sep to 13 Nov, have no such row, and no plan stood on
+            their nights to buy the other stocks by. They are never compared.
+Item 5, no defect: the 1,620 of the S&P 500's Pullback's 4,656 picks from 2019 each have a stored row. My report that they had none
+            was wrong. On the sums' first run, read-only on 15 Dec:
+              SELECT taken, why, edge IS NOT NULL, count(*) FROM verdict_trade WHERE run_id = 'verdict-sums-20261212T054416Z' AND
+              index_code = 'GSPC' AND family = 'pullback' AND half = 'recent' GROUP BY 1, 2, 3;
+            4,766 rows: 3,036 bought and sold with a comparison; 1,619 "not filled within its window"; 1 whose result was past 20
+            times its risk, which every record leaves out; and 110 not yet ended, which nothing counts. The rule's record counts
+            a pick whose order never filled as $0.00, since its money made nothing, so 3,036 and 1,620 are the 4,656. In 2022, 175
+            of the 240 counted were bought, at -$0.5585, which over 240 is the stored -$0.4073. The card said "closed trades" of
+            those years; it now says picks, and what one that never filled counts as.
+No rule moved: no rule, register row, pin, pick, order, stored trade or book's exit is touched. Migration 214 rebuilds the fills' table
+            to admit a dip, every row copied across; 215 adds a revision's two counts, null on the rows already stored.
+On the store: the comparisons of items 1 and 2 are written by the next night. A history card reads the sums' newest run, so its
+            stored rows say "None of its 7 closed trades holds a comparison in this run. The next run says why" until the next.
+Tests:      five new and six longer, over a trade in each table a rule's account reads on each index worked by hand in
+            `expectations/compared.json`. One fails where any rule's or book's closed trade on any index holds no comparison
+            after the fill step. 4814 to 4819, read off the suite's own list.
+Mutated:    the rule, stated before the run: each thing the correction adds taken out, each held by its own test. The second
+            spelling unread; the dips' comparisons unwritten; a dip compared before its sessions pass; a pick from before the plan
+            said to wait; a comparison no stock could make said to wait; the count naming every closed trade as compared; the
+            reasons unstored; the closed trades' list saying not read yet; the sweep passing a wrong count. Nine red, each
+            restored.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4819 of 4819 tests ran with none failed, migrations
+            0 to 215 with none pending, schema version 215, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main, on the operator's word, serving phase 24's sign-off and phase 25's;
+            phase 25's sign-off, owed to a fresh session.

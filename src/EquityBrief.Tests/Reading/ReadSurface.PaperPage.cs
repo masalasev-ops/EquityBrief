@@ -523,6 +523,14 @@ public partial class ReadSurface
         Assert.Contains("<td><span title=\"the version registered 2026-09-21, code v\">an earlier version</span></td>", earlier, StringComparison.Ordinal);
         Assert.DoesNotContain(">the version registered", earlier, StringComparison.Ordinal);
 
+        // A closed trade nothing will ever compare says why in its comparison's place, and never that it is not read yet.
+        var never = new MarkRenderer().PaperBought(
+            new PaperPageView([], [], [new PaperBoughtView("list-pullback", "pullback", "N1", null, Listed, Filled, 100m, 90m, 120m, false, 20, Filled, null, new PaperEnded(120m, 2, 0.2, PaperAccount.ReachedTarget, 1, null) { Uncompared = Core.Paper.Uncompared.NoPlan }, [], null)], [], new PaperNotBought([]), [], null),
+            new PaperLink("400", Closed: true));
+
+        Assert.Contains("<td class=\"r\" data-uncompared=\"no plan\"><span class=\"degraded\">not compared: it was bought before the rule had a plan to compare with</span></td>", never, StringComparison.Ordinal);
+        Assert.DoesNotContain("not read yet", PaperRowOf(never, "<tr data-ticker=\"N1\""), StringComparison.Ordinal);
+
         // Each tab, chip and select in a card keeps the card where it stood, and the tabs and chips wrap; the trades stand
         // folded under every rule's running revision, open where a chip or a tab is chosen.
         Assert.Contains("const keeper = event.target.closest('a.chip[data-filter], a.sector-tile, a.sort, a.chip.tab, .month-pills a, .pager a.pg-btn, .vdetail .plan-foot a');", new SinglePageApp().Shell("EquityBrief"), StringComparison.Ordinal);

@@ -62,7 +62,7 @@ public partial class FixtureExpectations
             altered[revision.Number] = VerdictRevisions.Unwalked(book: true, revisions.First(one => one.Number == revision.Number - 1), revision, walkable: true)!;
         }
 
-        var lines = VerdictRevisions.Lines("GSPC", HeavyweightRule.Name, evaluator, drawn, revisions, reasons, new Dictionary<string, (int, int, double?, double?)>(), altered);
+        var lines = VerdictRevisions.Lines("GSPC", HeavyweightRule.Name, evaluator, drawn, revisions, reasons, new Dictionary<string, (int, ComparedCount, double?, double?)>(), altered);
         var expected = book.GetProperty("lines").EnumerateArray().ToArray();
 
         Assert.Equal(expected.Length, lines.Count);
@@ -128,8 +128,8 @@ public partial class FixtureExpectations
         CandidateRow[] lineage = [Row(1, 10, 5, "{\"volumeMultiple\": 1.5}"), Row(2, 10, 19, "{\"volumeMultiple\": 2}"), Row(3, 11, 2, "{\"volumeMultiple\": 2.5}")];
         var sessions = Enumerable.Range(0, 60).Select(day => new DateOnly(2026, 10, 1).AddDays(day)).Where(day => day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && day <= night).ToArray();
 
-        (PaperTrade, double?) Trade(string ticker, int month, int day, int? endedDay, decimal? sale, double? edge) =>
-            (new PaperTrade(ticker, new DateOnly(2026, month, day).AddDays(1), 100m, 95m, endedDay is { } end ? new DateOnly(2026, month, end) : null, sale, 0m, 1, Listed: new DateOnly(2026, month, day), Edge: edge),
+        (PaperTrade, double?) Trade(string ticker, int month, int day, int? endedDay, decimal? sale, double? edge, string? never = null) =>
+            (new PaperTrade(ticker, new DateOnly(2026, month, day).AddDays(1), 100m, 95m, endedDay is { } end ? new DateOnly(2026, month, end) : null, sale, 0m, 1, Listed: new DateOnly(2026, month, day), Edge: edge) { Uncompared = never },
              sale is { } sold ? (double)((sold - 100m) / 5m) : null);
 
         (PaperTrade, double?)[] trades =
@@ -139,6 +139,8 @@ public partial class FixtureExpectations
             Trade("CCC", 10, 8, null, null, null),
             Trade("DDD", 10, 20, 23, 105m, 0.6),
             Trade("EEE", 10, 21, null, null, null),
+            Trade("HHH", 10, 22, 26, 105m, null),
+            Trade("III", 10, 22, 26, 105m, null, Uncompared.NoPlan),
             Trade("FFF", 11, 3, 6, 104m, 0.2),
             Trade("GGG", 11, 4, null, null, null),
         ];
@@ -172,14 +174,21 @@ public partial class FixtureExpectations
 
             Assert.Equal(drawn.Length, count);
             Assert.Equal(risks.Length > 0 ? risks.Average() : null, result);
-            Assert.Equal(drawn.Count(trade => trade.Closed is not null), closed);
+            Assert.Equal(drawn.Count(trade => trade.Closed is not null), closed.Closed);
         }
 
         // Revision 1 listed AAA, BBB and CCC; AAA sold at 110 and BBB at 97 on a buy of 100 and a stop of 95, 2 and -0.6
         // per $1 risked, their benchmarks leaving 1.5 and -0.8; CCC is open.
-        Assert.Equal((3, 2), (counts["Revision 1"].Trades, counts["Revision 1"].Closed));
+        Assert.Equal((3, 2), (counts["Revision 1"].Trades, counts["Revision 1"].Closed.Closed));
         Assert.Equal(0.7, counts["Revision 1"].Result!.Value, 12);
         Assert.Equal(0.35, counts["Revision 1"].Edge!.Value, 12);
+        Assert.Equal("over 2 of 2 closed trades", counts["Revision 1"].Closed.Over());
+
+        // Revision 2 closed DDD, compared at 0.6, HHH, whose comparison is still to come, and III, bought before the rule had a
+        // plan: the mean is DDD's alone and the count says so of the other two.
+        Assert.Equal((4, 3, 1, 1), (counts["Revision 2"].Trades, counts["Revision 2"].Closed.Closed, counts["Revision 2"].Closed.Compared, counts["Revision 2"].Closed.Waiting));
+        Assert.Equal(0.6, counts["Revision 2"].Edge!.Value, 12);
+        Assert.Equal("over 1 of 3 closed trades, 1 not compared yet, 1 not compared because it was bought before the rule had a plan to compare with", counts["Revision 2"].Closed.Over());
     }
 
     // Over a constructed store holding one stock's sessions of November 2026 and the live swing filter registered on its
@@ -203,6 +212,8 @@ public partial class FixtureExpectations
         Assert.Equal(
             [$"GSPC|pullback|1|2026-11-02||{VerdictRevisions.FirstSettings}|{RevisionReasons.NoReason}||{VerdictRevisions.First}|{VerdictRevisions.FirstWords}"],
             Query(store, "SELECT index_code || '|' || family || '|' || number || '|' || first_session || '|' || COALESCE(last_session, '') || '|' || changed || '|' || why || '|' || COALESCE(why_from, '') || '|' || altered || '|' || altered_words FROM verdict_revision WHERE run_id = 'verdict-sums-20261207T150000Z';"));
+
+        Assert.Equal(["0|0|{}"], Query(store, "SELECT closed || '|' || compared || '|' || never_compared FROM verdict_revision;"));
 
         Assert.Equal(0, await new VerdictSums(SumsClock(1), store.DatabaseFile, store.Root, feed).RunAsync(proof: true, new StringWriter()));
 

@@ -834,6 +834,8 @@ public static class SchemaMigrations
         new Migration(211, "add to each stored test of a change how many trades the rule's walk and the change's left out because the paper accounts would refuse them; no row moves and each kept before says neither", AddLeftOutCounts),
         new Migration(212, "create take_profit_day, take_profit_variant, take_profit_trade and take_profit_decision: selling at the take-profit during the day on the long test and on paper, and the operator's word on it", CreateTakeProfitDay),
         new Migration(213, "rebuild picker_version so a version made from the running version with its account's stocks struck out is admitted; every row copied across", PickerHeldDropped),
+        new Migration(214, "rebuild trade_fill so a short-term dip's trade stands in it with its comparison; every row copied across", TradeFillTakesDips),
+        new Migration(215, "add to each stored revision how many of its closed trades are compared and how many never will be with each reason; no row moves and each kept before says neither", AddRevisionCompared),
     ];
 
     // Selling at the take-profit during the day, beside selling after a close: each half of each live rule's long test at each
@@ -6722,6 +6724,47 @@ public static class SchemaMigrations
         BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
         CREATE TRIGGER picker_version_takes_inserts_alone_on_removal BEFORE DELETE ON picker_version
         BEGIN SELECT RAISE(ABORT, 'picker_version takes inserts alone.'); END;
+    ";
+
+    // A short-term dip's trade admitted among the fills, its comparison worked by the fill step as every other rule's is: the
+    // table rebuilt with the dip's own among the tables a trade is stored in, its rows copied across first in the order written.
+    // see: A short-term dip's trade is compared by the fill step and no rule, pick or trade moves because of it
+    const string TradeFillTakesDips = @"
+        CREATE TABLE trade_fill_rebuilt (
+            source        TEXT NOT NULL CHECK (source IN ('family_trade', 'index_family_trade', 'index_rule_trade', 'rule_pick', 'heavyweight_holding', 'heavyweight_rule_holding', 'index_heavyweight_holding', 'index_heavyweight_rule_holding', 'forward_return', 'dip_trade')),
+            index_code    TEXT NOT NULL,
+            owner         TEXT NOT NULL,
+            ticker        TEXT NOT NULL,
+            session_date  TEXT NOT NULL,
+            filled_on     TEXT,
+            fill          TEXT,
+            past          TEXT CHECK (past IN ('stop', 'target')),
+            result        REAL,
+            benchmark     REAL,
+            members       INTEGER,
+            edge          REAL,
+            reason        TEXT,
+            filled_at     TEXT NOT NULL,
+            sold_on       TEXT,
+            sale          TEXT,
+            PRIMARY KEY (source, index_code, owner, ticker, session_date)
+        ) STRICT;
+
+        INSERT INTO trade_fill_rebuilt (source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at, sold_on, sale)
+        SELECT source, index_code, owner, ticker, session_date, filled_on, fill, past, result, benchmark, members, edge, reason, filled_at, sold_on, sale
+        FROM trade_fill ORDER BY rowid;
+
+        DROP TABLE trade_fill;
+        ALTER TABLE trade_fill_rebuilt RENAME TO trade_fill;
+    ";
+
+    // How many of a revision's closed trades its mean comparison covers, and how many never will be compared, each reason with
+    // its count as JSON; null on every row written before, whose page says the next sums run works it. The table's triggers
+    // stand and no row moves.
+    // see: A closed trade holds its comparison or the reason it never will and no page says yet of one that never will
+    const string AddRevisionCompared = @"
+        ALTER TABLE verdict_revision ADD COLUMN compared INTEGER CHECK (compared >= 0);
+        ALTER TABLE verdict_revision ADD COLUMN never_compared TEXT;
     ";
 
     public static int LatestVersion => All.Max(migration => migration.Version);

@@ -11,9 +11,9 @@ using Microsoft.Data.Sqlite;
 namespace EquityBrief.Worker.Verdicts;
 
 // One revision of a live rule on its index as the sums store it: its number and the sessions it ran, what changed going into
-// it, why and where that came from, what the next revision changed, its trades and the mean result of those closed per $1
-// risked and less their benchmark, and whether the change altered a trade, with the trades its walk bought and how many of
-// them the revision before would not have.
+// it, why and where that came from, what the next revision changed, its trades, those closed with how many are compared and
+// why the rest are not, the mean result of those closed per $1 risked and of those compared less their benchmark, and whether
+// the change altered a trade, with the trades its walk bought and how many of them the revision before would not have.
 public sealed record VerdictRevision(
     string Index,
     string Family,
@@ -25,7 +25,7 @@ public sealed record VerdictRevision(
     string? WhyFrom,
     string? Next,
     int Trades,
-    int Closed,
+    ComparedCount Closed,
     double? Result,
     double? Edge,
     string Altered,
@@ -137,7 +137,7 @@ public static class VerdictRevisions
         IReadOnlyList<RevisionView> drawn,
         IReadOnlyList<RuleRevision> revisions,
         IReadOnlyList<RevisionReason> reasons,
-        IReadOnlyDictionary<string, (int Trades, int Closed, double? Result, double? Edge)> counted,
+        IReadOnlyDictionary<string, (int Trades, ComparedCount Closed, double? Result, double? Edge)> counted,
         IReadOnlyDictionary<int, Alteration> altered)
     {
         var lines = new List<VerdictRevision>();
@@ -147,7 +147,7 @@ public static class VerdictRevisions
             var one = drawn[at];
             var revision = revisions.FirstOrDefault(each => each.Number == one.Number);
             var reason = evaluator is null ? null : reasons.FirstOrDefault(line => line.Evaluator == evaluator && line.From == one.From);
-            var (trades, closed, result, edge) = counted.GetValueOrDefault(one.Name);
+            var (trades, closed, result, edge) = counted.TryGetValue(one.Name, out var held) ? held : (0, ComparedCount.Of([]), null, null);
             var changed = at == 0 ? FirstSettings : revision?.Code is { } code ? CodeChanged(code) : one.Changed ?? RevisionView.CodeOnly;
             var next = at + 1 < drawn.Count ? drawn[at + 1].Changed ?? revisions.FirstOrDefault(each => each.Number == drawn[at + 1].Number)?.Code : null;
             var alteration = at == 0
@@ -207,9 +207,10 @@ public static class VerdictRevisions
         [.. RuleRegister.Registrations(family, large, name, register).Where(row => FamilyRecords.IsLive(row.Candidate))];
 
     // Each revision's trades as the rule page counts them, by the revision's name: those its own account bought, how many of
-    // them closed, and their mean result per $1 risked and less their benchmark. The running revision's are the live account's
-    // own walk's; an earlier one's those it listed that its own account bought.
-    public static IReadOnlyDictionary<string, (int Trades, int Closed, double? Result, double? Edge)> Counts(
+    // them closed and how many of those are compared, and their mean result per $1 risked and less their benchmark, the second
+    // over the compared alone. The running revision's are the live account's own walk's; an earlier one's those it listed that
+    // its own account bought.
+    public static IReadOnlyDictionary<string, (int Trades, ComparedCount Closed, double? Result, double? Edge)> Counts(
         PaperAccountSource source,
         PaperAccountView view,
         AccountSettings? settings,
@@ -231,7 +232,7 @@ public static class VerdictRevisions
         var running = view.Walk is { } walk
             ? walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result)).ToArray()
             : [.. source.Trades.Where(one => source.Takes(one.Trade)).Select(one => (one.Trade, one.Result))];
-        var counted = new Dictionary<string, (int, int, double?, double?)>(StringComparer.Ordinal);
+        var counted = new Dictionary<string, (int, ComparedCount, double?, double?)>(StringComparer.Ordinal);
 
         foreach (var drawn in source.Revisions)
         {
@@ -242,7 +243,7 @@ public static class VerdictRevisions
             double[] risks = [.. ended.Where(one => one.Trade.Stop is not null && one.Result is not null).Select(one => one.Result!.Value)];
             double[] edges = [.. ended.Where(one => one.Trade.Edge is not null).Select(one => one.Trade.Edge!.Value)];
 
-            counted[drawn.Name] = (trades.Length, ended.Length, risks.Length > 0 ? risks.Average() : null, edges.Length > 0 ? edges.Average() : null);
+            counted[drawn.Name] = (trades.Length, ComparedCount.Of([.. ended.Select(one => (one.Trade.Edge, one.Trade.Uncompared))]), risks.Length > 0 ? risks.Average() : null, edges.Length > 0 ? edges.Average() : null);
         }
 
         return counted;

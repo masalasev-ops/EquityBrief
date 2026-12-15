@@ -257,10 +257,10 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
     const string InsertRevision = @"
         INSERT INTO verdict_revision (
             run_id, index_code, family, number, first_session, last_session, changed, why, why_from, next_changed,
-            trades, closed, result, edge, altered, walked, differing, altered_words)
+            trades, closed, result, edge, altered, walked, differing, altered_words, compared, never_compared)
         VALUES (
             $run_id, $index_code, $family, $number, $first_session, $last_session, $changed, $why, $why_from, $next_changed,
-            $trades, $closed, $result, $edge, $altered, $walked, $differing, $altered_words);";
+            $trades, $closed, $result, $edge, $altered, $walked, $differing, $altered_words, $compared, $never_compared);";
 
     const string InsertDay = @"
         INSERT INTO take_profit_day (run_id, index_code, family, half, level, multiple, counted, close_edge, day_edge, in_the_day, held_both, left_out, unread)
@@ -1089,8 +1089,9 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ("$run_id", run.RunId), ("$index_code", revision.Index), ("$family", revision.Family), ("$number", revision.Number),
                     ("$first_session", Text(revision.From)), ("$last_session", Text(revision.Until)), ("$changed", revision.Changed),
                     ("$why", revision.Why), ("$why_from", revision.WhyFrom), ("$next_changed", revision.Next), ("$trades", revision.Trades),
-                    ("$closed", revision.Closed), ("$result", revision.Result), ("$edge", revision.Edge), ("$altered", revision.Altered),
+                    ("$closed", revision.Closed.Closed), ("$result", revision.Result), ("$edge", revision.Edge), ("$altered", revision.Altered),
                     ("$walked", revision.Walked), ("$differing", revision.Differing), ("$altered_words", revision.AlteredWords),
+                    ("$compared", revision.Closed.Compared), ("$never_compared", revision.Closed.NeverJson()),
                 ]);
         }
 

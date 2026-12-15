@@ -870,7 +870,7 @@ public sealed partial class MarkRenderer
         html.Append(TippedHeading("How it ended", "what ended it, in words, and the sessions from its listing night to its end"));
         html.Append(TippedHeading("Result", "what it came to in multiples of the risk its own plan put up, its buy less its stop, with its move in per cent beneath; a holding's in per cent alone"
             + (trades.Any(trade => DrawsItsListingsRisk(trade.Buy, trade.Stop, trade.Closed?.Sale, trade.Closed?.Risks)) ? ". " + InItsListingsRisk : string.Empty), "r"));
-        html.Append(TippedHeading("Against the same plan on every stock", "its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap", "r"));
+        html.Append(TippedHeading("Against the same plan on every stock", "its result less the same plan bought on every member of the index that night, in risks; a holding's less its size cut's return, in points; not read until every member's trade of that plan has had its cap, and never for a trade bought before its rule had a plan to compare with", "r"));
         html.Append("</tr></thead><tbody>");
 
         foreach (var trade in trades)
@@ -887,7 +887,9 @@ public sealed partial class MarkRenderer
             html.Append(Invariant, $"<td class=\"r num\">{Result(book, (closed?.Risks, closed?.Fraction))}</td>");
             html.Append(closed?.Edge is { } edge
                 ? Formatted($"<td class=\"r num\">{(book ? SignedTwo(edge * 100) + " points" : SignedTwo(edge) + " risks")}</td>")
-                : "<td class=\"r\"><span class=\"degraded\">not read yet</span></td>");
+                : closed?.Uncompared is { } never
+                    ? Formatted($"<td class=\"r\" data-uncompared=\"{Escaped(never)}\"><span class=\"degraded\">not compared: {Escaped(EquityBrief.Core.Paper.Uncompared.Because(never, 1))}</span></td>")
+                    : "<td class=\"r\"><span class=\"degraded\">not read yet</span></td>");
             html.Append("</tr>");
         }
 
@@ -1355,7 +1357,9 @@ public sealed partial class MarkRenderer
         html.Append(Invariant, $"<div class=\"sh-ends\"><span>{(head.Since is { } since ? Formatted($"counting from <span class=\"day\">{DayOf(since)}</span>") : "counting from its first trade")}</span><span>{progress.Needed} {(book ? "months" : "decided trades")} for a verdict</span></div>");
         html.Append(progress.MeanEdge is { } edge
             ? Formatted($"<p class=\"sh-line\" data-edge=\"{edge.ToString("R", Invariant)}\">So far: {(book ? SignedTwo(edge * 100) + " points a holding against " + BookAgainst(head.Family, "its") : SignedTwo(edge) + " risks a trade against the same plan on every stock")}, over {progress.Edged} decided {(progress.Edged == 1 ? (book ? "holding" : "trade") : (book ? "holdings" : "trades"))} whose comparison is read.{(head.TooFew is null ? string.Empty : " Not evidence yet.")}</p>")
-            : "<p class=\"sh-line\" data-edge=\"none\">No decided trade has its comparison read yet, so there is nothing to read.</p>");
+            : progress.NeverSaid is { } never
+                ? Formatted($"<p class=\"sh-line\" data-edge=\"none\">No decided trade holds a comparison: {Escaped(never)}.</p>")
+                : "<p class=\"sh-line\" data-edge=\"none\">No decided trade has its comparison read yet, so there is nothing to read.</p>");
         html.Append("</div>");
 
         return html.ToString();

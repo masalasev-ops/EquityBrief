@@ -2,7 +2,7 @@
   "fixture": "verdict-sums-2020-12-31",
   "capturedFor": "2020-12-31",
   "noCredentials": true,
-  "constructed": "the twelve stocks of three sectors, their sessions and closes, the picks and SPY's closes are constructed and stated whole in expectations/account.json, the three indexes' rules in expectations/rules.json and the index series crossing its average in expectations/years.json and the revisions' constructed register in expectations/revisions.json; the Treasury's year of par yields and the store's live registrations alone are captured",
+  "constructed": "the twelve stocks of three sectors, their sessions and closes, the picks and SPY's closes are constructed and stated whole in expectations/account.json, the three indexes' rules in expectations/rules.json and the index series crossing its average in expectations/years.json and the revisions' constructed register in expectations/revisions.json and one closed trade in each table a rule's account reads, with its three stocks' bars, in expectations/compared.json; the Treasury's year of par yields and the store's live registrations alone are captured",
   "inputs": [
     {
       "file": "treasury-2020.csv",

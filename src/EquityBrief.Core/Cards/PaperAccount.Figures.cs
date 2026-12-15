@@ -20,6 +20,9 @@ public sealed record PaperEnded(decimal? Sale, double? Risks, double? Fraction, 
     public string Said => TrailStop is { } stop && Ending == PaperAccount.UnderTrail
         ? Ending + " of $" + stop.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture)
         : Ending;
+
+    // Why it never will be compared with the index's other stocks; none where it is, or where its comparison is still to come.
+    public string? Uncompared { get; init; }
 }
 
 // One reason listed stocks were not bought, with each stock and the night that listed it, newest first.
@@ -53,7 +56,12 @@ public sealed record PaperLuck(string Zone, string Words, double Place);
 
 // A record's progress toward the count a verdict reads: its decided trades or a book's months, the count needed, the share
 // of it held, and the mean edge of its decided trades with how many held one.
-public sealed record PaperProgress(int Counted, int Needed, double Share, double? MeanEdge, int Edged);
+public sealed record PaperProgress(int Counted, int Needed, double Share, double? MeanEdge, int Edged)
+{
+    // What its decided trades holding no comparison wait on and why some never will hold one, in words; none where every one
+    // is compared or still to be.
+    public string? NeverSaid { get; init; }
+}
 
 // From 22.18 a rule's finished trades as a breakout idea's record reads them: how many finished, the count its record
 // needs, and once it holds that count the mean result in risks of those that made money, none where none did.
@@ -270,7 +278,10 @@ public static partial class PaperAccount
         var ending = Ending(trade, held, Replayed(trade, held, sessions, close), raised);
 
         // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
-        return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null);
+        return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null)
+        {
+            Uncompared = trade.Edge is null ? trade.Uncompared : null,
+        };
     }
 
     // Whether a trailing trade sold on its trailing stop: above its first stop, or under a stop a night stored above its first.
@@ -478,7 +489,12 @@ public static partial class PaperAccount
         var needed = book ? LoopScreens.BookMonths : LoopScreens.SwingTrades;
         double[] edges = [.. trades.Where(trade => trade.Ended is not null && trade.Edge is not null).Select(trade => trade.Edge!.Value)];
 
-        return new PaperProgress(counted, needed, Math.Min(1.0, counted * 1.0 / needed), edges.Length > 0 ? edges.Average() : null, edges.Length);
+        var compared = EquityBrief.Core.Paper.ComparedCount.Of([.. trades.Where(trade => trade.Ended is not null).Select(trade => (trade.Edge, trade.Uncompared))]);
+
+        return new PaperProgress(counted, needed, Math.Min(1.0, counted * 1.0 / needed), edges.Length > 0 ? edges.Average() : null, edges.Length)
+        {
+            NeverSaid = compared.Never.Count == 0 ? null : string.Join(", ", compared.Rest()),
+        };
     }
 
     // From 22.18 a rule's winning trades as its record reads them: its finished trades, counted as its progress counts them,

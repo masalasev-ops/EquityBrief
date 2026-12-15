@@ -60,9 +60,9 @@ public partial class ReadSurface
             $"('{run}', 'GSPC', 'breakout', 'recent', 'below', 'GSPC', 2, -0.05), " +
             $"('{run}', 'GSPC', 'breakout', 'recent', 'no average', 'GSPC', 0, NULL);");
         store.Execute(
-            "INSERT INTO verdict_revision (run_id, index_code, family, number, first_session, last_session, changed, why, why_from, next_changed, trades, closed, result, edge, altered, walked, differing, altered_words) VALUES " +
-            $"('{run}', 'GSPC', 'breakout', 1, '2026-01-02', '2026-09-25', 'Its first settings', '{FirstWhy}', 'the entry \"18.3 - the breakout\"', NULL, 3, 2, 0.5, 0.125, 'first', NULL, NULL, 'Its first revision'), " +
-            $"('{run}', 'GSPC', 'breakout', 2, '2026-09-28', NULL, 'Its market switch', '{SecondWhy}', 'the decision \"The breakout and the earnings drift each register a variant listing only on nights its market switch is open, each family registered again whole and its records replayed\"', NULL, 2, 1, 1.0, -0.375, 'differs', 3, 1, 'Yes: 1 of its 3 trades are ones revision 1 would not have bought');");
+            "INSERT INTO verdict_revision (run_id, index_code, family, number, first_session, last_session, changed, why, why_from, next_changed, trades, closed, result, edge, altered, walked, differing, altered_words, compared, never_compared) VALUES " +
+            $"('{run}', 'GSPC', 'breakout', 1, '2026-01-02', '2026-09-25', 'Its first settings', '{FirstWhy}', 'the entry \"18.3 - the breakout\"', NULL, 3, 2, 0.5, 0.125, 'first', NULL, NULL, 'Its first revision', 1, '{{\"no plan\":1}}'), " +
+            $"('{run}', 'GSPC', 'breakout', 2, '2026-09-28', NULL, 'Its market switch', '{SecondWhy}', 'the decision \"The breakout and the earnings drift each register a variant listing only on nights its market switch is open, each family registered again whole and its records replayed\"', NULL, 2, 1, 1.0, -0.375, 'differs', 3, 1, 'Yes: 1 of its 3 trades are ones revision 1 would not have bought', 1, '{{}}');");
     }
 
     static async Task<string> RulePageOver(TemporaryStore store)
@@ -107,7 +107,9 @@ public partial class ReadSurface
         Assert.Contains("$0.10 more per $1 risked than SPY made over the same days at that jumpiness, against $0.25 more than the index's other stocks bought the same way.", words, StringComparison.Ordinal);
         Assert.Contains("$0.20 more per $1 risked than the index's other stocks in the same sector, bought and sold the same way on the same days, against $0.30 more than every other stock.", words, StringComparison.Ordinal);
         Assert.DoesNotContain(SiteSweep.Counted(page, SinglePageApp.PaperRuleRoute + "breakout", new Dictionary<string, SiteSweep.Drawn>(), away: false), found => found.Words.Contains("is a count the sweep cannot hold to rows", StringComparison.Ordinal));
-        Assert.Contains("<td data-edge=\"0.125\"><span data-record-count>$0.13 more per $1 risked than the index's other stocks bought the same way, over 2 closed</span></td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<th>Year</th><th class=\"r\">Picks</th>", page, StringComparison.Ordinal);
+        Assert.Contains("data-picks-counted>" + MarkRenderer.EveryPickCounted, words, StringComparison.Ordinal);
+        Assert.Contains("<td data-edge=\"0.125\"><span data-record-count data-closed=\"2\" data-compared=\"1\" data-waiting=\"0\">$0.13 more per $1 risked than the index's other stocks bought the same way, over 1 of 2 closed trades, 1 not compared because it was bought before the rule had a plan to compare with</span></td><td data-altered=\"first\">Its first revision</td>", page, StringComparison.Ordinal);
         Assert.Contains("67% of its picks rose more than the S&P 500's middle stock over the days they were owned", words, StringComparison.Ordinal);
         Assert.Contains("2019 to now: 1 pick was the only stock of its sector that night and is left out of the same-sector line.", words, StringComparison.Ordinal);
         Assert.Contains(MarkRenderer.SourcesFoot, words, StringComparison.Ordinal);
@@ -163,12 +165,12 @@ public partial class ReadSurface
         Assert.True(drawn.IndexOf("data-card=\"paper-history\"", StringComparison.Ordinal) < drawn.IndexOf("data-card=\"paper-revision\"", StringComparison.Ordinal));
     }
 
-    // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, and only
-    // a revision with no closed trade reads none closed.
+    // A revision whose closed trades the night has not compared yet says so with its count marked as its record's, one whose
+    // trades never will be says why and never yet, and only a revision with no closed trade reads none closed.
     [Fact]
     public void TheHistoryCardSaysClosedTradesAreNotComparedYetRatherThanNoneClosed()
     {
-        string Against(int closed)
+        string Against(int closed, Core.Paper.ComparedCount? compared)
         {
             var improving = new PaperAccountView("list-improving", "improving", PaperAccountView.Live, "Live", "words", "not tested", null, "risks", [], null, 0, 0, null, new DateOnly(2026, 11, 16))
             {
@@ -178,7 +180,7 @@ public partial class ReadSurface
             {
                 ["improving"] = new([], [], [],
                 [
-                    new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, null, "Its stop sits two typical moves under", closed, closed, closed > 0 ? -1.5 : null, null, "first", "Its first revision"),
+                    new VerdictRevisionView(1, new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 13), "Its first settings", FirstWhy, null, "Its stop sits two typical moves under", closed, closed, closed > 0 ? -1.5 : null, null, "first", "Its first revision", compared),
                     new VerdictRevisionView(2, new DateOnly(2026, 11, 16), null, "A change in how it trades: its stop sits two typical moves under", SecondWhy, null, null, 0, 0, null, null, "same", "No: revision 1 would have bought the same 0 trades on the same days"),
                 ]),
             });
@@ -190,9 +192,17 @@ public partial class ReadSurface
             return Regex.Match(history, "<tr data-revision=\"1\".*?<td data-edge=\"none\">(?<cell>.*?)</td>", RegexOptions.Singleline).Groups["cell"].Value;
         }
 
-        Assert.Equal("<span data-record-count>None of its 7 closed trades is compared yet</span>", Against(7));
-        Assert.Equal("<span data-record-count>Its one closed trade is not compared yet</span>", Against(1));
-        Assert.Equal("None closed yet", Against(0));
+        var none = new Dictionary<string, int>();
+        var planless = new Dictionary<string, int> { [Core.Paper.Uncompared.NoPlan] = 7 };
+
+        Assert.Equal("<span data-record-count data-closed=\"7\" data-compared=\"0\" data-waiting=\"7\">None of its 7 closed trades is compared yet</span>", Against(7, new(7, 0, none)));
+        Assert.Equal("<span data-record-count data-closed=\"1\" data-compared=\"0\" data-waiting=\"1\">Its one closed trade is not compared yet</span>", Against(1, new(1, 0, none)));
+        Assert.Equal("<span data-record-count data-closed=\"7\" data-compared=\"0\" data-waiting=\"0\">None of its 7 closed trades is compared, because they were bought before the rule had a plan to compare with</span>", Against(7, new(7, 0, planless)));
+        Assert.Equal("None closed yet", Against(0, new(0, 0, none)));
+
+        // A row a run wrote before it counted them says the next run says why, and never yet.
+        Assert.Equal("<span data-record-count data-closed=\"7\" data-compared=\"none\" data-waiting=\"none\">None of its 7 closed trades holds a comparison in this run. The next run says why</span>", Against(7, null));
+        Assert.Equal("<span data-record-count data-closed=\"1\" data-compared=\"none\" data-waiting=\"none\">Its one closed trade holds no comparison in this run. The next run says why</span>", Against(1, null));
     }
 
     // The sums' Saturday task read as every task in the table is: switched off on the Friday morning, and on but not started by
@@ -316,6 +326,9 @@ public partial class ReadSurface
         Assert.Equal(
             ["revision 1 draws its result against the other stocks as 0.25 where its stored row holds 0.125"],
             Found(Planted("data-edge=\"0.125\"", "data-edge=\"0.25\"")));
+        Assert.Equal(
+            ["revision 1 draws 1 of 2 closed trades compared and 1 still to be, where its stored row holds 1 of 2 and 0"],
+            Found(Planted("data-closed=\"2\" data-compared=\"1\" data-waiting=\"0\"", "data-closed=\"2\" data-compared=\"1\" data-waiting=\"1\"")));
 
         var drawn = new SiteSweep.Drawn(RulePageRoute, "S&P 500", string.Empty, 200, Planted("data-live-to-go=\"16\"", "data-live-to-go=\"15\""), TimeSpan.FromSeconds(1), false);
         var (found, _) = await SiteSweep.CheckAsync(drawn, new Dictionary<string, SiteSweep.Drawn>(StringComparer.Ordinal), _ => Task.FromResult<OrderStatusBook?>(null), sums: _ => Task.FromResult(stored));
