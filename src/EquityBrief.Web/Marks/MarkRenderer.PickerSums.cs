@@ -45,9 +45,9 @@ public sealed partial class MarkRenderer
 
         html.Append("<div class=\"tbl-wrap\"><table class=\"list-table sums-tbl sums-halves\" data-picker-sums><tbody>");
         html.Append(Row("beta", BetaRow, account.Beta, BetaSaid(account, against)));
-        html.Append(Row("after", AfterBetaRow, account.AfterBeta, AfterBetaSaid(account, false)));
-        html.Append(Row("sector", SectorRow, account.SectorEdge, SectorSaid(account, false)));
-        html.Append(Row("picking", PickingRow, account.PickingShare, PickingSaid(account, against, false)));
+        html.Append(Row("after", AfterBetaRow, account.AfterBeta, AfterBetaSaid(account)));
+        html.Append(Row("sector", SectorRow, account.SectorEdge, SectorSaid(account)));
+        html.Append(Row("picking", PickingRow, account.PickingShare, PickingSaid(account, against)));
         html.Append("</tbody></table></div>");
 
         var wait = VerdictArithmetic.LiveLineWait;
