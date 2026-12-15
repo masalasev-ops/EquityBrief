@@ -171,6 +171,56 @@ public partial class ReadSurface
         Assert.Contains(sweep.Findings, finding => finding is { Kind: SiteSweepResult.Counts } && finding.Words == "\"3 planted\" counts 3 over a line saying there are none");
     }
 
+    // The operator's surface says it draws its pages again under a file of its own, apart from the file that says it serves; the
+    // sweep waits until none is held before it times a page and keeps when that redraw ended as information, saying where none
+    // was going and where one still went on at its bound.
+    // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
+    [Fact]
+    public async Task TheSweepWaitsForTheSurfacesRedrawToEndAndSaysWhenItEnded()
+    {
+        using var folder = new TemporaryDirectory();
+
+        Assert.False(EquityBrief.Core.Configuration.RunningWork.Redraws(folder.Path));
+
+        using (EquityBrief.Core.Configuration.RunningWork.Redrawing(folder.Path))
+        {
+            Assert.True(EquityBrief.Core.Configuration.RunningWork.Redraws(folder.Path));
+            Assert.Empty(EquityBrief.Core.Configuration.RunningWork.Surfaces(folder.Path));
+            Assert.Empty(EquityBrief.Core.Configuration.RunningWork.Held(folder.Path));
+        }
+
+        Assert.False(EquityBrief.Core.Configuration.RunningWork.Redraws(folder.Path));
+
+        // 3:12 am in New York on Tuesday 15 Dec 2026.
+        var began = new DateTimeOffset(2026, 12, 15, 8, 12, 0, TimeSpan.Zero);
+
+        async Task<(SiteSweepFinding Said, int Looks)> WaitAsync(Func<int, bool> redrawsAtLook)
+        {
+            var now = began;
+            var looks = 0;
+            var said = await SiteSweep.RedrawWaitAsync(() => redrawsAtLook(looks++), () => now, wait => { now += wait; return Task.CompletedTask; }, SessionZones.ResolveSessionZone(SessionZones.UnitedStates));
+
+            return (said, looks);
+        }
+
+        var none = await WaitAsync(_ => false);
+
+        Assert.Equal((SiteSweep.RedrawPage, SiteSweepResult.Drawn, 1), (none.Said.Page, none.Said.Kind, none.Looks));
+        Assert.Equal("no redraw of the pages you open was going when the sweep began at 3:12 am ET on Tue 15 Dec, so none was going while it timed a page", none.Said.Words);
+
+        // Going for 91 looks, 90 waits of 2 seconds: three minutes.
+        var ended = await WaitAsync(look => look < 91);
+
+        Assert.Equal(92, ended.Looks);
+        Assert.Equal("the pages you open were being drawn again when the sweep began at 3:12 am ET on Tue 15 Dec; that redraw ended at 3:15 am ET on Tue 15 Dec, and only then did the sweep time a page", ended.Said.Words);
+
+        var going = await WaitAsync(_ => true);
+
+        Assert.Equal("the pages you open were still being drawn again an hour after the sweep began at 3:12 am ET on Tue 15 Dec, so it timed every page while that went on", going.Said.Words);
+        Assert.Equal((int)(SiteSweep.QuietWait / SiteSweep.RedrawPoll) + 2, going.Looks);
+        Assert.Equal(SiteSweepResult.Clean, SiteSweepResult.OutcomeOf([none.Said, ended.Said, going.Said]));
+    }
+
     // The S&P 400's accounts page past 3 seconds as first drawn and quick when timed again with nothing else running is no
     // finding, its first time kept as information, while its orders page past it both times is slow by its second time; the wait for
     // quiet runs only the sweep and the work after the night started it, and a wait given up says another run went on.

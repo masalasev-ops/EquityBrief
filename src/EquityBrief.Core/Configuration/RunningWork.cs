@@ -72,6 +72,15 @@ public sealed class RunningWork : IDisposable
     // The operator's surface, said under the surface folder for as long as it serves, its file open to be read beside it.
     public static RunningWork? Serving(string dataRoot) => Hold(dataRoot, SurfaceFolderName, "surface", FileShare.Read);
 
+    // Where the operator's surface says it draws the main screens again, under a file of its own held while it draws them.
+    public const string RedrawFolderName = "redrawing";
+
+    // The operator's surface drawing the main screens again, said under the redrawing folder until it is disposed.
+    public static RunningWork? Redrawing(string dataRoot) => Hold(dataRoot, RedrawFolderName, "redraw", FileShare.Read);
+
+    // Whether any surface is drawing the main screens again now.
+    public static bool Redraws(string dataRoot) => HeldIn(dataRoot, RedrawFolderName).Count > 0;
+
     // When a run waiting by the clock for its work names itself as running: ten minutes before, or at once where less is left.
     public static DateTimeOffset NamedFrom(DateTimeOffset work, DateTimeOffset now) => work - Ahead > now ? work - Ahead : now;
 

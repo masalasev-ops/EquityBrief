@@ -7,6 +7,13 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-15 - docs/ARCHITECTURE.html and docs/SCHEMA.md - the sweep waiting for the operator's surface to stop drawing, and the Run page's row answered from its drawing, at the 24.63 correction
+Authorised by: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
+
+Was, the paragraph on screens answering from their drawings, its last sentence ending: "nothing is kept once the drawing ends, and a press draws in none (see: A screen's drawing asks each read once, and keeps nothing once it is drawn)"; and SCHEMA's `findings` of `site_sweep`, on the kind `drawn`: "the kind `drawn` is Run's or a Home's drawing time after the night, kept as information (see: The sweep holds Run and the three Homes to 3 seconds by the page opened, and fails a page drawn before the last job ended), and the kind `not checked`"
+Added: two sentences closing that paragraph, on the surface's file while it draws the main screens again and the sweep's wait for it, and on an address naming a row of the Run page; and the redraw's line among what the kind `drawn` keeps.
+Why: the sweep of every page over 0b1ce495 found the Run page slow at an address naming a row, which the server drew again for every row although only the app reads it, and the operator ordered the sweep to wait for every redraw and say when it ended.
+
 ### 2026-12-15 - docs/BUILD_PLAN.md - stops and a trailing stop that sell during the day, planned and not built, at the 24.66 ruling
 Authorised by: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
 

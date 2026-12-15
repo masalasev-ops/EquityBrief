@@ -15679,3 +15679,45 @@ Found:      the books sell today at the close of a day that closes under the sto
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over b03db93d, the tree 24.65 merged as 0b1ce495, whose code
             this pull request does not change; over this entry the checks that read the documents, filtered, 209 of 209 passed.
 Carried:    24.66, to be built after the one clean sweep of every page.
+
+### 24.63 - correction: the Run page's row, the sweep's wait for the surface's redraw, and every book holding's stored stop   2026-12-15
+
+Found:      by the sweep of every page over 0b1ce495, run by hand from 3:11 to 3:49 am ET on 15 Dec once the picker's file
+            had gone: 3,833 pages, 42,470 checks, 26 findings, every one a page past 3 seconds, two of them the operator's
+            four: the Run page at `?row=store-not-copied`, 3.8 seconds timed again with nothing else running, and chart A,
+            8.0 seconds as the sweep's own surface drew it.
+Ordered:    by the operator's answers of 15 Dec, word for word in
+            `prompts/2026-12-15-24.63-slow-pages-and-book-stops-answers.md`, and their answer 1 on 24.66's plan.
+Built:      - The Run page's row is read by the app alone, which opens it, and a drawing was kept under the page's address with
+              its query, so every row drew the whole board again. Measured on the operator's surface: a row not asked before
+              3.2 and 2.0 seconds, the same row again 0.02. A drawing's key now leaves the row out, and every row answers from
+              the Run page's own drawing.
+            - The operator's surface holds a file of its own under the data root's redrawing folder while it draws the main
+              screens again, and the sweep waits for none to be held before it times a page, at most an hour, keeping when
+              that redraw ended as a line of information (see: The sweep times no page until every redraw of the operator's
+              surface has ended, and states when that redraw ended). The redraw already drew one page at a time, a run looked
+              for before each, so nothing was changed there.
+            - Paper trading read no stop and no take-profit for the heavyweights' four books and Quality's, while each stores
+              both and sells at the close past them: CHYM's live S&P 400 holding stores $28.7339 and $51.1182, and its night's
+              card drew $29.43 as the stop of an order at the top of its buy, $35.03. A read of the store on the operator's word
+              found all 37 open holdings of those live books on the three indices storing both and none closed under its stop
+              on 14 Dec. Each reader now reads both, and a book holding's order line says it sells at the close (see: A book
+              holding's stop and take-profit sell at the close past them, and its order line says so).
+Measured:   with nothing else running on the operator's surface, Marking drawn anew in 1.4 to 1.5 seconds, Researched in 0.26
+            to 0.45, the S&P 400's in 0.18, History in 0.07 and chart A in 0.79; the sweep's 19.3 and 12.7 were the first
+            drawing in its own new process, which holds the main screens to that time.
+No rule moved: no rule, register row, pin, pick, order, stored trade or book's exit is touched, and no migration is added.
+Tests:      three new and one longer. 4810 to 4813, read off the suite's own list.
+Mutated:    the rule, stated before the run: each thing the correction adds taken out, one at a time. The key keeping the row;
+            the redraw's file held in the surface folder; the wait answering at once; the sweep leaving its line out; the
+            heavyweights' reader and Quality's each reading no stop; a book's order line saying the next open. Seven red, each
+            restored. Not mutated: the surface holding its file while it draws, which no test's surface does.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4813 of 4813 tests ran with none failed, migrations
+            0 to 213 with none pending, schema version 213, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    the sweep of every page run again on the operator's word; whether the main screens are held by their first drawing
+            in the sweep's new process, as the 25 others were, on the operator's word; a book holding still said elsewhere to
+            sell at the next open, the architecture's row of every open trade among them; phase 24's sign-off.

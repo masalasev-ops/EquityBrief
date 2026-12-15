@@ -427,6 +427,41 @@ public static partial class SiteSweep
     // again at once and says another run still went on.
     public static readonly TimeSpan QuietWait = TimeSpan.FromHours(1);
 
+    // How often the sweep looks whether the operator's surface still draws its pages again.
+    public static readonly TimeSpan RedrawPoll = TimeSpan.FromSeconds(2);
+
+    public const string RedrawPage = "the pages you open";
+
+    // The sweep's wait, before it draws and times a page, for every redraw of the operator's surface to end, which stops at its
+    // next page once the sweep is going, and the line saying when it ended, kept as information: none going as the sweep began,
+    // one ended as the sweep looked, or one still going at the bound, after which the pages are timed while it draws.
+    // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
+    public static async Task<SiteSweepFinding> RedrawWaitAsync(Func<bool> redraws, Func<DateTimeOffset> now, Func<TimeSpan, Task> delay, TimeZoneInfo zone)
+    {
+        var began = now();
+
+        SiteSweepFinding Said(string words) => new(RedrawPage, string.Empty, string.Empty, SiteSweepResult.Drawn, words);
+
+        if (!redraws())
+        {
+            return Said($"no redraw of the pages you open was going when the sweep began at {OffPeakScreen.StatedWithDay(began, zone)}, so none was going while it timed a page");
+        }
+
+        var until = began + QuietWait;
+
+        while (redraws())
+        {
+            if (now() >= until)
+            {
+                return Said($"the pages you open were still being drawn again an hour after the sweep began at {OffPeakScreen.StatedWithDay(began, zone)}, so it timed every page while that went on");
+            }
+
+            await delay(RedrawPoll);
+        }
+
+        return Said($"the pages you open were being drawn again when the sweep began at {OffPeakScreen.StatedWithDay(began, zone)}; that redraw ended at {OffPeakScreen.StatedWithDay(now(), zone)}, and only then did the sweep time a page");
+    }
+
     // Whether nothing runs over the data root but the sweep and the work after the night that started it.
     public static bool NothingElseRuns(IReadOnlyList<(string Verb, int Process)> held) =>
         held.All(one => one.Verb is Verb or EquityBrief.Core.Configuration.RunningWork.AfterNight);

@@ -635,6 +635,38 @@ public partial class ReadSurface
         Assert.Equal("/screens/loop/case", MainScreens.EndpointOf(endpoints, "/screens/loop/case")!.Value.Endpoint.RoutePattern.RawText);
     }
 
+    // The Run page's row is read by the app alone, which opens it on the page it was handed, so an address naming one is kept
+    // under the Run page's own drawing and answered from it, and the server draws the same page with it or without it.
+    // see: A screen answers with its newest drawing and says when it was drawn, and the main screens are drawn again after each night and fill check
+    [Fact]
+    public async Task TheRunPagesRowIsReadByTheAppAloneAndAnsweredFromTheRunPagesOwnDrawing()
+    {
+        Assert.Equal("/screens/run", MainScreens.KeyOf("/screens/run", "?row=store-not-copied"));
+        Assert.Equal("/screens/run", MainScreens.KeyOf("/screens/run/", "?universe=500&row=backup"));
+        Assert.Equal("/screens/run/2026-10-25?universe=400", MainScreens.KeyOf("/screens/run/2026-10-25", "?row=sweep&universe=400"));
+        Assert.Equal("/screens/tonight?plan=AAPL&rows=50", MainScreens.KeyOf("/screens/tonight", "?plan=AAPL&rows=50"));
+
+        using var store = SweptNight();
+        using var host = new Host(store.Root);
+        using var client = host.CreateClient();
+
+        Assert.Contains("query.get('" + EquityBrief.Web.Marks.MarkRenderer.StatusRowKey + "')", await client.GetStringAsync("/"), StringComparison.Ordinal);
+
+        // The page's table of the surface's own answer times counts every ask, this one among them, so it is set aside.
+        static string Drawn(string page) =>
+            System.Text.RegularExpressions.Regex.Replace(page, "<table[^>]*data-route-times=\"\\d+\">.*?</table>", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        var plain = await client.GetStringAsync("/screens/run");
+
+        Assert.Contains("data-route-times=", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-route-times=", Drawn(plain), StringComparison.Ordinal);
+
+        foreach (var row in (string[])["store-not-copied", "backup", "sweep"])
+        {
+            Assert.Equal(Drawn(plain), Drawn(await client.GetStringAsync("/screens/run?" + EquityBrief.Web.Marks.MarkRenderer.StatusRowKey + "=" + row)));
+        }
+    }
+
     // What a drawing stands on: the newest write to any file of the data root's folder or to the phase report, and the day; and
     // nothing while the exchange's session is open, when a page may draw a live quote.
     [Fact]

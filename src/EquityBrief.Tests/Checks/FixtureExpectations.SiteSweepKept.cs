@@ -257,10 +257,15 @@ public partial class FixtureExpectations
         Assert.Contains($"{SiteSweep.Verb}: 2026-10-05 {SiteSweepResult.Clean}, ", said, StringComparison.Ordinal);
         Assert.Contains($"{SiteSweep.Verb}: 18 presses made, the slowest ", said, StringComparison.Ordinal);
 
+        // No surface of the operator's serves the suite's store, so the sweep found no redraw to wait for and kept that line.
+        // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
+        Assert.Matches($"{SiteSweep.Verb}: {SiteSweepResult.Drawn}: .*no redraw of the pages you open was going when the sweep began at \\d{{1,2}}:\\d{{2}} [ap]m ET on ", said);
+
         // Past picks' pages gone.
         var row = Joined(store, "SELECT reach || '|' || outcome || '|' || found || '|' || (screens > 200) || '|' || (assertions > 1200) FROM site_sweep WHERE session_date = '2026-10-05';");
 
         Assert.Equal("every page|clean|0|1|1", row);
+        Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM site_sweep, json_each(site_sweep.findings) WHERE session_date = '2026-10-05' AND json_extract(json_each.value, '$.page') = '{SiteSweep.RedrawPage}' AND json_extract(json_each.value, '$.kind') = '{SiteSweepResult.Drawn}';"));
         Assert.Equal("1", Joined(store, $"SELECT COUNT(*) FROM run_log WHERE stage = '{SiteSweepKeeper.Stage}';"));
 
         // The counts the entry states, printed where the step's output shows them.

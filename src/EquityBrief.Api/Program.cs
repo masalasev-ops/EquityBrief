@@ -340,6 +340,10 @@ app.Use(async (context, next) =>
 // menu opens are kept, since every plan of the newest night reads them. Where only some are named, those alone are drawn.
 async Task<(IReadOnlyList<(string Address, TimeSpan Took)> Took, bool Finished)> RedrawMainScreensAsync(Func<bool> running, IReadOnlyList<string>? only = null)
 {
+    // The operator's surface says it draws them under a file of its own, which a sweep waits on before it times a page; the
+    // sweep's own drawing is the one it times.
+    // see: The sweep times no page until every redraw of the operator's surface has ended, and states when that redraw ended
+    using var redrawing = sweeping ? null : EquityBrief.Core.Configuration.RunningWork.Redrawing(app.Services.GetRequiredService<StoreLocation>().DataRoot);
     var took = new List<(string Address, TimeSpan Took)>();
     var read = app.Services.GetRequiredService<ReadApi>();
     var endpoints = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>().ToArray();
@@ -5911,6 +5915,11 @@ if (copyServer is not null && sweeping)
         // and each answer held to the end of the last job that finished before they were drawn.
         var lastJobEnded = await read.LastJobEndedAsync();
         var mainPages = sweepReach == SiteSweepResult.MainPages ? await read.MainPagesAsync(swept, StatusSettings()) : null;
+        var redrawRoot = app.Services.GetRequiredService<StoreLocation>().DataRoot;
+        var redraw = await SiteSweep.RedrawWaitAsync(() => EquityBrief.Core.Configuration.RunningWork.Redraws(redrawRoot), () => clock.UtcNow, wait => Task.Delay(wait), clock.SessionZone);
+
+        Console.WriteLine($"{SiteSweep.Verb}: {redraw.Kind}: {SiteSweepResult.Line(redraw)}");
+
         var (main, _) = await RedrawMainScreensAsync(() => false, mainPages is null ? null : SiteSweep.MainPagesDrawnFirst);
 
         Console.WriteLine(FormattableString.Invariant($"{SiteSweep.Verb}: {main.Count} main screens drawn in {main.Sum(one => one.Took.TotalMinutes):0.0} minutes, the slowest ")
@@ -5962,7 +5971,7 @@ if (copyServer is not null && sweeping)
             Console.WriteLine($"{SiteSweep.Verb}: {finding.Kind}: {SiteSweepResult.Line(finding)}");
         }
 
-        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings, .. drawnTimes];
+        IReadOnlyList<SiteSweepFinding> findings = [.. drawnSlow, .. sweep.Findings, .. drawnTimes, redraw];
 
         result = new SiteSweepResult(swept, worked, SiteSweepResult.OutcomeOf(findings), sweep.Pages.Count, sweep.Assertions + main.Count, findings);
     }
