@@ -4694,7 +4694,7 @@ public sealed partial class MarkRenderer : IComponent
                 : card is not null
                     ? Formatted($"Its trade is the one the {SetupOf(card.Family)} picked it for{(card.Entry is { } price ? Formatted($", bought at the next open at whatever price it opens, its last close {Price(price)}") : string.Empty)}, drawn on its card below with its exit.")
                     : held is { Card: var heldCard } heldTrade
-                        ? FormattableString.Invariant($"Its trade is the one the {SetupOf(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" at the next open after a close at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" at the next open after a close below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
+                        ? FormattableString.Invariant($"Its trade is the one the {SetupOf(heldCard.Family)} picked it for on {heldTrade.Pick.Night:yyyy-MM-dd}, sold{(heldCard.Target is { } aim ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} at or above {Price(aim)},") : string.Empty)}{(heldCard.Stop is { } floor ? Formatted($" {EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family)} below {Price(floor)}") : string.Empty)}{(heldCard.Cap is { } most ? Formatted($" or after {most} trading days") : string.Empty)}, drawn on its short card below.")
                         : "No plan with an entry, a stop and a target is stored for this night.";
 
         var drawn = new StringBuilder();
@@ -6528,8 +6528,8 @@ public sealed partial class MarkRenderer : IComponent
         ("Business that night", "The state the company's reported quarters gave it on the evening it was listed, or not read that night where none was stored yet."),
         ("Setup", "The setup the page listed the trade under. A trade listed before the page drew setups was the pullback's."),
         ("Buy", "The price it was bought at after its night: its order's price, its range's, or the open where it opened under them. A trade whose next session is not stored yet says it buys at the next open."),
-        ("Stop", "The price whose close below it sells the trade at the next open to cut the loss, or the first level of a stop that trails the price."),
-        (TakesProfitAt, "The one price whose close at or above it sells the trade at the next open, worked from the price it paid. A setup that trails its stop names none."),
+        ("Stop", "The price whose close below it sells the trade to cut the loss, or the first level of a stop that trails the price."),
+        (TakesProfitAt, "The one price whose close at or above it sells the trade, worked from the price it paid. A setup that trails its stop names none."),
         ("Trade", "The line runs from the stop on the left, in red, to the take-profit on the right, in orange, with the buy marked between them. The dot is where the price is now, hollow while the trade is open and filled where it finished."),
         ("Status", "What became of the trade: open, reached target, stopped out, or ran out of time where its holding limit passed before either."),
         ("Sessions held", "Trading sessions from the night listed to the session it finished on, or to the night drawn while it is still open."),

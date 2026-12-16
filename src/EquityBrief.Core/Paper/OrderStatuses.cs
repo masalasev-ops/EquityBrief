@@ -63,6 +63,9 @@ public sealed record OrderStatus(string Index, string Who, string Ticker, DateOn
 
     public long? Shares { get; init; }
 
+    // What a book's open trade whose half has sold says after its buy, which its words carry; none for every other.
+    public string? HalfSold { get; init; }
+
     public decimal? SoldAt { get; init; }
 
     public string? Reason { get; init; }
@@ -399,11 +402,25 @@ public static class OrderStatuses
         {
             var raised = family is null ? null : TrailStops.Before(index.Raised, family, trade.Ticker, trade.ListedOn, trade.FiredOn ?? ended);
 
-            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
+            // A sold trade states the exits it was bought with, which its result is measured from; its reason says where a half
+            // sold first and what sold the rest.
+            return state with { Kind = OrderStatus.Sold, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = ended, SoldAt = sale, Stop = trade.FirstStop ?? trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target ?? (book ? trade.HalfSale : null), Reason = OrderChanges.SoldWhy(trade, book, raised), Money = OrderChanges.SoldMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
         }
 
-        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade) };
+        return state with { Kind = OrderStatus.Bought, BoughtOn = trade.Bought, Paid = trade.Buy, Shares = walked.Shares, On = trade.Bought, Stop = trade.Stop ?? trade.ExitStop, TakeProfit = trade.Target, Money = OrderChanges.BoughtMoney(walked.Shares, trade), CloseStop = CloseStopOf(trade), HalfSold = HalfSoldOf(trade, walked.Shares) };
     }
+
+    // What an open trade of a book says once half of it has sold at its take-profit: when, at what price and the shares left,
+    // whose stop the state draws; none for one holding the whole.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public static string? HalfSoldOf(PaperTrade trade, long shares) =>
+        HalfSoldNote(trade, shares) is { } note ? "; h" + note[1..] : null;
+
+    // The same as a line of its own beneath where the trade stands.
+    public static string? HalfSoldNote(PaperTrade trade, long? shares) =>
+        trade is { BookHoldings: not null, HalfSoldOn: { } on, HalfSale: { } at }
+            ? "Half sold on " + Day(on) + " at $" + Dollars(at) + (shares is { } held ? Shares(held - (held / 2)) + " left" : string.Empty)
+            : null;
 
     // A rule's trade its plan's fill bought, with the stop its plan placed from that fill and the price its plan first takes
     // profit at, as its walk sells it, in place of the levels its listing stored; a trailing rule's keeps the stop its nights
@@ -457,7 +474,7 @@ public static class OrderStatuses
             ? (state.Ranged ? "Waiting: buys in its range up to $" : "Waiting: buys at $") + Dollars(price)
             : "Waiting: buys at the next open")
             + (state.LastDay is { } last ? ", last day " + Day(last) : string.Empty),
-        OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares),
+        OrderStatus.Bought => "Bought on " + Day(state.BoughtOn!.Value) + " at $" + Dollars(state.Paid!.Value) + Shares(state.Shares) + state.HalfSold,
         OrderStatus.Sold => "Sold on " + Day(state.On!.Value) + " at $" + Dollars(state.SoldAt!.Value) + Shares(state.Shares) + (state.Reason is { } why ? ", " + OrderChanges.SoldOn(why) : string.Empty),
         OrderStatus.NotBought => (state.ReachedOn is { } reached ? ReachedWords + Day(reached) + ", not bought: " : "Not bought: ") + (state.Reason ?? "no reason recorded"),
         OrderStatus.Expired => "Expired: its price never traded by its last day" + (state.On is { } ended ? ", " + Day(ended) : string.Empty),

@@ -111,14 +111,17 @@ public sealed partial class MarkRenderer
             };
             var exits = new List<string>();
 
+            // see: One function states how an account sells and every page states an exit by it
+            var once = EquityBrief.Core.Paper.HowItSells.Once(heldCard.Family);
+
             if (heldCard.Target is { } heldTarget)
             {
-                exits.Add(Formatted($"at the next open after a close at or above {Price(heldTarget)}"));
+                exits.Add(Formatted($"{once} at or above {Price(heldTarget)}"));
             }
 
             if (heldCard.Stop is { } heldStop)
             {
-                exits.Add(Formatted($"at the next open after a close below {Price(heldStop)}"));
+                exits.Add(Formatted($"{once} below {Price(heldStop)}"));
             }
 
             if (heldCard.Cap is { } heldCap)
@@ -153,12 +156,12 @@ public sealed partial class MarkRenderer
 
             if (card.Stop is { } stop)
             {
-                parts.Add(Formatted($"sell at the next open after a close below {Price(stop)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} below {Price(stop)}"));
             }
 
             if (card.Target is { } target)
             {
-                parts.Add(Formatted($"sell at the next open after a close at or above {Price(target)}"));
+                parts.Add(Formatted($"sell {EquityBrief.Core.Paper.HowItSells.Once(card.Family)} at or above {Price(target)}"));
             }
 
             if (card.Cap is { } cap)

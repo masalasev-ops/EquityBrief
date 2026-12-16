@@ -204,7 +204,7 @@ public partial class ReadSurface
 
         Assert.Contains("<span class=\"pill cu-state\" data-state=\"withdrawn\">Approval withdrawn</span>", block, StringComparison.Ordinal);
         Assert.DoesNotContain("Approved", block, StringComparison.Ordinal);
-        Assert.Equal("The approval recorded on November 9, 2026 was withdrawn on your word of November 13, 2026: at the next restart of the rules the earlier rule runs again.", MarkRenderer.CheckUpOpening(new CheckUpState(119, 7, 1, 0, [withdrawn], new DateOnly(2026, 12, 5))).Beneath);
+        Assert.Equal("The approval recorded on 9 Nov 2026 was withdrawn on your word of 13 Nov 2026: at the next restart of the rules the earlier rule runs again.", MarkRenderer.CheckUpOpening(new CheckUpState(119, 7, 1, 0, [withdrawn], new DateOnly(2026, 12, 5))).Beneath);
     }
 
     [Fact]

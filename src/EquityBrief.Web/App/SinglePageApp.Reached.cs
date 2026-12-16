@@ -56,14 +56,20 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
         {
             ReachChecks.TakeProfit => closed >= Price
                 ? $"Closed at ${Figures.Price(closed)}, at or over it: sells at tomorrow's open"
-                : Day is { } day
-                    ? $"Closed at ${Figures.Price(closed)}. " + EquityBrief.Core.Paper.TakeProfitDue.BrokerWords(Price, day)
-                    : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
+                : HeldOn(closed),
             ReachChecks.Stop => closed < Price
                 ? $"Closed at ${Figures.Price(closed)}, under it: sells at tomorrow's open"
                 : $"Closed at ${Figures.Price(closed)}, at or over its stop: still held",
             _ => null,
         };
+
+    // A take-profit the day's high reached that the close stood under, whoever holds the trade: the close, then what a sell order
+    // at a broker would have done that day and that the account still holds.
+    // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
+    string HeldOn(decimal closed) =>
+        Day is { } day
+            ? $"Closed at ${Figures.Price(closed)}. " + EquityBrief.Core.Paper.TakeProfitDue.BrokerWords(Price, day)
+            : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held";
 
     // What the row says before the close decides it.
     public const string BeforeTheClose = "Not closed yet: the close decides";
@@ -86,7 +92,7 @@ public sealed record ReachedRowView(string Kind, string Who, string Ticker, stri
     {
         ReachChecks.TakeProfit => closed >= Price
             ? $"Closed at ${Figures.Price(closed)}, at or over it: sells at that close"
-            : $"Closed at ${Figures.Price(closed)}, under its take-profit: still held",
+            : HeldOn(closed),
         ReachChecks.Stop => closed < Price
             ? $"Closed at ${Figures.Price(closed)}, under it: sells at that close"
             : $"Closed at ${Figures.Price(closed)}, at or over its stop: still held",

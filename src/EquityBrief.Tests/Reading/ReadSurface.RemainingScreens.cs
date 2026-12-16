@@ -261,12 +261,12 @@ public partial class ReadSurface
         // The breakout at 0.05: 160 times log10(0.05) plus 4 over 4 is 107.96, over the bar and drawn in red.
         Assert.Contains("data-adjusted=\"0.05\" data-held=\"false\"", page, StringComparison.Ordinal);
         Assert.Contains("<rect class=\"pm-fill loss\" x=\"107.96\"", page, StringComparison.Ordinal);
-        Assert.Contains("Its one change did not pass, so it stays as it is. The next check-up is on 2026-11-07.", page, StringComparison.Ordinal);
+        Assert.Contains("Its one change did not pass, so it stays as it is. The next check-up is on 7 Nov 2026.", page, StringComparison.Ordinal);
 
         // 2026-11-01 is a Sunday, so the first Saturday after the run's month is the seventh.
         Assert.Equal(new DateOnly(2026, 11, 7), SinglePageApp.NextMonthlyRun("2026-10"));
         Assert.Equal(new DateOnly(2026, 12, 5), SinglePageApp.NextMonthlyRun("2026-11"));
-        Assert.Contains("Nothing was tried for this strategy in the run for 2026-10. The next check-up is on 2026-11-07.", page, StringComparison.Ordinal);
+        Assert.Contains("Nothing was tried for this strategy in the run for 2026-10. The next check-up is on 7 Nov 2026.", page, StringComparison.Ordinal);
 
         // The Fundamentals family is a row and a card as every family is, its one proposal drawn from the run under its own
         // name and nothing said of a checkpoint.

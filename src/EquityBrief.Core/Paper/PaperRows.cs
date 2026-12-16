@@ -1,3 +1,4 @@
+using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 
 namespace EquityBrief.Core.Paper;
@@ -87,6 +88,17 @@ public sealed record PaperRow(
     // A book holding's stop as its own exit placed it, which its orders name and its sizing never reads.
     // see: A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
     public decimal? ExitStop { get; init; }
+
+    // The close a book sold half its holding at, none while it holds the whole or sells no half.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public DateOnly? HalfSoldOn { get; init; }
+
+    // The price a book's stop moves up to once half has sold: the close the sector heavyweights chose it at, and the buy of every
+    // other book, as each book's own night reads it.
+    public static decimal StopAfterHalf(string family, decimal chosen, decimal buy) => family == HeavyweightRule.Name ? chosen : buy;
+
+    // The row as a night read it: a half sold at a later close had not sold yet.
+    public PaperRow AsOf(DateOnly night) => HalfSoldOn > night ? this with { HalfSoldOn = null } : this;
 
     // Why its comparison never comes, none while it holds one or waits on it.
     public string? Uncompared { get; init; }

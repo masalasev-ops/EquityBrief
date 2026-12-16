@@ -309,7 +309,7 @@ public static class VerdictProof
 
     static string Against(bool book, double? edge) =>
         edge is not { } value ? "none"
-        : book ? FormattableString.Invariant($"{(value < 0 ? "-" : "+")}{Math.Abs(value):0.00} percentage points a month")
+        : book ? Core.SignedFigure.Of(value, "0.00") + " percentage points a month"
         : FormattableString.Invariant($"{Signed(value)} per $1 risked");
 
     static void Row(StringBuilder page, string name, string account, string fund) =>
@@ -320,7 +320,7 @@ public static class VerdictProof
     static string Record(VerdictLine line) =>
         VerdictSums.IsBook(line.Family)
             ? line.RecordEdge is { } points
-                ? FormattableString.Invariant($"{(points < 0 ? "-" : "+")}{Math.Abs(points):0.00} percentage points a month against holding the stocks it is measured against in equal amounts, over {line.Counted} months")
+                ? FormattableString.Invariant($"{Core.SignedFigure.Of(points, "0.00")} percentage points a month against holding the stocks it is measured against in equal amounts, over {line.Counted} months")
                 : FormattableString.Invariant($"none, over {line.Counted} months")
             : line.RecordEdge is { } edge
                 ? FormattableString.Invariant($"{Signed(edge)} per $1 risked against the index's other stocks bought the same way, over {line.Counted} picks")
@@ -356,7 +356,7 @@ public static class VerdictProof
 
     static string Ratio(double? value) => value is { } ratio ? ratio.ToString("0.00", CultureInfo.InvariantCulture) : "none";
 
-    static string Signed(double value) => (value < 0 ? "-$" : "$") + Math.Abs(value).ToString("0.00", CultureInfo.InvariantCulture);
+    static string Signed(double value) => Core.SignedFigure.Loss(value, Core.SignedFigure.Cents);
 
     static string Result(double? value) => value is { } result ? result.ToString("0.0000", CultureInfo.InvariantCulture) : string.Empty;
 

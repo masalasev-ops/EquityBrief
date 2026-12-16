@@ -66,7 +66,8 @@ public sealed partial class MarkRenderer
             "decided");
     }
 
-    static string LongDay(DateOnly day) => day.ToString("MMMM d, yyyy", Invariant);
+    // A date as every page of the loop writes one in a sentence, "2 Jan 2027".
+    static string LongDay(DateOnly day) => day.ToString("d MMM yyyy", Invariant);
 
     // The opening card's body: the sentence, the line beneath it and the month's counts.
     public static string CheckUpHeadline(CheckUpState state)

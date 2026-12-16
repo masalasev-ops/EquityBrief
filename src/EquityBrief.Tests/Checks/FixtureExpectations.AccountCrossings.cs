@@ -110,6 +110,31 @@ public partial class FixtureExpectations
         Assert.Equal((on, AccountAudit.Differs, string.Empty), (breach!.On, breach.Rule, reason));
     }
 
+    // The same session, closing at $98.40. A book sells at the close under its stop of $98.50, and at the close over its
+    // take-profit of $98.30, so a take-profit line of a book that did not sell there has no reason and is a breach naming the
+    // close, where a rule's trade waits for the next open.
+    // see: One function states how an account sells and every page states an exit by it
+    [Fact]
+    public void ABooksLineIsReadAsSoldAtThatCloseAndHasNoReasonWhereItsTakeProfitsCloseSoldNothing()
+    {
+        var sessions = SixSessions().Sessions;
+        var on = sessions[2];
+        var book = SetupNames.WhoOf(EquityBrief.Core.Families.HeavyweightRule.Name, "S&P 500");
+        (AccountAudit.Breach? Breach, string Reason) Read(string who, string kind, double price) =>
+            Assert.Single(AccountAudit.Explained(
+                [new DiffersLine("GSPC", who, "XYZ", (kind == ReachChecks.Stop ? "its stop at $" : "its take-profit at $") + price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))],
+                [new CheckRead(who, "XYZ", kind, price, on, 97.5, 98.6, 98.4)],
+                CrossingBars(),
+                on));
+
+        Assert.Equal((null, "it closed at $98.40, under its stop at $98.50, and sells at that close"), Read(book, ReachChecks.Stop, 98.5));
+        Assert.Equal((null, "it closed at $98.40, at or over its take-profit at $98.30, and sells at the next open"), Read(Crossing, ReachChecks.TakeProfit, 98.3));
+
+        var (breach, reason) = Read(book, ReachChecks.TakeProfit, 98.3);
+
+        Assert.Equal((AccountAudit.Differs, "its take-profit at $98.30, the session closing at $98.40 as it traded, and its account did not sell at that close", string.Empty), (breach!.Rule, breach.Amount, reason));
+    }
+
     [Fact]
     public void TheFillCheckWatchesOnlyTheGiveUpPriceOnceAHalfsTakeProfitHasBeenUsed()
     {

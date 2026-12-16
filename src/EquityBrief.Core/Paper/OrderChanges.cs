@@ -124,9 +124,10 @@ public sealed record IndexOrders(
             : null;
 }
 
-// One order the 4:30 pm check read as filled: the index, who placed it, the stock, the night it was placed, its buy price and
-// the day's low the live quote read.
-public sealed record FillCheckRow(string Index, string Who, string Ticker, DateOnly Listed, decimal Price, decimal Low);
+// One order the 4:30 pm check read as filled, or one it watched and read no quote for: the index, who placed it, the stock, the
+// night it was placed, its buy price and the day's low the live quote read, none where none was read.
+// see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
+public sealed record FillCheckRow(string Index, string Who, string Ticker, DateOnly Listed, decimal Price, decimal? Low);
 
 // One order or trade a check of the session first read as reached: the index, what it watched, who placed it, the stock,
 // the night that picked it, its price, the low or high that reached it and the check that first saw it.
@@ -162,17 +163,13 @@ public static class OrderChanges
     // A trade a check of the session read rising past its take-profit, said by its close; never a difference.
     public const string RoseOver = "rose-over";
 
-    // How every account sells, which the Orders page states in place of telling the reader to place its exits as orders.
-    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
-    public const string CloseExits = "This account sells at the next open after a close past the stop or the take-profit. To trade as it does, watch the close and sell at the next open; a sell order placed at these prices would fill during the day and trade differently from the account.";
-
     // The lists in the order the section and the message draw them, each with its heading.
     public static IReadOnlyList<(string List, string Heading)> Lists { get; } =
     [
         (NewOrders, "New orders: place these"),
         (Filled, "Filled today: their exits"),
         (Sold, "Sold today"),
-        (RoseOver, "Rose past its take-profit during the day: sells only after a close at or above it, at the next open"),
+        (RoseOver, "Rose past its take-profit during the day: sells only after a close at or above it"),
         (Ended, "Expired or cancelled: remove these"),
         (CouldFill, "Could fill tomorrow"),
     ];
@@ -702,7 +699,7 @@ public static class OrderChanges
 
         var made = (shares * (sale - trade.Buy)) - (shares * (trade.RoundTrip ?? 0m));
 
-        return $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {(made < 0m ? "-" : "+")}${Price(Math.Abs(made))}";
+        return $"{shares.ToString("#,0", CultureInfo.InvariantCulture)} shares, {SignedFigure.Of(made, SignedFigure.Money)}";
     }
 
     // The first night an account places no order for a stock it holds or waits on.
@@ -738,11 +735,14 @@ public static class OrderChanges
     // The close of a line where a check read a take-profit reached, the stock closed at or over it and its account did not sell.
     public const string NotSetToSell = ", and its account did not set it to sell at tomorrow's open";
 
+    // The same line of a book, which sells at that close.
+    public const string NotSoldAtThatClose = ", and its account did not sell it at that close";
+
     // A line of the night's order changes saying its bars did not act where a check read a price reached, which the account
     // audit holds to the walk's four reasons; a line naming a fill is not one.
     // see: The account audit holds each order and trade to the first session its prices as traded cross its price, and each line saying the bars did not act names one of the walk's four reasons
     public static bool SaysTheBarsDidNotAct(string words) =>
-        words.EndsWith(BarsDidNotFill, StringComparison.Ordinal) || words.EndsWith(NotSetToSell, StringComparison.Ordinal);
+        words.EndsWith(BarsDidNotFill, StringComparison.Ordinal) || words.EndsWith(NotSetToSell, StringComparison.Ordinal) || words.EndsWith(NotSoldAtThatClose, StringComparison.Ordinal);
 
     // Where the 4:30 pm check read an order otherwise than the night: one it read filled that the night's bars did not fill, one
     // the night's walk filled on an earlier session's bar, and one the night filled that it did not read, each by name.
@@ -752,12 +752,18 @@ public static class OrderChanges
         foreach (var index in indices)
         {
             var buying = PlannedTrades.LiveBuying(index.Planned).ToArray();
-            var read = checks.Where(check => check.Index == index.Index).ToArray();
+            var watched = checks.Where(check => check.Index == index.Index).ToArray();
 
-            foreach (var check in read)
+            foreach (var check in watched)
             {
+                // A stock the check read no quote for says nothing about the night's fill, so it is no difference either way.
+                if (check.Low is not { } low)
+                {
+                    continue;
+                }
+
                 var filled = buying.FirstOrDefault(row => row.Ticker == check.Ticker && row.Listed == check.Listed && row.FilledOn is { } on && on <= night);
-                var seen = $"{check.Ticker}, {check.Who}: the 4:30 pm check read its low at ${Price(check.Low)}, at or under its buy at ${Price(check.Price)}";
+                var seen = $"{check.Ticker}, {check.Who}: the 4:30 pm check read its low at ${Price(low)}, at or under its buy at ${Price(check.Price)}";
 
                 if (filled is null)
                 {
@@ -770,7 +776,7 @@ public static class OrderChanges
                 }
             }
 
-            foreach (var row in buying.Where(row => row.FilledOn == night && !read.Any(check => check.Ticker == row.Ticker && check.Listed == row.Listed)))
+            foreach (var row in buying.Where(row => row.FilledOn == night && !watched.Any(check => check.Ticker == row.Ticker && check.Listed == row.Listed)))
             {
                 var who = SetupNames.WhoOf(row.Family, index.Name);
 
@@ -785,8 +791,10 @@ public static class OrderChanges
     // it and that its account neither sold nor set to sell is named where the night and the check differ. A trade is read off
     // its own account, by who placed it and the night that listed it, so no other account's sale of the same stock, an earlier
     // revision's among them, silences its line. The picker's walk keeps no night its exit fired on, so its trade is read off
-    // that close, which is what sells it.
+    // that close, which is what sells it. A book sells at that close, the whole or the half its exit sells there, so one holding
+    // the rest after its half is no difference, and one that sold neither is.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
     static IEnumerable<OrderChange> Unsold(DateOnly night, IReadOnlyList<IndexOrders> indices, IReadOnlyList<ReachedRow> reached)
     {
         foreach (var row in reached.Where(row => row.Kind == Quotes.ReachChecks.TakeProfit))
@@ -826,6 +834,12 @@ public static class OrderChanges
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {PickerSells(picked[0], night)}");
             }
+            else if (SetupNames.IsBook(row.Who))
+            {
+                yield return trades.Select(trade => trade.HalfSoldOn).FirstOrDefault(sold => sold <= night) is { } half
+                    ? new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: {HalfSold(half, night)}")
+                    : new OrderChange(Differs, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it" + NotSoldAtThatClose);
+            }
             else if (trades.Any(trade => trade.FiredOn == night || trade.Ended > night))
             {
                 yield return new OrderChange(RoseOver, row.Index, row.Who, row.Ticker, $"{rose}; closed at ${Price(closed)}, at or over it: sells at tomorrow's open");
@@ -840,26 +854,35 @@ public static class OrderChanges
     // What a picker's trade does after a close at or over its take-profit: a plan selling the whole sells at tomorrow's open; one
     // selling half there and trailing the rest sells half, and holds the rest where its half has sold already.
     static string PickerSells(PaperTrade trade, DateOnly night) =>
-        trade.HalfSoldOn is { } sold && sold <= night ? $"half sold on {Day(sold)}, the rest still held"
+        trade.HalfSoldOn is { } sold && sold <= night ? HalfSold(sold, null)
         : trade.Trail is not null ? "half of it sells at tomorrow's open"
         : "sells at tomorrow's open";
 
+    // A trade whose half has sold, the rest still held: a book's half sold tonight sold at tonight's close.
+    static string HalfSold(DateOnly sold, DateOnly? night) =>
+        sold == night ? "half sold at that close, the rest still held" : $"half sold on {Day(sold)}, the rest still held";
+
     // A trade with no take-profit says how it sells instead: its stop raised as the price climbs, its own exit signal, or its
-    // time limit.
-    // A book's holding sells at the close past its stop or its take-profit, as its book sells it, and never at the next open.
+    // time limit; a book's that has sold half says so and what sells the rest.
+    // see: One function states how an account sells and every page states an exit by it
     // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
-    public static string Exits(PaperTrade trade) =>
-        (trade.Stop ?? trade.ExitStop, trade.Target) switch
+    public static string Exits(PaperTrade trade)
+    {
+        var book = trade.BookHoldings is not null;
+        var sells = "sells " + HowItSells.Once(book);
+
+        return (trade.Stop ?? trade.ExitStop, trade.Target) switch
         {
-            ({ } stop, { } target) when trade.BookHoldings is not null => $"sells at the close of a day that closes below ${Price(stop)} or at or above ${Price(target)}",
-            ({ } stop, null) when trade.BookHoldings is not null => $"sells at the close of a day that closes below ${Price(stop)}, with no take-profit",
-            ({ } stop, { } target) => $"sells at the next open after a close below ${Price(stop)} or at or above ${Price(target)}",
-            ({ } stop, null) when trade.Trail is not null => $"sells at the next open after a close below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
-            ({ } stop, null) when trade.Exit is not null => $"sells at the next open after a close below ${Price(stop)} or on its own exit signal, with no take-profit",
-            ({ } stop, null) => $"sells at the next open after a close below ${Price(stop)} or by its time limit, with no take-profit",
-            (null, { } target) => $"sells at the next open after a close at or above ${Price(target)}; it has no stop",
+            ({ } stop, null) when book && trade.HalfSoldOn is { } half => $"half sold on {Day(half)}; the rest {sells} below ${Price(stop)}",
+            ({ } stop, { } target) => $"{sells} below ${Price(stop)} or at or above ${Price(target)}",
+            ({ } stop, null) when book => $"{sells} below ${Price(stop)}, with no take-profit",
+            ({ } stop, null) when trade.Trail is not null => $"{sells} below ${Price(stop)}, a stop raised as the price climbs and never lowered, with no take-profit",
+            ({ } stop, null) when trade.Exit is not null => $"{sells} below ${Price(stop)} or on its own exit signal, with no take-profit",
+            ({ } stop, null) => $"{sells} below ${Price(stop)} or by its time limit, with no take-profit",
+            (null, { } target) => $"{sells} at or above ${Price(target)}; it has no stop",
             _ => "it places no stop and no take-profit; its book sells it at a reshuffle",
         };
+    }
 
     // Why a sale came: from the operator's answers of 2026-11-28, item 4, a trailing trade's trailing stop where it sold above
     // its first stop or a night stored its stop above that, with the stop stored the night before its sale fired; its stop
@@ -899,10 +922,16 @@ public static class OrderChanges
         var why = PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
             ? trailing
             : known
-            ?? ((trade.Stop ?? trade.ExitStop) is { } stop && sale <= stop ? "its stop"
+            ?? ((trade.Stop ?? trade.ExitStop) is { } stop && (book ? trade.RestSale ?? sale : sale) <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
             : "its time limit");
+
+        // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is.
+        if (book && trade is { HalfSoldOn: { } first, HalfSale: { } part })
+        {
+            return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
+        }
 
         return trade.HalfSoldOn is { } halfOn && trade.HalfSale is { } half
             ? $"its take-profit for half, at ${Price(half)} on {Day(halfOn)}, and {why} for the rest" + (trade.RestSale is { } rest ? $", at ${Price(rest)}" : string.Empty)

@@ -34,7 +34,7 @@ public static class MainScreens
         nights.Count == 0 ? DateOnly.MaxValue : nights.OrderDescending().Take(SiteSweep.ReachedDays + 1).Min();
 
     // Each screen's address in the app: those the menu opens on each index, one stock's page on each index, whose drawing reads what
-    // every stock's page there shares, then each night's, the newest first and its Home first among them, since a night's screens
+    // every stock's page there shares, then each night's, the newest first and each index's Home beside its Plans, since the two
     // read the same rows.
     public static IReadOnlyList<string> Addresses(IReadOnlyList<DateOnly> nights, IReadOnlyDictionary<string, string>? stocks = null)
     {
@@ -48,8 +48,8 @@ public static class MainScreens
             .. Universes.Offered.Where(index => stocks?.ContainsKey(index.Code) == true).Select(index => SiteSweep.OnIndex(SinglePageApp.ChartRoute + stocks![index.Code], index)),
             .. dated.SelectMany(day => (string[])
             [
-                SinglePageApp.HomeNightRoute + day,
-                .. Universes.Offered.Select(index => SiteSweep.OnIndex(SinglePageApp.NightRoute + day, index)),
+                // see: An earlier night's Home is drawn ahead and swept on every index, since its night picker opens the index being read
+                .. Universes.Offered.SelectMany(index => new[] { SiteSweep.OnIndex(SinglePageApp.HomeNightRoute + day, index), SiteSweep.OnIndex(SinglePageApp.NightRoute + day, index) }),
                 SinglePageApp.RunRoute + day,
             ]),
         ];

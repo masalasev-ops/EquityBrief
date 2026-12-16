@@ -26,6 +26,10 @@ public static class StatusScreen
 
     public const string SchedulerKey = "scheduler";
 
+    public const string ShortChecksKey = "checks-short";
+
+    public const string ShortChecksWhat = "The session's checks of every order and trade";
+
     // Where the Run page leaves the night it read for the board's row of it.
     public const string NightItem = "status-board-night";
 
@@ -46,9 +50,24 @@ public static class StatusScreen
         DateTimeOffset now,
         TimeZoneInfo zone,
         NightDrawn? drawn = null,
-        IReadOnlyDictionary<SiteSweepResult, string>? sweepMergedSince = null)
+        IReadOnlyDictionary<SiteSweepResult, string>? sweepMergedSince = null,
+        IReadOnlyList<ShortCheck>? shortChecks = null)
     {
         var rows = new List<StatusRow>();
+
+        // A check of the session that ran out of quotes, until a later day's checks ask about every stock they watch.
+        // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
+        if (shortChecks is [.., var newest])
+        {
+            rows.Add(new StatusRow(
+                ShortChecksKey,
+                ShortChecksWhat,
+                Capitalised(Core.Quotes.ReachChecks.Words(newest.Slot)) + " on " + newest.Day.ToString("d MMM", CultureInfo.InvariantCulture),
+                newest.Words,
+                "The next trading day at " + Core.Quotes.ReachChecks.Words(Core.Quotes.ReachChecks.Slots[0]),
+                true,
+                string.Concat(shortChecks.Select(check => "<p>" + WebUtility.HtmlEncode($"The {Core.Quotes.ReachChecks.Words(check.Slot)} check on {check.Day.ToString("d MMM", CultureInfo.InvariantCulture)}: {check.Words[..1].ToLowerInvariant()}{check.Words[1..]}. Orders waiting are asked about first, then trades with a take-profit, then those with a stop alone; a stock not asked about is read by the night, which is the record of every fill and sale.") + "</p>"))));
+        }
 
         foreach (var notice in notices)
         {

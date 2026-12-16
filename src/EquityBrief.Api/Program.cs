@@ -2199,10 +2199,28 @@ app.MapGet("/screens/tonight/{night?}", async (string? night, HttpRequest reques
     var failed = !newest || copying ? null : await read.PickerFailedAsync();
     var open = newest ? await PickerOpenLineAsync(read, within) : string.Empty;
 
-    return screen is Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn
-        ? Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, (failed is { } why ? SinglePageApp.PickerNotRunLine(why, within) : SinglePageApp.PickerTonightLine(PickedTonight(await read.JudgeRunsAsync(), await read.JudgePicksAsync(), within.Code, await read.NewestNightAsync()), within)) + open), drawn.ContentType)
-        : screen;
+    if (screen is not Microsoft.AspNetCore.Http.HttpResults.ContentHttpResult drawn)
+    {
+        return screen;
+    }
+
+    var (runs, picks, newestNight) = (await read.JudgeRunsAsync(), await read.JudgePicksAsync(), await read.NewestNightAsync());
+
+    // see: An earlier night's Plans says how many the AI stock picker picked that night and never that it has yet to pick
+    var line = failed is { } why ? SinglePageApp.PickerNotRunLine(why, within)
+        : !newest && DateOnly.TryParseExact(night, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var past) && past < newestNight
+            ? SinglePageApp.PickerNightLine(PickedOn(runs, picks, within.Code, past), past, within)
+            : SinglePageApp.PickerTonightLine(PickedTonight(runs, picks, within.Code, newestNight), within);
+
+    return Results.Content(SinglePageApp.AfterGlance(drawn.ResponseContent ?? string.Empty, line + open), drawn.ContentType);
 });
+
+// How many the AI stock picker picked on an index on an earlier night, off the newest run of the version running that night;
+// none where it did not pick that night.
+static int? PickedOn(IReadOnlyList<JudgeRunRow> runs, IReadOnlyList<JudgePickRow> picks, string index, DateOnly night) =>
+    runs.Where(run => !run.Replayed && run.Index == index && run.Session == night && run.Standing is null or "running").MaxBy(run => run.RunId, StringComparer.Ordinal) is { } ran
+        ? picks.Count(pick => pick.RunId == ran.RunId && pick.InQuarter)
+        : null;
 
 // How many the AI stock picker picked on an index on the newest night: the picks of the newest run of the index's running
 // version where that run is of the newest night, none where it has not run, and no count where its newest run is of an
@@ -3947,18 +3965,18 @@ async Task<IResult> HomeAsync(
 // its winning trades as a breakout idea's record reads them.
 async Task<IReadOnlyDictionary<string, (EquityBrief.Core.Cards.PaperProgress Progress, EquityBrief.Core.Cards.PaperWinners Winners)>> PaperProgressAsync(ReadApi read, UniverseChoice reading, DateOnly night)
 {
-    // An order no price filled counts toward no rule's record.
+    // An order no price filled counts toward no rule's record, and nor does a trade its account bought while it held the stock,
+    // which the account's own walk marks: the accounts are read under the settings every page reads them under, worked once.
     // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-    var sources = (await read.PaperSourcesAsync(reading.Code, reading.Name, reading == Universes.Large, night, yours: !copying)).Accounts;
+    // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+    var worked = await read.PaperWorkedAsync(reading.Code, reading.Name, reading == Universes.Large, night, StatusSettings(), yours: !copying);
 
-    return sources
-        .Where(account => account.Standing is PaperAccountView.Live or PaperAccountView.Provisional)
-        .GroupBy(account => account.Family, StringComparer.Ordinal)
+    return worked.Views
+        .Where(view => view.Standing is PaperAccountView.Live or PaperAccountView.Provisional && view.Progress is not null)
+        .GroupBy(view => view.Family, StringComparer.Ordinal)
         .ToDictionary(
             group => group.Key,
-            group => (
-                EquityBrief.Core.Cards.PaperAccount.Progress(group.First().Book, [.. group.First().Trades.Select(one => one.Trade)], group.First().Since, night),
-                EquityBrief.Core.Cards.PaperAccount.Winners(group.First().Trades)),
+            group => (group.First().Progress!, group.First().Winners),
             StringComparer.Ordinal);
 }
 
@@ -4084,7 +4102,10 @@ async Task<EquityBrief.Web.App.JudgeView> JudgeBuiltAsync(ReadApi read, EquityBr
 EquityBrief.Core.Cards.AccountSettings StatusSettings() =>
     (copying ? null : EquityBrief.Core.Cards.AccountFile.Read(app.Services.GetRequiredService<StoreLocation>().DataRoot)) ?? EquityBrief.Core.Cards.AccountSettings.Example;
 
-async Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings)
+Task<PaperAccounts> PaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings) =>
+    read.AccountsAsync(reading.Code, night, settings, StatusSettings(), copying, () => WorkPaperAccountsAsync(read, reading, night, settings));
+
+async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice reading, DateOnly night, EquityBrief.Core.Cards.AccountSettings? settings)
 {
     // The accounts worked by the core's one function over the one reader, as the worker works them.
     // see: Paper trading's accounts and a heavyweight's standing tonight are worked by one function in the core when a page is read
@@ -5733,7 +5754,7 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         mergedSince[standing] = StatusScreen.MergedSince(built, StatusScreen.Running(), standing.Reach);
     }
 
-    var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince);
+    var board = StatusScreen.Rows(schedule, notices, proofs, sweeps, clock.UtcNow, clock.SessionZone, run ? new StatusScreen.NightDrawn(night, content) : null, mergedSince, run ? await read.ShortChecksAsync() : null);
     var first = MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.FirstNeedingALook(board));
 
     // On the Run page, the morning the picker failed for the newest night, the failure; and when that night's last paper version

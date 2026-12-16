@@ -129,7 +129,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("waits for your word", whole, StringComparison.Ordinal);
         Assert.DoesNotContain("Waiting for you", whole, StringComparison.Ordinal);
         Assert.Contains("Nothing needs you this month.", whole, StringComparison.Ordinal);
-        Assert.Contains("You approved one change on October 9, 2026. It runs from the next night.", whole, StringComparison.Ordinal);
+        Assert.Contains("You approved one change on 9 Oct 2026. It runs from the next night.", whole, StringComparison.Ordinal);
         Assert.Contains("one beat luck and you have decided on it", whole, StringComparison.Ordinal);
         Assert.Contains("one passed, and you have decided on it.", whole, StringComparison.Ordinal);
         Assert.Contains("data-result=\"changed\">Changed</td>", whole, StringComparison.Ordinal);

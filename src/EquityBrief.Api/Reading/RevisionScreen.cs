@@ -348,13 +348,13 @@ public static class RevisionScreen
         {
             var standing = register.LastOrDefault(row => row.Event == EquityBrief.Core.Candidates.CandidateFamily.Registered && string.Equals(row.Candidate, source.Words, StringComparison.Ordinal));
 
-            var rows = PlanRows(source.Family, index, standing);
+            var rows = PlanRows(source.Family, index, standing, source.Revisions.LastOrDefault()?.From);
 
             plans[source.Key] = source.Standing == PaperAccountView.Live && standing is not null && Planned(standing) ? rows with { Profit = rows.Profit + ChosenExit } : rows;
 
             foreach (var revision in source.Revisions.Take(Math.Max(0, source.Revisions.Count - 1)))
             {
-                plans[EarlierKey(source.Key, revision.Number)] = PlanRows(source.Family, index, register.FirstOrDefault(row => row.Id == revision.Registration));
+                plans[EarlierKey(source.Key, revision.Number)] = PlanRows(source.Family, index, register.FirstOrDefault(row => row.Id == revision.Registration), revision.From);
             }
         }
 
@@ -375,10 +375,13 @@ public static class RevisionScreen
     }
 
     // A revision's plan in five plain rows, read from its registration: what it looks for, how it buys, when it sells at a
-    // loss, when it takes profit and its time limit, the take-profit row naming the one way its trades take profit.
+    // loss, when it takes profit and its time limit, the take-profit row naming the one way its trades take profit. A book's says
+    // it sells at the close, and that it buys in its range where the revision started on or after the first ranged night.
     // see: A trade under a plan names the one exit its walk sells by on every page, read from its plan and never from a stored target
-    public static PlanRowsView PlanRows(string family, string index, CandidateRow? row)
+    // see: One function states how an account sells and every page states an exit by it
+    public static PlanRowsView PlanRows(string family, string index, CandidateRow? row, DateOnly? from = null)
     {
+        var sells = HowItSells.AsOpening(HowItSells.IsBook(family));
         var parameters = row is null ? new Dictionary<string, double>() : EquityBrief.Core.Candidates.CandidateEvaluator.Read(row.Parameters);
         var chips = row is null ? [] : RuleRegister.ChipsOf(row);
         EquityBrief.Core.Loop.PlanCombination? plan;
@@ -394,21 +397,22 @@ public static class RevisionScreen
         var looksFor = LooksFor(family);
         string? Chip(string key) => chips.FirstOrDefault(chip => chip.Key == key)?.Words;
 
-        if (family is EquityBrief.Core.Families.HeavyweightRule.Name or EquityBrief.Core.Families.QualityRule.Name or EquityBrief.Core.Families.ImprovingRule.Name)
+        if (HowItSells.IsBook(family))
         {
             var exit = EquityBrief.Core.Loop.BookExits.Of(family, index);
+            var raised = family == EquityBrief.Core.Families.HeavyweightRule.Name ? "the close it was chosen at" : "that price";
 
             return new PlanRowsView(
                 looksFor,
-                "At the open the day after it is chosen.",
-                FormattableString.Invariant($"At the next open after a close {exit.Moves:0.##} typical daily moves under the price it paid."),
+                from >= EquityBrief.Core.Loop.BookRanges.From ? RangedBuy : "At the open the day after it is chosen.",
+                FormattableString.Invariant($"{sells} {exit.Moves:0.##} typical daily moves under the price it paid."),
                 exit.Half
-                    ? FormattableString.Invariant($"Half at the next open after a close {exit.Multiple:0.##} times the risk above the price it paid, its stop then moved up to that price; the other half when it leaves the holdings.")
+                    ? FormattableString.Invariant($"Half {HowItSells.Once(true)} {exit.Multiple:0.##} times the risk above the price it paid, its stop then moved up to {raised}; the other half at that stop, or when it leaves the holdings.")
                     : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Turned
-                        ? FormattableString.Invariant($"At the next open after a close at the nearest price above the one it paid where it turned down before, or {exit.Multiple:0.##} times the risk above where none stands.")
+                        ? FormattableString.Invariant($"{sells} at the nearest price above the one it paid where it turned down before, or {exit.Multiple:0.##} times the risk above where none stands.")
                         : exit.Placing == EquityBrief.Core.Loop.TakeProfitPlacing.Beyond
-                            ? FormattableString.Invariant($"At the next open after a close at the first price it turned down at {exit.Multiple:0.##} times the risk or more above the price it paid, or {exit.Multiple:0.##} times the risk where none stands.")
-                            : FormattableString.Invariant($"At the next open after a close {exit.Multiple:0.##} times the risk above the price it paid."),
+                            ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above the price it paid, or {exit.Multiple:0.##} times the risk where none stands.")
+                            : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above the price it paid."),
                 family == EquityBrief.Core.Families.ImprovingRule.Name
                     ? "Otherwise it sells when a filing drops it below its hold score, or after " + (Chip(EquityBrief.Core.Candidates.ImprovingCandidate.HoldParameter) ?? "its sessions") + "."
                     : "Otherwise it sells when it no longer qualifies at the reshuffle.");
@@ -425,16 +429,20 @@ public static class RevisionScreen
                 looksFor,
                 "At the open the day after it is picked.",
                 family == EquityBrief.Core.Families.DipRule.Name
-                    ? "At the next open after a close under its stop: " + (Chip("stop") ?? "its own stop") + "."
-                    : "At the next open after a close under the stop its setup placed when it was picked.",
+                    ? sells + " under its stop: " + (Chip("stop") ?? "its own stop") + "."
+                    : sells + " under the stop its setup placed when it was picked.",
                 family == EquityBrief.Core.Families.DipRule.Name
                     ? "At the next open after " + (Chip("exit") ?? "its own exit") + "."
-                    : "At the next open after a close at the price its setup placed to take profit at when it was picked" + (Chip("target") is { } target ? ", " + target.Replace("target ", string.Empty, StringComparison.Ordinal) : string.Empty) + ".",
+                    : sells + " at the price its setup placed to take profit at when it was picked" + (Chip("target") is { } target ? ", " + target.Replace("target ", string.Empty, StringComparison.Ordinal) : string.Empty) + ".",
                 limit);
         }
 
         return new PlanRowsView(looksFor, Buys(plan), Loss(plan), Profit(plan, family, Chip("exit")), limit);
     }
+
+    // How a book's running revision buys: in the range its card and its order place, from the close it was chosen at.
+    // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
+    public static string RangedBuy { get; } = FormattableString.Invariant($"At the open the day after it is chosen, where it opens no more than {EquityBrief.Core.Loop.BookRanges.Widths.Ceiling:0.##} typical daily moves above that night's close. If it opens higher, an order waits at that price for {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days. If it opens more than {EquityBrief.Core.Loop.BookRanges.Widths.Floor:0.##} under the close, it buys nothing.");
 
     // What a family's rule looks for, in one plain sentence naming no setting and no sale: its plan's rows say how it buys and
     // sells, and a variant's sentence what it changes.

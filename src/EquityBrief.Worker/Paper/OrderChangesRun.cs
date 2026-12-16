@@ -291,7 +291,8 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         }
     }
 
-    // The orders the newest 4:30 pm check of the session read as filled, none where no check ran on it.
+    // The orders the newest 4:30 pm check of the session read as filled and those it read no quote for, none where no check ran
+    // on it.
     async Task<IReadOnlyList<FillCheckRow>?> ChecksAsync(DateOnly night, CancellationToken cancellation)
     {
         await using var connection = await OpenAsync(cancellation);
@@ -309,14 +310,10 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         {
             ran = true;
 
-            if (read.IsDBNull(5))
-            {
-                continue;
-            }
+            var price = Money.FromStorage(read.GetString(4));
+            decimal? low = read.IsDBNull(5) ? null : Money.FromStorage(read.GetString(5));
 
-            var (price, low) = (Money.FromStorage(read.GetString(4)), Money.FromStorage(read.GetString(5)));
-
-            if (low <= price)
+            if (low is null || low <= price)
             {
                 rows.Add(new FillCheckRow(read.GetString(0), read.GetString(1), read.GetString(2), Day(read.GetString(3)), price, low));
             }

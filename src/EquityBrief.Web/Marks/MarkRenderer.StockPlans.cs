@@ -89,9 +89,9 @@ public sealed partial class MarkRenderer
 {
     public const string NoLivePlan = "No plan or trade on any account.";
 
-    // How a card states its exits: each sells at the next open after a close past it.
-    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
-    public const string StockCardExits = "Sells at the next open after a close below its stop · at or above its take-profit";
+    // How a card states its exits, as the account that holds it sells.
+    // see: One function states how an account sells and every page states an exit by it
+    public static string StockCardExits(bool book) => "Sells " + Core.Paper.HowItSells.Once(book) + " below its stop · at or above its take-profit";
 
     public const string OwnPlanHeading = "If you want in: a plan of its own, not a rule's";
 
@@ -154,7 +154,7 @@ public sealed partial class MarkRenderer
         html.Append("<dl>");
         html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
         html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
-        html.Append(Formatted($"<dt>{StockCardExits}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
+        html.Append(Formatted($"<dt>{StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
         html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
         html.Append(plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.Length > 0 ? Formatted($"<dt>It came to</dt><dd class=\"{plan.Hue ?? string.Empty}\">{Escaped(plan.Result)}</dd>") : string.Empty);
         html.Append("</dl>");

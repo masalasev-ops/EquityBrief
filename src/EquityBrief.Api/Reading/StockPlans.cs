@@ -342,7 +342,7 @@ public static class StockPlans
 
                 return (
                     $"Bought {Day(state.BoughtOn!.Value)} at ${Dollars(state.Paid!.Value)}, sold {Day(state.On!.Value)} at ${Dollars(state.SoldAt!.Value)}{(state.Reason is { } why ? " " + OrderChanges.SoldOn(why) : string.Empty)}",
-                    risked is { } each ? (each >= 0 ? "+$" : "-$") + Math.Abs(each).ToString("0.00", CultureInfo.InvariantCulture) + " per $1 risked" : Signed(made),
+                    risked is { } each ? Core.SignedFigure.Of(each, Core.SignedFigure.Cents) + " per $1 risked" : Signed(made),
                     made >= 0 ? "gain" : "loss");
 
             case OrderStatus.Expired or OrderStatus.Cancelled:
@@ -367,7 +367,7 @@ public static class StockPlans
         }
     }
 
-    static string Signed(double share) => (share >= 0 ? "+" : "-") + Math.Abs(share * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    static string Signed(double share) => Core.SignedFigure.Of(share * 100, "0.0") + "%";
 
     static string Dollars(decimal price) => price.ToString("#,##0.00", CultureInfo.InvariantCulture);
 

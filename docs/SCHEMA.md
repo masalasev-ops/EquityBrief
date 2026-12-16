@@ -1662,7 +1662,7 @@ Grain: one row per sums run, index, family, half and take-profit level, from 24.
 | `level` | INTEGER | the level's place, 0 the one the rule trades |
 | `multiple` | REAL | the multiple of the risk the level takes profit at; null where the plan names none or sells in three fixed parts |
 | `counted` | INTEGER | the picks the figures are over, a book's months |
-| `close_edge` | REAL | the mean result less the benchmark selling at the next open after a close at or above the take-profit, a statistic; null at every level but the rule's own, and where nothing is counted |
+| `close_edge` | REAL | the mean result less the benchmark selling after a close at or above the take-profit as its account sells, a book at that close and every other at the next open, a statistic; null at every level but the rule's own, and where nothing is counted |
 | `day_edge` | REAL | the same selling at the take-profit during the day, a statistic; null where nothing is counted |
 | `in_the_day` | INTEGER | the trades that sold any part during a day |
 | `held_both` | INTEGER | the trades that ended on a day whose range held both the stop and the take-profit, counted as stopped |

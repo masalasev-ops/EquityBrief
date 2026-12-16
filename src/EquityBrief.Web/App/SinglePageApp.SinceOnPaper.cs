@@ -92,5 +92,5 @@ public sealed partial class SinglePageApp
     }
 
     static string Percent(double? fraction) =>
-        fraction is { } made ? (made >= 0 ? "+" : "-") + Math.Abs(made * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%" : "none yet";
+        fraction is { } made ? Core.SignedFigure.Of(made * 100, "0.0") + "%" : "none yet";
 }

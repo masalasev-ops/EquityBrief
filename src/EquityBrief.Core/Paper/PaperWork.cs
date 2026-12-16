@@ -62,7 +62,9 @@ public static class PaperWork
     // see: A night run again for the newest session reads the register as it stands when it runs where the operator says so, and its page reads the rules that run read
     public static async Task<PaperSources> SourcesAsync(IPaperReads reads, string code, string name, bool large, DateOnly night, bool yours = true)
     {
-        var rows = await reads.PaperRowsAsync(code);
+        // A half a book sold after the night read had not sold on it.
+        // see: A book's half sale is read by every page, check and order off the holding it is stored on
+        IReadOnlyList<PaperRow> rows = [.. (await reads.PaperRowsAsync(code)).Select(row => row.AsOf(night))];
 
         // A live rule's trade under a plan buying at a price drawn as its plan made it.
         // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first

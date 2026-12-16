@@ -844,7 +844,7 @@ public static class PaperBooks
     // see: A trade's entry is priced at the next session's open by a fill step of its own, and no rule's version moves because of it
     static IReadOnlyList<(PaperTrade, double?)> Of(IEnumerable<PaperRow> rows) =>
     [
-        .. rows.Where(row => row.Fill is not null && row.FilledOn is not null).Select(row => (new PaperTrade(
+        .. rows.Where(row => row.Fill is not null && row.FilledOn is not null).Select(row => (HalfSold(row, new PaperTrade(
             row.Ticker,
             row.FilledOn!.Value,
             row.Fill!.Value,
@@ -865,8 +865,26 @@ public static class PaperBooks
             row.Book ? row.Reason : null,
             row.Exit,
             row.RiskMoves,
-            FiredOn: row.FiredOn) { ExitStop = row.ExitStop, Uncompared = row.Edge is null ? row.Uncompared : null }, row.Result)),
+            FiredOn: row.FiredOn) { ExitStop = row.ExitStop, Uncompared = row.Edge is null ? row.Uncompared : null }), row.Result)),
     ];
+
+    // A book's trade whose half has sold: its take-profit is used, and what it still holds sells at the raised stop alone.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    static PaperTrade HalfSold(PaperRow row, PaperTrade trade) =>
+        row is { Book: true, HalfSoldOn: { } on, Target: { } used }
+            ? trade with { HalfSoldOn = on, HalfSale = used, Target = null, FirstStop = row.ExitStop, ExitStop = PaperRow.StopAfterHalf(row.Family, row.Entry, row.Fill!.Value), RestSale = trade.Sale is { } sale ? RestOf(row, used, sale) : null }
+            : trade;
+
+    // The close the rest of such a trade sold at, read back from its stored result, which counts half of it at the take-profit:
+    // the sector heavyweights count both halves over the close they chose it at, and the other books the half sold first over
+    // their buy.
+    static decimal RestOf(PaperRow row, decimal used, decimal sale)
+    {
+        var buy = row.Fill!.Value;
+        var first = row.Family == HeavyweightRule.Name ? used - buy : row.Entry * ((used / buy) - 1m);
+
+        return Math.Round(buy + (2m * (sale - buy)) - first, 4);
+    }
 
     // The stocks a list or a book kept that no fill bought: waiting on their next session's open, or holding none for the
     // reason the fill step stored.
@@ -1034,7 +1052,9 @@ public static class PaperBooks
             var walked = settings is { } held && account.Since is { } from
                 ? PaperAccount.Walk(account.Standing == PaperAccountView.You ? held : held with { PositionCap = PaperAccount.AccountCap }, [.. account.Trades.Select(one => one.Trade)], [.. sessions.Where(session => session >= from && session <= night)], close, fund, OrderChanges.OneHoldingFrom, account.Unbought, leaveOutHeldTwice: LeavesOutHeldTwice(account.Standing))
                 : null;
-            var ended = account.Trades.Count(one => one.Trade.Ended is not null);
+            // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+            var results = PaperAccount.InResults(account.Trades, walked);
+            var ended = results.Count(one => one.Trade.Ended is not null);
             var months = account.Since is { } first ? RuleVerdict.MonthsBetween(first, night) : 0;
             PaperYearView[] tested = test is null
                 ? []
@@ -1065,7 +1085,7 @@ public static class PaperBooks
                 account.Standing == PaperAccountView.You ? null : RuleVerdict.TooFew(account.Book, ended, months),
                 account.Since,
                 test?.Adjusted,
-                RuleVerdict.CountLine(account.Book, account.Trades.Count, ended, months, account.Standing == PaperAccountView.You),
+                RuleVerdict.CountLine(account.Book, results.Count, ended, months, account.Standing == PaperAccountView.You),
                 account.Version,
                 account.Earlier?.Count ?? 0,
                 account.Short,
@@ -1077,7 +1097,7 @@ public static class PaperBooks
                 test?.Counted,
                 [.. tested.Select(year => PaperAccount.Year(year.Year, year.Complete, year.Units, year.Total, year.ComparedTotal))],
                 test?.Adjusted is { } adjusted ? PaperAccount.Luck(adjusted) : null,
-                account.Standing == PaperAccountView.You ? null : PaperAccount.Progress(account.Book, own, account.Since, night),
+                account.Standing == PaperAccountView.You ? null : PaperAccount.Progress(account.Book, [.. results.Select(one => one.Trade)], account.Since, night),
                 open,
                 closed,
                 account.ReadsReleases ? ToneNote : null)
@@ -1085,6 +1105,7 @@ public static class PaperBooks
                 JudgedFrom = account.JudgedFrom,
                 VersionFrom = account.VersionFrom,
                 Tested = test?.Rule,
+                Winners = PaperAccount.Winners(results),
                 Reach = account.Reach,
                 Revisions = account.Revisions,
                 Differences = account.Differences,

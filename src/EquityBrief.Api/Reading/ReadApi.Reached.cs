@@ -5,6 +5,9 @@ using EquityBrief.Web.App;
 
 namespace EquityBrief.Api.Reading;
 
+// A check of the session that asked about fewer stocks than it watches, in the words the Run page says it.
+public sealed record ShortCheck(DateOnly Day, TimeOnly Slot, string Words);
+
 // What Reached today reads: the day shown, the current day unless one is chosen, the current day being the newest the checks
 // read, so a day's rows stay until the next trading day's first check; every check of that day on one index, each order and
 // trade by what it watched, who placed it, its stock and its night; the check that first saw a buy price or a take-profit
@@ -22,6 +25,36 @@ public sealed partial class ReadApi
         FROM reach_check r
         WHERE r.session_date = $day AND r.index_code = $index
         ORDER BY r.slot, r.run_id;";
+
+    const string ChecksAsked = @"
+        SELECT session_date, slot, COUNT(DISTINCT ticker), COUNT(DISTINCT CASE WHEN asked = 1 THEN ticker END) FROM reach_check
+        WHERE session_date = (SELECT MAX(session_date) FROM reach_check)
+        GROUP BY session_date, slot, run_id
+        ORDER BY slot, run_id;";
+
+    // Each check of the newest day any check read that asked about fewer stocks than it watches, which the Run page says.
+    // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
+    public async Task<IReadOnlyList<ShortCheck>> ShortChecksAsync()
+    {
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = ChecksAsked;
+
+        var rows = new List<ShortCheck>();
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            if (ReachChecks.ShortWords(reader.GetInt32(2), reader.GetInt32(3)) is { } words)
+            {
+                rows.Add(new ShortCheck(DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture), ReachChecks.SlotOf(reader.GetString(1)), words));
+            }
+        }
+
+        return rows;
+    }
 
     // How many trading days before the current day the read-only copy holds.
     public const int CopyDays = 20;

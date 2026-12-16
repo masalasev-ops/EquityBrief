@@ -679,8 +679,9 @@ public sealed partial class MarkRenderer
         [
             ("Setup", Capitalised(SetupOf(card.Family)) + FormattableString.Invariant($", picked on {pick.Night:d MMM yyyy}")),
             ("Fill", pick.Buy is { } fill ? Price(fill) + (pick.FilledOn is { } on ? pick.UnderPlan ? FormattableString.Invariant($", its plan's price traded on {on:d MMM yyyy}") : FormattableString.Invariant($", the open of {on:d MMM yyyy}") : string.Empty) : "it buys at the next open"),
-            ("Stop", card.Stop is { } stop ? "sells at the next open after a close below " + Price(stop) : "none"),
-            ("Target", card.Target is { } target ? "sells at the next open after a close at or above " + Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
+            // see: One function states how an account sells and every page states an exit by it
+            ("Stop", card.Stop is { } stop ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " below " + Price(stop) : "none"),
+            ("Target", card.Target is { } target ? "sells " + EquityBrief.Core.Paper.HowItSells.Once(card.Family) + " at or above " + Price(target) : DipExit(card) is { } exit ? "none, it sells " + exit : "none, its stop trails the price"),
             ("Last day", card.Cap is { } cap ? Formatted($"after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty) : "its setup states no limit"),
             ("Status", PickStatus.Words(pick.Status, pick.Night) +(pick.Sessions is { } sessions ? Formatted($", {sessions} {(sessions == 1 ? "session" : "sessions")} held") : string.Empty) + (pick.Again is { } twice ? ". " + twice : string.Empty)),
             ("Reward to risk planned at the close", held.PlannedRewardToRisk is { } planned ? planned.ToString("0.00", Invariant) + (card.Entry is { } close ? ", struck at the close of " + Price(close) : string.Empty) : "not stated, its plan names no target"),
@@ -717,7 +718,7 @@ public sealed partial class MarkRenderer
 
         return FormattableString.Invariant($"listed {other.Listed:d MMM yyyy}, bought {other.BoughtOn:d MMM yyyy}")
             + (other.Paid is { } paid ? " at " + Price(paid) : string.Empty)
-            + (exits.Count > 0 ? "; sells at the next open after a close " + string.Join(" or ", exits) : string.Empty);
+            + (exits.Count > 0 ? "; sells " + EquityBrief.Core.Paper.HowItSells.Once(other.Family) + " " + string.Join(" or ", exits) : string.Empty);
     }
 
     // A pick's own exit as the plan region opens on it: the family's target, its stop as a close below it and its time
@@ -733,21 +734,22 @@ public sealed partial class MarkRenderer
             : Formatted($"<p class=\"picks-exit\" data-family=\"{Escaped(card.Family)}\">This stock is a pick of the {Escaped(setup)}, and its trade is sold {Escaped(sold)}, whichever comes first. The plan beneath is another way in, worked from its support and resistance levels for a buyer without the pick, and is not traded.</p>");
     }
 
-    // A trade's own exits in words: from 21.14 at the next open after a close at its target or below its stop, and after
-    // its limit, as many as it has.
+    // A trade's own exits in words: from 21.14 at the next open after a close at its target or below its stop, a book's at that
+    // close, and after its limit, as many as it has.
     // see: A swing trade sold on a close's signal is sold at the next session's open by the fill step, and no rule's version moves because of it
     static string SoldBy(DecisionCardView card)
     {
         var exits = new List<string>();
+        var once = EquityBrief.Core.Paper.HowItSells.Once(card.Family);
 
         if (card.Target is { } target)
         {
-            exits.Add(Formatted($"at the next open after a close at or above {Price(target)}"));
+            exits.Add(Formatted($"{once} at or above {Price(target)}"));
         }
 
         if (card.Stop is { } stop)
         {
-            exits.Add(Formatted($"at the next open after a close below {Price(stop)}"));
+            exits.Add(Formatted($"{once} below {Price(stop)}"));
         }
 
         if (DipExit(card) is { } exit)

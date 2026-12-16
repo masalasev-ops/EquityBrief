@@ -139,8 +139,9 @@ public partial class ReadSurface
             [$"MID|quality|M2|day|50.8|0.016|1|{PlanPoints.Reached}"],
             TakeProfitRows(store, "SELECT v.index_code, v.account, t.ticker, side, sale, ROUND(result, 9), in_the_day, ended_by FROM take_profit_trade AS t JOIN take_profit_variant AS v ON v.id = t.variant_id;"));
 
-        // With its stop at 49.50 instead, which the same day's low of 49 is under, the day counts as the stop, so it is held for
-        // the next open.
+        // With its stop at 49.50 instead, which the same day's low of 49 is under, the day counts as the stop, so it sells at that
+        // day's close of 50, the price it was bought at, where an account that is no book waits for the next open.
+        // see: A book's paper variant selling during the day ends at the close its book sells at and never at the next open
         using var stopped = await FrozenQualityStore();
 
         stopped.Execute("UPDATE quality_holding SET stop = '49.5', take_profit = CASE ticker WHEN 'M2' THEN '50.8' ELSE '60' END;");
@@ -148,7 +149,9 @@ public partial class ReadSurface
         await TakeProfitNight(stopped, new DateOnly(2026, 10, 1));
         await TakeProfitNight(stopped, DateOnly.Parse(IndexNight, CultureInfo.InvariantCulture));
 
-        Assert.Empty(TakeProfitRows(stopped, "SELECT * FROM take_profit_trade;"));
+        Assert.Equal(
+            [$"MID|quality|M2|day|2026-10-02|50|0|0|{PlanPoints.Stopped}"],
+            TakeProfitRows(stopped, "SELECT v.index_code, v.account, t.ticker, side, ended_on, sale, ROUND(result, 9), in_the_day, ended_by FROM take_profit_trade AS t JOIN take_profit_variant AS v ON v.id = t.variant_id;"));
 
         // Entered on the night after both were chosen, the variant counts neither.
         using var later = await FrozenQualityStore();
@@ -181,10 +184,36 @@ public partial class ReadSurface
         Assert.Equal(2.0, sold.Result, 9);
 
         var trade = new PaperTrade("M", days[0], 50m, 46m, days[2], 54m, null, 1, Planned: 50m, Target: 56m);
-        var held = TakeProfitPaper.OfHolding(trade, half: true, [Bar(0, 50, 51, 49, 50), Bar(1, 51, 56, 50, 52), Bar(2, 53, 55, 52, 54), Bar(3, 54, 55, 53, 54)]);
+        var held = TakeProfitPaper.OfHolding(trade, half: true, 50m, [Bar(0, 50, 51, 49, 50), Bar(1, 51, 56, 50, 52), Bar(2, 53, 55, 52, 54), Bar(3, 54, 55, 53, 54)]);
 
         Assert.NotNull(held);
         Assert.Equal((0.1, true, DuringTheDay.OwnEnd), (Math.Round(held.Result, 9), held.InTheDay, held.End));
+    }
+
+    // A book sells at the close past its stop and never at the next open. By hand: bought at 50 with its stop at 46, a close of 45
+    // sells it there, 5 of 50 lost, where the next session opens at 48; with half sold at 56 its stop stands at 50, so a close of
+    // 49 sells the rest there for (28 + 24.5 - 50) / 50, where the next session opens at 53; a rest whose stop a book leaves at 48
+    // is still held at that close.
+    // see: A book holding's stop and take-profit sell at the close past them, and its order line says so
+    [Fact]
+    public void ABooksVariantSellsAtTheClosePastItsStopAndNeverAtTheNextOpen()
+    {
+        DateOnly[] days = [.. Enumerable.Range(0, 4).Select(day => new DateOnly(2026, 12, 14).AddDays(day))];
+
+        Core.Sweep.SweepBar Bar(int at, decimal open, decimal high, decimal low, decimal close) => new(days[at], high, low, close, 1000, open, close);
+
+        var trade = new PaperTrade("M", days[0], 50m, 46m, null, null, null, 1, Planned: 50m, Target: 56m);
+        var stopped = TakeProfitPaper.OfHolding(trade, half: true, 50m, [Bar(0, 50, 51, 49, 50), Bar(1, 49, 50, 44, 45), Bar(2, 48, 49, 47, 48)]);
+
+        Assert.NotNull(stopped);
+        Assert.Equal((days[1], days[1], 45m, -0.1), (stopped.On, stopped.SoldOn, stopped.Sale, Math.Round(stopped.Result, 9)));
+
+        Core.Sweep.SweepBar[] halved = [Bar(0, 50, 51, 49, 50), Bar(1, 51, 56, 50, 52), Bar(2, 52, 52, 48, 49), Bar(3, 53, 54, 52, 53)];
+        var rest = TakeProfitPaper.OfHolding(trade, half: true, 50m, halved);
+
+        Assert.NotNull(rest);
+        Assert.Equal((days[2], days[2], 0.05), (rest.On, rest.SoldOn, Math.Round(rest.Result, 9)));
+        Assert.Null(TakeProfitPaper.OfHolding(trade, half: true, 48m, halved));
     }
 
     // The S&P 400's breakout over StatesStore with its variant entered on the night of 5 Oct, and the sums run that walked its long
@@ -304,7 +333,7 @@ public partial class ReadSurface
 
         var report = await ReportAsync("2027-02");
         var opens = Array.IndexOf(report, TakeProfitDue.Title + ".");
-        var breakout = Array.IndexOf(report, "  S&P 400, breakout:");
+        var breakout = Array.IndexOf(report, "  S&P 400, New high:");
 
         Assert.InRange(opens, 0, 2);
         Assert.True(breakout > opens);
