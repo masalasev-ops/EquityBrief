@@ -1864,7 +1864,7 @@ public static partial class NameScreen
         // The trade a family holds the name on where the night lists it under none: the newest still open of the nights the
         // live list picked it before, with the card that night stored for its family, drawn as the pick's card is.
         // see: A stock held on a family's open trade is drawn with that trade first, its short card and its own exits on the plan and the chart
-        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached, heldOn);
+        var heldTrade = HeldOf(cards, heldDip is null && heldIndex is null ? earlier : [.. earlier ?? [], .. heldDip is { } dip ? [dip] : Array.Empty<PickCell>(), .. heldIndex is { } own ? [own] : Array.Empty<PickCell>()], heldCards, reportedDays, ReportedOn, cardContext?.LongRecords, heldStates, heldReached, heldOn, cardContext?.Register);
 
         // The next report estimated from the company's own report of the same quarter a year before, which the page draws
         // beside a next report not on file.
@@ -2056,9 +2056,9 @@ public static partial class NameScreen
     // The trade a family holds the name on: the newest of the earlier picks still open, with its card from the night it was
     // picked, its fill and its estimated report as a pick's card reads them; none where the night lists the name itself,
     // where no earlier pick is open, or where its night stored no card for its family.
-    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null, IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null)
+    public static HeldTradeView? HeldOf(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn = null, SetupRecords? records = null, IReadOnlyList<EquityBrief.Core.Paper.OrderStatus>? states = null, IReadOnlyList<EquityBrief.Web.App.ReachedRowView>? reached = null, IReadOnlyDictionary<(string Ticker, DateOnly Bought, decimal Target), DateOnly>? heldOn = null, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register = null)
     {
-        if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records) is not { } held)
+        if (HeldTrade(tonight, earlier, heldCards, reported, reportedOn, records, register) is not { } held)
         {
             return null;
         }
@@ -2102,7 +2102,7 @@ public static partial class NameScreen
     static bool Holds(EquityBrief.Core.Paper.OrderStatus state) =>
         state.BoughtOn is not null && state.Kind is EquityBrief.Core.Paper.OrderStatus.Bought or EquityBrief.Core.Paper.OrderStatus.NotRecorded;
 
-    static HeldTradeView? HeldTrade(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn, SetupRecords? records)
+    static HeldTradeView? HeldTrade(DecisionCardView? tonight, IReadOnlyList<PickCell>? earlier, IReadOnlyList<DecisionCardRow>? heldCards, IReadOnlyList<DateOnly> reported, Func<DateOnly, DateOnly?>? reportedOn, SetupRecords? records, IReadOnlyList<EquityBrief.Core.Paper.CandidateRow>? register)
     {
         if (tonight is not null
             || (earlier ?? []).Where(pick => pick.Status == PickStatus.Open && pick.RepeatOf is null).OrderByDescending(pick => pick.Night).FirstOrDefault() is not { } open
@@ -2111,7 +2111,7 @@ public static partial class NameScreen
             return null;
         }
 
-        var card = WithEstimatedReport(CardScreen.View(row, CardContext.None with { LongRecords = records ?? SetupRecords.None }), reported, reportedOn)!;
+        var card = WithEstimatedReport(CardScreen.View(row, CardContext.None with { LongRecords = records ?? SetupRecords.None, Register = register }), reported, reportedOn)!;
 
         // From the 23.10 correction of 2026-11-13 a trade a live rule's plan bought at its price holds the stop that plan placed
         // from its fill and the plan's target, not the card's from the listing close.

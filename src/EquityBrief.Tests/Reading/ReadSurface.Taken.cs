@@ -188,6 +188,31 @@ public partial class ReadSurface
                 "Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or 2 times the risk above the buy.",
             ],
             ManagementOf(await CardRowOf(client, "MID", HeavyweightRule.Name, "M2")));
+
+        // The same pick once the index's live rule stands registered to sell at a close under the 200-day average and never at a
+        // reshuffle: its card says that on Tonight and on the stock's own page, whose page names no reshuffle it sells at.
+        var averaged = new Dictionary<string, double>(IndexRules.Provisional((Core.Candidates.IndexRuleCandidate)Core.Candidates.CandidateEvaluators.Find("heavyweight-400")!))
+        {
+            [Core.Candidates.IndexHeavyweightCandidate.LeadingExitParameter] = 0,
+            [Core.Candidates.IndexHeavyweightCandidate.AverageExitParameter] = 1,
+        };
+        var (rules, refused) = IndexRules.Freeze(HeavyweightRule.Name, "MID", averaged, [], [], new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.Null(refused);
+        RegisteredRule(store, 260, rules![0], "2026-10-02T12:00:00Z");
+
+        const string Kept = "Kept through every reshuffle: sell at the close of a day that closes under its 200-day average.";
+
+        Assert.Equal(Kept, ManagementOf(await CardRowOf(client, "MID", HeavyweightRule.Name, "M2"))[0]);
+
+        foreach (var address in new[] { $"/screens/tonight/{IndexNight}?universe=400&view=plans", "/screens/chart/M2", "/screens/name/M2" })
+        {
+            var drawn = WebUtility.HtmlDecode(await client.GetStringAsync(address));
+
+            Assert.Contains("under its 200-day average", drawn, StringComparison.Ordinal);
+            Assert.DoesNotContain("Kept while it leads its sector", drawn, StringComparison.Ordinal);
+            Assert.DoesNotContain("because it sells when a monthly reshuffle drops it", drawn, StringComparison.Ordinal);
+        }
         Assert.Equal(
             [
                 "Sell at the next trading day's open after a day that closes below the stop, 47.00 at the buy, raised after each close to that close less 3.00 and never lowered.",

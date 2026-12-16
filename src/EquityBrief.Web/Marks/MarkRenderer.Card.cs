@@ -115,6 +115,14 @@ public sealed record DecisionCardView(
     // check line.
     public SetupLongRecord? LongRecord { get; init; }
 
+    // How a monthly setup's rule sells it beside its stop and its take-profit; none for a setup with a time limit, and for a
+    // sector heavyweights card handed no register.
+    public EquityBrief.Core.Paper.BookSales? Sales { get; init; }
+
+    // The most sessions the Fundamentals rule live on the card's index holds a trade, which its plan's last exit draws; none for
+    // every other setup.
+    public int? TimeLimit { get; init; }
+
     // From the 22.16 correction of 2026-11-09 the zone its traded plan buys at, none before 23.10.
     public ZoneBuy? Zone { get; init; }
 
@@ -1208,7 +1216,8 @@ public sealed partial class MarkRenderer
 
     // What could go wrong before the trade ends, each as the night stored it: the next report or that none is on file,
     // the stock's earlier reports' moves, the next ex-dividend date declared or estimated, and each market event inside the
-    // hold, with a kind whose table ends first said to end.
+    // hold, with a kind whose table ends first said to end. A card with no time limit is read over a month, which its heading
+    // says, since its trade does not end there.
     // see: Market events inside a hold are read from a committed table of the Fed's and the BLS's own dates, and asked of no provider
     static string Hits(DecisionCardView card)
     {
@@ -1220,7 +1229,7 @@ public sealed partial class MarkRenderer
         }
 
         var body = new StringBuilder(card.Hits is { } through
-            ? FormattableString.Invariant($"<section class=\"card-hits\" data-through=\"{DayOf(through.Through)}\"><h5>What could go wrong before it ends, about {through.Through:d MMM yyyy}</h5><ul>")
+            ? FormattableString.Invariant($"<section class=\"card-hits\" data-through=\"{DayOf(through.Through)}\"><h5>What could go wrong {(card.Cap is null ? "over the next month, to" : "before it ends, about")} {through.Through:d MMM yyyy}</h5><ul>")
             : "<section class=\"card-hits\"><h5>What could go wrong before it ends</h5><ul>");
 
         if (report is not null)

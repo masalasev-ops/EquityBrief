@@ -84,6 +84,9 @@ public partial class ReadSurface
         Assert.Equal(PaperAccount.OverItsStop, PaperAccount.Ended(early, 0.4).Ending);
         Assert.Equal("its time limit", OrderChanges.SoldWhy(early with { Cap = 5 }, false));
         Assert.Equal(PaperAccount.TimeLimit, PaperAccount.Ended(early with { Cap = 5 }, 0.4).Ending);
+
+        // A monthly setup's trade with no reason stored names no reshuffle, which the S&P 400's and 600's heavyweights never sell at.
+        Assert.Equal("an exit of its own", OrderChanges.SoldWhy(early with { Cap = null, BookHoldings = 10 }, true));
     }
 
     // A trailing trade bought at 100 over a stop of 90 whose stop the nights raised to 102 closed at 101 on the last of its three
@@ -200,6 +203,63 @@ public partial class ReadSurface
         Assert.Contains("Lost its lead; kept until it closes under its 200-day average", card, StringComparison.Ordinal);
         Assert.DoesNotContain("sold at the next reshuffle", card, StringComparison.Ordinal);
         Assert.Contains("Lost its lead; sold at the next reshuffle if it is not leading then", WebUtility.HtmlDecode(new MarkRenderer().HeavyweightCard(Card(sales[1]))), StringComparison.Ordinal);
+
+        // The key of its card's Tonight column, its plan's last exit and why it has no odds on Plans, and on Home.
+        Assert.Contains("This sells nothing: a stock is sold when it closes under its 200-day average, or on its stop or its take-profit.", card, StringComparison.Ordinal);
+        Assert.DoesNotContain("sold at a reshuffle", card, StringComparison.Ordinal);
+        Assert.Contains("This sells nothing: a stock is sold when a monthly reshuffle drops it, or on its stop or its take-profit.", WebUtility.HtmlDecode(new MarkRenderer().HeavyweightCard(Card(sales[1]))), StringComparison.Ordinal);
+
+        string Plan(BookSales how, CardHitsView? hits = null) => WebUtility.HtmlDecode(new MarkRenderer().PlanArticle(
+            SinglePageApp.PlanEntries([], [], SinglePageApp.PlanlessBuys("sp400", null, Card(how), null), null, null).Single() with { Card = new DecisionCardView("MID", day, HeavyweightRule.Name, "BUY", "The sector heavyweights", 110m, 100m, 130m, [], null, Hits: hits) },
+            day,
+            shown: true));
+        var aims = new CardHitsView(new DateOnly(2026, 12, 31), 0, null, null, 0, null, false, null, null, null, [], []);
+
+        Assert.Contains("<dd class=\"limit\">A close under its 200-day average</dd></div>", Plan(sales[0], aims), StringComparison.Ordinal);
+        Assert.Contains("it has no time limit, because it sells when it closes under its 200-day average and not after a set number of days.", Plan(sales[0]), StringComparison.Ordinal);
+        Assert.Contains("<dd class=\"limit\">Its next reshuffle</dd><small>about 31 Dec</small>", Plan(sales[1], aims), StringComparison.Ordinal);
+        Assert.Contains("<dd class=\"limit\">Its next reshuffle or a close under its 200-day average</dd>", Plan(sales[2]), StringComparison.Ordinal);
+        Assert.All(["next reshuffle", "monthly reshuffle", "about 31 Dec"], words => Assert.DoesNotContain(words, Plan(sales[0], aims), StringComparison.Ordinal));
+
+        // A card with no time limit is read over a month, which its heading says; and a Fundamentals plan of 63 trading days, whose
+        // card is read over that month, names no day.
+        Assert.Contains("<h5>What could go wrong over the next month, to 31 Dec 2026</h5>", Plan(sales[0], aims), StringComparison.Ordinal);
+
+        var fundamentals = new ImprovingCardView("S&P 400", day, true, null, 1, 0, 0, null, null, 0, [new ImprovingRowCell("FND", null, 8, 9, 6, 9, "", MarkRenderer.BoughtWords, "", 110m)], [], "words", ImprovingGrid.Starting with { Sessions = 63 });
+        var held = WebUtility.HtmlDecode(new MarkRenderer().PlanArticle(
+            SinglePageApp.PlanEntries([], [], SinglePageApp.PlanlessBuys("sp400", fundamentals, null, null), null, null).Single() with { Card = new DecisionCardView("MID", day, ImprovingRule.Name, "FND", ImprovingRule.Label, 110m, 100m, 130m, [], null, Hits: aims) },
+            day,
+            shown: true));
+
+        Assert.Contains("<dd class=\"limit\">63 trading days</dd></div>", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("about 31 Dec", held, StringComparison.Ordinal);
+    }
+
+    // Its pick's management states the sale its registration gives it, a line for each way, and names no way where a page hands it
+    // none; and the rule read for a pick is the one live on its index at its night's end, the S&P 500's its own on every night.
+    [Fact]
+    public void AHeavyweightsPicksManagementStatesTheSaleItsIndexsLiveRuleWasRegisteredWith()
+    {
+        static string[] Sale(BookSales? sales) => [.. Management.For(100m, null, null, null, heavyweights: true, 130m, sales).TakeWhile(line => !line.StartsWith("Sell at its last close as a member", StringComparison.Ordinal))];
+        const string Reshuffle = "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.";
+
+        Assert.Equal([Reshuffle], Sale(new()));
+        Assert.Equal([Reshuffle], Sale(new(AtTheReshuffle: false)));
+        Assert.Equal(["Kept through every reshuffle: sell at the close of a day that closes under its 200-day average."], Sale(new(AtTheReshuffle: false, UnderItsAverage: true)));
+        Assert.Equal([Reshuffle, "Sell at the close of a day that closes under its 200-day average."], Sale(new(UnderItsAverage: true)));
+        Assert.Equal(["Kept until its setup's own rule sells it, as its setup's card states."], Sale(null));
+
+        var rule = new IndexHeavyweightCandidate("MID");
+        CandidateRow[] register =
+        [
+            new(1, $"{FamilyRecords.LivePrefix}the sector heavyweights on the S&P 400", rule.Name, CandidateFamily.Registered, null, new DateTimeOffset(2026, 11, 16, 0, 0, 0, TimeSpan.Zero), CandidateEvaluator.Write(new Dictionary<string, double>(StringComparer.Ordinal) { [IndexHeavyweightCandidate.LeadingExitParameter] = 0, [IndexHeavyweightCandidate.AverageExitParameter] = 1 })),
+        ];
+        var after = new DateOnly(2026, 12, 1);
+
+        Assert.Equal(new BookSales(false, true), RuleRegister.HeavyweightSalesOn("MID", after, register));
+        Assert.Equal(new BookSales(), RuleRegister.HeavyweightSalesOn("MID", new DateOnly(2026, 11, 13), register));
+        Assert.Equal(new BookSales(), RuleRegister.HeavyweightSalesOn("SML", after, register));
+        Assert.Equal(new BookSales(), RuleRegister.HeavyweightSalesOn("GSPC", after, register));
     }
 
     // An account's paper record selling after a close is read over the trades its variant selling during the day is read over, those

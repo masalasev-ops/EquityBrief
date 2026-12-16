@@ -230,10 +230,10 @@ public static partial class TonightScreen
     }
 
     // What a stock's page says where the Fundamentals family bought it on its night, keeps a trade in it from an earlier
-    // night or flagged it on its results release, and nothing where it did none of these.
-    public static string? OnTheFundamentalsCard(string ticker, DateOnly night, IReadOnlyList<ImprovingResultRow> tonight, IReadOnlyList<ImprovingTradeRow> trades)
+    // night or flagged it on its results release, at the settings its index's live rule is registered at, and nothing where it
+    // did none of these.
+    public static string? OnTheFundamentalsCard(string ticker, DateOnly night, IReadOnlyList<ImprovingResultRow> tonight, IReadOnlyList<ImprovingTradeRow> trades, ImprovingSweepSetting settings)
     {
-        var settings = ImprovingRule.Starting;
         var row = tonight.FirstOrDefault(one => one.Ticker == ticker);
 
         if (row is { Status: ImprovingRule.Bought, Filed: { } filed })

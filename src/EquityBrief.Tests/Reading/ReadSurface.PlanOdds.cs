@@ -37,7 +37,7 @@ public partial class ReadSurface
         string Drawn(string family) => new SinglePageApp().HomeRegion(
             new MarkRenderer(), Day() with { Ideas = [new HomeIdea(family, "QLT", null, "Chosen.", 100m, 96m, 108m, false, null)], IdeasCount = 1, Watching = [] }, string.Empty);
 
-        Assert.Single(Blocks(Drawn(QualityRule.Name), "data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells at a reshuffle"));
+        Assert.Single(Blocks(Drawn(QualityRule.Name), "data-odds-none><p class=\"rnote\">No odds for this card: it has no time limit, because it sells when a monthly reshuffle drops it and not after"));
         Assert.DoesNotContain("data-odds-none", Drawn(SetupFamilies.Pullback), StringComparison.Ordinal);
     }
 }

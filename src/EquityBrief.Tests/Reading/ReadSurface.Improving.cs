@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using EquityBrief.Api.Reading;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Ledger;
 using EquityBrief.Tests.Harness;
@@ -246,8 +248,36 @@ public partial class ReadSurface
         Assert.Contains("Tonight Fundamentals flagged it from its results release, waiting for its filing.", m2, StringComparison.Ordinal);
         Assert.Contains("Tonight it is in the Fundamentals setup's holdings.", m3, StringComparison.Ordinal);
         Assert.Contains("Picked tonight by Fundamentals: buy at the next open.", m1, StringComparison.Ordinal);
-        Assert.Contains("It sets no stop: it sells at the close when a new filing drops its score below 7 in every 9 of the checks that apply.", m1, StringComparison.Ordinal);
-        Assert.Contains("Otherwise at the close of its 126th trading day, or of its last day in the index.", m1, StringComparison.Ordinal);
+        Assert.Contains("No stop is stored for it.", m1, StringComparison.Ordinal);
+        Assert.Contains("It sells when a new filing drops its score below 7 in every 9 of the checks that apply, after 126 trading days, or on its last day in the index.", m1, StringComparison.Ordinal);
+    }
+
+    // A stock a monthly setup bought on a night it buys in a range, by hand: a close of 100.00 and a typical move of 2.00, so it
+    // pays at most 101.00 and nothing under 96.00, and its card's stop of 96.00 and take-profit of 108.00 stand a dollar higher.
+    // The Fundamentals sale is at its index's own rule's hold score and days, and quality's at its reshuffle.
+    [Fact]
+    public void TheBriefOfAStockAMonthlySetupBoughtStatesItsRangeItsStopItsTakeProfitAndItsIndexsOwnSale()
+    {
+        var night = new DateOnly(2026, 12, 3);
+
+        string Way(string family, string index, string? from = null) => string.Join("\n", BriefScreen.Of(
+            BriefOf(BriefMember(), standing: [new BriefStanding(family, BriefStates.Bought)], account: new AccountSettings(100_000m, 1m, 0.5m)) with
+            {
+                Night = night,
+                Booked = new DecisionCardRow(index, night, family, "XYZ", 1, 100m, 96m, 108m, "the live rule", "{}", "[]", null) { TakeProfitFrom = from },
+                Fundamentals = ImprovingGrid.Starting with { HoldInNine = 6, Sessions = 63 },
+            }).Panels.Single(panel => panel.Key == "way-in").Lines.Select(line => line.Words));
+
+        Assert.Equal(
+            """
+            Picked tonight by Fundamentals. Buys at the next open if it opens at or under $101.00. If it opens higher, an order waits at $101.00 for 2 days. If it opens under $96.00, there is no trade.
+            Sell at the close of a day that closes below 97.00.
+            Take profit at the close of a day that closes at or above 109.00. It also sells when a new filing drops its score below 6 in every 9 of the checks that apply, after 63 trading days, or on its last day in the index.
+            """.ReplaceLineEndings("\n"),
+            string.Join("\n", Way(ImprovingRule.Name, "MID").Split('\n').Take(3)));
+        Assert.Contains("Your size: 250 shares, 25,250.00", Way(ImprovingRule.Name, "MID"), StringComparison.Ordinal);
+        Assert.Contains("It also sells when a monthly reshuffle drops it, or on its last day in the index.", Way(QualityRule.Name, "MID"), StringComparison.Ordinal);
+        Assert.Contains("Take profit on half at the close of a day that closes at or above 109.00.", Way(ImprovingRule.Name, "SML", "half 1.5"), StringComparison.Ordinal);
     }
 
     [Fact]

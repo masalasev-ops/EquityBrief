@@ -16365,6 +16365,47 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    what 24.66's first entry above carries; phase 24's sign-off and phase 25's, each owed to a fresh session; and the review's
             questions 2 and 3, put to the operator.
 
+### 24.66 - correction: a monthly setup's sale and its days read off its own index's live rule on every card   2026-12-16
+
+Found:      by the session that built the correction above, reading the pages back after its merge. The fourth defect stood in five
+            places more: the S&P 400's and 600's heavyweights, which sell under their 200-day average and at no reshuffle, were
+            still said to sell at one. Beside them the same fault in the Fundamentals family: the S&P 400's rule sells after 63
+            trading days and the 600's after 252, and cards gave both the S&P 500's 126. None bought, sold or sized anything, since
+            the accounts read the registrations.
+Ordered:    by the same order of 16 Dec as the entry above.
+Built:      - How an index's heavyweights sell and how long its Fundamentals rule holds are each read off the rule live on that index
+              at the card's night, by one function each (see: One function states how an account sells and every page states an
+              exit by it) (see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone).
+            - Read through them: the heavyweights' card, a pick's management, a plan's last exit, the reason a card holds no odds on
+              Plans and Home, the odds step's own line, a Fundamentals plan's days while it waits, its probable price and the odds
+              the step works for it.
+            - The stock's page says of a stock a monthly setup picked its range, its stop, its take-profit and its own index's sale,
+              where it said that it sets no stop and sells after 126 days (see: A book's pick draws the stop and the take-profit its
+              exit places, worked from the close it was chosen at).
+            - A card setting no time limit is read for what could go wrong over a month. Its heading says the month, where it gave
+              the month's end as the day the trade ends, and a plan's 63 or 126 days no longer name that day as theirs.
+            - A pick's management says half where its take-profit sells half; and a monthly trade stored with no reason says it sold
+              on an exit of its own and names no reshuffle.
+            The odds the step stored over 126 days for two S&P 400 Fundamentals cards, DCI's of 3 and 4 Dec, stand, since the step
+            never rewrites a row. No rule, register row, pin, pick, order, size or stored row is touched, and no migration is added.
+Tests:      two new, and the ones whose words changed reworked: 4901 to 4903, read off the suite's own list. Worked by hand: an S&P
+            400 rule registered at no reshuffle over every page that states its sale; a 63-day card through the desk and the page;
+            and a pick's range, stop and take-profit moved with the price it is bought at.
+Mutated:    the rule, stated before the run: for each place the two facts are read and for each line the entry adds, the one change that
+            takes it away. Seventeen, each red and restored: the card's key, a pick's management and a plan's last exit each naming
+            the reshuffle; a card's missing odds and Home's not saying when its rule sells; the registration of the heavyweights and
+            the days of Fundamentals not read; a sale under the average and a plan's days each drawn with the month's end; a card
+            read over a month said to end there; a trade with no reason stored said to have sold at a reshuffle; the odds step and a
+            page's own odds worked over the starting days; a plan's days not read off its card; the brief's prices not moved and its
+            settings the starting ones; and a half said to be the whole.
+Claims:     1902, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4903 of 4903 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    what the entry above carries.
+
 ### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
 
 Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, merging none until they say so: "dont merge
@@ -16387,7 +16428,7 @@ Built:      - The index menu, drawn by the bar itself on every page, a stock's p
               every page but the Run page to no warning of the machine's.
             No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited,
             which a test asserts over every file that draws a page.
-Tests:      thirty-seven new. 4901 to 4938, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
+Tests:      thirty-seven new. 4903 to 4940, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
             to 1920, each of its parts whole, inside the window and over no other, the search at least 100 pixels wide. The
             search's order is worked by hand over constructed names holding a match of each kind, more than eight of them. Each
             check the sweep gains has its planted fault in the suite: a bar without its menu, its search or its light; a light
@@ -16402,12 +16443,16 @@ Mutated:    the rule, stated before the run: for each clause of the done conditi
             at 1280; and an old address read as it stands. Fourteen were red at the first run. The paused task still counted
             survived it, since no test held a paused task whose last run ended in an error; that case was added and it is red.
 Measured:   over the phase's copy of the store, 29.3 GB, made while nothing wrote. The light answers in 0.29 seconds with 5 needing a
-            look.
+            look. A sweep of every page with nothing else running drew 3,985 pages and held 58,970 checks with 0 findings in 35
+            minutes, over the stage's tree before the 24.66 correction's merge was brought into it. The copy's 44 tables of rules,
+            orders, accounts and registrations count the same before and after. Eleven screenshots were taken and looked at: Home at
+            1440, 1280 and a true 390, the search open at 1440 and 390 and with no match, a stock's page and the Run page at 1440 and
+            390, and Plans on the S&P 400 at 1440, in both palettes between them, none wider than its screen.
 Claims:     1907, five more than before. Eleven are new, each at this checkpoint: the bar's five rows, the paused task, what a run
             overnight did not do in its place on the Run page, the Home notice's one line, the search's limit, and the light and the
             search each with no answer. Six went with the warnings and notices they were about.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 4938 of 4938 tests ran with none failed, migrations
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4940 of 4940 tests ran with none failed, migrations
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
             1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.

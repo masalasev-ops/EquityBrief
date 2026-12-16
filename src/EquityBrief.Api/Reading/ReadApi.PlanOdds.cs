@@ -20,6 +20,10 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
     // reads, never for the read-only copy or an export, which are handed none.
     public bool Works { get; init; }
 
+    // The candidate register, off which a card naming no time limit is read over the most sessions its index's live rule holds.
+    // see: The Fundamentals card reads its plan over the rule's most sessions held, for the card alone
+    public IReadOnlyList<CandidateRow> Register { get; init; } = [];
+
     public PlanOddsView? For(string index, DateOnly night, string family, string ticker) =>
         Held.GetValueOrDefault((index, night, family, ticker));
 
@@ -28,7 +32,7 @@ public sealed record PlanOddsHeld(IReadOnlyDictionary<(string Index, DateOnly Ni
     public PlanOddsView? For(string index, DateOnly night, string family, string ticker, string? plan, decimal? close, decimal? stop, decimal? target, int? cap) =>
         For(index, night, family, ticker)
         ?? (Works && close is { } tonight
-            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, PlanOdds.CardTimeLimit(family)) is { Typical: { } typical } placed
+            && PlanOdds.PlanOf(plan, tonight, stop, target, cap, Typical.TryGetValue((night, ticker), out var move) ? move : null, RuleRegister.CardTimeLimit(family, index, night, Register)) is { Typical: { } typical } placed
             && PlanOdds.MovesOf(placed.Buy, placed.Stop, placed.Take, typical) is { } moves
                 ? PlanOddsView.Unworked(typical, moves.Stop, moves.Take, placed.Cap)
                 : null);
@@ -98,7 +102,7 @@ public sealed partial class ReadApi
             }
         }
 
-        return new PlanOddsHeld(odds) { Typical = typical, Works = true };
+        return new PlanOddsHeld(odds) { Typical = typical, Works = true, Register = await RegisteredCandidatesAsync() };
 
         static DateOnly Day(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
     }

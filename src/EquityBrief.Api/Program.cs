@@ -1132,7 +1132,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         decisionCards: nightCards,
         // The account and the taken trades on tonight's page alone: an export and an earlier night's page draw neither, and
         // every page, those handed no context among them, draws the setup's record over the long history.
-        cardContext: export || cardContext is null ? CardContext.None with { LongRecords = cardContext?.LongRecords ?? await read.SetupRecordsAsync() } : cardContext,
+        cardContext: export || cardContext is null ? CardContext.None with { LongRecords = cardContext?.LongRecords ?? await read.SetupRecordsAsync(), Register = cardContext?.Register ?? await read.RegisteredCandidatesAsync() } : cardContext,
         warmed: await read.ChartAveragesAsync(ticker),
         // The regular session of the day the page is opened on and the newest quote stored inside it, which tonight's
         // page draws in its masthead while the session is open; an earlier night's page and the file draw the close.
@@ -1156,7 +1156,7 @@ static async Task<(string Region, DateOnly? AsOf)> NameAsync(ReadApi read, MarkR
         scoreReadings: behindNight is { } readOn && await read.IndexOfAsync(ticker, readOn) is { } scoreIndex ? await read.OwnLedgerReadingsAsync(scoreIndex, readOn, ticker) : null,
         // From 22.13 where the Fundamentals family bought the name on the night, keeps a trade in it or flagged it.
         improving: night is { } improvedOn && await read.IndexOfAsync(ticker, improvedOn) is { } improvingIndex && await read.ImprovingCardRuleAsync(improvingIndex, improvedOn) is { } improvingRule
-            ? TonightScreen.OnTheFundamentalsCard(ticker, improvedOn, await read.ImprovingResultsAsync(improvingIndex, improvedOn, improvingRule), await read.ImprovingTradesAsync(improvingIndex, improvedOn, improvingRule))
+            ? TonightScreen.OnTheFundamentalsCard(ticker, improvedOn, await read.ImprovingResultsAsync(improvingIndex, improvedOn, improvingRule), await read.ImprovingTradesAsync(improvingIndex, improvedOn, improvingRule), RuleRegister.FundamentalsSettingOn(improvingIndex, improvedOn, await read.RegisteredCandidatesAsync()))
             : null,
         // From the 22.9 correction of 2026-11-01 where Quality at a fair price holds the name at the night's close or chose
         // it to buy at the next open, under the rule its card draws.
@@ -2117,7 +2117,11 @@ static async Task<BriefView> BriefAsync(ReadApi read, StoreLocation store, strin
         sized && saved is null,
         planned?.ShortWhy,
         await read.NewestReportAsync(ticker, night),
-        listed is null ? new[] { heldDip, heldIndex }.OfType<BriefHeld>().MaxBy(held => held.Listed) : null));
+        listed is null ? new[] { heldDip, heldIndex }.OfType<BriefHeld>().MaxBy(held => held.Listed) : null)
+    {
+        Booked = standing.FirstOrDefault(one => one.State == BriefStates.Bought) is { } booked ? cards.FirstOrDefault(card => card.Family == booked.Family && card.Index == indexCode) : null,
+        Fundamentals = RuleRegister.FundamentalsSettingOn(indexCode ?? Universes.Large.Code, night, await read.RegisteredCandidatesAsync()),
+    });
 }
 
 // A heavyweights card with its standing tonight, read off tonight's closes once: each holding's and each sector fund's
@@ -2158,8 +2162,8 @@ static IReadOnlyDictionary<string, double?> Growths(IEnumerable<(string Ticker, 
 // see: The account settings live in a file of their own under the data root and in nothing the store or the logs hold
 static async Task<CardContext> CardContextAsync(ReadApi read, StoreLocation store, bool copying = false) =>
     copying
-        ? CardContext.None with { OpenFloor = await read.OpenFloorAsync(), LongRecords = await read.SetupRecordsAsync() }
-        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync()) { LongRecords = await read.SetupRecordsAsync(), Reviews = await read.PickReviewsAsync(), Odds = await read.PlanOddsAsync() };
+        ? CardContext.None with { OpenFloor = await read.OpenFloorAsync(), LongRecords = await read.SetupRecordsAsync(), Register = await read.RegisteredCandidatesAsync() }
+        : new(EquityBrief.Core.Cards.AccountFile.Read(store.DataRoot), await read.OpenTakenTradesAsync(), await read.TakenTradesAsync(), Pressable: true, await read.TakenRecordsAsync(), OpenFloor: await read.OpenFloorAsync()) { LongRecords = await read.SetupRecordsAsync(), Reviews = await read.PickReviewsAsync(), Odds = await read.PlanOddsAsync(), Register = await read.RegisteredCandidatesAsync() };
 
 // How a night went, the one view the Run page's headline and tonight's notice are both handed, read off the
 // night's run log rows and the night holding the lock, if one does.
@@ -4212,7 +4216,7 @@ async Task<PaperAccounts> WorkPaperAccountsAsync(ReadApi read, UniverseChoice re
         // From the 24.52 correction of 2026-11-30 the placing card carries how its plan tends to end, as every plan card does,
         // on a page the operator reads and never on the read-only copy.
         // see: A plan card draws its distances and random bar from the night's own rows before its past setups are worked
-        var placingContext = copying ? CardContext.None : CardContext.None with { Odds = await read.PlanOddsAsync() };
+        var placingContext = CardContext.None with { Odds = copying ? PlanOddsHeld.None : await read.PlanOddsAsync(), Register = register };
 
         foreach (var placedOn in stillWaiting.Concat(boughtToday).Concat(reachedToday).Select(order => order.Listed).Distinct())
         {

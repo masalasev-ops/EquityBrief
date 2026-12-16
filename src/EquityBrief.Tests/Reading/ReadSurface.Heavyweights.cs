@@ -198,7 +198,7 @@ public partial class ReadSurface
     }
 
     static IReadOnlyList<string> MarkRendererHeadings() =>
-        [.. EquityBrief.Web.Marks.MarkRenderer.HeavyweightHeadings.Select(heading => heading.Heading)];
+        [.. EquityBrief.Web.Marks.MarkRenderer.HeavyweightHeadings(new()).Select(heading => heading.Heading)];
 
     [Fact]
     public async Task TheHeavyweightsCardHoldsWhatItHoldsOnANightTheMarketCheckClosedAndSaysWhyWhereItHoldsNothing()

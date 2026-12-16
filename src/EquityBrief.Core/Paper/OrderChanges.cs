@@ -890,7 +890,7 @@ public static class OrderChanges
             ({ } stop, null) when trade.Exit is not null => $"{sells} below ${Price(stop)} or on its own exit signal, with no take-profit",
             ({ } stop, null) => $"{sells} below ${Price(stop)} or by its time limit, with no take-profit",
             (null, { } target) => $"{sells} at or above ${Price(target)}; it has no stop",
-            _ => "it places no stop and no take-profit; its book sells it at a reshuffle",
+            _ => "it places no stop and no take-profit; its setup's own rule sells it",
         };
     }
 
@@ -942,7 +942,7 @@ public static class OrderChanges
             : known
             ?? ((trade.Stop ?? trade.ExitStop) is { } stop && (book ? trade.RestSale ?? sale : sale) <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
-            : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
+            : book ? trade.Outcome is { Length: > 0 } reason ? reason : "an exit of its own"
             : trade is { Cap: { } cap, Ended: { } end } && Bars.ExchangeClosures.SessionsUntil(trade.ListedOn, trade.FiredOn ?? end) < cap ? "an exit of its own"
             : "its time limit");
 

@@ -86,7 +86,7 @@ public sealed partial class MarkRenderer
     public const string LeadHeading = "Lead over its sector";
 
     // What each column of the sector heavyweights' card holds, in the order the columns are drawn.
-    public static IReadOnlyList<(string Heading, string Says)> HeavyweightHeadings { get; } =
+    public static IReadOnlyList<(string Heading, string Says)> HeavyweightHeadings(EquityBrief.Core.Paper.BookSales sales) =>
     [
         ("#", "The holding's place on the card, the sectors in alphabetical order. The day it was bought on is under the pointer."),
         ("Stock", "The ticker opens the stock's chart, with the company beneath."),
@@ -94,7 +94,7 @@ public sealed partial class MarkRenderer
         ("Against its 200-day", "Tonight's close above or below its 200-day average, in per cent of the average."),
         ("Since bought", "Its return from its buy to tonight's close, in per cent of the buy."),
         ("Stop and take profit", "A close under its stop, or at or above its take-profit price, sells it at that close before the next reshuffle."),
-        ("Tonight", "Whether it still leads its sector tonight, read off tonight's closes. This sells nothing: a stock is sold at a reshuffle, or on its stop or its take-profit."),
+        ("Tonight", $"Whether it still leads its sector tonight, read off tonight's closes. This sells nothing: a stock is sold when {sales.When}, or on its stop or its take-profit."),
     ];
 
     // The sector heavyweights' card's header, as a setup card's: its name, whether it is live, tonight's holdings, the two
@@ -187,7 +187,9 @@ public sealed partial class MarkRenderer
         {
             body.Append(Invariant, $"<div class=\"tbl-wrap opens-rows\"><table class=\"list-table heavyweight-table\" data-rows=\"{card.Holdings.Count}\"><thead><tr>");
 
-            foreach (var (heading, says) in HeavyweightHeadings)
+            var headings = HeavyweightHeadings(card.Sales);
+
+            foreach (var (heading, says) in headings)
             {
                 body.Append(TippedHeading(heading, card.Says?.GetValueOrDefault(heading) ?? says, heading switch
                 {
@@ -206,7 +208,7 @@ public sealed partial class MarkRenderer
             {
                 HeavyweightHoldingCell[] held = [.. card.Holdings.Where(holding => holding.Sector == sector.Sector)];
 
-                body.Append(Invariant, $"<tr class=\"hw-sector\" data-sector=\"{Escaped(sector.Sector)}\" data-holdings=\"{held.Length}\"><th scope=\"rowgroup\" colspan=\"{HeavyweightHeadings.Count}\">{Escaped(sector.Sector)}");
+                body.Append(Invariant, $"<tr class=\"hw-sector\" data-sector=\"{Escaped(sector.Sector)}\" data-holdings=\"{held.Length}\"><th scope=\"rowgroup\" colspan=\"{headings.Count}\">{Escaped(sector.Sector)}");
                 body.Append(FundReturnSpan(sector, card.LookBack));
                 body.Append("</th></tr>");
 

@@ -9,6 +9,11 @@ public sealed record BookSales(bool AtTheReshuffle = true, bool UnderItsAverage 
     public string When =>
         !AtTheReshuffle && UnderItsAverage ? "it closes under its 200-day average"
         : "a monthly reshuffle drops it" + (UnderItsAverage ? " or it closes under its 200-day average" : string.Empty);
+
+    // The same as a plan's last exit, beside "Otherwise sell after".
+    public string After =>
+        !AtTheReshuffle && UnderItsAverage ? "A close under its 200-day average"
+        : "Its next reshuffle" + (UnderItsAverage ? " or a close under its 200-day average" : string.Empty);
 }
 
 // How an account sells once a close stands past a trade's stop or its take-profit, told whether the account is a book: a book
