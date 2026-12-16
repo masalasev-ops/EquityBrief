@@ -7,6 +7,22 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/BUILD_PLAN.md - the sign-offs of phases 24 and 25 wait on no sweep, and phase 26's stages wait on the sign-offs, at the 24.44 ruling
+Authorised by: The sign-offs of phases 24 and 25 wait on no sweep of the pages; No stage of phase 26 merges before the sign-offs of phases 24 and 25 are made
+
+Was, phase 24's finishing order: "then 24.44's sign-off by a fresh session, after one clean sweep of every page over the main commit it reviews"
+Was, the same for 24.64: "is built and merged before the one clean sweep of every page phase 24's sign-off waits on"
+Was, the same for 24.65: "merges as soon as it is ready; the sweep the sign-off waits on started on their word that night over 24.64's merge, and a merge restarts nothing"
+Was, the same for 24.66: "is built after the one clean sweep of every page the sign-off waits on and ahead of 24.45"
+Was, 24.44's done condition: "every screenshot is read back against the store, 24.56's sweep is clean over the operator's store before the sign-off as the finishing order holds it, and the entry names"
+Was, 24.60a's section: "the three nights since taken out by their ruling of 2026-12-14; the take-profit stage,"
+Was, 24.66's section: "built after the one clean sweep of every page phase 24's sign-off waits on and merged after the commit that sign-off reviews, falling outside it"
+Was, what phase 26's planning pass found: "The sweep of every page the two sign-offs wait on ran on 2026-12-15"
+Was, how phase 26 is built: "the sweep, 24.66 and 24.45" as the main checkout's track, and "**No stage merges before the sign-off sweep.** From 26.1 on, none merges until the one clean sweep that the sign-offs of phases 24 and 25 wait on has passed, so the commit they review carries no phase 26 code." with "Once the sweep passes they merge in order"
+Was, phase 26's list of decisions: "No stage of phase 26 merges before the clean sweep that the sign-offs of phases 24 and 25 wait on has passed"
+Each place that cited the two decisions superseded cites the two that took their place.
+Why: the operator ended the sweeps a sign-off waits on, because phase 26 redraws many of the pages.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - stops and a trailing stop that sell during the day, tested and traded on paper, and two wordings, at 24.66
 Authorised by: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027; A stop sold at during the day fills at its level or at an open under it, and a trailing price rises only from the sessions before the day; A rule's earlier half chooses its stop among the settings other than today's, and one with no earlier half takes its index's rules' best together; A sale on a close says when it sold and names the stop it closed under
 

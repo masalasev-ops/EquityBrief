@@ -16273,3 +16273,31 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
             1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.
 Carried:    what 24.66's entry above carries.
+
+### 24.44 ruling - the sign-offs of phases 24 and 25 wait on no sweep of the pages   2026-12-16
+
+Not a checkpoint entry: a ruling. It lands nothing.
+
+Ordered:    the operator's ruling of 2026-12-16, word for word in `prompts/2026-12-16-24.44-no-more-sweeps-ruling.md`: "i am done
+            with the sweep. Phase 26 redesigns many of the pages. No point in further sweeps"
+Ruled:      no sweep is started for a sign-off and none holds one. Each sign-off is made once its fresh session's report over the
+            commit it reviews holds no defect, and a merge still restarts nothing (see: The sign-offs of phases 24 and 25 wait
+            on no sweep of the pages).
+            Phase 26's stages waited on the same sweep before merging, so that the commit those sign-offs review carries none
+            of its code. They wait for the two sign-offs themselves until the operator lets them merge sooner (see: No stage of
+            phase 26 merges before the sign-offs of phases 24 and 25 are made).
+Amended:    this ruling amends 24.44's done condition, in these words: the clause asking for 24.56's sweep to be clean over the
+            operator's store before the sign-off is taken out. The rest of the condition stands as written.
+Changed:    in `BUILD_PLAN.md`, phase 24's finishing order with its lines for 24.64, 24.65 and 24.66, 24.44's done condition,
+            24.60a's and 24.66's sections, phase 25's order and phase 26's account of how it is built, each prior text in the
+            changelog; and the two decisions superseded moved whole to their archive.
+Corrects:   every entry of this record from the 24.44 ruling of 2026-12-14 on that states one clean sweep as what a sign-off
+            waits on. No entry is edited, this record being append only; each reads from here on as waiting on none.
+Open:       whether the scheduled sweeps, of the main pages after each night and of every page on Sunday, are turned off as well.
+            Put to the operator; until they answer both run as they are scheduled.
+Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures below stated before that run: all seven steps,
+            0 warnings, 0 errors, 4890 of 4890 tests ran with none failed, migrations 0 to 217 with none pending, schema
+            version 217, against `data-ci` and never `data`. This ruling is documents alone, so `tools/verify-phase.ps1` did not
+            run.
+Carried:    what 24.66's entry above carries; and phase 24's sign-off and phase 25's, each owed to a fresh session, and phase 23's,
+            done later in a session of its own.
