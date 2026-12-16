@@ -222,6 +222,35 @@ public sealed partial class ReadApi
             ? row.Why.Length > 0 ? row.Why : "it failed and said no more"
             : null;
 
+    // The newest run of the order changes of a night, whose run names the night and when it started.
+    const string NewestChangesRun = @"
+        SELECT outcome, ended_at FROM run_log
+        WHERE run_id >= $from AND run_id < $past AND stage = 'order-changes'
+        ORDER BY run_id DESC LIMIT 1;";
+
+    // The run that could not store the newest night's order changes, none where none failed or a later run wrote them.
+    // see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
+    public async Task<OrderChangesFailure?> OrderChangesFailedAsync()
+    {
+        if (await NewestNightAsync() is not { } night)
+        {
+            return null;
+        }
+
+        await using var connection = Open();
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = NewestChangesRun;
+        command.Parameters.AddWithValue("$from", string.Create(CultureInfo.InvariantCulture, $"order-changes-{night:yyyyMMdd}-"));
+        command.Parameters.AddWithValue("$past", string.Create(CultureInfo.InvariantCulture, $"order-changes-{night:yyyyMMdd}."));
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        return await reader.ReadAsync() && reader.GetString(0) == "failed"
+            ? new OrderChangesFailure(night, DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal))
+            : null;
+    }
+
     // The newest night's picks of an index's running version and the open they are for, none where the newest night holds none.
     public async Task<(DateOnly Night, DateOnly Open)?> PickerOpenAsync(string index)
     {

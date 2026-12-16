@@ -10,13 +10,22 @@ namespace EquityBrief.Api.Reading;
 // One thing a run due overnight did not do, in the words Home and the Run page say it in at their tops.
 public sealed record MorningNotice(string Kind, string Opening, string Says);
 
-// What Home and the Run page say at their tops the morning after a run due overnight did not do its work: a research report no
-// off-peak run wrote though one was due since it was asked for, a report a run tried and could not write in the last day, and a
-// copy of the store not made at its own run. Each is worked from the queue, the off-peak run's own log and the copies' rows, and
-// leaves the page once the report is written or taken out, a day has passed, or a copy is made.
+// A run of the newest night's order changes that stopped before it stored them, no later run having written them: the night and
+// when the run stopped.
+public sealed record OrderChangesFailure(DateOnly Night, DateTimeOffset At);
+
+// What Home and the Run page say at their tops the morning after a run due overnight did not do its work: the newest night's
+// order changes a run could not store, a research report no off-peak run wrote though one was due since it was asked for, a
+// report a run tried and could not write in the last day, and a copy of the store not made at its own run. Each is worked from
+// the run log, the queue, the off-peak run's own log and the copies' rows, and leaves the page once the order changes are
+// written, the report is written or taken out, a day has passed, or a copy is made.
 // see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
+// see: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
 public static class MorningNotices
 {
+    public const string OrderChangesFailed = "order-changes-failed";
+
+
     public const string ReportWaits = "report-waits";
 
     public const string ReportRefused = "report-refused";
@@ -41,9 +50,18 @@ public static class MorningNotices
         StoreCopyRead copies,
         IReadOnlyList<ResearchPricing> pricings,
         DateTimeOffset now,
-        TimeZoneInfo zone)
+        TimeZoneInfo zone,
+        OrderChangesFailure? changes = null)
     {
         var notices = new List<MorningNotice>();
+
+        if (changes is { } failed)
+        {
+            notices.Add(new MorningNotice(
+                OrderChangesFailed,
+                string.Create(CultureInfo.InvariantCulture, $"The order changes of the night of {failed.Night:d MMM} were not stored."),
+                $"The run writing them stopped at {OffPeakScreen.Stated(failed.At, now, zone)}, so Orders and every page saying where an order or trade stands may be missing what it would have written. This line goes once a run writes them."));
+        }
 
         if (Waiting(queue, run, pricings, now, zone) is { } waiting)
         {

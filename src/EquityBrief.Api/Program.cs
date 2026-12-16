@@ -5719,8 +5719,8 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
     // see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own
     var sweeps = await read.SiteSweepsAsync();
 
-    // Above both: a report no off-peak run wrote though one was due, one a run could not write, and a copy of the store not made
-    // at its run.
+    // Above both: the newest night's order changes a run could not store, a report no off-peak run wrote though one was due, one a
+    // run could not write, and a copy of the store not made at its run.
     // see: Home says the morning after that an off-peak run wrote no report it was due to or that the store was not copied
     var (store, clock) = (app.Services.GetRequiredService<StoreLocation>(), app.Services.GetRequiredService<IClock>());
     var notices = MorningNotices.Of(
@@ -5729,7 +5729,8 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         RunScreen.StoreCopy(await read.StoreBackupsAsync(), store.DataRoot, clock.UtcNow),
         QueuePrices(builder.Configuration),
         clock.UtcNow,
-        clock.SessionZone);
+        clock.SessionZone,
+        await read.OrderChangesFailedAsync());
 
     // Each scheduled task off, gone or not started when it was due, and on the Run page the table of them all.
     // see: Every scheduled task the system needs is listed on the Run page, and Home says the first morning one is off or missed its run
@@ -5768,7 +5769,7 @@ async Task<object?> ProofMarkedAsync(object? drawn, ReadApi read, bool run, bool
         : string.Empty;
 
     var marked = pickerNotRun + paperEnded + string.Concat(scheduled.Select(notice => MarkRenderer.ScheduleBanner(notice.Kind, notice.Opening, notice.Says, run ? null : first)))
-        + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind == MorningNotices.StoreNotCopied ? null : SinglePageApp.QueueRoute)))
+        + string.Concat(notices.Select(notice => MarkRenderer.MorningBanner(notice.Kind, notice.Opening, notice.Says, notice.Kind is MorningNotices.StoreNotCopied or MorningNotices.OrderChangesFailed ? null : SinglePageApp.QueueRoute)))
         + MarkRenderer.ProofBanner(proofs, MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.ProofKey)) + MarkRenderer.SweepBanner(sweeps, reach => MarkRenderer.StatusRowAddress(SinglePageApp.RunRoute, StatusScreen.SweepKeyOf(reach)));
 
     return run

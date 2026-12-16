@@ -484,7 +484,7 @@ public partial class FixtureExpectations
         Assert.Matches(@"new EquityBrief\.Worker\.Judge\.JudgePicker\([^;]*\.RunAsync\(session, DateTimeOffset\.MaxValue, ", picker);
         Assert.Matches(@"new EquityBrief\.Worker\.Judge\.PartnerAccount\([^;]*\.RunAsync\(session, DateTimeOffset\.MaxValue, ", picker);
         Assert.Matches(@"await RunningWork\.WaitForEveryWriterAsync\(store\.DataRoot, wait => Task\.Delay\(wait\), ", picker);
-        Assert.Matches(@"finally\s*\{\s*await OrderChangesAfter\(session, word: true, ", picker);
+        Assert.Matches(@"finally\s*\{\s*changes = await OrderChangesAfter\(session, word: true, ", picker);
         Assert.DoesNotContain("CancellationTokenSource", picker, StringComparison.Ordinal);
         Assert.DoesNotContain("NextOpen(", picker, StringComparison.Ordinal);
     }
