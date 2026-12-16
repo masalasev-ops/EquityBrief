@@ -197,5 +197,5 @@ public sealed partial class SinglePageApp
     static string MeanBar(double mean, double widest) =>
         $"<span class=\"lp-hbar\"{(mean < 0 ? " data-loss" : string.Empty)} style=\"width:{(widest == 0 ? 0 : Math.Abs(mean) / widest * 100).ToString("0.#", CultureInfo.InvariantCulture)}%\"></span>";
 
-    static string SignedDollars(double mean) => mean.ToString("+$0.00;-$0.00;$0.00", CultureInfo.InvariantCulture);
+    static string SignedDollars(double mean) => EquityBrief.Core.SignedFigure.Of(mean, EquityBrief.Core.SignedFigure.Cents);
 }

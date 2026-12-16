@@ -138,6 +138,29 @@ public sealed partial class PaperReads
         return picks;
     }
 
+    // The picker's versions made from the running one with the stocks its own account holds struck out, by index name and
+    // number, which every page and message names for what they do.
+    // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+    public async Task<IReadOnlySet<(string Index, int Made)>> SkippingVersionsAsync()
+    {
+        var skipping = new HashSet<(string Index, int Made)>();
+
+        await using var connection = Open();
+        await using var select = connection.CreateCommand();
+
+        select.CommandText = "SELECT index_code, made FROM picker_version WHERE made_from = $from ORDER BY id;";
+        select.Parameters.AddWithValue("$from", Core.Judge.PickerVersions.FromHeldDropped);
+
+        await using var rows = await select.ExecuteReaderAsync();
+
+        while (await rows.ReadAsync())
+        {
+            skipping.Add((Core.Candidates.OwnStepCandidate.NameOf(rows.GetString(0)), rows.GetInt32(1)));
+        }
+
+        return skipping;
+    }
+
     // The numbers of the picker's paper versions that ran on an index over the nights given.
     public async Task<IReadOnlyList<int>> PaperVersionsAsync(string index, DateOnly from, DateOnly night)
     {

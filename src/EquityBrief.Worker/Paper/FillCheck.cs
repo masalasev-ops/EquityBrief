@@ -292,6 +292,9 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
 
         await WriteAsync(runId, day, slot, states, quotes, asked, slot == ReachChecks.Confirmation, cancellation);
 
+        // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+        using var named = Core.Judge.PickerNames.Use(await new PaperReads(databaseFile).SkippingVersionsAsync());
+
         var sent = new List<string?>();
 
         // Each stock the first check to see it reach its price saw, one message a stock, a take-profit or a buy price.
@@ -310,7 +313,7 @@ public sealed class FillCheck(IClock clock, string databaseFile, IDayLowFeed fee
             sent.Add(await PhoneMessages.SendAsync(phone, Title, message, cancellation));
         }
 
-        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {(ReachChecks.ShortWords(stocks, asked.Count) is { } left ? left[..1].ToLowerInvariant() + left[1..] + ", " : string.Empty)}{quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop{PhoneMessages.After(sent)}");
+        var detail = FormattableString.Invariant($"{ReachChecks.Words(slot)} check: {watched.Count} order(s) and trade(s) read on {day:yyyy-MM-dd}, {asked.Count} stock(s) asked, {(ReachChecks.ShortWords(day, stocks, asked.Count) is { } left ? left[..1].ToLowerInvariant() + left[1..] + ", " : string.Empty)}{quotes.Count} answered, {filled.Length} reaching their buy price, {states.Count(one => one.Watched.Kind == ReachChecks.TakeProfit && one.State == ReachChecks.Reached)} their take-profit and {states.Count(one => one.State == ReachChecks.Below)} below their stop{PhoneMessages.After(sent)}");
 
         await LogAsync(runId, started, watched.Count, feed.Requests + (phone.CanSend ? sent.Count : 0), detail, cancellation);
         output.WriteLine($"{Stage}: {detail}");

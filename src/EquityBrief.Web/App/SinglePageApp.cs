@@ -3394,7 +3394,6 @@ public sealed partial class SinglePageApp : IComponent
         bool closeOpen = false,
         bool newest = true,
         string? closeHref = null,
-        EndedTonightView? ended = null,
         IReadOnlyDictionary<string, string>? plans = null,
         QualityCardView? quality = null,
         ImprovingCardView? improving = null,
@@ -3465,7 +3464,6 @@ public sealed partial class SinglePageApp : IComponent
                 newest,
                 Universes.Large.Word,
                 selectedTicker,
-                ended,
                 plans: plans,
                 quality: quality,
                 improving: improving,
@@ -3589,7 +3587,6 @@ public sealed partial class SinglePageApp : IComponent
         string? selectedTicker = null,
         IReadOnlyList<CloseToBuyRow>? closeToBuy = null,
         bool closeOpen = false,
-        EndedTonightView? ended = null,
         QualityCardView? quality = null,
         ImprovingCardView? improving = null,
         SetupRecords? longRecords = null,
@@ -3629,7 +3626,7 @@ public sealed partial class SinglePageApp : IComponent
         // see: The S&P 400's and 600's nights store every part's answer for every member, the market check its own
         var open = families.SelectMany(card => card.Picks).Any(pick => pick.Row.Ticker == selectedTicker) ? selectedTicker : null;
 
-        region.Append(TonightCards(marks, night, Invariant($"{RunRoute}{night:yyyy-MM-dd}{query}"), null, line, families, heavyweights, closeToBuy, closeOpen, false, universe.Word, open, ended, quality: quality, improving: improving, longRecords: longRecords, extras: extras));
+        region.Append(TonightCards(marks, night, Invariant($"{RunRoute}{night:yyyy-MM-dd}{query}"), null, line, families, heavyweights, closeToBuy, closeOpen, false, universe.Word, open, quality: quality, improving: improving, longRecords: longRecords, extras: extras));
         region.Append("</section>");
 
         return ReaderText.Revisions(region.ToString());
@@ -4344,7 +4341,7 @@ public sealed partial class SinglePageApp : IComponent
 
     static string LedgerTint(double value) => value > 0 ? "gain" : value < 0 ? "loss" : "flat";
 
-    static string LedgerMoney(double value) => value < 0 ? Invariant($"-${-value:0.00}") : Invariant($"${value:0.00}");
+    static string LedgerMoney(double value) => EquityBrief.Core.SignedFigure.Loss(value, EquityBrief.Core.SignedFigure.Cents);
 
     static string LedgerTinted(double value) => Invariant($"<span class=\"{LedgerTint(value)}\">{LedgerMoney(value)}</span>");
 

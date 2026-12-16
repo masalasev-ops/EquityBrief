@@ -476,7 +476,7 @@ public sealed partial class MarkRenderer
         // The setting is named by the chips beneath the sentence and kept whole on the element, never drawn by the search's key.
         string Short(double edge) => frozen.Points
             ? Formatted($"{(edge * 100).ToString("+0.00;-0.00;0.00", Invariant)} points")
-            : Formatted($"about {(edge >= 0 ? "$" : "-$")}{Math.Abs(edge * 100).ToString("0.00", Invariant)}");
+            : "about " + PerHundred(edge);
 
         string Made(double edge) => frozen.Points
             ? Short(edge)[..^" points".Length] + " percentage points against the same companies by size"
@@ -492,7 +492,7 @@ public sealed partial class MarkRenderer
         if (last.Count > 0)
         {
             body.Append(", ");
-            body.Append(string.Join(" and ", last.Select(year => year.Edge is { } held ? Formatted($"{year.Year} at {(frozen.Points ? (held * 100).ToString("+0.00;-0.00;0.00", Invariant) + " points" : (held >= 0 ? "$" : "-$") + Math.Abs(held * 100).ToString("0.00", Invariant))}") : Formatted($"{year.Year} with no {noun}"))));
+            body.Append(string.Join(" and ", last.Select(year => year.Edge is { } held ? Formatted($"{year.Year} at {(frozen.Points ? (held * 100).ToString("+0.00;-0.00;0.00", Invariant) + " points" : PerHundred(held))}") : Formatted($"{year.Year} with no {noun}"))));
         }
 
         body.Append('.');

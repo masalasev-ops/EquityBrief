@@ -16121,3 +16121,56 @@ Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tre
 Carried:    on the operator's word after the merge, `tools/remedies/2026-12-16-24.63-order-changes-of-15-dec-again.txt`; the review's
             other six defects, the five behaviours no test holds and its seven nits; one clean sweep of every page; phase 24's
             sign-off and phase 25's, owed to a fresh session.
+
+### 24.63 - correction: the fifth review's other six defects, the five behaviours no test held, its seven nits and the picker's skipping version named   2026-12-16
+
+Found:      by the fifth review of phase 24 before its sign-off, over 43e9fa43, defects 2 to 7 of seven, in
+            `prompts/2026-12-16-24.44-phase-24-signoff-fifth-review-report.md`.
+Ordered:    by the operator on 16 Dec: "there are other defects as well. So dont forget to fix those"; and on the version's name,
+            "Yes, rename it".
+Built:      - A trade a rule's account bought while it held the stock is in no revision's count and no revision's average, on a
+              rule's history and in the verdict sums' earlier revisions (see: Every count and average of a rule's results leaves out
+              a trade its account bought while it held the stock).
+            - Every sign before dollars comes from one function, or from the one writing money in its scale, and a test fails any
+              other line of the source writing one (see: A sign before dollars is written by the one signed-figure function or the
+              one scaled-money function and by no other line of the source).
+            - A holding whose account sold half says so where its take-profit stood and beneath its shares, on every page, and the
+              sweep fails one that does not (see: A book's half sale is read by every page, check and order off the holding it is
+              stored on).
+            - Tonight names a stock as selling at the next open only where an account holds it and sells it then, and the sweep
+              holds each name to its account (see: Tonight names each trade selling at the next open off the account's own trades
+              that its count of them reads).
+            - The fundamentals' page states its time limit, 126 trading days, where it read its hold score.
+            - A rule's closed trades are counted by how each ended, a book's stops and time limits among them, the kinds adding up
+              to the trades closed, and a book's progress is counted in months (see: One function says which kind every trade's
+              ending is and the kinds a page counts add up to the trades closed).
+            - The picker's paper version that skips the stocks it holds is named "AI picker, skipping stocks it holds (paper only)"
+              on every page and in every message, its stored name unmoved (see: The picker's paper version skipping the stocks it
+              holds is named for what it does wherever a page or a message names it).
+            - The nits: a book's buy names its 2 typical daily moves; a check stopped short names the cap of its own day; the
+              picker's calendar stays inside a phone's screen, 375 pixels wide where it ran to 431; a wrong sign is listed under a
+              heading of its own; the Loop's dates read "13 Nov 2026"; and a reading's name keeps its capitals.
+            No rule, register row, pin, pick, order or stored row is touched, and no migration is added.
+Tests:      eighteen new, and the ones whose words changed reworked. 4848 to 4866, read off the suite's own list. The fixture's
+            expectations are the night's rows and none moves, so none is added.
+Mutated:    the rule, stated before the run: for each behaviour built, and for each of the five the review found no test holding,
+            the one change that takes it away. Twenty-one, each restored. Eighteen were red at the first run. The sweep no longer
+            reading a half sale left unsaid, or a stock named as selling that no account holds, passed, since the tests called the
+            two readers and not the sweep; and a loss in its scale signed where it reads as nought passed, since the one nought
+            tested was nought itself. Each test now holds its case and all three are red. The twenty-one: a book's stop
+            not read as one; the fourth kind of ending left unsaid; Tonight naming trades with no sale due; the two above; a half
+            sale left out of the take-profit's place; a left-out trade counted in a revision, averaged, and kept in the verdict
+            sums' earlier revision; the fundamentals' limit read from its hold score; an earlier day's check under today's cap; a
+            sign written by hand; a loss in its scale signed where it reads as nought; a wrong sign filed among the code's names;
+            the skipping version drawn by its number, and every version drawn as it; the rest of a half-sold holding read back at
+            its stored sale; an earlier night showing a half sale made after it; a half-sold holding losing the stop it was bought
+            with; the heavyweights' paper variant holding its half at its buy; and an order no quote was read for named a
+            difference. Not mutated: the calendar's width, the dates and the capitals.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4866 of 4866 tests ran with none failed, migrations
+            0 to 216 with none pending, schema version 216, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main once a night has run on it; whether a half-sold position counts
+            half in its account, put to the operator; phase 24's sign-off and phase 25's, owed to a fresh session.

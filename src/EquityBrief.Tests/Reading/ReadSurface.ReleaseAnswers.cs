@@ -143,7 +143,7 @@ public partial class ReadSurface
         // draws none.
         Assert.Single(Regex.Matches(page, "class=\"loop-cutoff\""));
         Assert.Contains(
-            "<p class=\"loop-cutoff\" data-cutoff=\"2025-01-31\" data-before=\"1.5\" data-after=\"2.5\"><b>Judged from the local model's cutoff of 2025-01-31.</b> It reads what the local model read of the results releases, so its verdict reads the test years from 2025 alone. "
+            "<p class=\"loop-cutoff\" data-cutoff=\"2025-01-31\" data-before=\"1.5\" data-after=\"2.5\"><b>Judged from the local model's cutoff of 31 Jan 2025.</b> It reads what the local model read of the results releases, so its verdict reads the test years from 2025 alone. "
             + "The total less the rule's in those years: 2025 to 2026, <span class=\"gain\">+$2.50</span> in all, risking $1 on each of 26 trades. "
             + "Beside it, the years before, read by a model trained after them: 2022 to 2024, <span class=\"gain\">+$1.50</span> in all, risking $1 on each of 30 trades.</p>",
             page,

@@ -41,11 +41,20 @@ public static partial class Figures
     public static string Share(double fraction) => (fraction * 100).ToString("#,##0.0;-#,##0.0;0.0", Invariant) + "%";
 
     // An amount of money in its scale, after the currency's sign, or its code where it has none
-    // here: 96221000000 is $96.2B.
+    // here: 96221000000 is $96.2B. A loss that rounds to nought carries no sign.
+    // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
     public static string Money(decimal value, string? currency = null) =>
-        (value < 0 ? "-" : string.Empty)
+        (value < 0 && Scaled(Math.Abs(value)) != "0" ? "-" : string.Empty)
         + (currency is null or "" or "USD" ? "$" : currency + " ")
         + Scaled(Math.Abs(value));
+
+    // The same with a gain's sign as well, a purchase "+$1.2M" and a sale "-$96,200", and one that rounds to nought with none.
+    public static string SignedMoney(decimal value) =>
+        (value > 0 && Scaled(value) != "0" ? "+" : string.Empty) + Money(value);
+
+    // An amount already written in its own unit, with the sign of the amount it was written from, and none where it reads as nought.
+    public static string Signed(decimal amount, string drawn) =>
+        (drawn.Any(character => character is >= '1' and <= '9') ? amount > 0 ? "+" : amount < 0 ? "-" : string.Empty : string.Empty) + drawn;
 
     // The one scale a table's amounts are all read in: billions where every amount is a billion or more, so $2.0B stands
     // beside $3.5B; millions where the largest is a million or more, so $1,239.7M stands beside $446.1M rather than $1.2B

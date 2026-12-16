@@ -7,6 +7,21 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - each trade selling at the next open read off its account, endings counted by one function, signs written in one place, and the picker's skipping version named, at the 24.63 correction
+Authorised by: Tonight names each trade selling at the next open off the account's own trades that its count of them reads; One function says which kind every trade's ending is and the kinds a page counts add up to the trades closed; A sign before dollars is written by the one signed-figure function or the one scaled-money function and by no other line of the source; The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+
+Was, Tonight in one minute: "those that ended tonight at their target or at their stop or out of time each named and selling at the next session's open, those whose rows store no ending counted as ended by their setup's own exit;"
+Was, Tonight at a glance: "the open trades counted with those that ended tonight and why and how many met the rules again;"
+Was, the Tonight figure's fourth part: "the trades from earlier nights still open with those that ended tonight,"
+Was, a rule's page: "its tiles," with no word of how its closed trades are counted or of a book's months
+Was, a rule's history: its trades and their result with no word of a trade its account bought while it held the stock
+Was, Every trade open now: "the day and the price it sold at with the shares left"
+Was, Order changes: "from the report of 2:07 pm a version's tab reading "AI picker version n (paper only)" as worded" with no case for the version skipping its account's stocks
+Was, the site sweep keeper's row: "a nought in dollars drawn with a minus sign a finding" with no heading of its own, and no finding for a half sale left unsaid or a stock named as selling that its account does not hold
+Was, Paper reads' row: "judge pins, partner picks" among its reads, the picker's versions not among them
+Was, RUNBOOK's picker's version striking out its account's stocks: opening "Each index's version made", with no name
+Why: the fifth review of phase 24 before its sign-off, over 43e9fa43, found six further defects and the operator asked for every issue fixed and the version renamed.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the order changes' lists as the store takes them, and a night whose order changes fail said, at the 24.63 correction
 Authorised by: Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page
 

@@ -154,7 +154,7 @@ public sealed partial class MarkRenderer
         html.Append("<dl>");
         html.Append(Formatted($"<dt>{Escaped(plan.BuyLabel)}</dt><dd>{Escaped(plan.BuyWords)}</dd>"));
         html.Append(plan.Money is { } money ? Formatted($"<dt>{(plan.Picker ? "On its account" : "On your account")}</dt><dd>{Escaped(money)}</dd>") : string.Empty);
-        html.Append(Formatted($"<dt>{StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : "sells by its rule")}</span></dd>"));
+        html.Append(Formatted($"<dt>{StockCardExits(Core.Paper.HowItSells.IsBook(plan.Family))}</dt><dd{(plan.StatusKey.Length > 0 ? App.SinglePageApp.ExitMarks(plan.StatusKey, plan.Stop, plan.TakeProfit) : string.Empty)}><span class=\"loss\">{(plan.Stop is { } stop ? "$" + Price(stop) : "no price stop")}</span> · <span class=\"gain\">{(plan.TakeProfit is { } take ? "$" + Price(take) : Escaped(Core.Paper.OrderStatuses.HalfTaken(plan.Words) ?? "sells by its rule"))}</span></dd>"));
         html.Append(plan.SoFar is { } far ? Formatted($"<dt>So far</dt><dd>{PaperPercent(far)}</dd>") : string.Empty);
         html.Append(plan.Kind == Core.Paper.OrderStatus.Sold && plan.Result.Length > 0 ? Formatted($"<dt>It came to</dt><dd class=\"{plan.Hue ?? string.Empty}\">{Escaped(plan.Result)}</dd>") : string.Empty);
         html.Append("</dl>");

@@ -24,7 +24,6 @@ public sealed partial class SinglePageApp
         bool newest,
         string universe,
         string? open,
-        EndedTonightView? ended,
         IReadOnlyDictionary<string, string>? links = null,
         IReadOnlyDictionary<string, string>? plans = null,
         QualityCardView? quality = null,
@@ -61,7 +60,7 @@ public sealed partial class SinglePageApp
         // in one list beside the plan chosen, the setups one table row each with one opened beneath its row, and the page's
         // words in a fold.
         // see: Tonight lists every plan the rules hold on the night in one place, each at its own address in one design
-        var view = new OneMinuteView(line, tiles, ended, null, night, line.Groups, improving?.Bought) { HeldAgain = [.. families.SelectMany(family => family.HeldAgain.Select(card => (card.Ticker, card.Family)))], NotFilled = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal), OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) };
+        var view = new OneMinuteView(line, tiles, null, night, line.Groups, improving?.Bought) { HeldAgain = [.. families.SelectMany(family => family.HeldAgain.Select(card => (card.Ticker, card.Family)))], NotFilled = families.SelectMany(family => family.HeldAgain).Where(card => card.HeldAgain is { Waiting: true }).Select(card => card.Ticker).ToHashSet(StringComparer.Ordinal), OnDip = points.Count(point => MarkRenderer.WaitsForAPrice(point, line.Groups)) };
         var entries = PlanEntries(families, points, planless, line.Groups, extras?.Placed);
         var newIdeas = entries.Count(entry => entry.Group == PlanEntryView.New);
 

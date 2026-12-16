@@ -28,7 +28,7 @@ public sealed partial class MarkRenderer
     {
         var whole = Math.Round(money, 0, MidpointRounding.AwayFromZero);
 
-        return SignedFigure(Statistic.FromPrice(whole), 0, whole == 0m ? "$0" : FormattableString.Invariant($"{(whole < 0m ? "-" : "+")}${Math.Abs(whole):#,0}"));
+        return SignedFigure(Statistic.FromPrice(whole), 0, SignedPlain(whole));
     }
 
     static string Money(decimal money) => FormattableString.Invariant($"${Math.Round(money, 0, MidpointRounding.AwayFromZero):#,0}");
@@ -86,12 +86,8 @@ public sealed partial class MarkRenderer
         Escaped(counted + "-" + row.Key + (row.Earlier ? "-earlier" : string.Empty));
 
     // A sum of money with its sign written, as plain words.
-    static string SignedPlain(decimal money)
-    {
-        var whole = Math.Round(money, 0, MidpointRounding.AwayFromZero);
-
-        return whole == 0m ? "$0" : FormattableString.Invariant($"{(whole < 0m ? "-" : "+")}${Math.Abs(whole):#,0}");
-    }
+    static string SignedPlain(decimal money) =>
+        EquityBrief.Core.SignedFigure.Of(Math.Round(money, 0, MidpointRounding.AwayFromZero), EquityBrief.Core.SignedFigure.Whole);
 
     // The line a row carries where its account holds trades left out of the rule's results: what they made or lost and their
     // stocks, so the row still adds up; none where it holds none.
@@ -209,10 +205,10 @@ public sealed partial class MarkRenderer
             {
                 var drawn = DrawnOf(page, row, trade) is { } found ? Stated(page, found) : null;
 
-                html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
+                html.Append(FormattableString.Invariant($"<tr class=\"st-trade\"{part} data-ticker=\"{Escaped(trade.Trade.Ticker)}\" data-family=\"{Escaped(row.Family)}\" data-listed=\"{trade.Trade.ListedOn:yyyy-MM-dd}\"{HalvedFlag(trade)}{(drawn is null ? string.Empty : App.SinglePageApp.StateMarks(drawn.Status is { Kind: OrderStatus.NotRecorded } ? OrderStatus.NotRecorded : OrderStatus.Bought, drawn.Status) + (drawn.Status is { } walked ? App.SinglePageApp.ExitMarks(App.SinglePageApp.StateKey(walked.Who, walked.Ticker, walked.Listed), drawn.Stop, drawn.Target) : string.Empty))} data-row-of=\"{StatementOpenCounted} {RowOf(row, StatementOpenCounted)}\">"));
                 html.Append(StockTd(trade.Trade.Ticker, drawn?.Company).Replace("</td>", HalvedMark(trade) + (trade.Version is { } version ? FormattableString.Invariant($"<span class=\"row-note\">{Escaped(version == PaperBooks.BeforeRegistration ? "bought " + version : version.ToLowerInvariant())}</span>") : string.Empty) + AgainNote(drawn?.Status?.AgainNote) + "</td>", StringComparison.Ordinal));
                 html.Append(MoneyTd(trade.Trade.Buy, trade.Trade.Bought.ToString("d MMM", Invariant)));
-                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\">{trade.Shares:#,0}</td>"));
+                html.Append(FormattableString.Invariant($"<td class=\"r num\" data-shares=\"{trade.Shares}\">{trade.Shares:#,0}{(OrderStatuses.HalfLeft(trade.Trade, trade.Shares) is { } left ? FormattableString.Invariant($"<span class=\"row-note\" data-half-left>{Escaped(left)}</span>") : string.Empty)}</td>"));
                 html.Append(MoneyCell(trade.Cost, "cost"));
                 html.Append(trade.Marked ? MoneyTd(trade.Price) : "<td class=\"r\"><span class=\"degraded\">not read</span></td>");
                 html.Append(MoneyCell(trade.Worth, "value"));

@@ -107,9 +107,9 @@ public sealed partial class MarkRenderer
         {
             var next = head.Revisions.FirstOrDefault(one => one.Number == revision.Number + 1);
             PaperBoughtView[] trades = revision.Running
-                ? [.. page.Open.Concat(page.Closed).Where(trade => trade.Account == head.Key)]
-                : [.. (page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Version == revision.Name)];
-            double[] ended = [.. trades.Where(trade => trade.Closed?.Risks is not null).Select(trade => trade.Closed!.Risks!.Value)];
+                ? [.. Counted(page.Open.Concat(page.Closed)).Where(trade => trade.Account == head.Key)]
+                : [.. Counted(page.EarlierTraded.GetValueOrDefault(head.Key) ?? []).Where(trade => trade.Version == revision.Name)];
+            double[] ended = [.. ResultsOf(trades)];
             var href = revision.Running
                 ? (link with { Pick = null, Tab = null, Page = 1 }).Href
                 : (link with { Pick = PaperLink.RevisionPrefix + revision.Number.ToString(Invariant), Tab = null, Page = 1 }).Href;

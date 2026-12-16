@@ -228,6 +228,8 @@ public static class VerdictRevisions
         var earlier = (source.Earlier ?? []).Select(one => (one.Trade, one.Result, one.Version))
             .Concat(source.Same.Select(one => (one.Trade, one.Result, Version: PaperBooks.VersionAt(source.Revisions, one.Trade.ListedOn))))
             .Where(one => NotBought(one.Trade) is null)
+            // see: Every count and average of a rule's results leaves out a trade its account bought while it held the stock
+            .Where(one => own.GetValueOrDefault((one.Trade.Ticker, one.Trade.ListedOn)) is not { LeftOut: true })
             .ToArray();
         var running = view.Walk is { } walk
             ? walk.Trades.Where(one => one.Skipped is null && !one.LeftOut).Select(one => (one.Trade, source.Trades.FirstOrDefault(held => held.Trade == one.Trade).Result)).ToArray()

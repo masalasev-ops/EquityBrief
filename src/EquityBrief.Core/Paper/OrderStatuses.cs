@@ -419,8 +419,22 @@ public static class OrderStatuses
     // The same as a line of its own beneath where the trade stands.
     public static string? HalfSoldNote(PaperTrade trade, long? shares) =>
         trade is { BookHoldings: not null, HalfSoldOn: { } on, HalfSale: { } at }
-            ? "Half sold on " + Day(on) + " at $" + Dollars(at) + (shares is { } held ? Shares(held - (held / 2)) + " left" : string.Empty)
+            ? "Half sold on " + Day(on) + " at $" + Dollars(at) + (shares is { } held ? Shares(LeftAfterHalf(held)) + " left" : string.Empty)
             : null;
+
+    static long LeftAfterHalf(long held) => held - (held / 2);
+
+    // What stands beneath the shares such a trade was bought with; none for one holding the whole.
+    public static string? HalfLeft(PaperTrade trade, long shares) =>
+        HalfSoldNote(trade, shares) is null ? null : FormattableString.Invariant($"half sold, {LeftAfterHalf(shares):#,0} left");
+
+    // What stands in such a trade's take-profit's place, read off its note or its state's words, stored or worked: when and at
+    // what price the half sold, and that no price sells the rest at a profit; none for one holding the whole.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public static string? HalfTaken(string? words) =>
+        words is not null && HalfSale.Match(words) is { Success: true } said ? "half sold " + said.Groups["when"].Value + ", no price on the rest" : null;
+
+    static readonly System.Text.RegularExpressions.Regex HalfSale = new(@"(?:^H|; h)alf sold (?<when>on \d+ \w+ at \$[\d,]+\.\d\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // A rule's trade its plan's fill bought, with the stop its plan placed from that fill and the price its plan first takes
     // profit at, as its walk sells it, in place of the levels its listing stored; a trailing rule's keeps the stop its nights

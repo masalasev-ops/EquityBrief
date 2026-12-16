@@ -185,6 +185,7 @@ code{font-size:.92em}
 .night-picker .np-date{list-style:none;cursor:pointer;font-size:12.5px;line-height:18px;padding:0 6px;border:1px solid var(--hair);border-radius:4px;background:var(--surface);color:var(--ink);font-variant-numeric:tabular-nums}
 .night-picker .np-date::-webkit-details-marker{display:none}
 .night-picker .np-months{position:absolute;z-index:30;top:24px;left:0;display:flex;gap:14px;padding:10px;background:var(--surface);border:1px solid var(--hair);border-radius:6px;box-shadow:var(--shadow);max-width:80vw;overflow-x:auto}
+@media (max-width:560px){.night-picker .np-cal{position:static}.night-picker .np-months{top:auto;left:0;right:0;max-width:none}}
 .np-month{font-size:12px;font-variant-numeric:tabular-nums}
 .np-caption{font-weight:600;padding:0 0 4px;color:var(--ink);white-space:nowrap}
 .np-grid{display:grid;grid-template-columns:repeat(7,24px);gap:3px 2px;text-align:center;line-height:18px}

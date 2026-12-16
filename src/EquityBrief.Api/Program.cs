@@ -239,6 +239,13 @@ app.Use(async (context, next) =>
 
             return;
         }
+
+        // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+        using var skipping = EquityBrief.Core.Judge.PickerNames.Use(await read.SkippingVersionsAsync());
+
+        await next();
+
+        return;
     }
 
     await next();
@@ -267,6 +274,7 @@ async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, Que
     // see: A screen's drawing asks each read once, and keeps nothing once it is drawn
     using var once = ReadApi.OneDrawing();
     using var scope = app.Services.CreateScope();
+    using var skipping = EquityBrief.Core.Judge.PickerNames.Use(await scope.ServiceProvider.GetRequiredService<ReadApi>().SkippingVersionsAsync());
     using var body = new MemoryStream();
     var drawn = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
 
@@ -2552,7 +2560,6 @@ async Task<IResult> TonightScreenAsync(
                 request.Query["name"].FirstOrDefault(),
                 indexClose is null ? null : TonightScreen.IndexCloseToBuy(indexClose, await NextReportsAsync(read, dated), dated),
                 request.Query[MarkRenderer.CloseToBuyKey].FirstOrDefault() == MarkRenderer.CloseToBuyOpen,
-                ended: TonightScreen.EndedTonight(dated, [], indexTrades),
                 quality: await QualityCardAsync(read, reading.Code, dated, indexCells),
                 improving: await ImprovingCardAsync(read, reading.Code, dated, indexCells),
                 longRecords: indexCardContext.LongRecords,
@@ -2998,9 +3005,6 @@ async Task<IResult> TonightScreenAsync(
             closeOpen: request.Query[MarkRenderer.CloseToBuyKey].FirstOrDefault() == MarkRenderer.CloseToBuyOpen,
             newest: await read.NewestNightAsync() == dated,
             closeHref: closeToBuy is null ? null : MarkRenderer.CloseToBuyHref(night is { Length: > 0 } ? SinglePageApp.NightRoute + night : SinglePageApp.TonightRoute, reading.Word),
-            // A planned rule's listing is read as its plan's trade, so an order still waiting is never said to have hit its stop.
-            // see: A live rule's trade under a plan is drawn on every page as its plan made it, and its waiting orders are cards of their own nearest their buy price first
-            ended: cards is null ? null : TonightScreen.EndedTonight(dated, PickCells.AsTaken(PlannedTrades.Cells(PicksScreen.Cells(picks, dated), await read.PlannedTradesAsync(reading.Code, dated), dated), taken), takenDips),
             plans: plans,
             quality: cards is null ? null : await QualityCardAsync(read, reading.Code, dated, cells),
             improving: cards is null ? null : await ImprovingCardAsync(read, reading.Code, dated, cells),

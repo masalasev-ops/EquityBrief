@@ -286,7 +286,7 @@ public sealed partial class SinglePageApp
         }
 
         body.Append("</div>");
-        body.Append(CultureInfo.InvariantCulture, $"<p class=\"pp-note\">Across: {Escaped(ReadingWords(grid.Second).ToLowerInvariant())}. Down: {Escaped(ReadingWords(grid.First).ToLowerInvariant())}.</p>");
+        body.Append(CultureInfo.InvariantCulture, $"<p class=\"pp-note\">Across: {Escaped(Uncapitalised(ReadingWords(grid.Second)))}. Down: {Escaped(Uncapitalised(ReadingWords(grid.First)))}.</p>");
 
         if (fit.Grids.Count > 1)
         {
@@ -296,7 +296,7 @@ public sealed partial class SinglePageApp
             {
                 var named = fit.Grids[other - 1];
 
-                body.Append(CultureInfo.InvariantCulture, $"<a class=\"ap-ver-b{(other == at ? " on" : string.Empty)}\" data-pair=\"{other}\" href=\"{LearnsHref(chosen, "partner", other)}\"{(other == at ? " aria-current=\"true\"" : string.Empty)}>{Escaped(ReadingWords(named.First))} × {Escaped(ReadingWords(named.Second).ToLowerInvariant())}</a>");
+                body.Append(CultureInfo.InvariantCulture, $"<a class=\"ap-ver-b{(other == at ? " on" : string.Empty)}\" data-pair=\"{other}\" href=\"{LearnsHref(chosen, "partner", other)}\"{(other == at ? " aria-current=\"true\"" : string.Empty)}>{Escaped(ReadingWords(named.First))} × {Escaped(Uncapitalised(ReadingWords(named.Second)))}</a>");
             }
 
             body.Append("</nav>");
@@ -305,7 +305,7 @@ public sealed partial class SinglePageApp
         return Card(
             "partner-grid",
             "The trained partner · the best combination",
-            ReadingWords(grid.First) + " against " + ReadingWords(grid.Second).ToLowerInvariant(),
+            ReadingWords(grid.First) + " against " + Uncapitalised(ReadingWords(grid.Second)),
             "Each cell: the average move over the next 2 weeks of every stock-day in it, 2005 to 2018, with how many there were. Greener did better.",
             body.ToString());
     }
@@ -320,8 +320,8 @@ public sealed partial class SinglePageApp
 
         var parts = findings.Split(';', StringSplitOptions.RemoveEmptyEntries).Select(one => one.Split(':')).Select(one => one[0] switch
         {
-            PickerRules.RankedFinding when one.Length == 3 => string.Create(CultureInfo.InvariantCulture, $"{ReadingWords(one[1]).ToLowerInvariant()}, which the partner ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))} of the readings that mattered most"),
-            PickerRules.GridFinding when one.Length == 3 => $"the partner's grid of {ReadingWords(one[1]).ToLowerInvariant()} against {ReadingWords(one[2]).ToLowerInvariant()}",
+            PickerRules.RankedFinding when one.Length == 3 => string.Create(CultureInfo.InvariantCulture, $"{Uncapitalised(ReadingWords(one[1]))}, which the partner ranked {Ordinal(int.Parse(one[2], CultureInfo.InvariantCulture))} of the readings that mattered most"),
+            PickerRules.GridFinding when one.Length == 3 => $"the partner's grid of {Uncapitalised(ReadingWords(one[1]))} against {Uncapitalised(ReadingWords(one[2]))}",
             _ => null,
         }).OfType<string>().ToArray();
 
@@ -350,7 +350,7 @@ public sealed partial class SinglePageApp
         {
             var test = rule.Outcome == "tested"
                 ? rule.EarlyPicks is { } picks
-                    ? string.Create(CultureInfo.InvariantCulture, $"Its test on 2005 to 2018: {Whole(picks)} picks, {(rule.EarlyEdge is { } edge ? (edge < 0 ? "-$" + (-edge).ToString("0.00", CultureInfo.InvariantCulture) : "$" + edge.ToString("0.00", CultureInfo.InvariantCulture)) : "no edge read")} per $1 risked against the index's fund. From 2019: {Escaped(rule.Verdict is { } said ? PickerRules.Told(said) : "not yet told")}.")
+                    ? string.Create(CultureInfo.InvariantCulture, $"Its test on 2005 to 2018: {Whole(picks)} picks, {(rule.EarlyEdge is { } edge ? EquityBrief.Core.SignedFigure.Loss(edge, EquityBrief.Core.SignedFigure.Cents) : "no edge read")} per $1 risked against the index's fund. From 2019: {Escaped(rule.Verdict is { } said ? PickerRules.Told(said) : "not yet told")}.")
                     : "Its test on 2005 to 2018 is waiting."
                 : $"Not tested: {Escaped(rule.Why ?? rule.Outcome)}.";
 

@@ -1,6 +1,7 @@
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Prices;
+using EquityBrief.Web.App;
 using EquityBrief.Web.Marks;
 
 namespace EquityBrief.Api.Reading;
@@ -40,6 +41,7 @@ public static class TradeGroups
 
         // The day the earliest of the current rules started, so every trade they bought was bought since it.
         var since = heads.Select(head => head.Since).OfType<DateOnly>().ToArray();
+        var index = Universes.Offered.FirstOrDefault(one => one.Code == indexCode)?.Name ?? indexCode;
 
         return new TradeGroupsView(
             FirstLive(register, indexCode, family),
@@ -52,6 +54,21 @@ public static class TradeGroups
         {
             SameTrades = Count(same, night, close, sessions),
             Night = night,
+
+            // The very trades the counts above read, so the names and the count are one read.
+            // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+            SellingAtOpen =
+            [
+                .. heads.SelectMany(head => head.Trades.Select(one => one.Trade)
+                        .Concat((head.Earlier ?? []).Select(one => one.Trade))
+                        .Concat(head.Same.Select(one => one.Trade))
+                        .Where(trade => head.Takes(trade) && trade.Bought <= night)
+                        .Select(trade => (head.Family, Trade: trade, Why: PaperAccount.Selling(trade, night, close))))
+                    .Where(one => one.Why is not null)
+                    .Select(one => new SellingTradeView(one.Family, Core.Paper.SetupNames.WhoOf(one.Family, index), one.Trade.Ticker, one.Trade.ListedOn, one.Why!))
+                    .OrderBy(one => one.Ticker, StringComparer.Ordinal)
+                    .ThenBy(one => one.Who, StringComparer.Ordinal),
+            ],
             StillWaiting = heads.Sum(head => (head.Unfilled ?? []).Count(one => PlanOrderWords.IsWaiting(one.Why) && one.Listed < night)),
         };
     }
@@ -84,8 +101,8 @@ public static class TradeGroups
             trades.Count - closed.Length,
             closed.Length,
             closed.Count(one => one.Result > 0 || (one.Result is null && one.Trade.Sale > one.Trade.Buy)),
-            endings.Count(ending => ending is PaperAccount.ReachedTarget or PaperAccount.OpenedOverTarget),
-            endings.Count(ending => ending is PaperAccount.UnderStop or PaperAccount.UnderTrail or PaperAccount.OpenedUnderStop),
+            TradeEndings.Count(endings, TradeEndings.TookProfit),
+            TradeEndings.Count(endings, TradeEndings.Stopped),
             returns.Length == 0 ? null : returns.Average(),
             trades.Count(one => PaperAccount.Selling(one.Trade, night, close) is not null));
     }

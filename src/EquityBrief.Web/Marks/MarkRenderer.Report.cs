@@ -141,7 +141,7 @@ public sealed partial class MarkRenderer
         var hue = amount > 0 ? "gain" : amount < 0 ? "loss" : "flat";
         var drawn = perShare ? Figures.PerShare(Math.Abs(amount)) : Figures.Money(Math.Abs(amount), currency);
 
-        return Formatted($"<span class=\"{hue}\" data-{name}=\"{amount.ToString(Invariant)}\">{(amount > 0 ? "+" : amount < 0 ? "-" : string.Empty)}{drawn}</span>");
+        return Formatted($"<span class=\"{hue}\" data-{name}=\"{amount.ToString(Invariant)}\">{Figures.Signed(amount, drawn)}</span>");
     }
 
     // Growth bars: each of the eight newest quarters' revenue and earnings a share on the same quarter a year earlier, in

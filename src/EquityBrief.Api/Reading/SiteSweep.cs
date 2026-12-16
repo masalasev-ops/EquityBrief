@@ -610,7 +610,7 @@ public static partial class SiteSweep
 
         foreach (var token in Leftovers(page.Html))
         {
-            Say(SiteSweepResult.Tokens, token);
+            Say(KindOf(token), token);
         }
 
         made++;
@@ -695,7 +695,7 @@ public static partial class SiteSweep
             }
         }
 
-        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
+        if (page.Newest && Universes.Offered.FirstOrDefault(one => one.Name == page.Index) is { } index && (StateMark().IsMatch(page.Html) || ExitsMark().IsMatch(page.Html) || SellingMark().IsMatch(page.Html)) && await statuses(index.Code) is { } book)
         {
             // A stock's one page draws its plans and trades in every account on every index, whichever index it was opened
             // under, so each is held to the read of its own index's accounts; each account's name carries its index.
@@ -725,12 +725,12 @@ public static partial class SiteSweep
                 Say(SiteSweepResult.Money, unsized);
             }
 
-            foreach (var exit in Exits(page.Html, book))
+            foreach (var exit in Exits(page.Html, book).Concat(HalvesUnsaid(page.Html, book)).Concat(SellingNotHeld(page.Html, book)))
             {
                 Say(SiteSweepResult.States, exit);
             }
 
-            made += 3;
+            made += 5;
         }
 
         return (found, made);
@@ -994,6 +994,47 @@ public static partial class SiteSweep
         }
     }
 
+    // Every holding a page states the exits of whose half its account has sold, drawn with no word in its take-profit's place that
+    // half sold and that no price sells the rest.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public static IEnumerable<string> HalvesUnsaid(string html, OrderStatusBook book)
+    {
+        var states = book.States.ToLookup(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed), StringComparer.Ordinal);
+
+        foreach (Match match in StatedElement().Matches(html))
+        {
+            var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
+
+            if (match.Value.Contains("data-exits-of", StringComparison.Ordinal)
+                && states[key].FirstOrDefault(state => state.Kind == OrderStatus.Bought) is { } own
+                && OrderStatuses.HalfTaken(own.Words) is { } half
+                && !Plain(match.Groups["body"].Value).Contains(half, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return $"the open trade {(key.Split('|') is { Length: 3 } parts ? parts[1] + " of " + parts[2] + ", " + parts[0] : key)} is drawn without saying in its take-profit's place that it is {half}";
+            }
+        }
+    }
+
+    // Every stock a page names as selling at the next open, held to the account's own trade of it: one its account bought and
+    // still holds, and never an order waiting for its price, a trade sold already or one no account holds.
+    // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+    public static IEnumerable<string> SellingNotHeld(string html, OrderStatusBook book)
+    {
+        var states = book.States.ToLookup(state => OrderStatuses.Key(state.Who, state.Ticker, state.Listed), StringComparer.Ordinal);
+
+        foreach (Match match in SellingMark().Matches(html))
+        {
+            var key = WebUtility.HtmlDecode(match.Groups["key"].Value);
+            var kind = states[key].Select(state => state.Kind).FirstOrDefault();
+
+            // An account the night recorded no states for holds the trade as far as any page can say.
+            if (kind is not (OrderStatus.Bought or OrderStatus.NotRecorded) && (kind is not null || book.Recorded))
+            {
+                yield return $"{(key.Split('|') is { Length: 3 } parts ? parts[1] + " of " + parts[2] + ", " + parts[0] : key)} is named as selling at the next open, and {(kind is null ? "no account holds it" : "its account says " + OrderStatuses.Label(kind).ToLowerInvariant())}";
+            }
+        }
+    }
+
     // A price a finding states, with its thousands comma as a page draws one and every decimal the account holds.
     static string Dollars(string figure) =>
         figure == "none" ? "none"
@@ -1063,10 +1104,18 @@ public static partial class SiteSweep
 
     static readonly Regex StatementMiss = new("<tr data-statement=\"(?<named>[^\"]*)\" data-adds=\"no\"[^>]*>.*?<span class=\"adds-miss\">(?<said>.*?)</span>", RegexOptions.CultureInvariant | RegexOptions.Singleline);
 
+    // Which heading a leftover's finding stands under: a figure's wrong sign under its own, every other under the code's names.
+    public static string KindOf(string leftover) =>
+        leftover.EndsWith(SignDoubled, StringComparison.Ordinal) || leftover.EndsWith(SignedNought, StringComparison.Ordinal) ? SiteSweepResult.Signs : SiteSweepResult.Tokens;
+
+    const string SignDoubled = "a sign doubled";
+
+    const string SignedNought = "a nought with a loss's sign";
+
     static readonly (Regex Pattern, string Said)[] TokenRules =
     [
         (new Regex(@"\bnot sized\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "an order left not sized"),
-        (new Regex(@"-\+|\+-", RegexOptions.CultureInvariant), "a sign doubled"),
+        (new Regex(@"-\+|\+-", RegexOptions.CultureInvariant), SignDoubled),
         (new Regex(@"\bNaN\b", RegexOptions.CultureInvariant), "a figure that is not a number"),
         // A value standing where a figure or a word should, and not the word in a sentence, "still undefined" in a report or
         // "the within-night null's" percentile on the Loop page.
@@ -1075,7 +1124,7 @@ public static partial class SiteSweep
         (new Regex(@"\$(?![\d(]|\s*\d)", RegexOptions.CultureInvariant), "a dollar sign with no figure"),
         (new Regex(@"\$\d{4,}(?![\d,])", RegexOptions.CultureInvariant), "a dollar figure without its thousands comma"),
         // see: A signed figure that rounds to nought is written with no sign and the sweep fails a page drawing a signed nought in dollars
-        (new Regex(@"[-−]\$0(?:\.0+)?(?![\d.,]*\d)", RegexOptions.CultureInvariant), "a nought with a loss's sign"),
+        (new Regex(@"[-−]\$0(?:\.0+)?(?![\d.,]*\d)", RegexOptions.CultureInvariant), SignedNought),
         // A name the code keeps a setting or a reading under, its words joined by underscores, and not a piece of an address.
         // see: A page names every setting and reading in plain words, and the sweep fails a page drawing a name joined by underscores
         (new Regex(@"(?<![\w.\-/@=?&])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![\w/@\-=]|\.[a-z])", RegexOptions.CultureInvariant), "a name the code keeps, not a word"),
@@ -1199,6 +1248,9 @@ public static partial class SiteSweep
 
     [GeneratedRegex("data-exits-of=\"(?<key>[^\"]*)\" data-exit-stop=\"(?<stop>[^\"]*)\" data-exit-take-profit=\"(?<take>[^\"]*)\"", RegexOptions.CultureInvariant)]
     private static partial Regex ExitsMark();
+
+    [GeneratedRegex("data-selling-of=\"(?<key>[^\"]*)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex SellingMark();
 
     [GeneratedRegex("<(?<tag>[a-z0-9]+)\\b(?<attrs>[^>]*\\bdata-state=\"(?<state>bought|waiting)\" data-key=\"(?<key>[^\"]*)\"[^>]*)>(?<body>.*?)</\\k<tag>>", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
     private static partial Regex StatedElement();

@@ -14,7 +14,9 @@ public sealed partial class SinglePageApp
 
     // A version on paper is named as its tab of the order changes names it, its number counted apart from the running version's.
     // see: A version of the picker is named AI picker version n on its tab, as worded
-    public static string PaperVersionName(int made) => string.Create(CultureInfo.InvariantCulture, $"AI picker version {made}");
+    // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+    public static string PaperVersionName(int made, string indexName) =>
+        PickerNames.Skips(indexName, made) ? PickerNames.Skipping : string.Create(CultureInfo.InvariantCulture, $"AI picker version {made}");
 
     // "Version 2, running since 23 Nov"
     public static string RunningWords((string Name, DateOnly Since) running) =>
@@ -51,7 +53,7 @@ public sealed partial class SinglePageApp
         {
             rows.Add((
                 string.Create(CultureInfo.InvariantCulture, $"paper-{paper.Made}"),
-                PaperVersionName(paper.Made) + " (paper only)",
+                PaperVersionName(paper.Made, chosen.Name) + " (paper only)",
                 paper.How,
                 paper.Account is { } account ? PaperAccountWords(account) : string.Create(CultureInfo.InvariantCulture, $"Made on {paper.MadeOn:d MMM}; it has not run a night yet.")));
         }

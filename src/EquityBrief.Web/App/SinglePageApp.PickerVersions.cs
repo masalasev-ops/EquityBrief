@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using EquityBrief.Core.Judge;
 
 namespace EquityBrief.Web.App;
 
@@ -68,7 +69,7 @@ public sealed partial class SinglePageApp
         var id = $"own-{chosen.Word}-{made}";
         var html = new StringBuilder();
 
-        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\" data-row-of=\"own-rules\"><details><summary><span class=\"own-rule-h\">Version {made}, {Escaped(StandingWords(version.Standing))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
+        html.Append($"<li class=\"own-rule\" data-version=\"{made}\" data-standing=\"{Escaped(version.Standing)}\" data-row-of=\"own-rules\"><details><summary><span class=\"own-rule-h\">{(PickerNames.Skips(chosen.Name, version.Made) ? PickerNames.Skipping : "Version " + made)}, {Escaped(StandingWords(version.Standing))}</span> <span class=\"own-rule-w\">{Escaped(version.Words)}</span></summary>");
 
         if (version.Failing is { } failing)
         {
