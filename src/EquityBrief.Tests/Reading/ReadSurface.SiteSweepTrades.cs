@@ -139,6 +139,41 @@ public partial class ReadSurface
         Assert.Empty(Over("p", " data-event", "M1 bought"));
     }
 
+    // The closed picks the picker's own rules state in a sentence and draw no rows of: the running version's failing line above the
+    // versions and on its own row, from its 30th closed pick, and the case of a version short of the trades a case needs. Each is
+    // marked as the record's own and found by nothing, and the same page with the marks taken out is found once for each.
+    [Fact]
+    public void TheClosedPicksTheFailingLineAndAVersionsCaseStateAreMarkedAsTheRecordsOwn()
+    {
+        var night = new DateOnly(2026, 12, 15);
+        JudgeRunRow[] runs = [new("judge-n-gspc", night, "picked", string.Empty, 503, 12, false) { Index = "GSPC", Standing = "running" }];
+        var own = new PickerVersionsRead([], [], new Dictionary<string, int>(StringComparer.Ordinal), night);
+        var failing = EquityBrief.Core.Judge.PickerVersions.Failing("S&P 500", [.. Enumerable.Repeat(0.1, 31)], 0.2, 0.15)!;
+        var running = new PickerVersionView(1, "running", "Its words", string.Empty, null, null, new DateOnly(2026, 12, 5)) { Failing = failing, CaseLine = "The S&P 500's running version." };
+        var paper = new PickerVersionView(2, "paper", "Its words", string.Empty, null, null, new DateOnly(2026, 12, 5))
+        {
+            CaseLine = EquityBrief.Core.Judge.PickerVersions.ShortWords("S&P 500", new DateOnly(2026, 12, 5), 7, null, null, null, null),
+        };
+        var view = JudgeScreen.Build(
+            "GSPC", runs, [], new Dictionary<string, IReadOnlyList<(DateOnly, double, double, double)>>(), new Dictionary<(string, DateOnly), double>(),
+            new Dictionary<DateOnly, IReadOnlyList<(string, string)>>(), [], [], [], EquityBrief.Core.Cards.AccountSettings.Example, (_, _, _) => null, draws: 0, own: own)
+            with { FailingLine = failing, OwnVersions = [running, paper] };
+        var drawn = SinglePageApp.OwnRules(view, Universes.Large);
+
+        Assert.Equal("Trailing the S&P 500 fund and random picks over its last 31 closed picks.", failing);
+        Assert.Contains("Its running version is failing. ", drawn, StringComparison.Ordinal);
+
+        static string Unheld(string words) => $"\"{words}\" is a count the sweep cannot hold to rows: it carries no mark naming what it counts";
+
+        foreach (var address in new[] { SinglePageApp.PickerTabRoute, SinglePageApp.PickerTabRoute + "?universe=400", SinglePageApp.PickerTabRoute + "?universe=600" })
+        {
+            Assert.Empty(CountsOn(drawn, address));
+            Assert.Equal(
+                [Unheld("31 closed"), Unheld("7 closed trades"), Unheld("31 closed")],
+                CountsOn(drawn.Replace(" data-record-count", string.Empty, StringComparison.Ordinal), address));
+        }
+    }
+
     // A paper version's line on the picker's page of each index, whose trades the page draws no rows of: its open and closed counts
     // are marked as the account's own record and found by nothing, and the same words with no mark are found as the sweep of the
     // night of 2026-12-04 found them.

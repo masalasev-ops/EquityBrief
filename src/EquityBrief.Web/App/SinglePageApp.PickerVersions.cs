@@ -33,9 +33,10 @@ public sealed partial class SinglePageApp
     {
         var html = new StringBuilder();
 
+        // The closed picks a failing line and a version's case state are the record's own, which the page draws no rows of.
         if (view.FailingLine is { } failing)
         {
-            html.Append($"<p class=\"notice warn\" data-failing>{Escaped("Its running version is failing. " + failing)}</p>");
+            html.Append($"<p class=\"notice warn\" data-failing data-record-count>{Escaped("Its running version is failing. " + failing)}</p>");
         }
 
         if (view.OwnVersions.Count == 0)
@@ -71,7 +72,7 @@ public sealed partial class SinglePageApp
 
         if (version.Failing is { } failing)
         {
-            html.Append($"<p class=\"notice warn\" data-failing>{Escaped(failing)}</p>");
+            html.Append($"<p class=\"notice warn\" data-failing data-record-count>{Escaped(failing)}</p>");
         }
 
         html.Append("<div class=\"rule-tabs-box\">");
@@ -152,7 +153,7 @@ public sealed partial class SinglePageApp
         var made = version.Made.ToString(CultureInfo.InvariantCulture);
         var action = $"{PickerPressRoute}{Uri.EscapeDataString(chosen.Code)}/{made}";
         var key = "picker|" + chosen.Code + "|" + made;
-        var html = new StringBuilder($"<div class=\"loop-decision\" data-loop-key=\"{Escaped(key)}\" data-case=\"{(version.Stands ? "stands" : "short")}\"><p data-case-line>{Escaped(version.CaseLine)}</p>");
+        var html = new StringBuilder($"<div class=\"loop-decision\" data-loop-key=\"{Escaped(key)}\" data-case=\"{(version.Stands ? "stands" : "short")}\"><p data-case-line data-record-count>{Escaped(version.CaseLine)}</p>");
 
         if (version.Pressed is { } said)
         {

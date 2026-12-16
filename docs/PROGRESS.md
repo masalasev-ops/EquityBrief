@@ -16011,3 +16011,29 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
             `data-ci` and never `data`. This pass is documents alone, so `tools/verify-phase.ps1` did not run.
 Carried:    phase 23's sign-off, phase 24's and phase 25's, each owed to a fresh session and discharged by no stage of phase
             26; the one clean sweep of every page, on the operator's word, before which no stage from 26.1 on merges.
+
+### 24.63 - correction: the closed picks the picker's failing line and a version's case state marked as the record's own   2026-12-15
+
+Found:      by the sweep of the main pages after the night of 15 Dec, its one finding: "31 closed" on the AI stock picker's page of
+            the S&P 500 is a count with no mark naming what it counts. The words are the running version's failing line, "Trailing
+            the S&P 500 fund and random picks over its last 31 closed picks.", which is drawn from a version's 30th closed pick
+            and stood on no page before that night. Read off the operator's surface and confirmed.
+Ordered:    by the operator on 15 Dec, word for word in `prompts/2026-12-15-24.63-picker-counts-marked-order.md`.
+Built:      the failing line above the picker's own rules, the same line on the running version's row and the line a version's case
+            reads each carry the mark that says a figure is the record's own, whose rows the page does not draw (see: Every count
+            of an account's trades is held to the rows it counts, and every open trade and waiting order to its shares and money).
+            The case's line, "0 closed trades over the nights it ran", would have been found on the first night a paper version's
+            row is drawn. No word and no figure on a page changes, and nothing stored, no rule, register row, pin, pick, order or
+            trade is touched.
+Stopped:    the sweep of every page started at 8:21 pm ET over 96ecd8ec, at 8:29 pm, since the finding stood on the code it was
+            reading and it could not end clean. It had kept no result.
+Tests:      one new. 4829 to 4830, read off the suite's own list. The fixture's expectations are the night's rows and none moves,
+            so none is added.
+Mutated:    the rule, stated before the run: each of the three marks taken out, one at a time. Three red, each restored.
+Claims:     1898, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4830 of 4830 tests ran with none failed, migrations
+            0 to 215 with none pending, schema version 215, against `data-ci` and never `data`; the phase report 69 tables,
+            1898 claims, 1898 passing, none out of scope and none unexamined, 1913 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    one clean sweep of every page over the merged main; phase 24's sign-off and phase 25's, owed to a fresh session.
