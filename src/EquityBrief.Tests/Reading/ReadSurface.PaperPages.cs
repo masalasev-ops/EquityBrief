@@ -522,7 +522,7 @@ public partial class ReadSurface
 
         Assert.Equal([".idx-tiles", ".judge-tiles .tile", ".setup-tiles a"], blocks);
         Assert.Equal(blocks, marks.Split(" :is(span,b) [data-count-of],").Order(StringComparer.Ordinal));
-        Assert.Contains("\n.tiles div>span{font-size:13px;", Stylesheet.Css, StringComparison.Ordinal);
+        Assert.Contains("\n.tiles div>span{display:block;font-size:13px;",Stylesheet.Css, StringComparison.Ordinal);
         Assert.DoesNotContain(".tiles span{font-size", Stylesheet.Css, StringComparison.Ordinal);
     }
 

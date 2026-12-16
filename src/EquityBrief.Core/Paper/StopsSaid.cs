@@ -12,10 +12,6 @@ public static class StopsSaid
 {
     public const string Title = "Stops and stops that follow the price up, tested beside this decision. Nothing here changes how an account sells before the run of 6 Feb 2027";
 
-    public const string NotTested = "Not tested yet";
-
-    public const string NotTrading = "Not trading yet";
-
     public const string NotChosen = "No way of selling is chosen yet: the long test has not been walked.";
 
     // What the AI stock picker's cell opens with, its picks having no long history.
@@ -34,9 +30,9 @@ public static class StopsSaid
     // What a version does, in one sentence.
     public static string Does(StopAccount account, StopSetting setting) => Capital(StopSettings.Said(setting, IsBook(account))) + ".";
 
-    // How a chosen setting was chosen.
+    // How a chosen setting was chosen, read as the choice itself reads it.
     public static string ChosenBy(StopAccount account) =>
-        account.IsPicker || account.Long is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
+        StopVariants.OwnChoice(account) is null ? "Chosen by its index's rules together over 2005 to 2018." : "Chosen by its own years 2005 to 2018.";
 
     // A setting's figure in each half against selling as the account does today over the same trades.
     public static IReadOnlyList<string> Long(StopAccount account, StopSetting setting)
@@ -104,7 +100,7 @@ public static class StopsSaid
     {
         if (account.PaperOf(kind) is not { } paper)
         {
-            return NotTrading + ".";
+            return TakeProfitDue.NotTrading;
         }
 
         var book = IsBook(account);

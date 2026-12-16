@@ -155,7 +155,7 @@ public sealed partial class MarkRenderer
             {
                 html.Append(FormattableString.Invariant($"<tr data-ticker=\"{Escaped(trade.Ticker)}\" data-listed=\"{trade.Listed:yyyy-MM-dd}\" data-row-of=\"{counted}\">{StockTd(trade.Ticker, trade.Company)}<td>{Escaped(FamilyName(trade.Family))}</td>{MoneyTd(trade.Buy, trade.Bought.ToString("d MMM", Invariant))}{SharesTd(SharesOf(trade))}"));
                 html.Append(trade.Closed is { } ended
-                    ? MoneyTd(ended.Sale, trade.Ended?.ToString("d MMM", Invariant)) + FormattableString.Invariant($"<td class=\"r\">{Escaped(Capitalised(ended.Ending))}</td><td class=\"r num\">{(ended.Fraction is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}</td></tr>")
+                    ? MoneyTd(ended.Sale, trade.Ended?.ToString("d MMM", Invariant)) + FormattableString.Invariant($"<td class=\"r\">{Escaped(Capitalised(ended.Said))}</td><td class=\"r num\">{(ended.Fraction is { } made ? PaperPercent(made) : "<span class=\"degraded\">not read</span>")}</td></tr>")
                     : MoneyTd(trade.Stop) + TakesProfitTd(trade) + FormattableString.Invariant($"<td class=\"r num\">{(trade.Open?.Fraction is { } so ? PaperPercent(so) : "<span class=\"degraded\">not read</span>")}{ExitPress(trade)}</td></tr>"));
             }
 

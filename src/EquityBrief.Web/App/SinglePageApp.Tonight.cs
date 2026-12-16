@@ -339,8 +339,8 @@ public sealed partial class SinglePageApp
             Invariant($"Chosen at the reshuffle as one of the largest companies leading {holding.Sector}."),
             "not read",
             holding.Close,
-            MarkRenderer.SellsAtAReshuffle,
-            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
+            "Sells when " + heavyweights!.Sales.When,
+            TonightHref(universe, EquityBrief.Core.Families.HeavyweightRule.Name, holding.Ticker)) { SellsWhen = heavyweights.Sales.When, Stop = holding.Stop ?? holding.Card?.Stop, TakeProfit = holding.TakeProfit ?? holding.Card?.TakeProfit }),
         .. (quality?.Cells ?? []).Where(cell => cell.SinceBought is null).Select(cell => new PlanlessBuyView(
             EquityBrief.Core.Families.QualityRule.Name,
             EquityBrief.Core.Families.QualityRule.Label,

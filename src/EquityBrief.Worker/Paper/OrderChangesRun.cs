@@ -39,7 +39,7 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
             new StoreTouch(Store.OrderChange, Touch.Read | Touch.Insert),
             new StoreTouch(Store.TrailStop, Touch.Read | Touch.Insert),
             new StoreTouch(Store.PlanState, Touch.Insert),
-            new StoreTouch(Store.RunLog, Touch.Insert),
+            new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: [Feed.PhoneMessages]);
 
@@ -483,14 +483,20 @@ public sealed class OrderChangesRun(IClock clock, string databaseFile, string da
         return await select.ExecuteScalarAsync(cancellation) is long written && written == 1;
     }
 
-    // The newest stored night where no run wrote its order changes, none where one did.
+    // The newest stored night where no run wrote its order changes or the last run of them failed, none where they stand written.
     public static async Task<DateOnly?> NewestUnwrittenAsync(string databaseFile, CancellationToken cancellation = default)
     {
         await using var connection = new SqliteConnection(StoreConnection.For(databaseFile));
         await connection.OpenAsync(cancellation);
         await using var select = connection.CreateCommand();
 
-        select.CommandText = "SELECT MAX(session_date) FROM bar WHERE NOT EXISTS (SELECT 1 FROM order_change WHERE order_change.session_date = (SELECT MAX(session_date) FROM bar));";
+        select.CommandText = @"
+            WITH newest AS (SELECT MAX(session_date) AS night FROM bar)
+            SELECT night FROM newest
+            WHERE NOT EXISTS (SELECT 1 FROM order_change WHERE session_date = night)
+               OR (SELECT outcome FROM run_log WHERE stage = $stage AND run_id >= $stage || '-' || REPLACE(night, '-', '') || '-' AND run_id < $stage || '-' || REPLACE(night, '-', '') || '.' ORDER BY run_id DESC LIMIT 1) = $failed;";
+        select.Parameters.AddWithValue("$stage", Stage);
+        select.Parameters.AddWithValue("$failed", Failed);
 
         return await select.ExecuteScalarAsync(cancellation) is string newest ? Day(newest) : null;
     }

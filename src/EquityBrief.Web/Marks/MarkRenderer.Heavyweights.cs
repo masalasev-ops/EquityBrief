@@ -73,6 +73,9 @@ public sealed record HeavyweightCardView(
 {
     // On the operator's ruling of 2026-11-16 the book's own exit beside it, a record only; none without a live rule.
     public OwnExitView? OwnExit { get; init; }
+
+    // How the rule the card draws sells beside its stop and its take-profit, as its registration states it.
+    public EquityBrief.Core.Paper.BookSales Sales { get; init; } = new();
 }
 
 public sealed partial class MarkRenderer
@@ -210,7 +213,7 @@ public sealed partial class MarkRenderer
                 foreach (var holding in held)
                 {
                     place++;
-                    body.Append(HeavyweightRow(holding, place, card.LookBack, top));
+                    body.Append(HeavyweightRow(holding, place, card.LookBack, top, card.Sales));
                 }
             }
 
@@ -314,7 +317,7 @@ public sealed partial class MarkRenderer
     // One holding as a row of the card: its lead at the last rebalance as a bar against the card's largest, its close
     // against its 200-day average and its return since bought in per cent, and tonight's standing as a pill, the session
     // it was bought on under the pointer.
-    string HeavyweightRow(HeavyweightHoldingCell holding, int place, int lookBack, double top)
+    string HeavyweightRow(HeavyweightHoldingCell holding, int place, int lookBack, double top, EquityBrief.Core.Paper.BookSales sales)
     {
         var cells = new StringBuilder();
         var standing = holding.Standing;
@@ -334,15 +337,17 @@ public sealed partial class MarkRenderer
             ? Formatted($"<td class=\"r num heavyweight-since\">{SignedFigure(bought * 100, 1, Formatted($"{Unsigned(bought * 100, 1):+0.0;-0.0;0.0}%"))}</td>")
             : "<td class=\"r num heavyweight-since\"><span class=\"degraded\">not read</span></td>");
         cells.Append(holding.ExitsRead ? BookExitCell(holding.Stop, holding.TakeProfit) : "<td class=\"book-exit\"><span class=\"degraded\">not read for this book</span></td>");
-        cells.Append(Invariant, $"<td class=\"heavyweight-standing\"><span class=\"hw-pill\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\" title=\"information only: a stock is sold at a reshuffle, or on its stop or its take-profit\">{Escaped(StandingWords(standing?.Word))}</span></td></tr>");
+        cells.Append(Invariant, $"<td class=\"heavyweight-standing\"><span class=\"hw-pill\" data-standing=\"{Escaped(standing?.Word ?? EquityBrief.Core.Families.HeavyweightStandings.NotRead)}\" title=\"information only: a stock is sold when {Escaped(sales.When)}, or on its stop or its take-profit\">{Escaped(StandingWords(standing?.Word, sales))}</span></td></tr>");
 
         return cells.ToString();
     }
 
     // A holding's standing tonight in a sentence: still leading, or what it fell short of and what that means at the next
-    // reshuffle.
-    static string StandingWords(string? word) => word switch
+    // reshuffle, or at that close where its rule sells on it.
+    static string StandingWords(string? word, EquityBrief.Core.Paper.BookSales sales) => word switch
     {
+        EquityBrief.Core.Families.HeavyweightStandings.LostItsLead when !sales.AtTheReshuffle => "Lost its lead; kept until it closes under its 200-day average",
+        EquityBrief.Core.Families.HeavyweightStandings.BelowItsAverage when sales.UnderItsAverage => "Fell below its 200-day average; sold at a close under it",
         EquityBrief.Core.Families.HeavyweightStandings.StillLeading => "Still leading its sector",
         EquityBrief.Core.Families.HeavyweightStandings.LostItsLead => "Lost its lead; sold at the next reshuffle if it is not leading then",
         EquityBrief.Core.Families.HeavyweightStandings.BelowItsAverage => "Fell below its 200-day average; sold at the next reshuffle if it stops leading",

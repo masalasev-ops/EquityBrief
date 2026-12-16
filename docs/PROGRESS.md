@@ -16302,6 +16302,69 @@ Verified:   `tools/ci.ps1` green over the tree carrying this entry, the figures 
 Carried:    what 24.66's entry above carries; and phase 24's sign-off and phase 25's, each owed to a fresh session, and phase 23's,
             done later in a session of its own.
 
+### 24.66 - correction: the sixth review's ten defects, its four nits and the behaviour no test held   2026-12-16
+
+Found:      by the sixth review of phase 24 before its sign-off, over 3a93b9b6, ten defects, in
+            `prompts/2026-12-16-24.44-phase-24-signoff-sixth-review-report.md`. Five came with 24.66. Four are older than that
+            review's span, from 31 Oct, 19 Nov, 26 Nov and 14 Dec. None bought, sold or sized anything wrongly in a live account.
+Ordered:    by the operator on 16 Dec: "FIx them all right  now", and "please dont create multiple Prs for each fix. Fix them all in
+            one shot".
+Built:      - 1. A trade bought at an open under its trailing price sells at that open on paper, as the long test sells it, and at no
+              price its day never reached (see: A stop sold at during the day fills at its level or at an open under it, and a
+              trailing price rises only from the sessions before the day).
+            - 2. Why a trade sold is read off what was stored: a dip's reason as its step stored it, and any other trade's off the
+              close its exit fired on rather than the price the next open paid. Where nothing says why, it is said to have sold on
+              an exit of its own, and names no stop and no time limit it had not reached. Every page, the orders and the stock's own
+              page read the one ending, and a tile's count of stops reads the stored trailing stop its rows read (see: One function
+              says which kind every trade's ending is and the kinds a page counts add up to the trades closed).
+            - 3. A plan bought or reached says under why it is here which setup picked it, when, and what its order came to, and no
+              more that it waits for its price (see: Every plan's state is stored by the night, and every page reads it from that
+              record alone).
+            - 4. A monthly account's plan names every way its registration sells it. The review asked for the rule's page alone;
+              the fix found the same fact wrong in five other places. The S&P 400's and 600's heavyweights are registered to sell
+              under their 200-day average and at no reshuffle, and Accounts, Plans, Home, Tonight, the card and the rule's page
+              each said or implied the reshuffle. All now read the registration through one function (see: One function states how an account
+              sells and every page states an exit by it).
+            - 5. Why a trade sold is said in one sentence everywhere, when and under which price, and what follows a price up is a
+              trailing stop on every page (see: A sale on a close says when it sold and names the stop it closed under).
+            - 6. The long test sells the rest of a half-sold book at its stop on the day that opened over its take-profit and fell to
+              that stop; and the paper version counts a close over the take-profit and under the trailing price as the stop.
+            - 7. The stops tables say what they are once, each under its index's name.
+            - 8. Whatever stops a run of the order changes is caught, recorded and said on Home and the Run page, what its process
+              runs after it still runs, and the off-peak run writes a night again whose last run failed (see: Every list a night's
+              order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page).
+            - 9. A paper record beside a variant counts the trades that variant is read over and says the day it counts from.
+            - 10. The page says a setting was chosen by the account's own years only where they chose it, asking the question the
+              choice asks.
+            - The nits: the line about a failed night says the next off-peak run tries again and goes once the next night is in;
+              `BUILD_PLAN.md` puts 24.66 inside the sign-off's commit; a tile's words, a price's line on Home, the two sentences'
+              full stops and the missing spaces; and the dip's retired revision says what it sold on in a sentence.
+            No rule, register row, pin, pick, order, size or stored row is touched, and no migration is added.
+Tests:      eleven new, and the ones whose words changed reworked. 4890 to 4901, read off the suite's own list. Each is worked by hand:
+            a day bought at an open past a price it sells at, a close over the take-profit and under the trailing price, a half sold
+            at an open with the rest at its stop, six trades stored as they ended with a split between, and a trailing trade whose
+            walk and stored stop say different ends.
+Mutated:    the rule, stated before the run: for each of the ten defects, for the behaviour the review found no test holding and for
+            the one nit drawn by a stylesheet, the one change that takes the fix away. Twenty-three, each restored. Twenty-two were
+            red at the first run. The tile's count reading no stored trailing stop passed, since its test held a trade both
+            readings count as stopped; it now holds one the closes alone read as out of time, and is red. The twenty-three: the
+            buying day's open not read; a dip's reason not read; an ending not read off the close that fired it; a time limit named
+            before it came; the tile's count; a bought plan said to wait; a book's plan without its sale under its average, and
+            always naming the reshuffle; the heavyweights' registration not read; a holding that lost its lead said to sell at the
+            reshuffle; a rule's page, your own trades and an older stored line without when it sold; the picker's trailing stop
+            named otherwise; the rest of a half kept past its stop; the profit taken under a trailing price; the stops tables
+            without their index; a failure of another kind not caught; a failed night not written again; the paper record counting
+            its whole revision; a setting always its own years' choice; the rest of a heavyweights' half stood at its buy; and a
+            tile's words run together. Not mutated: the other nits, which are words and spacing.
+Claims:     1902, none new.
+Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4901 of 4901 tests ran with none failed, migrations
+            0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 69 tables,
+            1902 claims, 1902 passing, none out of scope and none unexamined, 1917 placements and verdicts reconciled against
+            a floor of 34, 57 checks on the roster run and passed.
+Carried:    what 24.66's first entry above carries; phase 24's sign-off and phase 25's, each owed to a fresh session; and the review's
+            questions 2 and 3, put to the operator.
+
 ### 26.1 - the bar on every page: the index menu, the search and the status light   2026-12-16
 
 Ordered:    the operator's word of 2026-12-16 to build phase 26's stages in its worktree, merging none until they say so: "dont merge
@@ -16324,7 +16387,7 @@ Built:      - The index menu, drawn by the bar itself on every page, a stock's p
               every page but the Run page to no warning of the machine's.
             No rule, order, account, pin or stored row moves, no migration is added, and no file a rule's version pins is edited,
             which a test asserts over every file that draws a page.
-Tests:      thirty-seven new. 4890 to 4927, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
+Tests:      thirty-seven new. 4901 to 4938, read off the suite's own list. The bar is drawn in a real browser at eleven widths from 360
             to 1920, each of its parts whole, inside the window and over no other, the search at least 100 pixels wide. The
             search's order is worked by hand over constructed names holding a match of each kind, more than eight of them. Each
             check the sweep gains has its planted fault in the suite: a bar without its menu, its search or its light; a light
@@ -16344,7 +16407,7 @@ Claims:     1907, five more than before. Eleven are new, each at this checkpoint
             overnight did not do in its place on the Run page, the Home notice's one line, the search's limit, and the light and the
             search each with no answer. Six went with the warnings and notices they were about.
 Verified:   `tools/ci.ps1` green and `tools/verify-phase.ps1` green over the tree carrying this entry, the figures below
-            stated before that run: all seven steps, 0 warnings, 0 errors, 4927 of 4927 tests ran with none failed, migrations
+            stated before that run: all seven steps, 0 warnings, 0 errors, 4938 of 4938 tests ran with none failed, migrations
             0 to 217 with none pending, schema version 217, against `data-ci` and never `data`; the phase report 70 tables,
             1907 claims, 1907 passing, none out of scope and none unexamined, 1922 placements and verdicts reconciled against
             a floor of 34, 57 checks on the roster run and passed.

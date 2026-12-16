@@ -61,7 +61,7 @@ public sealed partial class MarkRenderer
             "A stock in a long uptrend falls hard for a few days with no earnings news, bought for the bounce. It is sold within days, once it closes back above its short average."),
         [EquityBrief.Core.Families.HeavyweightRule.Name] = new(
             "Holds the biggest companies beating their sector; reshuffled monthly.",
-            "Holds the biggest companies that are beating their own sector over the past year. It is reshuffled on the first trading day of each month, and a stock is sold when it stops leading. " + BookExitSaid),
+            "Holds the biggest companies that are beating their own sector over the past year. It is reshuffled on the first trading day of each month. On the S&P 500 a stock is sold there when it stops leading, and on the S&P 400 and 600 when it closes under its 200-day average. " + BookExitSaid),
         [EquityBrief.Core.Families.QualityRule.Name] = new(
             "Holds companies with strong fundamentals at a fair price; reshuffled monthly.",
             "Holds the companies whose filings score strongest on nine checks and whose price over earnings is no higher than its own usual. It is reshuffled on the first trading day of each month, and a stock is sold when it no longer qualifies. " + BookExitSaid),
@@ -533,7 +533,7 @@ public sealed partial class MarkRenderer
     // What a buy no plan sells shows in its stop's and target's place: the Fundamentals family's filings, a book's reshuffle.
     public const string SellsOnFilings = "Sells when its filings weaken";
 
-    public const string SellsAtAReshuffle = "Sells when a monthly reshuffle drops it";
+    public static string SellsAtAReshuffle { get; } = "Sells when " + new EquityBrief.Core.Paper.BookSales().When;
 
     // Tomorrow's buys: one table across every setup, each row whose night wrote its pick's card folding the card beneath it
     // with, where the page hands one, the stock's entry and exit plan drawn inside it beneath its setup's own plan, closed

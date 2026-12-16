@@ -22,6 +22,9 @@ public sealed record HomeIdea(string Family, string Ticker, string? Company, str
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
     public TakeProfitView? TakeProfit { get; init; }
 
+    // When a monthly account's rule sells it beside its stop and its take-profit, as its registration states it.
+    public string SellsWhen { get; init; } = SinglePageApp.ReshuffleDrops;
+
     // A live book's buy in its range: the open under which it buys nothing, its buy then the most it pays.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
     public bool Ranged { get; init; }
@@ -181,7 +184,7 @@ public sealed partial class SinglePageApp
     // monthly book's, which sells at a reshuffle.
     public const string FilingsWeaken = "its filings weaken";
 
-    public const string ReshuffleDrops = "a monthly reshuffle drops it";
+    public static string ReshuffleDrops { get; } = new Core.Paper.BookSales().When;
 
     // The line under a card's sell price, from its family's own exit rule: the Fundamentals family's filings and time limit,
     // from the 22.17 correction of 2026-11-09 with its figures on the read-only copy as on the app, a give-up price rising or
@@ -203,7 +206,7 @@ public sealed partial class SinglePageApp
 
         if (Planless(idea.Family))
         {
-            return opens + ReshuffleDrops + ".";
+            return opens + idea.SellsWhen + ".";
         }
 
         return idea.Rises || idea.Trail is not null ? RisesLine
@@ -1003,7 +1006,7 @@ public sealed partial class SinglePageApp
             : idea.Family == ImprovingRule.Name
             ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{FilingsWeaken}</b></div>")
             : Planless(idea.Family)
-            ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{ReshuffleDrops}</b></div>")
+            ? Invariant($"<div><span>Sell when</span><b class=\"stop\">{idea.SellsWhen}</b></div>")
             : Invariant($"<div><span>Sell if it falls to</span><b class=\"stop\">{(idea.Stop is { } stop ? Dollars(stop) : NoFigure)}</b>{(idea.Buy is { } from && idea.Stop is { } gives ? PlanOddsMark.Distance(from, gives, idea.Odds) : string.Empty)}</div>"));
 
         // From the operator's order of 2026-11-14 the price it takes profit at, and the line saying where it came from.

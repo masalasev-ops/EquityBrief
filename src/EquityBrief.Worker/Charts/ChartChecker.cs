@@ -185,7 +185,7 @@ public sealed class ChartChecker(IClock clock, string databaseFile) : IComponent
         var states = await PairsAsync(connection, States, cancellation);
         var changes = await ChangesAsync(connection, members, session, cancellation);
         var marks = await MarksAsync(connection, cancellation);
-        var traded =ExchangeClosures.SessionsBetween(new[] { night.AddYears(-1), ExchangeClosures.CoveredFrom }.Max().AddDays(-1), night.AddDays(1));
+        var traded = ExchangeClosures.SessionsBetween(new[] { night.AddYears(-1), ExchangeClosures.CoveredFrom }.Max().AddDays(-1), night.AddDays(1));
         var findings = new List<(string Ticker, ChartFinding Finding)>();
         var moves = new List<(string Ticker, IReadOnlyList<SeenMove> Moves)>();
         var bySession = new Dictionary<DateOnly, int>();

@@ -34,6 +34,9 @@ public sealed record PaperAccounts(
     // price, which Home and Tonight draw as a group of their own.
     public IReadOnlyList<PlannedTradeRow> Planned { get; init; } = [];
 
+    // Every trailing stop the nights stored on the index, which a closed trade's sale is read against.
+    public IReadOnlyList<TrailStopRow> Raised { get; init; } = [];
+
     public IReadOnlyList<WaitingOrderView> StillWaiting { get; init; } = [];
 
     // The orders of earlier nights the account bought on the night, and every order's and trade's state on the index as of the

@@ -219,6 +219,14 @@ public static class RuleRegister
     public static HeavyweightSettings? HeavyweightSettingsOf(string? candidate, IReadOnlyList<CandidateRow> register) =>
         BookParameters(candidate, register) is { } found && CandidateEvaluators.Find(found.Row.Evaluator) is BookEvaluator book ? book.SettingsOf(found.Parameters) : null;
 
+    // How a registered heavyweights rule sells beside its stop and its take-profit, on any index: at a reshuffle where the stock no
+    // longer leads, at a close under its 200-day average, or both; the S&P 500's live rule's where the register holds no such rule.
+    // see: One function states how an account sells and every page states an exit by it
+    public static BookSales HeavyweightSales(string? candidate, IReadOnlyList<CandidateRow> register) =>
+        BookParameters(candidate, register) is { } found
+            ? new(found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.LeadingExitParameter, 1) == 1, found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.AverageExitParameter) == 1)
+            : new(HeavyweightRule.Live.SoldOnLeading, HeavyweightRule.Live.SoldUnderAverage);
+
     public static bool DesignB(string? candidate, IReadOnlyList<CandidateRow> register) =>
         BookParameters(candidate, register) is { } found && found.Parameters.GetValueOrDefault(IndexHeavyweightCandidate.DesignParameter) == IndexHeavyweightCandidate.DesignB;
 

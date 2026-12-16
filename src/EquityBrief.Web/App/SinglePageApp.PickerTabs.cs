@@ -148,7 +148,7 @@ public sealed partial class SinglePageApp
 
         if (view.Record is { } record)
         {
-            accounts.Add(new TradesAccount(RecordKey,string.Create(CultureInfo.InvariantCulture, $"Version {record.Number}"), record, true, false));
+            accounts.Add(new TradesAccount(RecordKey, string.Create(CultureInfo.InvariantCulture, $"Version {record.Number}"), record, true, false));
         }
 
         accounts.AddRange(view.Earlier.Select(earlier => new TradesAccount(string.Create(CultureInfo.InvariantCulture, $"version-{earlier.Number}"), string.Create(CultureInfo.InvariantCulture, $"Version {earlier.Number}"), earlier, false, false)));
@@ -594,7 +594,7 @@ public sealed partial class SinglePageApp
         return list[..^End.Length] + notBought + End;
     }
 
-    // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing give-up price or
+    // Why a closed trade sold, as its plan's walk ended it: under its stop, at its take-profit, on its trailing stop or
     // at its time limit; none where the walk named none. A sale fills at the next open, so its price alone cannot say why. A
     // trade that sold half at its take-profit names that half, its session and its price, before the rest.
     // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
@@ -605,7 +605,7 @@ public sealed partial class SinglePageApp
         {
             Core.Loop.PlanPoints.Stopped when held.GaveUpAt is null => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its stop", held.HalfSoldOn is not null && held.Stop is { } first ? Math.Max(first, held.Paid) : held.Stop),
             Core.Loop.PlanPoints.Reached => "reached its take-profit",
-            Core.Loop.PlanPoints.Trailed or Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing give-up price", held.GaveUpAt),
+            Core.Loop.PlanPoints.Trailed or Core.Loop.PlanPoints.Stopped => "sold " + Core.Paper.HowItSells.SoldUnder(false, "its trailing stop", held.GaveUpAt),
             Core.Loop.PlanPoints.Timed => "reached its time limit",
             _ => "sold",
         };
