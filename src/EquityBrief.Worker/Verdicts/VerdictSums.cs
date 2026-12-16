@@ -4,9 +4,11 @@ using EquityBrief.Core.Cards;
 using EquityBrief.Core.Components;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.History;
+using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Providers;
+using EquityBrief.Core.Sweep;
 using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
 using EquityBrief.Data;
@@ -93,6 +95,12 @@ public sealed record VerdictLine(
     // The half walked again selling at the take-profit during the day, none for the live line and a change the monthly run passed.
     public DayHalf? Days { get; init; }
 
+    // The half at each way a stop and a trailing price sell, and the walk that reads it once the market is given; for the AI stock
+    // picker's running account its own ended trades, and none for every other live line and a change the monthly run passed.
+    public StopHalfTest? Stops { get; init; }
+
+    public Func<StopMarket, StopHalfTest>? StopsWalk { get; init; }
+
     public static VerdictLine Unwalked(string index, string family, string half, string state, string why, decimal start) =>
         new(index, family, half, state, why, [], null, 0, start, null, new VerdictFigures([], null, null), PaperBooks.Fund(index), [], new VerdictFigures([], null, null));
 }
@@ -110,6 +118,9 @@ public sealed record VerdictRun(string RunId, DateTimeOffset Started, DateOnly T
 {
     // Each live rule's revisions on each index, in the order the indexes and their accounts stand.
     public IReadOnlyList<VerdictRevision> Revisions { get; init; } = [];
+
+    // The first session the store holds a VIX close for, none where it holds none.
+    public DateOnly? VixFrom { get; init; }
 }
 
 // The verdict sums, a job of its own outside the night. It waits for the night, the AI stock picker, the picks proof, the site
@@ -135,6 +146,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             new StoreTouch(Store.VerdictMarket, Touch.Insert),
             new StoreTouch(Store.VerdictRevision, Touch.Insert),
             new StoreTouch(Store.TakeProfitDay, Touch.Insert),
+            new StoreTouch(Store.StopDay, Touch.Insert),
             new StoreTouch(Store.CandidateRegister, Touch.Read),
             new StoreTouch(Store.Setup, Touch.Read),
             new StoreTouch(Store.LongSetup, Touch.Read),
@@ -266,6 +278,14 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
         INSERT INTO take_profit_day (run_id, index_code, family, half, level, multiple, counted, close_edge, day_edge, in_the_day, held_both, left_out, unread)
         VALUES ($run_id, $index_code, $family, $half, $level, $multiple, $counted, $close_edge, $day_edge, $in_the_day, $held_both, $left_out, $unread);";
 
+    const string InsertStop = @"
+        INSERT INTO stop_day (
+            run_id, index_code, family, half, setting, trail, begins, sells, takes, counted, edge,
+            in_the_day, held_both, read_as_calm, left_out, unread, calm_sessions, no_beta)
+        VALUES (
+            $run_id, $index_code, $family, $half, $setting, $trail, $begins, $sells, $takes, $counted, $edge,
+            $in_the_day, $held_both, $read_as_calm, $left_out, $unread, $calm_sessions, $no_beta);";
+
     const string AppendRun = @"
         INSERT INTO run_log (
             run_id, stage, started_at, ended_at, outcome,
@@ -307,6 +327,8 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             standing = ShadowColumn.StandingAt(await PlanPointTest.RegisterRowsAsync(connection, null, cancellation), started);
         }
 
+        var vix = (await ClosesAsync(Vix, DateOnly.MinValue, cancellation)).ToDictionary(one => one.Session, one => Statistic.FromPrice(one.Close));
+
         foreach (var index in WalkForwardTester.Indices)
         {
             var (prices, books) = Rules(standing, started, index);
@@ -321,6 +343,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             var fund = await ClosesAsync(PaperBooks.Fund(index), LongLedger.From.AddDays(-14), cancellation);
             var series = VerdictSplits.SeriesOf(index);
             var indexCloses = await ClosesAsync(series, DateOnly.MinValue, cancellation);
+            var market = new StopMarket([.. indexCloses.Select(one => (one.Session, Statistic.FromPrice(one.Close)))], vix);
             var first = lines.Count;
             var rebuilt = new Dictionary<string, bool>(StringComparer.Ordinal);
 
@@ -354,17 +377,29 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 foreach (var family in prices)
                 {
                     await held.SafePointAsync(cancellation);
-                    lines.Add(LongLine(index, family, rebuilt[family], longRead, fund, bills.All, Progress));
+
+                    var early = LongLine(index, family, rebuilt[family], longRead, fund, bills.All, Progress);
 
                     await held.SafePointAsync(cancellation);
-                    lines.Add(Line(index, family, await VerdictWalks.RecentAsync(walker, databaseFile, index, family, started, Progress, cancellation), fund, bills.All));
+                    lines.Add(StopsRead(early, market));
+                    await held.SafePointAsync(cancellation);
+
+                    var late = Line(index, family, await VerdictWalks.RecentAsync(walker, databaseFile, index, family, started, Progress, cancellation), fund, bills.All);
+
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(StopsRead(late, market));
                 }
             }
 
             if (books.Count > 0)
             {
                 await held.SafePointAsync(cancellation);
-                lines.AddRange(await BookLinesAsync(index, books, longRead, rebuilt, live, fund, bills.All, output, cancellation));
+
+                foreach (var line in await BookLinesAsync(index, books, longRead, rebuilt, live, fund, bills.All, output, cancellation))
+                {
+                    await held.SafePointAsync(cancellation);
+                    lines.Add(StopsRead(line, market));
+                }
             }
 
             await held.SafePointAsync(cancellation);
@@ -390,13 +425,13 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             }
 
             await held.SafePointAsync(cancellation);
-            lines.AddRange(await PickerLinesAsync(index, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation));
+            lines.AddRange((await PickerLinesAsync(index, through, settings, recentSectors, indexCloses, fund, bills.All, cancellation)).Select(line => StopsRead(line, market)));
 
             await held.SafePointAsync(cancellation);
             lines.AddRange(await ChangeLinesAsync(index, standing, map, series, indexCloses, fund, bills.All, output, cancellation));
         }
 
-        var run = new VerdictRun(runId, started, through, lines, bills) { Revisions = revisions };
+        var run = new VerdictRun(runId, started, through, lines, bills) { Revisions = revisions, VixFrom = vix.Count == 0 ? null : vix.Keys.Min() };
 
         await held.SafePointAsync(cancellation);
 
@@ -459,8 +494,16 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             Units = half.Units,
             Years = VerdictSplits.Years(half),
             Days = half.Days,
+            StopsWalk = half.Stops,
         };
     }
+
+    // The market series the VIX's closes are stored under.
+    const string Vix = "VIX";
+
+    // A line walked at each way a stop and a trailing price sell, where it holds a walk of them.
+    public static VerdictLine StopsRead(VerdictLine line, StopMarket market) =>
+        line.StopsWalk is { } walk ? line with { Stops = walk(market), StopsWalk = null } : line;
 
     // A half's line with its picks split by its index against its 200-day average on each pick's night, over the closes of
     // the series its index is read against.
@@ -790,7 +833,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
 
         var readings = await BetasAsync(index, walked.SelectMany(account => account.Picks.Select(pick => (pick.Night, pick.Ticker))), indexCloses, cancellation);
 
-        return
+        VerdictLine[] lines =
         [
             .. walked.Select(account => VerdictPicker.Line(
                 index,
@@ -804,6 +847,24 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                 fund,
                 bills)),
         ];
+        var running = walked.FindIndex(account => account.Key == PickerWalked.Running);
+
+        if (running >= 0)
+        {
+            var held = new Dictionary<string, IReadOnlyList<SweepBar>>(StringComparer.Ordinal);
+
+            await using var connection = new SqliteConnection(SweepHistory.ConnectionString(databaseFile));
+            await connection.OpenAsync(cancellation);
+
+            foreach (var ticker in walked[running].Picks.Select(pick => pick.Ticker).Distinct(StringComparer.Ordinal))
+            {
+                held[ticker] = await PlanTrades.BarsAsync(connection, null, ticker, through, cancellation);
+            }
+
+            lines[running] = lines[running] with { StopsWalk = VerdictPicker.StopsOf(walked[running], lines[running], held) };
+        }
+
+        return lines;
     }
 
     // The changes the monthly run passed that run on paper as a variant on the index, each walked over the per-rule test's
@@ -1063,6 +1124,20 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
                     ]);
             }
 
+            foreach (var level in line.Stops?.Settings ?? [])
+            {
+                rows += await ExecuteAsync(
+                    InsertStop,
+                    [
+                        ("$run_id", run.RunId), ("$index_code", line.Index), ("$family", line.Family),
+                        ("$half", line.Half == VerdictHalf.Live ? VerdictHalf.Recent : line.Half), ("$setting", level.Place),
+                        ("$trail", StopSettings.Trail(level.Setting)), ("$begins", StopSettings.Starts(level.Setting)),
+                        ("$sells", StopSettings.Sells(level.Setting)), ("$takes", StopSettings.Takes(level.Setting)), ("$counted", level.Counted),
+                        ("$edge", level.Edge), ("$in_the_day", level.InTheDay), ("$held_both", level.HeldBoth), ("$read_as_calm", level.ReadAsCalm),
+                        ("$left_out", line.Stops!.LeftOut), ("$unread", line.Stops.Unread), ("$calm_sessions", line.Stops.CalmSessions), ("$no_beta", line.Stops.NoBeta),
+                    ]);
+            }
+
             foreach (var year in line.Years)
             {
                 rows += await ExecuteAsync(
@@ -1113,6 +1188,7 @@ public sealed class VerdictSums(IClock clock, string databaseFile, string dataRo
             run.Lines.Select(line => line.State != VerdictLine.Walked
                 ? FormattableString.Invariant($"{line.Index} {line.Family} {line.Half}: {line.State}")
                 : FormattableString.Invariant($"{line.Index} {line.Family} {line.Half}: {line.Picks} pick(s), {line.Taken} taken, {line.NoCash} with no cash, {line.Account.Weeks.Count} week(s)"))
+                .Append(run.VixFrom is { } from ? $"the VIX's closes stored from {Text(from)}" : "no VIX close stored")
                 .Append(FormattableString.Invariant($"{run.Bills.Fresh.Count} bill(s) new from {run.Bills.Requests} request(s) to the Treasury"))
                 .Append(run.Bills.Refused is { } refused ? "the Treasury refused " + refused : "the Treasury answered every year asked"));
 

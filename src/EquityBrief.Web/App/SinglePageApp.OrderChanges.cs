@@ -199,7 +199,7 @@ public sealed partial class SinglePageApp
         {
             html.Append(Section(OrderChanges.NewOrders));
             html.Append(Group("Place", "New orders", OrderChanges.NewOrders, "Buy orders to put in before the open. Each fills only if the price comes down to it, or for a ranged buy, opens in its range."));
-            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-new\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">At risk</th><th>Good until</th></tr></thead><tbody>");
+            html.Append("<div class=\"tbl-wrap\"><table class=\"oc-tbl oc-new\"><thead><tr><th>Stock</th><th>Rule</th><th>Order</th><th class=\"r\">Shares</th><th class=\"r\">Cost</th><th class=\"r\">At risk if sold at its stop</th><th>Good until</th></tr></thead><tbody>");
 
             foreach (var change in placing)
             {
@@ -213,7 +213,7 @@ public sealed partial class SinglePageApp
                     : Invariant($"<td data-label=\"Order\" class=\"oc-order\">{Escaped(row.Note ?? string.Empty)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Shares\" class=\"r num\">{(row.Shares is { } shares ? shares.ToString("#,0", CultureInfo.InvariantCulture) : "not sized")}{(row.AtTheTop && row.Shares is not null ? "<small>at the top</small>" : string.Empty)}</td>"));
                 html.Append(Invariant($"<td data-label=\"Cost\" class=\"r num\">{(row.Cost is { } cost ? OrderChanges.Dollars(cost) : string.Empty)}{(row.Capped ? "<small>capped at 10%</small>" : string.Empty)}</td>"));
-                html.Append(Invariant($"<td data-label=\"At risk\" class=\"r num\">{(row.AtRisk is { } risk ? OrderChanges.Dollars(risk) : Escaped(row.AtRiskWords ?? string.Empty))}</td>"));
+                html.Append(Invariant($"<td data-label=\"At risk if sold at its stop\" class=\"r num\">{(row.AtRisk is { } risk ? OrderChanges.Dollars(risk) : Escaped(row.AtRiskWords ?? string.Empty))}</td>"));
                 html.Append(Invariant($"<td data-label=\"Good until\">{(row.GoodUntil is { } until ? OrderChanges.Day(until) : "the open")}</td></tr>"));
             }
 
@@ -282,7 +282,10 @@ public sealed partial class SinglePageApp
             foreach (var change in lines)
             {
                 var row = RowOf(change);
-                var note = removing ? RemoveReasons.Sentence(row.Note ?? string.Empty, summary.Night, row.Price) : row.Note ?? string.Empty;
+                // see: A sale on a close says when it sold and names the stop it closed under
+                var note = removing ? RemoveReasons.Sentence(row.Note ?? string.Empty, summary.Night, row.Price)
+                    : list == OrderChanges.Sold ? OrderChanges.LineAsDrawn(row.Note ?? string.Empty, SetupNames.IsBook(change.Who))
+                    : row.Note ?? string.Empty;
 
                 html.Append(Row(change, row));
                 html.Append(StockCell(change));

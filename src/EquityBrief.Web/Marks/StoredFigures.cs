@@ -31,6 +31,8 @@ public static partial class StoredFigures
 
     public const string TakeProfitDay = "take_profit_day";
 
+    public const string StopDay = "stop_day";
+
     public const string Failure = "research_failure";
 
     public const string Review = "judge_review";

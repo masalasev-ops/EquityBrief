@@ -2664,6 +2664,31 @@ ORDER BY index_code, family, half;
 
 The operator's press on the case for promotion is refused until 6 Feb 2027 and stored from then; the accounts change with the build made on it (see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator).
 
+**Selling at a stop during the day, from 24.66.** Nothing is run by hand for it either. The same `take-profit-paper` stage enters two more paper versions of each live account, one selling at its stop during the day with nothing else changed, entered on the stage's first night, and one at the way of selling its own earlier years rank best, entered on the first night after a sums run has walked them, and stores each of their trades beside its account's once ended; its run log row names how many of each (see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027). `verdict-sums` walks each rule's two halves at 76 ways of selling and each book's at 114, beside its other walks, so the figures are refreshed on Saturdays and after each monthly run, and its row names the first session the store holds a VIX close for. Each account's figure in each half as it sells today, at its stop during the day alone and at the way its earlier half ranks best, with what each is over and how many were read as calm for want of a VIX close, are read with:
+
+```sql
+WITH newest AS (
+    SELECT run_id FROM run_log
+    WHERE stage = 'verdict-sums' AND outcome IN ('ok', 'partial')
+      AND EXISTS (SELECT 1 FROM stop_day AS held WHERE held.run_id = run_log.run_id)
+    ORDER BY rowid DESC LIMIT 1),
+ranked AS (
+    SELECT index_code, family, setting,
+           ROW_NUMBER() OVER (PARTITION BY index_code, family ORDER BY edge DESC, setting) AS place
+    FROM stop_day
+    WHERE run_id = (SELECT run_id FROM newest) AND half = 'long' AND setting > 0 AND edge IS NOT NULL
+      AND sells <> 'next open' AND NOT (trail = 'widened' AND read_as_calm > 0))
+SELECT s.index_code, s.family, s.half, s.trail, s.begins, s.sells, s.takes, s.counted, s.edge,
+       s.in_the_day, s.held_both, s.read_as_calm, s.calm_sessions, s.left_out, s.unread, s.no_beta
+FROM stop_day AS s
+LEFT JOIN ranked AS r ON r.index_code = s.index_code AND r.family = s.family AND r.place = 1
+WHERE s.run_id = (SELECT run_id FROM newest)
+  AND (s.trail = 'today''s' AND s.takes = 'close' OR s.setting = r.setting)
+ORDER BY s.index_code, s.family, s.half, s.setting;
+```
+
+The rows whose `sells` is `next open` are a book's stop sold at the next open after its close, so the row above each says what that same close is worth to it. The paper versions stand in `stop_variant` with the way each sells and the night it began, and their trades in `stop_trade`. No press decides anything here: the run of 6 Feb 2027 reports both versions beneath the take-profit's and the operator's word after it moves an account.
+
 **The site sweep, from 24.56.** Once the work after the night has kept the night's picks proof it runs the worker's `site-sweep`, which starts the read surface built in the night's copy with the same verb: the surface draws the main pages inside its own process and no other, each index's thirteen screens as first opened, the nine all three share and each running rule's own page, following no link and making no press, holds each to the sweep's rules, says how many of their counts and links lead to a page it does not draw and so were not checked, and keeps its result under the data root as `site-sweep.json`, and the worker stores it as the night's row of `site_sweep`, a night whose sweep left no result for it as not run, and sends one phone message where it was not clean and a topic is saved; past 4 hours the sweep's process is stopped and the night kept as not run (see: After each night and the picker a sweep draws every screen and holds what each draws to the sweep's rules) (see: The sweep after each night draws the main pages alone and the sweep of every page on Sunday, each kept and shown as its own). The Run page's board keeps it a row of its own beside the sweep of every page's, and Home and the Run page open on a banner for each whose findings stand: the sweep of every page's stay until a newer one has finished clean. By hand the sweep is the one of every page, the newest night's and the twenty before it, as after a merge that changes pages, from `main` and while nothing else runs:
 
 ```

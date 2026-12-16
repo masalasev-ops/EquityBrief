@@ -75,7 +75,7 @@ public static class TakeProfitSaid
             : $"{Record(book, day)} selling during the day, against {Record(book, close)} after a close, {since}.";
     }
 
-    static string Record(bool book, PromotionRecord record) =>
+    public static string Record(bool book, PromotionRecord record) =>
         record.Figure is not { } made ? "none ended"
         : (book && record.Months == 0 ? Figure(book, made).Replace(" points a month", " points so far", StringComparison.Ordinal) : Figure(book, made))
             + string.Create(CultureInfo.InvariantCulture, $" over {record.Closed:#,0} ended");

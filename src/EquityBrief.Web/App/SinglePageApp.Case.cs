@@ -15,7 +15,11 @@ public sealed record CaseWordsView(CaseWordsLine Newest, IReadOnlyList<CaseWords
 
 // The decision on selling at the take-profit during the day: each account's long test and paper records, the operator's newest
 // word, and whether a press counts today.
-public sealed record TakeProfitEntryView(IReadOnlyList<TakeProfitAccount> Accounts, TakeProfitWord? Word, bool CanBeDecided);
+public sealed record TakeProfitEntryView(IReadOnlyList<TakeProfitAccount> Accounts, TakeProfitWord? Word, bool CanBeDecided)
+{
+    // Each account's stops tested another way beside it.
+    public IReadOnlyList<StopAccount> Stops { get; init; } = [];
+}
 
 // The case for promotion's page: the night it is read for, the day the rule freeze ends while the day falls inside it, every
 // running revision with its variants, the ideas the monthly runs have tested to date with those that passed, and the local
@@ -442,8 +446,11 @@ public sealed partial class SinglePageApp
             html.Append("</tbody></table></div>");
         }
 
+        var stops = string.Concat(rows.Where(row => row.Revision is not null).GroupBy(row => (row.Index, row.IndexName))
+            .Select(index => StopsTable(index.Key.Index, index.Key.IndexName, [.. index.Select(row => row.Family)], read.Stops, on)));
+
         return html.Length > 0
-            ? $"{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}"
+            ? $"{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}{stops}"
             : "<p class=\"degraded\">No running revision is stored yet.</p>";
     }
 

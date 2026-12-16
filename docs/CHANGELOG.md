@@ -7,6 +7,18 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - stops and a trailing stop that sell during the day, tested and traded on paper, and two wordings, at 24.66
+Authorised by: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027; A stop sold at during the day fills at its level or at an open under it, and a trailing price rises only from the sessions before the day; A rule's earlier half chooses its stop among the settings other than today's, and one with no earlier half takes its index's rules' best together; A sale on a close says when it sold and names the stop it closed under
+
+Was, the catalogue's row Take-profit paper: reading neither the stop long tests, the stop versions, the stop trades, the pulled bars nor the market series, writing the take-profit's two tables and the run log alone, and entering one variant an account with no word of two more selling at their stop
+Was, its row of the read and write matrix: no read of the pulled history or of the market
+Was, the catalogue's row Verdict sums: its tables ending at the take-profit long tests and the run log, with no walk of a stop
+Was, the catalogue's rows Monthly run and Paper reads: no read of the stop long tests, the stop versions or the stop trades
+Was, A rule's lists: "an open trade its money at risk at its stop;" with no heading named, and no word of how a closed trade says it sold
+Was, Order changes, Its plans and trades now and the AI stock picker's Its trades: a trade's money headed "At risk", and a sale on a stop said as "on its stop" or "on its trailing stop of $41.00"
+Added: a paragraph of 13.17 on the ways a stop is walked; 15.27's row The stops tested beside the decision; section 16's rows of the three stores; SCHEMA's three tables and their writers; and the runbook's paragraph with the query.
+Why: every exit waits for a close, and CHYM, COLM and VFC each sold well under their level; the operator ordered what selling during the day would have made measured before the run that decides it.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html and docs/RUNBOOK.md - each trade selling at the next open read off its account, endings counted by one function, signs written in one place, and the picker's skipping version named, at the 24.63 correction
 Authorised by: Tonight names each trade selling at the next open off the account's own trades that its count of them reads; One function says which kind every trade's ending is and the kinds a page counts add up to the trades closed; A sign before dollars is written by the one signed-figure function or the one scaled-money function and by no other line of the source; The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
 

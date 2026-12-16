@@ -48,5 +48,8 @@ public partial class ReadSurface
         // Each pick's row carries what it named, here its reason, in full and not behind a press.
         Assert.Equal(6, Regex.Count(open, "<td class=\"ap-named\">A reason\\.</td>"));
         Assert.Contains("<th>The facts it named</th>", closed, StringComparison.Ordinal);
+
+        // What each trade risks is said as what it loses sold at its stop, on both lists.
+        Assert.All(new[] { open, closed }, list => Assert.Contains("<th>At risk if sold at its stop</th>", list, StringComparison.Ordinal));
     }
 }

@@ -67,6 +67,9 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
             new StoreTouch(Store.TakeProfitDay, Touch.Read),
             new StoreTouch(Store.TakeProfitVariant, Touch.Read),
             new StoreTouch(Store.TakeProfitTrade, Touch.Read),
+            new StoreTouch(Store.StopDay, Touch.Read),
+            new StoreTouch(Store.StopVariant, Touch.Read),
+            new StoreTouch(Store.StopTrade, Touch.Read),
             new StoreTouch(Store.RunLog, Touch.Read | Touch.Insert),
         ],
         Feeds: []);
@@ -283,7 +286,11 @@ public sealed class MonthlyRun(IClock clock, string databaseFile, string dataRoo
         // see: Selling at the take-profit during the day is decided at the monthly run the operator set, and the pages bring it to the operator
         if (month == TakeProfitDue.DecidedAt.ToString("yyyy-MM", CultureInfo.InvariantCulture))
         {
-            foreach (var line in TakeProfitSaid.Report(await new PaperReads(databaseFile).TakeProfitAccountsAsync(), clock.SessionDateAt(clock.UtcNow)))
+            var paper = new PaperReads(databaseFile);
+            var day = clock.SessionDateAt(clock.UtcNow);
+
+            // see: Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
+            foreach (var line in TakeProfitSaid.Report(await paper.TakeProfitAccountsAsync(), day).Concat(StopsSaid.Report(await paper.StopAccountsAsync(), day)))
             {
                 text.AppendLine(line);
             }

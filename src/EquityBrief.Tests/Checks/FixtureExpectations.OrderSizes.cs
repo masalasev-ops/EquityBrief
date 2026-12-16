@@ -81,7 +81,7 @@ public partial class FixtureExpectations
 
         var sold = Assert.Single(summary.Of(OrderChanges.Sold));
 
-        Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 on its stop, -4.8%; 60 shares, -$446.40", sold.Shown);
+        Assert.Equal("DLTR, the AI stock picker on the S&P 500: sold at $148.06 at the next open after closing under its stop of $149.00, -4.8%; 60 shares, -$446.40", sold.Shown);
         Assert.Equal(("Closed under its stop, sold at $148.06: 60 shares, -$446.40", true), ReachRecords.Of(ReachChecks.Stop, ReachChecks.Below, false, 149m, 147m, new TimeOnly(15, 0), book.Of(sold.Who, "DLTR", new DateOnly(2026, 11, 17))) is var record ? (record.Words, record.Sold) : default);
     }
 

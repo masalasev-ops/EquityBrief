@@ -3,6 +3,7 @@ using EquityBrief.Core.Candidates;
 using EquityBrief.Core.Cards;
 using EquityBrief.Core.History;
 using EquityBrief.Core.Loop;
+using EquityBrief.Core.Paper;
 using EquityBrief.Core.Prices;
 using EquityBrief.Core.Time;
 using EquityBrief.Core.Verdicts;
@@ -76,6 +77,9 @@ public sealed record VerdictHalf(
 
     // The half selling at the take-profit during the day, none for the live line and a half not walked.
     public DayHalf? Days { get; init; }
+
+    // The half at each way a stop and a trailing price sell, walked once the market they read is given; none where Days is none.
+    public Func<StopMarket, StopHalfTest>? Stops { get; init; }
 
     public static VerdictHalf Unwalked(string half, string why) => new(half, [], null, 0, [], new Dictionary<(string, DateOnly), decimal>(), why);
 
@@ -189,13 +193,14 @@ public static partial class VerdictWalks
 
         progress(FormattableString.Invariant($"{VerdictWait.Verb}: {offered.Count} pick(s) of the {family} offered from {LongLedger.StandingFrom.Year} under {plan.Words}, {picks.Count - offered.Count} not yet ended"));
 
-        return new VerdictHalf(
-            VerdictHalf.Recent,
-            picks,
-            MeanEdge(offered),
-            offered.Count,
-            [.. calendar.Where(session => session >= LongLedger.StandingFrom && session <= through)],
-            closes) { Units = units, Days = DaysOver(levels, days, asNothing: true, leftOut) };
+        DateOnly[] sessions = [.. calendar.Where(session => session >= LongLedger.StandingFrom && session <= through)];
+
+        return new VerdictHalf(VerdictHalf.Recent, picks, MeanEdge(offered), offered.Count, sessions, closes)
+        {
+            Units = units,
+            Days = DaysOver(levels, days, asNothing: true, leftOut),
+            Stops = market => StopsOver([.. days.Select(pick => (pick.Edge, pick.Read?.Stops))], asNothing: true, leftOut, sessions, market),
+        };
     }
 
     // A pick offered from 2019: its figures as the walk worked them, its fill read again from its stock's prices as the walk
@@ -217,7 +222,7 @@ public static partial class VerdictWalks
 
         var (name, bar) = found;
         var one = prices.Series[name];
-        var (opens, lows, shut) = prices.Of(name);
+        var (opens, highs, lows, shut) = prices.Of(name);
         var filled = plan.Entry == PlanPoints.FirstPullback
             ? PlanPoints.PullbackFillOf(shut, opens, bar, plan.Window)
             : PlanPoints.FillOf(opens, lows, bar, worked.Level, plan.Window);
@@ -244,7 +249,7 @@ public static partial class VerdictWalks
                 ? new VerdictPlace(Array.BinarySearch(calendar, setup.Session), risk / typical, target is { } aim ? (aim - shut[bar]) / risk : null, trail is { } held ? held / typical : null, setup.Cap, plan)
                 : null,
             Day = order is not null && worked.Stop is { } placed
-                ? DayOf(order, levels, one, (opens, lows, shut), (fill.Bar, fill.Price, placed, fill.Bar + pick.Sessions), risk, result, benchmark)
+                ? DayOf(order, levels, one, bar, (opens, highs, lows, shut), (fill.Bar, fill.Price, placed, fill.Bar + pick.Sessions), risk, result, benchmark)
                 : null,
             Bought = one.Bars[fill.Bar].Session,
             Sold = one.Bars[ended].Session,
@@ -432,6 +437,7 @@ public static partial class VerdictWalks
         {
             Units = units,
             Days = DaysOver(levels, [.. picks.Where(pick => pick.Edge is not null).Select(pick => (pick.Edge, pick.Day))], asNothing: false, leftOut),
+            Stops = market => StopsOver([.. picks.Where(pick => pick.Edge is not null).Select(pick => (pick.Edge, pick.Day?.Stops))], asNothing: false, leftOut, sessions, market),
         };
     }
 
@@ -479,9 +485,15 @@ public static partial class VerdictWalks
 
         if (again is { } asked)
         {
-            var days = BookDays(read, tape, asked.Walk, asked.Exit, book.Months, (judged, int.MaxValue), (first, LongLedger.Through.Year));
+            (int, int)[] spans = [(judged, int.MaxValue), (first, LongLedger.Through.Year)];
+            var days = BookDays(read, tape, asked.Walk, asked.Exit, book.Months, spans);
+            IReadOnlyList<StopHalfTest>? stops = null;
 
-            (recent, longHalf) = (recent with { Days = days[0] }, longHalf.Why is null ? longHalf with { Days = days[1] } : longHalf);
+            // Both halves are read off one walk of the book at each setting, made when the first of them is asked for.
+            StopHalfTest Stops(int at, StopMarket market) => (stops ??= BookStopsOver(read, tape, asked.Walk, asked.Exit, market, spans))[at];
+
+            recent = recent with { Days = days[0], Stops = market => Stops(0, market) };
+            longHalf = longHalf.Why is null ? longHalf with { Days = days[1], Stops = market => Stops(1, market) } : longHalf;
         }
 
         return (recent, longHalf);
@@ -541,7 +553,7 @@ public static partial class VerdictWalks
             return figures with { NoTrade = FormattableString.Invariant($"no result: past {LongLedger.OutlyingRisks} risks either way") };
         }
 
-        var (opens, lows, shut) = prices.Of(listing.Name);
+        var (opens, highs, lows, shut) = prices.Of(listing.Name);
         (int Bar, double Price, int Ended)? held = null;
         double? placed = null;
         double? target = listing.Trails || double.IsNaN(listing.Target) ? null : listing.Target;
@@ -578,7 +590,7 @@ public static partial class VerdictWalks
             Place = typical > 0 && risk > 0
                 ? new VerdictPlace(listing.Session, risk / typical, listing.Trails || !double.IsFinite(listing.Target) ? null : (listing.Target - listing.Entry) / risk, listing.Trails ? listing.Trail / typical : null, listing.Cap, plan ?? Traded)
                 : null,
-            Day = placed is { } stop ? DayOf(order, levels, one, (opens, lows, shut), (bought, fill, stop, sold), risk, result, benchmark) : null,
+            Day = placed is { } stop ? DayOf(order, levels, one, listing.Bar, (opens, highs, lows, shut), (bought, fill, stop, sold), risk, result, benchmark) : null,
             Bought = one.Bars[bought].Session,
             Sold = one.Bars[sold].Session,
             Buy = Price(fill),
@@ -640,20 +652,20 @@ public static partial class VerdictWalks
         return rows;
     }
 
-    // Each stock's opens, lows and closes, read once.
+    // Each stock's opens, highs, lows and closes, read once.
     sealed class Prices(IReadOnlyList<SweepSeries> series)
     {
-        readonly Dictionary<int, (double[] Opens, double[] Lows, double[] Closes)> read = [];
+        readonly Dictionary<int, (double[] Opens, double[] Highs, double[] Lows, double[] Closes)> read = [];
 
         public IReadOnlyList<SweepSeries> Series => series;
 
-        public (double[] Opens, double[] Lows, double[] Closes) Of(int name)
+        public (double[] Opens, double[] Highs, double[] Lows, double[] Closes) Of(int name)
         {
             if (!read.TryGetValue(name, out var held))
             {
                 var bars = series[name].Bars;
 
-                held = ([.. bars.Select(bar => Statistic.FromPrice(bar.Open))], [.. bars.Select(bar => Statistic.FromPrice(bar.Low))], [.. bars.Select(bar => Statistic.FromPrice(bar.Close))]);
+                held = ([.. bars.Select(bar => Statistic.FromPrice(bar.Open))], [.. bars.Select(bar => Statistic.FromPrice(bar.High))], [.. bars.Select(bar => Statistic.FromPrice(bar.Low))], [.. bars.Select(bar => Statistic.FromPrice(bar.Close))]);
                 read[name] = held;
             }
 

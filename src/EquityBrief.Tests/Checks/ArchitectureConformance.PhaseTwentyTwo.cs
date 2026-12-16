@@ -356,6 +356,9 @@ public partial class ArchitectureConformance
 
         // And selling at the take-profit during the day, its step, its stores and the decision's entry.
         .. Reading.ReadSurface.TakeProfitDayRows,
+
+        // And selling at a stop during the day, its long test's store, its paper versions' two and the case page's row of it.
+        .. Reading.ReadSurface.StopsDuringTheDayRows,
     ];
 
     // The rows the document loses after phase 22's report: from 23.10's second part section 14's step asking for the reported

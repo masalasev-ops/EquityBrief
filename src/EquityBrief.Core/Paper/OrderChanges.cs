@@ -905,7 +905,7 @@ public static class OrderChanges
         var made = trade.Buy > 0 ? Statistic.FromRatio((sale / trade.Buy) - 1m) * 100 : 0;
         var sold = revision is null ? SoldAt : "sold " + Under(revision) + " at $";
 
-        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} {SoldOn(SoldWhy(trade, book, raised))}, {made:+0.0;-0.0;0.0}%");
+        return FormattableString.Invariant($"{trade.Ticker}, {who}: {sold}{Price(sale)} {SoldOn(SoldWhy(trade, book, raised), PaperAccount.StopAtSale(trade), book)}, {made:+0.0;-0.0;0.0}%");
     }
 
     // The revision a line of an earlier revision's trade names, as Paper trading's five days name it: "under revision 2".
@@ -940,7 +940,7 @@ public static class OrderChanges
         // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is.
         if (book && trade is { HalfSoldOn: { } first, HalfSale: { } part })
         {
-            return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
+            return $"its take-profit for half, at ${Price(part)} on {Day(first)}, and the rest {SoldOn(why, PaperAccount.StopAtSale(trade), book)}" + (trade.RestSale is { } last ? $", at ${Price(last)}" : string.Empty);
         }
 
         return trade.HalfSoldOn is { } halfOn && trade.HalfSale is { } half
@@ -964,15 +964,44 @@ public static class OrderChanges
         (RuleWording.TakeProfit.TookProfit, "on its take-profit"),
     ];
 
-    // Why a sale came as a sentence says it after its price: "on its stop", "as it left the index".
-    public static string SoldOn(string why) =>
-        BookReasons.Where(one => one.Reason == why).Select(one => one.Words).FirstOrDefault() ?? "on " + why;
+    // Why a sale came as a sentence says it after its price: "at the next open after closing under its stop of $98.50", "on its
+    // take-profit", "as it left the index". The level is the stop the sale's close was under, none where the reader holds none; a
+    // trailing stop's reason names its own.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    public static string SoldOn(string why, decimal? level = null, bool book = false) =>
+        ClosedUnder(why, level, book)
+        ?? (RestOnAStop.Match(why) is { Success: true } half ? "on " + half.Groups["half"].Value + ClosedUnder(half.Groups["why"].Value, level, book) + half.Groups["rest"].Value
+            : BookReasons.Where(one => one.Reason == why).Select(one => one.Words).FirstOrDefault() ?? "on " + why);
+
+    static string? ClosedUnder(string why, decimal? level, bool book) =>
+        why == ItsStop ? HowItSells.SoldUnder(book, why, level)
+        : why == RuleWording.TakeProfit.UnderItsStop ? HowItSells.SoldUnder(book, ItsStop, level)
+        : why.StartsWith(ItsTrailingStop, StringComparison.Ordinal) ? HowItSells.SoldUnder(book, why)
+        : null;
+
+    const string ItsStop = "its stop";
+
+    const string ItsTrailingStop = "its trailing stop";
+
+    const string StopNamed = @"(?<why>its stop|its trailing stop(?: of \$[\d,]+\.\d\d)?)";
+
+    // A half sold at its take-profit and the rest on a stop, the two ways a reason has been kept saying it.
+    static readonly System.Text.RegularExpressions.Regex RestOnAStop = new(@"^(?<half>its take-profit for half, .*, and (?:the rest (?=on ))?)(?:on )?" + StopNamed + "(?<rest> for the rest.*|, at .*|)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex StoredOnAStop = new("^(?<head>.*?), on (?<why>its stop|its trailing stop.*|a close under its stop|its take-profit for half, .*)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    static readonly System.Text.RegularExpressions.Regex LineOnAStop = new("(?<= )on " + StopNamed + "(?=[,;]|$)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // A sale's stored words with such a reason after "on" said as SoldOn says it, for a record a night wrote before it did.
-    public static string SaleAsDrawn(string words) =>
-        BookReasons.FirstOrDefault(one => words.EndsWith(", on " + one.Reason, StringComparison.Ordinal)) is { Reason: { } reason } found
+    public static string SaleAsDrawn(string words, decimal? level = null, bool book = false) =>
+        StoredOnAStop.Match(words) is { Success: true } stopped ? stopped.Groups["head"].Value + ", " + SoldOn(stopped.Groups["why"].Value, level, book)
+        : BookReasons.FirstOrDefault(one => words.EndsWith(", on " + one.Reason, StringComparison.Ordinal)) is { Reason: { } reason } found
             ? words[..^("on " + reason).Length] + found.Words
             : words;
+
+    // The same for a sale's line a night stored, which names no level its line did not.
+    public static string LineAsDrawn(string words, bool book) =>
+        LineOnAStop.Replace(words, match => ClosedUnder(match.Groups["why"].Value, null, book)!);
 
     public const string RulesHeading = "The rules' orders";
 

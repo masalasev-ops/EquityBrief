@@ -3,6 +3,7 @@ using EquityBrief.Core.Judge;
 using EquityBrief.Core.Loop;
 using EquityBrief.Core.Paper;
 using EquityBrief.Core.Verdicts;
+using EquityBrief.Worker.Paper;
 
 namespace EquityBrief.Worker.Verdicts;
 
@@ -122,6 +123,51 @@ public static class VerdictPicker
             Picking = VerdictSectors.PickingOver([.. rows.Select((row, at) => (row.Pick, moves[at]))]),
         };
     }
+
+    // The running account's own ended trades walked at each way a stop and a trailing price sell, from its first night: each from
+    // the fill, the stop and the round trip its account had, against the benchmark its pick is measured by; a trade its account
+    // refused or left out of its results is none of them, and one today's exits walked again do not end where its account did is
+    // counted as not walked.
+    public static Func<StopMarket, StopHalfTest> StopsOf(PickerWalked account, VerdictLine line, IReadOnlyDictionary<string, IReadOnlyList<Core.Sweep.SweepBar>> bars)
+    {
+        var counted = new List<(double? Edge, Func<StopMarket, StopRead>? Walk)>();
+        var leftOut = 0;
+
+        for (var at = 0; at < account.Picks.Count; at++)
+        {
+            var (pick, taken) = line.Rows[at];
+            var beta = line.RowBetas[at].Beta;
+
+            if (!VerdictBetas.Closed(pick) || pick is not { Edge: { } edge, Result: { } result, Benchmark: { } benchmark })
+            {
+                continue;
+            }
+
+            if (taken is not { Skipped: null, LeftOut: false })
+            {
+                leftOut++;
+
+                continue;
+            }
+
+            var (stored, trade) = (account.Picks[at], account.Orders[at].Trade!);
+
+            counted.Add((edge, LaidTrade.OfPick(trade, stored.Hold, stored.Shape, bars.GetValueOrDefault(pick.Ticker) ?? []) is { } laid
+                && laid.At(StopSetting.AsToday, Unread, null) is { } today && laid.Bars.Sessions[today.SoldOn] == pick.Sold
+                    ? market => VerdictWalks.StopsOf(
+                        (setting, _) => laid.At(setting, market, beta),
+                        TrailReadings.None with { Beta = beta },
+                        laid.Buy,
+                        laid.Buy - laid.Stop,
+                        laid.Result(today.Sold) - result,
+                        made => made - benchmark)
+                    : null));
+        }
+
+        return market => VerdictWalks.StopsOver(counted, asNothing: false, leftOut, [.. account.Walk.Values.Select(one => one.Session)], market);
+    }
+
+    static StopMarket Unread { get; } = new([], new Dictionary<DateOnly, double>());
 
     // Why a pick is no trade of its account where no range decided it: the store holds no bar of it on its night.
     public const string NoBars = "no bar of it on its night";

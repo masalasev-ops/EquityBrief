@@ -22,6 +22,12 @@ public static class HowItSells
 
     public static string Short(bool book) => book ? "at that close" : "at the next open";
 
+    // A sale a close under a stop or a trailing stop decided, as a sentence says it after its price: at what it sold and the level
+    // the close was under, its price where the reader holds it.
+    public static string SoldUnder(bool book, string stop, decimal? level = null) =>
+        (book ? "at the close of the day it closed under " : "at the next open after closing under ") + stop
+        + (level is { } at ? " of $" + OrderChanges.Price(at) : string.Empty);
+
     // How each account sells, in one sentence for a page drawing both kinds.
     public const string EveryAccount = "The sector heavyweights, quality and fundamentals sell at that close, and every other account at the next open.";
 

@@ -75,9 +75,9 @@ public class TrailingStops
         var ended = PaperAccount.Ended(sold, 0.4, raised: 103m);
 
         Assert.Equal(PaperAccount.UnderTrail, ended.Ending);
-        Assert.Equal("closed under its trailing stop of $103.00", ended.Said);
+        Assert.Equal("sold at the next open after closing under its trailing stop of $103.00", ended.Said);
         Assert.Equal(PaperAccount.UnderTrail, PaperAccount.Ended(sold, 0.4).Ending);
-        Assert.Equal(PaperAccount.UnderTrail, PaperAccount.Ended(sold, 0.4).Said);
+        Assert.Equal("sold at the next open after closing under its trailing stop", PaperAccount.Ended(sold, 0.4).Said);
 
         // Sold under its first stop it was stopped, unless a night stored its stop above the first, its open having gapped down.
         Assert.Equal(PaperAccount.UnderStop, PaperAccount.Ended(sold with { Sale = 94m }, -1.2).Ending);
@@ -99,8 +99,8 @@ public class TrailingStops
         IndexOrders Index(IReadOnlyList<TrailStopRow>? raised) =>
             new("GSPC", "S&P 500", [], [new AccountOrders("New high on the S&P 500", false, [sold], [], "breakout")], [], new Dictionary<string, decimal>(StringComparer.Ordinal), raised);
 
-        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 on its trailing stop of $103.00, +2.0%"], OrderChanges.Of(night, fired, [Index(stored)]).Of(OrderChanges.Sold).Select(change => change.Words));
-        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 on its trailing stop, +2.0%"], OrderChanges.Of(night, fired, [Index(null)]).Of(OrderChanges.Sold).Select(change => change.Words));
+        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop of $103.00, +2.0%"], OrderChanges.Of(night, fired, [Index(stored)]).Of(OrderChanges.Sold).Select(change => change.Words));
+        Assert.Equal(["TRL, New high on the S&P 500: sold at $102.00 at the next open after closing under its trailing stop, +2.0%"], OrderChanges.Of(night, fired, [Index(null)]).Of(OrderChanges.Sold).Select(change => change.Words));
     }
 
     [Fact]

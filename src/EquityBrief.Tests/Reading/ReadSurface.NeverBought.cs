@@ -292,6 +292,9 @@ public partial class ReadSurface
         Assert.Contains("<span class=\"row-note\" data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI</span>", accounts, StringComparison.Ordinal);
         Assert.Contains("data-held-twice data-as-worded>Holds two stocks twice: MO and MSCI", rule, StringComparison.Ordinal);
 
+        // What each open trade risks is said as what it loses sold at its stop.
+        Assert.Contains("<th class=\"r\">At risk if sold at its stop</th>", rule, StringComparison.Ordinal);
+
         // The page's words for the reader leave the line as worded: it never reads "already kept" on Accounts or the rule's page.
         // see: A second trade an account bought of a stock it held keeps both trades, and every page says it was bought while held
         foreach (var drawn in new[] { accounts, rule })

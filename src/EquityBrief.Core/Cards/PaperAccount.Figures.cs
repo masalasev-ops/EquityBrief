@@ -16,9 +16,15 @@ public sealed record PaperPosition(decimal? Close, decimal? Now, decimal? Stop, 
 // stop the night before its sale fired stored for it, none where no night stored one.
 public sealed record PaperEnded(decimal? Sale, double? Risks, double? Fraction, string Ending, int? Held, double? Edge, decimal? TrailStop = null)
 {
-    // How it ended as a closed list draws it, a trailing stop with its price where one was stored.
-    public string Said => TrailStop is { } stop && Ending == PaperAccount.UnderTrail
-        ? Ending + " of $" + stop.ToString("#,##0.00", System.Globalization.CultureInfo.InvariantCulture)
+    // The stop it closed under where it sold on one: its plan's, or its buy where half had sold; none for every other ending.
+    public decimal? Stop { get; init; }
+
+    // How it ended as a closed list draws it: one sold on a stop at what its close decided, with the stop's price where it is held.
+    // see: A sale on a close says when it sold and names the stop it closed under
+    public string Said =>
+        Ending == PaperAccount.UnderTrail ? "sold " + Paper.HowItSells.SoldUnder(false, "its trailing stop", TrailStop)
+        : Ending == PaperAccount.UnderStop ? "sold " + Paper.HowItSells.SoldUnder(false, "its stop", Stop)
+        : Ending == PaperAccount.BookUnderStop ? "sold " + Paper.HowItSells.SoldUnder(true, "its stop", Stop)
         : Ending;
 
     // Why it never will be compared with the index's other stocks; none where it is, or where its comparison is still to come.
@@ -89,6 +95,9 @@ public static partial class PaperAccount
     public const string UnderStop = "closed under its stop";
 
     public const string UnderTrail = "closed under its trailing stop";
+
+    // A book's trade that ended on the stop its exit placed, as its ending is kept.
+    public const string BookUnderStop = TradeEndings.BookOpening + EquityBrief.Core.Families.RuleWording.TakeProfit.UnderItsStop;
 
     public const string TimeLimit = "reached its time limit";
 
@@ -281,8 +290,13 @@ public static partial class PaperAccount
         return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null)
         {
             Uncompared = trade.Edge is null ? trade.Uncompared : null,
+            Stop = ending is UnderStop or BookUnderStop ? StopAtSale(trade) : null,
         };
     }
+
+    // The stop a trade stood at when it sold: its plan's, raised to its buy once half had sold, or a book's as its holding keeps it.
+    public static decimal? StopAtSale(PaperTrade trade) =>
+        trade.Stop is not { } stop ? trade.ExitStop : trade.HalfSoldOn is null ? stop : Math.Max(stop, trade.Buy);
 
     // Whether a trailing trade sold on its trailing stop: above its first stop, or under a stop a night stored above its first.
     public static bool SoldOnItsTrail(PaperTrade trade, decimal? raised) =>

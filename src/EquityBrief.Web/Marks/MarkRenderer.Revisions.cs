@@ -453,7 +453,7 @@ public sealed partial class MarkRenderer
     // see: One function states how an account sells and every page states an exit by it
     static string OpenRows(IReadOnlyList<PaperBoughtView> rows, Func<string, DateOnly, string>? against, string? revisionName, Func<string, DateOnly, string?>? placedBy, string counted)
     {
-        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk</th><th class=\"r\">Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family) + " below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
+        var html = new StringBuilder("<div class=\"tbl-wrap\"><table class=\"list-table revision-open\"><thead><tr><th>Stock</th><th class=\"r\">Bought at</th><th class=\"r\">Shares</th><th class=\"r\">At risk if sold at its stop</th><th class=\"r\">Sells " + EquityBrief.Core.Paper.HowItSells.Once(rows.FirstOrDefault()?.Family) + " below</th><th class=\"r\">" + TakesProfitAt + "</th><th class=\"r\">Last close</th><th class=\"r\">So far</th><th class=\"r\">Trading days used</th><th>Where it stands</th>" + AgainstTh(revisionName) + "</tr></thead><tbody>");
 
         foreach (var trade in rows)
         {
