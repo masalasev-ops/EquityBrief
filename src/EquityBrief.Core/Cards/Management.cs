@@ -47,17 +47,18 @@ public static class Management
 
     // From the operator's order of 2026-11-14 every pick takes profit at a price, so no card says it has none: a sale naming no
     // target of its own sells at its take-profit price, and the heavyweights' book sells at the night's close under its stop or
-    // at its take-profit beside its reshuffle.
+    // at its take-profit beside the sale its registration states, named by no one way where a page hands none.
     // see: Each rule takes profit in the shape its test chose on the early years, never at the nearest price it turned down at
-    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null)
+    // see: One function states how an account sells and every page states an exit by it
+    public static IReadOnlyList<string> For(decimal? stop, decimal? target, decimal? trail, int? cap, bool heavyweights, decimal? takeProfit = null, Paper.BookSales? sales = null, bool half = false)
     {
         if (heavyweights)
         {
             return
             [
-                "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.",
+                .. HeavyweightSale(sales),
                 "Sell at its last close as a member if it leaves the index.",
-                .. BookExit(stop, takeProfit ?? target),
+                .. BookExit(stop, takeProfit ?? target, half),
             ];
         }
 
@@ -82,15 +83,40 @@ public static class Management
         return words;
     }
 
+    // How the heavyweights' rule sells beside the stop and the take-profit, a line for each way its registration states.
+    static IEnumerable<string> HeavyweightSale(Paper.BookSales? sales)
+    {
+        if (sales is null)
+        {
+            yield return "Kept until its setup's own rule sells it, as its setup's card states.";
+
+            yield break;
+        }
+
+        var reshuffled = sales.AtTheReshuffle || !sales.UnderItsAverage;
+
+        if (reshuffled)
+        {
+            yield return "Kept while it leads its sector: sell at the close of a month's reshuffle, its first trading day or the first after it whose stored year holds the closes the rule reads, where the rule would no longer buy it.";
+        }
+
+        if (sales.UnderItsAverage)
+        {
+            yield return reshuffled
+                ? "Sell at the close of a day that closes under its 200-day average."
+                : "Kept through every reshuffle: sell at the close of a day that closes under its 200-day average.";
+        }
+    }
+
     // A book's holding's stop and take-profit, each sold at the night's close; where its first close as a holding has not set
-    // them yet, how they will be set.
-    public static IReadOnlyList<string> BookExit(decimal? stop, decimal? takeProfit) =>
+    // them yet, how they will be set. One selling half of it at its take-profit says so.
+    public static IReadOnlyList<string> BookExit(decimal? stop, decimal? takeProfit, bool half = false) =>
     [
         stop is { } floor
             ? $"Sell at the close of a day that closes below {Price(floor)}."
             : FormattableString.Invariant($"Its stop is set when it is bought, {Loop.TakeProfit.MiddleStopMoves:0.#} typical daily moves under the buy, and it sells at the close of a day that closes below it."),
         takeProfit is { } aim
-            ? $"Take profit at the close of a day that closes at or above {Price(aim)}."
+            ? $"Take profit{(half ? " on half" : string.Empty)} at the close of a day that closes at or above {Price(aim)}."
             : FormattableString.Invariant($"Its take profit is set with its stop: the nearest price above the buy where the stock turned down before, or {Loop.TakeProfit.MiddleMultiple:0.#} times the risk above the buy."),
     ];
 

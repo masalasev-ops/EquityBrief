@@ -25,8 +25,13 @@ public sealed record PlanlessBuyView(string Family, string Label, string Ticker,
 
     public TakeProfitView? TakeProfit { get; init; }
 
-    // When its rule sells it beside the two, as its registration states it; a reshuffle where none is given.
-    public string SellsWhen { get; init; } = new EquityBrief.Core.Paper.BookSales().When;
+    // How its rule sells it beside the two, as its registration states it; at a reshuffle where none is given.
+    public EquityBrief.Core.Paper.BookSales Sales { get; init; } = new();
+
+    public string SellsWhen => Sales.When;
+
+    // The most sessions its index's live Fundamentals rule holds it; none for a book with no time limit.
+    public int? TimeLimit { get; init; }
 
     // How its plan tends to end, where its stop and a time limit set one: the Fundamentals family's over the rule's most
     // sessions held; none for a book selling at its reshuffle.

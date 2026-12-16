@@ -987,7 +987,7 @@ public sealed partial class SinglePageApp
         // How the plan tends to end, under its prices.
         // see: Every plan card says how 10 trades with its plan tend to end, by the past setups like it and by prices moving at random
         card.Append(idea.Odds is { } odds && idea.Zone is not { NoBuy: true } ? PlanOddsMark.Block(odds)
-            : idea.Odds is null && EquityBrief.Core.Loop.PlanOdds.SellsAtItsReshuffle(idea.Family) ? PlanOddsMark.None(EquityBrief.Core.Loop.PlanOdds.NoTimeLimit)
+            : idea.Odds is null && EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(idea.Family) ? PlanOddsMark.None(EquityBrief.Core.Loop.PlanOdds.NoTimeLimit(idea.SellsWhen))
             : string.Empty);
         card.Append(MarkRenderer.HomeEntryCheckLine(idea.EntryCheck, idea.Ticker));
         card.Append(MarkRenderer.SetupRecordShort(idea.LongRecord, header));

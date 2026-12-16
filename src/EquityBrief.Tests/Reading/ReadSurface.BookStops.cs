@@ -67,7 +67,7 @@ public partial class ReadSurface
 
         // A trade no book holds sells at the next open after the close past either, as before.
         Assert.Equal("sells at the next open after a close below $28.73 or at or above $51.12", OrderChanges.Exits(chym with { BookHoldings = null }));
-        Assert.Equal("it places no stop and no take-profit; its book sells it at a reshuffle", OrderChanges.Exits(chym with { Target = null, ExitStop = null }));
+        Assert.Equal("it places no stop and no take-profit; its setup's own rule sells it", OrderChanges.Exits(chym with { Target = null, ExitStop = null }));
     }
 
     // M2, bought by the S&P 400's sector heavyweights at their rebalance of 2 Oct with the book's stop of 41.25 and take-profit of
