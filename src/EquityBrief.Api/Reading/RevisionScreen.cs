@@ -414,7 +414,7 @@ public static class RevisionScreen
                             ? FormattableString.Invariant($"{sells} at the first price it turned down at {exit.Multiple:0.##} times the risk or more above the price it paid, or {exit.Multiple:0.##} times the risk where none stands.")
                             : FormattableString.Invariant($"{sells} {exit.Multiple:0.##} times the risk above the price it paid."),
                 family == EquityBrief.Core.Families.ImprovingRule.Name
-                    ? "Otherwise it sells when a filing drops it below its hold score, or after " + (Chip(EquityBrief.Core.Candidates.ImprovingCandidate.HoldParameter) ?? "its sessions") + "."
+                    ? "Otherwise it sells when a filing drops it below its hold score, or after " + (parameters.TryGetValue(EquityBrief.Core.Candidates.ImprovingCandidate.LimitParameter, out var most) ? FormattableString.Invariant($"{most:0} trading days") : "its time limit") + "."
                     : "Otherwise it sells when it no longer qualifies at the reshuffle.");
         }
 
@@ -442,7 +442,7 @@ public static class RevisionScreen
 
     // How a book's running revision buys: in the range its card and its order place, from the close it was chosen at.
     // see: Each live book buys in a range from its night's close from its first ranged night as a new revision on the operator's ruling lifting the freeze for this change alone
-    public static string RangedBuy { get; } = FormattableString.Invariant($"At the open the day after it is chosen, where it opens no more than {EquityBrief.Core.Loop.BookRanges.Widths.Ceiling:0.##} typical daily moves above that night's close. If it opens higher, an order waits at that price for {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days. If it opens more than {EquityBrief.Core.Loop.BookRanges.Widths.Floor:0.##} under the close, it buys nothing.");
+    public static string RangedBuy { get; } = FormattableString.Invariant($"At the open the day after it is chosen, where it opens no more than {EquityBrief.Core.Loop.BookRanges.Widths.Ceiling:0.##} typical daily moves above that night's close. If it opens higher, an order waits at that price for {EquityBrief.Core.Loop.BuyRanges.OrderSessions} days. If it opens more than {EquityBrief.Core.Loop.BookRanges.Widths.Floor:0.##} typical daily moves under the close, it buys nothing.");
 
     // What a family's rule looks for, in one plain sentence naming no setting and no sale: its plan's rows say how it buys and
     // sells, and a variant's sentence what it changes.

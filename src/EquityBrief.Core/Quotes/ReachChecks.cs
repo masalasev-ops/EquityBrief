@@ -49,6 +49,14 @@ public static class ReachChecks
     // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
     public const int DayCap = 1500;
 
+    // The cap the checks ran under before, and the first day they ran under the one above, so a page names an earlier check's
+    // own cap and never today's.
+    public const int EarlierDayCap = 500;
+
+    public static readonly DateOnly DayCapFrom = new(2026, 12, 16);
+
+    public static int DayCapOn(DateOnly day) => day < DayCapFrom ? EarlierDayCap : DayCap;
+
     // The slot's key as the store holds it, "10:00", and its words as a page says them, "10 am", "3 pm", "4:30 pm".
     public static string Key(TimeOnly slot) => slot.ToString("HH:mm", CultureInfo.InvariantCulture);
 
@@ -160,8 +168,8 @@ public static class ReachChecks
 
     // What a check that asked about fewer stocks than it watches says of it, none where it asked about every one.
     // see: The session's checks may ask for 1,500 stocks a day, and a check that asks about fewer than it watches says so
-    public static string? ShortWords(int watched, int asked) =>
-        asked >= watched ? null : FormattableString.Invariant($"It asked about {asked:#,0} of the {watched:#,0} stocks it watches, the day's {DayCap:#,0} quotes spent");
+    public static string? ShortWords(DateOnly day, int watched, int asked) =>
+        asked >= watched ? null : FormattableString.Invariant($"It asked about {asked:#,0} of the {watched:#,0} stocks it watches, the day's {DayCapOn(day):#,0} quotes spent");
 
     // How many requests a list of stocks takes, a page of symbols a request.
     public static int Requests(int stocks, int page) => (stocks + page - 1) / page;

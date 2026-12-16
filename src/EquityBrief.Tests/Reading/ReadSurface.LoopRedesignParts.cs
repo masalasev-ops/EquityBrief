@@ -105,7 +105,7 @@ public partial class ReadSurface
         Assert.Contains("Not in force: the approval was withdrawn.", Drawn(null), StringComparison.Ordinal);
 
         // What the store recorded as it was applied is still said, after what stands now and as the past it is.
-        Assert.Contains("without this change. It was applied on 2026-11-10, when the store recorded: the running revision stands from tonight", back, StringComparison.Ordinal);
+        Assert.Contains("without this change. It was applied on 10 Nov 2026, when the store recorded: the running revision stands from tonight", back, StringComparison.Ordinal);
 
         // The row names its strategy under its mark and its run by the day it started, and no identifier is said.
         Assert.Contains("</span>Quality at a fair price</span></td><td>", back, StringComparison.Ordinal);

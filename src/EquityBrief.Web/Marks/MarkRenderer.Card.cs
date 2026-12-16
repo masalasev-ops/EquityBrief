@@ -1402,7 +1402,7 @@ public sealed partial class MarkRenderer
             _ => "reached their target before their stop",
         };
 
-        static string Dollars(double value) => value < 0 ? Formatted($"-${-value:0.00}") : Formatted($"${value:0.00}");
+        static string Dollars(double value) => EquityBrief.Core.SignedFigure.Loss(value, EquityBrief.Core.SignedFigure.Cents);
 
         static string Points(double value) => Formatted($"{value:+0.0;-0.0;0.0} points");
 

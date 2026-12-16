@@ -164,8 +164,8 @@ public partial class ReadSurface
     [Fact]
     public async Task ACheckThatAskedAboutFewerStocksThanItWatchesSaysSoOnTheRunPage()
     {
-        Assert.Equal("It asked about 250 of the 300 stocks it watches, the day's 1,500 quotes spent", ReachChecks.ShortWords(300, 250));
-        Assert.Null(ReachChecks.ShortWords(300, 300));
+        Assert.Equal("It asked about 250 of the 300 stocks it watches, the day's 1,500 quotes spent", ReachChecks.ShortWords(new DateOnly(2026, 12, 16), 300, 250));
+        Assert.Null(ReachChecks.ShortWords(new DateOnly(2026, 12, 16), 300, 300));
         Assert.Equal(1500, ReachChecks.DayCap);
 
         using var store = new TemporaryStore().Migrated();
@@ -186,7 +186,7 @@ public partial class ReadSurface
         var read = await new ReadApi(store.DatabaseFile, clock).ShortChecksAsync();
         var one = Assert.Single(read);
 
-        Assert.Equal((new DateOnly(2026, 12, 15), new TimeOnly(16, 30), "It asked about 1 of the 3 stocks it watches, the day's 1,500 quotes spent"), (one.Day, one.Slot, one.Words));
+        Assert.Equal((new DateOnly(2026, 12, 15), new TimeOnly(16, 30), "It asked about 1 of the 3 stocks it watches, the day's 500 quotes spent"), (one.Day, one.Slot, one.Words));
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(SessionZones.UnitedStates);
         var row = Assert.Single(StatusScreen.Rows(null, [], [], [], clock.UtcNow, zone, shortChecks: read), row => row.Key == StatusScreen.ShortChecksKey);

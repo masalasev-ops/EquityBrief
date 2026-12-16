@@ -6,6 +6,11 @@ namespace EquityBrief.Web.Marks;
 // and the mean return on the buy over all of them, an open one's at tonight's close.
 public sealed record TradeCountView(int Bought, int Open, int Closed, int MadeMoney, int AtTarget, int AtStop, double? MeanReturn, int Selling = 0);
 
+// A trade an account holds open whose exit fired by the night, which the next open sells: the rule's family, the account's name,
+// its stock, the night that listed it and why it sells, in the words its account's own trade reads as.
+// see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+public sealed record SellingTradeView(string Family, string Who, string Ticker, DateOnly Listed, string Why);
+
 // A trade an earlier version of a family's live rule still holds of a stock: the family, the version that bought it, the day,
 // and from the 22.25 correction of 2026-11-11 whether it was listed before the rule was first registered.
 public sealed record EarlierHoldingView(string Family, string Version, DateOnly Bought, bool BeforeFirstRegistration = false)
@@ -48,6 +53,10 @@ public sealed record TradeGroupsView(DateOnly? FirstLive, DateOnly? VersionSince
     // From the operator's answers of 2026-11-16 the stocks of tonight's new picks whose live rule's own order waits for a price,
     // by family, which every count of tonight's buys counts apart as bought only on a dip.
     public IReadOnlySet<(string Family, string Ticker)> PlacedTonight { get; init; } = new HashSet<(string Family, string Ticker)>();
+
+    // The trades the system's count of those selling at the next open counts, each named with why, in their stocks' order.
+    // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+    public IReadOnlyList<SellingTradeView> SellingAtOpen { get; init; } = [];
 
     // A page's words for them, none where none waits.
     public string StillWaitingWords => StillWaiting <= 0 ? string.Empty : FormattableString.Invariant($"{StillWaiting} {(StillWaiting == 1 ? "order from an earlier night is" : "orders from earlier nights are")} {PlanOrderWords.StillWaiting}");

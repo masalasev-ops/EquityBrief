@@ -183,8 +183,8 @@ public partial class ReadSurface
         var large = await LoopWhole(client, "universe=500");
 
         // The page reads the stored words through the reader's plain phrases, the learned score and a variant among them.
-        Assert.Contains("<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of 2026-11-13. It was recorded as approved on 2026-11-09 and applied on 2026-11-10, and you did not approve it. At the next restart of the rules the earlier rule runs again, and the score fitted to past setups keeps running beside it as a variant on each index.</p>", large, StringComparison.Ordinal);
-        Assert.Contains("<td>approval withdrawn on your word of 2026-11-13</td>", large, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of 13 Nov 2026. It was recorded as approved on 9 Nov 2026 and applied on 10 Nov 2026, and you did not approve it. At the next restart of the rules the earlier rule runs again, and the score fitted to past setups keeps running beside it as a variant on each index.</p>", large, StringComparison.Ordinal);
+        Assert.Contains("<td>approval withdrawn on your word of 13 Nov 2026</td>", large, StringComparison.Ordinal);
         Assert.Contains("You gave your word on 1 change on this index: 0 approved, 0 declined and 1 approval withdrawn.", large, StringComparison.Ordinal);
         Assert.DoesNotContain("data-decision=\"approved\"", large, StringComparison.Ordinal);
         Assert.DoesNotContain("Approved and running", large, StringComparison.Ordinal);
@@ -192,7 +192,7 @@ public partial class ReadSurface
         Assert.DoesNotContain("You approved", large, StringComparison.Ordinal);
 
         // The S&P 600's approval, which the operator gave, reads as it did.
-        Assert.Contains("<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"applied\"><b>Approved</b> on 2026-10-09. Applied on 2026-10-09: the setup stands from the next night at exit: the eighth.</p>", await LoopWhole(client, "universe=600"), StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"applied\"><b>Approved</b> on 9 Oct 2026. Applied on 9 Oct 2026: the setup stands from the next night at exit: the eighth.</p>", await LoopWhole(client, "universe=600"), StringComparison.Ordinal);
 
         // The check-up's state of a change and its opening, drawn from the same rows.
         var withdrawn = new LoopDecisionRow(Learned, "quality", Proposal, LoopDecisions.Approved, null, "2026-11-09T19:46:39Z", LoopDecisions.Applied, "the setup stands", "2026-11-10T21:43:50Z", 19) { Withdrawal = LoopDecisions.WithdrawalOf("GSPC", Learned, "quality", Proposal) };
@@ -255,15 +255,15 @@ public partial class ReadSurface
 
         // The drift's approval with what the apply did; the pullback's decline with its reason; the provisional book's exit
         // not offered, saying why; the failing exit drawing no word.
-        Assert.Contains("<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"applied\"><b>Approved</b> on 2026-10-09. Applied on 2026-10-09: the setup stands from the next night at exit: the eighth.</p>", page, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"loop-decided\" data-decision=\"declined\"><b>Declined</b> on 2026-10-09: too young. It changes nothing.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"applied\"><b>Approved</b> on 9 Oct 2026. Applied on 9 Oct 2026: the setup stands from the next night at exit: the eighth.</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"loop-decided\" data-decision=\"declined\"><b>Declined</b> on 9 Oct 2026: too young. It changes nothing.</p>", page, StringComparison.Ordinal);
         Assert.Contains($"<p class=\"degraded\" data-decision=\"not-offered\">Approve is not offered here: {ReaderText.Words(LoopDecisions.ProvisionalBookRefused)}.</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("data-loop-key=\"drift|the autopsy's exit, ranked 2\"", page, StringComparison.Ordinal);
 
         // Your decisions, newest first, and the setting the approval stored.
-        Assert.Contains("<li data-setting=\"1\" data-family=\"drift\">The drift, change 1 on 2026-10-09: exit: the eighth, from the exit its trades' paths suggested, ranked 1 of run loop-test-SML-20261009T120000Z.</li>", page, StringComparison.Ordinal);
+        Assert.Contains("<li data-setting=\"1\" data-family=\"drift\">The drift, change 1 on 9 Oct 2026: exit: the eighth, from the exit its trades' paths suggested, ranked 1 of run loop-test-SML-20261009T120000Z.</li>", page, StringComparison.Ordinal);
         Assert.Equal(2, Regex.Matches(page, "<tr data-run=\"loop-test-SML-20261009T120000Z\" data-family=\"[a-z]+\" data-decision=\"[a-z]+\"").Count);
-        Assert.Contains("<td>approved</td><td>applied on 2026-10-09: the setup stands from the next night at exit: the eighth</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td>approved</td><td>applied on 9 Oct 2026: the setup stands from the next night at exit: the eighth</td>", page, StringComparison.Ordinal);
 
         // The alarm: the drift flagged on August, two counted months running, with the restore of change 1 waiting.
         var alarm = Assert.Single(Blocks(page, "<div class=\"loop-alarm\" data-family=\"drift\".*?</table></div></div>"));

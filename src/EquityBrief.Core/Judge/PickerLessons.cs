@@ -69,7 +69,7 @@ public static class PickerLessons
     public static string Key(string prompt) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Version + "\n" + prompt)))[..32];
 
-    static string PerDollar(double? mean) => mean is { } held ? held.ToString("+$0.00;-$0.00;$0.00", CultureInfo.InvariantCulture) : "no figure";
+    static string PerDollar(double? mean) => mean is { } held ? SignedFigure.Of(held, SignedFigure.Cents) : "no figure";
 
     // The prompt an index makes: its closed picks, the newest first and at most the cap, each in words and figures code
     // worked. No ticker, no name and no date stands in it.

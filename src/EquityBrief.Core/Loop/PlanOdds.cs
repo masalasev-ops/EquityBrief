@@ -249,7 +249,7 @@ public static class PlanOdds
 
     // What the past setups made per $1 risked after costs, a loss with its sign before the dollar.
     public static string MeanLine(double mean) =>
-        string.Create(CultureInfo.InvariantCulture, $"On average, setups like it made {(mean < 0 ? "-" : string.Empty)}${Math.Abs(mean):0.00} per $1 risked after costs.");
+        $"On average, setups like it made {SignedFigure.Loss(mean, SignedFigure.Cents)} per $1 risked after costs.";
 
     // The standard normal's upper quartile: half of a normal's draws fall within this many deviations of its middle.
     public const double Quartile = 0.6744897501960817;

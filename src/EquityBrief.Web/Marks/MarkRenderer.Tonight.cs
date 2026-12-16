@@ -1,27 +1,17 @@
 using System.Text;
+using EquityBrief.Core.Cards;
 
 namespace EquityBrief.Web.Marks;
 
-// The trades from earlier nights that ended on the night, by why where the store says why: at their target, at their stop
-// or at their time limit, and those whose ending the store keeps no reason for.
-public sealed record EndedTonightView(int AtTarget, int AtStop, int AtLimit, int Other)
-{
-    public int Count => AtTarget + AtStop + AtLimit + Other;
-
-    // From the operator's order of 2026-11-14 the stocks behind each count, in the page's order, which the line names.
-    public IReadOnlyList<string> TargetTickers { get; init; } = [];
-
-    public IReadOnlyList<string> StopTickers { get; init; } = [];
-
-    public IReadOnlyList<string> LimitTickers { get; init; } = [];
-
-    public IReadOnlyList<string> OtherTickers { get; init; } = [];
-}
-
 // What Tonight in one minute reads: the market line, tonight's picks by setup, the trades from earlier nights still open
-// with those that ended on the night, and the stocks one step from qualifying with the link opening them.
-public sealed record OneMinuteView(MarketLineView Line, IReadOnlyList<SetupTileView> Tiles, EndedTonightView? Ended, string? PicksHref, DateOnly? Night = null, TradeGroupsView? Groups = null, int? Fundamentals = null)
+// with those that sell at the next open, and the stocks one step from qualifying with the link opening them.
+public sealed record OneMinuteView(MarketLineView Line, IReadOnlyList<SetupTileView> Tiles, string? PicksHref, DateOnly? Night = null, TradeGroupsView? Groups = null, int? Fundamentals = null)
 {
+    // The accounts' own trades whose exit fired by the night and which the next open sells, the trades the open count reads;
+    // none where no account is read.
+    // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+    public IReadOnlyList<SellingTradeView>? Selling => (Groups ?? Line.Groups)?.SellingAtOpen;
+
     // From the operator's order of 2026-11-14 the stocks a setup's rules met again tonight while a trade holds them, each with
     // the setup that matched.
     public IReadOnlyList<(string Ticker, string Family)> HeldAgain { get; init; } = [];
@@ -168,7 +158,7 @@ public sealed partial class MarkRenderer
 
     // Dollars made for every $100 risked, from an average result in multiples of the risk, signed.
     static string PerHundred(double average) =>
-        (average >= 0 ? "$" : "-$") + Math.Abs(average * 100).ToString("0.00", Invariant);
+        EquityBrief.Core.SignedFigure.Loss(average * 100, EquityBrief.Core.SignedFigure.Cents);
 
     // The record of a setup's rule over every stock it bought, as a pick's card read it, in sentences: a record in per
     // cent of the buy, the sector heavyweights', said as each holding's average return.
@@ -215,7 +205,7 @@ public sealed partial class MarkRenderer
         var line = view.Line;
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<div class=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{(view.Ended is { } ended ? ended.Count.ToString(Invariant) : "none")}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">");
+        body.Append(Invariant, $"<div class=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{view.Selling?.Count.ToString(Invariant) ?? "none"}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">");
 
         // The market, the card's summary.
         body.Append("<div class=\"minute-line\" data-line=\"market\" data-summary>");
@@ -230,7 +220,7 @@ public sealed partial class MarkRenderer
         var (open, why) = OpenWords(view);
         var paper = OpenLinks(view);
 
-        body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"open\"><p class=\"minute-head\"><b>{Escaped(open + " " + why)}</b></p><p class=\"minute-said\">{paper}</p></div>");
+        body.Append(Invariant, $"<div class=\"minute-line\" data-line=\"open\"><p class=\"minute-head\"><b>{Escaped(open)} {why}</b></p><p class=\"minute-said\">{paper}</p></div>");
 
         // The orders earlier nights placed still waiting for their price, a group of their own, in none of the counts above,
         // drawn as Home draws them.
@@ -357,7 +347,7 @@ public sealed partial class MarkRenderer
         return (picks, said);
     }
 
-    // The trades from earlier nights still open in a sentence, and those that ended tonight with why.
+    // The trades from earlier nights still open in a sentence, and those that sell at the next open with why, its names marked.
     static (string Open, string Why) OpenWords(OneMinuteView view)
     {
         var line = view.Line;
@@ -372,11 +362,7 @@ public sealed partial class MarkRenderer
             : line.OpenTrades == 0
                 ? "No trade from an earlier night is still open."
                 : Counted(line.OpenTrades, "trade from an earlier night is still open.", "trades from earlier nights are still open.");
-        var why = view.Ended is { Count: > 0 } split
-            ? EndedWords(split, opens)
-            : (view.Groups ?? line.Groups) is { System.Selling: > 0 } selling
-                ? Formatted($"{selling.System.Selling} {(selling.System.Selling == 1 ? "sells" : "sell")} at {opens} open.")
-                : "None ended tonight.";
+        var why = view.Selling is { Count: > 0 } selling ? SellingWords(selling, opens) : "None ended tonight.";
 
         return (open, why);
     }
@@ -389,7 +375,7 @@ public sealed partial class MarkRenderer
     {
         var line = view.Line;
         var groups = view.Groups ?? line.Groups;
-        var body = new StringBuilder(Formatted($"<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{(view.Ended is { } ended ? ended.Count.ToString(Invariant) : "none")}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">"));
+        var body = new StringBuilder(Formatted($"<section class=\"tn-glance\" aria-label=\"Tonight at a glance\" data-card=\"one-minute\" data-picks=\"{line.BuyPoints}\" data-open-trades=\"{line.OpenTrades}\" data-ended=\"{view.Selling?.Count.ToString(Invariant) ?? "none"}\" data-one-step=\"{(line.CloseRead ? line.Close.ToString(Invariant) : "none")}\">"));
         var share = line.Breadth is { } breadth && line.Floor is { } floor
             ? Formatted($"{Percent(breadth)} of stocks above their 200-day average; the rules need {Percent(floor)}.")
             : "Each setup reads its own market check; their states are under the markets.";
@@ -411,7 +397,7 @@ public sealed partial class MarkRenderer
         var (_, why) = OpenWords(view);
         var again = plans.Count(plan => plan.Group == PlanEntryView.Held);
 
-        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Held}\" data-glance=\"open\"><span class=\"g-k\">Open trades</span><span class=\"g-v\">{groups?.System.Open ?? line.OpenTrades}</span><span class=\"g-s\">{Escaped(why + (again == 0 ? string.Empty : " " + Counted(again, "met the rules again.", "met the rules again.")))}</span></button>");
+        body.Append(Invariant, $"<button type=\"button\" class=\"g-tile\" data-ld-list=\"{PlanEntryView.Held}\" data-glance=\"open\"><span class=\"g-k\">Open trades</span><span class=\"g-v\">{groups?.System.Open ?? line.OpenTrades}</span><span class=\"g-s\">{why}{Escaped(again == 0 ? string.Empty : " " + Counted(again, "met the rules again.", "met the rules again."))}</span></button>");
 
         var left = groups?.LeftOrders ?? [];
         var counts = LeftOrderView.Kinds.ToDictionary(kind => kind, kind => left.Count(row => row.Kind == kind), StringComparer.Ordinal);
@@ -432,24 +418,31 @@ public sealed partial class MarkRenderer
     public string MarketCheckLine(MarketLineView line) =>
         Formatted($"<div class=\"tn-check\" data-line=\"market\">{MarketLine(line)}{MarketBar(line)}</div>");
 
-    // Why the trades that ended tonight ended, where the store says why, each group's stocks named and selling at the next
-    // session's open: "2 reached their target and sell at Monday's open: TTWO and ROP."
-    static string EndedWords(EndedTonightView ended, string opens)
+    // Why the trades the next open sells are sold, each group's stocks named off the account's own trades: "2 reached their target
+    // and sell at Monday's open: TTWO and ROP." Two rules' trades of one stock are each named with their rule, and each name
+    // carries the key of its account's trade, which the sweep holds to that account.
+    // see: Tonight names each trade selling at the next open off the account's own trades that its count of them reads
+    static string SellingWords(IReadOnlyList<SellingTradeView> selling, string opens)
     {
         var said = new List<string>();
 
-        void Add(int count, IReadOnlyList<string> tickers, string one, string many)
+        string Named(SellingTradeView trade) =>
+            Formatted($"<span data-selling-of=\"{Escaped(App.SinglePageApp.StateKey(trade.Who, trade.Ticker, trade.Listed))}\">{Escaped(selling.Count(one => one.Ticker == trade.Ticker) > 1 ? Formatted($"{trade.Ticker} ({EquityBrief.Core.Paper.SetupNames.ShortOf(trade.Family)})") : trade.Ticker)}</span>");
+
+        void Add(string kind, string one, string many)
         {
-            if (count > 0)
+            SellingTradeView[] trades = [.. selling.Where(trade => TradeEndings.Of(trade.Why) == kind)];
+
+            if (trades.Length > 0)
             {
-                said.Add(Formatted($"{Counted(count, one + " and sells", many + " and sell")} at {opens} open{(tickers.Count > 0 ? ": " + Listed(tickers) : string.Empty)}."));
+                said.Add(Formatted($"{Escaped(Counted(trades.Length, one + " and sells", many + " and sell"))} at {Escaped(opens)} open: {Listed([.. trades.Select(Named)])}."));
             }
         }
 
-        Add(ended.AtTarget, ended.TargetTickers, "reached its target", "reached their target");
-        Add(ended.AtStop, ended.StopTickers, "hit its stop", "hit their stop");
-        Add(ended.AtLimit, ended.LimitTickers, "ran out of time", "ran out of time");
-        Add(ended.Other, ended.OtherTickers, "ended by its setup's own exit", "ended by their setups' own exits");
+        Add(TradeEndings.TookProfit, "reached its target", "reached their target");
+        Add(TradeEndings.Stopped, "hit its stop", "hit their stop");
+        Add(TradeEndings.RanOut, "ran out of time", "ran out of time");
+        Add(TradeEndings.AnotherWay, "ended by its setup's own exit", "ended by their setups' own exits");
 
         return string.Join(" ", said);
     }

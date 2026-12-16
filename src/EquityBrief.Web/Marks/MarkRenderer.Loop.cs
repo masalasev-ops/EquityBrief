@@ -56,7 +56,7 @@ public sealed partial class MarkRenderer
     static string LoopAmount(string unit, double total) =>
         unit == LoopPoints
             ? Unsigned(total * 100, 2).ToString("+#,##0.00;-#,##0.00;0.00", Invariant)
-            : Unsigned(total, 2).ToString("+$#,##0.00;-$#,##0.00;$0.00", Invariant);
+            : EquityBrief.Core.SignedFigure.Of(total, EquityBrief.Core.SignedFigure.Money);
 
     static string LoopOver(string unit, int? units) => (unit == LoopPoints, units) switch
     {
@@ -224,6 +224,10 @@ public sealed partial class MarkRenderer
 
     static string DayOf(string instant) => instant.Length >= 10 ? instant[..10] : instant;
 
+    // An instant's day as a page says it, "13 Nov 2026"; the instant as it stands where it names no day.
+    static string DaySaid(string instant) =>
+        DateOnly.TryParseExact(DayOf(instant), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) ? LongDay(day) : instant;
+
     // A run in the reader's words: the day its identifier says it started, or the identifier where it says none.
     static string RunSaid(string run) =>
         DateTime.TryParseExact(run.Split('-')[^1], "yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var started)
@@ -253,16 +257,16 @@ public sealed partial class MarkRenderer
         // see: An approval the operator withdraws is drawn as withdrawn on their word and undone by the next restart's remedy
         if (mine?.Withdrawal is { } withdrawn)
         {
-            html.Append($"<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of {withdrawn.On.ToString("yyyy-MM-dd", Invariant)}. {Escaped(withdrawn.Said)}</p>");
+            html.Append($"<p class=\"loop-decided\" data-decision=\"withdrawn\"><b>Approval withdrawn</b> on your word of {LongDay(withdrawn.On)}. {Escaped(withdrawn.Said)}</p>");
         }
         else if (mine is not null)
         {
             html.Append(mine.Decision == LoopDecisions.Declined
-                ? $"<p class=\"loop-decided\" data-decision=\"declined\"><b>Declined</b> on {Escaped(DayOf(mine.DecidedAt))}: {Escaped(mine.Reason ?? string.Empty)}. It changes nothing.</p>"
-                : $"<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"{Escaped(mine.Outcome ?? "waiting")}\"><b>Approved</b> on {Escaped(DayOf(mine.DecidedAt))}. "
+                ? $"<p class=\"loop-decided\" data-decision=\"declined\"><b>Declined</b> on {Escaped(DaySaid(mine.DecidedAt))}: {Escaped(mine.Reason ?? string.Empty)}. It changes nothing.</p>"
+                : $"<p class=\"loop-decided\" data-decision=\"approved\" data-outcome=\"{Escaped(mine.Outcome ?? "waiting")}\"><b>Approved</b> on {Escaped(DaySaid(mine.DecidedAt))}. "
                     + (mine.Outcome switch
                     {
-                        LoopDecisions.Applied => $"Applied on {Escaped(DayOf(mine.AppliedAt ?? string.Empty))}: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
+                        LoopDecisions.Applied => $"Applied on {Escaped(DaySaid(mine.AppliedAt ?? string.Empty))}: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
                         LoopDecisions.Refused => $"Not applied: {Escaped(App.IdeaWords.WithoutCode(mine.Words ?? string.Empty))}.",
                         _ when decided.FrozenUntil is not null => $"It is refused before the next night: {Escaped(EquityBrief.Core.Candidates.RuleFreezeDates.ApprovalRefused)}.",
                         _ => "It is applied before the next night.",
@@ -287,7 +291,7 @@ public sealed partial class MarkRenderer
 
             if (before is not null && !LoopDecisions.PutAgain(before.Blocks ?? 0, proposal.Blocks, passedNow: true))
             {
-                html.Append(Formatted($"<p class=\"loop-decided\" data-decision=\"declined-before\"><b>Declined</b> on {Escaped(DayOf(before.DecidedAt))} over {before.Blocks ?? 0} blocks: {Escaped(before.Reason ?? string.Empty)}. It is put to you again once a later run reads a new complete block and it passes with that block.</p>"));
+                html.Append(Formatted($"<p class=\"loop-decided\" data-decision=\"declined-before\"><b>Declined</b> on {Escaped(DaySaid(before.DecidedAt))} over {before.Blocks ?? 0} blocks: {Escaped(before.Reason ?? string.Empty)}. It is put to you again once a later run reads a new complete block and it passes with that block.</p>"));
             }
             else if (HeldByCutoff(proposal, decided) && decided.Cutoff is { } cutoff)
             {
@@ -305,7 +309,7 @@ public sealed partial class MarkRenderer
             {
                 if (before is not null)
                 {
-                    html.Append(Formatted($"<p class=\"loop-decided\" data-decision=\"put-again\"><b>Put to you again:</b> declined on {Escaped(DayOf(before.DecidedAt))} over {before.Blocks ?? 0} blocks, and this run reads {proposal.Blocks}.</p>"));
+                    html.Append(Formatted($"<p class=\"loop-decided\" data-decision=\"put-again\"><b>Put to you again:</b> declined on {Escaped(DaySaid(before.DecidedAt))} over {before.Blocks ?? 0} blocks, and this run reads {proposal.Blocks}.</p>"));
                 }
 
                 var action = $"{LoopDecideRoute}{Uri.EscapeDataString(index)}/{Uri.EscapeDataString(run.RunId)}/{Uri.EscapeDataString(proposal.Family)}";
@@ -386,7 +390,7 @@ public sealed partial class MarkRenderer
 
             foreach (var setting in decided.Settings)
             {
-                html.Append(Invariant, $"<li data-setting=\"{setting.Id}\" data-family=\"{Escaped(setting.Family)}\">The {Escaped(setting.Family)}, change {setting.Id} on {Escaped(DayOf(setting.SetAt))}: {Escaped(setting.Words)}, from {Escaped(setting.Proposal)} of run {Escaped(setting.Run)}.</li>");
+                html.Append(Invariant, $"<li data-setting=\"{setting.Id}\" data-family=\"{Escaped(setting.Family)}\">The {Escaped(setting.Family)}, change {setting.Id} on {Escaped(DaySaid(setting.SetAt))}: {Escaped(setting.Words)}, from {Escaped(setting.Proposal)} of run {Escaped(setting.Run)}.</li>");
             }
 
             html.Append("</ul></div>");
@@ -405,19 +409,19 @@ public sealed partial class MarkRenderer
             foreach (var one in decided.Decisions)
             {
                 var word = one.Decision == LoopDecisions.Declined ? "declined: " + (one.Reason ?? string.Empty)
-                    : one.Withdrawal is { } withdrawn ? "approval withdrawn on your word of " + withdrawn.On.ToString("yyyy-MM-dd", Invariant)
+                    : one.Withdrawal is { } withdrawn ? "approval withdrawn on your word of " + LongDay(withdrawn.On)
                     : "approved";
                 var applied = one.Decision == LoopDecisions.Declined ? "nothing, as declined"
                     : one.Outcome switch
                     {
-                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DayOf(one.AppliedAt ?? string.Empty)}, when the store recorded: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
-                        LoopDecisions.Applied => $"applied on {DayOf(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Applied when one.Withdrawal is { } undone => $"{StandsNow(one, undone.On, standings?.GetValueOrDefault(one.Family)?.Trading)} It was applied on {DaySaid(one.AppliedAt ?? string.Empty)}, when the store recorded: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
+                        LoopDecisions.Applied => $"applied on {DaySaid(one.AppliedAt ?? string.Empty)}: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
                         LoopDecisions.Refused => $"not applied: {App.IdeaWords.WithoutCode(one.Words ?? string.Empty)}",
                         _ => "waiting for the next night",
                     };
 
                 html.Append($"<tr data-run=\"{Escaped(one.Run)}\" data-family=\"{Escaped(one.Family)}\" data-decision=\"{Escaped(one.Withdrawal is null ? one.Decision : "withdrawn")}\" data-outcome=\"{Escaped(one.Outcome ?? "waiting")}\">");
-                html.Append($"<td class=\"num\">{Escaped(DayOf(one.DecidedAt))}</td><td>{FamilyMark(one.Family)}</td><td>{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</td><td>{Escaped(word)}</td><td>{Escaped(applied)}</td></tr>");
+                html.Append($"<td class=\"num\">{Escaped(DaySaid(one.DecidedAt))}</td><td>{FamilyMark(one.Family)}</td><td>{Escaped(Capitalised(one.Proposal))}, {Escaped(RunSaid(one.Run))}</td><td>{Escaped(word)}</td><td>{Escaped(applied)}</td></tr>");
             }
 
             html.Append("</tbody></table></div>");
@@ -500,7 +504,7 @@ public sealed partial class MarkRenderer
 
         if (decided.Decisions.FirstOrDefault(one => one.Run == LoopDecisions.RestoreRun && one.Family == family && one.Proposal == proposal) is { } restored)
         {
-            return $"<p class=\"loop-decided\" data-restore=\"{Escaped(restored.Outcome ?? "waiting")}\"><b>Restore approved</b> on {Escaped(DayOf(restored.DecidedAt))}: {Escaped(restored.Outcome is null ? "it is applied before the next night" : restored.Words ?? string.Empty)}.</p>";
+            return $"<p class=\"loop-decided\" data-restore=\"{Escaped(restored.Outcome ?? "waiting")}\"><b>Restore approved</b> on {Escaped(DaySaid(restored.DecidedAt))}: {Escaped(restored.Outcome is null ? "it is applied before the next night" : restored.Words ?? string.Empty)}.</p>";
         }
 
         // see: An approval inside the rule freeze is refused and replaces no live rule
@@ -532,7 +536,7 @@ public sealed partial class MarkRenderer
         var after = sides.AfterProposed - sides.AfterCurrent;
         var day = cutoff.ToString("yyyy-MM-dd", Invariant);
 
-        return Formatted($"<p class=\"loop-cutoff\" data-cutoff=\"{day}\" data-before=\"{before.ToString("R", Invariant)}\" data-after=\"{after.ToString("R", Invariant)}\"><b>Judged from the local model's cutoff of {day}.</b> ")
+        return Formatted($"<p class=\"loop-cutoff\" data-cutoff=\"{day}\" data-before=\"{before.ToString("R", Invariant)}\" data-after=\"{after.ToString("R", Invariant)}\"><b>Judged from the local model's cutoff of {LongDay(cutoff)}.</b> ")
             + $"It reads what the local model read of the results releases, so its verdict reads the test years from {cutoff.Year.ToString(Invariant)} alone. The total less the rule's in those years: {Side(sides.AfterYears, sides.AfterUnits, sides.AfterProposed, sides.AfterCurrent)}. "
             + $"Beside it, the years before, {ReleaseJudging.TrainedAfter}: {Side(sides.BeforeYears, sides.BeforeUnits, sides.BeforeProposed, sides.BeforeCurrent)}.</p>";
     }

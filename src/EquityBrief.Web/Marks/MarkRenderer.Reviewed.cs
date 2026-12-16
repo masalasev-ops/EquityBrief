@@ -28,7 +28,7 @@ public sealed partial class MarkRenderer
         var line = reviewed.Book ? Reviewer.BookLine(expected) : reviewed.Plan is { } plan ? PickerCases.Line(expected, plan) : Reviewer.Line(expected);
         var body = new StringBuilder();
 
-        static string Dollars(double value) => value < 0 ? Formatted($"-${-value:0.00}") : Formatted($"${value:0.00}");
+        static string Dollars(double value) => EquityBrief.Core.SignedFigure.Loss(value, EquityBrief.Core.SignedFigure.Cents);
 
         // A book's holding: what its book's past holdings like it did, under the book's heading, with no result of its own
         // beside it, which its book's card draws.

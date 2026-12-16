@@ -457,7 +457,7 @@ public static class JudgeScreen
         // see: Each index's card names its running version and the night it began, and the version across all 1,500 stocks is version 1
         (string Name, DateOnly Since)? runningVersion = !started ? null
             : runningNow > 0 && own.Standings.Where(one => one.Index == within && one.Made == runningNow && one.Standing == "running" && one.From <= today).Select(one => (DateOnly?)one.From).Max() is { } promoted
-                ? (SinglePageApp.PaperVersionName(runningNow), promoted)
+                ? (SinglePageApp.PaperVersionName(runningNow, indexName), promoted)
                 : (SinglePageApp.NumberedVersion(numbered.Where(pair => pair.One.Key == version).Select(pair => pair.Number).DefaultIfEmpty(before + 1).First()), first);
 
         JudgePaperVersion[] onPaper =

@@ -70,6 +70,9 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Tokens = "token";
 
+    // A figure drawn with a wrong sign, a nought with a loss's or any figure with two, which is no name from the code.
+    public const string Signs = "sign";
+
     public const string Links = "link";
 
     public const string Slow = "time";
@@ -240,6 +243,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Counts, "A count that does not match its rows", "A page says a number, and the rows drawn beneath it come to a different number."),
         (States, "An order or trade shown in another state", "A page shows an order or a trade waiting, bought or sold where the accounts hold it otherwise."),
         (Money, "A sum that does not add up", "A statement's rows or totals do not add up to the cent."),
+        (Signs, "A figure with a wrong sign", "A page draws a nought with a minus or a plus before it, or any figure with two signs."),
         (Tokens, "A name from the code shown in place of words", "A page shows a name the code or the store uses where a reader should see plain words."),
         (Links, "A link that leads nowhere", "A link on a page opens no answer."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),

@@ -10,6 +10,10 @@ public sealed partial class ReadApi
     // The reader of the accounts' rows over this store, the rows that are one answer whatever the night asked of it kept.
     public EquityBrief.Data.PaperReads Paper => new(databaseFile) { Kept = KeptAsync };
 
+    // The picker's versions a page names for what they do, and none over a store behind this checkout, which draws no version.
+    public async Task<IReadOnlySet<(string Index, int Made)>> SkippingVersionsAsync() =>
+        await SchemaBehindAsync() is null ? await Paper.SkippingVersionsAsync() : new HashSet<(string Index, int Made)>();
+
     // The fill each trade is read with, and the session a swing trade was sold on, as the one reader writes them.
     static string Filled(string source, string alias, string index, string owner, string session) => EquityBrief.Data.PaperReads.Filled(source, alias, index, owner, session);
 

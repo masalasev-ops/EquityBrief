@@ -5,7 +5,9 @@ namespace EquityBrief.Core;
 
 // A figure written with its sign, as a stored finding and a page's line state a gain or a loss. One that rounds to nought at its
 // places carries no sign: a format of two sections prints a small loss as "-+0.000", since a value under nought that rounds to
-// nought is written by the gain's section with the loss's sign kept before it.
+// nought is written by the gain's section with the loss's sign kept before it. Every sign before a sum of dollars is written here
+// or, where the sum is read in its scale, beside it in the page's figures.
+// see: A sign before dollars is written by the one signed-figure function or the one scaled-money function and by no other line of the source
 public static class SignedFigure
 {
     public static string Of(double value, string places) => value.ToString(Sections(places), CultureInfo.InvariantCulture);
@@ -22,6 +24,9 @@ public static class SignedFigure
     public const string Cents = "$0.00";
 
     public const string Money = "$#,0.00";
+
+    // A sum of money in whole dollars with its thousands comma.
+    public const string Whole = "$#,0";
 
     static string Sections(string places) => "+" + places + ";-" + places + ";" + places;
 

@@ -47,9 +47,11 @@ public sealed partial class ReadApi
 
         while (await reader.ReadAsync())
         {
-            if (ReachChecks.ShortWords(reader.GetInt32(2), reader.GetInt32(3)) is { } words)
+            var day = DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+            if (ReachChecks.ShortWords(day, reader.GetInt32(2), reader.GetInt32(3)) is { } words)
             {
-                rows.Add(new ShortCheck(DateOnly.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture), ReachChecks.SlotOf(reader.GetString(1)), words));
+                rows.Add(new ShortCheck(day,ReachChecks.SlotOf(reader.GetString(1)), words));
             }
         }
 

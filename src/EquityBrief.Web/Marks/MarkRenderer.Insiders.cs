@@ -34,7 +34,7 @@ public sealed partial class MarkRenderer
                 html.Append(Formatted($"<td data-shares=\"{line.Shares}\">{line.Shares.ToString("#,##0.###", CultureInfo.InvariantCulture)}</td>"));
                 html.Append(line.Price is { } price ? Formatted($"<td data-price=\"{price}\">{Figures.Price(price)}</td>") : "<td data-price=\"\">not stated</td>");
                 html.Append(line.Dollars is { } dollars
-                    ? Formatted($"<td data-value=\"{dollars}\">{(line.Purchase ? "+" : "-")}{Figures.Money(dollars)}{(line.Planned ? " <span class=\"planned\">planned</span>" : string.Empty)}</td>")
+                    ? Formatted($"<td data-value=\"{dollars}\">{Figures.SignedMoney(line.Purchase ? dollars : -dollars)}{(line.Planned ? " <span class=\"planned\">planned</span>" : string.Empty)}</td>")
                     : $"<td data-value=\"\">not stated{(line.Planned ? " <span class=\"planned\">planned</span>" : string.Empty)}</td>");
                 html.Append("</tr>");
             }
@@ -50,7 +50,7 @@ public sealed partial class MarkRenderer
 
             html.Append(Formatted($"<p data-span=\"{span}\" data-bought=\"{totals.Bought}\" data-sold=\"{totals.Sold}\" data-net=\"{totals.Net}\" data-buyers=\"{totals.Buyers}\" data-sellers=\"{totals.Sellers}\">"));
             html.Append($"<b>{words}:</b> bought {Figures.Money(totals.Bought)} by {Counted(totals.Buyers, "insider", "insiders")}, sold {Figures.Money(totals.Sold)} by {Counted(totals.Sellers, "insider", "insiders")}, net ");
-            html.Append(SignedFigure(net, 0, (totals.Net > 0 ? "+" : string.Empty) + Figures.Money(totals.Net)));
+            html.Append(SignedFigure(net, 0, Figures.SignedMoney(totals.Net)));
             html.Append(".</p>");
         }
 

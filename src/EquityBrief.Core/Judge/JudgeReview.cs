@@ -255,7 +255,7 @@ public static class JudgeReview
         };
     }
 
-    static string PerDollar(double? mean) => mean is { } held ? held.ToString("+$0.00;-$0.00;$0.00", CultureInfo.InvariantCulture) + " per $1 risked" : "no result yet";
+    static string PerDollar(double? mean) => mean is { } held ? SignedFigure.Of(held, SignedFigure.Cents) + " per $1 risked" : "no result yet";
 
     // The prompt one index makes: its closed picks, its leanings each counted or not, the facts it named, its own rules, and
     // any version failing live. No ticker, no name and no date stands in it.

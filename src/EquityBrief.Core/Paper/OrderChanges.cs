@@ -239,8 +239,14 @@ public static class OrderChanges
     }
 
     // The rule a line names in its table: who placed it, its index and "paper only" left to the tab and the index column.
+    // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
     public static string RuleOf(string who)
     {
+        if (Judge.PickerNames.Skips(who))
+        {
+            return Judge.PickerNames.Skipping;
+        }
+
         var rule = who.EndsWith(PaperOnly, StringComparison.Ordinal) ? who[..^PaperOnly.Length] : who;
         var on = rule.IndexOf(" on the S&P ", StringComparison.Ordinal);
 
@@ -979,7 +985,8 @@ public static class OrderChanges
     // Words naming an account as a page or a message says them: "(paper only)" before the index, "version 1 of the AI stock
     // picker (paper only) on the S&P 600". The name an order, a check and a stored row are kept under ends with it instead,
     // and stays as it is.
-    public static string AsDrawn(string words) => PaperOnlyAfterTheIndex.Replace(words, PaperOnly + "${on}");
+    // see: The picker's paper version skipping the stocks it holds is named for what it does wherever a page or a message names it
+    public static string AsDrawn(string words) => Judge.PickerNames.Drawn(PaperOnlyAfterTheIndex.Replace(words, PaperOnly + "${on}"));
 
     static readonly System.Text.RegularExpressions.Regex PaperOnlyAfterTheIndex = new(
         @"(?<on> on the S&P \d{3}(?:, (?:its version|a fixed 5) under prompt [^\s|:]+)?) \(paper only\)",

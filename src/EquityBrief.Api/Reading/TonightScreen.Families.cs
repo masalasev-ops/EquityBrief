@@ -793,34 +793,6 @@ public static partial class TonightScreen
             passed,
             members);
 
-    // The trades from earlier nights that ended on the night, as a stock's own page reads each: at its target, at its stop or out
-    // of time where the trade's own status says so, and every other one, the short-term dip's and the S&P 400's and 600's
-    // among them, counted as ended by its setup's own exit, since their rows store no status.
-    public static EndedTonightView EndedTonight(DateOnly night, IReadOnlyList<PickCell> trades, IEnumerable<IndexTradeRow> others)
-    {
-        // A trade whose exit fired tonight is open until tomorrow's open sells it, and what fired is what the line says.
-        (string Status, bool Tonight, string Ticker)[] ended = [.. trades
-            .Where(trade => trade.Night < night && trade.RepeatOf is null)
-            .Select(trade => (trade.FiredAs ?? trade.Status, (trade.FiredOn ?? trade.EndedOn) == night, trade.Ticker))
-            .Where(one => one.Item2)];
-        string[] otherIndexes = [.. others.Where(trade => trade.EndedOn == night && trade.Listed < night).Select(trade => trade.Ticker)];
-
-        string[] Of(Func<string, bool> status) => [.. ended.Where(trade => status(trade.Status)).Select(trade => trade.Ticker)];
-
-        var target = Of(status => status == PickStatus.Target);
-        var stop = Of(status => status == PickStatus.Stopped);
-        var limit = Of(status => status == PickStatus.Time);
-        string[] other = [.. Of(status => status is not (PickStatus.Target or PickStatus.Stopped or PickStatus.Time)), .. otherIndexes];
-
-        return new EndedTonightView(target.Length, stop.Length, limit.Length, other.Length)
-        {
-            TargetTickers = target,
-            StopTickers = stop,
-            LimitTickers = limit,
-            OtherTickers = other,
-        };
-    }
-
     // How far the members got down a family's gates, each count the members passing that gate and every
     // gate before it, the market check left out since it is one answer for every member.
     public static string Funnel(IReadOnlyList<FamilyResultRow> results)

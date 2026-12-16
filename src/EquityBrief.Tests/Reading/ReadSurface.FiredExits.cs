@@ -13,8 +13,7 @@ namespace EquityBrief.Tests.Reading;
 
 // A plan's trade names what its walk sold it on, read off the close that fired it, since a stop or a take-profit sells at the
 // next open and that open can stand past it: a stop sale opening above its stop is sold on its stop, and a take-profit sale
-// opening under it on its take-profit. Tonight names the exit on the night its close fired it and not the night after; Reached
-// today draws no close words for a trade sold at the day's open; and a picker's trade selling half at its take-profit names
+// opening under it on its take-profit. Reached today draws no close words for a trade sold at the day's open; and a picker's trade selling half at its take-profit names
 // that half, its session and its price, before the rest.
 // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
 public partial class ReadSurface
@@ -50,13 +49,10 @@ public partial class ReadSurface
 
         Assert.Equal((PickStates.Stopped, (DateOnly?)tenth, (string?)null), (sold.Status, sold.FiredOn, sold.FiredAs));
 
-        // On the night of 10 Nov the trade is still open, its exit fired that night: Tonight names it then, and on 11 Nov, once
-        // it has sold, names it no more.
+        // On the night of 10 Nov the trade is still open, its exit fired that night.
         var open = PlannedTrades.Cells([ExitFiredCell("STP", tenth)], [WithFired(ExitFiredRow("STP"), closes, tenth)], tenth)[0];
 
         Assert.Equal((PickStates.Open, (string?)PickStates.Stopped, (DateOnly?)tenth), (open.Status, open.FiredAs, open.FiredOn));
-        Assert.Equal(["STP"], TonightScreen.EndedTonight(tenth, [open], []).StopTickers);
-        Assert.Empty(TonightScreen.EndedTonight(eleventh, [sold], []).StopTickers);
 
         // A close of 130 on 10 Nov past any take-profit it holds, sold at the 11 Nov open at 111, under its own target of 112:
         // sold on its take-profit.
