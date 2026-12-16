@@ -387,6 +387,19 @@ public partial class FixtureExpectations
 
         Assert.Null(await OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile));
 
+        // The newest night's last run failed over what an earlier one wrote, so it is named again until a later run of it ends
+        // well; a failure of an earlier night names nothing.
+        DateTimeOffset At(int hour) => new(2026, 11, 28, hour, 0, 0, TimeSpan.Zero);
+
+        await OrderChangesRun.RecordFailureAsync(store.DatabaseFile, new DateOnly(2026, 11, 25), At(1), At(1), "an earlier night's");
+        Assert.Null(await OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile));
+
+        await OrderChangesRun.RecordFailureAsync(store.DatabaseFile, new DateOnly(2026, 11, 27), At(2), At(2), "a timeout");
+        Assert.Equal(new DateOnly(2026, 11, 27), await OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile));
+
+        store.Execute("INSERT INTO run_log (run_id, stage, started_at, ended_at, outcome, rows_written, model_calls, network_requests, spend, detail) VALUES ('order-changes-20261127-20261128T050000Z', 'order-changes', '2026-11-28T05:00:00Z', '2026-11-28T05:01:00Z', 'ok', 1, 0, 0, '0', 'written');");
+        Assert.Null(await OrderChangesRun.NewestUnwrittenAsync(store.DatabaseFile));
+
         // A night's order changes written once are written again after the picks quietly, and a night none were written for in full.
         Assert.True(await OrderChangesRun.WrittenAsync(store.DatabaseFile, new DateOnly(2026, 11, 27)));
         Assert.False(await OrderChangesRun.WrittenAsync(store.DatabaseFile, new DateOnly(2026, 11, 26)));

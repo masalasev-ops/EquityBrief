@@ -1,5 +1,16 @@
 namespace EquityBrief.Core.Paper;
 
+// Which ways a monthly book sells beside its stop and its take-profit: at a reshuffle, and at a close under its stock's 200-day
+// average.
+public sealed record BookSales(bool AtTheReshuffle = true, bool UnderItsAverage = false)
+{
+    // The same after "sells when", for every page that states them.
+    // see: One function states how an account sells and every page states an exit by it
+    public string When =>
+        !AtTheReshuffle && UnderItsAverage ? "it closes under its 200-day average"
+        : "a monthly reshuffle drops it" + (UnderItsAverage ? " or it closes under its 200-day average" : string.Empty);
+}
+
 // How an account sells once a close stands past a trade's stop or its take-profit, told whether the account is a book: a book
 // sells at that close, and every other account at the next session's open. Every page, message and order line that states an
 // exit reads its words here, so no two of them state it differently.

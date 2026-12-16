@@ -62,7 +62,7 @@ public static class TakeProfitSaid
     {
         if (account.Paper is not { } paper)
         {
-            return TakeProfitDue.NotTrading + ".";
+            return TakeProfitDue.NotTrading;
         }
 
         var book = BookSetups.IsBook(account.Account);
@@ -94,7 +94,7 @@ public static class TakeProfitSaid
         .. accounts.SelectMany(account => new[]
         {
             $"  {OwnStepCandidate.NameOf(account.Index)}, {(account.IsPicker ? "the AI stock picker" : SetupNames.ShortOf(account.Account))}:",
-            "    Long test. " + (account.IsPicker ? TakeProfitDue.NoLongTest + "." : string.Join(" ", Long(account))),
+            "    Long test. " + (account.IsPicker ? TakeProfitDue.NoLongTest : string.Join(" ", Long(account))),
             "    On paper. " + Paper(account, night),
         }),
         string.Empty,

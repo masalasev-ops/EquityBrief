@@ -134,33 +134,40 @@ public sealed partial class PaperReads
             return rows;
         }
 
-        var stored = new Dictionary<string, List<(DateOnly Session, double Close, double RawClose)>>(StringComparer.Ordinal);
-
-        await using (var command = connection.CreateCommand())
-        {
-            command.CommandText = FiredCloses;
-            command.Parameters.AddWithValue("$from", filled.Min(row => row.Listed).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            command.Parameters.AddWithValue("$tickers", System.Text.Json.JsonSerializer.Serialize(filled.Select(row => row.Ticker).Distinct(StringComparer.Ordinal)));
-
-            await using var reader = await command.ExecuteReaderAsync();
-
-            while (await reader.ReadAsync())
-            {
-                var ticker = reader.GetString(0);
-
-                if (!stored.TryGetValue(ticker, out var list))
-                {
-                    stored[ticker] = list = [];
-                }
-
-                list.Add((Day(reader.GetString(1)), Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(2))), reader.IsDBNull(3) ? 0 : Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(3)))));
-            }
-        }
+        var stored = await ClosesStoredAsync(connection, filled.Min(row => row.Listed), on, filled.Select(row => row.Ticker));
 
         return [.. rows.Select(row => row.FilledOn is not null && stored.TryGetValue(row.Ticker, out var list) && PlannedTrades.Fired(row, ClosesOnNightShares(list, row.Listed), on) is { } fired
             ? row with { FiredOn = fired.On, FiredAs = fired.As }
             : row)];
+    }
+
+    // The stocks' stored closes over a span, each with the price it traded at, none read as nought.
+    static async Task<IReadOnlyDictionary<string, List<(DateOnly Session, double Close, double RawClose)>>> ClosesStoredAsync(Microsoft.Data.Sqlite.SqliteConnection connection, DateOnly from, DateOnly on, IEnumerable<string> tickers)
+    {
+        var stored = new Dictionary<string, List<(DateOnly Session, double Close, double RawClose)>>(StringComparer.Ordinal);
+
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = FiredCloses;
+        command.Parameters.AddWithValue("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$on", on.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        command.Parameters.AddWithValue("$tickers", System.Text.Json.JsonSerializer.Serialize(tickers.Distinct(StringComparer.Ordinal)));
+
+        await using var reader = await command.ExecuteReaderAsync();
+
+        while (await reader.ReadAsync())
+        {
+            var ticker = reader.GetString(0);
+
+            if (!stored.TryGetValue(ticker, out var list))
+            {
+                stored[ticker] = list = [];
+            }
+
+            list.Add((Day(reader.GetString(1)), Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(2))), reader.IsDBNull(3) ? 0 : Core.Prices.Statistic.FromPrice(Money.FromStorage(reader.GetString(3)))));
+        }
+
+        return stored;
     }
 
     // A stock's closes from a night on as they traded, on that night's shares.

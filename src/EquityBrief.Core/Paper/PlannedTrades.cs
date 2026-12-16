@@ -58,8 +58,12 @@ public static class PlannedTrades
         var filled = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Owner, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.First());
         var byFamily = planned.Where(row => row.Fill is not null).GroupBy(row => (row.Family, row.Ticker, row.Listed)).ToDictionary(group => group.Key, group => group.ToArray());
 
-        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row) =>
-            trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
+        static PaperTrade Planned(PaperTrade trade, PlannedTradeRow row)
+        {
+            var sells = trade with { Stop = StopOf(row), Target = TakeProfitOf(row), Trail = row.Order.Trail is { } trail ? Statistic.ToPrice(trail) : trade.Trail, TypicalDay = row.Order.TypicalDay, OrderPrice = Price(row), OrderStop = Price(row) is { } price ? OrderChanges.StopFromTheBuy(row, price) : null };
+
+            return sells with { Outcome = sells.Trail is null && sells.Ended is not null ? trade.Outcome ?? EndedAs(row) : trade.Outcome };
+        }
 
         // A family's variants fill the same stock on the same night under plans of their own, so an earlier revision's trade
         // reads the plan of the account that keeps it, else its live rule's, and a variant's only where no other filled.
@@ -193,6 +197,17 @@ public static class PlannedTrades
         row.Sale is { } sale && TargetOf(row, stop) is { } target && sale >= target ? PickStates.Target
         : row.Sale is { } sold && stop is { } floor && sold <= floor ? PickStates.Stopped
         : PickStates.Time;
+
+    // How a plan trade that sold ended, in an ending's words, as the close its exit fired on said it; a sale at no take-profit of
+    // a plan that names none is the plan's own exit signal, and none where no close said why.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    static string? EndedAs(PlannedTradeRow row) => row.FiredAs switch
+    {
+        PickStates.Stopped => PaperAccount.UnderStop,
+        PickStates.Time => PaperAccount.TimeLimit,
+        PickStates.Target => TakeProfitOf(row) is null ? PaperAccount.OnItsSignal : PaperAccount.ReachedTarget,
+        _ => null,
+    };
 
     // Where a filled plan trade's exit fired and what fired it, read as its walk reads it from its stock's closes as they traded
     // on its night's shares: the session before its sale's, or the night's where the next open has yet to sell it; at its stop

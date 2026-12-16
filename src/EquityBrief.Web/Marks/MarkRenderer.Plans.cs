@@ -688,12 +688,24 @@ public sealed partial class MarkRenderer
     public static string? WaitingTargetNote(WaitingOrderView? order) =>
         order?.Sale is { } sale ? PlanSaleLines(sale).Where(line => line.Key == "target").Select(line => line.Note).FirstOrDefault(note => note is { Length: > 0 }) : null;
 
+    // Why an order that waits no longer is here: the setup that picked its stock, the night it did and what that setup looks for,
+    // then its state in its own words; a waiting order alone is said to wait for its price and to be cancelled by a day.
+    // see: Every plan's state is stored by the night, and every page reads it from that record alone
+    static string SettledWhy(WaitingOrderView order)
+    {
+        var looks = SetupWords.TryGetValue(order.Family, out var words) ? " " + words.Plain.Split(". ")[0].TrimEnd('.') + "." : string.Empty;
+        var state = order.Bought ?? order.Status?.Words;
+
+        return FormattableString.Invariant($"Picked by the {EquityBrief.Core.Paper.SetupNames.ShortOf(order.Family)} setup on {order.Listed:d MMM yyyy}.{looks}{(state is null ? string.Empty : " " + state.TrimEnd('.') + ".")}");
+    }
+
     // Why it is here, with the business, the news and the entry check where the night stored them.
     string WhyHere(PlanEntryView entry)
     {
         var why = entry.Pick is { } pick ? WhyWords(entry.Family, pick.Why)
             : entry.Planless is { } book ? book.Why
             : entry.Card?.HeldAgain is { } held ? held.Line(entry.Ticker, entry.Family)
+            : entry.Order is { } settled && entry.Group is PlanEntryView.BoughtToday or PlanEntryView.Reached ? SettledWhy(settled)
             : entry.Card is { } card ? CardSummary(card, SetupOf(entry.Family))
             : entry.Order is { } order ? order.Row(SetupOf(entry.Family))
             : string.Empty;

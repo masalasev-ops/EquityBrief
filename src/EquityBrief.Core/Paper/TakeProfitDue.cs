@@ -19,12 +19,12 @@ public static class TakeProfitDue
     public const string HomeLine = "A decision is due at the run of 6 Feb: selling at the take-profit during the day.";
 
     // What a column of the entry says while the long test and the paper variants selling during the day are still to come.
-    public const string NotTested = "Not tested yet";
+    public const string NotTested = "Not tested yet.";
 
-    public const string NotTrading = "Not trading yet";
+    public const string NotTrading = "Not trading yet.";
 
     // What the AI stock picker's long test cell says, its picks having no long history to walk.
-    public const string NoLongTest = "No long test: its picks begin in November 2026";
+    public const string NoLongTest = "No long test: its picks begin in November 2026.";
 
     // Before the run the press is refused, and from it the operator's word is written; no account changes on the press itself,
     // since the live accounts sell by the code the night is built from.

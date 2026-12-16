@@ -934,6 +934,7 @@ public static class OrderChanges
             (PlanPoints.Stopped, _) or (_, PaperAccount.UnderStop) => "its stop",
             (PlanPoints.Reached, _) or (_, PaperAccount.ReachedTarget) => "its take-profit",
             (PlanPoints.Timed, _) or (_, PaperAccount.TimeLimit) => "its time limit",
+            (_, PaperAccount.OnItsSignal) => "its own exit signal",
             _ => null,
         };
         var why = !onItsStop && PaperAccount.SoldOnItsTrail(trade, raised) && !(trade.Target is { } goal && sale >= goal) && known is null or "its stop"
@@ -942,6 +943,7 @@ public static class OrderChanges
             ?? ((trade.Stop ?? trade.ExitStop) is { } stop && (book ? trade.RestSale ?? sale : sale) <= stop ? "its stop"
             : trade.Target is { } target && sale >= target ? "its take-profit"
             : book ? trade.Outcome is { Length: > 0 } reason ? reason : "its book's reshuffle"
+            : trade is { Cap: { } cap, Ended: { } end } && Bars.ExchangeClosures.SessionsUntil(trade.ListedOn, trade.FiredOn ?? end) < cap ? "an exit of its own"
             : "its time limit");
 
         // A book's reason for the rest is a phrase of its own, "as it left the index", so it is said as a sale's is.
@@ -990,7 +992,7 @@ public static class OrderChanges
 
     const string ItsTrailingStop = "its trailing stop";
 
-    const string StopNamed = @"(?<why>its stop|its trailing stop(?: of \$[\d,]+\.\d\d)?)";
+    const string StopNamed = @"(?<why>a close under its stop|its stop|its trailing stop(?: of \$[\d,]+\.\d\d)?)";
 
     // A half sold at its take-profit and the rest on a stop, the two ways a reason has been kept saying it.
     static readonly System.Text.RegularExpressions.Regex RestOnAStop = new(@"^(?<half>its take-profit for half, .*, and (?:the rest (?=on ))?)(?:on )?" + StopNamed + "(?<rest> for the rest.*|, at .*|)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);

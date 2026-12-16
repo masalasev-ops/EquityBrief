@@ -24,7 +24,7 @@ public sealed record PaperEnded(decimal? Sale, double? Risks, double? Fraction, 
     public string Said =>
         Ending == PaperAccount.UnderTrail ? "sold " + Paper.HowItSells.SoldUnder(false, "its trailing stop", TrailStop)
         : Ending == PaperAccount.UnderStop ? "sold " + Paper.HowItSells.SoldUnder(false, "its stop", Stop)
-        : Ending == PaperAccount.BookUnderStop ? "sold " + Paper.HowItSells.SoldUnder(true, "its stop", Stop)
+        : Ending.StartsWith(TradeEndings.BookOpening, StringComparison.Ordinal) ? "sold " + Paper.OrderChanges.SoldOn(Ending[TradeEndings.BookOpening.Length..], Stop, book: true)
         : Ending;
 
     // Why it never will be compared with the index's other stocks; none where it is, or where its comparison is still to come.
@@ -103,11 +103,19 @@ public static partial class PaperAccount
 
     public const string TimeExit = "sold at its time exit";
 
+    // A trade its rule sold on a reading of its own, no price: the dip's on its stock's bounce.
+    public const string OnItsSignal = "sold on its own exit signal";
+
+    // A trade sold over its stop where nothing stored says which exit sold it.
+    public const string OverItsStop = "sold on an exit of its own";
+
     public const string NoResult = "ended with no result read";
 
     public const string TargetReached = "target reached";
 
     public const string TimeRanOut = "time ran out";
+
+    public const string SignalFired = "its own exit signal fired";
 
     // Why a trade's exit fired, read off the close it fired on as `Ending` reads a sale, for a trade the next open has yet to sell;
     // from the operator's answers of 2026-11-28, item 4, a trailing trade's close above its first stop fired on its trailing
@@ -119,7 +127,17 @@ public static partial class PaperAccount
             : close is { } read && stop is { } floor && read < floor ? UnderStop
             : trail is not null ? UnderTrail
             : held is { } kept && cap is { } limit && kept >= limit ? TimeRanOut
-            : UnderStop;
+            : close is null ? UnderStop
+            : SignalFired;
+
+    // How a trade with a target and no trail ended, read off the close its exit fired on: at or over its target, under its stop, or
+    // at its time limit; none where that close says none of them.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    public static string? EndedAs(decimal close, decimal? target, decimal? stop, int? held, int? cap) =>
+        target is { } goal && close >= goal ? ReachedTarget
+            : stop is { } floor && close < floor ? UnderStop
+            : held is { } kept && cap is { } limit && kept >= limit ? TimeLimit
+            : null;
 
     // A trade whose exit fired by the night and whose sale the next open has not made: why it sells, none for any other.
     public static string? Selling(PaperTrade trade, DateOnly night, Func<string, DateOnly, decimal?> close) =>
@@ -284,7 +302,7 @@ public static partial class PaperAccount
         var held = trade.Ended is { } end ? ExchangeClosures.SessionsUntil(trade.ListedOn, end) : null;
         var book = trade.Stop is null;
         double? fraction = trade.Sale is { } sale && trade.Buy > 0m ? Statistic.FromRatio((sale / trade.Buy) - 1m) : book ? result : null;
-        var ending = Ending(trade, held, Replayed(trade, held, sessions, close), raised);
+        var ending = Ending(trade, trade.FiredOn is { } fired ? ExchangeClosures.SessionsUntil(trade.ListedOn, fired) : held, Replayed(trade, sessions, close), raised);
 
         // see: A trade's result per $1 risked is read in its own plan's risk, the same figure on every page
         return new PaperEnded(trade.Sale, book ? null : PerDollar(trade.Buy, trade.FirstStop ?? trade.Stop, trade.Sale) ?? result, fraction, ending, held, trade.Edge, ending == UnderTrail ? raised : null)
@@ -294,16 +312,21 @@ public static partial class PaperAccount
         };
     }
 
+    // Whether a trade is a book's, whether it is read as its book keeps it or drawn with the stop its book sells it at.
+    static bool IsABooks(PaperTrade trade) => trade.Stop is null || trade.BookHoldings is not null;
+
     // The stop a trade stood at when it sold: its plan's, raised to its buy once half had sold, or a book's as its holding keeps it.
     public static decimal? StopAtSale(PaperTrade trade) =>
-        trade.Stop is not { } stop ? trade.ExitStop : trade.HalfSoldOn is null ? stop : Math.Max(stop, trade.Buy);
+        IsABooks(trade) ? trade.ExitStop ?? trade.Stop
+        : trade.HalfSoldOn is null ? trade.Stop
+        : Math.Max(trade.Stop!.Value, trade.Buy);
 
     // Whether a trailing trade sold on its trailing stop: above its first stop, or under a stop a night stored above its first.
     public static bool SoldOnItsTrail(PaperTrade trade, decimal? raised) =>
         trade.Trail is not null && trade.Stop is { } first && trade.Sale is { } sale && (sale > first || raised > first);
 
     static string Ending(PaperTrade trade, int? held, string? replayed, decimal? raised) =>
-        trade.Stop is null ? trade.Outcome is { } reason ? TradeEndings.BookOpening + reason : "sold"
+        IsABooks(trade) ? trade.Outcome is { } reason ? TradeEndings.BookOpening + reason : "sold"
             : trade.Outcome is { } said ? said
             : trade.Sale is not { } sale ? NoResult
             : SoldOnItsTrail(trade, raised) && replayed is null or TimeLimit ? UnderTrail
@@ -312,25 +335,27 @@ public static partial class PaperAccount
             : trade.Stop is { } stop && sale < stop ? UnderStop
             : trade.Trail is not null ? UnderTrail
             : held is { } kept && trade.Cap is { } cap && kept >= cap ? TimeLimit
+            : trade.Stop is { } own && sale > own ? OverItsStop
             : UnderStop;
 
     // Why the walk that ended a swing trade sold it where it did: the exit it is walked under, its rule's own or the
-    // menu's its table names, replayed over its stock's closes from its listing night to the session it ended, at the
-    // trade's own scale as its position is marked; none where a close or a session is missing, or where the replay does
-    // not end on that session, so the closes the store holds now do not reproduce its end.
-    static string? Replayed(PaperTrade trade, int? held, IReadOnlyList<DateOnly>? sessions, Func<string, DateOnly, decimal?>? close)
+    // menu's its table names, replayed over its stock's closes from its listing night to the session whose close fired it, the
+    // one before the open it sold at, at the trade's own scale as its position is marked; none where a close or a session is
+    // missing, or where the replay does not end on that session, so the closes the store holds now do not reproduce its end.
+    // see: Every take-profit and stop sells at the next open after a close past it, and every page says so
+    static string? Replayed(PaperTrade trade, IReadOnlyList<DateOnly>? sessions, Func<string, DateOnly, decimal?>? close)
     {
         var then = trade.MarkedAt;
 
-        if (sessions is null || close is null || trade.Stop is not { } stop || trade.Ended is not { } end || held is not > 0 || trade.Cap is not { } cap
-            || then <= 0m)
+        if (sessions is null || close is null || trade.Stop is not { } stop || trade.Ended is not { } end || trade.Cap is not { } cap || then <= 0m)
         {
             return null;
         }
 
-        var after = sessions.Where(session => session > trade.ListedOn && session <= end).ToArray();
+        var last = trade.FiredOn is { } fired && fired < end ? fired : end;
+        var after = sessions.Where(session => session > trade.ListedOn && session <= last).ToArray();
 
-        if (after.Length != held)
+        if (after.Length == 0 || after.Length != ExchangeClosures.SessionsUntil(trade.ListedOn, last))
         {
             return null;
         }

@@ -39,7 +39,9 @@ public static class DuringTheDay
         (int Bar, double Price)? ownEnd = null,
         BookEnds? book = null)
     {
-        if (!(fill > stop) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
+        // A book buys at the open whatever it opens at, its stop standing off the close it chose the stock at, so a holding bought at
+        // or under its stop is walked as any other; a rule's order is never filled there.
+        if ((book is null && !(fill > stop)) || cap <= 0 || fillBar < 0 || fillBar >= closes.Length)
         {
             return null;
         }
@@ -54,6 +56,7 @@ public static class DuringTheDay
         {
             var (open, high, low, close) = (opens[session], highs[session], lows[session], closes[session]);
             var floor = sale.Trail is { } distance ? Math.Max(standing, highest - distance) : standing;
+            var duringTheBuy = session == fillBar && !atTheOpen;
             var raised = standing;
             var both = false;
 
@@ -62,12 +65,12 @@ public static class DuringTheDay
             // What a sell order waiting at a price sells at this session, none where the session does not reach it.
             double? At(double level)
             {
-                if (session > fillBar && open >= level)
+                if (!duringTheBuy && open >= level)
                 {
                     return open;
                 }
 
-                if (!(session == fillBar && !atTheOpen ? close >= level : high >= level))
+                if (!(duringTheBuy ? close >= level : high >= level))
                 {
                     return null;
                 }

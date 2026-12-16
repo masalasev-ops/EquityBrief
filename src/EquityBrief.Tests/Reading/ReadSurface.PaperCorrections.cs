@@ -353,7 +353,9 @@ public partial class ReadSurface
         Assert.Equal("No longer qualifies: 6 of 9 apply, under 7 in every 9", PaperBooks.FundamentalsTonight(6, 9, 7));
         Assert.Equal("No longer qualifies: 5 of 7 apply, under 7 in every 9", PaperBooks.FundamentalsTonight(5, 7, 7));
         Assert.Equal("Sold at the reshuffle if it no longer qualifies, next on 1 Dec", PaperBooks.QualitySells(new DateOnly(2026, 12, 1)));
-        Assert.Equal("Sold at the reshuffle if it no longer leads its sector, next on 1 Dec", PaperBooks.HeavyweightSells(false, new DateOnly(2026, 12, 1)));
+        Assert.Equal("Sold at the reshuffle if it no longer leads its sector, next on 1 Dec", PaperBooks.HeavyweightSells(new BookSales(), new DateOnly(2026, 12, 1)));
+        Assert.Equal("Sold on a close under its 200-day average", PaperBooks.HeavyweightSells(new BookSales(false, true), new DateOnly(2026, 12, 1)));
+        Assert.Equal("Sold at the reshuffle if it no longer leads its sector or on a close under its 200-day average, next on 1 Dec", PaperBooks.HeavyweightSells(new BookSales(true, true), new DateOnly(2026, 12, 1)));
 
         PaperAccountSource Book(string family, string ticker) =>
             new("list-" + family, family, PaperAccountView.Live, "Live", "the live rule", null, true, [(Holding(ticker), null)], new DateOnly(2026, 11, 2));

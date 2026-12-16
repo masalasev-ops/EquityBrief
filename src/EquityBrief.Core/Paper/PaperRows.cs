@@ -1,3 +1,5 @@
+using EquityBrief.Core.Bars;
+using EquityBrief.Core.Cards;
 using EquityBrief.Core.Families;
 using EquityBrief.Core.Loop;
 
@@ -102,6 +104,33 @@ public sealed record PaperRow(
 
     // Why its comparison never comes, none while it holds one or waits on it.
     public string? Uncompared { get; init; }
+
+    // How a trade of no book ended, as its own table stored it or the close that fired its exit says, in an ending's words; none
+    // while it is open, for a trade whose plan's own walk says it, and for one only its whole walk can say it of.
+    // see: One function says which kind every trade's ending is and the kinds a page counts add up to the trades closed
+    public string? Ending { get; init; }
+
+    // Whether its exits are a stored plan's own, read off that plan rather than off the stop and the target its listing stored.
+    public bool UnderPlan { get; init; }
+
+    // A dip's stored reason in an ending's words.
+    public static string? DipEnding(string? reason) => reason switch
+    {
+        DipEnd.Stop => PaperAccount.UnderStop,
+        DipEnd.Limit => PaperAccount.TimeLimit,
+        DipEnd.Exit => PaperAccount.OnItsSignal,
+        _ => null,
+    };
+
+    // Whether its ending is read off the close its exit fired on: an ended trade with a target and a stop that no plan and no exit
+    // of the menu moves.
+    public bool EndsOnItsClose =>
+        this is { Book: false, Ending: null, UnderPlan: false, Exit: null or 0, Trail: null, Target: not null, Ended: not null, FiredOn: not null };
+
+    // The row with its ending read off that close, none where the close fired neither its target nor its stop and its time limit
+    // had not come.
+    public PaperRow EndedAt(decimal close) =>
+        EndsOnItsClose ? this with { Ending = PaperAccount.EndedAs(close, Target, Stop, ExchangeClosures.SessionsUntil(Bought, FiredOn!.Value), Cap) } : this;
 }
 
 // What paper trading reads of a stock on the night: its company as the membership names it, its typical move and its

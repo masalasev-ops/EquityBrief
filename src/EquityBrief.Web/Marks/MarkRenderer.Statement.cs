@@ -154,7 +154,7 @@ public sealed partial class MarkRenderer
         // see: Accounts totals the running revisions' accounts and the replaced revisions' accounts on two rows, each adding up
         var running = PaperStatement.Together(page.Statement.Where(row => !row.Earlier).Select(row => row.Statement));
 
-        html.Append(StatementTr(RunningTogether, running, FormattableString.Invariant($"<td class=\"st-total\">{RunningTogether}{LeftOutNote(running)}"),page.Fund?.Return is { } fundMade ? PaperPercent(fundMade) : null, string.Empty, " data-total"));
+        html.Append(StatementTr(RunningTogether, running, FormattableString.Invariant($"<td class=\"st-total\">{RunningTogether}{LeftOutNote(running)}"), page.Fund?.Return is { } fundMade ? PaperPercent(fundMade) : null, string.Empty, " data-total"));
 
         if (page.Statement.Any(row => row.Earlier))
         {

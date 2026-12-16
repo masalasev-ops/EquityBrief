@@ -59,7 +59,11 @@ public sealed class StopExits(HeavyweightTape tape, bool half, StopSetting setti
                 return day ? Stopped(floor, during: true) : AtTheClose();
             }
 
-            return TakesProfit(key, session, Math.Max(open, price), placed, buy);
+            var taken = TakesProfit(key, session, Math.Max(open, price), placed, buy);
+
+            // Half sold at an open over the take-profit, and the rest at its stop where the day then fell to it: the holding ends that
+            // session, its half already kept at the price it sold at.
+            return day && reached && taken.SoldHalf ? Stopped(floor, during: true) : taken;
         }
 
         if (day && reached)

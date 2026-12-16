@@ -332,7 +332,7 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
                             trade,
                             source.Trades.FirstOrDefault(own => own.Trade == trade).Result,
                             source.Book
-                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => LaidTrade.OfHolding(trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, RestStop(view.Family, trade), stored) : null
+                                ? Placed(index, view.Family, source.Words, trade) is { TakeProfit: not null } placed ? stored => OfBook(view.Family, trade with { Stop = null, ExitStop = placed.Stop, Target = placed.TakeProfit }, half, stored) : null
                                 : planned?.Stop is { } stop ? stored => LaidTrade.OfOrder(planned.Order, planned.Entry, stop, planned.Listed, stored) : null);
                     }
                 }
@@ -435,6 +435,11 @@ public sealed class TakeProfitPaper(IClock clock, string databaseFile, string da
     // the stock at, and its buy for every other book.
     // see: A book's half sale is read by every page, check and order off the holding it is stored on
     public static decimal RestStop(string family, PaperTrade trade) => PaperRow.StopAfterHalf(family, trade.Planned ?? trade.Buy, trade.Buy);
+
+    // A book's holding laid out with the stop its own book sells the rest at once half has sold.
+    // see: A book's half sale is read by every page, check and order off the holding it is stored on
+    public static LaidTrade? OfBook(string family, PaperTrade trade, bool half, IReadOnlyList<SweepBar> stored) =>
+        LaidTrade.OfHolding(trade, half, RestStop(family, trade), stored);
 
     // Whether a book sells half at its take-profit: its registration's exit where that states one, the book's own otherwise.
     static bool HalfOf(IReadOnlyList<CandidateRow> register, string candidate, BookExit own) =>

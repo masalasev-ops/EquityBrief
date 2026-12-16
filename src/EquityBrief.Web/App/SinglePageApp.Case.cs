@@ -434,20 +434,22 @@ public sealed partial class SinglePageApp
                 var account = AccountOf(row.Index, row.Family);
 
                 html.Append($"<tr data-family=\"{Escaped(row.Family)}\"{StoredFigures.Mark(StoredFigures.Row(StoredFigures.LongTest, row.Index, row.Family), ("running", row.Long?.Figure))}><td data-h=\"Setup\">{Escaped(MarkRenderer.FamilyName(row.Family))}</td><td data-h=\"Running revision\">{Escaped(RevisionView.Named(row.Revision!.Value))}</td>");
-                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, row.Long))}</td><td data-h=\"Paper record, selling after a close\">{Escaped(row.Running is { } record ? Record(row.Book, record) : "none yet")}</td>");
+                html.Append($"<td data-h=\"Long test, selling after a close\">{Escaped(LongFigure(row.Book, row.Long))}</td><td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(account, row.Book, row.Running, on)}</td>");
                 html.Append($"<td data-h=\"Long test, selling during the day\"{TakeProfitTested(account)}>{(account.Long.Count + account.Recent.Count == 0 ? TakeProfitDue.NotTested : $"<b>{TakeProfitVariants.Label}.</b> {TakeProfitLong(account)}")}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(account)}>{TakeProfitPaper(account, on)}</td></tr>");
             }
 
             var picker = AccountOf(index.Key.Index, TakeProfitVariants.Picker);
 
             html.Append($"<tr data-family=\"{TakeProfitVariants.Picker}\"><td data-h=\"Setup\">The AI stock picker</td><td data-h=\"Running revision\">As it picks now</td><td data-h=\"Long test, selling after a close\">{Escaped(TakeProfitDue.NoLongTest)}</td>");
-            html.Append($"<td data-h=\"Paper record, selling after a close\">{Escaped(picker.Paper is { } kept && PromotionRule.Record(false, kept.Close, kept.Starts, on) is { Closed: > 0 } made ? Record(false, made) : "none yet")}</td>");
+            html.Append($"<td data-h=\"Paper record, selling after a close\">{TakeProfitAfterAClose(picker, false, null, on)}</td>");
             html.Append($"<td data-h=\"Long test, selling during the day\" data-during=\"no-long-test\">{Escaped(TakeProfitDue.NoLongTest)}</td><td data-h=\"Paper record, selling during the day\"{TakeProfitTrading(picker)}>{TakeProfitPaper(picker, on)}</td></tr>");
             html.Append("</tbody></table></div>");
         }
 
-        var stops = string.Concat(rows.Where(row => row.Revision is not null).GroupBy(row => (row.Index, row.IndexName))
-            .Select(index => StopsTable(index.Key.Index, index.Key.IndexName, [.. index.Select(row => row.Family)], read.Stops, on)));
+        var stops = StopsTables(
+            [.. rows.Where(row => row.Revision is not null).GroupBy(row => (row.Index, row.IndexName)).Select(index => (index.Key.Index, index.Key.IndexName, (IReadOnlyList<string>)[.. index.Select(row => row.Family)]))],
+            read.Stops,
+            on);
 
         return html.Length > 0
             ? $"{html}<p class=\"lm-small\">{Escaped(TakeProfitPaperReads)}</p>{TakeProfitControl(read)}{stops}"
@@ -468,6 +470,13 @@ public sealed partial class SinglePageApp
 
         return $"{marks}{Escaped(string.Join(" ", TakeProfitSaid.Long(account)))}<small class=\"tp-counts\">{Escaped(string.Join(" ", TakeProfitSaid.Counts(account)))}</small>";
     }
+
+    // An account's paper record selling after a close, with the day it counts from: over the trades listed since its variant started,
+    // the same ones the variant's record beside it is read over; and the running revision's own while no variant is entered.
+    static string TakeProfitAfterAClose(TakeProfitAccount account, bool book, PromotionRecord? running, DateOnly night) =>
+        (account.Paper is { } kept ? PromotionRule.Record(book, kept.Close, kept.Starts, night) : running) is { } record && (record.Figure is not null || record.Closed > 0)
+            ? Escaped($"{Record(book, record)}, since {Day(record.From)}")
+            : "none yet";
 
     static string TakeProfitPaper(TakeProfitAccount account, DateOnly night) =>
         account.Paper is null ? TakeProfitDue.NotTrading : $"<b>{TakeProfitVariants.Label}.</b> {Escaped(TakeProfitSaid.Paper(account, night))}";

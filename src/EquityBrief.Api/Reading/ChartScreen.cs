@@ -440,7 +440,7 @@ public static class ChartScreen
 
         GridFigure Net(string label, EquityBrief.Core.Insiders.InsiderTotals? totals) =>
             totals is { } held
-                ? new GridFigure(label, Figures.SignedMoney(held.Net),held.Net.ToString(CultureInfo.InvariantCulture), MarkRenderer.Hue(Statistic.FromPrice(held.Net), 0))
+                ? new GridFigure(label, Figures.SignedMoney(held.Net), held.Net.ToString(CultureInfo.InvariantCulture), MarkRenderer.Hue(Statistic.FromPrice(held.Net), 0))
                 : Missing(label);
 
         return new GridGroup("insiders", "Insiders",
