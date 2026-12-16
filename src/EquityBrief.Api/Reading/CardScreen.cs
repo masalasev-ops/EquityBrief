@@ -20,6 +20,11 @@ public sealed record CardContext(EquityBrief.Core.Cards.AccountSettings? Account
 
     // How each card's plan tends to end, handed to the cards as the reviews are.
     public PlanOddsHeld Odds { get; init; } = PlanOddsHeld.None;
+
+    // The candidate register, off which a sector heavyweights card states how its index's live rule sells; none where a page
+    // hands none, whose card names no way.
+    // see: One function states how an account sells and every page states an exit by it
+    public IReadOnlyList<CandidateRow>? Register { get; init; }
 }
 
 // The projection from the cards the night stored to the cards a page draws in place beneath each pick. It reads back
@@ -74,6 +79,13 @@ public static class CardScreen
         var heavyweights = string.Equals(row.Family, EquityBrief.Core.Families.HeavyweightRule.Name, StringComparison.Ordinal);
         var dip = string.Equals(row.Family, EquityBrief.Core.Families.DipRule.Name, StringComparison.Ordinal);
 
+        // How a monthly setup with no time limit sells beside its stop and its take-profit: the heavyweights as the rule live on
+        // their index at the card's night was registered, and the others at their reshuffle.
+        var sales = !EquityBrief.Core.Loop.PlanOdds.SellsWithNoTimeLimit(row.Family) ? null
+            : !heavyweights ? new EquityBrief.Core.Paper.BookSales()
+            : given.Register is { } register ? EquityBrief.Core.Paper.RuleRegister.HeavyweightSalesOn(row.Index, row.Night, register)
+            : null;
+
         // From 23.10 a card whose family's live rule trades a plan buying at a level draws that level, how long it waits, the
         // plan's stop placed from it and its target, and is sized on them.
         // see: A plan that buys at a zone draws the price it waits for and how long it waits beside tonight's close on every card
@@ -115,7 +127,7 @@ public static class CardScreen
             zone?.Zone.Sale is { } planSale ? planSale.Steps()
             : dip
                 ? EquityBrief.Core.Cards.Management.ForDip(stopDrawn, (given.Dip ?? EquityBrief.Core.Families.DipRule.Provisional).ExitLevel, row.Cap, takeProfit?.Price)
-                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, row.Cap, heavyweights, takeProfit?.Price),
+                : EquityBrief.Core.Cards.Management.For(stopDrawn, targetDrawn, row.Trail, row.Cap, heavyweights, takeProfit?.Price, sales, takeProfit?.Half == true),
             money is { } plan && sizedOn is { } held
                 ? new CardMoneyView(
                     plan.Shares,
@@ -149,6 +161,8 @@ public static class CardScreen
             EntryCheck = row.EntryCheck,
             LongRecord = given.LongRecords.Of(row.Index, row.Family),
             Zone = zone?.Zone,
+            Sales = sales,
+            TimeLimit = given.Register is null ? null : EquityBrief.Core.Paper.RuleRegister.CardTimeLimit(row.Family, row.Index, row.Night, given.Register),
             TakeProfit = takeProfit,
             HeldAgain = HeldAgainView.Of(row.HeldAgain) is { } heldAgain
                 ? heldAgain with { Fill = row.HeldTrade?.Fill, BoughtOn = row.HeldTrade?.FilledOn, Stop = row.HeldTrade?.Stop, TakeProfit = row.HeldTrade?.Sale, LastClose = row.Entry, Ended = row.HeldTrade?.Ended }

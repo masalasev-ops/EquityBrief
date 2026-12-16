@@ -32,6 +32,18 @@ Was, RUNBOOK's picker and order changes: "the Run page opens on "The AI stock pi
 Added: section 15.30, the bar, with its five rows; 15.10's rows A task the operator paused and What a run overnight did not do; section 17's row of the bar's search and light; section 18's rows of a light with no answer and a search with no list; the runbook's paragraph on pausing a task and its file `data/schedule/paused`; and a sentence on the copy's bar.
 Why: the operator ruled that the machine's warnings leave the pages they read for a light in the bar, and that the index menu and a ranked search stand in the bar on every page.
 
+### 2026-12-16 - docs/ARCHITECTURE.html - a monthly setup's sale and its days read off its own index's live rule wherever a card states them, at the 24.66 correction
+Authorised by: One function states how an account sells and every page states an exit by it; The Fundamentals card reads its plan over the rule's most sessions held, for the card alone; A book's pick draws the stop and the take-profit its exit places, worked from the close it was chosen at
+
+Was, the catalogue's row Plan odds desk: its reads without the candidate register; "its first take-profit price and its time limit, and puts it in the typical daily move" with no word of where a Fundamentals card's limit comes from; and "a book's selling at its reshuffle counted"
+Was, its row of the read and write matrix: the candidate register not read
+Was, How a plan tends to end: "a Fundamentals card setting no time limit read over the rule's 126 sessions for the card alone; a book's card in the block's place saying that it has no odds because it sells at a reshuffle and not after a set number of days;"
+Was, the sector heavyweights' card: "a stock sold at a reshuffle or on its stop or its take-profit"
+Was, the parts of a pick's card: "the management in the rule's own terms;" with no word of a sector heavyweights pick's sale
+Was, what could hit the trade beside the plan: "or a month for a holding with no cap, each figure written by the night from stored rows."
+Was, the chart page's In brief: "for a stock it picked the way in reading its buy at the next open with no stop and its sale on a new filing's score under the bar it is kept at or at the end of its time or at its last close in the index"
+Why: the pages read back after the sixth review's fixes merged still said an S&P 400 or 600 heavyweights pick is sold at a reshuffle in five places, and an S&P 400 Fundamentals pick's card gave it the S&P 500's 126 trading days where its own rule sells after 63.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/BUILD_PLAN.md and docs/RUNBOOK.md - why a trade sold and how a book sells read off what was stored, a failed night of order changes tried again, and 24.66 inside phase 24's sign-off, at the 24.66 correction
 Authorised by: One function says which kind every trade's ending is and the kinds a page counts add up to the trades closed; One function states how an account sells and every page states an exit by it; Every list a night's order changes name is one the store takes, and a night whose order changes fail says so on Home and the Run page; Stops and a trailing stop selling during the day are tested on the long history and on paper, and no account sells by them before the run of 6 Feb 2027
 
