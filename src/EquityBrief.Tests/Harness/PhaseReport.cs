@@ -147,6 +147,9 @@ internal static class PhaseReport
         ["The build's terms in the reader's words"] = new Placement(
             "the terms the build uses with the reader's words for each, held word for word to the pages' own list in both directions and refused in every card of each page the check covers",
             Check: "plain-words"),
+        ["Each strategy's one name"] = new Placement(
+            "the one name every page draws for each strategy with the word the store keeps for it, held word for word to the list the pages are put into names by, in both directions",
+            Check: "plain-words"),
         ["Each step a setup stores, in the reader's words"] = new Placement(
             "each step a setup's rule stores with what a stock one step short of it missed, held word for word to the pages' own list in both directions and to every step each rule stores",
             Check: "plain-words"),

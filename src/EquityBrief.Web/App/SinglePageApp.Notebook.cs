@@ -122,7 +122,7 @@ public sealed partial class SinglePageApp
 
     public string NotebookRegion(UniverseChoice chosen, NotebookView view)
     {
-        const string title = "Every idea ever tested";
+        var title = LoopPages.First(page => page.Part == LoopNotebookPart).Name;
 
         if (view.Total == 0)
         {
@@ -200,8 +200,7 @@ public sealed partial class SinglePageApp
     // A strategy's name in its own colour, as every page marks it, and a ranked group of stocks, which is no strategy of the
     // loop's and has no colour, in words.
     static string FamilyTag(string family) =>
-        family == BookFamily ? "A ranked group of stocks" :
-        $"<span class=\"fam-tag\" data-family=\"{Escaped(family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(EquityBrief.Web.Marks.MarkRenderer.FamilyName(family))}</span>";
+        family == BookFamily ? "A ranked group of stocks" : EquityBrief.Web.Marks.MarkRenderer.FamilyMark(family);
 
     // The four questions a reader comes with, each opening the notebook narrowed to its answer.
     static string NotebookQuestions(UniverseChoice chosen)

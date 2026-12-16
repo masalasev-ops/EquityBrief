@@ -2293,7 +2293,7 @@ public static partial class NameScreen
 
         if (card is null && waiting is { Price: { } price } order)
         {
-            var setup = (EquityBrief.Core.Families.SetupFamilies.Named(order.Family)?.Label ?? order.Family).ToLowerInvariant();
+            var setup = EquityBrief.Core.Paper.StrategyNames.Of(order.Family);
             var gap = order.LastClose is { } last ? " " + PlanOrderWords.ToFall(price, last) : string.Empty;
 
             return new HeadlineView(FormattableString.Invariant($"{named} has an order waiting: {setup} buys it if it falls to ${price:#,##0.00} by {order.LastDay:d MMM}.{gap}"), Written: false);
@@ -2301,7 +2301,7 @@ public static partial class NameScreen
 
         if (held is { } trade)
         {
-            var setup = (EquityBrief.Core.Families.SetupFamilies.Named(trade.Card.Family)?.Label ?? trade.Card.Family).ToLowerInvariant();
+            var setup = EquityBrief.Core.Paper.StrategyNames.Of(trade.Card.Family);
             // A buy made states the price it paid, its plan's price, its range's or the open where it opened under them, and one
             // not yet made says it buys at the next open at whatever price it opens.
             // see: No line states or implies the price a stock will open at, and a buy at the open buys at whatever price it opens

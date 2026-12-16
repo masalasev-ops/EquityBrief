@@ -135,6 +135,7 @@ builder.Services.AddSingleton(_ => SpendCaps.From(
     builder.Configuration[SpendCaps.DayKey],
     builder.Configuration[SpendCaps.MonthKey]));
 builder.Services.AddSingleton<SinglePageApp>();
+builder.Services.AddSingleton(new SentPage(PageWords.Sent));
 builder.Services.AddSingleton<ReportExporter>();
 builder.Services.AddSingleton<RouteTimes>();
 
@@ -268,6 +269,7 @@ var pages = new PageCache(
     // The newest night each drawing names, and no drawing of an earlier one answers.
     // see: A page is never answered from a drawing of an earlier night than the newest, and the sweep fails one that is
     () => app.Services.GetRequiredService<ReadApi>().RunNightAsync());
+var sent = app.Services.GetRequiredService<SentPage>();
 
 async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, QueryString query, RouteValueDictionary values)
 {
@@ -299,7 +301,43 @@ async Task<PageCache.Drawing> DrawAsync(RouteEndpoint endpoint, string path, Que
         page = doubted.Marked(path, query.Value, page);
     }
 
-    return new PageCache.Drawing(drawn.Response.StatusCode, drawn.Response.ContentType, page, pages.Now);
+    return new PageCache.Drawing(drawn.Response.StatusCode, drawn.Response.ContentType, sent.Of(page, drawn.Response.ContentType), pages.Now);
+}
+
+// An answer held until it is drawn, so the line on its own figures stands at its top and its words are every page's as it leaves.
+// see: A status light in the bar stands for the machine's warnings, and no reading page draws one
+// see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+async Task HeldAsync(HttpContext context, Func<Task> next, OwnFigures? doubted)
+{
+    var answers = context.Response.Body;
+    using var held = new MemoryStream();
+
+    context.Response.Body = held;
+
+    try
+    {
+        await next();
+    }
+    finally
+    {
+        context.Response.Body = answers;
+    }
+
+    var page = held.ToArray();
+
+    if (page.Length == 0)
+    {
+        return;
+    }
+
+    if (doubted is not null && context.Response.StatusCode == StatusCodes.Status200OK)
+    {
+        page = doubted.Marked(context.Request.Path.Value ?? string.Empty, context.Request.QueryString.Value, page);
+    }
+
+    page = sent.Of(page, context.Response.ContentType);
+    context.Response.ContentLength = page.Length;
+    await answers.WriteAsync(page);
 }
 
 app.Use(async (context, next) =>
@@ -320,7 +358,7 @@ app.Use(async (context, next) =>
             });
         }
 
-        await next();
+        await HeldAsync(context, next, null);
 
         return;
     }
@@ -330,33 +368,15 @@ app.Use(async (context, next) =>
         // A screen drawn as it is asked for asks each read once too; a press draws in none.
         using var once = ReadApi.DrawsOnce(context.Request.Method, path) ? ReadApi.OneDrawing() : null;
 
-        if (copying || proving || !HttpMethods.IsGet(context.Request.Method) || await OwnFigures.OfAsync(context.RequestServices.GetRequiredService<ReadApi>(), path) is not { } doubted)
+        // The picks proof reads its figures off the pages as they are composed.
+        if (proving)
         {
             await next();
 
             return;
         }
 
-        // Held until it is drawn, so the line on its own figures stands at its top.
-        // see: A status light in the bar stands for the machine's warnings, and no reading page draws one
-        var answers = context.Response.Body;
-        using var held = new MemoryStream();
-
-        context.Response.Body = held;
-
-        try
-        {
-            await next();
-        }
-        finally
-        {
-            context.Response.Body = answers;
-        }
-
-        var page = context.Response.StatusCode == StatusCodes.Status200OK ? doubted.Marked(path, context.Request.QueryString.Value, held.ToArray()) : held.ToArray();
-
-        context.Response.ContentLength = page.Length;
-        await answers.WriteAsync(page);
+        await HeldAsync(context, next, copying || !HttpMethods.IsGet(context.Request.Method) ? null : await OwnFigures.OfAsync(context.RequestServices.GetRequiredService<ReadApi>(), path));
 
         return;
     }
@@ -2622,7 +2642,7 @@ async Task<IResult> TonightScreenAsync(
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, "Tonight", SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
+            notice + strip + SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.PlansEntry,SinglePageApp.NightRoute, SinglePageApp.TonightRoute, held),
             "text/html; charset=utf-8");
     }
 
@@ -3621,6 +3641,14 @@ async Task<QualityCardView> QualityCardAsync(ReadApi read, string index, DateOnl
             OwnExit = await OwnExitCards.QualityAsync(read, index, rule, liveSince, night, qualityNight?.Settings),
         },
         await read.DecisionCardsAsync(index, night));
+}
+
+// The Fundamentals family's row among an index's strategies on its Run page, read under the rule its night was kept under.
+static async Task<IReadOnlyList<FamilyRunRow>> WithImprovingRunAsync(ReadApi read, IReadOnlyList<FamilyRunRow> rows, string index, DateOnly night)
+{
+    var rule = await read.ImprovingCardRuleAsync(index, night);
+
+    return TonightScreen.WithImprovingRun(rows, index, night, rule, await read.ImprovingNightAsync(index, night, rule), await read.ImprovingTradeCountsAsync(index, night, rule), await read.RegisteredCandidatesAsync());
 }
 
 // The Fundamentals family's card on an index as of a night, read off its own rows: its night, tonight's answers, the
@@ -5486,7 +5514,7 @@ app.MapGet("/screens/run/{night?}", async (
     if (first is { } start && dated < start)
     {
         return Results.Content(
-            SinglePageApp.BeforeTheRecord(dated, start, "Run evidence", SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
+            SinglePageApp.BeforeTheRecord(dated, start, SinglePageApp.RunEntry,SinglePageApp.RunRoute, SinglePageApp.RunRoute, held),
             "text/html; charset=utf-8");
     }
 
@@ -5544,7 +5572,11 @@ app.MapGet("/screens/run/{night?}", async (
                         runDipTrades,
                         dated),
                 TonightScreen.WithDipRun(
-                    TonightScreen.WithIndexFreezes(TonightScreen.IndexFamilyRun(indexPicks, indexTrades, indexHoldings), reading, indexRegister, indexRecords, indexNight, dated),
+                    await WithImprovingRunAsync(
+                        read,
+                        TonightScreen.WithIndexFreezes(TonightScreen.IndexFamilyRun(indexPicks, indexTrades, indexHoldings), reading, indexRegister, indexRecords, indexNight, dated),
+                        reading.Code,
+                        dated),
                     runDipNight,
                     runDipPicks,
                     runDipTrades,
@@ -5720,16 +5752,20 @@ app.MapGet("/screens/run/{night?}", async (
             setupFamilies: await read.FamilyNightAsync(dated) is null
                 ? null
                 : TonightScreen.WithDipRun(
-                    TonightScreen.WithBusinessFirst(
-                        TonightScreen.FamilyRun(
-                            dated,
-                            await read.FamilyPicksAsync(dated),
-                            runCells,
-                            await read.RegisteredCandidatesAsync(),
-                            await read.FamilyTradesAsync(dated),
-                            await read.FamilyReplaysAsync()),
-                        await read.IndexPicksAsync(Universes.Large.Code, dated),
-                        await read.IndexTradesAsync(Universes.Large.Code, dated)),
+                    await WithImprovingRunAsync(
+                        read,
+                        TonightScreen.WithBusinessFirst(
+                            TonightScreen.FamilyRun(
+                                dated,
+                                await read.FamilyPicksAsync(dated),
+                                runCells,
+                                await read.RegisteredCandidatesAsync(),
+                                await read.FamilyTradesAsync(dated),
+                                await read.FamilyReplaysAsync()),
+                            await read.IndexPicksAsync(Universes.Large.Code, dated),
+                            await read.IndexTradesAsync(Universes.Large.Code, dated)),
+                        Universes.Large.Code,
+                        dated),
                     await read.DipNightAsync(Universes.Large.Code, dated),
                     await read.DipPicksAsync(Universes.Large.Code, dated),
                     await read.DipTradesAsync(Universes.Large.Code, dated),

@@ -771,7 +771,7 @@ public sealed partial class MarkRenderer
         Formatted($"<td class=\"pb-stock\"><a href=\"#/chart/{Uri.EscapeDataString(ticker)}\">{Escaped(ticker)}</a>{(company is { } name ? Formatted($"<span class=\"pb-co\"{ReaderText.AsFiledMark}>{Escaped(name)}</span>") : string.Empty)}{(also is { } said ? Formatted($"<span class=\"pb-also\">{Escaped(said)}</span>") : string.Empty)}</td>");
 
     static string FamilyCell(string family) =>
-        Formatted($"<td><span class=\"fam-tag\" data-family=\"{Escaped(family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))}</span></td>");
+        Formatted($"<td>{FamilyMark(family)}</td>");
 
     // The variants holding a stock too, in words: one, two joined by "and", more with the last after "and".
     static string? AlsoHeld(IReadOnlyList<string> names) =>
@@ -1473,13 +1473,7 @@ public sealed partial class MarkRenderer
     public static string EarlierHoldingLine(EarlierHoldingView holding) =>
         $"<p class=\"card-note earlier-holding\" data-family=\"{System.Net.WebUtility.HtmlEncode(holding.Family)}\" data-bought=\"{holding.Bought.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\">{System.Net.WebUtility.HtmlEncode(holding.Words(FamilyName(holding.Family)))}</p>";
 
-    // A family's name as its tag reads it.
-    public static string FamilyName(string family) =>
-        family == HeavyweightRule.Name
-            ? SetupFamilies.SectorHeavyweights.Heading
-            : family == QualityRule.Name
-                ? QualityRule.Label
-                : family == ImprovingRule.Name
-                    ? ImprovingRule.Label
-                    : SetupFamilies.Named(family)?.Label ?? family;
+    // A strategy's one name, as its tag and every sentence read it.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public static string FamilyName(string family) => EquityBrief.Core.Paper.StrategyNames.Of(family);
 }

@@ -83,6 +83,11 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
 
     public const string Warned = "warning";
 
+    // A strategy or a page named otherwise than every other page names it, and a page headed otherwise than the menu entry that
+    // opens it.
+    // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+    public const string Names = "name";
+
     public const string Slow = "time";
 
     // A page answering with a drawing made before the last job finished, and how long Run and each Home took to draw in the
@@ -101,7 +106,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
     // see: A main screen is held to 3 seconds as drawn again with nothing else running, and a page first drawn past 10 seconds is kept for later
     public const string Later = "later";
 
-    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Stale, Slow, Drawn, Later, NotChecked];
+    public static IReadOnlyList<string> Kinds { get; } = [Counts, States, Money, Signs, Tokens, Links, Bar, Warned, Names, Stale, Slow, Drawn, Later, NotChecked];
 
     static bool Informs(SiteSweepFinding finding) => finding.Kind is Drawn or Later or NotChecked;
 
@@ -256,6 +261,7 @@ public sealed record SiteSweepResult(DateOnly Night, DateTimeOffset WorkedAt, st
         (Links, "A link that leads nowhere", "A link on a page opens no answer."),
         (Bar, "A page whose bar is wrong", "The bar at the top of every page is missing its index menu, its search or its light, the light counts otherwise than the list below, or the menu shows another index than the page reads."),
         (Warned, "A warning on a page for reading", "A page draws a warning of the machine's, which belongs on the list on this page, where the light at the top of every page leads."),
+        (Names, "A name another page does not use", "A page calls a strategy or a page by another name than every other page does, or is headed otherwise than the menu entry that opens it."),
         (Stale, "A page drawn before the last job finished", "A page answered with a drawing made before the last job that wrote the store finished, so it may show figures that have changed since."),
         (Stopped, "The sweep stopped short", "The sweep stopped before drawing every page, so the pages after it were not checked."),
         (Slow, "A page slower than 3 seconds", "A page took more than 3 seconds to draw; it drew nothing wrong."),

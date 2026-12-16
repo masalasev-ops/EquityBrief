@@ -183,13 +183,13 @@ public sealed record HeldAgainView(string Family, DateOnly? Night, string Index)
     // ordered by Strong earnings, not bought yet" where its order still waits, and nothing where that order bought nothing.
     // see: A rule's own account buys a stock another rule's account holds, and Home and Plans draw it as an idea also held by that rule
     public string? AlsoWords => !Ordered ? null
-        : Bought ? "Also held by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family)
-        : Waiting ? "Also ordered by " + EquityBrief.Core.Paper.SetupNames.ShortOf(Family) + ", not bought yet"
+        : Bought ? "Also held by " + MarkRenderer.FamilyName(Family)
+        : Waiting ? "Also ordered by " + MarkRenderer.FamilyName(Family) +", not bought yet"
         : null;
 
     public const string OrderedAloneLabel = "Ordered by its own rule";
 
-    static string Setup(string family) => (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant();
+    static string Setup(string family) => MarkRenderer.SetupOf(family);
 
     static string Capital(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
@@ -895,7 +895,7 @@ public sealed partial class MarkRenderer
     // them what its winning trades made for each dollar risked, said to be the rule's and not the stock's.
     public static string WinnersLine(string family, EquityBrief.Core.Cards.PaperWinners winners)
     {
-        var rule = "The " + (EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family).ToLowerInvariant() + " rule";
+        var rule = "The " + FamilyName(family) + " rule";
 
         return winners.Finished < winners.Needed
             ? FormattableString.Invariant($"{rule} has {winners.Finished:#,0} of the {winners.Needed:#,0} finished trades its record needs.")

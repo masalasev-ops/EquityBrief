@@ -7,6 +7,15 @@ Specs are `CLAUDE.md`, `ARCHITECTURE.html`, `SCHEMA.md`, `BUILD_PLAN.md` and `RU
 
 Nothing in the corpus is struck through. A spec is edited cleanly and what it said before is written down here, with the decision that authorised the change or the defect it repairs.
 
+### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and .claude/rules/checks.md - one name for each strategy on every page and headings that match the menu, at 26.2
+Authorised by: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+
+Was, 15.5's Family tag: "a setup family's word in ink on a light tint of the family's hue", used by "Tonight"
+Was, 15.22's Its plans and trades now: a picker account named "The trained partner (paper only)"
+Was, the catalogue's row Site sweep keeper, 15.10's The setup families, SCHEMA's `site_sweep.findings` and the roster's `plain-words`: no word of a strategy's one name
+Added: 15.23's paragraph on the one name, its place where a page is put into it and what is left as someone else wrote it, and the table Each strategy's one name
+Why: the audit of 14 Dec 2026 found the same strategy under different names on different pages, two of them in one cell of Plans' table of strategies, and the plan's reading of the live pages found headings no menu entry carries.
+
 ### 2026-12-16 - docs/ARCHITECTURE.html, docs/SCHEMA.md and docs/RUNBOOK.md - the bar's index menu, search and status light on every page, and the machine's warnings on the Run page's list alone, at 26.1
 Authorised by: A status light in the bar stands for the machine's warnings, and no reading page draws one; A task the operator paused reads so on the Run page and leaves the light until it is switched on; The index menu and the search stand in the bar on every page, a stock's page showing its own index; The search puts the exact ticker first and shows at most eight
 

@@ -56,11 +56,11 @@ public sealed partial class SinglePageApp
             month = "&amp;month=" + Uri.EscapeDataString(frame.Month!) + "&amp;" + RunKey + "=" + Uri.EscapeDataString(earlier);
         }
 
-        yield return (LoopMonthTab, "This month", LoopRoute + here + month);
-        yield return (LoopStrategyTab, "By strategy", LoopRoute + here + month + "&amp;strategy=" + Uri.EscapeDataString(strategy ?? LoopFamilies[0]));
+        yield return (LoopMonthTab, MonthEntry, LoopRoute + here + month);
+        yield return (LoopStrategyTab, StrategyEntry,LoopRoute + here + month + "&amp;strategy=" + Uri.EscapeDataString(strategy ?? LoopFamilies[0]));
         yield return (LoopResearchPart, LoopPages.First(page => page.Part == LoopResearchPart).Name, LoopRoute + here + "&amp;part=" + LoopResearchPart);
-        yield return (LoopNotebookPart, "Every idea tested", LoopRoute + here + "&amp;part=" + LoopNotebookPart);
-        yield return (LoopLongPart, "The long history", LoopRoute + here + "&amp;part=" + LoopLongPart);
+        yield return (LoopNotebookPart, LoopPages.First(page => page.Part == LoopNotebookPart).Name, LoopRoute + here + "&amp;part=" + LoopNotebookPart);
+        yield return (LoopLongPart, LoopPages.First(page => page.Part == LoopLongPart).Name, LoopRoute + here + "&amp;part=" + LoopLongPart);
         yield return (LoopCaseTab, CaseName, CaseRoute + here);
         yield return (LoopReviewTab, ReviewName, ReviewRoute + here);
         yield return (LoopIdeasPart, LoopPages.First(page => page.Part == LoopIdeasPart).Name, LoopRoute + here + "&amp;part=" + LoopIdeasPart);

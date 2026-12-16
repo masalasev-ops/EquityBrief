@@ -314,6 +314,16 @@ public static partial class SiteSweep
         OfTheBar(shellStatus == 200 ? BarMissing(shell) : [string.Create(CultureInfo.InvariantCulture, $"it answered {shellStatus}, not 200")]);
         assertions++;
 
+        // What the menu opens, each held to be headed with its entry's words, a sweep of every page drawing each whether or not a
+        // page links it.
+        // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+        var menu = MenuEntries(shell);
+
+        foreach (var (address, _) in mainPages is null ? menu : [])
+        {
+            Enqueue(address, SinglePageApp.ReadsIndex(address) ? Universes.Large.Name : string.Empty);
+        }
+
         string? stopped = null;
 
         while (queue.Count > 0)
@@ -367,6 +377,11 @@ public static partial class SiteSweep
 
                 Found(IndexTold(page, stocksIndex) is { } told ? [Finding(page, SiteSweepResult.Bar, told)] : []);
                 assertions++;
+
+                // see: Every strategy has one name on every page from one list, and a stored row keeps the words it holds
+                Found(OldNames(page.Html).Select(words => Finding(page, SiteSweepResult.Names, words)));
+                Found(HeadingApart(page, menu) is { } apart ? [Finding(page, SiteSweepResult.Names, apart)] : []);
+                assertions += 2;
             }
 
             // The light asked for as the list it opens is drawn, so the two are read over one state.

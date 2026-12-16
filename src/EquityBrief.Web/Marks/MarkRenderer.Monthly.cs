@@ -58,7 +58,7 @@ public sealed partial class MarkRenderer
             foreach (var family in view.Families)
             {
                 html.Append(Invariant, $"<tr data-family=\"{Escaped(family.Family)}\" data-tested=\"{family.Tested}\" data-passed=\"{family.Passed}\" data-put=\"{Escaped(family.Put ?? "none")}\">");
-                html.Append(Invariant, $"<td><span class=\"fam-tag\" data-family=\"{Escaped(family.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(family.Family)}\"></span>{Escaped(FamilyName(family.Family))}</span></td>");
+                html.Append(Invariant, $"<td>{FamilyMark(family.Family)}</td>");
                 html.Append(Invariant, $"<td class=\"r num\">{family.Tested} · {family.Passed} passed</td>");
                 html.Append(family.Put is { } put ? $"<td>{Escaped(Capitalised(put))}</td>" : "<td class=\"degraded\">none</td>");
                 html.Append("<td>");

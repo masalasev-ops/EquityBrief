@@ -252,7 +252,7 @@ public sealed partial class MarkRenderer
         foreach (var row in rows)
         {
             body.Append(Invariant, $"<tr data-family=\"{Escaped(row.Family)}\" data-state=\"{(row.LiveSince is null ? "provisional" : "live")}\" data-live-since=\"{(row.LiveSince is { } since ? DayOf(since) : "none")}\" data-variants=\"{row.Variants}\" data-listed=\"{row.ListedTonight}\" data-trades=\"{row.Trades}\" data-open=\"{row.Open}\" data-finished=\"{row.Finished}\">");
-            body.Append(Invariant, $"<td class=\"setup\">{Escaped(row.Heading)}</td>");
+            body.Append(Invariant, $"<td class=\"setup\">{Escaped(FamilyName(row.Family))}</td>");
             body.Append(row.LiveSince is { } live
                 ? Formatted($"<td>live since {DayOf(live)}</td>")
                 : "<td><span class=\"provisional\">provisional</span></td>");
@@ -551,7 +551,7 @@ public sealed partial class MarkRenderer
             : card.Picks.Count switch { 0 => "No picks tonight", 1 => "1 pick tonight", var many => Formatted($"{many} picks tonight") };
         var body = new StringBuilder();
 
-        body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\"><span class=\"fam-tag\" data-family=\"{Escaped(card.Family)}\"><span class=\"fam-swatch\" data-family=\"{Escaped(card.Family)}\"></span>{Escaped(card.Heading)}</span>");
+        body.Append(Invariant, $"<header class=\"fam-head\" data-family=\"{Escaped(card.Family)}\">{FamilyMark(card.Family)}");
         body.Append(Invariant, $" <span class=\"status-pill {pillClass}\"{(pillTitle is null ? string.Empty : Formatted($" title=\"{Escaped(pillTitle)}\""))}>{Escaped(pill)}</span>");
         body.Append(Invariant, $" <span class=\"fam-count\">{Escaped(count)}</span></header>");
         body.Append(Invariant, $"<p class=\"setup-about\">{Escaped(about ?? WordsOf(card.Family, card.Label).About)}</p>");
@@ -623,7 +623,7 @@ public sealed partial class MarkRenderer
     {
         var facts = new List<(string Name, string Value)>
         {
-            (held.Bought ? "Bought by" : held.Ended is not null ? "Listed by" : "Order placed by", Capitalised((EquityBrief.Core.Families.SetupFamilies.Named(held.Family)?.Label ?? held.Family).ToLowerInvariant()) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
+            (held.Bought ? "Bought by" : held.Ended is not null ? "Listed by" : "Order placed by", FamilyName(held.Family) + (held.Night is { } listed ? ", listed " + listed.ToString("d MMM yyyy", Invariant) : string.Empty)),
         };
 
         if (held.Fill is { } fill)

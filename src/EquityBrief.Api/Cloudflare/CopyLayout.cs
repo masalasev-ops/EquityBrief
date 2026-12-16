@@ -38,7 +38,7 @@ public static class CopyLayout
 
             if (browser is null)
             {
-                return ["no browser was found to lay the copy out beside the app, so Home's and Tonight's layout went unread"];
+                return ["no browser was found to lay the copy out beside the app, so Home's and Plans' layout went unread"];
             }
 
             foreach (var index in Universes.Offered)
@@ -49,7 +49,7 @@ public static class CopyLayout
 
                     foreach (var window in SiteCopy.Windows)
                     {
-                        var page = $"{(screen == SinglePageApp.HomeRoute ? "Home" : "Tonight")} on the {index.Name} at {window.Name}";
+                        var page = $"{(screen == SinglePageApp.HomeRoute ? "Home" : SinglePageApp.PlansEntry)} on the {index.Name} at {window.Name}";
                         var app = await browser.LayOutAsync(AppOrigin + "/" + hash, window);
                         var copy = await browser.LayOutAsync(CopyOrigin + "/" + hash, window);
 
@@ -57,7 +57,7 @@ public static class CopyLayout
                     }
                 }
 
-                say($"{index.Name}: Home and Tonight laid out beside the app's at {string.Join(" and ", SiteCopy.Windows.Select(window => window.Name))}");
+                say($"{index.Name}: Home and {SinglePageApp.PlansEntry} laid out beside the app's at {string.Join(" and ", SiteCopy.Windows.Select(window => window.Name))}");
             }
         }
         catch (Exception failed) when (failed is WebSocketException or InvalidOperationException or TimeoutException or IOException or JsonException)

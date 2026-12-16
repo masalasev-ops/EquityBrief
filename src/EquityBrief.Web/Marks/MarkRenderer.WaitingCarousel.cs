@@ -80,17 +80,15 @@ public sealed partial class MarkRenderer
     // Drawn plain for the read-only copy, a card's checks row stands empty, since the checks of the night that placed it are
     // the method.
     // see: The read-only copy is published to Cloudflare Pages with no control and no part of the method, and its upload refuses a page that leaks one
-    public static string WaitingCarousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<LeftOrderView>? left = null, IReadOnlyList<DecisionCardView>? again = null, Func<string, string>? setupName = null, bool plain = false)
+    public static string WaitingCarousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<LeftOrderView>? left = null, IReadOnlyList<DecisionCardView>? again = null, bool plain = false)
     {
         if (orders.Count == 0)
         {
             return LeftNotes(left);
         }
 
-        return Carousel(orders, index, night, again ?? [], setupName ?? SetupLabel, plain) + LeftNotes(left);
+        return Carousel(orders, index, night, again ?? [], plain) + LeftNotes(left);
     }
-
-    static string SetupLabel(string family) => EquityBrief.Core.Families.SetupFamilies.Named(family)?.Label ?? family;
 
     public static string BoughtHeading(DateOnly day, int bought) => FormattableString.Invariant($"Bought on {day:d MMM} ({bought})");
 
@@ -103,14 +101,13 @@ public sealed partial class MarkRenderer
     // where the day bought none. Earlier buys stand on Paper trading. Each card says once, in its box, the day and the price it
     // was bought at, and then its shares and the exits set on the trade, with no bar to its buy price and no fill odds.
     // see: A stock bought on the latest trading day leaves the waiting list on every page and stands in a group of its own above it
-    public static string BoughtGroup(IReadOnlyList<WaitingOrderView> bought, string index, DateOnly? night, Func<string, string>? setupName = null, bool plain = false)
+    public static string BoughtGroup(IReadOnlyList<WaitingOrderView> bought, string index, DateOnly? night, bool plain = false)
     {
         if (bought.Count == 0 || night is not { } day)
         {
             return string.Empty;
         }
 
-        var named = setupName ?? SetupLabel;
         var universeWord = App.Universes.Offered.FirstOrDefault(choice => choice.Name == index)?.Word ?? App.Universes.Large.Word;
         var body = new StringBuilder();
 
@@ -127,7 +124,7 @@ public sealed partial class MarkRenderer
 
         foreach (var order in bought)
         {
-            body.Append(BoughtCard(order, named, universeWord, plain));
+            body.Append(BoughtCard(order, universeWord, plain));
         }
 
         return body.Append("</div></div>").ToString();
@@ -136,7 +133,7 @@ public sealed partial class MarkRenderer
     // One bought stock's card: the stock, its company, its setup's tag and that it was bought, its revision, the box saying the
     // day and the price it was bought at, its shares and money, the stop and the take-profit set on the trade from the price
     // paid, when and by which setup it was placed, the checks of the night that placed it folded, and the way to its plan.
-    static string BoughtCard(WaitingOrderView order, Func<string, string> setupName, string universeWord, bool plain)
+    static string BoughtCard(WaitingOrderView order, string universeWord, bool plain)
     {
         var card = new StringBuilder();
         var family = Escaped(order.Family);
@@ -145,7 +142,7 @@ public sealed partial class MarkRenderer
         card.Append(Invariant, $"<article class=\"bt-card fam-edge\" data-family=\"{family}\" data-ticker=\"{Escaped(order.Ticker)}\" data-listed=\"{DayOf(order.Listed)}\" data-paid=\"{(order.Paid is { } paid ? paid.ToString("0.00", CultureInfo.InvariantCulture) : "none")}\"{App.SinglePageApp.StateMarks(EquityBrief.Core.Paper.OrderStatus.Bought, status)}>");
         card.Append(Invariant, $"<a class=\"home-ticker name-link\" href=\"#/chart/{Uri.EscapeDataString(order.Ticker)}\">{Escaped(order.Ticker)}</a>");
         card.Append(order.Company is { Length: > 0 } company ? Formatted($"<div class=\"home-co wo-co\" title=\"{Escaped(company)}\">{Escaped(company)}</div>") : string.Empty);
-        card.Append(Invariant, $"<div class=\"wo-badge\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(setupName(order.Family))}</span><span class=\"bt-state\">{Escaped(BoughtState)}</span></div>");
+        card.Append(Invariant, $"<div class=\"wo-badge\">{FamilyMark(order.Family)}<span class=\"bt-state\">{Escaped(BoughtState)}</span></div>");
         card.Append(Invariant, $"<div class=\"wo-rev\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"bt-box\" data-bought>{Escaped(BoughtBox(order))}</p>");
 
@@ -167,7 +164,7 @@ public sealed partial class MarkRenderer
         }
 
         card.Append("</div>");
-        card.Append(Invariant, $"<p class=\"wo-placed\">{Escaped(FormattableString.Invariant($"Placed {order.Listed:d MMM} by {SetupLabel(order.Family).ToLowerInvariant()}."))}</p>");
+        card.Append(Invariant, $"<p class=\"wo-placed\">{Escaped(FormattableString.Invariant($"Placed {order.Listed:d MMM} by {FamilyName(order.Family)}."))}</p>");
         card.Append(plain ? string.Empty : Formatted($"<div class=\"wo-why\">{ChecksFold(order)}</div>"));
         card.Append(Invariant, $"<a class=\"home-plan\" href=\"{Escaped(PlanHref(order.Ticker, universeWord))}\">See the plan</a>");
 
@@ -228,7 +225,7 @@ public sealed partial class MarkRenderer
         return html.Append("</ul></div>").ToString();
     }
 
-    static string Carousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<DecisionCardView> again, Func<string, string> setupName, bool plain)
+    static string Carousel(IReadOnlyList<WaitingOrderView> orders, string index, DateOnly? night, IReadOnlyList<DecisionCardView> again, bool plain)
     {
         var sorted = NearestFirst(orders);
         var rolling = sorted.Count > WaitingGridAtMost;
@@ -245,7 +242,7 @@ public sealed partial class MarkRenderer
         }
 
         body.Append("</div>");
-        body.Append(SetupRow(sorted, index, setupName));
+        body.Append(SetupRow(sorted, index));
         body.Append(Invariant, $"<p class=\"wo-said\">{Escaped(WaitingLine)}</p>");
 
         if (rolling)
@@ -270,7 +267,7 @@ public sealed partial class MarkRenderer
 
         foreach (var order in sorted)
         {
-            body.Append(WaitingCard(order, night, widest, AgainOf(order, again), setupName, universeWord, plain));
+            body.Append(WaitingCard(order, night, widest, AgainOf(order, again), universeWord, plain));
         }
 
         return body.Append("</div></div>").ToString();
@@ -280,7 +277,7 @@ public sealed partial class MarkRenderer
     // count, chosen when the page opens, then each setup present in the order its first order stands nearest its buy price,
     // with its colour, its name and its count. Choosing one narrows the ticker chips and the cards to that setup.
     // see: Home's waiting orders are chosen by setup from a row of chips, each card one height with its checks folded
-    public static string SetupRow(IReadOnlyList<WaitingOrderView> sorted, string index, Func<string, string> setupName)
+    public static string SetupRow(IReadOnlyList<WaitingOrderView> sorted, string index)
     {
         var group = "wo-setup-" + System.Text.RegularExpressions.Regex.Replace(index, "[^A-Za-z0-9]", string.Empty).ToLowerInvariant();
         var html = new StringBuilder("<div class=\"wo-setup-bar\" role=\"radiogroup\" aria-label=\"Show the orders of one setup\">");
@@ -295,7 +292,7 @@ public sealed partial class MarkRenderer
 
         foreach (var family in sorted.Select(order => order.Family).Distinct(StringComparer.Ordinal))
         {
-            Chip(family, family, setupName(family), sorted.Count(order => order.Family == family), chosen: false);
+            Chip(family, family, FamilyName(family),sorted.Count(order => order.Family == family), chosen: false);
         }
 
         return html.Append("</div>").ToString();
@@ -307,11 +304,11 @@ public sealed partial class MarkRenderer
     // buy price; the rows of its plan, their notes on its plan on Tonight; when and by which setup it was placed and when it is
     // cancelled; the checks of the night that placed it, folded; and the way to its plan. Where its stock met the rules again
     // tonight its mark stands beside its tag, the sentence and tonight's checks standing on its card among tonight's ideas.
-    static string WaitingCard(WaitingOrderView order, DateOnly? night, decimal widest, DecisionCardView? again, Func<string, string> setupName, string universeWord, bool plain)
+    static string WaitingCard(WaitingOrderView order, DateOnly? night, decimal widest, DecisionCardView? again, string universeWord, bool plain)
     {
         var card = new StringBuilder();
         var family = Escaped(order.Family);
-        var setup = SetupLabel(order.Family);
+        var setup = FamilyName(order.Family);
         var gap = PlanOrderWords.Gap(order.Price, order.LastClose);
         var price = order.Price is { } at ? at.ToString("0.00", CultureInfo.InvariantCulture) : "none";
         var close = order.LastClose is { } last ? last.ToString("0.00", CultureInfo.InvariantCulture) : "none";
@@ -321,7 +318,7 @@ public sealed partial class MarkRenderer
         card.Append(order.Company is { Length: > 0 } company
             ? Formatted($"<div class=\"home-co wo-co\" data-row=\"company\" title=\"{Escaped(company)}\">{Escaped(company)}</div>")
             : "<div class=\"home-co wo-co\" data-row=\"company\">&#160;</div>");
-        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\"><span class=\"fam-tag\" data-family=\"{family}\"><span class=\"fam-swatch\" data-family=\"{family}\"></span>{Escaped(setupName(order.Family))}</span><span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
+        card.Append(Invariant, $"<div class=\"wo-badge\" data-row=\"setup\">{FamilyMark(order.Family)}<span class=\"wo-state\">{(order.Status is { Kind: EquityBrief.Core.Paper.OrderStatus.NotRecorded } ? EquityBrief.Core.Paper.OrderStatuses.NotRecordedLabel : WaitingState)}</span>{(again is null ? string.Empty : Formatted($"<b class=\"wo-again\">{Escaped(HeldAgainView.AgainMark)}</b>"))}</div>");
         card.Append(Invariant, $"<div class=\"wo-rev\" data-row=\"revision\">{RevisionTags.Short(order.Family, order.Listed)}</div>");
         card.Append(Invariant, $"<p class=\"wo-cond\" data-row=\"buy\">{Escaped(WaitingCondition(order))}</p>");
         // see: Every order and trade states its shares and money, and each account's header states its cash and what it holds
@@ -426,7 +423,7 @@ public sealed partial class MarkRenderer
     {
         var left = night is { } on ? PlanOrderWords.SessionsLeft(on, order.LastDay) : (int?)null;
 
-        return FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup.ToLowerInvariant()}. Cancelled if not filled by {order.LastDay:d MMM}")
+        return FormattableString.Invariant($"Placed {order.Listed:d MMM} by {setup}. Cancelled if not filled by {order.LastDay:d MMM}")
             + (left is { } days ? FormattableString.Invariant($", {days} trading {(days == 1 ? "day" : "days")} left.") : ".");
     }
 

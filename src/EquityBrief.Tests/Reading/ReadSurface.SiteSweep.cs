@@ -28,7 +28,7 @@ public partial class ReadSurface
     // through the change a test plants in it; every page, or the main pages alone as the work after the night asks for them.
     internal static async Task<SiteSweep.Sweep> SweepAsync(TemporaryStore store, Func<string, int, string, Task<(int Status, string Body)>>? planted = null, Func<string?>? stopFor = null, bool mainPages = false, TimeSpan? drawnAgainPast = null, IReadOnlyList<(string Address, TimeSpan Took)>? nights = null, IClock? clock = null)
     {
-        using var host = new Host(store.Root, clock);
+        using var host = new Host(store.Root, clock, asSent: true);
         using var client = host.CreateClient();
         var read = new ReadApi(store.DatabaseFile, clock ?? SystemClock.ForUnitedStatesSessions());
         var newest = await read.NewestNightAsync();

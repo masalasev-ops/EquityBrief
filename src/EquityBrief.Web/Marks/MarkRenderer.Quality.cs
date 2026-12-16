@@ -75,8 +75,7 @@ public sealed partial class MarkRenderer
     {
         var body = new StringBuilder();
 
-        body.Append("<header class=\"fam-head\" data-family=\"quality\"><span class=\"fam-tag\" data-family=\"quality\"><span class=\"fam-swatch\" data-family=\"quality\"></span>");
-        body.Append(Escaped(EquityBrief.Core.Families.QualityRule.Label)).Append("</span>");
+        body.Append("<header class=\"fam-head\" data-family=\"quality\">").Append(FamilyMark(EquityBrief.Core.Families.QualityRule.Name));
         body.Append(card.LiveSince is { } since
             ? FormattableString.Invariant($" <span class=\"status-pill live\" data-live-since=\"{DayOf(since)}\">{Escaped(RevisionTags.At(EquityBrief.Core.Families.QualityRule.Name, DateOnly.MaxValue)?.Tag ?? "Running since " + since.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture))}{RuleFreeze.Beside(since)}</span>")
             : FormattableString.Invariant($" <span class=\"status-pill provisional\" title=\"{Escaped(EquityBrief.Core.Families.SetupFamilies.ProvisionalStatus)}\">Not yet tested</span>"));

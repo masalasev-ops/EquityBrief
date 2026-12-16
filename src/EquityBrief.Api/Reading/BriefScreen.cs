@@ -726,12 +726,7 @@ public static class BriefScreen
 
     // ---- words ----
 
-    static string Label(string family) =>
-        SetupFamilies.Named(family)?.Label
-        ?? (family == SetupFamilies.SectorHeavyweights.Name ? SetupFamilies.SectorHeavyweights.Label
-            : family == ImprovingRule.Name ? ImprovingRule.Label
-            : family == QualityRule.Name ? QualityRule.Label
-            : family);
+    static string Label(string family) => MarkRenderer.FamilyName(family);
 
     // One step short, naming the step missed in the reader's words where the word list holds it.
     static string StepShort(string family, string? step) => ReaderWords.Missed(family, step) is { } words ? "one step short: " + words : "one step short";

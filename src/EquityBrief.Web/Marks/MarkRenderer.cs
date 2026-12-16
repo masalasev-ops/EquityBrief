@@ -4959,7 +4959,7 @@ public sealed partial class MarkRenderer : IComponent
     // no date is on file, which admissibility refuses a document for, so a cited one
     // carries a date unless its row is older than the rule.
     static string Link(SourceCell document) =>
-        "<a href=\"" + Sent(document.Url) + "\">" + Sent(document.Title) + "</a>"
+        "<a href=\"" + Sent(document.Url) + "\"" + ReaderText.AsFiledMark + ">" + Sent(document.Title) + "</a>"
         + (document.PublishedOn is not null ? ", published on " + Published(document) : ", with no publish date on file");
 
     static string Published(SourceCell document) =>
@@ -5006,7 +5006,7 @@ public sealed partial class MarkRenderer : IComponent
         {
             region.Append(Invariant, $"<p class=\"refused\" data-category=\"{Escaped(document.Category)}\" ");
             region.Append(Invariant, $"data-url=\"{Sent(document.Url)}\">");
-            region.Append(Invariant, $"{Escaped(document.Category)}: {Sent(document.Title)}, {Sent(Unqueried(document.Url))}</p>");
+            region.Append(Invariant, $"{Escaped(document.Category)}: <span{ReaderText.AsFiledMark}>{Sent(document.Title)}</span>, {Sent(Unqueried(document.Url))}</p>");
         }
 
         region.Append("</section>");
@@ -6634,7 +6634,7 @@ public sealed partial class MarkRenderer : IComponent
 
             // A member one gate short of a setup, tagged in the setup's tint with the gate it missed.
             table.Append(row.ShortFamily is { } family
-                ? Formatted($"<span class=\"fam-tag short-tag\" data-family=\"{Escaped(family)}\" data-gate=\"{Escaped(row.ShortGate ?? string.Empty)}\" title=\"One gate short of a {Escaped(FamilyName(family).ToLowerInvariant())}: the {Escaped(row.ShortGate ?? "one")} gate\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))} · {Escaped(row.ShortGate ?? string.Empty)}</span>")
+                ? Formatted($"<span class=\"fam-tag short-tag\" data-family=\"{Escaped(family)}\" data-gate=\"{Escaped(row.ShortGate ?? string.Empty)}\" title=\"One gate short of {Escaped(FamilyName(family))}: the {Escaped(row.ShortGate ?? "one")} gate\"><span class=\"fam-swatch\" data-family=\"{Escaped(family)}\"></span>{Escaped(FamilyName(family))} · {Escaped(row.ShortGate ?? string.Empty)}</span>")
                 : string.Empty);
             table.Append(Formatted($"<span class=\"peer-pop\" role=\"tooltip\">{YearLine(row.Ticker, row.Year, row.NearestSupport, row.NearestResistance)}</span></td>"));
             table.Append(Formatted($"<td>{Escaped(row.Sector)}</td>"));
@@ -7668,7 +7668,7 @@ public sealed partial class MarkRenderer : IComponent
         foreach (var row in view.Rows)
         {
             region.Append(Invariant, $"<li class=\"news-row\" data-article=\"{Escaped(row.ArticleId)}\" data-state=\"{Escaped(row.State)}\" data-tabs=\"{Escaped(row.Tabs)}\" data-kind=\"{Escaped(row.Kind ?? "none")}\" data-direction=\"{Escaped(row.Direction ?? "none")}\">");
-            region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\">{Sent(row.Title)}</a>");
+            region.Append(Invariant, $"<a class=\"news-title\" href=\"{Sent(row.Link)}\" rel=\"noopener\" target=\"_blank\"{ReaderText.AsFiledMark}>{Sent(row.Title)}</a>");
             region.Append(row.State switch
             {
                 NewsRow.Labelled => Formatted($"<span class=\"tag kind\">{Escaped(row.Kind ?? string.Empty)}</span><span class=\"tag dir\">{Escaped(row.Direction ?? string.Empty)}</span>"),

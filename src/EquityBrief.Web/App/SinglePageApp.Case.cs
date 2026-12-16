@@ -203,7 +203,7 @@ public sealed partial class SinglePageApp
 
             html.Append("</ul></details>");
         }
-        html.Append($"<div data-part=\"tonight\"><h4>What would change on Tonight's cards</h4><p>{Escaped(TonightLine(one))}</p></div>");
+        html.Append($"<div data-part=\"tonight\"><h4>What would change on tonight's cards</h4><p>{Escaped(TonightLine(one))}</p></div>");
         html.Append("</div>");
 
         var disabled = view.FrozenUntil is null ? string.Empty : " disabled";
@@ -294,7 +294,7 @@ public sealed partial class SinglePageApp
 
         if (one.RunningTonight.Count == 0 && one.Tonight.Count == 0)
         {
-            return $"Neither picked a stock tonight, so Tonight's cards would read the same.";
+            return "Neither picked a stock tonight, so tonight's cards would read the same.";
         }
 
         var said = new StringBuilder(string.Create(CultureInfo.InvariantCulture, $"Tonight it would have kept {kept.Length} of {revision}'s {one.RunningTonight.Count} pick{(one.RunningTonight.Count == 1 ? string.Empty : "s")}"));

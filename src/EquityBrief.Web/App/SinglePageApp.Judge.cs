@@ -413,7 +413,9 @@ public sealed partial class SinglePageApp
         var picker = view.Shown is { } shown ? Cards.NightPicker(shown, view.Nights, JudgeNightRoute, JudgeRoute + query, query) : string.Empty;
         var when = view.Past ? "that night" : "tonight";
 
-        region.Append(Cards.Masthead("AI stock picker: " + chosen.Titled, $"<span class=\"m-screen\">AI stock picker: {Escaped(chosen.Titled)}</span>", (view.Shown is { } night ? (view.Past ? "Night of " : "Computed for ") + night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Not run yet") + picker));
+        var heading = PickerMenu + " · " + PickerPicksEntry + ": " + chosen.Titled;
+
+        region.Append(Cards.Masthead(heading, $"<span class=\"m-screen\">{Escaped(heading)}</span>", (view.Shown is { } night ? (view.Past ? "Night of " : "Computed for ") + night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Not run yet") + picker));
         region.Append(selector);
         region.Append(Cards.Computed("AI stock picker", $"<p data-summary>{Escaped(JudgeLede)}</p>{RunLine(view)}{CountedFromLine(view)}", title: "Your local AI picks its own stocks, in its own paper account", region: "judge-lede"));
         if (view.Tiles.Count > 1)
@@ -1155,7 +1157,7 @@ public sealed partial class SinglePageApp
     // bought and sold with its result per $1 risked.
     public static string HeldWords(JudgeCardView pick, JudgeVersionView version)
     {
-        var account = version.Variant == Core.Judge.PartnerPicks.AccountName ? "the trained partner's own account" : string.Create(CultureInfo.InvariantCulture, $"version {version.Number}'s own account");
+        var account = version.Variant == Core.Judge.PartnerPicks.AccountName ? "the account of " + Core.Paper.StrategyNames.Of(Core.Paper.StrategyNames.Partner) : string.Create(CultureInfo.InvariantCulture, $"version {version.Number}'s own account");
 
         static string Day(DateOnly day) => day.ToString("ddd d MMM", CultureInfo.InvariantCulture);
 

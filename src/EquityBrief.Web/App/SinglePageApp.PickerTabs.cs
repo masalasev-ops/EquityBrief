@@ -138,7 +138,7 @@ public sealed partial class SinglePageApp
     // see: What it learns says the two verdicts in plain words and marks a picker rule resting on market-wide readings alone
     public const string PartnerYardstick = "plain statistics, which found nothing beyond luck in choosing stocks";
 
-    public const string AgainstThePartnerTile = "AI against the partner";
+    public const string AgainstThePartnerTile = "AI against statistics only";
 
     // The accounts the tab offers, the record first: the record's version, each earlier version, the record's fixed 5 and the
     // earlier version that picked across the three indices.
@@ -189,16 +189,16 @@ public sealed partial class SinglePageApp
         var accounts = TradesAccounts(view);
         var account = accounts.FirstOrDefault(one => one.Key == link.Account) ?? accounts.FirstOrDefault();
         var html = new StringBuilder();
-        var titled = link.ByNight ? "AI stock picker's nights: " : "AI stock picker's trades: ";
+        var titled = PickerMenu + " · " + (link.ByNight ? PickerNightsEntry : PickerTradesEntry) + ": ";
 
         html.Append(CultureInfo.InvariantCulture, $"<section class=\"judge-trades\" data-index=\"{Escaped(view.Index)}\" data-account=\"{Escaped(account?.Key ?? "none")}\"{(link.ByNight ? " data-page=\"nights\"" : string.Empty)}>");
         html.Append(Cards.Masthead(titled + chosen.Titled, $"<span class=\"m-screen\">{Escaped(titled + chosen.Titled)}</span>", view.Shown is { } night ? "Computed for " + night.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "Not run yet"));
         html.Append(selector);
         html.Append("<div class=\"ap-title\"><div><div class=\"lbl\">AI stock picker</div>");
-        html.Append(CultureInfo.InvariantCulture, $"<h1>{(link.ByNight ? "Night by night" : "Its paper trading")}, {Escaped(chosen.Name)}</h1>");
+        html.Append(CultureInfo.InvariantCulture, $"<h1>{(link.ByNight ? PickerNightsEntry : PickerTradesEntry)}, {Escaped(chosen.Name)}</h1>");
         html.Append(link.ByNight
-            ? $"<p class=\"lede\">Each night the account picked, newest first and ten nights a page: the stocks it picked, the trained partner's beside them, and why it picked each. Its trades and what they made are on <a href=\"{(link with { ByNight = false, Night = null, Nights = 1 }).Href()}\">its trades page</a>.</p></div>"
-            : $"<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting and what has closed. The trained partner trades beside it with the same money, sizing and costs, its own top 5 a night by its score: if the picker cannot beat it, the AI adds nothing over plain statistics. The partner stays as the yardstick: {PartnerYardstick}. Nothing here is one of the rules' trades.</p></div>");
+            ? $"<p class=\"lede\">Each night the account picked, newest first and ten nights a page: the stocks it picked, those of Statistics only, no AI beside them, and why it picked each. Its trades and what they made are on <a href=\"{(link with { ByNight = false, Night = null, Nights = 1 }).Href()}\">its trades page</a>.</p></div>"
+            : $"<p class=\"lede\">Every trade your local model's picks made in their own paper account: what is open, what is waiting and what has closed. Statistics only, no AI trades beside it with the same money, sizing and costs, its own top 5 a night by its score: if the picker cannot beat it, the AI adds nothing over plain statistics. It stays as the yardstick: {PartnerYardstick}. Nothing here is one of the rules' trades.</p></div>");
 
         if (accounts.Count > 1)
         {
@@ -338,8 +338,8 @@ public sealed partial class SinglePageApp
             new JudgeLineView(againstWords, against is null ? [] : SameDays(against.Values, version)),
         ];
 
-        return "<section class=\"card\" data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against the partner, the rules, random picks and the index</h2></div></div><div class=\"card-b\">"
-            + JudgeChart(lines, [], "The account against the partner, the rules, random picks and the index", AccountLineWaits)
+        return "<section class=\"card\" data-region=\"trades-chart\"><div class=\"card-h\"><div><div class=\"lbl\">Its account over time</div><h2>The picker against statistics only, the rules, random picks and the index</h2></div></div><div class=\"card-b\">"
+            + JudgeChart(lines, [], "The account against statistics only, the rules, random picks and the index", AccountLineWaits)
             + "<p class=\"pp-note\">Each line is the same money with the same sizing and costs, from the account's first night. Nights replayed from before the picker started are not drawn here.</p></div></section>";
     }
 
@@ -661,7 +661,7 @@ public sealed partial class SinglePageApp
 
     // The trades page's way to the account's nights, which are a page of their own.
     static string NightsLink(TradesAccount account, JudgeTradesLink link) =>
-        $"<p class=\"judge-trades-link\" data-nights-link=\"{Escaped(account.Key)}\"><a href=\"{(link with { Account = account.Key, ByNight = true, Nights = 1, Night = null }).Href()}\">{PickerNightsEntry}: each night's picks beside the partner's, ten nights a page</a></p>";
+        $"<p class=\"judge-trades-link\" data-nights-link=\"{Escaped(account.Key)}\"><a href=\"{(link with { Account = account.Key, ByNight = true, Nights = 1, Night = null }).Href()}\">{PickerNightsEntry}: each night's picks beside those of Statistics only, no AI, ten nights a page</a></p>";
 
     // Every night the account picked on, newest first, one row a night with its picks as chips and its counts; the night the
     // address names open with its pick cards, and the rest folded, one open at a time.
@@ -673,7 +673,7 @@ public sealed partial class SinglePageApp
         var (page, rows) = PageOf(nights, asked);
         var opened = link.Night is { } chosenNight && rows.Any(group => group.Key == chosenNight) ? chosenNight : rows.Length > 0 && link.Night is null ? rows[0].Key : (DateOnly?)null;
         var (against, againstWords) = account.Across ? (null, string.Empty) : Opposite(view, account);
-        var html = new StringBuilder("<section class=\"card\" data-list=\"nights\"><div class=\"card-h\"><div><div class=\"lbl\">Past nights</div><h2>Each night, the picker's picks beside the partner's</h2><p class=\"lede\">One row a night, the stocks both chose outlined. Open a night to see each pick's reasons and plan, as Tonight shows them.</p></div></div><div class=\"card-b\">");
+        var html = new StringBuilder("<section class=\"card\" data-list=\"nights\"><div class=\"card-h\"><div><div class=\"lbl\">Past nights</div><h2>Each night, the picker's picks beside those of Statistics only, no AI</h2><p class=\"lede\">One row a night, the stocks both chose outlined. Open a night to see each pick's reasons and plan, as Latest picks shows them.</p></div></div><div class=\"card-b\">");
 
         if (nights.Length == 0)
         {

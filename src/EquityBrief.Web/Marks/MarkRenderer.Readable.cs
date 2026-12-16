@@ -141,7 +141,7 @@ public sealed partial class MarkRenderer
                 parts.Add(Formatted($"its reward to risk at the fill {ratio:0.00}"));
             }
 
-            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"held\"><b>The held trade.</b> The {Escaped(SetupOf(heldCard.Family))} picked it on {trade.Night:d MMM yyyy} and holds it: {Escaped(string.Join("; ", parts))}.</p>"));
+            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"held\"><b>The held trade.</b> {Escaped(FamilyName(heldCard.Family))} picked it on {trade.Night:d MMM yyyy} and holds it: {Escaped(string.Join("; ", parts))}.</p>"));
         }
 
         if (pick is { } card)
@@ -169,7 +169,7 @@ public sealed partial class MarkRenderer
                 parts.Add(Formatted($"otherwise sell after {cap} trading days") + (card.Hits is { } hits ? FormattableString.Invariant($", about {hits.Through:d MMM yyyy}") : string.Empty));
             }
 
-            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"pick\"><b>The pick.</b> The {Escaped(SetupOf(card.Family))} picked it on {card.Night:d MMM yyyy}: {Escaped(string.Join("; ", parts))}.</p>"));
+            lead.Append(FormattableString.Invariant($"<p class=\"short-part\" data-part=\"pick\"><b>The pick.</b> {Escaped(FamilyName(card.Family))} picked it on {card.Night:d MMM yyyy}: {Escaped(string.Join("; ", parts))}.</p>"));
         }
 
         if (quarter is { } latest)
